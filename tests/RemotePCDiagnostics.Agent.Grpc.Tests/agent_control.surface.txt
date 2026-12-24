@@ -3,6 +3,9 @@ enum rpcd.agent.v1.AntivirusState.1 ANTIVIRUS_STATE_OFF
 enum rpcd.agent.v1.AntivirusState.2 ANTIVIRUS_STATE_ON
 enum rpcd.agent.v1.AntivirusState.3 ANTIVIRUS_STATE_SNOOZED
 enum rpcd.agent.v1.AntivirusState.4 ANTIVIRUS_STATE_EXPIRED
+enum rpcd.agent.v1.AppUpdateChannel.0 APP_UPDATE_CHANNEL_UNSPECIFIED
+enum rpcd.agent.v1.AppUpdateChannel.1 APP_UPDATE_CHANNEL_STABLE
+enum rpcd.agent.v1.AppUpdateChannel.2 APP_UPDATE_CHANNEL_PRERELEASE
 enum rpcd.agent.v1.AudioServicesRequest.Action.0 ACTION_UNSPECIFIED
 enum rpcd.agent.v1.AudioServicesRequest.Action.1 ACTION_START
 enum rpcd.agent.v1.AudioServicesRequest.Action.2 ACTION_RESTART
@@ -97,6 +100,10 @@ enum rpcd.agent.v1.DefenderFeatureMode.3 DEFENDER_FEATURE_MODE_AUDIT
 enum rpcd.agent.v1.DefenderFeatureMode.4 DEFENDER_FEATURE_MODE_WARN
 enum rpcd.agent.v1.DiskCleanupRequest.Profile.0 PROFILE_UNSPECIFIED
 enum rpcd.agent.v1.DiskCleanupRequest.Profile.1 PROFILE_PREVIOUS_WINDOWS_INSTALLATIONS
+enum rpcd.agent.v1.DiskMediaKind.0 DISK_MEDIA_KIND_UNSPECIFIED
+enum rpcd.agent.v1.DiskMediaKind.3 DISK_MEDIA_KIND_HDD
+enum rpcd.agent.v1.DiskMediaKind.4 DISK_MEDIA_KIND_SSD
+enum rpcd.agent.v1.DiskMediaKind.5 DISK_MEDIA_KIND_SCM
 enum rpcd.agent.v1.DiskScanMode.0 DISK_SCAN_MODE_UNSPECIFIED
 enum rpcd.agent.v1.DiskScanMode.1 DISK_SCAN_MODE_QUICK
 enum rpcd.agent.v1.DiskScanMode.2 DISK_SCAN_MODE_FULL
@@ -116,6 +123,47 @@ enum rpcd.agent.v1.DismAction.Mode.6 MODE_GET_WIM_INFO
 enum rpcd.agent.v1.DismImageSource.Format.0 FORMAT_UNSPECIFIED
 enum rpcd.agent.v1.DismImageSource.Format.1 FORMAT_WIM
 enum rpcd.agent.v1.DismImageSource.Format.2 FORMAT_ESD
+enum rpcd.agent.v1.DriveBusType.0 DRIVE_BUS_TYPE_UNSPECIFIED
+enum rpcd.agent.v1.DriveBusType.1 DRIVE_BUS_TYPE_SCSI
+enum rpcd.agent.v1.DriveBusType.10 DRIVE_BUS_TYPE_SAS
+enum rpcd.agent.v1.DriveBusType.11 DRIVE_BUS_TYPE_SATA
+enum rpcd.agent.v1.DriveBusType.12 DRIVE_BUS_TYPE_SD
+enum rpcd.agent.v1.DriveBusType.13 DRIVE_BUS_TYPE_MMC
+enum rpcd.agent.v1.DriveBusType.15 DRIVE_BUS_TYPE_FILE_BACKED_VIRTUAL
+enum rpcd.agent.v1.DriveBusType.16 DRIVE_BUS_TYPE_STORAGE_SPACES
+enum rpcd.agent.v1.DriveBusType.17 DRIVE_BUS_TYPE_NVME
+enum rpcd.agent.v1.DriveBusType.2 DRIVE_BUS_TYPE_ATAPI
+enum rpcd.agent.v1.DriveBusType.3 DRIVE_BUS_TYPE_ATA
+enum rpcd.agent.v1.DriveBusType.4 DRIVE_BUS_TYPE_IEEE_1394
+enum rpcd.agent.v1.DriveBusType.5 DRIVE_BUS_TYPE_SSA
+enum rpcd.agent.v1.DriveBusType.6 DRIVE_BUS_TYPE_FIBRE_CHANNEL
+enum rpcd.agent.v1.DriveBusType.7 DRIVE_BUS_TYPE_USB
+enum rpcd.agent.v1.DriveBusType.8 DRIVE_BUS_TYPE_RAID
+enum rpcd.agent.v1.DriveBusType.9 DRIVE_BUS_TYPE_ISCSI
+enum rpcd.agent.v1.DriveHealthState.0 DRIVE_HEALTH_STATE_UNSPECIFIED
+enum rpcd.agent.v1.DriveHealthState.1 DRIVE_HEALTH_STATE_HEALTHY
+enum rpcd.agent.v1.DriveHealthState.2 DRIVE_HEALTH_STATE_WARNING
+enum rpcd.agent.v1.DriveHealthState.3 DRIVE_HEALTH_STATE_UNHEALTHY
+enum rpcd.agent.v1.DriveOperationalStatus.0 DRIVE_OPERATIONAL_STATUS_UNSPECIFIED
+enum rpcd.agent.v1.DriveOperationalStatus.1 DRIVE_OPERATIONAL_STATUS_OTHER
+enum rpcd.agent.v1.DriveOperationalStatus.10 DRIVE_OPERATIONAL_STATUS_STOPPED
+enum rpcd.agent.v1.DriveOperationalStatus.11 DRIVE_OPERATIONAL_STATUS_IN_SERVICE
+enum rpcd.agent.v1.DriveOperationalStatus.12 DRIVE_OPERATIONAL_STATUS_NO_CONTACT
+enum rpcd.agent.v1.DriveOperationalStatus.13 DRIVE_OPERATIONAL_STATUS_LOST_COMMUNICATION
+enum rpcd.agent.v1.DriveOperationalStatus.14 DRIVE_OPERATIONAL_STATUS_ABORTED
+enum rpcd.agent.v1.DriveOperationalStatus.15 DRIVE_OPERATIONAL_STATUS_DORMANT
+enum rpcd.agent.v1.DriveOperationalStatus.16 DRIVE_OPERATIONAL_STATUS_SUPPORTING_ENTITY_IN_ERROR
+enum rpcd.agent.v1.DriveOperationalStatus.17 DRIVE_OPERATIONAL_STATUS_COMPLETED
+enum rpcd.agent.v1.DriveOperationalStatus.18 DRIVE_OPERATIONAL_STATUS_POWER_MODE
+enum rpcd.agent.v1.DriveOperationalStatus.2 DRIVE_OPERATIONAL_STATUS_OK
+enum rpcd.agent.v1.DriveOperationalStatus.3 DRIVE_OPERATIONAL_STATUS_DEGRADED
+enum rpcd.agent.v1.DriveOperationalStatus.4 DRIVE_OPERATIONAL_STATUS_STRESSED
+enum rpcd.agent.v1.DriveOperationalStatus.5 DRIVE_OPERATIONAL_STATUS_PREDICTIVE_FAILURE
+enum rpcd.agent.v1.DriveOperationalStatus.53264 DRIVE_OPERATIONAL_STATUS_IN_MAINTENANCE
+enum rpcd.agent.v1.DriveOperationalStatus.6 DRIVE_OPERATIONAL_STATUS_ERROR
+enum rpcd.agent.v1.DriveOperationalStatus.7 DRIVE_OPERATIONAL_STATUS_NON_RECOVERABLE_ERROR
+enum rpcd.agent.v1.DriveOperationalStatus.8 DRIVE_OPERATIONAL_STATUS_STARTING
+enum rpcd.agent.v1.DriveOperationalStatus.9 DRIVE_OPERATIONAL_STATUS_STOPPING
 enum rpcd.agent.v1.DriverVendor.0 DRIVER_VENDOR_UNSPECIFIED
 enum rpcd.agent.v1.DriverVendor.1 DRIVER_VENDOR_HP
 enum rpcd.agent.v1.DriverVendor.2 DRIVER_VENDOR_LENOVO
@@ -169,6 +217,10 @@ enum rpcd.agent.v1.LinuxPackageActionRequest.PackageManager.1 PACKAGE_MANAGER_AP
 enum rpcd.agent.v1.LinuxPackageActionRequest.PackageManager.2 PACKAGE_MANAGER_DNF
 enum rpcd.agent.v1.LinuxPackageActionRequest.PackageManager.3 PACKAGE_MANAGER_PACMAN
 enum rpcd.agent.v1.LinuxPackageActionRequest.PackageManager.4 PACKAGE_MANAGER_ZYPPER
+enum rpcd.agent.v1.LinuxSshSetting.0 LINUX_SSH_SETTING_UNSPECIFIED
+enum rpcd.agent.v1.LinuxSshSetting.1 LINUX_SSH_SETTING_PERMIT_ROOT_LOGIN
+enum rpcd.agent.v1.LinuxSshSetting.2 LINUX_SSH_SETTING_PERMIT_EMPTY_PASSWORDS
+enum rpcd.agent.v1.LinuxSshSetting.3 LINUX_SSH_SETTING_X11_FORWARDING
 enum rpcd.agent.v1.MemoryDiagnosticRequest.Action.0 ACTION_UNSPECIFIED
 enum rpcd.agent.v1.MemoryDiagnosticRequest.Action.1 ACTION_STATUS
 enum rpcd.agent.v1.MemoryDiagnosticRequest.Action.2 ACTION_CANCEL
@@ -207,6 +259,13 @@ enum rpcd.agent.v1.OperationStage.2 OPERATION_STAGE_RUNNING
 enum rpcd.agent.v1.OperationStage.3 OPERATION_STAGE_COMPLETED
 enum rpcd.agent.v1.OperationStage.4 OPERATION_STAGE_FAILED
 enum rpcd.agent.v1.OperationStage.5 OPERATION_STAGE_CANCELLED
+enum rpcd.agent.v1.PackageArchitecture.0 PACKAGE_ARCHITECTURE_UNSPECIFIED
+enum rpcd.agent.v1.PackageArchitecture.1 PACKAGE_ARCHITECTURE_X86
+enum rpcd.agent.v1.PackageArchitecture.2 PACKAGE_ARCHITECTURE_X64
+enum rpcd.agent.v1.PackageArchitecture.3 PACKAGE_ARCHITECTURE_ARM
+enum rpcd.agent.v1.PackageArchitecture.4 PACKAGE_ARCHITECTURE_ARM64
+enum rpcd.agent.v1.PackageArchitecture.5 PACKAGE_ARCHITECTURE_NEUTRAL
+enum rpcd.agent.v1.PackageArchitecture.6 PACKAGE_ARCHITECTURE_X86_ON_ARM64
 enum rpcd.agent.v1.PowerCfgRead.0 POWER_CFG_READ_UNSPECIFIED
 enum rpcd.agent.v1.PowerCfgRead.1 POWER_CFG_READ_ACTIVE_SCHEME
 enum rpcd.agent.v1.PowerCfgRead.2 POWER_CFG_READ_SLEEP_STATES
@@ -256,6 +315,10 @@ enum rpcd.agent.v1.SelfTestProtocol.2 SELF_TEST_PROTOCOL_NVME
 enum rpcd.agent.v1.SensorKind.0 SENSOR_KIND_UNSPECIFIED
 enum rpcd.agent.v1.SensorKind.1 SENSOR_KIND_TEMPERATURE
 enum rpcd.agent.v1.SensorKind.2 SENSOR_KIND_FAN
+enum rpcd.agent.v1.ServiceDelayedStart.0 SERVICE_DELAYED_START_UNSPECIFIED
+enum rpcd.agent.v1.ServiceDelayedStart.1 SERVICE_DELAYED_START_REMOVE
+enum rpcd.agent.v1.ServiceDelayedStart.2 SERVICE_DELAYED_START_OFF
+enum rpcd.agent.v1.ServiceDelayedStart.3 SERVICE_DELAYED_START_ON
 enum rpcd.agent.v1.ServiceStartType.0 SERVICE_START_TYPE_UNSPECIFIED
 enum rpcd.agent.v1.ServiceStartType.1 SERVICE_START_TYPE_AUTOMATIC
 enum rpcd.agent.v1.ServiceStartType.2 SERVICE_START_TYPE_AUTOMATIC_DELAYED
@@ -309,6 +372,7 @@ enum rpcd.agent.v1.WindowsUpdateKind.1 WINDOWS_UPDATE_KIND_SOFTWARE
 enum rpcd.agent.v1.WindowsUpdateKind.2 WINDOWS_UPDATE_KIND_DRIVERS
 field rpcd.agent.v1.AdapterDnsSetting.1 string alias
 field rpcd.agent.v1.AdapterDnsSetting.2 repeated string servers
+field rpcd.agent.v1.AdapterDnsSetting.3 bool automatic
 field rpcd.agent.v1.AddJournalEntryRequest.1 string operation_id
 field rpcd.agent.v1.AddJournalEntryRequest.2 rpcd.agent.v1.ChangeRecord record
 field rpcd.agent.v1.AgentStatus.1 uint32 contract_version
@@ -323,7 +387,7 @@ field rpcd.agent.v1.AllUsersPackage.2 string display_name
 field rpcd.agent.v1.AllUsersPackage.3 string package_full_name
 field rpcd.agent.v1.AllUsersPackage.4 string version
 field rpcd.agent.v1.AllUsersPackage.5 string publisher
-field rpcd.agent.v1.AllUsersPackage.6 string architecture
+field rpcd.agent.v1.AllUsersPackage.6 rpcd.agent.v1.PackageArchitecture architecture
 field rpcd.agent.v1.AllUsersPackage.7 bool is_framework
 field rpcd.agent.v1.AllUsersPackage.8 string install_location
 field rpcd.agent.v1.AllUsersPackage.9 int32 installed_for_users
@@ -402,7 +466,6 @@ field rpcd.agent.v1.BatteryUnit.9 optional int32 remaining_capacity_mwh
 field rpcd.agent.v1.BiosAttribute.1 string name
 field rpcd.agent.v1.BiosAttribute.2 string current_value
 field rpcd.agent.v1.BiosAttribute.3 repeated string possible_values
-field rpcd.agent.v1.BiosAttribute.4 bool read_only
 field rpcd.agent.v1.BiosAttribute.5 string display_name
 field rpcd.agent.v1.BiosInfo.1 string manufacturer
 field rpcd.agent.v1.BiosInfo.2 string version
@@ -412,7 +475,7 @@ field rpcd.agent.v1.BiosInfo.5 string smbios_bios_version
 field rpcd.agent.v1.BiosInfo.6 optional int32 system_bios_major
 field rpcd.agent.v1.BiosInfo.7 optional int32 system_bios_minor
 field rpcd.agent.v1.BiosSettingsSnapshot.1 bool ok
-field rpcd.agent.v1.BiosSettingsSnapshot.2 string vendor
+field rpcd.agent.v1.BiosSettingsSnapshot.2 rpcd.agent.v1.BiosVendor vendor
 field rpcd.agent.v1.BiosSettingsSnapshot.3 repeated rpcd.agent.v1.BiosAttribute attributes
 field rpcd.agent.v1.BiosSettingsSnapshot.4 optional string error
 field rpcd.agent.v1.BiosSettingsSnapshot.5 repeated rpcd.agent.v1.ReadProblem problems
@@ -426,7 +489,7 @@ field rpcd.agent.v1.CapturePrivacyRequest.3 rpcd.agent.v1.CapturePrivacyPolicy p
 field rpcd.agent.v1.CapturePrivacyRequest.4 optional int32 timeout_ms
 field rpcd.agent.v1.ChangeRecord.1 string id
 field rpcd.agent.v1.ChangeRecord.10 optional string previous_extra
-field rpcd.agent.v1.ChangeRecord.2 google.protobuf.Timestamp time_utc
+field rpcd.agent.v1.ChangeRecord.2 google.protobuf.Timestamp changed_at
 field rpcd.agent.v1.ChangeRecord.3 rpcd.agent.v1.ChangeKind kind
 field rpcd.agent.v1.ChangeRecord.4 string target
 field rpcd.agent.v1.ChangeRecord.5 optional string previous
@@ -514,7 +577,7 @@ field rpcd.agent.v1.DevDriveDetail.1 string vhdx_path
 field rpcd.agent.v1.DevDriveDetail.2 string drive_letter
 field rpcd.agent.v1.DevDriveDetail.3 string build_folder
 field rpcd.agent.v1.DeviceDriverEntry.1 string device_name
-field rpcd.agent.v1.DeviceDriverEntry.10 int32 config_manager_error_code
+field rpcd.agent.v1.DeviceDriverEntry.10 optional int32 config_manager_error_code
 field rpcd.agent.v1.DeviceDriverEntry.11 repeated string hardware_ids
 field rpcd.agent.v1.DeviceDriverEntry.12 string description
 field rpcd.agent.v1.DeviceDriverEntry.13 string inf_name
@@ -557,7 +620,7 @@ field rpcd.agent.v1.DiskDriveInfo.6 string status
 field rpcd.agent.v1.DiskDriveInfo.7 optional int32 index
 field rpcd.agent.v1.DiskDriveInfo.8 string device_id
 field rpcd.agent.v1.DiskDriveInfo.9 string name
-field rpcd.agent.v1.DiskReadScanDetail.1 int32 disk
+field rpcd.agent.v1.DiskReadScanDetail.1 int32 disk_number
 field rpcd.agent.v1.DiskReadScanDetail.10 int64 read
 field rpcd.agent.v1.DiskReadScanDetail.11 int64 unreadable
 field rpcd.agent.v1.DiskReadScanDetail.12 int64 retried
@@ -575,7 +638,7 @@ field rpcd.agent.v1.DiskReadScanDetail.3 rpcd.agent.v1.DiskScanState state
 field rpcd.agent.v1.DiskReadScanDetail.4 optional string error
 field rpcd.agent.v1.DiskReadScanDetail.5 int64 size_bytes
 field rpcd.agent.v1.DiskReadScanDetail.6 int32 sector_bytes
-field rpcd.agent.v1.DiskReadScanDetail.7 string media
+field rpcd.agent.v1.DiskReadScanDetail.7 rpcd.agent.v1.DiskMediaKind media
 field rpcd.agent.v1.DiskReadScanDetail.8 int32 slow_ms
 field rpcd.agent.v1.DiskReadScanDetail.9 int64 planned
 field rpcd.agent.v1.DiskReadScanRequest.1 string operation_id
@@ -583,7 +646,7 @@ field rpcd.agent.v1.DiskReadScanRequest.2 oneof(action) rpcd.agent.v1.DiskReadSc
 field rpcd.agent.v1.DiskReadScanRequest.3 oneof(action) int32 status_disk
 field rpcd.agent.v1.DiskReadScanRequest.4 oneof(action) int32 stop_disk
 field rpcd.agent.v1.DiskReadScanRequest.5 optional int32 timeout_ms
-field rpcd.agent.v1.DiskReadScanStart.1 int32 disk_number
+field rpcd.agent.v1.DiskReadScanStart.1 optional int32 disk_number
 field rpcd.agent.v1.DiskReadScanStart.2 rpcd.agent.v1.DiskScanMode mode
 field rpcd.agent.v1.DiskReadScanStart.3 int32 time_limit_minutes
 field rpcd.agent.v1.DismAction.1 rpcd.agent.v1.DismAction.Mode mode
@@ -599,15 +662,15 @@ field rpcd.agent.v1.DriveHealth.1 string name
 field rpcd.agent.v1.DriveHealth.10 optional int64 read_errors
 field rpcd.agent.v1.DriveHealth.11 optional int64 write_errors
 field rpcd.agent.v1.DriveHealth.12 optional int64 power_on_hours
-field rpcd.agent.v1.DriveHealth.13 string letters
+field rpcd.agent.v1.DriveHealth.13 repeated string drive_letters
 field rpcd.agent.v1.DriveHealth.14 string unique_id
 field rpcd.agent.v1.DriveHealth.15 optional int32 spindle_speed_rpm
 field rpcd.agent.v1.DriveHealth.16 optional int32 disk_number
-field rpcd.agent.v1.DriveHealth.2 string serial
-field rpcd.agent.v1.DriveHealth.3 string media_type
-field rpcd.agent.v1.DriveHealth.4 string bus_type
-field rpcd.agent.v1.DriveHealth.5 string health
-field rpcd.agent.v1.DriveHealth.6 string operational
+field rpcd.agent.v1.DriveHealth.2 string serial_number
+field rpcd.agent.v1.DriveHealth.3 rpcd.agent.v1.DiskMediaKind media_type
+field rpcd.agent.v1.DriveHealth.4 rpcd.agent.v1.DriveBusType bus_type
+field rpcd.agent.v1.DriveHealth.5 rpcd.agent.v1.DriveHealthState health
+field rpcd.agent.v1.DriveHealth.6 repeated rpcd.agent.v1.DriveOperationalStatus operational
 field rpcd.agent.v1.DriveHealth.7 optional int64 size_bytes
 field rpcd.agent.v1.DriveHealth.8 optional int32 temperature_c
 field rpcd.agent.v1.DriveHealth.9 optional int32 wear
@@ -620,7 +683,7 @@ field rpcd.agent.v1.DriveSelfTestRequest.3 oneof(action) int32 status_disk
 field rpcd.agent.v1.DriveSelfTestRequest.4 oneof(action) int32 abort_disk
 field rpcd.agent.v1.DriveSelfTestRequest.5 oneof(action) rpcd.agent.v1.DriveSelfTestStart start
 field rpcd.agent.v1.DriveSelfTestRequest.6 optional int32 timeout_ms
-field rpcd.agent.v1.DriveSelfTestStart.1 int32 disk_number
+field rpcd.agent.v1.DriveSelfTestStart.1 optional int32 disk_number
 field rpcd.agent.v1.DriveSelfTestStart.2 rpcd.agent.v1.SelfTestKind kind
 field rpcd.agent.v1.DriverInfResult.1 string inf_name
 field rpcd.agent.v1.DriverInfResult.10 optional string component_label
@@ -702,7 +765,7 @@ field rpcd.agent.v1.KeepAwakeSnapshot.5 google.protobuf.Timestamp cap_at
 field rpcd.agent.v1.KeepAwakeSnapshot.6 optional string released_because
 field rpcd.agent.v1.LinuxHardeningRequest.1 string operation_id
 field rpcd.agent.v1.LinuxHardeningRequest.2 oneof(action) string sysctl_key
-field rpcd.agent.v1.LinuxHardeningRequest.3 oneof(action) string ssh_setting_key
+field rpcd.agent.v1.LinuxHardeningRequest.3 oneof(action) rpcd.agent.v1.LinuxSshSetting ssh_setting
 field rpcd.agent.v1.LinuxHardeningRequest.4 oneof(action) google.protobuf.Empty enable_apt_auto_upgrades
 field rpcd.agent.v1.LinuxHardeningRequest.5 optional int32 timeout_ms
 field rpcd.agent.v1.LinuxPackageActionRequest.1 string operation_id
@@ -740,14 +803,14 @@ field rpcd.agent.v1.ManageServiceRequest.1 string operation_id
 field rpcd.agent.v1.ManageServiceRequest.2 string service_name
 field rpcd.agent.v1.ManageServiceRequest.3 oneof(action) rpcd.agent.v1.ServiceStartType start_type
 field rpcd.agent.v1.ManageServiceRequest.4 oneof(action) rpcd.agent.v1.ServiceStateAction state
-field rpcd.agent.v1.ManageServiceRequest.5 oneof(action) rpcd.agent.v1.ServiceDelayedStartValue delayed_start
+field rpcd.agent.v1.ManageServiceRequest.5 oneof(action) rpcd.agent.v1.ServiceDelayedStart delayed_start
 field rpcd.agent.v1.MemoryDiagnosticDetail.1 bool scheduled
 field rpcd.agent.v1.MemoryDiagnosticDetail.2 google.protobuf.Timestamp requested_at
 field rpcd.agent.v1.MemoryDiagnosticDetail.3 rpcd.agent.v1.MemoryTestMix mix
 field rpcd.agent.v1.MemoryDiagnosticDetail.4 optional bool bitlocker_on
 field rpcd.agent.v1.MemoryDiagnosticDetail.5 optional bool recovery_password
 field rpcd.agent.v1.MemoryDiagnosticDetail.6 optional bool fast_startup
-field rpcd.agent.v1.MemoryDiagnosticDetail.7 google.protobuf.Timestamp boot_time
+field rpcd.agent.v1.MemoryDiagnosticDetail.7 google.protobuf.Timestamp last_boot_at
 field rpcd.agent.v1.MemoryDiagnosticRequest.1 string operation_id
 field rpcd.agent.v1.MemoryDiagnosticRequest.2 rpcd.agent.v1.MemoryDiagnosticRequest.Action action
 field rpcd.agent.v1.MemoryDiagnosticRequest.3 rpcd.agent.v1.MemoryTestMix mix
@@ -766,10 +829,7 @@ field rpcd.agent.v1.NetworkAdapterInfo.1 string name
 field rpcd.agent.v1.NetworkAdapterInfo.10 repeated string gateways
 field rpcd.agent.v1.NetworkAdapterInfo.11 repeated string dns_servers
 field rpcd.agent.v1.NetworkAdapterInfo.12 optional bool dhcp_enabled
-field rpcd.agent.v1.NetworkAdapterInfo.13 string driver_version
 field rpcd.agent.v1.NetworkAdapterInfo.14 string pnp_device_id
-field rpcd.agent.v1.NetworkAdapterInfo.15 optional uint64 received_bytes
-field rpcd.agent.v1.NetworkAdapterInfo.16 optional uint64 sent_bytes
 field rpcd.agent.v1.NetworkAdapterInfo.17 optional uint64 receive_errors
 field rpcd.agent.v1.NetworkAdapterInfo.18 optional uint64 transmit_errors
 field rpcd.agent.v1.NetworkAdapterInfo.19 optional uint64 receive_discards
@@ -827,7 +887,7 @@ field rpcd.agent.v1.OperationOutcome.10 oneof(detail) rpcd.agent.v1.DevDriveDeta
 field rpcd.agent.v1.OperationOutcome.2 oneof(detail) rpcd.agent.v1.MachineSetupDetail machine_setup
 field rpcd.agent.v1.OperationOutcome.20 oneof(detail) rpcd.agent.v1.MemoryDiagnosticDetail memory_diagnostic
 field rpcd.agent.v1.OperationOutcome.21 oneof(detail) rpcd.agent.v1.DiskReadScanDetail disk_read_scan
-field rpcd.agent.v1.OperationOutcome.22 oneof(detail) rpcd.agent.v1.DriveSelfTestDetail drive_selftest
+field rpcd.agent.v1.OperationOutcome.22 oneof(detail) rpcd.agent.v1.DriveSelfTestDetail drive_self_test
 field rpcd.agent.v1.OperationOutcome.23 oneof(detail) rpcd.agent.v1.CoolingModesDetail cooling_modes
 field rpcd.agent.v1.OperationOutcome.24 oneof(detail) rpcd.agent.v1.BatteryDrainPowerDetail battery_drain_power
 field rpcd.agent.v1.OperationOutcome.25 oneof(detail) rpcd.agent.v1.SleepStudyDetail sleep_study
@@ -841,6 +901,7 @@ field rpcd.agent.v1.OperationOutcome.31 oneof(detail) rpcd.agent.v1.RestorePoint
 field rpcd.agent.v1.OperationOutcome.32 oneof(detail) rpcd.agent.v1.VendorDriverStageDetail vendor_driver_stage
 field rpcd.agent.v1.OperationOutcome.33 oneof(detail) rpcd.agent.v1.VendorDriverInstallDetail vendor_driver_install
 field rpcd.agent.v1.OperationOutcome.34 oneof(detail) rpcd.agent.v1.StopProcessDetail stop_process
+field rpcd.agent.v1.OperationOutcome.35 oneof(detail) rpcd.agent.v1.SettingValueDetail setting_value
 field rpcd.agent.v1.OperationOutcome.4 oneof(detail) rpcd.agent.v1.RpcdUpdateStatus rpcd_update
 field rpcd.agent.v1.OperationOutcome.5 oneof(detail) rpcd.agent.v1.SecurityAuditDetail security_audit
 field rpcd.agent.v1.OperationOutcome.6 oneof(detail) rpcd.agent.v1.AppRemovalDetail app_removal
@@ -880,7 +941,7 @@ field rpcd.agent.v1.OsInfo.3 string build_number
 field rpcd.agent.v1.OsInfo.4 string architecture
 field rpcd.agent.v1.OsInfo.5 optional int32 os_sku
 field rpcd.agent.v1.OsInfo.6 string system_drive
-field rpcd.agent.v1.OsInfo.7 google.protobuf.Timestamp install_date
+field rpcd.agent.v1.OsInfo.7 google.protobuf.Timestamp installed_at
 field rpcd.agent.v1.OsInfo.8 google.protobuf.Timestamp last_boot_at
 field rpcd.agent.v1.OsUpdateRequest.1 string operation_id
 field rpcd.agent.v1.OsUpdateRequest.2 oneof(target) string windows_update_id
@@ -914,7 +975,7 @@ field rpcd.agent.v1.PowerCfgRequest.5 oneof(action) string enable_device_wake
 field rpcd.agent.v1.PowerCfgRequest.6 optional int32 timeout_ms
 field rpcd.agent.v1.PowerSettingRequest.1 string operation_id
 field rpcd.agent.v1.PowerSettingRequest.2 rpcd.agent.v1.PowerSettingKind setting
-field rpcd.agent.v1.PowerSettingRequest.3 int32 value
+field rpcd.agent.v1.PowerSettingRequest.3 optional int32 value
 field rpcd.agent.v1.PowerSettingRequest.4 optional bool activate_if_active
 field rpcd.agent.v1.PowerSettingRequest.5 optional string scheme_guid
 field rpcd.agent.v1.ProcessUsageEntry.1 int32 pid
@@ -925,8 +986,8 @@ field rpcd.agent.v1.ProcessUsageEntry.13 uint64 write_bytes
 field rpcd.agent.v1.ProcessUsageEntry.2 string name
 field rpcd.agent.v1.ProcessUsageEntry.4 int64 working_set_bytes
 field rpcd.agent.v1.ProcessUsageEntry.5 int64 private_page_bytes
-field rpcd.agent.v1.ProcessUsageEntry.6 uint64 kernel_mode_time
-field rpcd.agent.v1.ProcessUsageEntry.7 uint64 user_mode_time
+field rpcd.agent.v1.ProcessUsageEntry.6 uint64 kernel_mode_time_100ns
+field rpcd.agent.v1.ProcessUsageEntry.7 uint64 user_mode_time_100ns
 field rpcd.agent.v1.ProcessUsageEntry.8 int32 handle_count
 field rpcd.agent.v1.ProcessUsageEntry.9 int32 thread_count
 field rpcd.agent.v1.ReadProblem.1 string field
@@ -934,7 +995,7 @@ field rpcd.agent.v1.ReadProblem.2 string error
 field rpcd.agent.v1.ReadStateRequest.1 string name
 field rpcd.agent.v1.ReadStateResponse.1 optional string contents
 field rpcd.agent.v1.RegistryDwordWrite.1 string target
-field rpcd.agent.v1.RegistryDwordWrite.2 int32 value
+field rpcd.agent.v1.RegistryDwordWrite.2 optional int32 value
 field rpcd.agent.v1.RegistryKeyDeleteDetail.1 bool deleted
 field rpcd.agent.v1.RemoveAppxRequest.1 string operation_id
 field rpcd.agent.v1.RemoveAppxRequest.2 repeated rpcd.agent.v1.AppxPackageRef packages
@@ -954,7 +1015,7 @@ field rpcd.agent.v1.ResourceUsageSnapshot.7 repeated rpcd.agent.v1.PageFileUsage
 field rpcd.agent.v1.ResourceUsageSnapshot.8 repeated rpcd.agent.v1.ProcessUsageEntry processes
 field rpcd.agent.v1.ResourceUsageSnapshot.9 optional string error
 field rpcd.agent.v1.RestartSpec.1 bool reopen_apps
-field rpcd.agent.v1.RestartSpec.2 int32 delay_seconds
+field rpcd.agent.v1.RestartSpec.2 optional int32 delay_seconds
 field rpcd.agent.v1.RestartSpec.3 optional string message
 field rpcd.agent.v1.RestorePointDetail.1 bool created
 field rpcd.agent.v1.RestorePointDetail.2 int32 count
@@ -975,7 +1036,7 @@ field rpcd.agent.v1.ResumeTaskRequest.3 oneof(action) rpcd.agent.v1.ResumeTaskKi
 field rpcd.agent.v1.ResumeTaskRequest.4 optional int32 timeout_ms
 field rpcd.agent.v1.RpcdUpdateStatus.1 string request_id
 field rpcd.agent.v1.RpcdUpdateStatus.10 optional int32 agent_msi_exit_code
-field rpcd.agent.v1.RpcdUpdateStatus.11 optional string channel
+field rpcd.agent.v1.RpcdUpdateStatus.11 rpcd.agent.v1.AppUpdateChannel channel
 field rpcd.agent.v1.RpcdUpdateStatus.12 bool terminal
 field rpcd.agent.v1.RpcdUpdateStatus.13 optional string error
 field rpcd.agent.v1.RpcdUpdateStatus.14 optional string approved_by
@@ -1017,7 +1078,7 @@ field rpcd.agent.v1.SecuritySettingRequest.4 oneof(action) rpcd.agent.v1.Securit
 field rpcd.agent.v1.SecuritySettingRequest.5 optional int32 timeout_ms
 field rpcd.agent.v1.SecuritySettingRestore.1 string key
 field rpcd.agent.v1.SecuritySettingRestore.2 string previous_value
-field rpcd.agent.v1.SelfTestDrive.1 int32 disk
+field rpcd.agent.v1.SelfTestDrive.1 int32 disk_number
 field rpcd.agent.v1.SelfTestDrive.10 rpcd.agent.v1.SelfTestDriveState decoded
 field rpcd.agent.v1.SelfTestDrive.2 string model
 field rpcd.agent.v1.SelfTestDrive.3 string bus
@@ -1045,7 +1106,7 @@ field rpcd.agent.v1.SelfTestLogEntry.7 optional int32 segment
 field rpcd.agent.v1.SelfTestLogEntry.8 optional string status_code
 field rpcd.agent.v1.SelfUpdateDetail.1 bool restarting
 field rpcd.agent.v1.SelfUpdateRequest.1 string operation_id
-field rpcd.agent.v1.SelfUpdateRequest.2 string channel
+field rpcd.agent.v1.SelfUpdateRequest.2 rpcd.agent.v1.AppUpdateChannel channel
 field rpcd.agent.v1.SelfUpdateRequest.3 repeated string relaunch_arguments
 field rpcd.agent.v1.SensorReading.1 string hardware_name
 field rpcd.agent.v1.SensorReading.2 rpcd.agent.v1.HardwareKind hardware_type
@@ -1059,13 +1120,13 @@ field rpcd.agent.v1.SensorSnapshot.1 repeated rpcd.agent.v1.SensorReading readin
 field rpcd.agent.v1.SensorSnapshot.2 bool is_elevated
 field rpcd.agent.v1.SensorSnapshot.3 optional string note
 field rpcd.agent.v1.SensorSnapshot.4 optional string cpu_note
-field rpcd.agent.v1.ServiceDelayedStartValue.1 optional int32 value
 field rpcd.agent.v1.ServiceState.1 bool active
 field rpcd.agent.v1.ServiceState.2 string state
 field rpcd.agent.v1.ServiceStateRequest.1 string service_name
 field rpcd.agent.v1.SetScheduledTaskRequest.1 string operation_id
 field rpcd.agent.v1.SetScheduledTaskRequest.2 string task_path
-field rpcd.agent.v1.SetScheduledTaskRequest.3 bool enabled
+field rpcd.agent.v1.SetScheduledTaskRequest.3 optional bool enabled
+field rpcd.agent.v1.SettingValueDetail.1 string value
 field rpcd.agent.v1.SfcAction.1 rpcd.agent.v1.SfcAction.Mode mode
 field rpcd.agent.v1.ShadowStorageDetail.1 string drive
 field rpcd.agent.v1.ShadowStorageDetail.2 bool found
@@ -1098,10 +1159,12 @@ field rpcd.agent.v1.SmartCtlRequest.3 string device_path
 field rpcd.agent.v1.SmartCtlRequest.4 optional int32 timeout_ms
 field rpcd.agent.v1.SpeedDuplexChoice.1 string registry_value
 field rpcd.agent.v1.SpeedDuplexChoice.2 string display_value
-field rpcd.agent.v1.StartModuleHostRequest.1 string module
+field rpcd.agent.v1.StartModuleHostRequest.1 oneof(target) string module_path
+field rpcd.agent.v1.StartModuleHostRequest.2 oneof(target) google.protobuf.Empty shared
 field rpcd.agent.v1.StartModuleHostResponse.1 string module_pipe
 field rpcd.agent.v1.StartupApprovedSetting.1 string target
-field rpcd.agent.v1.StartupApprovedSetting.2 optional bytes value
+field rpcd.agent.v1.StartupApprovedSetting.2 oneof(change) bytes value
+field rpcd.agent.v1.StartupApprovedSetting.3 oneof(change) google.protobuf.Empty delete
 field rpcd.agent.v1.StopProcessDetail.1 int64 freed_memory_bytes
 field rpcd.agent.v1.StopProcessRequest.1 string operation_id
 field rpcd.agent.v1.StopProcessRequest.2 string process_name
@@ -1143,10 +1206,10 @@ field rpcd.agent.v1.SystemSettingRequest.5 oneof(setting) bool fast_startup
 field rpcd.agent.v1.SystemSettingRequest.6 oneof(setting) rpcd.agent.v1.AdapterDnsSetting adapter_dns
 field rpcd.agent.v1.TaskWakeToRunRequest.1 string operation_id
 field rpcd.agent.v1.TaskWakeToRunRequest.2 string task_path
-field rpcd.agent.v1.TaskWakeToRunRequest.3 bool wake_to_run
+field rpcd.agent.v1.TaskWakeToRunRequest.3 optional bool wake_to_run
 field rpcd.agent.v1.TaskWakeToRunRequest.4 optional int32 timeout_ms
 field rpcd.agent.v1.UpdateRpcdRequest.1 string operation_id
-field rpcd.agent.v1.UpdateRpcdRequest.2 optional string channel
+field rpcd.agent.v1.UpdateRpcdRequest.2 rpcd.agent.v1.AppUpdateChannel channel
 field rpcd.agent.v1.UpdateRpcdRequest.3 optional string version
 field rpcd.agent.v1.UpdateRpcdRequest.4 bool approved
 field rpcd.agent.v1.UpdateRpcdRequest.5 optional string approved_by
@@ -1186,7 +1249,6 @@ field rpcd.agent.v1.VendorFirmwareDetail.1 bool executed
 field rpcd.agent.v1.VendorFirmwareDetail.2 optional string log_tail
 field rpcd.agent.v1.VolumeEncryptionStatus.1 string mount_point
 field rpcd.agent.v1.VolumeEncryptionStatus.2 optional bool protected
-field rpcd.agent.v1.VolumeEncryptionStatus.3 string encryption_method
 field rpcd.agent.v1.VolumeEncryptionStatus.4 optional int32 protection_status
 field rpcd.agent.v1.VolumeEncryptionStatus.5 optional int32 conversion_status
 field rpcd.agent.v1.VolumeEncryptionStatus.6 optional bool initialized_for_protection
@@ -1197,7 +1259,8 @@ field rpcd.agent.v1.WindowsFirmwareDetail.2 bool reboot_required
 field rpcd.agent.v1.WindowsUpdateFirmware.1 string update_id
 field rpcd.agent.v1.WriteStateRequest.1 string operation_id
 field rpcd.agent.v1.WriteStateRequest.2 string name
-field rpcd.agent.v1.WriteStateRequest.3 optional string contents
+field rpcd.agent.v1.WriteStateRequest.3 oneof(change) string contents
+field rpcd.agent.v1.WriteStateRequest.4 oneof(change) google.protobuf.Empty delete
 message rpcd.agent.v1.AdapterDnsSetting
 message rpcd.agent.v1.AddJournalEntryRequest
 message rpcd.agent.v1.AgentStatus
@@ -1331,10 +1394,10 @@ message rpcd.agent.v1.SelfUpdateDetail
 message rpcd.agent.v1.SelfUpdateRequest
 message rpcd.agent.v1.SensorReading
 message rpcd.agent.v1.SensorSnapshot
-message rpcd.agent.v1.ServiceDelayedStartValue
 message rpcd.agent.v1.ServiceState
 message rpcd.agent.v1.ServiceStateRequest
 message rpcd.agent.v1.SetScheduledTaskRequest
+message rpcd.agent.v1.SettingValueDetail
 message rpcd.agent.v1.SfcAction
 message rpcd.agent.v1.ShadowStorageDetail
 message rpcd.agent.v1.ShadowStorageRequest

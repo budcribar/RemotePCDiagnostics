@@ -116,12 +116,12 @@ public static class DriveReader
         _ => $"Code {code}",
     };
 
-    // The other way round, for a drive the Agent already named (DomainSnapshotWmiAdapter).
-    internal static long? MediaTypeCode(string name) => CodeOf(name, 5, c => MediaType(c));
-    internal static long? BusTypeCode(string name) => CodeOf(name, 17, c => BusType(c));
-    internal static long? HealthCode(string name) => CodeOf(name, 2, c => Health(c));
+    // The other way round, for a drive the Agent already named (the contract's drive messages and DomainSnapshotWmiAdapter).
+    public static long? MediaTypeCode(string name) => CodeOf(name, 5, c => MediaType(c));
+    public static long? BusTypeCode(string name) => CodeOf(name, 17, c => BusType(c));
+    public static long? HealthCode(string name) => CodeOf(name, 2, c => Health(c));
 
-    internal static IReadOnlyList<long> OperationalCodes(string names) =>
+    public static IReadOnlyList<long> OperationalCodes(string names) =>
         names.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Select(n => CodeOf(n, 18, OperationalName) ?? (n == OperationalName(0xD010) ? 0xD010
                 : n.StartsWith("Code ", StringComparison.Ordinal) && long.TryParse(n["Code ".Length..], out var other) ? other : null))

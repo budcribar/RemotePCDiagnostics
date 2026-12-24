@@ -297,7 +297,7 @@ internal static class GrpcElevatedToolRouter
 
         if (leaf == "shutdown.exe" && first is "/r" or "/g" or "-r" or "-g")
         {
-            var spec = new RestartSpec { ReopenApps = first is "/g" or "-g" };
+            var spec = new RestartSpec { ReopenApps = first is "/g" or "-g", DelaySeconds = 30 /* shutdown.exe's own when there is no /t */ };
             for (var i = 1; i < args.Count; i += 2)
             {
                 if (i + 1 >= args.Count) return null;

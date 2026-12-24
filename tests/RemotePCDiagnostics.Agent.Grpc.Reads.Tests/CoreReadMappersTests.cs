@@ -135,6 +135,39 @@ public sealed class CoreReadMappersTests
         Assert.False(wireRoundTrip.Drives[1].HasSizeBytes);
     }
 
+    /// <summary>Every name DriveReader gives a Windows number comes back the same, and so does a number it has no name for.</summary>
+    [Fact]
+    public void DriveHealth_NamesSurviveTheContract()
+    {
+        CoreAreas.DriveHealth RoundTrip(string media = "SSD", string bus = "NVMe", string health = "Healthy", string operational = "OK") =>
+            CoreReadMappers.FromProto(V1.DriveHealth.Parser.ParseFrom(CoreReadMappers.ToProto(
+                new CoreAreas.DriveHealth("Disk", "", media, bus, health, operational, null, null, null, null, null, null)).ToByteArray()));
+
+        for (var code = 0; code <= 6; code++)
+        {
+            var media = CoreAreas.DriveReader.MediaType(code);
+            Assert.Equal(media, RoundTrip(media: media).MediaType);
+        }
+
+        for (var code = 0; code <= 18; code++)
+        {
+            var bus = CoreAreas.DriveReader.BusType(code);
+            Assert.Equal(bus, RoundTrip(bus: bus).BusType);
+        }
+
+        for (var code = -1; code <= 5; code++)
+        {
+            var health = CoreAreas.DriveReader.Health(code);
+            Assert.Equal(health, RoundTrip(health: health).Health);
+        }
+
+        var statuses = Enumerable.Range(0, 20).Concat([0xD010, 0xD00E]).Select(code => CoreAreas.DriveReader.OperationalName(code)).ToList();
+        foreach (var status in statuses)
+            Assert.Equal(status, RoundTrip(operational: status).Operational);
+        Assert.Equal(string.Join(", ", statuses), RoundTrip(operational: string.Join(", ", statuses)).Operational);
+        Assert.Equal("", RoundTrip(operational: "").Operational);
+    }
+
     [Fact]
     public void DriveList_HandlesNullsSafely()
     {

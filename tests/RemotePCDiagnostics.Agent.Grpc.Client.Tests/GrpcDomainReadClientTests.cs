@@ -26,7 +26,7 @@ public sealed class GrpcDomainReadClientTests
         invoker.OnUnary<Empty, SecurityPostureSnapshot>("/rpcd.agent.v1.AgentControl/ReadSecurityPosture",
             _ => new SecurityPostureSnapshot { Ok = true, SystemDrive = "C:" });
         invoker.OnUnary<Empty, BiosSettingsSnapshot>("/rpcd.agent.v1.AgentControl/ReadBiosSettings",
-            _ => new BiosSettingsSnapshot { Ok = true, Vendor = "Lenovo" });
+            _ => new BiosSettingsSnapshot { Ok = true, Vendor = BiosVendor.Lenovo });
         invoker.OnUnary<Empty, RestorePointsResponse>("/rpcd.agent.v1.AgentControl/ListRestorePoints",
             _ => new RestorePointsResponse { Ok = true });
 
@@ -44,7 +44,7 @@ public sealed class GrpcDomainReadClientTests
         Assert.True((await client.ReadCrashInfoAsync()).Ok);
         Assert.True((await client.ReadBatteryInfoAsync()).Snapshot?.AcOnline);
         Assert.Equal("C:", (await client.ReadSecurityPostureAsync()).Snapshot?.SystemDrive);
-        Assert.Equal("Lenovo", (await client.ReadBiosSettingsAsync()).Snapshot?.Vendor);
+        Assert.Equal(BiosVendor.Lenovo, (await client.ReadBiosSettingsAsync()).Snapshot?.Vendor);
         Assert.True((await client.ListRestorePointsAsync()).Ok);
     }
 

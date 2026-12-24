@@ -30,6 +30,35 @@ public sealed class ContractValuesTests
     }
 
     [Fact]
+    public void Drive_numbers_survive_the_round_trip()
+    {
+        foreach (var code in new long?[] { null, 3, 4, 5 }) Assert.Equal(code, ContractValues.ToWindows(ContractValues.ToDiskMedia(code)));
+        foreach (var code in new long?[] { null, 1, 7, 11, 13, 15, 17 }) Assert.Equal(code, ContractValues.ToWindows(ContractValues.ToDriveBus(code)));
+        foreach (var code in new long?[] { null, 0, 1, 2 }) Assert.Equal(code, ContractValues.ToWindows(ContractValues.ToDriveHealth(code)));
+
+        Assert.Equal(DriveHealthState.Healthy, ContractValues.ToDriveHealth(0));
+        Assert.Equal(DriveHealthState.Unspecified, ContractValues.ToDriveHealth(77));
+        Assert.Equal(DriveBusType.Unspecified, ContractValues.ToDriveBus(14));
+        Assert.Null(ContractValues.ToWindows((DiskMediaKind)77));
+    }
+
+    [Fact]
+    public void Names_survive_the_round_trip()
+    {
+        foreach (var channel in new[] { "stable", "prerelease" }) Assert.Equal(channel, ContractValues.ToChannelName(ContractValues.ToUpdateChannel(channel)));
+        foreach (var key in new[] { "PermitRootLogin", "PermitEmptyPasswords", "X11Forwarding" }) Assert.Equal(key, ContractValues.ToSshKey(ContractValues.ToSshSetting(key)));
+        foreach (var name in new[] { "X86", "X64", "Arm", "Arm64", "Neutral", "X86OnArm64", "Unknown" })
+            Assert.Equal(name, ContractValues.ToName(ContractValues.ToPackageArchitecture(name)));
+
+        Assert.Equal(AppUpdateChannel.Unspecified, ContractValues.ToUpdateChannel("beta"));
+        Assert.Equal(AppUpdateChannel.Unspecified, ContractValues.ToUpdateChannel(null));
+        Assert.Null(ContractValues.ToChannelName(AppUpdateChannel.Unspecified));
+        Assert.Equal(LinuxSshSetting.Unspecified, ContractValues.ToSshSetting("Port"));
+        Assert.Equal(ServiceDelayedStart.Remove, ContractValues.ToDelayedStart(null));
+        Assert.Equal(ServiceDelayedStart.Unspecified, ContractValues.ToDelayedStart(7));
+    }
+
+    [Fact]
     public void Antivirus_state_is_named()
     {
         var defender = ContractValues.ToAntivirusProduct("Microsoft Defender Antivirus", 397568); // 0x61100: on, current

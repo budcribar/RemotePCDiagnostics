@@ -5,7 +5,9 @@ using RemotePCDiagnostics.Agent.Grpc.V1;
 using RemotePCDiagnostics.Core.Areas;
 using RemotePCDiagnostics.Core.Optimizations;
 using RemotePCDiagnostics.Core.Session;
+using AppUpdateChannel = RemotePCDiagnostics.Core.Session.AppUpdateChannel;
 using CoreRpcdUpdateRequest = RemotePCDiagnostics.Core.Session.RpcdUpdateRequest;
+using ProtoAppUpdateChannel = RemotePCDiagnostics.Agent.Grpc.V1.AppUpdateChannel;
 using ProtoAwakeLeaseRequest = RemotePCDiagnostics.Agent.Grpc.V1.AwakeLeaseRequest;
 using ProtoDriveHealth = RemotePCDiagnostics.Agent.Grpc.V1.DriveHealth;
 using ProtoHardwareKind = RemotePCDiagnostics.Agent.Grpc.V1.HardwareKind;
@@ -37,6 +39,7 @@ public sealed class GrpcElevatedCommandBridgeCompleteTests
                 Value = 52.5,
                 Unit = "°C",
             });
+            snap.Readings.Add(new ProtoSensorReading { SensorName = "Added by a newer Agent", SensorType = (ProtoSensorKind)99, Value = 900 });
             return snap;
         });
         invoker.OnUnary<Empty, DriveListResponse>("/rpcd.agent.v1.AgentControl/ReadDrives", _ =>
@@ -45,11 +48,11 @@ public sealed class GrpcElevatedCommandBridgeCompleteTests
             resp.Drives.Add(new ProtoDriveHealth
             {
                 Name = "NVMe0",
-                Serial = "S123",
-                MediaType = "SSD",
-                BusType = "NVMe",
-                Health = "Healthy",
-                Operational = "OK",
+                SerialNumber = "S123",
+                MediaType = DiskMediaKind.Ssd,
+                BusType = DriveBusType.Nvme,
+                Health = DriveHealthState.Healthy,
+                Operational = { DriveOperationalStatus.Ok, (DriveOperationalStatus)0xD00E },
                 TemperatureC = 37,
                 SizeBytes = 1_000_000_000_000,
             });
@@ -72,6 +75,7 @@ public sealed class GrpcElevatedCommandBridgeCompleteTests
         var drive = Assert.Single(drives);
         Assert.Equal("NVMe0", drive.Name);
         Assert.Equal(37, drive.TemperatureC);
+        Assert.Equal(("SSD", "NVMe", "Healthy", "OK, Code 53262"), (drive.MediaType, drive.BusType, drive.Health, drive.Operational));
         Assert.Null(drive.Wear);
     }
 
@@ -81,7 +85,7 @@ public sealed class GrpcElevatedCommandBridgeCompleteTests
         var invoker = new FakeCallInvoker();
         invoker.OnUnary<SelfUpdateRequest, OperationOutcome>("/rpcd.agent.v1.AgentControl/SelfUpdate", req =>
         {
-            Assert.Equal("prerelease", req.Channel);
+            Assert.Equal(ProtoAppUpdateChannel.Prerelease, req.Channel);
             Assert.Equal(["--resume"], req.RelaunchArguments);
             return new OperationOutcome
             {
@@ -90,7 +94,10 @@ public sealed class GrpcElevatedCommandBridgeCompleteTests
             };
         });
         invoker.OnServerStream<ProtoUpdateRpcdRequest, OperationUpdate>("/rpcd.agent.v1.AgentControl/UpdateRpcd", req =>
-            SingleStatusUpdate(req.OperationId));
+        {
+            Assert.Equal(ProtoAppUpdateChannel.Stable, req.Channel);
+            return SingleStatusUpdate(req.OperationId);
+        });
         invoker.OnUnary<UpdateStatusRequest, ProtoRpcdUpdateStatus>("/rpcd.agent.v1.AgentControl/GetUpdateStatus", req =>
             new ProtoRpcdUpdateStatus
             {
@@ -98,6 +105,7 @@ public sealed class GrpcElevatedCommandBridgeCompleteTests
                 Stage = ProtoRpcdUpdateStage.Succeeded,
                 Terminal = true,
                 NewVersion = "1.5.0",
+                Channel = ProtoAppUpdateChannel.Prerelease,
             });
 
         using var bridge = new GrpcElevatedCommandBridge(new AgentControl.AgentControlClient(invoker));
@@ -114,6 +122,7 @@ public sealed class GrpcElevatedCommandBridgeCompleteTests
         var status = await bridge.GetRpcdUpdateStatusAsync("req-9");
         Assert.NotNull(status);
         Assert.Equal("req-9", status.RequestId);
+        Assert.Equal("prerelease", status.Channel);
         Assert.Equal(RpcdUpdateStages.Succeeded, status.Stage);
         Assert.True(status.Terminal);
 

@@ -332,10 +332,7 @@ public sealed record NetworkAdapterFact(
     IReadOnlyList<string> Gateways,
     IReadOnlyList<string> DnsServers,
     bool DhcpEnabled,
-    string DriverVersion,
     string PnpDeviceId,
-    ulong? ReceivedBytes,
-    ulong? SentBytes,
     ulong? ReceiveErrors,
     ulong? TransmitErrors,
     ulong? ReceiveDiscards,
@@ -467,7 +464,6 @@ public sealed record AntivirusProductFact(
 public sealed record VolumeEncryptionFact(
     string MountPoint,
     bool Protected,
-    string EncryptionMethod,
     int? ProtectionStatus,
     int? ConversionStatus)
 {
@@ -483,6 +479,7 @@ public sealed record FirewallProfileFact(
 // BiosSettingsData
 // ----------------------------------------------------------------------------
 
+/// <param name="Vendor">"hp", "dell" or "lenovo"; empty when this maker's settings can't be read.</param>
 public sealed record BiosSettingsData(
     string Vendor,
     IReadOnlyList<BiosAttributeFact> Attributes);
@@ -490,8 +487,7 @@ public sealed record BiosSettingsData(
 public sealed record BiosAttributeFact(
     string Name,
     string CurrentValue,
-    IReadOnlyList<string> PossibleValues,
-    bool ReadOnly)
+    IReadOnlyList<string> PossibleValues)
 {
     /// <summary>Dell: the name shown in setup.</summary>
     public string DisplayName { get; init; } = "";

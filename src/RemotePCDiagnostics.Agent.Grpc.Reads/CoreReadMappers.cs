@@ -145,11 +145,11 @@ public static class CoreReadMappers
             return proto;
 
         proto.Name = drive.Name ?? string.Empty;
-        proto.Serial = drive.Serial ?? string.Empty;
-        proto.MediaType = drive.MediaType ?? string.Empty;
-        proto.BusType = drive.BusType ?? string.Empty;
-        proto.Health = drive.Health ?? string.Empty;
-        proto.Operational = drive.Operational ?? string.Empty;
+        proto.SerialNumber = drive.Serial ?? string.Empty;
+        proto.MediaType = ContractValues.ToDiskMedia(CoreAreas.DriveReader.MediaTypeCode(drive.MediaType ?? string.Empty));
+        proto.BusType = ContractValues.ToDriveBus(CoreAreas.DriveReader.BusTypeCode(drive.BusType ?? string.Empty));
+        proto.Health = ContractValues.ToDriveHealth(CoreAreas.DriveReader.HealthCode(drive.Health ?? string.Empty));
+        proto.Operational.Add(CoreAreas.DriveReader.OperationalCodes(drive.Operational ?? string.Empty).Select(code => (V1.DriveOperationalStatus)code));
         if (drive.SizeBytes.HasValue)
             proto.SizeBytes = drive.SizeBytes.Value;
         if (drive.TemperatureC.HasValue)
@@ -162,7 +162,7 @@ public static class CoreReadMappers
             proto.WriteErrors = drive.WriteErrors.Value;
         if (drive.PowerOnHours.HasValue)
             proto.PowerOnHours = drive.PowerOnHours.Value;
-        proto.Letters = drive.Letters ?? string.Empty;
+        proto.DriveLetters.Add((drive.Letters ?? string.Empty).Select(letter => letter.ToString()));
         proto.UniqueId = drive.UniqueId ?? string.Empty;
         if (drive.SpindleSpeedRpm.HasValue)
             proto.SpindleSpeedRpm = drive.SpindleSpeedRpm.Value;
@@ -182,18 +182,18 @@ public static class CoreReadMappers
 
         return new CoreAreas.DriveHealth(
             proto.Name,
-            proto.Serial,
-            proto.MediaType,
-            proto.BusType,
-            proto.Health,
-            proto.Operational,
+            proto.SerialNumber,
+            CoreAreas.DriveReader.MediaType(ContractValues.ToWindows(proto.MediaType)),
+            CoreAreas.DriveReader.BusType(ContractValues.ToWindows(proto.BusType)),
+            CoreAreas.DriveReader.Health(ContractValues.ToWindows(proto.Health)),
+            string.Join(", ", proto.Operational.Select(status => CoreAreas.DriveReader.OperationalName((long)status))),
             proto.HasSizeBytes ? proto.SizeBytes : null,
             proto.HasTemperatureC ? proto.TemperatureC : null,
             proto.HasWear ? proto.Wear : null,
             proto.HasReadErrors ? proto.ReadErrors : null,
             proto.HasWriteErrors ? proto.WriteErrors : null,
             proto.HasPowerOnHours ? proto.PowerOnHours : null,
-            proto.Letters,
+            string.Concat(proto.DriveLetters),
             proto.UniqueId,
             proto.HasSpindleSpeedRpm ? proto.SpindleSpeedRpm : null)
         {

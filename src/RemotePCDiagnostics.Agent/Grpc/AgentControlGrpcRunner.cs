@@ -80,7 +80,7 @@ public static class AgentControlGrpcRunner
         {
             var status = start(
                 new RemotePCDiagnostics.Core.Session.RpcdUpdateRequest(
-                    Channel: req.HasChannel ? req.Channel : null,
+                    Channel: ContractValues.ToChannelName(req.Channel),
                     Version: req.HasVersion ? req.Version : null,
                     Approved: req.Approved,
                     ApprovedBy: req.HasApprovedBy ? req.ApprovedBy : null,
@@ -188,7 +188,7 @@ public static class AgentControlGrpcRunner
         if (status.OldAgentVersion is not null) proto.OldAgentVersion = status.OldAgentVersion;
         if (status.AgentVersion is not null) proto.AgentVersion = status.AgentVersion;
         if (status.AgentMsiExitCode.HasValue) proto.AgentMsiExitCode = status.AgentMsiExitCode.Value;
-        if (status.Channel is not null) proto.Channel = status.Channel;
+        proto.Channel = ContractValues.ToUpdateChannel(status.Channel);
         if (status.Error is not null) proto.Error = status.Error;
         if (status.ApprovedBy is not null) proto.ApprovedBy = status.ApprovedBy;
         if (status.InstallerExitCode.HasValue) proto.InstallerExitCode = status.InstallerExitCode.Value;

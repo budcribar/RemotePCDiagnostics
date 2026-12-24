@@ -376,14 +376,14 @@ public static class DomainSnapshotBuilders
     // ------------------------------------------------------------------------
 
     public static V1.BiosSettingsSnapshot BuildBiosSettings(
-        string? vendor = null,
+        V1.BiosVendor vendor = V1.BiosVendor.Unspecified,
         IEnumerable<V1.BiosAttribute>? attributes = null,
         string? error = null,
         IEnumerable<V1.ReadProblem>? problems = null)
     {
         var snapshot = new V1.BiosSettingsSnapshot
         {
-            Vendor = vendor ?? string.Empty,
+            Vendor = vendor,
         };
         AddRangeNonNull(snapshot.Attributes, attributes);
         var (ok, summary) = ApplyProblems(snapshot.Problems, problems, error);

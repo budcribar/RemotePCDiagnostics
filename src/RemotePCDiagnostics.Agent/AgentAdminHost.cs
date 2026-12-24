@@ -199,8 +199,7 @@ internal static class AgentAdminHost
                     },
                     SelfUpdater = async (channel, relaunchArgs, token) =>
                     {
-                        var parsedChannel = Enum.TryParse<AppUpdateChannel>(channel, ignoreCase: true, out var ch) ? ch : AppUpdateChannel.Stable;
-                        var r = await AgentSelfUpdater.RunAsync(parsedChannel, relaunchArgs?.ToArray(), log, token).ConfigureAwait(false);
+                        var r = await AgentSelfUpdater.RunAsync(channel, relaunchArgs?.ToArray(), log, token).ConfigureAwait(false);
                         return (r.Ok, r.Restarting, r.Error);
                     },
                     Log = log,
@@ -356,8 +355,7 @@ internal static class AgentAdminHost
                     },
                         SelfUpdater = async (channel, relaunchArgs, token) =>
                         {
-                            var parsedChannel = Enum.TryParse<AppUpdateChannel>(channel, ignoreCase: true, out var ch) ? ch : AppUpdateChannel.Stable;
-                        var r = await AgentSelfUpdater.RunAsync(parsedChannel, relaunchArgs?.ToArray(), log, token).ConfigureAwait(false);
+                        var r = await AgentSelfUpdater.RunAsync(channel, relaunchArgs?.ToArray(), log, token).ConfigureAwait(false);
                             return (r.Ok, r.Restarting, r.Error);
                         },
                         Log = log,

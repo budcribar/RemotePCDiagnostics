@@ -248,8 +248,6 @@ public sealed class DomainSnapshotWmiAdapter(
                 ("SentUnicastPackets", a.SentPackets),
                 ("SentMulticastPackets", null),
                 ("SentBroadcastPackets", null),
-                ("ReceivedBytes", a.ReceivedBytes),
-                ("SentBytes", a.SentBytes),
                 ("ReceivedPacketErrors", a.ReceiveErrors),
                 ("OutboundPacketErrors", a.TransmitErrors),
                 ("ReceivedDiscardedPackets", a.ReceiveDiscards),

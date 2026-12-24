@@ -230,7 +230,7 @@ public sealed class AgentControlGrpcServerTests
         Assert.Equal("{\"a\":1}", read.Contents);
 
         // Delete by omitting contents.
-        await client.WriteStateAsync(new WriteStateRequest { OperationId = "op-del-1", Name = "app.json" }, elevated);
+        await client.WriteStateAsync(new WriteStateRequest { OperationId = "op-del-1", Name = "app.json", Delete = new Empty() }, elevated);
         var afterDelete = await client.ReadStateAsync(new ReadStateRequest { Name = "app.json" }, elevated);
         Assert.False(afterDelete.HasContents);
     }

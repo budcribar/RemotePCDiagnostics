@@ -105,10 +105,11 @@ internal static class GrpcAgentActionRouter
                     cancellationToken: ct), outputLine).ConfigureAwait(false);
 
             case AgentScripts.LinuxSshSetting:
-                if (args.Count != 1 || string.IsNullOrWhiteSpace(Arg(0)))
+                var sshSetting = ContractValues.ToSshSetting(Arg(0));
+                if (args.Count != 1 || sshSetting == LinuxSshSetting.Unspecified)
                     return Refuse("That isn't an SSH setting this app changes.");
                 return await UnaryAsync(client.ApplyLinuxHardeningAsync(
-                    WithTimeout(new LinuxHardeningRequest { OperationId = operationId, SshSettingKey = Arg(0)! }, timeoutMs),
+                    WithTimeout(new LinuxHardeningRequest { OperationId = operationId, SshSetting = sshSetting }, timeoutMs),
                     cancellationToken: ct), outputLine).ConfigureAwait(false);
 
             case AgentScripts.LinuxAptAutoUpgrades:
