@@ -126,6 +126,24 @@ public sealed class CachedReadsTests
         finally { dir.Delete(recursive: true); }
     }
 
+    [Fact]
+    public void The_card_says_Windows_Update_is_still_searching_instead_of_unavailable()
+    {
+        const string note = "Windows Update is still searching. Run this check again in a minute to see what it found.";
+        foreach (var drivers in new[] { true, false })
+        {
+            var alone = PendingUpdates.Card(null, drivers, searching: true);
+            Assert.Equal("Windows Update is still searching", alone.Headline);
+            Assert.Equal(note, alone.EmptyText);
+            Assert.Equal("Not available", PendingUpdates.Card(null, drivers).Headline);
+        }
+        var withMaker = PendingUpdates.Card(null, drivers: true, new VendorDriverScan("HP", [], Compared: 3), searching: true);
+        Assert.Equal("Windows Update is still searching", withMaker.Headline);
+        Assert.Equal("Windows Update is still searching", withMaker.Meta);
+        Assert.StartsWith(note, withMaker.Note);
+        Assert.DoesNotContain("couldn't be asked", withMaker.Note);
+    }
+
     [Theory]
     [InlineData(0, "just now")]
     [InlineData(1, "1 minute ago")]

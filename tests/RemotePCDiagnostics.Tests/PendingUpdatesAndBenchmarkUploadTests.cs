@@ -110,11 +110,13 @@ public sealed class PendingUpdatesAndBenchmarkUploadTests
         first.Cancel();
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => cancelled);
         Assert.Null(await Ask(TimeSpan.FromMilliseconds(20))); // gave up: the card falls back to the local list
+        Assert.True(online.IsSearching);
 
         release.SetResult();
         var answer = await patient;
         Assert.NotNull(answer);
         Assert.NotNull(answer.CheckedAt);
+        Assert.False(online.IsSearching);
         Assert.Same(answer, await Ask(TimeSpan.FromMilliseconds(20)));
         Assert.Equal(1, calls);
     }

@@ -73,6 +73,9 @@ public static class PendingUpdates
         OnlineDrivers.Invalidate();
     }
 
+    /// <summary>True while an online driver search is still going, also after the check that began it stopped waiting.</summary>
+    public static bool IsSearchingOnline => OnlineDrivers.IsSearching;
+
     /// <summary>The pending updates and recent failed update history, or null when Windows couldn't be asked. Coalesces concurrent
     /// in-flight reads without caching completed results across refreshes, so out-of-process modules immediately see updates installed
     /// by RemediationService.</summary>
@@ -126,6 +129,8 @@ public static class PendingUpdates
         private Task<PendingUpdateList?>? _inFlight;
         private PendingUpdateList? _kept;
         private long _keptAt;
+
+        public bool IsSearching { get { lock (_gate) return _inFlight is not null; } }
 
         public void Invalidate()
         {
@@ -636,13 +641,16 @@ public static class PendingUpdates
         PendingUpdateList? list,
         bool drivers,
         Drivers.VendorDriverScan? vendor = null,
-        Drivers.VendorDriverInstallLog? vendorInstalls = null)
+        Drivers.VendorDriverInstallLog? vendorInstalls = null,
+        bool searching = false)
     {
         var id = drivers ? DriverCardId : SoftwareCardId;
         var title = drivers ? "Pending driver updates" : "Pending Windows updates";
         var word = drivers ? "driver update" : "update";
         string[] columns = drivers ? ["Driver update", "Device", "Size", "Restart"] : ["Update", "Category", "Size", "Restart"];
-        if (drivers && vendor is not null) return DriverCard(list, vendor, columns, vendorInstalls);
+        if (drivers && vendor is not null) return DriverCard(list, vendor, columns, vendorInstalls, searching);
+        if (list is null && searching)
+            return new(id, title, AreaLevel.Neutral, StillSearching, "", columns, [], EmptyText: StillSearchingNote);
         if (list is null)
             return new(id, title, AreaLevel.Neutral, "Not available", "", columns, [],
                 EmptyText: "Windows couldn't be asked which updates are waiting. Use \"Check & install\" to check with Windows Update.");
@@ -672,7 +680,8 @@ public static class PendingUpdates
         PendingUpdateList? list,
         Drivers.VendorDriverScan vendor,
         string[] columns,
-        Drivers.VendorDriverInstallLog? vendorInstalls)
+        Drivers.VendorDriverInstallLog? vendorInstalls,
+        bool searching)
     {
         var wu = list?.Updates.Where(u => u.Driver).OrderByDescending(u => u.Severity.Length > 0)
             .ThenBy(u => u.Title, StringComparer.CurrentCultureIgnoreCase).ToList() ?? [];
@@ -714,9 +723,9 @@ public static class PendingUpdates
         var vendorRestartNeeded = vendorInstalls?.AnyRestartNeeded == true;
         var anyRebootRequired = list?.RebootRequired == true || vendorRestartNeeded;
 
-        var headline = total == 0 ? "No driver updates waiting" : AreaModuleBase.Plural(total, "driver update") + " waiting";
+        var headline = total == 0 && list is null && searching ? StillSearching : total == 0 ? "No driver updates waiting" : AreaModuleBase.Plural(total, "driver update") + " waiting";
         var parts = new List<string>();
-        if (list is null) parts.Add("Windows Update couldn't be asked");
+        if (list is null) parts.Add(searching ? StillSearching : "Windows Update couldn't be asked");
         else if (list.RebootRequired) parts.Add(BuildCardMeta(wu.Count, list));
         else if (wu.Count > 0) parts.Add($"{wu.Count} from Windows Update");
         if (actionableMaker.Count > 0) parts.Add($"{actionableMaker.Count} newer from {vendor.Vendor}");
@@ -726,7 +735,8 @@ public static class PendingUpdates
 
         var notes = new List<string>
         {
-            list is null ? "Windows Update couldn't be asked: \"Check & install\" checks again online."
+            list is null && searching ? StillSearchingNote
+                : list is null ? "Windows Update couldn't be asked: \"Check & install\" checks again online."
                 : list.CheckedOnline ? $"Windows Update was checked online {list.CheckedAgo()}."
                 : "Windows Update: from Windows' last check. \"Check & install\" checks again online.",
         };
@@ -1001,6 +1011,9 @@ public static class PendingUpdates
         if (count > 0) return "Install one at a time, or all at once";
         return list.CheckedOnline ? $"Checked online with Windows Update {list.CheckedAgo()}" : "As of Windows' last check with Windows Update";
     }
+
+    private const string StillSearching = "Windows Update is still searching";
+    private const string StillSearchingNote = StillSearching + ". Run this check again in a minute to see what it found.";
 
     public const string CloseAndUpdatePrefix = "close:";
 
