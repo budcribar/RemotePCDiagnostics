@@ -213,6 +213,10 @@ public interface IWorkflowSystem
     /// <summary>Removes the task again; false when it's still there afterwards.</summary>
     Task<bool> RemoveResumeAsync(CancellationToken ct);
     Task<bool> RestartAsync(TimeSpan delay, string message, CancellationToken ct);
+    /// <summary>What the last accepted <see cref="RestartAsync"/> means for signing in again. Null when there's nothing to say.</summary>
+    string? RestartSignInNote => null;
+    /// <summary>Whether Windows took the last restart as one that signs the same user back in; null when this system doesn't know.</summary>
+    bool? RestartSignsBackIn => null;
     Task AbortRestartAsync(CancellationToken ct);
     /// <summary>Time since Windows started.</summary>
     TimeSpan Uptime { get; }

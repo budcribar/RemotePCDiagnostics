@@ -1,5 +1,4 @@
 using System.IO;
-using Microsoft.Win32;
 using RemotePCDiagnostics.Core.Areas;
 using RemotePCDiagnostics.Core.Session;
 using RemotePCDiagnostics.Core.Workflow;
@@ -13,8 +12,6 @@ namespace RemotePCDiagnostics.Host;
 public sealed class WindowsWorkflowSystem(SystemCommandRunner commands, ISessionContext session, ILogger? log = null, IElevatedCommandBridge? bridge = null) : IWorkflowSystem
 {
     public const string TaskName = WorkflowService.ResumeTaskName;
-    private const string WinlogonKey = @"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon";
-    private const string PolicyKey = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System";
     private void Log(string m) => log.Info("[workflow] " + m);
     private void LogWarn(string m) => log.Warn("[workflow] " + m);
 
@@ -55,15 +52,16 @@ public sealed class WindowsWorkflowSystem(SystemCommandRunner commands, ISession
         AgentScriptAsync(AgentScripts.Of(AgentScripts.ResumeTaskRemove, AgentScripts.WorkflowTask), ct);
 
     // ---- restart ----
+    public string? RestartSignInNote { get; private set; }
+    public bool? RestartSignsBackIn { get; private set; }
+
     public async Task<bool> RestartAsync(TimeSpan delay, string message, CancellationToken ct)
     {
-        var secs = ((int)delay.TotalSeconds).ToString();
-        // /g = /r plus Automatic Restart Sign-On (same user signed back in, screen locked) where Windows allows it.
-        // When routed through the Session-0 SYSTEM Agent, Windows can reject /g; fall back to a standard /r restart.
-        var r = await commands.RunAsync(SystemCommandRunner.SystemTool("shutdown.exe"), ["/g", "/t", secs, "/c", message], ct).ConfigureAwait(false);
-        if (r is not { ExitCode: 0 })
-            r = await commands.RunAsync(SystemCommandRunner.SystemTool("shutdown.exe"), ["/r", "/t", secs, "/c", message], ct).ConfigureAwait(false);
-        return r is { ExitCode: 0 };
+        var restart = await WindowsRestart.RequestAsync(commands, (int)delay.TotalSeconds, message, ct).ConfigureAwait(false);
+        var signIn = GetRestartSignIn();
+        RestartSignsBackIn = restart.Accepted ? signIn.AlreadyAutomatic || (restart.AsksToSignBackIn && signIn.RestartSignOn == true) : null;
+        RestartSignInNote = restart.Accepted ? WindowsRestart.SignInNote(restart, signIn) : null;
+        return restart.Accepted;
     }
 
     public async Task AbortRestartAsync(CancellationToken ct) =>
@@ -72,33 +70,7 @@ public sealed class WindowsWorkflowSystem(SystemCommandRunner commands, ISession
     public TimeSpan Uptime => TimeSpan.FromMilliseconds(Environment.TickCount64);
 
     // ---- signing back in after a restart ----
-    /// <summary>
-    /// Read-only (HKLM values every user can read). Automatic Restart Sign-On is off when policy turns it off
-    /// (DisableAutomaticRestartSignOn=1) or the user turned off "Use my sign-in info..." (Winlogon\UserARSO\{SID} OptOut=1). With no
-    /// choice saved, Windows signs back in on a PC nobody manages; on a domain PC it can't be told (null).
-    /// </summary>
-    public RestartSignInStatus GetRestartSignIn()
-    {
-        using var wl = Registry.LocalMachine.OpenSubKey(WinlogonKey);
-        var already = (wl?.GetValue("AutoAdminLogon") as string) == "1";
-        return new(already, RestartSignOn(wl));
-    }
-
-    private bool? RestartSignOn(RegistryKey? winlogon)
-    {
-        try
-        {
-            using var policy = Registry.LocalMachine.OpenSubKey(PolicyKey);
-            if (policy?.GetValue("DisableAutomaticRestartSignOn") is int disabled)
-                return disabled == 0;
-            var sid = System.Security.Principal.WindowsIdentity.GetCurrent().User?.Value;
-            using var user = sid is null ? null : winlogon?.OpenSubKey(@"UserARSO\" + sid);
-            if (user?.GetValue("OptOut") is int optOut)
-                return optOut == 0;
-            return string.Equals(Environment.UserDomainName, Environment.MachineName, StringComparison.OrdinalIgnoreCase) ? true : null;
-        }
-        catch (Exception ex) { Log("restart sign-on status: " + ex.Message); return null; }
-    }
+    public RestartSignInStatus GetRestartSignIn() => WindowsRestart.ReadSignIn(Log);
 
     // ---- report ----
     public string ReportFile(DateTimeOffset when) =>
