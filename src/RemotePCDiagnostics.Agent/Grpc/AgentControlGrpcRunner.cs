@@ -68,9 +68,16 @@ public static class AgentControlGrpcRunner
         RpcdRemoteUpdater updater)
     {
         ArgumentNullException.ThrowIfNull(updater);
+        return CreateRpcdUpdater((request, relaunch) => updater.Start(request, relaunch));
+    }
+
+    /// <summary>The same for an updater that only needs to say it started: its later progress is read with <c>GetUpdateStatus</c>.</summary>
+    internal static Func<RemotePCDiagnostics.Agent.Grpc.V1.UpdateRpcdRequest, Action<int?, string?, RemotePCDiagnostics.Agent.Grpc.V1.RpcdUpdateStatus?>, CancellationToken, Task<RemotePCDiagnostics.Agent.Grpc.V1.OperationOutcome>> CreateRpcdUpdater(
+        Func<RemotePCDiagnostics.Core.Session.RpcdUpdateRequest, IReadOnlyList<string>?, RemotePCDiagnostics.Core.Session.RpcdUpdateStatus> start)
+    {
         return (req, report, _) =>
         {
-            var status = updater.Start(
+            var status = start(
                 new RemotePCDiagnostics.Core.Session.RpcdUpdateRequest(
                     Channel: req.HasChannel ? req.Channel : null,
                     Version: req.HasVersion ? req.Version : null,

@@ -120,5 +120,7 @@ public sealed class AgentControlHandlers
     // Firmware & BitLocker
     public Func<SuspendBitLockerRequest, CancellationToken, Task<OperationOutcome>>? SuspendBitLockerAsync { get; init; }
     public Func<OperationRequest, CancellationToken, Task<OperationOutcome>>? RefreshFirmwareCatalogAsync { get; init; }
+    /// <summary>Whether this Agent can install firmware from the source; null means every source <c>InstallFirmwareAsync</c> knows.</summary>
+    public Func<InstallFirmwareRequest.SourceOneofCase, bool>? HandlesFirmwareSource { get; init; }
     public Func<InstallFirmwareRequest, Action<int?, string?>, CancellationToken, Task<OperationOutcome>>? InstallFirmwareAsync { get; init; }
 }

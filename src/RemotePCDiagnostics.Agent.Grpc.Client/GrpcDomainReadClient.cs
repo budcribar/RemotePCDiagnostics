@@ -57,7 +57,7 @@ public sealed record DomainReadResult<TSnapshot>(
 }
 
 /// <summary>
-/// Typed client for all 9 OS-neutral domain read RPCs in <c>docs/proposals/agent_control.proto</c>,
+/// Typed client for all 9 OS-neutral domain read RPCs in <c>Protos/agent_control.proto</c>,
 /// handling <see cref="ReadProblem"/> partial reads and gRPC <see cref="RpcException"/> failures cleanly.
 /// </summary>
 public sealed class GrpcDomainReadClient : IDisposable

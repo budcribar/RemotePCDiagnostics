@@ -39,7 +39,7 @@ public static class PeerIdentity
     private const uint SE_GROUP_USE_FOR_DENY_ONLY = 0x00000010;
 
     /// <summary>
-    /// Pure UAC split-token administrator evaluation matching <c>AdminPipeServer.EvaluateTokenIsAdministrator</c>:
+    /// Pure UAC split-token administrator evaluation:
     /// - Enabled <c>BUILTIN\Administrators</c> group on the current token => true.
     /// - Filtered split token (<see cref="TokenElevationTypeLimited"/>) => true ONLY when the linked elevated
     ///   token also has an enabled <c>BUILTIN\Administrators</c> group.

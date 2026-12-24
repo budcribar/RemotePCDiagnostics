@@ -166,6 +166,8 @@ public static class CoreReadMappers
         proto.UniqueId = drive.UniqueId ?? string.Empty;
         if (drive.SpindleSpeedRpm.HasValue)
             proto.SpindleSpeedRpm = drive.SpindleSpeedRpm.Value;
+        if (drive.DiskNumber.HasValue)
+            proto.DiskNumber = drive.DiskNumber.Value;
         return proto;
     }
 
@@ -193,7 +195,10 @@ public static class CoreReadMappers
             proto.HasPowerOnHours ? proto.PowerOnHours : null,
             proto.Letters,
             proto.UniqueId,
-            proto.HasSpindleSpeedRpm ? proto.SpindleSpeedRpm : null);
+            proto.HasSpindleSpeedRpm ? proto.SpindleSpeedRpm : null)
+        {
+            DiskNumber = proto.HasDiskNumber ? proto.DiskNumber : null,
+        };
     }
 
     public static V1.DriveListResponse ToProtoDriveList(IEnumerable<CoreAreas.DriveHealth>? drives)

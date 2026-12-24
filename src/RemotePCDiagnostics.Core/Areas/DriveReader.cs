@@ -58,7 +58,8 @@ public static class DriveReader
             var c = await wmi.QueryAsync(StorageNamespace, CounterSql(objectId), ct).ConfigureAwait(false);
             counter = c.Rows is { Count: > 0 } rows ? rows[0] : null;
         }
-        var diskLetters = long.TryParse(id, out var num) && letters.TryGetValue(num, out var ls) ? new string([.. ls]) : "";
+        var number = int.TryParse(id, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var num) ? num : (int?)null;
+        var diskLetters = number is { } n && letters.TryGetValue(n, out var ls) ? new string([.. ls]) : "";
         var spindle = d.Long("SpindleSpeed") is > 0 and < 0xFFFFFFFF and <= int.MaxValue and var rpm ? (int)rpm : (int?)null;
         return new DriveHealth(
             Name: d.Str("FriendlyName").Trim(), Serial: d.Str("SerialNumber").Trim(),
@@ -67,7 +68,10 @@ public static class DriveReader
             TemperatureC: Range(counter?.Long("Temperature"), 1, 150), Wear: Range(counter?.Long("Wear"), 0, 100),
             ReadErrors: NonNegative(counter?.Long("ReadErrorsUncorrected")), WriteErrors: NonNegative(counter?.Long("WriteErrorsUncorrected")),
             PowerOnHours: NonNegative(counter?.Long("PowerOnHours")), Letters: diskLetters, UniqueId: d.Str("UniqueId").Trim(),
-            SpindleSpeedRpm: spindle);
+            SpindleSpeedRpm: spindle)
+        {
+            DiskNumber = number,
+        };
     }
 
     /// <summary>A drive letter, as WMI's char16 arrives (a one-letter string, or its code).</summary>
@@ -111,4 +115,22 @@ public static class DriveReader
         15 => "Dormant", 16 => "Supporting Entity in Error", 17 => "Completed", 18 => "Power Mode", 0xD010 => "In Maintenance",
         _ => $"Code {code}",
     };
+
+    // The other way round, for a drive the Agent already named (DomainSnapshotWmiAdapter).
+    internal static long? MediaTypeCode(string name) => CodeOf(name, 5, c => MediaType(c));
+    internal static long? BusTypeCode(string name) => CodeOf(name, 17, c => BusType(c));
+    internal static long? HealthCode(string name) => CodeOf(name, 2, c => Health(c));
+
+    internal static IReadOnlyList<long> OperationalCodes(string names) =>
+        names.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(n => CodeOf(n, 18, OperationalName) ?? (n == OperationalName(0xD010) ? 0xD010
+                : n.StartsWith("Code ", StringComparison.Ordinal) && long.TryParse(n["Code ".Length..], out var other) ? other : null))
+            .OfType<long>().ToList();
+
+    private static long? CodeOf(string name, long last, Func<long, string> nameOf)
+    {
+        for (var code = 0L; code <= last; code++)
+            if (nameOf(code) == name && name is not ("Unspecified" or "Unknown")) return code;
+        return null;
+    }
 }

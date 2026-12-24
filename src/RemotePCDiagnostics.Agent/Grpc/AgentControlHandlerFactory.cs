@@ -80,6 +80,13 @@ public static class AgentControlHandlerFactory
 
         var launcher = deps.ProcessLauncher ?? new SystemProcessLauncher();
         var actions = new AgentActionHandlers(deps, launcher);
+        // Every Windows host reads the drives and the encryption support the same way, so a host only names a reader to replace it (tests).
+        var driveReader = deps.DriveReader ?? (OperatingSystem.IsWindows()
+            ? ct => DriveReader.ReadWmiAsync(new RemotePCDiagnostics.Core.DataSources.SystemWmiSource(deps.Log), ct)
+            : null);
+        var encryptionSupportReader = deps.EncryptionSupportReader ?? (OperatingSystem.IsWindows()
+            ? ct => Task.Run(() => RemotePCDiagnostics.Core.Security.WindowsDeviceEncryptionProbe.Instance.Read(), ct)
+            : null);
         var version = typeof(AgentControlHandlerFactory).Assembly.GetName().Version?.ToString() ?? "1.4.0";
 
         return DomainSnapshotReaders.Apply(new AgentControlHandlers
@@ -123,19 +130,21 @@ public static class AgentControlHandlerFactory
                     return CoreReadMappers.ToProto(snapshot);
                 },
 
-            ReadDrivesAsync = deps.DriveReader is null
+            ReadDrivesAsync = driveReader is null
                 ? null
                 : async ct =>
                 {
-                    var drives = await deps.DriveReader(ct).ConfigureAwait(false);
+                    // An empty list would read as "this PC has no drives".
+                    var drives = await driveReader(ct).ConfigureAwait(false)
+                        ?? throw new RpcException(new Status(StatusCode.Internal, "Windows' storage management didn't list the drives."));
                     return CoreReadMappers.ToProtoDriveList(drives);
                 },
 
-            ReadDeviceEncryptionSupportAsync = deps.EncryptionSupportReader is null
+            ReadDeviceEncryptionSupportAsync = encryptionSupportReader is null
                 ? null
                 : async ct =>
                 {
-                    var support = await deps.EncryptionSupportReader(ct).ConfigureAwait(false);
+                    var support = await encryptionSupportReader(ct).ConfigureAwait(false);
                     return CoreReadMappers.ToProto(support);
                 },
 
@@ -278,7 +287,7 @@ public static class AgentControlHandlerFactory
                 },
 
             ManageServiceAsync = deps.AdminSettings is null
-                ? null
+                ? OperatingSystem.IsLinux() ? (req, ct) => ManageSystemdUnitAsync(launcher, req, ct) : null
                 : (req, _) =>
                 {
                     var setting = ToAdminPipeSetting(req);
@@ -487,10 +496,27 @@ public static class AgentControlHandlerFactory
                     };
                 },
 
-            InstallFirmwareAsync = deps.BiosOperations is null
+            HandlesFirmwareSource = source => source == InstallFirmwareRequest.SourceOneofCase.LinuxFwupd
+                ? OperatingSystem.IsLinux()
+                : deps.BiosOperations is not null,
+
+            InstallFirmwareAsync = deps.BiosOperations is null && !OperatingSystem.IsLinux()
                 ? null
                 : async (req, report, ct) =>
                 {
+                    if (req.SourceCase == InstallFirmwareRequest.SourceOneofCase.LinuxFwupd && OperatingSystem.IsLinux())
+                    {
+                        var timeout = OperationTimeouts.ResolveTimeout(
+                            req.HasTimeoutMs ? req.TimeoutMs : null,
+                            OperationTimeouts.InstallFirmwareDefaultMs,
+                            isFirmware: true);
+                        return FromProcessResult(await launcher.RunAsync(
+                            "fwupdmgr", ["update", "--assume-yes", "--no-reboot-check"], timeout, ct, outputLine: line => report(null, line)).ConfigureAwait(false));
+                    }
+
+                    if (deps.BiosOperations is null)
+                        throw new RpcException(new Status(StatusCode.Unimplemented, $"Firmware source '{req.SourceCase}' is not available on this computer."));
+
                     switch (req.SourceCase)
                     {
                         case InstallFirmwareRequest.SourceOneofCase.WindowsUpdate:
@@ -571,7 +597,7 @@ public static class AgentControlHandlerFactory
                 var result = await launcher.RunAsync(
                     exe,
                     args,
-                    timeout: TimeSpan.FromMinutes(30),
+                    timeout: OperationTimeouts.ResolveTimeout(req.HasTimeoutMs ? req.TimeoutMs : null, OperationTimeouts.SystemFileRepairDefaultMs),
                     cancellationToken: ct,
                     outputLine: line =>
                     {
@@ -598,7 +624,9 @@ public static class AgentControlHandlerFactory
 
             GetServiceStateAsync = async (serviceName, ct) =>
             {
-                var pr = await launcher.RunAsync("systemctl", ["is-active", serviceName], TimeSpan.FromSeconds(15), ct).ConfigureAwait(false);
+                if (!AdminCommandAllowlist.IsServiceUnitName(serviceName))
+                    throw new RpcException(new Status(StatusCode.InvalidArgument, "service_name must be a systemd .service unit."));
+                var pr = await launcher.RunAsync("systemctl", ["is-active", "--", serviceName], TimeSpan.FromSeconds(15), ct).ConfigureAwait(false);
                 var state = (pr.StdOut ?? string.Empty).Trim();
                 return CoreReadMappers.CreateServiceState(pr.ExitCode == 0 && string.Equals(state, "active", StringComparison.OrdinalIgnoreCase), state);
             },
@@ -632,8 +660,8 @@ public static class AgentControlHandlerFactory
                         ? ("shutdown.exe", new[] { "/a" })
                         : ("shutdown", new[] { "-c" }),
                     ShutdownRequest.ActionOneofCase.Restart => OperatingSystem.IsWindows()
-                        ? ("shutdown.exe", new[] { req.Restart.ReopenApps ? "/g" : "/r", "/t", Math.Clamp(req.Restart.DelaySeconds, 0, 600).ToString() })
-                        : ("shutdown", new[] { "-r", req.Restart.DelaySeconds <= 0 ? "now" : $"+{Math.Max(1, req.Restart.DelaySeconds / 60)}" }),
+                        ? ("shutdown.exe", WindowsRestartArgs(req.Restart))
+                        : ("shutdown", LinuxRestartArgs(req.Restart)),
                     ShutdownRequest.ActionOneofCase.RestartToFirmwareSetup => ("systemctl", new[] { "reboot", "--firmware-setup" }),
                     _ => throw new RpcException(new Status(StatusCode.InvalidArgument, "ShutdownRequest.action must be set."))
                 };
@@ -722,7 +750,7 @@ public static class AgentControlHandlerFactory
                 {
                     SystemInfoToolRequest.Types.Tool.TpmDeviceInfo => ("tpmtool.exe", new[] { "getdeviceinformation" }),
                     SystemInfoToolRequest.Types.Tool.DsregcmdStatus => ("dsregcmd.exe", new[] { "/status" }),
-                    SystemInfoToolRequest.Types.Tool.W32TmQueryStatus => ("w32tm.exe", new[] { "/query", "/status" }),
+                    SystemInfoToolRequest.Types.Tool.W32TmQueryStatus => ("w32tm.exe", new[] { "/query", "/status", "/verbose" }),
                     _ => throw new RpcException(new Status(StatusCode.InvalidArgument, "Unsupported SystemInfoTool value."))
                 };
                 var timeout = OperationTimeouts.ResolveTimeout(req.HasTimeoutMs ? req.TimeoutMs : null, OperationTimeouts.SystemInfoToolDefaultMs);
@@ -732,7 +760,7 @@ public static class AgentControlHandlerFactory
             RunDiskCleanupAsync = async (req, report, ct) =>
             {
                 var timeout = OperationTimeouts.ResolveTimeout(req.HasTimeoutMs ? req.TimeoutMs : null, OperationTimeouts.DiskCleanupDefaultMs);
-                var pr = await launcher.RunAsync("cleanmgr.exe", ["/verylowdisk"], timeout, ct, outputLine: line => report(null, line)).ConfigureAwait(false);
+                var pr = await launcher.RunAsync("cleanmgr.exe", RemotePCDiagnostics.Core.Storage.PreviousWindowsCleanup.CleanmgrArgs, timeout, ct, outputLine: line => report(null, line)).ConfigureAwait(false);
                 return FromProcessResult(pr);
             },
 
@@ -744,8 +772,8 @@ public static class AgentControlHandlerFactory
                 var (exe, args) = req.Action switch
                 {
                     LinuxPackageActionRequest.Types.Action.AptUpdate => ("apt-get", new[] { "update" }),
-                    LinuxPackageActionRequest.Types.Action.AptUpgrade => ("apt-get", new[] { "upgrade", "-y" }),
-                    LinuxPackageActionRequest.Types.Action.AptUpgradeFixMissing => ("apt-get", new[] { "upgrade", "-y", "--fix-missing" }),
+                    LinuxPackageActionRequest.Types.Action.AptUpgrade => ("apt-get", AdminCommandAllowlist.AptUpgradeArgs.ToArray()),
+                    LinuxPackageActionRequest.Types.Action.AptUpgradeFixMissing => ("apt-get", AdminCommandAllowlist.AptUpgradeFixMissingArgs.ToArray()),
                     LinuxPackageActionRequest.Types.Action.DnfUpgrade => ("dnf", new[] { "upgrade", "-y" }),
                     LinuxPackageActionRequest.Types.Action.UbuntuDriversInstall => ("ubuntu-drivers", new[] { "install" }),
                     LinuxPackageActionRequest.Types.Action.UbuntuDriversAutoinstall => ("ubuntu-drivers", new[] { "autoinstall" }),
@@ -762,11 +790,11 @@ public static class AgentControlHandlerFactory
             {
                 var args = req.Action switch
                 {
-                    SmartCtlRequest.Types.Action.QueryHealth => new[] { "-j", "-a", req.DevicePath },
-                    SmartCtlRequest.Types.Action.QueryHealthWithCaps => new[] { "-j", "-x", req.DevicePath },
-                    SmartCtlRequest.Types.Action.StartShortTest => new[] { "-t", "short", req.DevicePath },
-                    SmartCtlRequest.Types.Action.StartLongTest => new[] { "-t", "long", req.DevicePath },
-                    SmartCtlRequest.Types.Action.AbortTest => new[] { "-X", req.DevicePath },
+                    SmartCtlRequest.Types.Action.QueryHealth => new[] { "-i", "-H", "-l", "selftest", "-j", req.DevicePath },
+                    SmartCtlRequest.Types.Action.QueryHealthWithCaps => new[] { "-i", "-H", "-c", "-l", "selftest", "-j", req.DevicePath },
+                    SmartCtlRequest.Types.Action.StartShortTest => new[] { "-t", "short", "-j", req.DevicePath },
+                    SmartCtlRequest.Types.Action.StartLongTest => new[] { "-t", "long", "-j", req.DevicePath },
+                    SmartCtlRequest.Types.Action.AbortTest => new[] { "-X", "-j", req.DevicePath },
                     _ => throw new RpcException(new Status(StatusCode.InvalidArgument, "Unsupported SmartCtl action."))
                 };
                 var timeout = OperationTimeouts.ResolveTimeout(req.HasTimeoutMs ? req.TimeoutMs : null, OperationTimeouts.SmartCtlDefaultMs);
@@ -777,7 +805,9 @@ public static class AgentControlHandlerFactory
             {
                 if (req.BlockSizeBytes <= 0 || req.SkipBytes < 0)
                     return RefusedOutcome("Invalid block size or skip offset.");
-                var args = new[] { $"if={req.DevicePath}", "of=/dev/null", $"bs={req.BlockSizeBytes}", "count=1", $"skip={req.SkipBytes / req.BlockSizeBytes}", "iflag=direct" };
+                // Reading past the page cache needs whole 4 KB blocks; an unaligned sample is read through it.
+                var aligned = req.BlockSizeBytes % 4096 == 0 && req.SkipBytes % 4096 == 0;
+                var args = new[] { $"if={req.DevicePath}", "of=/dev/null", $"bs={req.BlockSizeBytes}", "count=1", $"skip={req.SkipBytes}", aligned ? "iflag=skip_bytes,direct" : "iflag=skip_bytes" };
                 var timeout = OperationTimeouts.ResolveTimeout(req.HasTimeoutMs ? req.TimeoutMs : null, OperationTimeouts.SurfaceSampleDefaultMs);
                 return FromProcessResult(await launcher.RunAsync("dd", args, timeout, ct).ConfigureAwait(false));
             },
@@ -980,15 +1010,68 @@ public static class AgentControlHandlerFactory
             }),
             SystemFileRepairRequest.ActionOneofCase.Dism => ("dism.exe", req.Dism.Mode switch
             {
-                DismAction.Types.Mode.ScanHealth => ["/Online", "/Cleanup-Image", "/ScanHealth"],
-                DismAction.Types.Mode.RestoreHealth => ["/Online", "/Cleanup-Image", "/RestoreHealth"],
-                DismAction.Types.Mode.AnalyzeComponentStore => ["/Online", "/Cleanup-Image", "/AnalyzeComponentStore"],
-                DismAction.Types.Mode.StartComponentCleanup => ["/Online", "/Cleanup-Image", "/StartComponentCleanup"],
-                DismAction.Types.Mode.GetCurrentEdition => ["/Online", "/Get-CurrentEdition"],
+                DismAction.Types.Mode.ScanHealth => ["/English", "/Online", "/Cleanup-Image", "/ScanHealth"],
+                DismAction.Types.Mode.RestoreHealth => req.Dism.ImageSource is { } source
+                    ? ["/English", "/Online", "/Cleanup-Image", "/RestoreHealth", RemotePCDiagnostics.Core.Areas.WindowsRepair.ImageSourceArg(DismImagePath(source), DismImageIndex(source)), "/LimitAccess"]
+                    : ["/English", "/Online", "/Cleanup-Image", "/RestoreHealth"],
+                DismAction.Types.Mode.AnalyzeComponentStore => ["/English", "/Online", "/Cleanup-Image", "/AnalyzeComponentStore"],
+                DismAction.Types.Mode.StartComponentCleanup => ["/English", "/Online", "/Cleanup-Image", "/StartComponentCleanup"],
+                DismAction.Types.Mode.GetCurrentEdition => ["/English", "/Online", "/Get-CurrentEdition"],
+                DismAction.Types.Mode.GetWimInfo when req.Dism.ImageSource is { } image => image.HasIndex
+                    ? ["/English", "/Get-WimInfo", $"/WimFile:{DismImagePath(image)}", $"/Index:{DismImageIndex(image)}"]
+                    : ["/English", "/Get-WimInfo", $"/WimFile:{DismImagePath(image)}"],
                 _ => throw new RpcException(new Status(StatusCode.InvalidArgument, "Unsupported DISM mode."))
             }),
             _ => throw new RpcException(new Status(StatusCode.InvalidArgument, "SystemFileRepairRequest.action must be set."))
         };
+
+    private static string DismImagePath(DismImageSource source) =>
+        RemotePCDiagnostics.Core.Areas.WindowsRepair.IsImagePath(source.ImagePath)
+            ? source.ImagePath
+            : throw new RpcException(new Status(StatusCode.InvalidArgument, "image_path must be a full path to a .wim or .esd file."));
+
+    private static int DismImageIndex(DismImageSource source) =>
+        source.HasIndex && source.Index is >= 1 and <= 999
+            ? source.Index
+            : throw new RpcException(new Status(StatusCode.InvalidArgument, "index must be 1 to 999."));
+
+    private static string[] WindowsRestartArgs(RestartSpec restart)
+    {
+        string[] args = [restart.ReopenApps ? "/g" : "/r", "/t", Math.Clamp(restart.DelaySeconds, 0, 600).ToString(System.Globalization.CultureInfo.InvariantCulture)];
+        return RestartMessage(restart) is { } message ? [.. args, "/c", message] : args;
+    }
+
+    private static string[] LinuxRestartArgs(RestartSpec restart)
+    {
+        string[] args = ["-r", restart.DelaySeconds <= 0 ? "now" : $"+{Math.Max(1, restart.DelaySeconds / 60)}"];
+        return RestartMessage(restart) is { } message ? [.. args, message] : args;
+    }
+
+    /// <summary>What the person sees before the restart. Windows takes 512 characters at most, and a leading '-' would read as an option.</summary>
+    private static string? RestartMessage(RestartSpec restart)
+    {
+        if (!restart.HasMessage) return null;
+        var text = new string([.. restart.Message.Where(c => c != '"' && !char.IsControl(c))]).Trim().TrimStart('-', '/');
+        return text.Length == 0 ? null : text.Length > 512 ? text[..512] : text;
+    }
+
+    private static async Task<OperationOutcome> ManageSystemdUnitAsync(IProcessLauncher launcher, ManageServiceRequest req, CancellationToken ct)
+    {
+        if (!AdminCommandAllowlist.IsServiceUnitName(req.ServiceName))
+            return RefusedOutcome("The service must be a systemd .service unit.");
+        var verb = req.ActionCase == ManageServiceRequest.ActionOneofCase.State
+            ? req.State switch
+            {
+                ServiceStateAction.Restart => "restart",
+                ServiceStateAction.ResetFailed => "reset-failed",
+                ServiceStateAction.ReloadOrRestart => "reload-or-restart",
+                _ => null,
+            }
+            : null;
+        return verb is null
+            ? RefusedOutcome("On Linux the Agent restarts, reloads and resets services, nothing else.")
+            : FromProcessResult(await launcher.RunAsync("systemctl", [verb, "--", req.ServiceName], TimeSpan.FromMinutes(2), ct).ConfigureAwait(false));
+    }
 
     private static OperationOutcome FromProcessResult(ProcessResult pr)
     {
@@ -1026,7 +1109,7 @@ public static class AgentControlHandlerFactory
             LinuxPackageActionRequest.Types.PackageManager.Apt => ("apt-get", ["install", "-y", pkgName]),
             LinuxPackageActionRequest.Types.PackageManager.Dnf => ("dnf", ["install", "-y", pkgName]),
             LinuxPackageActionRequest.Types.PackageManager.Pacman => ("pacman", ["-S", "--noconfirm", pkgName]),
-            LinuxPackageActionRequest.Types.PackageManager.Zypper => ("zypper", ["install", "-y", pkgName]),
+            LinuxPackageActionRequest.Types.PackageManager.Zypper => ("zypper", ["--non-interactive", "install", pkgName]),
             _ => throw new RpcException(new Status(StatusCode.InvalidArgument, "Unsupported Linux package manager."))
         };
     }

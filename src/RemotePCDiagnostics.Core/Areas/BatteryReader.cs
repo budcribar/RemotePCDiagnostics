@@ -110,9 +110,12 @@ public static class BatteryReader
     public static bool IsNoBattery(string? error) =>
         error is not null && new[] { "Not supported", "NotSupported", "Not found", "NotFound" }.Any(e => error.Contains(e, StringComparison.OrdinalIgnoreCase));
 
-    private static WmiRow? Match(WmiQueryResult r, string instanceName) =>
-        r.Rows?.FirstOrDefault(x => string.Equals(x.Str("InstanceName"), instanceName, StringComparison.OrdinalIgnoreCase))
-        ?? (r.Rows is { Count: 1 } one ? one[0] : null);
+    private static WmiRow? Match(WmiQueryResult r, string instanceName) => Match(r.Rows, instanceName);
+
+    /// <summary>The battery's row, or the only row there is.</summary>
+    public static WmiRow? Match(IReadOnlyList<WmiRow>? rows, string instanceName) =>
+        rows?.FirstOrDefault(x => string.Equals(x.Str("InstanceName"), instanceName, StringComparison.OrdinalIgnoreCase))
+        ?? (rows is { Count: 1 } one ? one[0] : null);
 
     /// <summary>A capacity in mWh, or null when the driver doesn't know it (0, negative, or BATTERY_UNKNOWN_CAPACITY).</summary>
     public static long? Capacity(long? mWh) => mWh is > 0 and < UnknownCapacity and <= int.MaxValue ? mWh : null;
@@ -183,5 +186,14 @@ public static class BatteryReader
             sb.Append(ch);
         }
         return sb.ToString().Trim();
+    }
+
+    /// <summary>The number <see cref="Chemistry"/> reads <paramref name="text"/> from; null when it isn't up to four ASCII letters.</summary>
+    public static long? PackChemistry(string text)
+    {
+        if (text.Length is 0 or > 4 || text.Any(ch => ch is <= ' ' or > '~')) return null;
+        var packed = 0L;
+        for (var i = 0; i < text.Length; i++) packed |= (long)text[i] << (8 * i);
+        return packed;
     }
 }

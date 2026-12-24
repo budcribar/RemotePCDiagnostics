@@ -8,8 +8,8 @@ using Microsoft.Win32.SafeHandles;
 namespace RemotePCDiagnostics.Agent.Grpc.Security;
 
 /// <summary>
-/// Builds Windows named-pipe DACLs and AppContainer low-integrity labels matching
-/// <c>AdminPipeServer.CreateSecuredServerStream</c> and <c>StorePipeSecurity</c>.
+/// Builds Windows named-pipe DACLs and AppContainer low-integrity labels (see also
+/// <c>StorePipeSecurity</c>).
 /// </summary>
 public static class WindowsPipeSecurity
 {
