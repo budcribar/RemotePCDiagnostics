@@ -34,6 +34,8 @@ public class JsonCheckTests
     [InlineData("SELECT * FROM curl WHERE url = 'http://x'", "may not use")]
     [InlineData("SELECT * FROM main.curl WHERE url = 'http://x'", "may not use")]
     [InlineData("SELECT * FROM \"curl\" WHERE url = 'http://x'", "may not use")]
+    [InlineData("SELECT * FROM services, file", "may not use: file")]
+    [InlineData("WITH a AS (SELECT 1) DELETE FROM services", "must be a SELECT")]
     [InlineData("WITH a AS (SELECT 1) SELECT * FROM a", null)]
     [InlineData("WITH\r\n  a AS (SELECT 1)\r\nSELECT * FROM a", null)]
     [InlineData("SELECT\n  *\nFROM services;", null)]

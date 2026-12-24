@@ -41,8 +41,9 @@ public sealed record JsonCheckRule
 }
 
 /// <summary>
-/// A check written as data (%ProgramFiles%\RemotePCDiagnostics\checks\*.json): a read-only osquery query, the columns to show and rules on
-/// them. It carries no code, so it runs in the app unsigned, shown in the standard report view. Same descriptor fields as a module.
+/// A check written as data (%ProgramFiles%\RemotePCDiagnostics\checks\*.json): a read-only osquery query on
+/// <see cref="OsqueryTables.Allowed"/>, the columns to show and rules on them. It carries no code, so it runs in the app unsigned, shown in
+/// the standard report view. Same descriptor fields as a module.
 /// </summary>
 public sealed record JsonCheck
 {
@@ -71,9 +72,6 @@ public sealed record JsonCheck
 
     public static JsonCheck Parse(string json) => JsonSerializer.Deserialize<JsonCheck>(json, Json) ?? throw new InvalidDataException("empty check");
 
-    /// <summary>Tables that reach outside the PC or copy files, refused even though osquery can't change anything.</summary>
-    private static readonly string[] DeniedTables = ["curl", "curl_certificate", "carves", "carve"];
-
     /// <summary>What's wrong with this check, or null when it can run.</summary>
     public string? Problem()
     {
@@ -86,10 +84,7 @@ public sealed record JsonCheck
         if (!(StartsWithKeyword(q, "select") || StartsWithKeyword(q, "with")))
             return "the query must be a SELECT";
         if (q.Contains(';') || q.StartsWith('.')) return "the query must be one statement";
-        var words = q.Split([' ', '\t', '\r', '\n', ',', '(', ')', '"', '\'', '`', '[', ']', '/', '*', '=', '.'], StringSplitOptions.RemoveEmptyEntries);
-        if (words.Any(w => DeniedTables.Contains(w, StringComparer.OrdinalIgnoreCase))) return "the query uses a table checks may not use";
-        if (words.Any(w => w.Equals("attach", StringComparison.OrdinalIgnoreCase) || w.Equals("pragma", StringComparison.OrdinalIgnoreCase)))
-            return "the query must be a plain SELECT";
+        if (OsqueryTables.Problem(q) is { } tables) return tables;
         if (Columns.Count == 0) return "no columns";
         if (Rules.FirstOrDefault(r => !JsonCheckRule.Ops.Contains(r.Op.ToLowerInvariant())) is { } bad) return $"unknown rule op '{bad.Op}'";
         return null;
@@ -189,6 +184,6 @@ public sealed class JsonCheckPlugin(JsonCheck check, ILogger? log = null) : Plug
             if (sp.GetService(typeof(OsqueryRunner)) is not OsqueryRunner osquery)
                 return new JsonCheckModule(check, (sql, _) => Task.FromResult(new OsqueryQueryResult(sql, null, NoOsquery)),
                     () => ModuleAvailability.Unavailable(NoOsquery), log);
-            return new JsonCheckModule(check, osquery.RunQueryAsync, osquery.CheckAvailability, log);
+            return new JsonCheckModule(check, (sql, ct) => osquery.RunQueryAsync(sql, OsqueryTables.Allowed, ct), osquery.CheckAvailability, log);
         });
 }

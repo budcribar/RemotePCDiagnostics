@@ -132,8 +132,9 @@ needs no code or page changes. A module that needs administrator runs out of pro
 
 A check that only reads can be a JSON file in `%ProgramFiles%\RemotePCDiagnostics\checks` instead of a DLL (see
 `samples/checks/windows-update-service.json`): an `id`, `slug`, `displayName`, `group`, `order`, `dependsOn`/`runAfter`, one read-only
-osquery `query` (a single SELECT; `curl` and `carves` are refused), the `columns` to show and `rules` on them (`eq`, `ne`, `lt`, `le`,
-`gt`, `ge`, `contains`, `notContains`, `empty`, `notEmpty`, each with a `level` and a plain-text `message`). It carries no code, so it runs
+osquery `query` (a single SELECT on the hardware, Windows, program, service, driver and network tables listed in
+`OsqueryTables.Allowed`; a check that names any other table is skipped, and the Settings page says which one), the `columns` to show
+and `rules` on them (`eq`, `ne`, `lt`, `le`, `gt`, `ge`, `contains`, `notContains`, `empty`, `notEmpty`, each with a `level` and a plain-text `message`). It carries no code, so it runs
 in the app unsigned and shows in the standard report view. A check that would run a script is code: it must be a signed module, or it
 runs in user mode.
 
