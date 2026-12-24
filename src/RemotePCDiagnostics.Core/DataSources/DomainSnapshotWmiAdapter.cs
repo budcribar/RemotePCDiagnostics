@@ -15,25 +15,28 @@ namespace RemotePCDiagnostics.Core.DataSources;
 /// <param name="readDrives">Where the drives come from; the Agent's own drive read when <paramref name="domainReads"/> is the Agent's bridge.</param>
 public sealed class DomainSnapshotWmiAdapter(
     IAgentDomainReadSource domainReads,
-    Func<CancellationToken, Task<IReadOnlyList<DriveHealth>?>>? readDrives = null) : IWmiSource
+    Func<CancellationToken, Task<IReadOnlyList<DriveHealth>?>>? readDrives = null,
+    TimeProvider? clock = null) : IWmiSource
 {
     // Per-domain reuse windows measured from snapshot completion: slow/semi-static domains span a multi-check sweep
     // (avoiding duplicate Win32_PnPSignedDriver / Win32_QuickFixEngineering reads across checks and vendor catalog scans),
-    // while live metrics refresh quickly. Failures are never cached.
+    // while live metrics refresh quickly. A read that failed is never kept, and one with a field that
+    // couldn't be read is kept only as long as one check's questions take.
     private static readonly TimeSpan ReuseSlow = TimeSpan.FromSeconds(20);
     private static readonly TimeSpan ReuseMedium = TimeSpan.FromSeconds(5);
     private static readonly TimeSpan ReuseLive = TimeSpan.FromSeconds(1);
+    private static readonly TimeSpan ReusePartial = TimeSpan.FromSeconds(2);
 
     private readonly IAgentDomainReadSource _reads = domainReads ?? throw new ArgumentNullException(nameof(domainReads));
-    private readonly Snapshot<HardwareInventoryData> _hardware = new(domainReads.ReadHardwareInventoryAsync, ReuseSlow);
-    private readonly Snapshot<DeviceDriversData> _drivers = new(domainReads.ReadDeviceDriversAsync, ReuseSlow);
-    private readonly Snapshot<ResourceUsageData> _usage = new(domainReads.ReadResourceUsageAsync, ReuseLive);
-    private readonly Snapshot<NetworkAdaptersData> _network = new(domainReads.ReadNetworkAdaptersAsync, ReuseMedium);
-    private readonly Snapshot<CrashInfoData> _crashes = new(domainReads.ReadCrashInfoAsync, ReuseSlow);
-    private readonly Snapshot<BatteryInfoData> _battery = new(domainReads.ReadBatteryInfoAsync, ReuseLive);
-    private readonly Snapshot<SecurityPostureData> _security = new(domainReads.ReadSecurityPostureAsync, ReuseMedium);
-    private readonly Snapshot<BiosSettingsData> _bios = new(domainReads.ReadBiosSettingsAsync, ReuseSlow);
-    private readonly Snapshot<RestorePointsData> _restorePoints = new(domainReads.ListRestorePointsAsync, ReuseSlow);
+    private readonly Snapshot<HardwareInventoryData> _hardware = new(domainReads.ReadHardwareInventoryAsync, ReuseSlow, clock);
+    private readonly Snapshot<DeviceDriversData> _drivers = new(domainReads.ReadDeviceDriversAsync, ReuseSlow, clock);
+    private readonly Snapshot<ResourceUsageData> _usage = new(domainReads.ReadResourceUsageAsync, ReuseLive, clock);
+    private readonly Snapshot<NetworkAdaptersData> _network = new(domainReads.ReadNetworkAdaptersAsync, ReuseMedium, clock);
+    private readonly Snapshot<CrashInfoData> _crashes = new(domainReads.ReadCrashInfoAsync, ReuseSlow, clock);
+    private readonly Snapshot<BatteryInfoData> _battery = new(domainReads.ReadBatteryInfoAsync, ReuseLive, clock);
+    private readonly Snapshot<SecurityPostureData> _security = new(domainReads.ReadSecurityPostureAsync, ReuseMedium, clock);
+    private readonly Snapshot<BiosSettingsData> _bios = new(domainReads.ReadBiosSettingsAsync, ReuseSlow, clock);
+    private readonly Snapshot<RestorePointsData> _restorePoints = new(domainReads.ListRestorePointsAsync, ReuseSlow, clock);
     private readonly Snapshot<DriveRows> _drives = new(async ct =>
     {
         var read = readDrives ?? (domainReads is IElevatedCommandBridge agent ? agent.ReadDrivesAsync : null);
@@ -41,7 +44,7 @@ public sealed class DomainSnapshotWmiAdapter(
         return drives is null
             ? new DomainReadSnapshot<DriveRows>(false, null, [], (domainReads as IElevatedCommandBridge)?.LastCommandError ?? "The Agent couldn't read the drives.")
             : new DomainReadSnapshot<DriveRows>(true, new DriveRows(drives), []);
-    }, ReuseMedium);
+    }, ReuseMedium, clock);
 
     /// <summary>Clears cached domain snapshots so the next query reads fresh state (e.g. after a mutating fix).</summary>
     public void Invalidate()
@@ -609,12 +612,14 @@ public sealed class DomainSnapshotWmiAdapter(
 
     /// <summary>
     /// One of the Agent's snapshots: concurrent callers share a single in-flight read with caller-isolated cancellation,
-    /// and successful reads are reused for <paramref name="reuse"/> measured from completion time.
+    /// and successful reads are reused for <paramref name="reuse"/> measured from completion time (<see cref="ReusePartial"/> when a field
+    /// failed in a way that may work next time).
     /// </summary>
-    private sealed class Snapshot<T>(Func<CancellationToken, Task<DomainReadSnapshot<T>>> read, TimeSpan reuse) where T : class
+    private sealed class Snapshot<T>(Func<CancellationToken, Task<DomainReadSnapshot<T>>> read, TimeSpan reuse, TimeProvider? clock) where T : class
     {
         private static readonly TimeSpan SharedReadTimeout = TimeSpan.FromSeconds(60);
 
+        private readonly TimeProvider _clock = clock ?? TimeProvider.System;
         private readonly Lock _gate = new();
         private DomainReadSnapshot<T>? _last;
         private long _completedAt;
@@ -637,7 +642,7 @@ public sealed class DomainSnapshotWmiAdapter(
 
             lock (_gate)
             {
-                if (_last is { } last && Environment.TickCount64 - _completedAt < reuse.TotalMilliseconds)
+                if (_last is { } last && _clock.GetElapsedTime(_completedAt) < KeepFor(last))
                     return last;
 
                 if (_inFlight is { IsCompleted: false } running)
@@ -674,7 +679,7 @@ public sealed class DomainSnapshotWmiAdapter(
                     if (ReferenceEquals(_inFlight, shared))
                     {
                         _last = result.Data is null ? null : result;
-                        _completedAt = Environment.TickCount64;
+                        _completedAt = _clock.GetTimestamp();
                         _inFlight = null;
                     }
                 }
@@ -688,7 +693,12 @@ public sealed class DomainSnapshotWmiAdapter(
                         _inFlight = null;
                 }
                 ownerTcs.TrySetException(ex);
+                _ = shared.Exception; // seen, also when every caller has stopped waiting
             }
         }
+
+        /// <summary>A class this PC doesn't have stays missing, so it doesn't shorten the reuse; a timeout or a busy provider does.</summary>
+        private TimeSpan KeepFor(DomainReadSnapshot<T> result) =>
+            reuse > ReusePartial && result.Problems.Any(p => !NotOnThisPc.IsMissing(p.Error)) ? ReusePartial : reuse;
     }
 }

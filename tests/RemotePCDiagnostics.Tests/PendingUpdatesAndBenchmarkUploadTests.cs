@@ -35,65 +35,104 @@ public sealed class PendingUpdatesAndBenchmarkUploadTests
     }
 
     [Fact]
-    public async Task PendingUpdates_ReadDriversOnlineCoreAsync_coalesces_caches_within_ttl_and_clears_on_invalidate()
+    public async Task PendingUpdates_online_search_coalesces_caches_within_ttl_and_clears_on_invalidate()
     {
-        PendingUpdates.Invalidate();
-        try
+        var online = new PendingUpdates.OnlineDriverSearch(TimeSpan.FromMinutes(15));
+        var calls = 0;
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var sample = new PendingUpdateList(
+            [new PendingUpdate(UpdateId1, "Intel Graphics", "", true, "Drivers", 1024, false, false, "", "Intel")],
+            RebootRequired: false,
+            CheckedOnline: true);
+
+        Task<PendingUpdateList?> Fetch()
         {
-            var calls = 0;
-            var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            var sample = new PendingUpdateList(
-                [new PendingUpdate(UpdateId1, "Intel Graphics", "", true, "Drivers", 1024, false, false, "", "Intel")],
-                RebootRequired: false,
-                CheckedOnline: true);
-
-            Task<PendingUpdateList?> Fetch(CancellationToken ct)
-            {
-                Interlocked.Increment(ref calls);
-                started.TrySetResult();
-                return WaitAsync(ct);
-            }
-
-            async Task<PendingUpdateList?> WaitAsync(CancellationToken ct)
-            {
-                await release.Task.WaitAsync(ct);
-                return sample;
-            }
-
-            var t1 = PendingUpdates.ReadDriversOnlineCoreAsync(Fetch, TimeSpan.FromMinutes(15), CancellationToken.None);
-            await started.Task.WaitAsync(TimeSpan.FromSeconds(5));
-            var t2 = PendingUpdates.ReadDriversOnlineCoreAsync(Fetch, TimeSpan.FromMinutes(15), CancellationToken.None);
-            release.SetResult();
-
-            var r1 = await t1;
-            var r2 = await t2;
-            Assert.NotNull(r1);
-            Assert.Same(r1, r2);
-            Assert.Equal(1, calls);
-
-            // Second call within TTL hits the cache.
-            var r3 = await PendingUpdates.ReadDriversOnlineCoreAsync(Fetch, TimeSpan.FromMinutes(15), CancellationToken.None);
-            Assert.Same(r1, r3);
-            Assert.Equal(1, calls);
-
-            // Invalidate clears the cache so the next call fetches fresh data.
-            PendingUpdates.Invalidate();
-            var r4 = await PendingUpdates.ReadDriversOnlineCoreAsync(Fetch, TimeSpan.FromMinutes(15), CancellationToken.None);
-            Assert.NotNull(r4);
-            Assert.Equal(2, calls);
-
-            // Null / failed fetch is never cached.
-            PendingUpdates.Invalidate();
-            var failCalls = 0;
-            Assert.Null(await PendingUpdates.ReadDriversOnlineCoreAsync(_ => { failCalls++; return Task.FromResult<PendingUpdateList?>(null); }, TimeSpan.FromMinutes(15), CancellationToken.None));
-            Assert.Null(await PendingUpdates.ReadDriversOnlineCoreAsync(_ => { failCalls++; return Task.FromResult<PendingUpdateList?>(null); }, TimeSpan.FromMinutes(15), CancellationToken.None));
-            Assert.Equal(2, failCalls);
+            Interlocked.Increment(ref calls);
+            started.TrySetResult();
+            return WaitAsync();
         }
-        finally
+
+        async Task<PendingUpdateList?> WaitAsync()
         {
-            PendingUpdates.Invalidate();
+            await release.Task;
+            return sample;
         }
+
+        var t1 = online.ReadAsync(Fetch, TimeSpan.FromSeconds(30), CancellationToken.None);
+        await started.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        var t2 = online.ReadAsync(Fetch, TimeSpan.FromSeconds(30), CancellationToken.None);
+        release.SetResult();
+
+        var r1 = await t1;
+        var r2 = await t2;
+        Assert.NotNull(r1);
+        Assert.Same(r1, r2);
+        Assert.Equal(1, calls);
+
+        // Second call within TTL hits the cache.
+        var r3 = await online.ReadAsync(Fetch, TimeSpan.FromSeconds(30), CancellationToken.None);
+        Assert.Same(r1, r3);
+        Assert.Equal(1, calls);
+
+        // Invalidate clears the cache so the next call fetches fresh data.
+        online.Invalidate();
+        var r4 = await online.ReadAsync(Fetch, TimeSpan.FromSeconds(30), CancellationToken.None);
+        Assert.NotNull(r4);
+        Assert.Equal(2, calls);
+
+        // Null / failed fetch is never cached.
+        online.Invalidate();
+        var failCalls = 0;
+        Assert.Null(await online.ReadAsync(() => { failCalls++; return Task.FromResult<PendingUpdateList?>(null); }, TimeSpan.FromSeconds(30), CancellationToken.None));
+        Assert.Null(await online.ReadAsync(() => { failCalls++; return Task.FromResult<PendingUpdateList?>(null); }, TimeSpan.FromSeconds(30), CancellationToken.None));
+        Assert.Equal(2, failCalls);
+    }
+
+    [Fact]
+    public async Task PendingUpdates_online_search_outlives_a_caller_that_cancels_or_stops_waiting_and_its_late_answer_is_kept()
+    {
+        var online = new PendingUpdates.OnlineDriverSearch(TimeSpan.FromMinutes(15));
+        var calls = 0;
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        async Task<PendingUpdateList?> Fetch()
+        {
+            Interlocked.Increment(ref calls);
+            await release.Task;
+            return new PendingUpdateList([], RebootRequired: false, CheckedOnline: true);
+        }
+        Task<PendingUpdateList?> Ask(TimeSpan wait, CancellationToken ct = default) =>
+            online.ReadAsync(Fetch, wait, ct);
+
+        using var first = new CancellationTokenSource();
+        var cancelled = Ask(TimeSpan.FromSeconds(30), first.Token);
+        var patient = Ask(TimeSpan.FromSeconds(30));
+        first.Cancel();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => cancelled);
+        Assert.Null(await Ask(TimeSpan.FromMilliseconds(20))); // gave up: the card falls back to the local list
+
+        release.SetResult();
+        var answer = await patient;
+        Assert.NotNull(answer);
+        Assert.NotNull(answer.CheckedAt);
+        Assert.Same(answer, await Ask(TimeSpan.FromMilliseconds(20)));
+        Assert.Equal(1, calls);
+    }
+
+    [Fact]
+    public async Task PendingUpdates_online_answer_from_before_an_install_is_not_kept()
+    {
+        var online = new PendingUpdates.OnlineDriverSearch(TimeSpan.FromMinutes(15));
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var before = online.ReadAsync(async () => { await release.Task; return new PendingUpdateList([], false, CheckedOnline: true); },
+            TimeSpan.FromSeconds(30), CancellationToken.None);
+        online.Invalidate();
+        release.SetResult();
+        Assert.NotNull(await before);
+        var asked = false;
+        await online.ReadAsync(() => { asked = true; return Task.FromResult<PendingUpdateList?>(null); },
+            TimeSpan.FromSeconds(30), CancellationToken.None);
+        Assert.True(asked);
     }
 
     [Fact]

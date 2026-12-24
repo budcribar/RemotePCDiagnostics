@@ -380,6 +380,47 @@ public class VendorDriverReinstallTests
     }
 
     [Fact]
+    public async Task ReinstallVendorDriver_compares_with_the_drivers_after_the_install_and_the_next_check_sees_them()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var reads = new ChangingDriverReads();
+        var wmi = new RemotePCDiagnostics.Core.DataSources.DomainSnapshotWmiAdapter(reads);
+        var inventory = new WindowsDriverInventory(wmi, null);
+        var bridge = new ScriptedAgentBridge(script =>
+        {
+            if (script.Args![0] == "stage")
+                return new ProcessResult(0, JsonSerializer.Serialize(new { stagedBytes = 1L, sha256 = new string('a', 64) }), "");
+            reads.Version = "2.0.0.0"; // the installer, done well within the time a driver list is reused
+            return new ProcessResult(0, JsonSerializer.Serialize(new { exitCode = 0, rebootRequired = false, setupApiInspected = true }), "");
+        });
+        var runner = new SystemCommandRunner(new ScriptedLauncher((_, _) => new ProcessResult(0, "", "")), elevatedBridge: bridge, isProcessElevated: () => false, scripted: false);
+        var service = new RemediationService(runner, driverInventory: inventory, readPendingRestartSignals: () => null) { ForgetCachedReads = wmi.Invalidate };
+
+        var target = VendorDriverInstaller.FormatTarget("HP", "sp154321", "https://ftp.hp.com/pub/softpaq/sp154321.exe", @"PCI\VEN_1&DEV_1")!;
+        var result = await service.ExecuteAsync(new AreaAction(RemediationKind.ReinstallVendorDriver, "Reinstall from HP", target, "Audio"), ct);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(1, result.UpdatesInstalled);
+        Assert.Equal("2.0.0.0", Assert.Single((await inventory.ReadDriversAsync(ct))!).Version);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)] // a fix that failed may still have changed something
+    public async Task Every_fix_lets_go_of_the_reads_kept_from_before_it(int exitCode)
+    {
+        var forgotten = 0;
+        var service = new RemediationService(new SystemCommandRunner(new ScriptedLauncher((_, _) => new ProcessResult(exitCode, "", "")), isProcessElevated: () => true))
+        {
+            ForgetCachedReads = () => forgotten++,
+        };
+        var forgottenWhenDone = 0;
+        service.ActionCompleted += _ => forgottenWhenDone = forgotten; // pages run the check again from here
+        await service.ExecuteAsync(new AreaAction(RemediationKind.RestartDevice, "Restart device", @"PCI\VEN_1&DEV_1", "Audio"), TestContext.Current.CancellationToken);
+        Assert.Equal(1, forgottenWhenDone);
+    }
+
+    [Fact]
     public async Task RemediationService_ReinstallVendorDriver_ReportsStepByStepProgress()
     {
         var ct = TestContext.Current.CancellationToken;

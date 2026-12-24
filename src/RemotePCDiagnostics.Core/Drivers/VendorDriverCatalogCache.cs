@@ -62,13 +62,15 @@ public sealed class VendorDriverCatalogCache
 
     /// <summary>
     /// Returns a cached value for <paramref name="key"/> (checking memory, then disk), or runs <paramref name="fetch"/>
-    /// once across concurrent callers. Null results and exceptions are never cached.
+    /// once across concurrent callers; a caller that cancels stops waiting, and the others still get the answer. Null results, exceptions and
+    /// values <paramref name="keep"/> refuses (an incomplete catalog) are never cached.
     /// </summary>
     public async Task<T?> GetOrFetchAsync<T>(
         string key,
         Func<CancellationToken, Task<T?>> fetch,
         Func<T, string>? serialize = null,
         Func<string, T?>? deserialize = null,
+        Func<T, bool>? keep = null,
         CancellationToken ct = default) where T : class
     {
         var now = _clock.GetUtcNow();
@@ -92,61 +94,61 @@ public sealed class VendorDriverCatalogCache
             }
         }
 
-        if (ownerTcs is null)
-        {
-            var joined = await shared.WaitAsync(ct).ConfigureAwait(false);
-            return joined as T;
-        }
+        if (ownerTcs is not null)
+            _ = RunSharedAsync(key, now, ownerTcs, fetch, serialize, deserialize, keep);
+        return await shared.WaitAsync(ct).ConfigureAwait(false) as T;
+    }
 
+    /// <summary>The one read behind every caller waiting for <paramref name="key"/>. It has its own time limit and no caller's cancellation.</summary>
+    private async Task RunSharedAsync<T>(
+        string key,
+        DateTimeOffset now,
+        TaskCompletionSource<object?> owner,
+        Func<CancellationToken, Task<T?>> fetch,
+        Func<T, string>? serialize,
+        Func<string, T?>? deserialize,
+        Func<T, bool>? keep) where T : class
+    {
+        object? answer = null;
+        Exception? failure = null;
         try
         {
             // Check disk cache inside the single-flight owner so concurrent cold callers don't duplicate disk I/O either.
             if (deserialize is not null && TryReadDisk(key, now, deserialize) is { } fromDisk)
             {
                 lock (_gate)
-                    _memory[key] = new MemoryEntry(fromDisk, _clock.GetUtcNow() + _ttl);
-                ownerTcs.TrySetResult(fromDisk);
-                return fromDisk;
+                    _memory[key] = new MemoryEntry(fromDisk.Value, fromDisk.WrittenUtc + _ttl);
+                answer = fromDisk.Value;
             }
-
-            // Isolate the shared fetch from any single caller's cancellation token so cancelling caller 1 doesn't abort caller 2.
-            using var fetchCts = new CancellationTokenSource(FetchTimeout);
-            var fetchTask = fetch(fetchCts.Token);
-            var fetched = await fetchTask.WaitAsync(ct).ConfigureAwait(false);
-
-            if (fetched is not null)
+            else
             {
-                var expiresAt = _clock.GetUtcNow() + _ttl;
-                lock (_gate)
-                    _memory[key] = new MemoryEntry(fetched, expiresAt);
-                if (serialize is not null)
-                    TryWriteDisk(key, serialize(fetched));
+                using var fetchCts = new CancellationTokenSource(FetchTimeout);
+                var fetched = await fetch(fetchCts.Token).ConfigureAwait(false);
+                if (fetched is not null && keep?.Invoke(fetched) != false)
+                {
+                    var expiresAt = _clock.GetUtcNow() + _ttl;
+                    lock (_gate)
+                        _memory[key] = new MemoryEntry(fetched, expiresAt);
+                    if (serialize is not null)
+                        TryWriteDisk(key, serialize(fetched));
+                }
+                answer = fetched;
             }
+        }
+        catch (Exception ex) { failure = ex; }
 
-            ownerTcs.TrySetResult(fetched);
-            return fetched;
-        }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        lock (_gate)
+            _inFlight.Remove(key);
+        if (failure is null)
         {
-            ownerTcs.TrySetResult(null);
-            throw;
+            owner.TrySetResult(answer);
+            return;
         }
-        catch (Exception ex)
-        {
-            ownerTcs.TrySetException(ex);
-            throw;
-        }
-        finally
-        {
-            lock (_gate)
-            {
-                if (_inFlight.TryGetValue(key, out var current) && ReferenceEquals(current, shared))
-                    _inFlight.Remove(key);
-            }
-        }
+        owner.TrySetException(failure);
+        _ = owner.Task.Exception; // seen, also when every caller has stopped waiting
     }
 
-    private T? TryReadDisk<T>(string key, DateTimeOffset now, Func<string, T?> deserialize) where T : class
+    private (T Value, DateTimeOffset WrittenUtc)? TryReadDisk<T>(string key, DateTimeOffset now, Func<string, T?> deserialize) where T : class
     {
         if (_diskDirectory is null) return null;
         var path = DiskPath(key);
@@ -157,7 +159,7 @@ public sealed class VendorDriverCatalogCache
             if (now - writtenUtc >= _ttl || writtenUtc - now > TimeSpan.FromMinutes(5))
                 return null;
             var text = File.ReadAllText(path, Encoding.UTF8);
-            return string.IsNullOrWhiteSpace(text) ? null : deserialize(text);
+            return !string.IsNullOrWhiteSpace(text) && deserialize(text) is { } value ? (value, writtenUtc) : null;
         }
         catch
         {
