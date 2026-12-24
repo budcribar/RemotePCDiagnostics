@@ -14,6 +14,8 @@ public sealed partial class AgentControlGrpcService
         OperationTracker.ValidateOperationId(request.OperationId);
         if (string.IsNullOrWhiteSpace(request.TaskPath))
             throw new RpcException(new Status(StatusCode.InvalidArgument, "task_path is required."));
+        if (!request.HasWakeToRun)
+            throw new RpcException(new Status(StatusCode.InvalidArgument, "wake_to_run is required."));
 
         var handler = _handlers.SetTaskWakeToRunAsync ?? throw Unimplemented("SetTaskWakeToRun");
         var timeout = OperationTimeouts.ResolveTimeout(request.HasTimeoutMs ? request.TimeoutMs : null, OperationTimeouts.AgentActionDefaultMs);
@@ -257,6 +259,8 @@ public sealed partial class AgentControlGrpcService
             case DiskReadScanRequest.ActionOneofCase.Start:
                 if (request.Start.Mode == DiskScanMode.Unspecified || !Enum.IsDefined(request.Start.Mode))
                     throw new RpcException(new Status(StatusCode.InvalidArgument, "start.mode must be a known non-unspecified value."));
+                if (!request.Start.HasDiskNumber)
+                    throw new RpcException(new Status(StatusCode.InvalidArgument, "start.disk_number is required."));
                 break;
             case DiskReadScanRequest.ActionOneofCase.StatusDisk:
             case DiskReadScanRequest.ActionOneofCase.StopDisk:
@@ -282,6 +286,8 @@ public sealed partial class AgentControlGrpcService
             case DriveSelfTestRequest.ActionOneofCase.Start:
                 if (request.Start.Kind == SelfTestKind.Unspecified || !Enum.IsDefined(request.Start.Kind))
                     throw new RpcException(new Status(StatusCode.InvalidArgument, "start.kind must be a known non-unspecified value."));
+                if (!request.Start.HasDiskNumber)
+                    throw new RpcException(new Status(StatusCode.InvalidArgument, "start.disk_number is required."));
                 break;
             default:
                 throw new RpcException(new Status(StatusCode.InvalidArgument, "DriveSelfTestRequest.action must be set."));

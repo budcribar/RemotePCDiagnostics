@@ -30,6 +30,8 @@ import "google/protobuf/timestamp.proto";
 //     and relaunch_arguments in SelfUpdateRequest and UpdateRpcdRequest. The Agent checks each against its own allowlist first.
 //   - Handlers refuse (INVALID_ARGUMENT) an unset oneof, an _UNSPECIFIED enum value and an enum number they don't know, so a request
 //     from a newer app is never taken for something else.
+//   - The same goes for a value where 0, false or empty would change something: it is optional or in a oneof, marked "required", and
+//     refused when it is missing.
 //
 // WHAT COMES BACK
 //   - RPCD's own results are typed messages, not JSON in a string. Text that comes from a tool or a file is passed on as it is:
@@ -267,7 +269,7 @@ message OperationOutcome {
 
     MemoryDiagnosticDetail memory_diagnostic = 20;
     DiskReadScanDetail disk_read_scan = 21;
-    DriveSelfTestDetail drive_selftest = 22;
+    DriveSelfTestDetail drive_self_test = 22;
     CoolingModesDetail cooling_modes = 23;
     BatteryDrainPowerDetail battery_drain_power = 24;
     SleepStudyDetail sleep_study = 25;
@@ -280,6 +282,7 @@ message OperationOutcome {
     VendorDriverStageDetail vendor_driver_stage = 32;
     VendorDriverInstallDetail vendor_driver_install = 33;
     StopProcessDetail stop_process = 34;          // StopProcess
+    SettingValueDetail setting_value = 35;        // ManageSecuritySetting read_key, ManageHpBatteryCharge read_setting
   }
 }
 
@@ -621,7 +624,7 @@ message OsInfo {
   string architecture = 4; // as Windows writes it ("64-bit")
   optional int32 os_sku = 5; // Win32_OperatingSystem.OperatingSystemSKU code (48 is Pro)
   string system_drive = 6;
-  google.protobuf.Timestamp install_date = 7;
+  google.protobuf.Timestamp installed_at = 7;
   google.protobuf.Timestamp last_boot_at = 8;
 }
 
@@ -663,7 +666,7 @@ message DeviceDriverEntry {
   CalendarDate driver_date = 7;
   optional bool is_signed = 8;
   string status = 9;
-  int32 config_manager_error_code = 10; // the Code in Device Manager; 0 = working
+  optional int32 config_manager_error_code = 10; // the Code in Device Manager; 0 = working, unset when it wasn't read
   repeated string hardware_ids = 11;
   string description = 12;
   string inf_name = 13;
@@ -699,8 +702,8 @@ message ProcessUsageEntry {
   reserved "command_line";
   int64 working_set_bytes = 4;
   int64 private_page_bytes = 5;
-  uint64 kernel_mode_time = 6; // 100 ns units
-  uint64 user_mode_time = 7;   // 100 ns units
+  uint64 kernel_mode_time_100ns = 6; // in units of 100 ns, as Windows counts it
+  uint64 user_mode_time_100ns = 7;
   int32 handle_count = 8;
   int32 thread_count = 9;
   int32 parent_pid = 10;
@@ -963,7 +966,7 @@ message SensorSnapshot {
 
 message DriveHealth {
   string name = 1;
-  string serial = 2;
+  string serial_number = 2;
   DiskMediaKind media_type = 3;
   DriveBusType bus_type = 4;
   DriveHealthState health = 5;
@@ -974,7 +977,7 @@ message DriveHealth {
   optional int64 read_errors = 10;
   optional int64 write_errors = 11;
   optional int64 power_on_hours = 12;
-  string letters = 13;
+  repeated string drive_letters = 13; // one letter each, without a colon
   string unique_id = 14;
   optional int32 spindle_speed_rpm = 15;
   optional int32 disk_number = 16; // N in \\.\PhysicalDriveN; unset when Windows gives none
@@ -1102,7 +1105,10 @@ message ReadStateResponse {
 message WriteStateRequest {
   string operation_id = 1;
   string name = 2;
-  optional string contents = 3; // unset deletes the file
+  oneof change { // required
+    string contents = 3; // the file's whole new text
+    google.protobuf.Empty delete = 4;
+  }
 }
 
 enum ChangeKind {
@@ -1143,7 +1149,7 @@ enum ChangeKind {
 
 message ChangeRecord {
   string id = 1; // GUID string
-  google.protobuf.Timestamp time_utc = 2;
+  google.protobuf.Timestamp changed_at = 2;
   ChangeKind kind = 3;
   string target = 4;
   optional string previous = 5;
@@ -1160,7 +1166,7 @@ message JournalListResponse {
 
 message AddJournalEntryRequest {
   string operation_id = 1;
-  ChangeRecord record = 2;
+  ChangeRecord record = 2; // id, changed_at and kind are required
 }
 
 message RemoveJournalEntryRequest {
@@ -1260,7 +1266,7 @@ message ShutdownRequest {
 
 message RestartSpec {
   bool reopen_apps = 1;    // Windows /g (ignored on Linux)
-  int32 delay_seconds = 2; // Windows 0..600; Linux 0 or 60..900, whole minutes
+  optional int32 delay_seconds = 2; // required; 0 restarts at once. Windows 0..600; Linux 0 or 60..900, whole minutes
   optional string message = 3;
 }
 
@@ -1281,7 +1287,10 @@ message SystemSettingRequest {
 
 message StartupApprovedSetting {
   string target = 1;        // hklm:<name> or hklm32:<name>
-  optional bytes value = 2; // unset deletes; 4..12 bytes sets
+  oneof change {            // required
+    bytes value = 2;        // 4..12 bytes
+    google.protobuf.Empty delete = 3;
+  }
 }
 
 enum HibernationFileType {
@@ -1292,7 +1301,9 @@ enum HibernationFileType {
 
 message AdapterDnsSetting {
   string alias = 1;
-  repeated string servers = 2; // empty = automatic (DHCP); at most 4
+  // Exactly one of the two: a request with neither or both is refused.
+  repeated string servers = 2; // at most 4
+  bool automatic = 3;          // take them from DHCP
 }
 
 message MachineTweakRequest {
@@ -1317,7 +1328,7 @@ message MachineTweakRequest {
 
 message RegistryDwordWrite {
   string target = 1; // allowlisted RegistrySetting.Target
-  int32 value = 2;
+  optional int32 value = 2; // required
 }
 
 message RegistryKeyDeleteDetail {
@@ -1360,7 +1371,7 @@ enum PowerSettingKind {
 message PowerSettingRequest {
   string operation_id = 1;
   PowerSettingKind setting = 2;
-  int32 value = 3;                       // 0..100
+  optional int32 value = 3;              // required, 0..100
   optional bool activate_if_active = 4;  // unset = true
   optional string scheme_guid = 5;       // unset = active scheme (SCHEME_CURRENT)
 }
@@ -1383,9 +1394,14 @@ message SecuritySettingRequest {
   optional int32 timeout_ms = 5; // default 600,000
 }
 
+// A setting's current value, in the form the matching change or restore takes.
+message SettingValueDetail {
+  string value = 1;
+}
+
 message SecuritySettingRestore {
   string key = 1;
-  string previous_value = 2; // exactly what read_key answered in std_out before the change; the Agent parses it, anything else is refused
+  string previous_value = 2; // exactly what read_key answered in SettingValueDetail before the change; the Agent parses it, anything else is refused
 }
 
 message LinuxHardeningRequest {
@@ -1464,7 +1480,7 @@ message ResumeTaskRequest {
 message TaskWakeToRunRequest {
   string operation_id = 1;
   string task_path = 2;          // e.g. \Folder\Task
-  bool wake_to_run = 3;
+  optional bool wake_to_run = 3; // required
   optional int32 timeout_ms = 4; // default 600,000
 }
 
@@ -1527,7 +1543,7 @@ message HpBatteryChargeSet {
 message HpBatteryChargeRequest {
   string operation_id = 1;
   oneof action {
-    HpBatterySetting read_setting = 2; // the current value comes back in std_out
+    HpBatterySetting read_setting = 2; // answers in SettingValueDetail
     HpBatteryChargeSet set = 3;
   }
   optional int32 timeout_ms = 4; // default 600,000
@@ -1548,7 +1564,7 @@ message MemoryDiagnosticRequest {
 }
 
 message DiskReadScanStart {
-  int32 disk_number = 1;
+  optional int32 disk_number = 1; // required: 0 is a disk too
   DiskScanMode mode = 2;
   int32 time_limit_minutes = 3;  // 0 for no time limit
 }
@@ -1564,7 +1580,7 @@ message DiskReadScanRequest {
 }
 
 message DriveSelfTestStart {
-  int32 disk_number = 1;
+  optional int32 disk_number = 1; // required: 0 is a disk too
   SelfTestKind kind = 2;
 }
 
@@ -1700,7 +1716,7 @@ message MemoryDiagnosticDetail {
   optional bool bitlocker_on = 4;             // unset when it couldn't be read
   optional bool recovery_password = 5;        // unset when it couldn't be read
   optional bool fast_startup = 6;             // unset when unknown
-  google.protobuf.Timestamp boot_time = 7;
+  google.protobuf.Timestamp last_boot_at = 7;
 }
 
 enum DiskScanMode {
@@ -1720,7 +1736,7 @@ enum DiskScanState {
 
 // DiskScanStatus in Core. The scan goes on after the call that starts it: ask for "status" to follow it.
 message DiskReadScanDetail {
-  int32 disk = 1;
+  int32 disk_number = 1;
   DiskScanMode mode = 2;
   DiskScanState state = 3;
   optional string error = 4;
@@ -1758,7 +1774,7 @@ message DriveSelfTestDetail {
 
 // SelfTestDriveAnswer in Core. The pages come as the drive sent them; the app decodes them.
 message SelfTestDrive {
-  int32 disk = 1;
+  int32 disk_number = 1;
   string model = 2;
   string bus = 3;
   SelfTestProtocol protocol = 4;
@@ -1783,7 +1799,7 @@ enum SelfTestKind {
 }
 
 enum SelfTestOutcome {
-  SELF_TEST_OUTCOME_UNSPECIFIED = 0;
+  SELF_TEST_OUTCOME_UNSPECIFIED = 0; // no test, or none reported
   SELF_TEST_OUTCOME_PASSED = 1;
   SELF_TEST_OUTCOME_IN_PROGRESS = 2;
   SELF_TEST_OUTCOME_ABORTED_BY_HOST = 3;
@@ -1796,7 +1812,7 @@ enum SelfTestOutcome {
   SELF_TEST_OUTCOME_FAILED_READ = 10;
   SELF_TEST_OUTCOME_FAILED_HANDLING_DAMAGE = 11;
   SELF_TEST_OUTCOME_FAILED_SEGMENT = 12;
-  SELF_TEST_OUTCOME_UNKNOWN = 13;
+  SELF_TEST_OUTCOME_UNKNOWN = 13;    // the drive gave a result that has no name here
 }
 
 message SelfTestDriveState {
@@ -2010,7 +2026,7 @@ message RunUninstallerRequest {
 message SetScheduledTaskRequest {
   string operation_id = 1;
   string task_path = 2;
-  bool enabled = 3;
+  optional bool enabled = 3; // required
 }
 
 message AppRemovalDetail {

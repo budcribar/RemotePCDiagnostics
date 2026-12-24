@@ -24,7 +24,7 @@ internal static class AgentAnswerJson
     {
         OperationOutcome.DetailOneofCase.MemoryDiagnostic => Map(outcome.MemoryDiagnostic).ToJson(),
         OperationOutcome.DetailOneofCase.DiskReadScan => Map(outcome.DiskReadScan).ToJson(),
-        OperationOutcome.DetailOneofCase.DriveSelftest => Map(outcome.DriveSelftest).ToJson(),
+        OperationOutcome.DetailOneofCase.DriveSelfTest => Map(outcome.DriveSelfTest).ToJson(),
         OperationOutcome.DetailOneofCase.CoolingModes => Map(outcome.CoolingModes).ToJson(),
         OperationOutcome.DetailOneofCase.BatteryDrainPower => Map(outcome.BatteryDrainPower).ToJson(),
         OperationOutcome.DetailOneofCase.SleepStudy => Map(outcome.SleepStudy).ToJson(),
@@ -44,6 +44,7 @@ internal static class AgentAnswerJson
         OperationOutcome.DetailOneofCase.VendorDriverStage => AgentAnswers.ToJson(new AgentAnswers.VendorDriverStaged(
             Vendor(script), Package(script), outcome.VendorDriverStage.StagedBytes, outcome.VendorDriverStage.Sha256)),
         OperationOutcome.DetailOneofCase.VendorDriverInstall => AgentAnswers.ToJson(Map(script, outcome.VendorDriverInstall)),
+        OperationOutcome.DetailOneofCase.SettingValue => outcome.SettingValue.Value,
         _ => null,
     };
 
@@ -59,12 +60,12 @@ internal static class AgentAnswerJson
         BitLockerOn = d.HasBitlockerOn ? d.BitlockerOn : null,
         RecoveryPassword = d.HasRecoveryPassword ? d.RecoveryPassword : null,
         FastStartup = d.HasFastStartup ? d.FastStartup : null,
-        BootTimeUtc = Time(d.BootTime),
+        BootTimeUtc = Time(d.LastBootAt),
     };
 
     private static DiskScanStatus Map(DiskReadScanDetail d) => new()
     {
-        Disk = d.Disk,
+        Disk = d.DiskNumber,
         Mode = d.Mode == V1.DiskScanMode.Full ? "full" : "quick",
         State = d.State switch
         {
@@ -106,7 +107,7 @@ internal static class AgentAnswerJson
         };
         return new SelfTestDriveAnswer
         {
-            Disk = d.Disk,
+            Disk = d.DiskNumber,
             Model = d.Model,
             Bus = d.Bus,
             Protocol = protocol switch { CoreSelfTest.SelfTestProtocol.Ata => "ata", CoreSelfTest.SelfTestProtocol.Nvme => "nvme", _ => "" },
@@ -117,7 +118,7 @@ internal static class AgentAnswerJson
             Error = d.HasError ? d.Error : null,
             Decoded = d.Decoded is { } s
                 ? new CoreSelfTest.SelfTestDriveState(
-                    d.Disk, d.Model, d.Bus, protocol,
+                    d.DiskNumber, d.Model, d.Bus, protocol,
                     s.HasUnsupported ? s.Unsupported : null,
                     s.HasShortMinutes ? s.ShortMinutes : null,
                     s.HasExtendedMinutes ? s.ExtendedMinutes : null,

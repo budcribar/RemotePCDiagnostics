@@ -39,6 +39,7 @@ public sealed class GrpcElevatedCommandBridgeCompleteTests
                 Value = 52.5,
                 Unit = "°C",
             });
+            snap.Readings.Add(new ProtoSensorReading { SensorName = "Added by a newer Agent", SensorType = (ProtoSensorKind)99, Value = 900 });
             return snap;
         });
         invoker.OnUnary<Empty, DriveListResponse>("/rpcd.agent.v1.AgentControl/ReadDrives", _ =>
@@ -47,7 +48,7 @@ public sealed class GrpcElevatedCommandBridgeCompleteTests
             resp.Drives.Add(new ProtoDriveHealth
             {
                 Name = "NVMe0",
-                Serial = "S123",
+                SerialNumber = "S123",
                 MediaType = DiskMediaKind.Ssd,
                 BusType = DriveBusType.Nvme,
                 Health = DriveHealthState.Healthy,

@@ -554,4 +554,76 @@ public sealed class AgentControlAllRpcsTests
         await client.StartModuleHostAsync(new StartModuleHostRequest { Shared = new Empty() }, elevated);
         Assert.Equal(["StartModuleHost"], ran);
     }
+
+    /// <summary>Where 0, false or empty would change something, a value left out is refused instead.</summary>
+    [Fact]
+    public async Task A_required_value_that_is_missing_is_refused()
+    {
+        var ran = 0;
+        Task<OperationOutcome> Ran()
+        {
+            ran++;
+            return Task.FromResult(new OperationOutcome { Result = new OperationResult { Ok = true } });
+        }
+
+        var endPoint = CreateUniqueEndPoint();
+        var handlers = new AgentControlHandlers
+        {
+            PeerResolver = GetHeaderPeer,
+            WriteStateAsync = (_, _, _) => Ran(),
+            AddJournalEntryAsync = (_, _) => Ran(),
+            ApplySystemSettingAsync = (_, _) => Ran(),
+            ApplyMachineTweakAsync = (_, _) => Ran(),
+            SetPowerSettingAsync = (_, _) => Ran(),
+            ManageShutdownAsync = (_, _) => Ran(),
+            SetScheduledTaskAsync = (_, _) => Ran(),
+            SetTaskWakeToRunAsync = (_, _) => Ran(),
+            ManageDiskReadScanAsync = (_, _) => Ran(),
+            ManageDriveSelfTestAsync = (_, _) => Ran(),
+        };
+
+        await using var host = new AgentControlGrpcHost(
+            endPoint, handlers, interceptor: CreateHeaderRoleInterceptor(), callerIdentityResolver: ResolveHeaderCaller);
+        await host.StartAsync();
+
+        using var channel = CreateChannel(endPoint);
+        var client = new AgentControl.AgentControlClient(channel);
+        var elevated = Headers("elevated", "admin");
+        var id = 0;
+        string Id() => $"op-{++id}";
+
+        ChangeRecord Record() => new() { Id = Guid.NewGuid().ToString(), ChangedAt = Timestamp.FromDateTimeOffset(DateTimeOffset.UnixEpoch), Kind = ChangeKind.PowerPlan };
+        var noTime = Record();
+        noTime.ChangedAt = null;
+        var unknownKind = Record();
+        unknownKind.Kind = (ChangeKind)999;
+
+        Func<Task>[] missing =
+        [
+            async () => await client.WriteStateAsync(new WriteStateRequest { OperationId = Id(), Name = "a.json" }, elevated),
+            async () => await client.AddJournalEntryAsync(new AddJournalEntryRequest { OperationId = Id(), Record = noTime }, elevated),
+            async () => await client.AddJournalEntryAsync(new AddJournalEntryRequest { OperationId = Id(), Record = unknownKind }, elevated),
+            async () => await client.ApplySystemSettingAsync(new SystemSettingRequest { OperationId = Id(), StartupApproved = new StartupApprovedSetting { Target = "hklm:A" } }, elevated),
+            async () => await client.ApplySystemSettingAsync(new SystemSettingRequest { OperationId = Id(), AdapterDns = new AdapterDnsSetting { Alias = "Ethernet" } }, elevated),
+            async () => await client.ApplySystemSettingAsync(new SystemSettingRequest { OperationId = Id(), AdapterDns = new AdapterDnsSetting { Alias = "Ethernet", Automatic = true, Servers = { "1.1.1.1" } } }, elevated),
+            async () => await client.ApplyMachineTweakAsync(new MachineTweakRequest { OperationId = Id(), RegistryWrite = new RegistryDwordWrite { Target = "x" } }, elevated),
+            async () => await client.SetPowerSettingAsync(new PowerSettingRequest { OperationId = Id(), Setting = PowerSettingKind.AcProcessorMaxState }, elevated),
+            async () => await client.ManageShutdownAsync(new ShutdownRequest { OperationId = Id(), Restart = new RestartSpec() }, elevated),
+            async () => await client.SetScheduledTaskAsync(new SetScheduledTaskRequest { OperationId = Id(), TaskPath = @"\A" }, elevated),
+            async () => await client.SetTaskWakeToRunAsync(new TaskWakeToRunRequest { OperationId = Id(), TaskPath = @"\A" }, elevated),
+            async () => await client.ManageDiskReadScanAsync(new DiskReadScanRequest { OperationId = Id(), Start = new DiskReadScanStart { Mode = DiskScanMode.Quick } }, elevated),
+            async () => await client.ManageDriveSelfTestAsync(new DriveSelfTestRequest { OperationId = Id(), Start = new DriveSelfTestStart { Kind = SelfTestKind.Short } }, elevated),
+        ];
+        foreach (var call in missing)
+            Assert.Equal(StatusCode.InvalidArgument, (await Assert.ThrowsAsync<RpcException>(call)).StatusCode);
+        Assert.Equal(0, ran);
+
+        // 0 and false that were really sent go through.
+        await client.AddJournalEntryAsync(new AddJournalEntryRequest { OperationId = Id(), Record = Record() }, elevated);
+        await client.ApplySystemSettingAsync(new SystemSettingRequest { OperationId = Id(), AdapterDns = new AdapterDnsSetting { Alias = "Ethernet", Automatic = true } }, elevated);
+        await client.ManageShutdownAsync(new ShutdownRequest { OperationId = Id(), Restart = new RestartSpec { DelaySeconds = 0 } }, elevated);
+        await client.SetScheduledTaskAsync(new SetScheduledTaskRequest { OperationId = Id(), TaskPath = @"\A", Enabled = false }, elevated);
+        await client.ManageDiskReadScanAsync(new DiskReadScanRequest { OperationId = Id(), Start = new DiskReadScanStart { DiskNumber = 0, Mode = DiskScanMode.Quick } }, elevated);
+        Assert.Equal(5, ran);
+    }
 }

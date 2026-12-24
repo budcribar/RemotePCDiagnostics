@@ -863,7 +863,7 @@ public static class AgentControlHandlerFactory
             SystemSettingRequest.SettingOneofCase.StartupApproved => new AdminPipeSetting(
                 AdminPipeSetting.StartupApproved,
                 Target: req.StartupApproved.Target,
-                Bytes: req.StartupApproved.HasValue ? req.StartupApproved.Value.ToByteArray() : null),
+                Bytes: req.StartupApproved.ChangeCase == StartupApprovedSetting.ChangeOneofCase.Value ? req.StartupApproved.Value.ToByteArray() : null),
             SystemSettingRequest.SettingOneofCase.HibernationFileType => new AdminPipeSetting(
                 AdminPipeSetting.HibernateType,
                 Number: req.HibernationFileType switch
@@ -1170,7 +1170,7 @@ public static class AgentControlHandlerFactory
         var proto = new ProtoChangeRecord
         {
             Id = record.Id.ToString("D"),
-            TimeUtc = Timestamp.FromDateTimeOffset(record.TimeUtc.ToUniversalTime()),
+            ChangedAt = Timestamp.FromDateTimeOffset(record.TimeUtc.ToUniversalTime()),
             Kind = CoreReadMappers.ToProtoChangeKind(record.Kind),
             Target = record.Target,
             Label = record.Label,
@@ -1191,7 +1191,7 @@ public static class AgentControlHandlerFactory
         if (!Guid.TryParse(proto.Id, out var id))
             id = Guid.NewGuid();
 
-        var timeUtc = proto.TimeUtc?.ToDateTimeOffset() ?? DateTimeOffset.UtcNow;
+        var timeUtc = proto.ChangedAt?.ToDateTimeOffset() ?? DateTimeOffset.UtcNow;
         var kind = CoreReadMappers.ToCoreChangeKind(proto.Kind);
 
         return new CoreChangeRecord(

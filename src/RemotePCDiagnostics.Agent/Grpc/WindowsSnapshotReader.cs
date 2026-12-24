@@ -92,7 +92,7 @@ public sealed class WindowsSnapshotReader(IWmiSource wmi, string? windowsFolder 
                     BuildNumber = r.Str("BuildNumber"),
                     Architecture = r.Str("OSArchitecture"),
                     SystemDrive = r.Str("SystemDrive"),
-                    InstallDate = Date(r, "InstallDate"),
+                    InstalledAt = Date(r, "InstallDate"),
                     LastBootAt = Date(r, "LastBootUpTime"),
                 };
                 if (Int(r, "OperatingSystemSKU") is { } sku) info.OsSku = sku;
@@ -550,8 +550,8 @@ public sealed class WindowsSnapshotReader(IWmiSource wmi, string? windowsFolder 
             Description = r.Str("Description"),
             Manufacturer = r.Str("Manufacturer"),
             Status = r.Str("Status"),
-            ConfigManagerErrorCode = Int(r, "ConfigManagerErrorCode") ?? 0,
         };
+        if (Int(r, "ConfigManagerErrorCode") is { } code) device.ConfigManagerErrorCode = code;
         device.HardwareIds.Add(Texts(r, "HardwareID"));
         return device;
     }
@@ -583,8 +583,8 @@ public sealed class WindowsSnapshotReader(IWmiSource wmi, string? windowsFolder 
         StartedAt = Date(r, "CreationDate"),
         WorkingSetBytes = r.Long("WorkingSetSize") ?? 0,
         PrivatePageBytes = r.Long("PrivatePageCount") ?? 0,
-        UserModeTime = Count(r, "UserModeTime") ?? 0,
-        KernelModeTime = Count(r, "KernelModeTime") ?? 0,
+        UserModeTime100Ns = Count(r, "UserModeTime") ?? 0,
+        KernelModeTime100Ns = Count(r, "KernelModeTime") ?? 0,
         ReadBytes = Count(r, "ReadTransferCount") ?? 0,
         WriteBytes = Count(r, "WriteTransferCount") ?? 0,
         HandleCount = Int(r, "HandleCount") ?? 0,

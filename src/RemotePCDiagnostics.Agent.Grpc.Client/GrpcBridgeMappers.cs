@@ -23,7 +23,8 @@ internal static class GrpcBridgeMappers
 {
     internal static CoreSensorSnapshot ToCoreSensorSnapshot(ProtoSensorSnapshot snapshot) =>
         new(
-            Readings: snapshot.Readings.Select(r => new CoreSensorReading(
+            // A kind of reading a newer Agent added isn't a temperature, so it is left out.
+            Readings: snapshot.Readings.Where(r => r.SensorType is ProtoSensorKind.Temperature or ProtoSensorKind.Fan).Select(r => new CoreSensorReading(
                 HardwareName: r.HardwareName,
                 HardwareType: ToCoreHardwareKind(r.HardwareType),
                 SensorName: r.SensorName,
@@ -39,7 +40,7 @@ internal static class GrpcBridgeMappers
     internal static CoreDriveHealth ToCoreDriveHealth(RemotePCDiagnostics.Agent.Grpc.V1.DriveHealth d) =>
         new(
             Name: d.Name,
-            Serial: d.Serial,
+            Serial: d.SerialNumber,
             MediaType: DriveReader.MediaType(ContractValues.ToWindows(d.MediaType)),
             BusType: DriveReader.BusType(ContractValues.ToWindows(d.BusType)),
             Health: DriveReader.Health(ContractValues.ToWindows(d.Health)),
@@ -50,7 +51,7 @@ internal static class GrpcBridgeMappers
             ReadErrors: d.HasReadErrors ? d.ReadErrors : null,
             WriteErrors: d.HasWriteErrors ? d.WriteErrors : null,
             PowerOnHours: d.HasPowerOnHours ? d.PowerOnHours : null,
-            Letters: d.Letters,
+            Letters: string.Concat(d.DriveLetters),
             UniqueId: d.UniqueId,
             SpindleSpeedRpm: d.HasSpindleSpeedRpm ? d.SpindleSpeedRpm : null)
         {
@@ -263,14 +264,18 @@ internal static class GrpcBridgeMappers
         var approved = new StartupApprovedSetting { Target = setting.Target ?? "" };
         if (setting.Bytes is not null)
             approved.Value = ByteString.CopyFrom(setting.Bytes);
+        else
+            approved.Delete = new Empty();
         return new SystemSettingRequest { OperationId = operationId, StartupApproved = approved };
     }
 
     private static SystemSettingRequest BuildAdapterDnsRequest(string operationId, AdminPipeSetting setting)
     {
         var dns = new AdapterDnsSetting { Alias = setting.Target ?? "" };
-        if (setting.Servers is not null)
+        if (setting.Servers is { Count: > 0 })
             dns.Servers.AddRange(setting.Servers);
+        else
+            dns.Automatic = true;
         return new SystemSettingRequest { OperationId = operationId, AdapterDns = dns };
     }
 

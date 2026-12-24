@@ -141,13 +141,15 @@ public sealed partial class AgentControlGrpcService : AgentControl.AgentControlB
         OperationTracker.ValidateOperationId(request.OperationId);
         if (string.IsNullOrWhiteSpace(request.Name))
             throw new RpcException(new Status(StatusCode.InvalidArgument, "name is required."));
+        if (request.ChangeCase == WriteStateRequest.ChangeOneofCase.None)
+            throw new RpcException(new Status(StatusCode.InvalidArgument, "WriteStateRequest.change must be set."));
 
         var handler = _handlers.WriteStateAsync ?? throw Unimplemented("WriteState");
         return await RunUnaryOperationAsync(
             request.OperationId,
             OperationRequestHash.Compute(request),
             context,
-            ct => handler(request.Name, request.HasContents ? request.Contents : null, ct)).ConfigureAwait(false);
+            ct => handler(request.Name, request.ChangeCase == WriteStateRequest.ChangeOneofCase.Contents ? request.Contents : null, ct)).ConfigureAwait(false);
     }
 
     public override Task<JournalListResponse> ListJournalEntries(Empty request, ServerCallContext context)
@@ -158,6 +160,8 @@ public sealed partial class AgentControlGrpcService : AgentControl.AgentControlB
         OperationTracker.ValidateOperationId(request.OperationId);
         if (request.Record is null)
             throw new RpcException(new Status(StatusCode.InvalidArgument, "record is required."));
+        if (!Guid.TryParse(request.Record.Id, out _) || request.Record.ChangedAt is null || !IsNamed(request.Record.Kind))
+            throw new RpcException(new Status(StatusCode.InvalidArgument, "record needs an id (a GUID), changed_at and a known kind."));
 
         var handler = _handlers.AddJournalEntryAsync ?? throw Unimplemented("AddJournalEntry");
         return await RunUnaryOperationAsync(
@@ -267,6 +271,12 @@ public sealed partial class AgentControlGrpcService : AgentControl.AgentControlB
         OperationTracker.ValidateOperationId(request.OperationId);
         if (request.SettingCase == SystemSettingRequest.SettingOneofCase.None)
             throw new RpcException(new Status(StatusCode.InvalidArgument, "SystemSettingRequest.setting must be set."));
+        if (request.SettingCase == SystemSettingRequest.SettingOneofCase.StartupApproved
+            && request.StartupApproved.ChangeCase == StartupApprovedSetting.ChangeOneofCase.None)
+            throw new RpcException(new Status(StatusCode.InvalidArgument, "startup_approved.change must be set."));
+        if (request.SettingCase == SystemSettingRequest.SettingOneofCase.AdapterDns
+            && request.AdapterDns.Automatic == request.AdapterDns.Servers.Count > 0)
+            throw new RpcException(new Status(StatusCode.InvalidArgument, "adapter_dns needs either servers or automatic."));
 
         var handler = _handlers.ApplySystemSettingAsync ?? throw Unimplemented("ApplySystemSetting");
         return await RunUnaryOperationAsync(
@@ -281,6 +291,8 @@ public sealed partial class AgentControlGrpcService : AgentControl.AgentControlB
         OperationTracker.ValidateOperationId(request.OperationId);
         if (request.TweakCase == MachineTweakRequest.TweakOneofCase.None)
             throw new RpcException(new Status(StatusCode.InvalidArgument, "MachineTweakRequest.tweak must be set."));
+        if (request.TweakCase == MachineTweakRequest.TweakOneofCase.RegistryWrite && !request.RegistryWrite.HasValue)
+            throw new RpcException(new Status(StatusCode.InvalidArgument, "registry_write.value is required."));
         if (request.TweakCase == MachineTweakRequest.TweakOneofCase.ExtensionBlockAdd
             && (request.ExtensionBlockAdd.Browser == BrowserKind.Unspecified || !System.Enum.IsDefined(request.ExtensionBlockAdd.Browser)))
             throw new RpcException(new Status(StatusCode.InvalidArgument, "ExtensionBlockChange.browser must be a known non-unspecified value."));
@@ -303,6 +315,8 @@ public sealed partial class AgentControlGrpcService : AgentControl.AgentControlB
             throw new RpcException(new Status(StatusCode.InvalidArgument, "PowerSettingRequest.setting must be a known non-unspecified value."));
         if (request.HasSchemeGuid && !Guid.TryParse(request.SchemeGuid, out _))
             throw new RpcException(new Status(StatusCode.InvalidArgument, "PowerSettingRequest.scheme_guid must be a valid GUID."));
+        if (!request.HasValue)
+            throw new RpcException(new Status(StatusCode.InvalidArgument, "PowerSettingRequest.value is required."));
 
         var handler = _handlers.SetPowerSettingAsync ?? throw Unimplemented("SetPowerSetting");
         return await RunUnaryOperationAsync(
@@ -331,6 +345,8 @@ public sealed partial class AgentControlGrpcService : AgentControl.AgentControlB
         OperationTracker.ValidateOperationId(request.OperationId);
         if (request.ActionCase == ShutdownRequest.ActionOneofCase.None)
             throw new RpcException(new Status(StatusCode.InvalidArgument, "ShutdownRequest.action must be set."));
+        if (request.ActionCase == ShutdownRequest.ActionOneofCase.Restart && !request.Restart.HasDelaySeconds)
+            throw new RpcException(new Status(StatusCode.InvalidArgument, "restart.delay_seconds is required."));
 
         var handler = _handlers.ManageShutdownAsync ?? throw Unimplemented("ManageShutdown");
         return await RunUnaryOperationAsync(
@@ -374,6 +390,8 @@ public sealed partial class AgentControlGrpcService : AgentControl.AgentControlB
         OperationTracker.ValidateOperationId(request.OperationId);
         if (string.IsNullOrWhiteSpace(request.TaskPath))
             throw new RpcException(new Status(StatusCode.InvalidArgument, "task_path is required."));
+        if (!request.HasEnabled)
+            throw new RpcException(new Status(StatusCode.InvalidArgument, "enabled is required."));
 
         var handler = _handlers.SetScheduledTaskAsync ?? throw Unimplemented("SetScheduledTask");
         return await RunUnaryOperationAsync(

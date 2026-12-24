@@ -193,7 +193,7 @@ public sealed class GrpcDomainReadSource : IAgentDomainReadSource, IDisposable
             s.Os.Architecture,
             s.Os.HasOsSku ? s.Os.OsSku.ToString(CultureInfo.InvariantCulture) : "",
             s.Os.SystemDrive,
-            ToDto(s.Os.InstallDate),
+            ToDto(s.Os.InstalledAt),
             ToDto(s.Os.LastBootAt)),
         InstalledUpdates: s.InstalledUpdates.Select(u => new InstalledUpdateFact(
             u.HotFixId,
@@ -263,8 +263,8 @@ public sealed class GrpcDomainReadSource : IAgentDomainReadSource, IDisposable
             p.Name,
             p.WorkingSetBytes,
             p.PrivatePageBytes,
-            p.KernelModeTime,
-            p.UserModeTime,
+            p.KernelModeTime100Ns,
+            p.UserModeTime100Ns,
             p.HandleCount,
             p.ThreadCount)
         {

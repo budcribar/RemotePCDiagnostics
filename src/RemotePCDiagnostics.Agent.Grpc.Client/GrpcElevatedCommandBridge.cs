@@ -317,6 +317,8 @@ public sealed class GrpcElevatedCommandBridge : IElevatedCommandBridge, IAgentDo
             };
             if (json is not null)
                 req.Contents = json;
+            else
+                req.Delete = new Empty();
 
             var outcome = await _client.WriteStateAsync(req, cancellationToken: ct).ConfigureAwait(false);
             var mapped = OperationOutcomeMapper.FromOutcome(outcome);
@@ -1410,7 +1412,7 @@ public sealed class GrpcElevatedCommandBridge : IElevatedCommandBridge, IAgentDo
         var proto = new ProtoChangeRecord
         {
             Id = record.Id.ToString(),
-            TimeUtc = Timestamp.FromDateTimeOffset(record.TimeUtc.ToUniversalTime()),
+            ChangedAt = Timestamp.FromDateTimeOffset(record.TimeUtc.ToUniversalTime()),
             Kind = ToProtoChangeKind(record.Kind),
             Target = record.Target,
             Label = record.Label,
@@ -1426,8 +1428,8 @@ public sealed class GrpcElevatedCommandBridge : IElevatedCommandBridge, IAgentDo
     internal static CoreChangeRecord ToCoreChangeRecord(ProtoChangeRecord record)
     {
         var id = Guid.TryParse(record.Id, out var parsed) ? parsed : Guid.Empty;
-        var timeUtc = record.TimeUtc is not null
-            ? record.TimeUtc.ToDateTimeOffset()
+        var timeUtc = record.ChangedAt is not null
+            ? record.ChangedAt.ToDateTimeOffset()
             : DateTimeOffset.MinValue;
         return new CoreChangeRecord(
             Id: id,

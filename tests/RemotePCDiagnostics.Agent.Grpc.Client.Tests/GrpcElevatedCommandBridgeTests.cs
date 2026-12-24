@@ -41,7 +41,7 @@ public sealed class GrpcElevatedCommandBridgeTests
 
         invoker.OnUnary<WriteStateRequest, OperationOutcome>("/rpcd.agent.v1.AgentControl/WriteState", req =>
         {
-            if (req.HasContents)
+            if (req.ChangeCase == WriteStateRequest.ChangeOneofCase.Contents)
                 store[req.Name] = req.Contents;
             else
                 store.Remove(req.Name);

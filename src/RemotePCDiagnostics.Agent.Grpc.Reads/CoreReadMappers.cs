@@ -145,7 +145,7 @@ public static class CoreReadMappers
             return proto;
 
         proto.Name = drive.Name ?? string.Empty;
-        proto.Serial = drive.Serial ?? string.Empty;
+        proto.SerialNumber = drive.Serial ?? string.Empty;
         proto.MediaType = ContractValues.ToDiskMedia(CoreAreas.DriveReader.MediaTypeCode(drive.MediaType ?? string.Empty));
         proto.BusType = ContractValues.ToDriveBus(CoreAreas.DriveReader.BusTypeCode(drive.BusType ?? string.Empty));
         proto.Health = ContractValues.ToDriveHealth(CoreAreas.DriveReader.HealthCode(drive.Health ?? string.Empty));
@@ -162,7 +162,7 @@ public static class CoreReadMappers
             proto.WriteErrors = drive.WriteErrors.Value;
         if (drive.PowerOnHours.HasValue)
             proto.PowerOnHours = drive.PowerOnHours.Value;
-        proto.Letters = drive.Letters ?? string.Empty;
+        proto.DriveLetters.Add((drive.Letters ?? string.Empty).Select(letter => letter.ToString()));
         proto.UniqueId = drive.UniqueId ?? string.Empty;
         if (drive.SpindleSpeedRpm.HasValue)
             proto.SpindleSpeedRpm = drive.SpindleSpeedRpm.Value;
@@ -182,7 +182,7 @@ public static class CoreReadMappers
 
         return new CoreAreas.DriveHealth(
             proto.Name,
-            proto.Serial,
+            proto.SerialNumber,
             CoreAreas.DriveReader.MediaType(ContractValues.ToWindows(proto.MediaType)),
             CoreAreas.DriveReader.BusType(ContractValues.ToWindows(proto.BusType)),
             CoreAreas.DriveReader.Health(ContractValues.ToWindows(proto.Health)),
@@ -193,7 +193,7 @@ public static class CoreReadMappers
             proto.HasReadErrors ? proto.ReadErrors : null,
             proto.HasWriteErrors ? proto.WriteErrors : null,
             proto.HasPowerOnHours ? proto.PowerOnHours : null,
-            proto.Letters,
+            string.Concat(proto.DriveLetters),
             proto.UniqueId,
             proto.HasSpindleSpeedRpm ? proto.SpindleSpeedRpm : null)
         {

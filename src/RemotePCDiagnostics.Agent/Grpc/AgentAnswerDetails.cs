@@ -31,7 +31,7 @@ internal static class AgentAnswerDetails
         {
             case AgentScripts.MemoryDiagnostic when MemoryDiagnosticAnswer.Parse(text) is { } a: outcome.MemoryDiagnostic = Map(a); return true;
             case AgentScripts.DiskReadScan when DiskScanStatus.Parse(text) is { } a: outcome.DiskReadScan = Map(a); return true;
-            case AgentScripts.DriveSelfTest when SelfTestAnswer.Parse(text) is { } a: outcome.DriveSelftest = Map(a); return true;
+            case AgentScripts.DriveSelfTest when SelfTestAnswer.Parse(text) is { } a: outcome.DriveSelfTest = Map(a); return true;
             case AgentScripts.CoolingModes when CoolingModesAnswer.Parse(text) is { } a: outcome.CoolingModes = Map(a); return true;
             case AgentScripts.BatteryDrainPower when BatteryDrainPowerAnswer.Parse(text) is { Settings: not null } a: outcome.BatteryDrainPower = Map(a); return true;
             case AgentScripts.SleepStudy when SleepStudyAnswer.FromJson(text) is { Offenders: not null } a: outcome.SleepStudy = Map(a); return true;
@@ -53,6 +53,7 @@ internal static class AgentAnswerDetails
                 outcome.VendorDriverStage = new VendorDriverStageDetail { StagedBytes = a.StagedBytes, Sha256 = a.Sha256 };
                 return true;
             case AgentScripts.InstallVendorDriver when AgentAnswers.Parse<AgentAnswers.VendorDriverInstalled>(text) is { } a: outcome.VendorDriverInstall = Map(a); return true;
+            case AgentScripts.SecurityRead or AgentScripts.HpBatteryRead: outcome.SettingValue = new SettingValueDetail { Value = text }; return true;
             default: return false;
         }
     }
@@ -67,7 +68,7 @@ internal static class AgentAnswerDetails
             Scheduled = a.Scheduled,
             RequestedAt = Time(a.RequestedAtUtc),
             Mix = a.Mix switch { OfflineMemoryMix.Standard => MemoryTestMix.Standard, OfflineMemoryMix.Extended => MemoryTestMix.Extended, _ => MemoryTestMix.Unspecified },
-            BootTime = Time(a.BootTimeUtc),
+            LastBootAt = Time(a.BootTimeUtc),
         };
         if (a.BitLockerOn is { } bitLocker) d.BitlockerOn = bitLocker;
         if (a.RecoveryPassword is { } password) d.RecoveryPassword = password;
@@ -79,7 +80,7 @@ internal static class AgentAnswerDetails
     {
         var d = new DiskReadScanDetail
         {
-            Disk = a.Disk,
+            DiskNumber = a.Disk,
             Mode = a.Mode == "full" ? V1.DiskScanMode.Full : V1.DiskScanMode.Quick,
             State = a.State switch
             {
@@ -123,7 +124,7 @@ internal static class AgentAnswerDetails
     {
         var d = new SelfTestDrive
         {
-            Disk = a.Disk,
+            DiskNumber = a.Disk,
             Model = a.Model,
             Bus = a.Bus,
             Protocol = a.Protocol switch { "ata" => V1.SelfTestProtocol.Ata, "nvme" => V1.SelfTestProtocol.Nvme, _ => V1.SelfTestProtocol.Unspecified },
