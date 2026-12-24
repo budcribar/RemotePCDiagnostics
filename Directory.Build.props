@@ -22,7 +22,7 @@
     <RbwvLibVersion Condition="'$(RbwvLibVersion)' == ''">$(RbwvVersion)</RbwvLibVersion>
     <!-- When RbwvVersion isn't on nuget.org yet, CI packs it from this exact RemoteBlazorWebView commit (never a branch head), so
          the same RPCD commit always builds the same installer. Move it on purpose, together with RbwvVersion. -->
-    <RbwvSourceCommit Condition="'$(RbwvSourceCommit)' == ''">ccf3236e49501a66e4f33cc1d8939331cafc3dfd</RbwvSourceCommit>
+    <RbwvSourceCommit Condition="'$(RbwvSourceCommit)' == ''">414f54e33e8d35c23d3a711fdb03398b0dcf45eb</RbwvSourceCommit>
     <!-- The Linux/macOS host (src/RemotePCDiagnostics.Host.Unix) uses RemoteBlazorWebView's Photino package, which needs the Linux fixes of
          RBW PR 146 (net11 branch, on nuget.org since 11.0.0.2). Pinned apart from the WPF packages so either can move alone. -->
     <RbwvUnixVersion Condition="'$(RbwvUnixVersion)' == ''">11.0.1</RbwvUnixVersion>
