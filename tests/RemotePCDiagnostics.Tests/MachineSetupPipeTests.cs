@@ -14,18 +14,11 @@ public sealed class MachineSetupPipeTests
     {
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(20));
         var setup = new FakeSetup(new MachineSetupResult(true, true));
-        var (server, task, client) = await StartAsync(setup, cts.Token);
-        using (server)
-        {
-            await using (client)
-            {
-                var result = await client.PrepareMachineAsync(cts.Token);
-                Assert.Equal(setup.Result, result);
-                Assert.True(result!.Done);
-                Assert.Equal(1, setup.Calls);
-            }
-            await task;
-        }
+        await using var harness = await GrpcTestHarness.StartAsync(new RemotePCDiagnostics.Agent.Grpc.AgentControlHandlerDependencies { MachineSetup = setup }, cts.Token);
+        var result = await harness.Bridge.PrepareMachineAsync(cts.Token);
+        Assert.Equal(setup.Result, result);
+        Assert.True(result!.Done);
+        Assert.Equal(1, setup.Calls);
     }
 
     [Fact]
@@ -40,25 +33,8 @@ public sealed class MachineSetupPipeTests
     public async Task An_older_agent_says_its_not_supported()
     {
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(20));
-        var (server, task, client) = await StartAsync(null, cts.Token);
-        using (server)
-        {
-            await using (client)
-            {
-                Assert.Null(await client.PrepareMachineAsync(cts.Token));
-            }
-            await task;
-        }
-    }
-
-    private static async Task<(AdminPipeServer, Task, AdminPipeClient)> StartAsync(IMachineSetup? setup, CancellationToken ct)
-    {
-        var pipeName = $"rpd-test-{Guid.NewGuid():N}";
-        var server = new AdminPipeServer(new AdminPipeServerOptions { PipeName = pipeName, ExpectedClientPid = Environment.ProcessId },
-            new ScriptedLauncher((_, _) => ScriptedLauncher.Ok("")), machineSetup: setup);
-        var task = server.RunSingleSessionAsync(ct);
-        var client = await AdminPipeClient.ConnectAsync(pipeName, TimeSpan.FromSeconds(10), ct);
-        return (server, task, client);
+        await using var harness = await GrpcTestHarness.StartAsync(new RemotePCDiagnostics.Agent.Grpc.AgentControlHandlerDependencies { MachineSetup = null }, cts.Token);
+        Assert.Null(await harness.Bridge.PrepareMachineAsync(cts.Token));
     }
 
     private sealed class FakeSetup(MachineSetupResult result) : IMachineSetup
