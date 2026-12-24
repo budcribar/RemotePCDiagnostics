@@ -224,26 +224,16 @@ public sealed class AwakeCoordinatorTests
     }
 
     [Fact]
-    public async Task AdminPipe_RoundTripsAwakeAcquireStatusAndRelease()
+    public async Task Grpc_RoundTripsAwakeAcquireStatusAndRelease()
     {
         var ct = TestContext.Current.CancellationToken;
         var req = new FakePowerRequest();
         var clock = new FakeClock(new DateTimeOffset(2026, 12, 9, 21, 0, 0, TimeSpan.Zero), TimeSpan.FromMinutes(10));
         using var coord = new AwakeCoordinator(req, () => new PowerSupplyStatus(true, 100), clock, _ => true, startBackgroundTimer: false);
 
-        var pipeName = $"rpd-awake-test-{Guid.NewGuid():N}";
-        var options = new AdminPipeServerOptions
-        {
-            PipeName = pipeName,
-            ExpectedClientPid = Environment.ProcessId,
-            ConnectTimeout = TimeSpan.FromSeconds(10),
-            AwakeCoordinator = coord,
-        };
-        using var server = new AdminPipeServer(options);
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-        var serverTask = server.RunSingleSessionAsync(cts.Token);
-
-        await using var client = await AdminPipeClient.ConnectAsync(pipeName, TimeSpan.FromSeconds(5), ct);
+        await using var harness = await GrpcTestHarness.StartAsync(
+            new RemotePCDiagnostics.Agent.Grpc.AgentControlHandlerDependencies { AwakeCoordinator = coord }, ct);
+        var client = harness.Bridge;
 
         var acquired = await client.AcquireAwakeLeaseAsync(new AwakeLeaseRequest("app:bench", AwakeWorkKinds.Benchmark, "running performance benchmark", true, 3600), ct);
         Assert.NotNull(acquired);
@@ -262,8 +252,5 @@ public sealed class AwakeCoordinatorTests
         Assert.False(released!.Held);
         Assert.False(req.SystemHeld);
         Assert.False(req.DisplayHeld);
-
-        await cts.CancelAsync();
-        try { await serverTask; } catch (OperationCanceledException) { }
     }
 }
