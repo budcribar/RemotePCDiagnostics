@@ -1000,6 +1000,51 @@ public sealed class GrpcElevatedCommandBridge : IElevatedCommandBridge, IDisposa
             Error: mapped.Ok ? null : GetBestError(mapped));
     }
 
+    public async Task<RemotePCDiagnostics.Core.Plugins.IModuleHostConnection> StartModuleHostAsync(string module, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(module))
+            throw new ArgumentException("module is required.", nameof(module));
+
+        StartModuleHostResponse response;
+        try
+        {
+            response = await _client.StartModuleHostAsync(
+                new StartModuleHostRequest { Module = module },
+                cancellationToken: ct).ConfigureAwait(false);
+        }
+        catch (RpcException ex)
+        {
+            var err = OperationOutcomeMapper.FromRpcException(ex).Error;
+            SetLastError(err);
+            if (ex.StatusCode is StatusCode.PermissionDenied or StatusCode.Unavailable)
+                throw new AdminRequiredException(err);
+            if (ex.StatusCode == StatusCode.Unimplemented)
+                throw new NotSupportedException(err);
+            throw new InvalidOperationException(err, ex);
+        }
+
+        if (string.IsNullOrEmpty(response.ModulePipe))
+            throw new InvalidOperationException("The Agent didn't start the module host.");
+
+        var pipe = new System.IO.Pipes.NamedPipeClientStream(
+            ".",
+            response.ModulePipe,
+            System.IO.Pipes.PipeDirection.InOut,
+            System.IO.Pipes.PipeOptions.Asynchronous);
+        try
+        {
+            using var connect = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            connect.CancelAfter(TimeSpan.FromSeconds(15));
+            await pipe.ConnectAsync(connect.Token).ConfigureAwait(false);
+            return new RemotePCDiagnostics.Core.Plugins.PipeModuleHostConnection(pipe);
+        }
+        catch
+        {
+            await pipe.DisposeAsync().ConfigureAwait(false);
+            throw;
+        }
+    }
+
     public async Task<BiosWuaInstallOutcome> InstallBiosWindowsUpdateAsync(
         Guid updateId,
         TimeSpan? timeout = null,

@@ -7,7 +7,9 @@ using RemotePCDiagnostics.Agent.Grpc.Server;
 using RemotePCDiagnostics.Agent.Grpc.Transport;
 using RemotePCDiagnostics.Agent.Grpc.V1;
 using RemotePCDiagnostics.Core;
+using RemotePCDiagnostics.Core.Areas;
 using RemotePCDiagnostics.Core.Changes;
+using RemotePCDiagnostics.Core.Optimizations;
 using RemotePCDiagnostics.Core.Osquery;
 using RemotePCDiagnostics.Core.Plugins;
 using RemotePCDiagnostics.Core.Session;
@@ -35,6 +37,10 @@ public sealed class AgentControlHandlerDependencies
     public Func<IChangeJournal>? ChangeJournalFactory { get; init; }
     public Func<CancellationToken, Task<CoreSensorSnapshot?>>? SensorReader { get; init; }
     public Func<(string? MachineId, string? Group)>? EnrollmentReader { get; init; }
+    public string? AppFolder { get; init; }
+    public IAgentNativeOps? NativeOps { get; init; }
+    public IReadOnlyList<string>? UninstallerRoots { get; init; }
+    public Func<string, IReadOnlyList<UninstallEntry>>? MachineUninstallEntries { get; init; }
     public AwakeCoordinator? AwakeCoordinator { get; init; }
     public IMachineSetup? MachineSetup { get; init; }
     public IProcessLauncher? ProcessLauncher { get; init; }
@@ -301,6 +307,95 @@ public static class AgentControlHandlerFactory
                     var pipeName = await deps.ModuleHostStarter(req.Module, ct).ConfigureAwait(false);
                     return new StartModuleHostResponse { ModulePipe = pipeName };
                 },
+
+            RemoveAppxAsync = async (req, ct) =>
+            {
+                var packages = req.Packages.Select(p => (p.Name, p.PublisherId)).ToList();
+                var r = await AppRemovalAgent.RemoveAppxAsync(launcher, packages, ct).ConfigureAwait(false);
+                var detail = new AppRemovalDetail();
+                if (r.Left is not null)
+                    detail.Left.AddRange(r.Left);
+                return new OperationOutcome
+                {
+                    Result = new OperationResult
+                    {
+                        Ok = r.Ok,
+                        ErrorCode = r.Ok ? ErrorCode.Unspecified : ErrorCode.Failed,
+                        ExitCode = r.ExitCode,
+                        Error = r.Error ?? string.Empty
+                    },
+                    AppRemoval = detail
+                };
+            },
+
+            RunUninstallerAsync = async (req, ct) =>
+            {
+                var cmd = new UninstallCommand(req.Msi, req.Path, req.Arguments.ToArray());
+                var r = await AppRemovalAgent.RunUninstallerAsync(launcher, cmd, ct, deps.UninstallerRoots, deps.MachineUninstallEntries).ConfigureAwait(false);
+                return new OperationOutcome
+                {
+                    Result = new OperationResult
+                    {
+                        Ok = r.Ok,
+                        ErrorCode = r.Ok ? ErrorCode.Unspecified : ErrorCode.Failed,
+                        ExitCode = r.ExitCode,
+                        Error = r.Error ?? string.Empty
+                    }
+                };
+            },
+
+            SetScheduledTaskAsync = async (req, ct) =>
+            {
+                var r = await AppRemovalAgent.SetScheduledTaskAsync(launcher, req.TaskPath, req.Enabled, ct).ConfigureAwait(false);
+                var detail = new AppRemovalDetail { TaskState = r.TaskState ?? string.Empty };
+                return new OperationOutcome
+                {
+                    Result = new OperationResult
+                    {
+                        Ok = r.Ok,
+                        ErrorCode = r.Ok ? ErrorCode.Unspecified : ErrorCode.Failed,
+                        ExitCode = r.ExitCode,
+                        Error = r.Error ?? string.Empty
+                    },
+                    AppRemoval = detail
+                };
+            },
+
+            RunAgentScriptAsync = async (req, report, ct) =>
+            {
+                var scriptName = ToCoreScriptName(req.Name);
+                var script = new AdminPipeScript(scriptName, req.Args.ToArray());
+                if (AgentScripts.Plan(script, deps.AppFolder, out var refusal) is not { } plan)
+                    return RefusedOutcome(refusal ?? "That change isn't allowed.");
+
+                if (plan.Script is { } screened && AdminCommandAllowlist.FindBlockedPowerShell(screened) is { } blocked)
+                    return RefusedOutcome($"The script contains '{blocked}', which the Agent doesn't run.");
+
+                var timeout = OperationTimeouts.ResolveTimeout(
+                    req.HasTimeoutMs ? req.TimeoutMs : null,
+                    OperationTimeouts.AgentScriptDefaultMs);
+
+                var pr = plan.Native is { } native
+                    ? await AgentNativeRunner.RunAsync(deps.NativeOps ?? launcher as IAgentNativeOps ?? WindowsAgentNativeOps.Instance, native, timeout, ct).ConfigureAwait(false)
+                    : await launcher.RunAsync(SystemCommandRunner.PowerShell, SystemCommandRunner.PowerShellArgs(plan.Script!), timeout, ct).ConfigureAwait(false);
+
+                if (!string.IsNullOrWhiteSpace(pr.StdOut))
+                    report(100, pr.StdOut);
+
+                var ok = !pr.TimedOut;
+                return new OperationOutcome
+                {
+                    Result = new OperationResult
+                    {
+                        Ok = ok,
+                        ErrorCode = pr.TimedOut ? ErrorCode.TimedOut : ErrorCode.Unspecified,
+                        ExitCode = pr.ExitCode,
+                        StdOut = pr.StdOut ?? string.Empty,
+                        StdErr = pr.StdErr ?? string.Empty,
+                        Error = pr.TimedOut ? "The change timed out." : string.Empty
+                    }
+                };
+            },
 
             RunSecurityAuditAsync = deps.SecurityAuditor is null && deps.SecurityAuditorWithTimeout is null
                 ? null
@@ -673,13 +768,48 @@ public static class AgentControlHandlerFactory
         }
     };
 
+    private static string ToCoreScriptName(AgentScriptName name) => name switch
+    {
+        AgentScriptName.SecurityRead => AgentScripts.SecurityRead,
+        AgentScriptName.SecurityApply => AgentScripts.SecurityApply,
+        AgentScriptName.SecurityRestore => AgentScripts.SecurityRestore,
+        AgentScriptName.OptimizeVolume => AgentScripts.OptimizeVolume,
+        AgentScriptName.InstallUpdate => AgentScripts.InstallUpdate,
+        AgentScriptName.WindowsUpdate => AgentScripts.WindowsUpdate,
+        AgentScriptName.CleanTemp => AgentScripts.CleanTemp,
+        AgentScriptName.LinuxSysctl => AgentScripts.LinuxSysctl,
+        AgentScriptName.LinuxSshSetting => AgentScripts.LinuxSshSetting,
+        AgentScriptName.LinuxAptAutoUpgrades => AgentScripts.LinuxAptAutoUpgrades,
+        AgentScriptName.StopProcess => AgentScripts.StopProcess,
+        AgentScriptName.ResumeTaskRegister => AgentScripts.ResumeTaskRegister,
+        AgentScriptName.ResumeTaskRemove => AgentScripts.ResumeTaskRemove,
+        AgentScriptName.TaskWakeToRun => AgentScripts.TaskWakeToRun,
+        AgentScriptName.AnalyzeCrashDump => AgentScripts.AnalyzeCrashDump,
+        AgentScriptName.CapturePrivacySet => AgentScripts.CapturePrivacySet,
+        AgentScriptName.AudioServices => AgentScripts.AudioServices,
+        AgentScriptName.InstallDotnetSdk => AgentScripts.InstallDotNetSdk,
+        AgentScriptName.HpBatteryRead => AgentScripts.HpBatteryRead,
+        AgentScriptName.HpBatterySet => AgentScripts.HpBatterySet,
+        AgentScriptName.MemoryDiagnostic => AgentScripts.MemoryDiagnostic,
+        AgentScriptName.DiskReadScan => AgentScripts.DiskReadScan,
+        AgentScriptName.DriveSelftest => AgentScripts.DriveSelfTest,
+        AgentScriptName.CoolingModes => AgentScripts.CoolingModes,
+        AgentScriptName.BatteryDrainPower => AgentScripts.BatteryDrainPower,
+        AgentScriptName.SleepStudy => AgentScripts.SleepStudy,
+        AgentScriptName.ListAllUsersPackages => AgentScripts.ListAllUsersPackages,
+        AgentScriptName.InstallVendorDriver => AgentScripts.InstallVendorDriver,
+        AgentScriptName.SystemProtection => AgentScripts.SystemProtection,
+        AgentScriptName.ShadowStorage => AgentScripts.ShadowStorage,
+        _ => throw new RpcException(new Status(StatusCode.InvalidArgument, $"Unsupported AgentScriptName: {name}"))
+    };
+
     private static ProtoChangeRecord ToProto(CoreChangeRecord record)
     {
         var proto = new ProtoChangeRecord
         {
             Id = record.Id.ToString("D"),
             TimeUtc = Timestamp.FromDateTimeOffset(record.TimeUtc.ToUniversalTime()),
-            Kind = (ProtoChangeKind)(int)record.Kind,
+            Kind = CoreReadMappers.ToProtoChangeKind(record.Kind),
             Target = record.Target,
             Label = record.Label,
             Actor = record.Actor,
@@ -700,7 +830,7 @@ public static class AgentControlHandlerFactory
             id = Guid.NewGuid();
 
         var timeUtc = proto.TimeUtc?.ToDateTimeOffset() ?? DateTimeOffset.UtcNow;
-        var kind = (CoreChangeKind)(int)proto.Kind;
+        var kind = CoreReadMappers.ToCoreChangeKind(proto.Kind);
 
         return new CoreChangeRecord(
             Id: id,
