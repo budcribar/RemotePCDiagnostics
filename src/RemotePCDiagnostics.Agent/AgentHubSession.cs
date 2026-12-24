@@ -413,6 +413,10 @@ internal sealed class WindowsAgentPlatform(
                 ChangeJournalFactory = () => new RemotePCDiagnostics.Core.Changes.FileChangeJournal(RemotePCDiagnostics.Core.Changes.FileChangeJournal.DefaultPath(), pipeLog),
                 EnrollmentReader = RemotePCDiagnostics.Agent.Grpc.AgentControlGrpcRunner.TryReadEnrollment,
                 UpdateStatusReader = updater is null ? null : (requestId, _) => Task.FromResult(updater.Current(requestId)),
+                RpcdUpdater = updater is null ? null : RemotePCDiagnostics.Agent.Grpc.AgentControlGrpcRunner.CreateRpcdUpdater(updater),
+                ModuleHostStarter = RemotePCDiagnostics.Agent.Grpc.AgentControlGrpcRunner.CreateModuleHostStarter(
+                    RemotePCDiagnostics.Core.Session.ElevationService.ServiceAdminPipeName,
+                    new RemotePCDiagnostics.Core.Plugins.AgentModuleHost(workDir, pipeLog)),
                 SensorReader = sensorReader,
                 AwakeCoordinator = awake,
                 MachineSetup = new AgentMachineSetup(pipeLog),
