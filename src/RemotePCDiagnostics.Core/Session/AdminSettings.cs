@@ -46,7 +46,7 @@ public sealed class AdminRequiredException(string message) : InvalidOperationExc
     public static string MessageOr(Exception ex, string fallback) => ex is AdminRequiredException a ? a.Message : fallback;
 }
 
-/// <summary>One <see cref="AdminPipeFraming.OpSystemSetting"/> request: which change (<see cref="Action"/>) and its arguments.</summary>
+/// <summary>One <c>ApplySystemSetting</c> / <c>ManageService</c> request sent over <c>GrpcElevatedCommandBridge</c>: which change (<see cref="Action"/>) and its arguments.</summary>
 public sealed record AdminPipeSetting(
     [property: JsonPropertyName("action")] string Action,
     [property: JsonPropertyName("target")] string? Target = null,

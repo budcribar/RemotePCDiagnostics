@@ -56,7 +56,7 @@ public interface IMachineTweaks
         Task.FromResult(false);
 }
 
-/// <summary>One <see cref="AdminPipeFraming.OpMachineTweak"/> request: which change (<see cref="Action"/>) and its arguments.</summary>
+/// <summary>One <c>ApplyMachineTweak</c> request sent over <c>GrpcElevatedCommandBridge</c>: which change (<see cref="Action"/>) and its arguments.</summary>
 public sealed record AdminPipeTweak(
     [property: JsonPropertyName("action")] string Action,
     [property: JsonPropertyName("target")] string? Target = null,

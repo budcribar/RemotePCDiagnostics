@@ -7,7 +7,7 @@ using RemotePCDiagnostics.Core.Workflow;
 namespace RemotePCDiagnostics.Core.Session;
 
 /// <summary>
-/// One <see cref="AdminPipeFraming.OpAgentScript"/> request: which change (<see cref="Name"/>) and its arguments. The app never sends
+/// One <c>RunAgentScript</c> request sent over <c>GrpcElevatedCommandBridge</c>: which change (<see cref="Name"/>) and its arguments. The app never sends
 /// PowerShell to the Agent: the Agent builds the script itself from <see cref="AgentScripts"/>, after checking the arguments.
 /// </summary>
 public sealed record AdminPipeScript(

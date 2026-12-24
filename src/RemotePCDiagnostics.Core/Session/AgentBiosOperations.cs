@@ -243,7 +243,7 @@ public sealed record BiosAgentInstallResult(
     [property: JsonPropertyName("logTail")] string? LogTail = null,
     [property: JsonPropertyName("error")] string? Error = null);
 
-/// <summary>Agent-side handler for privileged BIOS update operations received over <see cref="AdminPipeServer"/>.</summary>
+/// <summary>Agent-side handler for privileged BIOS update operations received over <c>AgentControlGrpcRunner</c> / <c>GrpcElevatedCommandBridge</c>.</summary>
 public interface IAgentBiosOperations
 {
     Task<BiosAgentBitLockerResult> SuspendBitLockerAsync(string systemDrive, CancellationToken ct = default);

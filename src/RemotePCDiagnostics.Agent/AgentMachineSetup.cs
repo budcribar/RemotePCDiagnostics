@@ -7,7 +7,7 @@ namespace RemotePCDiagnostics.Agent;
 
 /// <summary>
 /// The administrator-only setup the app needs, done by the Agent for it (the app never runs as administrator;
-/// <see cref="AdminPipeFraming.OpPrepareMachine"/>):
+/// <c>PrepareMachine</c> RPC via <c>AgentControlGrpcRunner</c>):
 /// <list type="bullet">
 /// <item>secures %ProgramData%\RemotePCDiagnostics and its admin-only state folder;</item>
 /// <item>registers the app's Windows Event Log source in its own log.</item>
