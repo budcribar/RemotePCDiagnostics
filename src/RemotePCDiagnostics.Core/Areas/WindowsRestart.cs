@@ -1,6 +1,7 @@
 using System.Runtime.Versioning;
 using Microsoft.Win32;
 using RemotePCDiagnostics.Core.Osquery;
+using RemotePCDiagnostics.Core.Session;
 using RemotePCDiagnostics.Core.Workflow;
 
 namespace RemotePCDiagnostics.Core.Areas;
@@ -9,7 +10,8 @@ namespace RemotePCDiagnostics.Core.Areas;
 /// <param name="Result">The last shutdown.exe call: the accepted one, or the plain restart that failed too.</param>
 /// <param name="AsksToSignBackIn">Windows accepted /g, the restart that signs the same user back in. False for a plain /r.</param>
 /// <param name="Refusal">The first refused /g, when a plain restart was used instead.</param>
-public sealed record WindowsRestartResult(ProcessResult? Result, bool AsksToSignBackIn, ProcessResult? Refusal = null)
+/// <param name="NoticeSetAside">The Agent took Windows' sign-in notice off for this restart and puts it back afterwards.</param>
+public sealed record WindowsRestartResult(ProcessResult? Result, bool AsksToSignBackIn, ProcessResult? Refusal = null, bool NoticeSetAside = false)
 {
     public bool Accepted => Result is { ExitCode: 0 };
 }
@@ -17,15 +19,50 @@ public sealed record WindowsRestartResult(ProcessResult? Result, bool AsksToSign
 /// <summary>Restarts Windows so the signed-in user is signed back in where Windows allows it, and says when someone has to do it by hand.</summary>
 public static class WindowsRestart
 {
-    private const string WinlogonKey = @"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon";
-    private const string PolicyKey = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System";
+    internal const string WinlogonKey = @"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon";
+    internal const string PolicyKey = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System";
+
+    /// <summary>
+    /// Restarts Windows after the delay. When only a sign-in notice would keep Windows from signing back in, the Agent takes it off for
+    /// this restart first (<see cref="AgentSignInNotice"/>); where it can't, the restart goes ahead and the notice stays.
+    /// </summary>
+    public static async Task<WindowsRestartResult> RequestAsync(SystemCommandRunner commands, int seconds, string message, CancellationToken ct,
+        Func<RestartSignInStatus>? readSignIn = null)
+    {
+        var signIn = (readSignIn ?? (() => ReadSignIn()))();
+        var aside = signIn.SignInNotice && (signIn.AlreadyAutomatic || signIn.RestartSignOn != false)
+            && await NoticeAsync(commands, SignInNoticeAction.SetAside, ct).ConfigureAwait(false);
+        var keepOff = false;
+        try
+        {
+            var restart = await AskAsync(commands, seconds, message, ct).ConfigureAwait(false);
+            keepOff = aside && restart.Accepted && (restart.AsksToSignBackIn || signIn.AlreadyAutomatic);
+            return restart with { NoticeSetAside = keepOff };
+        }
+        finally
+        {
+            // No restart, or one that leaves the PC at the sign-in screen: the notice belongs there.
+            if (aside && !keepOff) await NoticeAsync(commands, SignInNoticeAction.Restore, CancellationToken.None).ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>Cancels a restart that is still counting down (shutdown /a) and puts back a sign-in notice taken off for it.</summary>
+    public static async Task<ProcessResult?> CancelAsync(SystemCommandRunner commands, CancellationToken ct)
+    {
+        var cancelled = await commands.RunAsync(SystemCommandRunner.SystemTool("shutdown.exe"), ["/a"], ct).ConfigureAwait(false);
+        if (cancelled is { ExitCode: 0 }) await NoticeAsync(commands, SignInNoticeAction.Restore, ct).ConfigureAwait(false);
+        return cancelled;
+    }
+
+    private static async Task<bool> NoticeAsync(SystemCommandRunner commands, string verb, CancellationToken ct) =>
+        await commands.RunAgentScriptAsync(AgentScripts.Of(AgentScripts.SignInNotice, verb), TimeSpan.FromSeconds(15), ct).ConfigureAwait(false) is { ExitCode: 0 };
 
     /// <summary>
     /// Asks for shutdown /g (= /r plus Automatic Restart Sign-On) as the signed-in user first. The Agent runs as SYSTEM, for which the
     /// signed-in user is "another user", and Windows can refuse /g then (1191, other users are signed in). The Agent is asked next, for a
     /// user who may not restart the PC, and a plain /r comes last: it leaves the PC at the sign-in screen.
     /// </summary>
-    public static async Task<WindowsRestartResult> RequestAsync(SystemCommandRunner commands, int seconds, string message, CancellationToken ct)
+    private static async Task<WindowsRestartResult> AskAsync(SystemCommandRunner commands, int seconds, string message, CancellationToken ct)
     {
         var exe = SystemCommandRunner.SystemTool("shutdown.exe");
         var delay = seconds.ToString(System.Globalization.CultureInfo.InvariantCulture);
@@ -45,6 +82,9 @@ public static class WindowsRestart
     /// <summary>What to tell people about signing in after an accepted restart.</summary>
     public static string SignInNote(WindowsRestartResult restart, RestartSignInStatus signIn)
     {
+        if (restart.NoticeSetAside)
+            return "Windows' sign-in notice is off for this restart and comes back once someone is signed in. "
+                + SignInNote(restart with { NoticeSetAside = false }, signIn with { SignInNotice = false });
         if (signIn.SignInNotice)
             return "Someone must press OK at the PC after the restart: Windows shows a sign-in notice there and signs nobody in until then.";
         if (signIn.AlreadyAutomatic)

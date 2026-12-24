@@ -1440,7 +1440,7 @@ public sealed class RemediationService(
         }
         else
         {
-            var restart = await WindowsRestart.RequestAsync(commands, 60, comment, ct).ConfigureAwait(false);
+            var restart = await WindowsRestart.RequestAsync(commands, 60, comment, ct, readRestartSignIn).ConfigureAwait(false);
             pr = restart.Result;
             if (restart.Accepted)
                 signInNote = " " + WindowsRestart.SignInNote(restart, readRestartSignIn?.Invoke() ?? WindowsRestart.ReadSignIn());
@@ -1470,7 +1470,7 @@ public sealed class RemediationService(
     {
         var pr = OperatingSystem.IsLinux()
             ? await commands.RunAsync("shutdown", ["-c"], ct).ConfigureAwait(false)
-            : await commands.RunAsync(SystemCommandRunner.SystemTool("shutdown.exe"), ["/a"], ct).ConfigureAwait(false);
+            : await WindowsRestart.CancelAsync(commands, ct).ConfigureAwait(false);
         await RebootResume.CancelPendingRebootAsync(ct).ConfigureAwait(false);
         PendingRestart = null;
         RaiseRunChanged();

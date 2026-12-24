@@ -48,6 +48,8 @@ public static class AgentScripts
     public const string ResumeTaskRemove = "resume_task_remove";
     /// <summary>Args: full Task Scheduler path (e.g. <c>\Folder\Task</c>) and <c>"false"</c> or <c>"true"</c>.</summary>
     public const string TaskWakeToRun = "task_wake_to_run";
+    /// <summary>Args: "set_aside" (Windows' sign-in notice off for one restart) or "restore" (<see cref="AgentSignInNotice"/>).</summary>
+    public const string SignInNotice = "sign_in_notice";
     /// <summary>Args: allowlisted system dump path under <c>%SystemRoot%\Minidump</c>, <c>LiveKernelReports</c>, or <c>MEMORY.DMP</c>.</summary>
     public const string AnalyzeCrashDump = "analyze_crash_dump";
     /// <summary>Args: "microphone" or "webcam", then "Allow", "Deny" or "" (delete). The device-wide (HKLM) ConsentStore switch only.</summary>
@@ -192,6 +194,11 @@ public static class AgentScripts
 
             case ResumeTaskRemove:
                 return a.Count == 1 && TaskName(Arg(0)) is { } remove ? Native(new RemoveTaskAction(remove)) : Refuse("That isn't a sign-in task this app creates.");
+
+            case SignInNotice:
+                return a.Count == 1 && SignInNoticeAction.IsVerb(Arg(0))
+                    ? Native(new SignInNoticeAction(Arg(0)!))
+                    : Refuse("That isn't something this app does to the sign-in notice.");
 
             case TaskWakeToRun:
                 if (a.Count != 2 || !Areas.DeviceWake.IsSafeTaskPath(Arg(0)) || Arg(1) is not ("true" or "false"))

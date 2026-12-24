@@ -1290,6 +1290,10 @@ message ShutdownRequest {
     google.protobuf.Empty abort = 2;                    // Windows /a, Linux -c
     RestartSpec restart = 3;                            // Windows /r or /g, Linux -r
     google.protobuf.Empty restart_to_firmware_setup = 4; // Linux: systemctl reboot --firmware-setup
+    // Windows: blanks the sign-in notice (LegalNoticeCaption/Text) for one restart. The Agent service saves it first and puts it back once
+    // someone is signed in, or after 15 minutes. Refused when a security policy sets the notice or the Agent isn't the installed service.
+    google.protobuf.Empty set_sign_in_notice_aside = 5;
+    google.protobuf.Empty restore_sign_in_notice = 6;   // Windows: puts it back now (the restart was cancelled); fine when there's nothing to put back
   }
 }
 

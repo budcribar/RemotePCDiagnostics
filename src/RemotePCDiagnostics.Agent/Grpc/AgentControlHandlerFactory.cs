@@ -642,6 +642,10 @@ public static class AgentControlHandlerFactory
 
             ManageShutdownAsync = async (req, ct) =>
             {
+                if (req.ActionCase == ShutdownRequest.ActionOneofCase.SetSignInNoticeAside)
+                    return await actions.ManageSignInNoticeAsync(SignInNoticeAction.SetAside, ct).ConfigureAwait(false);
+                if (req.ActionCase == ShutdownRequest.ActionOneofCase.RestoreSignInNotice)
+                    return await actions.ManageSignInNoticeAsync(SignInNoticeAction.Restore, ct).ConfigureAwait(false);
                 var (exe, args) = req.ActionCase switch
                 {
                     ShutdownRequest.ActionOneofCase.Abort => OperatingSystem.IsWindows()

@@ -57,7 +57,7 @@ public sealed class WindowsWorkflowSystem(SystemCommandRunner commands, ISession
 
     public async Task<bool> RestartAsync(TimeSpan delay, string message, CancellationToken ct)
     {
-        var restart = await WindowsRestart.RequestAsync(commands, (int)delay.TotalSeconds, message, ct).ConfigureAwait(false);
+        var restart = await WindowsRestart.RequestAsync(commands, (int)delay.TotalSeconds, message, ct, GetRestartSignIn).ConfigureAwait(false);
         var signIn = GetRestartSignIn();
         RestartSignsBackIn = restart.Accepted ? signIn.SignsInBySelf && (signIn.AlreadyAutomatic || restart.AsksToSignBackIn) : null;
         RestartSignInNote = restart.Accepted ? WindowsRestart.SignInNote(restart, signIn) : null;
@@ -65,7 +65,7 @@ public sealed class WindowsWorkflowSystem(SystemCommandRunner commands, ISession
     }
 
     public async Task AbortRestartAsync(CancellationToken ct) =>
-        await commands.RunAsync(SystemCommandRunner.SystemTool("shutdown.exe"), ["/a"], ct).ConfigureAwait(false);
+        await WindowsRestart.CancelAsync(commands, ct).ConfigureAwait(false);
 
     public TimeSpan Uptime => TimeSpan.FromMilliseconds(Environment.TickCount64);
 

@@ -289,6 +289,7 @@ public sealed partial class WindowsAgentNativeOps : IAgentNativeOps
                 OptimizeVolumeAction optimize => Task.FromResult(OptimizeVolumes(optimize.DriveLetters)),
                 RegisterTaskAction register => Task.FromResult(RegisterTask(register)),
                 RemoveTaskAction remove => Task.FromResult(RemoveTask(remove.TaskName)),
+                SignInNoticeAction notice => Task.FromResult(AgentSignInNotice.RunOnThisPc(notice)),
                 SetTaskWakeToRunAction wake => Task.FromResult(SetTaskWakeToRun(wake)),
                 AnalyzeCrashDumpAction dump => AnalyzeCrashDumpAsync(dump, ct),
                 SetCapturePrivacyAction privacy => Task.FromResult(SetCapturePrivacy(privacy)),
