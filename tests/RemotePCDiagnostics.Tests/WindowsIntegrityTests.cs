@@ -332,68 +332,45 @@ public class WindowsIntegrityTests
     }
 
     [Fact]
-    public async Task AdminPipe_RunElevated_StreamsProgressWithoutBlockingOtherPipeRequests()
+    public async Task Grpc_RunElevated_StreamsProgressWithoutBlockingOtherRequests()
     {
-        var pipeName = "rpcd-test-cmdjob-" + Guid.NewGuid().ToString("N");
         var firstLineSent = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var releaseCommand = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var launcher = new BlockingStreamingLauncher(firstLineSent, releaseCommand);
 
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(15));
-        using var server = new RemotePCDiagnostics.Core.Session.AdminPipeServer(
-            new RemotePCDiagnostics.Core.Session.AdminPipeServerOptions
+        await using var harness = await GrpcTestHarness.StartAsync(
+            new RemotePCDiagnostics.Agent.Grpc.AgentControlHandlerDependencies { ProcessLauncher = launcher },
+            cts.Token);
+        var client = harness.Bridge;
+
+        var received = new List<string>();
+        var gotLiveProgress = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var runTask = client.RunElevatedAsync(
+            SystemCommandRunner.SystemTool("sfc.exe"),
+            ["/verifyonly"],
+            TimeSpan.FromMinutes(1),
+            cts.Token,
+            line =>
             {
-                PipeName = pipeName,
-                ConnectTimeout = TimeSpan.FromSeconds(5),
-                CustomClientVerifier = _ => (true, null),
-            },
-            launcher: launcher);
+                received.Add(line);
+                if (line.Contains("42%")) gotLiveProgress.TrySetResult();
+            });
 
-        var prevPoll = RemotePCDiagnostics.Core.Session.AdminPipeClient.CommandJobPollInterval;
-        var prevDirect = RemotePCDiagnostics.Core.Session.AdminPipeServer.CommandJobDirectAnswer;
-        RemotePCDiagnostics.Core.Session.AdminPipeClient.CommandJobPollInterval = TimeSpan.FromMilliseconds(25);
-        RemotePCDiagnostics.Core.Session.AdminPipeServer.CommandJobDirectAnswer = TimeSpan.FromMilliseconds(25);
-        try
-        {
-            var serverTask = server.RunSingleSessionAsync(cts.Token);
-            using var client = await RemotePCDiagnostics.Core.Session.AdminPipeClient.ConnectAsync(pipeName, TimeSpan.FromSeconds(5), ct: cts.Token);
+        await firstLineSent.Task.WaitAsync(cts.Token);
+        await gotLiveProgress.Task.WaitAsync(cts.Token);
 
-            var received = new List<string>();
-            var gotLiveProgress = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            var runTask = client.RunElevatedAsync(
-                SystemCommandRunner.SystemTool("sfc.exe"),
-                ["/verifyonly"],
-                TimeSpan.FromMinutes(1),
-                cts.Token,
-                line =>
-                {
-                    received.Add(line);
-                    if (line.Contains("42%")) gotLiveProgress.TrySetResult();
-                });
+        // Channel must remain free while SFC is still running.
+        var compat = await client.CheckCompatibilityAsync(1, cts.Token);
+        Assert.True(compat.IsCompatible);
+        Assert.False(runTask.IsCompleted);
 
-            await firstLineSent.Task.WaitAsync(cts.Token);
-            await gotLiveProgress.Task.WaitAsync(cts.Token);
-
-            // Pipe must remain free while SFC is still running.
-            var ping = await client.PingAsync(cts.Token);
-            Assert.True(ping.Ok);
-            Assert.False(runTask.IsCompleted);
-
-            releaseCommand.SetResult();
-            var pr = await runTask.WaitAsync(cts.Token);
-            Assert.NotNull(pr);
-            Assert.Equal(0, pr!.ExitCode);
-            Assert.Contains(received, l => l.Contains("42%"));
-            Assert.Contains(received, l => l.Contains("100%"));
-
-            client.Dispose();
-            await serverTask.WaitAsync(TimeSpan.FromSeconds(5));
-        }
-        finally
-        {
-            RemotePCDiagnostics.Core.Session.AdminPipeClient.CommandJobPollInterval = prevPoll;
-            RemotePCDiagnostics.Core.Session.AdminPipeServer.CommandJobDirectAnswer = prevDirect;
-        }
+        releaseCommand.SetResult();
+        var pr = await runTask.WaitAsync(cts.Token);
+        Assert.NotNull(pr);
+        Assert.Equal(0, pr!.ExitCode);
+        Assert.Contains(received, l => l.Contains("42%"));
+        Assert.Contains(received, l => l.Contains("100%"));
     }
 
     private sealed class BlockingStreamingLauncher(TaskCompletionSource firstLineSent, TaskCompletionSource release) : IProcessLauncher
