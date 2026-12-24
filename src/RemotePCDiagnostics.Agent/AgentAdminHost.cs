@@ -11,6 +11,7 @@ using RemotePCDiagnostics.Core.Workflow;
 using RemotePCDiagnostics.Core;
 using RemotePCDiagnostics.Core.Changes;
 using RemotePCDiagnostics.Core.Sensors;
+using RemotePCDiagnostics.Agent.Grpc;
 using RemotePCDiagnostics.Core.Session;
 
 namespace RemotePCDiagnostics.Agent;
@@ -163,53 +164,44 @@ internal static class AgentAdminHost
 
             using (hostProcess)
             {
-                var serverOptions = new AdminPipeServerOptions
-                {
-                    PipeName = pipeName,
-                    ExpectedClientPid = hostProcess.Id,
-                    ExpectedClientExePath = useDotnet ? null : hostExe,
-                    ConnectTimeout = TimeSpan.FromSeconds(60),
-                };
-
                 var machineTweaks = OperatingSystem.IsWindows() ? new WindowsMachineTweaks(log) : null;
                 StartDevBenchmarkSweep(machineTweaks, log);
                 RemotePCDiagnostics.Core.Battery.AgentBatteryDrainPower.RecoverAtStart(log);
                 using var awake = OperatingSystem.IsWindows() ? new AwakeCoordinator(log: m => log.Info(m)) : null;
                 using var powerEvents = awake is not null ? new AgentPowerEvents(slept => awake.NotifyPowerResume(slept), m => log.Info(m)) : null;
-                serverOptions.AwakeCoordinator = awake;
                 using var updater = NewUpdater(log, awake);
 
                 var launcher = new SystemProcessLauncher();
-                var server = new AdminPipeServer(
-                    serverOptions,
-                    launcher,
-                    sensorReader: sensorReader,
-                    log: log,
-                    selfUpdater: (channel, relaunchArgs, token) => AgentSelfUpdater.RunAsync(channel, relaunchArgs, log, token),
-                    securityAuditor: SecurityAuditModule.ElevatedRunner(AppContext.BaseDirectory, log),
-                    moduleHost: new AgentModuleHost(AppContext.BaseDirectory, log),
-                    adminSettings: OperatingSystem.IsWindows() ? new WindowsAdminSettings(log) : null,
-                    machineTweaks: machineTweaks,
-                    changeJournal: () => new FileChangeJournal(FileChangeJournal.DefaultPath(), log),
-                    stateFolder: ProtectedState.Folder(),
-                    machineSetup: new AgentMachineSetup(log),
-                    biosOperations: new AgentBiosOperations(launcher, log: log));
-                updater.Bind(serverOptions);
+                var handlers = AgentControlHandlerFactory.Create(new AgentControlHandlerDependencies
+                {
+                    StateFolder = ProtectedState.Folder(),
+                    ChangeJournalFactory = () => new FileChangeJournal(FileChangeJournal.DefaultPath(), log),
+                    SensorReader = sensorReader,
+                    AwakeCoordinator = awake,
+                    MachineSetup = new AgentMachineSetup(log),
+                    ProcessLauncher = launcher,
+                    AdminSettings = OperatingSystem.IsWindows() ? new WindowsAdminSettings(log) : null,
+                    MachineTweaks = machineTweaks,
+                    BiosOperations = new AgentBiosOperations(launcher, log: log),
+                    SelfUpdater = async (channel, relaunchArgs, token) =>
+                    {
+                        var parsedChannel = Enum.TryParse<AppUpdateChannel>(channel, ignoreCase: true, out var ch) ? ch : AppUpdateChannel.Stable;
+                        var r = await AgentSelfUpdater.RunAsync(parsedChannel, relaunchArgs?.ToArray(), log, token).ConfigureAwait(false);
+                        return (r.Ok, r.Restarting, r.Error);
+                    },
+                    Log = log,
+                });
 
                 var serverTask = Task.Run(async () =>
                 {
                     try
                     {
-                        await server.RunSingleSessionAsync(workerCts.Token).ConfigureAwait(false);
+                        await AgentControlGrpcRunner.RunUntilCancelledAsync(pipeName, handlers, workerCts.Token).ConfigureAwait(false);
                     }
                     catch (OperationCanceledException) { }
                     catch (Exception ex)
                     {
-                        log.Warn($"[agent-launcher] Admin pipe server ended: {ex.Message}");
-                    }
-                    finally
-                    {
-                        await server.DisposeAsync().ConfigureAwait(false);
+                        log.Warn($"[agent-launcher] gRPC IPC server ended: {ex.Message}");
                     }
                 });
 
@@ -307,36 +299,28 @@ internal static class AgentAdminHost
                     using var awake = OperatingSystem.IsWindows() ? new AwakeCoordinator(log: m => log.Info(m)) : null;
                     using var powerEvents = awake is not null ? new AgentPowerEvents(slept => awake.NotifyPowerResume(slept), m => log.Info(m)) : null;
                     using var updater = NewUpdater(log, awake);
-                    var serverOptions = new AdminPipeServerOptions
-                    {
-                        PipeName = pipeName,
-                        ExpectedClientPid = parentPid,
-                        ExpectedClientExePath = expectedClientExe,
-                        AllowedClientSid = clientSid,
-                        ConnectTimeout = TimeSpan.FromSeconds(30),
-                        AwakeCoordinator = awake,
-                    };
-                    updater.Bind(serverOptions);
-
                     var launcher = new SystemProcessLauncher();
-                    using var server = new AdminPipeServer(
-                        serverOptions,
-                        launcher,
-                        sensorReader: sensorReader,
-                        log: log,
-                        selfUpdater: (channel, relaunchArgs, token) => AgentSelfUpdater.RunAsync(channel, relaunchArgs, log, token),
-                        // The helper sits in the app's folder, next to the HardeningKitty the app ships.
-                        securityAuditor: SecurityAuditModule.ElevatedRunner(AppContext.BaseDirectory, log),
-                        // The modules that ship with the app and need administrator run in a module host from the app's folder.
-                        moduleHost: new AgentModuleHost(AppContext.BaseDirectory, log),
-                        adminSettings: OperatingSystem.IsWindows() ? new WindowsAdminSettings(log) : null,
-                        machineTweaks: machineTweaks,
-                        changeJournal: () => new FileChangeJournal(FileChangeJournal.DefaultPath(), log),
-                        stateFolder: ProtectedState.Folder(),
-                        machineSetup: new AgentMachineSetup(log),
-                        biosOperations: new AgentBiosOperations(launcher, log: log));
+                    var handlers = AgentControlHandlerFactory.Create(new AgentControlHandlerDependencies
+                    {
+                        StateFolder = ProtectedState.Folder(),
+                        ChangeJournalFactory = () => new FileChangeJournal(FileChangeJournal.DefaultPath(), log),
+                        SensorReader = sensorReader,
+                        AwakeCoordinator = awake,
+                        MachineSetup = new AgentMachineSetup(log),
+                        ProcessLauncher = launcher,
+                        AdminSettings = OperatingSystem.IsWindows() ? new WindowsAdminSettings(log) : null,
+                        MachineTweaks = machineTweaks,
+                        BiosOperations = new AgentBiosOperations(launcher, log: log),
+                        SelfUpdater = async (channel, relaunchArgs, token) =>
+                        {
+                            var parsedChannel = Enum.TryParse<AppUpdateChannel>(channel, ignoreCase: true, out var ch) ? ch : AppUpdateChannel.Stable;
+                        var r = await AgentSelfUpdater.RunAsync(parsedChannel, relaunchArgs?.ToArray(), log, token).ConfigureAwait(false);
+                            return (r.Ok, r.Restarting, r.Error);
+                        },
+                        Log = log,
+                    });
 
-                    await server.RunSingleSessionAsync(cts.Token).ConfigureAwait(false);
+                    await AgentControlGrpcRunner.RunUntilCancelledAsync(pipeName, handlers, cts.Token).ConfigureAwait(false);
                     return ExitOk;
                 }
                 catch (OperationCanceledException)
