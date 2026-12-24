@@ -268,7 +268,7 @@ public sealed class BiosE2eTier1SecurityAndElevationTests
         Assert.Equal(BiosInstallStatus.StagedForReboot, result.Status);
         var call = Assert.Single(host.HostProcessLauncher.Calls);
         Assert.Equal("Latitude_1.18.0.exe", call.ToolName);
-        Assert.True(File.Exists(call.FileName) || call.FileName.StartsWith(host.StagingDir.Path, StringComparison.OrdinalIgnoreCase));
+        Assert.StartsWith(host.StagingDir.Path, Assert.Single(((InProcessAgentBridge)host.RegisteredBridge!).InstallRequests).PackagePath, StringComparison.OrdinalIgnoreCase);
         host.AssertNoSerialNumberLeaked(result: result);
     }
 
@@ -764,7 +764,7 @@ public sealed class BiosE2eTier1SecurityAndElevationTests
     }
 
     [Fact]
-    public async Task E2E_T1_ELV_04_ElevatedHostRunsDirectlyWithoutRequiringAgentPipe()
+    public async Task E2E_T1_ELV_04_ElevatedHostNeverRunsOemInstallersWithoutTheAgent()
     {
         var (pkgBytes, sha256) = E2ePayloads.BuildDummyBinary("elv04-direct");
         var (cabBytes, cabSha) = E2ePayloads.FrameworkCabCapsule();
@@ -799,10 +799,25 @@ public sealed class BiosE2eTier1SecurityAndElevationTests
             host.SystemProbe.Identity = id;
             var res = await host.Service.InstallUpdateAsync(
                 new BiosInstallRequest(id, id.CurrentBios, target, Approved: true, SuspendBitLocker: true, AllowReboot: false, VerifyHash: true, StagingDirectory: host.StagingDir.Path));
-            Assert.True(res.Succeeded, $"Elevated direct install failed for {target.ProviderId}: {res.Message}");
+
+            if (target.ProviderId == "windows-update")
+            {
+                Assert.True(res.Succeeded, res.Message);
+                continue;
+            }
+
+            Assert.False(res.Succeeded, $"{target.ProviderId} installed without the Agent.");
+            Assert.False(res.BitLockerSuspended);
+            Assert.Equal(RemotePCDiagnostics.Core.Areas.SystemCommandRunner.AgentFailedExitCode, res.ExitCode);
+
+            var withoutBitLocker = await host.Service.InstallUpdateAsync(
+                new BiosInstallRequest(id, id.CurrentBios, target, Approved: true, SuspendBitLocker: false, AllowReboot: false, VerifyHash: true, StagingDirectory: host.StagingDir.Path));
+            Assert.False(withoutBitLocker.Succeeded, $"{target.ProviderId} installed without the Agent.");
+            Assert.Empty(host.HostProcessLauncher.Calls);
         }
 
-        Assert.True(host.HostProcessLauncher.Calls.Count >= 11); // 6 manage-bde + 5 OEM installers
+        // Only the Windows Update install, which Windows runs itself, suspended BitLocker.
+        Assert.Equal("manage-bde.exe", Assert.Single(host.HostProcessLauncher.Calls).ToolName, ignoreCase: true);
         Assert.Equal([wuaGuid], host.WindowsUpdateClient.InstalledUpdateIds);
         host.AssertZeroShellInvocations();
     }

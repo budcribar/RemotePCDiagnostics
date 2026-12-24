@@ -120,7 +120,6 @@ public static class BiosServiceCollectionExtensions
                     commands: sp.GetService<SystemCommandRunner>(),
                     signatureVerifier: sp.GetService<IBiosSignatureVerifier>(),
                     elevatedBridge: sp.GetService<IElevatedCommandBridge>(),
-                    isProcessElevated: ResolveElevationCheck(sp),
                     log: CreateLogger<HpBiosUpdateProvider>(sp))));
             return true;
         }
@@ -134,7 +133,6 @@ public static class BiosServiceCollectionExtensions
                     commands: sp.GetService<SystemCommandRunner>(),
                     signatureVerifier: sp.GetService<IBiosSignatureVerifier>(),
                     elevatedBridge: sp.GetService<IElevatedCommandBridge>(),
-                    isProcessElevated: ResolveElevationCheck(sp),
                     log: CreateLogger<DellBiosUpdateProvider>(sp))));
             return true;
         }
@@ -148,7 +146,6 @@ public static class BiosServiceCollectionExtensions
                     commands: sp.GetService<SystemCommandRunner>(),
                     signatureVerifier: sp.GetService<IBiosSignatureVerifier>(),
                     elevatedBridge: sp.GetService<IElevatedCommandBridge>(),
-                    isProcessElevated: ResolveElevationCheck(sp),
                     log: CreateLogger<LenovoBiosUpdateProvider>(sp))));
             return true;
         }
@@ -192,7 +189,6 @@ public static class BiosServiceCollectionExtensions
                     commands: sp.GetService<SystemCommandRunner>(),
                     signatureVerifier: sp.GetService<IBiosSignatureVerifier>(),
                     elevatedBridge: sp.GetService<IElevatedCommandBridge>(),
-                    isProcessElevated: ResolveElevationCheck(sp),
                     log: CreateLogger<MicrosoftSurfaceBiosUpdateProvider>(sp))));
             return true;
         }
@@ -206,7 +202,6 @@ public static class BiosServiceCollectionExtensions
                     commands: sp.GetService<SystemCommandRunner>(),
                     signatureVerifier: sp.GetService<IBiosSignatureVerifier>(),
                     elevatedBridge: sp.GetService<IElevatedCommandBridge>(),
-                    isProcessElevated: ResolveElevationCheck(sp),
                     log: CreateLogger<FrameworkBiosUpdateProvider>(sp))));
             return true;
         }

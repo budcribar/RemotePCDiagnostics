@@ -437,13 +437,11 @@ public sealed class DellBiosUpdateProviderTests
         var payload = TestPayload.FromString($"dell-bios-{allowReboot}-{exitCode}");
         var handler = new FakeBiosHttpHandler().MapBytes(url, payload.Bytes);
 
-        string? observedAutoDir = null;
         var launcher = CreateGuardedLauncher((call, _) =>
         {
             if (call.BaseName.Equals("manage-bde.exe", StringComparison.OrdinalIgnoreCase))
                 return Task.FromResult(new ProcessResult(0, "Suspended", ""));
 
-            observedAutoDir = Path.GetDirectoryName(call.FileName);
             return Task.FromResult(new ProcessResult(exitCode, "Dell BIOS staged", ""));
         });
 
@@ -465,14 +463,14 @@ public sealed class DellBiosUpdateProviderTests
         Assert.Equal("manage-bde.exe", launcher.Calls[0].BaseName, ignoreCase: true);
         Assert.Equal(expectedArgs, launcher.Calls[1].Arguments);
 
-        Assert.NotNull(observedAutoDir);
-        Assert.False(Directory.Exists(observedAutoDir!));
+        var packagePath = Assert.Single(((InProcessAgentBridge)commands.ElevatedBridge!).InstallRequests).PackagePath;
+        Assert.False(Directory.Exists(Path.GetDirectoryName(packagePath)));
         Assert.Equal(BiosInstallStage.RebootRequired, progress.Reports[^1].Stage);
         log.AssertDoesNotContainSecret();
     }
 
     // -------------------------------------------------------------------------
-    // D9 — InstallAsync DCU CLI Mode (Elevated & Exit 500 -> AlreadyUpToDate)
+    // D9 — InstallAsync DCU CLI Mode (Agent Bridge & Exit 500 -> AlreadyUpToDate)
     // -------------------------------------------------------------------------
 
     [Theory]
@@ -480,23 +478,18 @@ public sealed class DellBiosUpdateProviderTests
     [InlineData(false, 1, "-reboot=disable", BiosInstallStatus.StagedForReboot, true)]
     [InlineData(true, 1, "-reboot=enable", BiosInstallStatus.StagedForReboot, true)]
     [InlineData(false, 500, "-reboot=disable", BiosInstallStatus.AlreadyUpToDate, false)]
-    public async Task InstallAsync_DcuCliElevated_MapsArgsAndExitCodes(
+    public async Task InstallAsync_DcuCli_MapsArgsAndExitCodes(
         bool allowReboot,
         int exitCode,
         string expectedRebootFlag,
         BiosInstallStatus expectedStatus,
         bool expectedRequiresReboot)
     {
-        var launcher = CreateGuardedLauncher((call, _) =>
-        {
-            if (call.BaseName.Equals("manage-bde.exe", StringComparison.OrdinalIgnoreCase))
-                return Task.FromResult(new ProcessResult(0, "Suspended", ""));
-            return Task.FromResult(new ProcessResult(exitCode, "DCU completed", ""));
-        });
-
-        var commands = RecordingProcessLauncher.CreateCommandRunner(launcher, isProcessElevated: true);
+        var launcher = CreateGuardedLauncher();
+        var bridge = new RecordingBiosBridge(exitCode: exitCode);
         var provider = new DellBiosUpdateProvider(
-            commands: commands,
+            commands: RecordingProcessLauncher.CreateCommandRunner(launcher, isProcessElevated: true),
+            elevatedBridge: bridge,
             dcuCliPath: @"C:\Program Files\Dell\CommandUpdate\dcu-cli.exe");
 
         var request = CreateDellDcuInstallRequest(allowReboot: allowReboot);
@@ -507,9 +500,14 @@ public sealed class DellBiosUpdateProviderTests
         Assert.Equal(expectedRequiresReboot, result.RequiresReboot);
         Assert.Equal(exitCode, result.ExitCode);
 
-        Assert.Equal(2, launcher.Calls.Count);
-        Assert.Equal("dcu-cli.exe", launcher.Calls[1].BaseName, ignoreCase: true);
-        Assert.Equal(["/applyUpdates", "-updateType=bios", "-silent", expectedRebootFlag], launcher.Calls[1].Arguments);
+        Assert.Empty(launcher.Calls);
+        Assert.Single(bridge.BitLockerDrives);
+        var agentRequest = Assert.Single(bridge.InstallRequests);
+        Assert.Equal(BiosAgentInstallModes.DellDcuCli, agentRequest.InstallMode);
+        Assert.Equal(allowReboot, agentRequest.AllowReboot);
+        Assert.Equal(
+            ["/applyUpdates", "-updateType=bios", "-silent", expectedRebootFlag],
+            BiosAgentInstallModes.BuildArguments(agentRequest.InstallMode, agentRequest.AllowReboot));
     }
 
     // -------------------------------------------------------------------------
@@ -554,7 +552,7 @@ public sealed class DellBiosUpdateProviderTests
         var log = new CapturedLog();
         var failProvider = DellBiosUpdateProvider.CreateWithHandler(
             handler,
-            commands: RecordingProcessLauncher.CreateCommandRunner(failLauncher, isProcessElevated: true),
+            commands: RecordingProcessLauncher.CreateCommandRunner(failLauncher),
             log: log.Logger);
 
         var failRes = await failProvider.InstallAsync(
@@ -583,7 +581,7 @@ public sealed class DellBiosUpdateProviderTests
 
         var exeProvider = DellBiosUpdateProvider.CreateWithHandler(
             handler,
-            commands: RecordingProcessLauncher.CreateCommandRunner(localLauncher, isProcessElevated: false, elevatedBridge: bridge),
+            commands: RecordingProcessLauncher.CreateCommandRunner(localLauncher, elevatedBridge: bridge),
             signatureVerifier: new FakeSignatureVerifier(true));
 
         var exeRes = await exeProvider.InstallAsync(CreateDellExeInstallRequest(url, sha256: null, allowReboot: false));
@@ -598,7 +596,7 @@ public sealed class DellBiosUpdateProviderTests
         // DCU CLI over bridge: ExpectedSha256 MUST be null and exit 500 -> AlreadyUpToDate
         var dcuBridge = new RecordingBiosBridge(exitCode: 500);
         var dcuProvider = new DellBiosUpdateProvider(
-            commands: RecordingProcessLauncher.CreateCommandRunner(localLauncher, isProcessElevated: false, elevatedBridge: dcuBridge));
+            commands: RecordingProcessLauncher.CreateCommandRunner(localLauncher, elevatedBridge: dcuBridge));
 
         var dcuRes = await dcuProvider.InstallAsync(CreateDellDcuInstallRequest(allowReboot: true));
         Assert.True(dcuRes.Succeeded);
@@ -651,9 +649,8 @@ public sealed class DellBiosUpdateProviderTests
             {
                 var provider = DellBiosUpdateProvider.CreateWithHandler(
                     handler,
-                    commands: RecordingProcessLauncher.CreateCommandRunner(localLauncher, isProcessElevated: false),
-                    elevatedBridge: client,
-                    isProcessElevated: () => false);
+                    commands: RecordingProcessLauncher.CreateCommandRunner(localLauncher),
+                    elevatedBridge: client);
 
                 var exeResult = await provider.InstallAsync(
                     CreateDellExeInstallRequest(url, payload.Sha256, allowReboot: false),
@@ -695,7 +692,7 @@ public sealed class DellBiosUpdateProviderTests
 
         var provider = DellBiosUpdateProvider.CreateWithHandler(
             handler,
-            commands: RecordingProcessLauncher.CreateCommandRunner(localLauncher, isProcessElevated: false, elevatedBridge: disconnected));
+            commands: RecordingProcessLauncher.CreateCommandRunner(localLauncher, elevatedBridge: disconnected));
 
         var result = await provider.InstallAsync(CreateDellExeInstallRequest(url, payload.Sha256, suspendBitLocker: suspendBitLocker));
 
@@ -803,7 +800,6 @@ public sealed class DellBiosUpdateProviderTests
             var realProvider = new DellBiosUpdateProvider(
                 commands: realCommands,
                 signatureVerifier: new FakeSignatureVerifier(true),
-                isProcessElevated: () => true,
                 dcuCliPath: unsafePath);
 
             var scanReal = await realProvider.GetLatestVersionAsync(identity, identity.CurrentBios);
@@ -818,7 +814,6 @@ public sealed class DellBiosUpdateProviderTests
             var scriptedProvider = new DellBiosUpdateProvider(
                 commands: scriptedCommands,
                 signatureVerifier: new FakeSignatureVerifier(true),
-                isProcessElevated: () => true,
                 dcuCliPath: unsafePath);
 
             var scanScripted = await scriptedProvider.GetLatestVersionAsync(identity, identity.CurrentBios);

@@ -109,79 +109,7 @@ public static partial class BiosBitLockerSuspender
             : (commands is not null ? commands.IsProcessElevated : ElevationService.DetectProcessElevated());
 
         if (!elevated)
-        {
-            if (effectiveBridge is not { IsConnected: true })
-            {
-                var elevationMsg = $"BitLocker suspension on {drive} requires Administrator rights or a connected Agent. {ElevationService.AdminRepairHint}";
-                log?.Warn(elevationMsg);
-                return new BiosBitLockerSuspendOutcome(
-                    Suspended: false,
-                    ElevationRequired: true,
-                    LegacyAgentUnsupported: false,
-                    Message: elevationMsg);
-            }
-
-            progress?.Report(new BiosInstallProgress(
-                BiosInstallStage.SuspendingBitLocker,
-                0,
-                $"Suspending BitLocker on {drive} for 1 reboot..."));
-
-            try
-            {
-                var agentResult = await effectiveBridge.SuspendBitLockerAsync(drive, ct).ConfigureAwait(false);
-                if (agentResult.Suspended && agentResult.Allowed)
-                {
-                    progress?.Report(new BiosInstallProgress(
-                        BiosInstallStage.SuspendingBitLocker,
-                        100,
-                        $"BitLocker suspended on {drive} for 1 reboot."));
-                    log?.Info($"BitLocker suspended on {drive} for 1 reboot via elevated Agent.");
-                    return new BiosBitLockerSuspendOutcome(Suspended: true);
-                }
-
-                if (!agentResult.Allowed)
-                {
-                    var rawRefused = agentResult.Error ?? "The Agent refused or does not support elevated BitLocker suspension. Update Remote PC Diagnostics, then try again.";
-                    var refusedMsg = BiosInstallerRunner.RedactSerialNumber(rawRefused, serialNumber);
-                    log?.Warn($"BitLocker suspension on {drive} was refused by Agent: {refusedMsg}");
-                    return new BiosBitLockerSuspendOutcome(
-                        Suspended: false,
-                        ElevationRequired: true,
-                        LegacyAgentUnsupported: true,
-                        Message: refusedMsg);
-                }
-
-                var sanitizedError = agentResult.Error is null
-                    ? null
-                    : BiosInstallerRunner.RedactSerialNumber(agentResult.Error, serialNumber);
-                return NotApplied(request, drive, $"exit={agentResult.ExitCode}", sanitizedError, log);
-            }
-            catch (OperationCanceledException) when (ct.IsCancellationRequested)
-            {
-                throw;
-            }
-            catch (Exception ex) when (ex is AdminRequiredException or NotSupportedException)
-            {
-                var sanitized = BiosInstallerRunner.RedactSerialNumber(ex.Message, serialNumber);
-                log?.Warn($"BitLocker suspension on {drive} is not supported by the connected Agent: {sanitized}");
-                return new BiosBitLockerSuspendOutcome(
-                    Suspended: false,
-                    ElevationRequired: true,
-                    LegacyAgentUnsupported: true,
-                    Message: sanitized);
-            }
-            catch (Exception ex)
-            {
-                var sanitized = BiosInstallerRunner.RedactSerialNumber(ex.Message, serialNumber);
-                var failedMsg = $"BitLocker suspension on {drive} via Agent failed: {sanitized} {ElevationService.AdminRepairHint}";
-                log?.Warn(failedMsg);
-                return new BiosBitLockerSuspendOutcome(
-                    Suspended: false,
-                    ElevationRequired: true,
-                    LegacyAgentUnsupported: false,
-                    Message: failedMsg);
-            }
-        }
+            return await SuspendViaAgentAsync(request, effectiveBridge, progress, log, ct, systemDriveOverride).ConfigureAwait(false);
 
         if (commands is null)
             return NotApplied(request, drive, "command runner is unavailable", "Command runner is unavailable.", log);
@@ -222,6 +150,99 @@ public static partial class BiosBitLockerSuspender
         {
             var sanitized = BiosInstallerRunner.RedactSerialNumber(ex.Message, serialNumber);
             return NotApplied(request, drive, sanitized, sanitized, log);
+        }
+    }
+
+    /// <summary>
+    /// Has the Agent suspend BitLocker on the system drive for 1 reboot when <see cref="BiosInstallRequest.SuspendBitLocker"/> is <c>true</c>.
+    /// Installers that only the Agent runs use this, so BitLocker is never suspended for an install that can't start.
+    /// </summary>
+    public static async Task<BiosBitLockerSuspendOutcome> SuspendViaAgentAsync(
+        BiosInstallRequest request,
+        IElevatedCommandBridge? bridge,
+        IProgress<BiosInstallProgress>? progress,
+        ILogger? log,
+        CancellationToken ct,
+        string? systemDriveOverride = null)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        if (!request.SuspendBitLocker)
+            return new BiosBitLockerSuspendOutcome(Suspended: false);
+
+        var drive = ResolveSystemDrive(systemDriveOverride);
+        var serialNumber = request.System.SerialNumber;
+
+        if (bridge is not { IsConnected: true })
+        {
+            var elevationMsg = $"BitLocker suspension on {drive} requires Administrator rights or a connected Agent. {ElevationService.AdminRepairHint}";
+            log?.Warn(elevationMsg);
+            return new BiosBitLockerSuspendOutcome(
+                Suspended: false,
+                ElevationRequired: true,
+                LegacyAgentUnsupported: false,
+                Message: elevationMsg);
+        }
+
+        progress?.Report(new BiosInstallProgress(
+            BiosInstallStage.SuspendingBitLocker,
+            0,
+            $"Suspending BitLocker on {drive} for 1 reboot..."));
+
+        try
+        {
+            var agentResult = await bridge.SuspendBitLockerAsync(drive, ct).ConfigureAwait(false);
+            if (agentResult.Suspended && agentResult.Allowed)
+            {
+                progress?.Report(new BiosInstallProgress(
+                    BiosInstallStage.SuspendingBitLocker,
+                    100,
+                    $"BitLocker suspended on {drive} for 1 reboot."));
+                log?.Info($"BitLocker suspended on {drive} for 1 reboot via elevated Agent.");
+                return new BiosBitLockerSuspendOutcome(Suspended: true);
+            }
+
+            if (!agentResult.Allowed)
+            {
+                var rawRefused = agentResult.Error ?? "The Agent refused or does not support elevated BitLocker suspension. Update Remote PC Diagnostics, then try again.";
+                var refusedMsg = BiosInstallerRunner.RedactSerialNumber(rawRefused, serialNumber);
+                log?.Warn($"BitLocker suspension on {drive} was refused by Agent: {refusedMsg}");
+                return new BiosBitLockerSuspendOutcome(
+                    Suspended: false,
+                    ElevationRequired: true,
+                    LegacyAgentUnsupported: true,
+                    Message: refusedMsg);
+            }
+
+            var sanitizedError = agentResult.Error is null
+                ? null
+                : BiosInstallerRunner.RedactSerialNumber(agentResult.Error, serialNumber);
+            return NotApplied(request, drive, $"exit={agentResult.ExitCode}", sanitizedError, log);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex) when (ex is AdminRequiredException or NotSupportedException)
+        {
+            var sanitized = BiosInstallerRunner.RedactSerialNumber(ex.Message, serialNumber);
+            log?.Warn($"BitLocker suspension on {drive} is not supported by the connected Agent: {sanitized}");
+            return new BiosBitLockerSuspendOutcome(
+                Suspended: false,
+                ElevationRequired: true,
+                LegacyAgentUnsupported: true,
+                Message: sanitized);
+        }
+        catch (Exception ex)
+        {
+            var sanitized = BiosInstallerRunner.RedactSerialNumber(ex.Message, serialNumber);
+            var failedMsg = $"BitLocker suspension on {drive} via Agent failed: {sanitized} {ElevationService.AdminRepairHint}";
+            log?.Warn(failedMsg);
+            return new BiosBitLockerSuspendOutcome(
+                Suspended: false,
+                ElevationRequired: true,
+                LegacyAgentUnsupported: false,
+                Message: failedMsg);
         }
     }
 

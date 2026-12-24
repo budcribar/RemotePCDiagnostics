@@ -8,6 +8,7 @@ using System.Xml;
 using RemotePCDiagnostics.Core.Areas;
 using RemotePCDiagnostics.Core.Bios;
 using RemotePCDiagnostics.Core.Osquery;
+using RemotePCDiagnostics.Core.Session;
 
 namespace RemotePCDiagnostics.Tests.Bios;
 
@@ -524,29 +525,30 @@ public sealed class BiosProviderInfrastructureTests
     // -------------------------------------------------------------------------
 
     [Fact]
-    public async Task InstallerRunner_MapsExitCodesRedactsSerialNumberAndForwardsWorkingDirectory()
+    public async Task InstallerRunner_MapsExitCodesAndRedactsSerialNumber()
     {
         var req = BiosIdentityFactory.CreateInstallRequest(targetVersion: "01.18.00");
         var rebootCodes = new HashSet<int> { 0, 3010 };
         var completedCodes = new HashSet<int> { 2 };
         var log = new CapturedLog();
+        var agentReq = new BiosAgentInstallRequest("hp", BiosAgentInstallModes.HpBiosUpdRec, @"C:\Stage\HPBIOSUPDREC64.exe");
 
-        var rebootLauncher = new RecordingProcessLauncher(_ => new ProcessResult(
-            3010,
-            $"Flashing system serial={BiosIdentityFactory.SentinelSerialNumber.ToLowerInvariant()} complete",
-            ""));
+        var rebootAgent = new BiosAgentElevationTests.CapturingInstallBridge(_ => Task.FromResult(new BiosAgentInstallResult(
+            Executed: true,
+            Allowed: true,
+            ExitCode: 3010,
+            LogTail: $"Flashing system serial={BiosIdentityFactory.SentinelSerialNumber.ToLowerInvariant()} complete")));
         var rebootRes = await BiosInstallerRunner.RunInstallerAsync(
-            RecordingProcessLauncher.CreateCommandRunner(rebootLauncher),
-            @"C:\Stage\HPBIOSUPDREC64.exe",
-            ["-s", "-r"],
+            rebootAgent,
+            agentReq,
+            "HPBIOSUPDREC64.exe",
             req,
             bitLockerSuspended: true,
             rebootSuccessExitCodes: rebootCodes,
             completedSuccessExitCodes: completedCodes,
             timeout: TimeSpan.FromMinutes(5),
             log: log.Logger,
-            ct: CancellationToken.None,
-            workingDirectory: @"C:\Stage");
+            ct: CancellationToken.None);
 
         Assert.True(rebootRes.Succeeded);
         Assert.Equal(BiosInstallStatus.StagedForReboot, rebootRes.Status);
@@ -556,14 +558,13 @@ public sealed class BiosProviderInfrastructureTests
         Assert.NotNull(rebootRes.LogTail);
         Assert.Contains("[REDACTED]", rebootRes.LogTail);
         Assert.DoesNotContain(BiosIdentityFactory.SentinelSerialNumber, rebootRes.LogTail, StringComparison.OrdinalIgnoreCase);
-        Assert.Equal(@"C:\Stage", rebootLauncher.Calls[0].WorkingDirectory);
         log.AssertDoesNotContainSecret();
 
-        var completedLauncher = new RecordingProcessLauncher(_ => new ProcessResult(2, "Applied live", ""));
+        var completedAgent = new BiosAgentElevationTests.CapturingInstallBridge(_ => Task.FromResult(new BiosAgentInstallResult(Executed: true, Allowed: true, ExitCode: 2, LogTail: "Applied live")));
         var completedRes = await BiosInstallerRunner.RunInstallerAsync(
-            RecordingProcessLauncher.CreateCommandRunner(completedLauncher),
-            "flash.exe",
-            ["-s"],
+            completedAgent,
+            agentReq,
+            "HPBIOSUPDREC64.exe",
             req,
             bitLockerSuspended: false,
             rebootSuccessExitCodes: rebootCodes,
@@ -576,11 +577,11 @@ public sealed class BiosProviderInfrastructureTests
         Assert.Equal(BiosInstallStatus.Completed, completedRes.Status);
         Assert.False(completedRes.RequiresReboot);
 
-        var failLauncher = new RecordingProcessLauncher(_ => new ProcessResult(1603, "", "Fatal error"));
+        var failAgent = new BiosAgentElevationTests.CapturingInstallBridge(_ => Task.FromResult(new BiosAgentInstallResult(Executed: true, Allowed: true, ExitCode: 1603, LogTail: "Fatal error")));
         var failRes = await BiosInstallerRunner.RunInstallerAsync(
-            RecordingProcessLauncher.CreateCommandRunner(failLauncher),
-            "flash.exe",
-            ["-s"],
+            failAgent,
+            agentReq,
+            "HPBIOSUPDREC64.exe",
             req,
             bitLockerSuspended: true,
             rebootSuccessExitCodes: rebootCodes,
@@ -594,11 +595,11 @@ public sealed class BiosProviderInfrastructureTests
         Assert.True(failRes.BitLockerSuspended);
         Assert.Equal(1603, failRes.ExitCode);
 
-        var timeoutLauncher = new RecordingProcessLauncher(_ => new ProcessResult(-1, "", "", TimedOut: true));
+        var timeoutAgent = new BiosAgentElevationTests.CapturingInstallBridge(_ => Task.FromResult(new BiosAgentInstallResult(Executed: true, Allowed: true, ExitCode: -1, TimedOut: true)));
         var timeoutRes = await BiosInstallerRunner.RunInstallerAsync(
-            RecordingProcessLauncher.CreateCommandRunner(timeoutLauncher),
-            "flash.exe",
-            ["-s"],
+            timeoutAgent,
+            agentReq,
+            "HPBIOSUPDREC64.exe",
             req,
             bitLockerSuspended: true,
             rebootSuccessExitCodes: rebootCodes,
@@ -980,7 +981,7 @@ public sealed class BiosProviderInfrastructureTests
     // -------------------------------------------------------------------------
 
     [Fact]
-    public async Task InstallerRunner_NullWorkingDirectory_NeverLeaksSerialNumberToCommandsLogOrInstallerLog()
+    public async Task InstallerRunner_NeverLeaksSerialNumberToResultOrLog()
     {
         var secretSerial = "5CG-SECRET-SERIAL-98765";
         var req = BiosIdentityFactory.CreateInstallRequest(
@@ -988,86 +989,78 @@ public sealed class BiosProviderInfrastructureTests
             targetVersion: "01.19.00");
         var rebootCodes = new HashSet<int> { 0, 3010 };
 
-        // Case 1: Normal exit with serial in both stdout and stderr (mixed case), workingDirectory: null
-        var commandsLog = new CapturedLog();
+        var agentReq = new BiosAgentInstallRequest("hp", BiosAgentInstallModes.HpBiosUpdRec, "/tmp/sp150000.exe");
+
+        // Case 1: Normal exit with serial in both stdout and stderr (mixed case)
         var installerLog = new CapturedLog();
-        var normalLauncher = new RecordingProcessLauncher(_ => new ProcessResult(
-            0,
-            $"HP BIOS Update Utility\nSystem Serial Number: {secretSerial}\nStaged successfully.",
-            $"Diagnostic warning for {secretSerial.ToLowerInvariant()}"));
-        var normalCommands = RecordingProcessLauncher.CreateCommandRunner(normalLauncher, log: commandsLog.Logger);
+        var normalBridge = new BiosAgentElevationTests.CapturingInstallBridge(_ => Task.FromResult(new BiosAgentInstallResult(
+            Executed: true,
+            Allowed: true,
+            ExitCode: 0,
+            LogTail: $"HP BIOS Update Utility\nSystem Serial Number: {secretSerial}\nStaged successfully.\nDiagnostic warning for {secretSerial.ToLowerInvariant()}")));
 
         var normalRes = await BiosInstallerRunner.RunInstallerAsync(
-            normalCommands,
-            "/tmp/sp150000.exe",
-            ["-s", "-r"],
+            normalBridge,
+            agentReq,
+            "sp150000.exe",
             req,
             bitLockerSuspended: false,
             rebootSuccessExitCodes: rebootCodes,
             completedSuccessExitCodes: null,
             timeout: TimeSpan.FromSeconds(10),
             log: installerLog.Logger,
-            ct: CancellationToken.None,
-            workingDirectory: null);
+            ct: CancellationToken.None);
 
         Assert.True(normalRes.Succeeded);
         Assert.NotNull(normalRes.LogTail);
         Assert.Contains("[REDACTED]", normalRes.LogTail);
         Assert.DoesNotContain(secretSerial, normalRes.LogTail, StringComparison.OrdinalIgnoreCase);
-        commandsLog.AssertDoesNotContainSecret(secretSerial);
         installerLog.AssertDoesNotContainSecret(secretSerial);
 
-        // Case 2: AgentFailure result with serial in both stdout and stderr, workingDirectory: null
-        var agentCommandsLog = new CapturedLog();
+        // Case 2: Agent refusal with serial in both stdout and stderr
         var agentInstallerLog = new CapturedLog();
-        var agentLauncher = new RecordingProcessLauncher(_ => new ProcessResult(
-            SystemCommandRunner.AgentFailedExitCode,
-            $"out {secretSerial}",
-            $"Agent error for {secretSerial.ToLowerInvariant()}"));
-        var agentCommands = RecordingProcessLauncher.CreateCommandRunner(agentLauncher, log: agentCommandsLog.Logger);
+        var agentBridge = new BiosAgentElevationTests.CapturingInstallBridge(_ => Task.FromResult(new BiosAgentInstallResult(
+            Executed: false,
+            Allowed: false,
+            LogTail: $"out {secretSerial}",
+            Error: $"Agent error for {secretSerial.ToLowerInvariant()}")));
 
         var agentRes = await BiosInstallerRunner.RunInstallerAsync(
-            agentCommands,
-            "/tmp/sp150000.exe",
-            ["-s"],
+            agentBridge,
+            agentReq,
+            "sp150000.exe",
             req,
             bitLockerSuspended: true,
             rebootSuccessExitCodes: rebootCodes,
             completedSuccessExitCodes: null,
             timeout: TimeSpan.FromSeconds(10),
             log: agentInstallerLog.Logger,
-            ct: CancellationToken.None,
-            workingDirectory: null);
+            ct: CancellationToken.None);
 
         Assert.False(agentRes.Succeeded);
         Assert.Equal(SystemCommandRunner.AgentFailedExitCode, agentRes.ExitCode);
         Assert.DoesNotContain(secretSerial, agentRes.Message ?? "", StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain(secretSerial, agentRes.LogTail ?? "", StringComparison.OrdinalIgnoreCase);
-        agentCommandsLog.AssertDoesNotContainSecret(secretSerial);
         agentInstallerLog.AssertDoesNotContainSecret(secretSerial);
 
-        // Case 3: Launcher throws exception whose message includes serial number
-        var exCommandsLog = new CapturedLog();
+        // Case 3: Agent throws an exception whose message includes serial number
         var exInstallerLog = new CapturedLog();
-        var exLauncher = new RecordingProcessLauncher((_, _) =>
-            Task.FromException<ProcessResult>(new InvalidOperationException($"Launch failed for {secretSerial}")));
-        var exCommands = RecordingProcessLauncher.CreateCommandRunner(exLauncher, log: exCommandsLog.Logger);
+        var exBridge = new BiosAgentElevationTests.CapturingInstallBridge(_ =>
+            Task.FromException<BiosAgentInstallResult>(new InvalidOperationException($"Launch failed for {secretSerial}")));
 
         var exRes = await BiosInstallerRunner.RunInstallerAsync(
-            exCommands,
-            "/tmp/sp150000.exe",
-            ["-s"],
+            exBridge,
+            agentReq,
+            "sp150000.exe",
             req,
             bitLockerSuspended: false,
             rebootSuccessExitCodes: rebootCodes,
             completedSuccessExitCodes: null,
             timeout: TimeSpan.FromSeconds(10),
             log: exInstallerLog.Logger,
-            ct: CancellationToken.None,
-            workingDirectory: null);
+            ct: CancellationToken.None);
 
         Assert.False(exRes.Succeeded);
-        exCommandsLog.AssertDoesNotContainSecret(secretSerial);
         exInstallerLog.AssertDoesNotContainSecret(secretSerial);
     }
 
