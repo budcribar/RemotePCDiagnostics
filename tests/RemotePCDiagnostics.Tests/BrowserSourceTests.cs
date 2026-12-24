@@ -125,6 +125,17 @@ public sealed class BrowserSourceTests : IDisposable
     }
 
     [Fact]
+    public async Task On_Windows_the_real_registry_gives_a_program_s_App_Paths_entry()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Reads the Windows registry.");
+        // The path is the key's unnamed (default) value; Edge comes with Windows, so its entry stands for every browser's.
+        var read = await new SystemRegistrySource().ReadAsync(
+            new RegistryRead(RegistryRoot.LocalMachine, @"SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\msedge.exe", [""]), TestContext.Current.CancellationToken);
+        Assert.True(read.Success, read.Error);
+        Assert.EndsWith("msedge.exe", read.Rows!.Single().Str("").Trim('"'), StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
     public async Task Policy_wins_over_the_setting_and_the_PC_over_the_user()
     {
         const string key = @"SOFTWARE\Policies\Google\Chrome", name = "HardwareAccelerationModeEnabled";
