@@ -1512,7 +1512,7 @@ public sealed class BiosAgentElevationTests
             TimeoutMs = 180_000,
             VendorInstaller = new RemotePCDiagnostics.Agent.Grpc.V1.VendorBiosInstaller
             {
-                VendorId = "framework",
+                Vendor = RemotePCDiagnostics.Agent.Grpc.V1.BiosVendor.Framework,
                 InstallMode = RemotePCDiagnostics.Agent.Grpc.V1.BiosInstallMode.FrameworkCabCapsule,
                 PackagePath = "/tmp/capsule.cab",
                 ExpectedSha256 = new string('f', 64),

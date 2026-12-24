@@ -126,7 +126,7 @@ public sealed class GrpcDomainReadSource : IAgentDomainReadSource, IDisposable
             c.HasCurrentClockMhz ? c.CurrentClockMhz : null)
         {
             DeviceId = c.DeviceId,
-            ProcessorType = c.ProcessorType,
+            ProcessorType = c.HasProcessorType ? c.ProcessorType.ToString(CultureInfo.InvariantCulture) : "",
             Socket = c.Socket,
             LoadPercent = c.HasLoadPercent ? c.LoadPercent : null,
             AddressWidth = c.HasAddressWidth ? c.AddressWidth : null,
@@ -191,7 +191,7 @@ public sealed class GrpcDomainReadSource : IAgentDomainReadSource, IDisposable
             s.Os.Version,
             s.Os.BuildNumber,
             s.Os.Architecture,
-            s.Os.OsSku,
+            s.Os.HasOsSku ? s.Os.OsSku.ToString(CultureInfo.InvariantCulture) : "",
             s.Os.SystemDrive,
             ToDto(s.Os.InstallDate),
             ToDto(s.Os.LastBootAt)),
@@ -330,7 +330,7 @@ public sealed class GrpcDomainReadSource : IAgentDomainReadSource, IDisposable
         DeviceResources: s.DeviceResources.Select(r => new NicResourceFact(
             r.DeviceId,
             r.ResourceName,
-            r.ResourceType)).ToList())
+            ContractValues.ToResourceType(r.ResourceType))).ToList())
     {
         NetworkDevices = s.NetworkDevices.Select(MapDriver).ToList(),
     };
@@ -388,11 +388,7 @@ public sealed class GrpcDomainReadSource : IAgentDomainReadSource, IDisposable
 
     private static SecurityPostureData MapSecurityPosture(V1.SecurityPostureSnapshot s) => new(
         SystemDrive: s.SystemDrive,
-        DeviceEncryption: s.DeviceEncryption is null ? null : new DeviceEncryptionSupport(
-            s.DeviceEncryption.QueryResult,
-            s.DeviceEncryption.SupportStatus,
-            s.DeviceEncryption.SupportFlags,
-            s.DeviceEncryption.HasWinReEnabled ? s.DeviceEncryption.WinReEnabled : null),
+        DeviceEncryption: null,
         Defender: s.Defender is null ? null : new DefenderStatusFact(
             s.Defender.On,
             s.Defender.RunningMode,
@@ -420,9 +416,10 @@ public sealed class GrpcDomainReadSource : IAgentDomainReadSource, IDisposable
         {
             InitializedForProtection = v.HasInitializedForProtection ? v.InitializedForProtection : null,
         }).ToList(),
-        FirewallProfiles: s.FirewallProfiles.Select(f => new FirewallProfileFact(
-            f.Name,
-            f.Enabled)).ToList(),
+        FirewallProfiles: s.FirewallProfiles
+            .Select(f => new FirewallProfileFact(ContractValues.ToWindows(f.Profile), f.Enabled))
+            .Where(f => f.Name.Length > 0)
+            .ToList(),
         LogicalDisks: s.LogicalDisks.Select(MapLogicalDisk).ToList());
 
     private static BiosSettingsData MapBiosSettings(V1.BiosSettingsSnapshot s) => new(
@@ -443,5 +440,5 @@ public sealed class GrpcDomainReadSource : IAgentDomainReadSource, IDisposable
             r.SequenceNumber,
             r.Description,
             ToDto(r.CreatedAt),
-            r.RestorePointType)).ToList());
+            r.HasRestorePointType ? r.RestorePointType.ToString(CultureInfo.InvariantCulture) : "")).ToList());
 }

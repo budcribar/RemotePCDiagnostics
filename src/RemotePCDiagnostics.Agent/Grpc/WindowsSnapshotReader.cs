@@ -83,16 +83,20 @@ public sealed class WindowsSnapshotReader(IWmiSource wmi, string? windowsFolder 
         var nics = reads.List("network_adapters", Cimv2,
             "SELECT Name, Description, Manufacturer, AdapterType, MACAddress, PhysicalAdapter, NetEnabled, NetConnectionID, NetConnectionStatus, Speed FROM Win32_NetworkAdapter", InventoryAdapter);
         var os = reads.First("os", Cimv2,
-            "SELECT Caption, Version, BuildNumber, OSArchitecture, OperatingSystemSKU, SystemDrive, InstallDate, LastBootUpTime FROM Win32_OperatingSystem", r => new OsInfo
+            "SELECT Caption, Version, BuildNumber, OSArchitecture, OperatingSystemSKU, SystemDrive, InstallDate, LastBootUpTime FROM Win32_OperatingSystem", r =>
             {
-                Caption = r.Str("Caption"),
-                Version = r.Str("Version"),
-                BuildNumber = r.Str("BuildNumber"),
-                Architecture = r.Str("OSArchitecture"),
-                OsSku = r.Str("OperatingSystemSKU"),
-                SystemDrive = r.Str("SystemDrive"),
-                InstallDate = Date(r, "InstallDate"),
-                LastBootAt = Date(r, "LastBootUpTime"),
+                var info = new OsInfo
+                {
+                    Caption = r.Str("Caption"),
+                    Version = r.Str("Version"),
+                    BuildNumber = r.Str("BuildNumber"),
+                    Architecture = r.Str("OSArchitecture"),
+                    SystemDrive = r.Str("SystemDrive"),
+                    InstallDate = Date(r, "InstallDate"),
+                    LastBootAt = Date(r, "LastBootUpTime"),
+                };
+                if (Int(r, "OperatingSystemSKU") is { } sku) info.OsSku = sku;
+                return info;
             });
         var updates = reads.List("installed_updates", Cimv2, "SELECT HotFixID, Description, InstalledOn FROM Win32_QuickFixEngineering", r => new InstalledUpdateInfo
         {
@@ -208,7 +212,7 @@ public sealed class WindowsSnapshotReader(IWmiSource wmi, string? windowsFolder 
             deviceResources: interrupts.SelectMany(device => device.Value.Select(irq => new NicResourceEntry
             {
                 DeviceId = device.Key,
-                ResourceType = "irq",
+                ResourceType = NicResourceKind.Irq,
                 ResourceName = irq.ToString(CultureInfo.InvariantCulture),
             })),
             problems: reads.Problems);
@@ -329,11 +333,12 @@ public sealed class WindowsSnapshotReader(IWmiSource wmi, string? windowsFolder 
 
         var snapshot = DomainSnapshotBuilders.BuildSecurityPosture(
             systemDrive: Environment.GetEnvironmentVariable("SystemDrive") ?? "C:",
-            deviceEncryption: (RemotePCDiagnostics.Core.Security.DeviceEncryptionSupport?)null, // ReadDeviceEncryptionSupport
             defender: Defender((await status.ConfigureAwait(false))?.FirstOrDefault(), (await preferences.ConfigureAwait(false))?.FirstOrDefault()),
             antivirusProducts: await antivirus.ConfigureAwait(false),
             encryptedVolumes: await volumes.ConfigureAwait(false),
-            firewallProfiles: WmiSecurityEssentialsSource.Firewall(await firewall.ConfigureAwait(false)).Select(p => new FirewallProfileStatus { Name = p.Key, Enabled = p.Value }));
+            firewallProfiles: WmiSecurityEssentialsSource.Firewall(await firewall.ConfigureAwait(false))
+                .Select(p => new FirewallProfileStatus { Profile = ContractValues.ToFirewallProfile(p.Key), Enabled = p.Value })
+                .Where(p => p.Profile != FirewallProfileKind.Unspecified));
         snapshot.LogicalDisks.Add(await disks.ConfigureAwait(false));
         return WithProblems(snapshot, reads.Problems);
     }
@@ -358,12 +363,16 @@ public sealed class WindowsSnapshotReader(IWmiSource wmi, string? windowsFolder 
     public async Task<RestorePointsResponse> ListRestorePointsAsync(CancellationToken ct)
     {
         var reads = new Reads(wmi, ct);
-        var points = await reads.List("restore_points", @"root\default", "SELECT SequenceNumber, Description, CreationTime, RestorePointType FROM SystemRestore", r => new RestorePointInfo
+        var points = await reads.List("restore_points", @"root\default", "SELECT SequenceNumber, Description, CreationTime, RestorePointType FROM SystemRestore", r =>
         {
-            SequenceNumber = Int(r, "SequenceNumber") ?? 0,
-            Description = r.Str("Description"),
-            CreatedAt = Date(r, "CreationTime"),
-            RestorePointType = r.Str("RestorePointType"),
+            var info = new RestorePointInfo
+            {
+                SequenceNumber = Int(r, "SequenceNumber") ?? 0,
+                Description = r.Str("Description"),
+                CreatedAt = Date(r, "CreationTime"),
+            };
+            if (Int(r, "RestorePointType") is { } kind) info.RestorePointType = kind;
+            return info;
         }).ConfigureAwait(false);
         return DomainSnapshotBuilders.BuildRestorePoints(restorePoints: points, problems: reads.Problems);
     }
@@ -429,7 +438,8 @@ public sealed class WindowsSnapshotReader(IWmiSource wmi, string? windowsFolder 
 
     private static CpuInfo Cpu(WmiRow r)
     {
-        var info = new CpuInfo { DeviceId = r.Str("DeviceID"), Name = r.Str("Name"), Manufacturer = r.Str("Manufacturer"), ProcessorType = r.Str("ProcessorType"), Socket = r.Str("SocketDesignation") };
+        var info = new CpuInfo { DeviceId = r.Str("DeviceID"), Name = r.Str("Name"), Manufacturer = r.Str("Manufacturer"), Socket = r.Str("SocketDesignation") };
+        if (Int(r, "ProcessorType") is { } processorType) info.ProcessorType = processorType;
         if (Int(r, "NumberOfCores") is { } cores) info.Cores = cores;
         if (Int(r, "NumberOfLogicalProcessors") is { } logical) info.LogicalProcessors = logical;
         if (Int(r, "MaxClockSpeed") is { } max) info.MaxClockMhz = max;

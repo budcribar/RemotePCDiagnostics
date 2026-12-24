@@ -140,7 +140,7 @@ public static class DomainSnapshotReaders
         OperatingSystem.IsWindows() ? Windows.ReadBatteryInfoAsync(ct) : Task.FromResult(DomainSnapshotBuilders.BuildBatteryInfo());
 
     public static Task<SecurityPostureSnapshot> ReadSecurityPostureAsync(CancellationToken ct) =>
-        OperatingSystem.IsWindows() ? Windows.ReadSecurityPostureAsync(ct) : Task.FromResult(DomainSnapshotBuilders.BuildSecurityPosture(deviceEncryption: (DeviceEncryptionSupport?)null));
+        OperatingSystem.IsWindows() ? Windows.ReadSecurityPostureAsync(ct) : Task.FromResult(DomainSnapshotBuilders.BuildSecurityPosture());
 
     public static Task<BiosSettingsSnapshot> ReadBiosSettingsAsync(CancellationToken ct) =>
         OperatingSystem.IsWindows() ? Windows.ReadBiosSettingsAsync(ct) : Task.FromResult(DomainSnapshotBuilders.BuildBiosSettings());

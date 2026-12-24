@@ -382,13 +382,24 @@ public sealed class GrpcElevatedCommandBridge : IElevatedCommandBridge, IAgentDo
     {
         try
         {
-            var outcome = await _client.SetPowerSettingAsync(new PowerSettingRequest
+            var req = new PowerSettingRequest
             {
                 OperationId = Guid.NewGuid().ToString("N"),
-                Target = target,
                 Value = value,
                 ActivateIfActive = activateIfActive,
-            }, cancellationToken: ct).ConfigureAwait(false);
+            };
+            if (PowerSettingTarget.TryParse(target, out var parsed))
+            {
+                req.Setting = PowerSettingKind.AcProcessorMaxState;
+                req.SchemeGuid = parsed.SchemeGuid.ToString("D");
+            }
+            else if (!string.IsNullOrWhiteSpace(target)
+                && target.Contains("PROCTHROTTLEMAX", StringComparison.OrdinalIgnoreCase))
+            {
+                req.Setting = PowerSettingKind.AcProcessorMaxState;
+            }
+
+            var outcome = await _client.SetPowerSettingAsync(req, cancellationToken: ct).ConfigureAwait(false);
 
             var mapped = OperationOutcomeMapper.FromOutcome(outcome);
             if (!mapped.Ok)
@@ -1077,7 +1088,7 @@ public sealed class GrpcElevatedCommandBridge : IElevatedCommandBridge, IAgentDo
         var opId = Guid.NewGuid().ToString("N");
         var installer = new VendorBiosInstaller
         {
-            VendorId = request.VendorId,
+            Vendor = ContractValues.ToBiosVendor(request.VendorId),
             InstallMode = GrpcBridgeMappers.ToProtoBiosInstallMode(request.InstallMode),
             AllowReboot = request.AllowReboot,
         };

@@ -535,7 +535,7 @@ public static class AgentControlHandlerFactory
                             var vendor = req.VendorInstaller;
                             var timeoutMs = OperationTimeouts.ResolveFirmwareTimeoutMs(req.HasTimeoutMs ? req.TimeoutMs : null);
                             var installRequest = new BiosAgentInstallRequest(
-                                VendorId: vendor.VendorId,
+                                VendorId: ContractValues.ToVendorId(vendor.Vendor),
                                 InstallMode: ToInstallModeString(vendor.InstallMode),
                                 PackagePath: vendor.HasPackagePath ? vendor.PackagePath : null,
                                 ExpectedSha256: vendor.HasExpectedSha256 ? vendor.ExpectedSha256 : null,
@@ -543,7 +543,7 @@ public static class AgentControlHandlerFactory
                                 InfRelativePath: vendor.HasInfRelativePath ? vendor.InfRelativePath : null,
                                 TimeoutMs: timeoutMs);
 
-                            report(10, $"Starting vendor firmware installer ({vendor.VendorId})");
+                            report(10, $"Starting vendor firmware installer ({ContractValues.ToVendorId(vendor.Vendor)})");
                             var result = await deps.BiosOperations.RunBiosInstallerAsync(installRequest, ct).ConfigureAwait(false);
                             var detail = new VendorFirmwareDetail { Executed = result.Executed };
                             if (result.LogTail is not null)
@@ -617,9 +617,10 @@ public static class AgentControlHandlerFactory
             {
                 if (req.Value is < 0 or > 100)
                     return RefusedOutcome("Power setting value must be between 0 and 100.");
-                var pr = await launcher.RunAsync("powercfg.exe", ["/setacvalueindex", "SCHEME_CURRENT", "SUB_PROCESSOR", "PROCTHROTTLEMAX", req.Value.ToString()], TimeSpan.FromSeconds(60), ct).ConfigureAwait(false);
+                var scheme = req.HasSchemeGuid && Guid.TryParse(req.SchemeGuid, out var g) ? g.ToString("D") : "SCHEME_CURRENT";
+                var pr = await launcher.RunAsync("powercfg.exe", ["/setacvalueindex", scheme, "SUB_PROCESSOR", "PROCTHROTTLEMAX", req.Value.ToString()], TimeSpan.FromSeconds(60), ct).ConfigureAwait(false);
                 if (pr.ExitCode == 0 && (!req.HasActivateIfActive || req.ActivateIfActive))
-                    await launcher.RunAsync("powercfg.exe", ["/setactive", "SCHEME_CURRENT"], TimeSpan.FromSeconds(30), ct).ConfigureAwait(false);
+                    await launcher.RunAsync("powercfg.exe", ["/setactive", scheme], TimeSpan.FromSeconds(30), ct).ConfigureAwait(false);
                 return FromProcessResult(pr);
             },
 
@@ -904,9 +905,9 @@ public static class AgentControlHandlerFactory
             MachineTweakRequest.TweakOneofCase.RegistryKeyDelete => new AdminPipeTweak(
                 AdminPipeTweak.RegistryKeyDelete, Target: req.RegistryKeyDelete),
             MachineTweakRequest.TweakOneofCase.ExtensionBlockAdd => new AdminPipeTweak(
-                AdminPipeTweak.ExtensionBlockAdd, Target: req.ExtensionBlockAdd.Browser, Name: req.ExtensionBlockAdd.ValueName, Text: req.ExtensionBlockAdd.ExtensionId),
+                AdminPipeTweak.ExtensionBlockAdd, Target: ContractValues.ToWindows(req.ExtensionBlockAdd.Browser), Name: req.ExtensionBlockAdd.ValueName, Text: req.ExtensionBlockAdd.ExtensionId),
             MachineTweakRequest.TweakOneofCase.ExtensionBlockRemove => new AdminPipeTweak(
-                AdminPipeTweak.ExtensionBlockRemove, Target: req.ExtensionBlockRemove.Browser, Name: req.ExtensionBlockRemove.ValueName, Text: req.ExtensionBlockRemove.ExtensionId),
+                AdminPipeTweak.ExtensionBlockRemove, Target: ContractValues.ToWindows(req.ExtensionBlockRemove.Browser), Name: req.ExtensionBlockRemove.ValueName, Text: req.ExtensionBlockRemove.ExtensionId),
             MachineTweakRequest.TweakOneofCase.PagefileAuto => new AdminPipeTweak(AdminPipeTweak.PageFileAuto),
             MachineTweakRequest.TweakOneofCase.PagefileRestore => new AdminPipeTweak(AdminPipeTweak.PageFileRestore, Text: req.PagefileRestore),
             MachineTweakRequest.TweakOneofCase.DefenderRemove => new AdminPipeTweak(

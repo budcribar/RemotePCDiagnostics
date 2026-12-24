@@ -42,7 +42,7 @@ public sealed class FirmwareDeduplicationKeyTests
             OperationId = "op-1",
             VendorInstaller = new VendorBiosInstaller
             {
-                VendorId = "HP",
+                Vendor = BiosVendor.Hp,
                 InstallMode = BiosInstallMode.HpSoftpaq,
                 PackagePath = "C:/Temp/SP12345.EXE",
                 ExpectedSha256 = "AABBCCDD"
@@ -53,7 +53,7 @@ public sealed class FirmwareDeduplicationKeyTests
             OperationId = "op-2",
             VendorInstaller = new VendorBiosInstaller
             {
-                VendorId = "hp",
+                Vendor = BiosVendor.Hp,
                 InstallMode = BiosInstallMode.HpSoftpaq,
                 PackagePath = @"c:\temp\sp12345.exe",
                 ExpectedSha256 = "aabbccdd"
@@ -91,8 +91,24 @@ public sealed class FirmwareDeduplicationKeyTests
             OperationId = "op-1",
             VendorInstaller = new VendorBiosInstaller
             {
-                VendorId = "Dell",
+                Vendor = BiosVendor.Dell,
                 InstallMode = BiosInstallMode.Unspecified
+            }
+        };
+        var ex = Assert.Throws<RpcException>(() => FirmwareDeduplicationKey.FromRequest(req));
+        Assert.Equal(StatusCode.InvalidArgument, ex.StatusCode);
+    }
+
+    [Fact]
+    public void FromRequest_UnspecifiedBiosVendor_ThrowsInvalidArgument()
+    {
+        var req = new InstallFirmwareRequest
+        {
+            OperationId = "op-1",
+            VendorInstaller = new VendorBiosInstaller
+            {
+                Vendor = BiosVendor.Unspecified,
+                InstallMode = BiosInstallMode.DellBiosExe
             }
         };
         var ex = Assert.Throws<RpcException>(() => FirmwareDeduplicationKey.FromRequest(req));

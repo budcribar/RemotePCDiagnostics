@@ -65,6 +65,7 @@ public sealed class AgentTypedAnswersTests
             [new("Contoso.App", "App", "Contoso.App_1.2.3.4_x64__abc", "1.2.3.4", "CN=Contoso", "X64", true, @"C:\Program Files\WindowsApps\a", 2)])) },
         { AgentScripts.ShadowStorage, ["read", "C"], JsonSerializer.Serialize(new ShadowStorageAnswer("C", true, ulong.MaxValue, 5, 6, 7, true)) },
         { AgentScripts.CleanTemp, [], """{"RemovedFiles":12,"FreedBytes":3456789012}""" },
+        { AgentScripts.StopProcess, ["chrome"], """{"FreedMemoryBytes":104857600}""" },
         { AgentScripts.WindowsUpdate, ["drivers"], """{"Count":2,"Installed":1,"InstallResult":3,"HResult":-2145107924,"RebootRequired":true,"Titles":["A","B"],"Error":"Download: x"}""" },
         { AgentScripts.WindowsUpdate, ["software"], """{"Count":0,"Installed":0,"InstallResult":-1,"HResult":0,"RebootRequired":false,"Titles":[]}""" },
         { AgentScripts.InstallUpdate, ["748279c7-4309-452c-8b30-e02ec52e498f"],

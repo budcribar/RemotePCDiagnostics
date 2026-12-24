@@ -25,6 +25,8 @@ public static class AgentAnswers
 
     public sealed record CleanTemp(int RemovedFiles, long FreedBytes);
 
+    public sealed record StoppedProcess(long FreedMemoryBytes);
+
     /// <summary><see cref="AgentWindowsUpdate.InstallAll"/>. <paramref name="InstallResult"/> is -1 when nothing was installed.</summary>
     public sealed record WindowsUpdates(int Count, int Installed, int InstallResult, int HResult, bool RebootRequired, IReadOnlyList<string>? Titles, string? Error = null);
 
