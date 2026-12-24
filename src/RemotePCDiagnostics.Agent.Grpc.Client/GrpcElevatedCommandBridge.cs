@@ -570,6 +570,18 @@ public sealed class GrpcElevatedCommandBridge : IElevatedCommandBridge, IDisposa
 
         var cursor = new WatchOperationCursor(opId);
         var stdout = new List<string>();
+        var cancelSent = 0;
+        Task SendCancelOnceAsync()
+        {
+            if (Interlocked.Exchange(ref cancelSent, 1) != 0)
+                return Task.CompletedTask;
+            return TryCancelOperationAsync(cursor.OperationId);
+        }
+
+        using var cancelRegistration = ct.CanBeCanceled
+            ? ct.Register(() => _ = SendCancelOnceAsync())
+            : default;
+
         try
         {
             using var call = _client.RunSecurityAudit(req, cancellationToken: ct);
@@ -583,9 +595,16 @@ public sealed class GrpcElevatedCommandBridge : IElevatedCommandBridge, IDisposa
         }
         catch (RpcException ex) when (ex.StatusCode == StatusCode.Cancelled)
         {
+            if (ct.IsCancellationRequested)
+                await SendCancelOnceAsync().ConfigureAwait(false);
             var err = OperationOutcomeMapper.FromRpcException(ex).Error;
             SetLastError(err);
             throw new OperationCanceledException(err, ex, ct);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            await SendCancelOnceAsync().ConfigureAwait(false);
+            throw;
         }
         catch (RpcException ex)
         {
@@ -597,13 +616,30 @@ public sealed class GrpcElevatedCommandBridge : IElevatedCommandBridge, IDisposa
         if (!mapped.Ok)
             SetLastError(GetBestError(mapped));
         var detail = OperationOutcomeMapper.GetDetail(mapped.RawOutcome, o => o.SecurityAudit);
+        var stdOut = !string.IsNullOrEmpty(mapped.StdOut)
+            ? mapped.StdOut
+            : stdout.Count > 0 ? string.Join(Environment.NewLine, stdout) : "";
         var process = new ProcessResult(
             ExitCode: mapped.ExitCode ?? (mapped.Ok ? 0 : -1),
-            StdOut: stdout.Count > 0 ? string.Join(Environment.NewLine, stdout) : mapped.StdOut,
+            StdOut: stdOut,
             StdErr: !string.IsNullOrEmpty(mapped.StdErr) ? mapped.StdErr : (mapped.Ok ? "" : GetBestError(mapped)),
             TimedOut: mapped.ErrorKind == BridgeErrorKind.OperationTimedOut);
 
         return new SecurityAuditRun(process, detail is not null && !string.IsNullOrEmpty(detail.ReportCsv) ? detail.ReportCsv : null);
+    }
+
+    private async Task TryCancelOperationAsync(string operationId)
+    {
+        try
+        {
+            await _client.CancelOperationAsync(
+                new OperationIdRequest { OperationId = operationId },
+                cancellationToken: CancellationToken.None).ConfigureAwait(false);
+        }
+        catch
+        {
+            // Best-effort cancellation on disconnected/unimplemented servers.
+        }
     }
 
     public async Task<MachineSetupResult?> PrepareMachineAsync(CancellationToken ct = default)
@@ -655,7 +691,7 @@ public sealed class GrpcElevatedCommandBridge : IElevatedCommandBridge, IDisposa
         {
             var err = OperationOutcomeMapper.FromRpcException(ex).Error;
             SetLastError(err);
-            if (ex.StatusCode is StatusCode.PermissionDenied or StatusCode.Unavailable)
+            if (ex.StatusCode is StatusCode.PermissionDenied or StatusCode.Unavailable or StatusCode.Unimplemented)
                 throw new AdminRequiredException(err);
             throw new InvalidOperationException(err, ex);
         }
@@ -780,7 +816,7 @@ public sealed class GrpcElevatedCommandBridge : IElevatedCommandBridge, IDisposa
         {
             var err = OperationOutcomeMapper.FromRpcException(ex).Error;
             SetLastError(err);
-            if (ex.StatusCode is StatusCode.PermissionDenied or StatusCode.Unavailable)
+            if (ex.StatusCode is StatusCode.PermissionDenied or StatusCode.Unavailable or StatusCode.Unimplemented)
                 throw new AdminRequiredException(err);
             throw new InvalidOperationException(err, ex);
         }
@@ -839,7 +875,7 @@ public sealed class GrpcElevatedCommandBridge : IElevatedCommandBridge, IDisposa
         {
             var err = OperationOutcomeMapper.FromRpcException(ex).Error;
             SetLastError(err);
-            if (ex.StatusCode is StatusCode.PermissionDenied or StatusCode.Unavailable)
+            if (ex.StatusCode is StatusCode.PermissionDenied or StatusCode.Unavailable or StatusCode.Unimplemented)
                 throw new AdminRequiredException(err);
             return new ProcessResult(SystemCommandRunner.AgentFailedExitCode, "", err);
         }
@@ -879,7 +915,7 @@ public sealed class GrpcElevatedCommandBridge : IElevatedCommandBridge, IDisposa
         {
             var err = OperationOutcomeMapper.FromRpcException(ex).Error;
             SetLastError(err);
-            if (ex.StatusCode is StatusCode.PermissionDenied or StatusCode.Unavailable)
+            if (ex.StatusCode is StatusCode.PermissionDenied or StatusCode.Unavailable or StatusCode.Unimplemented)
                 throw new AdminRequiredException(err);
             return new BiosAgentBitLockerResult(
                 Suspended: false,
@@ -932,7 +968,7 @@ public sealed class GrpcElevatedCommandBridge : IElevatedCommandBridge, IDisposa
             return new BiosAgentInstallResult(
                 Executed: false,
                 Allowed: ex.StatusCode is not (StatusCode.InvalidArgument or StatusCode.FailedPrecondition),
-                ExitCode: -1,
+                ExitCode: ex.StatusCode == StatusCode.Unimplemented ? SystemCommandRunner.AgentFailedExitCode : -1,
                 Error: err);
         }
 
@@ -981,7 +1017,11 @@ public sealed class GrpcElevatedCommandBridge : IElevatedCommandBridge, IDisposa
             SetLastError(err);
             if (ex.StatusCode is StatusCode.PermissionDenied or StatusCode.Unavailable)
                 throw new AdminRequiredException(err);
-            return new BiosWuaInstallOutcome(false, -1, false, err);
+            return new BiosWuaInstallOutcome(
+                false,
+                ex.StatusCode == StatusCode.Unimplemented ? SystemCommandRunner.AgentFailedExitCode : -1,
+                false,
+                err);
         }
 
         var mapped = OperationOutcomeMapper.FromOutcome(cursor.Outcome);
