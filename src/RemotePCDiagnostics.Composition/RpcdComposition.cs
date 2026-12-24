@@ -49,7 +49,7 @@ public static class RpcdComposition
         {
             var store = new ResultStore();
             if (!readsRecording)
-                new ResultStorePersistence(ResultStorePersistence.DefaultPath(), L<ResultStorePersistence>()).Attach(store);
+                _ = new ResultStorePersistence(ResultStorePersistence.DefaultPath(), L<ResultStorePersistence>()).AttachInBackground(store);
             return store;
         });
         services.AddSingleton(sp => new SystemCommandRunner(
@@ -146,7 +146,8 @@ public static class RpcdComposition
         services.AddSingleton(sp =>
         {
             var tests = new TestSettingsService(
-                new AgentTestSettingsStore(sp.GetRequiredService<IElevatedCommandBridge>(), L<AgentTestSettingsStore>()));
+                new AgentTestSettingsStore(sp.GetRequiredService<IElevatedCommandBridge>(), L<AgentTestSettingsStore>()),
+                loadInBackground: true);
             // The Agent saves the shop's new test list every 15 minutes with the app closed or open: show it without a restart.
             tests.StartWatching(TimeSpan.FromMinutes(1));
             if (OperatingSystem.IsWindows() && sp.GetService<RemotePCDiagnostics.Core.DataSources.IWmiSource>() is { } wmi)
