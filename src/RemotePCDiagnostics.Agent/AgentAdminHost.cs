@@ -187,7 +187,7 @@ internal static class AgentAdminHost
                     ProcessLauncher = launcher,
                     AdminSettings = OperatingSystem.IsWindows() ? new WindowsAdminSettings(log) : null,
                     MachineTweaks = machineTweaks,
-                    BiosOperations = new AgentBiosOperations(launcher, log: log),
+                    BiosOperations = new AgentBiosOperations(launcher, log: log, gate: BiosInstallGate.Shared),
                     SecurityAuditorWithTimeout = async (onlyIds, timeout, report, token) =>
                     {
                         var runner = SecurityAuditModule.ElevatedRunner(AppContext.BaseDirectory, log);
@@ -344,7 +344,7 @@ internal static class AgentAdminHost
                         ProcessLauncher = launcher,
                         AdminSettings = OperatingSystem.IsWindows() ? new WindowsAdminSettings(log) : null,
                         MachineTweaks = machineTweaks,
-                        BiosOperations = new AgentBiosOperations(launcher, log: log),
+                        BiosOperations = new AgentBiosOperations(launcher, log: log, gate: BiosInstallGate.Shared),
                         SecurityAuditorWithTimeout = async (onlyIds, timeout, report, token) =>
                     {
                         var runner = SecurityAuditModule.ElevatedRunner(AppContext.BaseDirectory, log);

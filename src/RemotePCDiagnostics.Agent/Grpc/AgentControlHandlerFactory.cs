@@ -494,14 +494,11 @@ public static class AgentControlHandlerFactory
                 ? null
                 : async (req, report, ct) =>
                 {
+                    // No time limit in here: a started flash runs until it exits. The operation itself ends at timeout_ms.
                     if (req.SourceCase == InstallFirmwareRequest.SourceOneofCase.LinuxFwupd && OperatingSystem.IsLinux())
                     {
-                        var timeout = OperationTimeouts.ResolveTimeout(
-                            req.HasTimeoutMs ? req.TimeoutMs : null,
-                            OperationTimeouts.InstallFirmwareDefaultMs,
-                            isFirmware: true);
                         return FromProcessResult(await launcher.RunAsync(
-                            "fwupdmgr", ["update", "--assume-yes", "--no-reboot-check"], timeout, ct, outputLine: line => report(null, line)).ConfigureAwait(false));
+                            "fwupdmgr", ["update", "--assume-yes", "--no-reboot-check"], Timeout.InfiniteTimeSpan, CancellationToken.None, outputLine: line => report(null, line)).ConfigureAwait(false));
                     }
 
                     if (deps.BiosOperations is null)
@@ -514,13 +511,8 @@ public static class AgentControlHandlerFactory
                             if (!Guid.TryParseExact(req.WindowsUpdate.UpdateId, "D", out var updateId))
                                 throw new RpcException(new Status(StatusCode.InvalidArgument, "WindowsUpdateFirmware.update_id must be a GUID in hyphenated 'D' format."));
 
-                            var timeout = OperationTimeouts.ResolveTimeout(
-                                req.HasTimeoutMs ? req.TimeoutMs : null,
-                                OperationTimeouts.InstallFirmwareDefaultMs,
-                                isFirmware: true);
-
                             report(10, $"Installing Windows Update firmware {updateId}");
-                            var outcome = await deps.BiosOperations.InstallWindowsUpdateAsync(updateId, timeout, ct).ConfigureAwait(false);
+                            var outcome = await deps.BiosOperations.InstallWindowsUpdateAsync(updateId, Timeout.InfiniteTimeSpan, CancellationToken.None).ConfigureAwait(false);
                             return new OperationOutcome
                             {
                                 Result = new OperationResult

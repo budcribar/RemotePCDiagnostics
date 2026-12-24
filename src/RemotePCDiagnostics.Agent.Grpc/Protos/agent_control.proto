@@ -197,8 +197,8 @@ service AgentControl {
   // installed (same source and same package hash and path, or same Windows Update ID) joins that install, whatever operation_id it
   // carries. The first update then names the running operation's ID; use that one from there on. A started flash is never interrupted:
   // CancelOperation answers NOT_CANCELLABLE, and at timeout_ms the operation ends as TIMED_OUT but the installer is left running, with
-  // the same firmware refused (FAILED_PRECONDITION) until it exits. (Today's Agent kills a vendor installer at its timeout; the
-  // implementation must not carry that over.)
+  // the same firmware refused (FAILED_PRECONDITION) until it exits. While a vendor or Windows Update install runs, a request for other
+  // firmware from either ends unsuccessfully without starting an installer.
   rpc InstallFirmware(InstallFirmwareRequest) returns (stream OperationUpdate);
 }
 

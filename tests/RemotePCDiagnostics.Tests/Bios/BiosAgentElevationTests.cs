@@ -151,6 +151,79 @@ public sealed class BiosAgentElevationTests
         Assert.Empty(Directory.GetFileSystemEntries(adminRoot.Path));
     }
 
+    [Fact]
+    public async Task RunBiosInstaller_StartedInstaller_IsNeverStopped_AndBlocksASecondOne()
+    {
+        using var userDir = new TempStagingDir();
+        using var adminRoot = new TempStagingDir();
+        var package = userDir.FilePath("HPBIOSUPDREC64.exe");
+        await File.WriteAllTextAsync(package, "installer", TestContext.Current.CancellationToken);
+
+        var started = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var exit = new TaskCompletionSource<ProcessResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var launcher = new NeverStopLauncher(started, exit.Task);
+        var gate = new BiosInstallGate();
+        var ops = new AgentBiosOperations(launcher, new FakeSignatureVerifier(result: true), stagingRoot: adminRoot.Path, gate: gate);
+        var request = new BiosAgentInstallRequest("hp", BiosAgentInstallModes.HpBiosUpdRec, package, TimeoutMs: 1_000);
+
+        using var caller = new CancellationTokenSource();
+        var install = ops.RunBiosInstallerAsync(request, caller.Token);
+        var running = await started.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+        await caller.CancelAsync();
+
+        // The launcher ends a process at its time limit or when cancelled, so an installer may get neither.
+        Assert.Equal(Timeout.InfiniteTimeSpan, launcher.Timeout);
+        Assert.False(launcher.Token.CanBeCanceled);
+        Assert.False(install.IsCompleted);
+        Assert.True(File.Exists(running), "the installer's files must stay while it runs");
+
+        // Another connection has its own operations object but shares the gate.
+        var other = new AgentBiosOperations(launcher, new FakeSignatureVerifier(result: true), stagingRoot: adminRoot.Path, gate: gate);
+        var second = await other.RunBiosInstallerAsync(request, TestContext.Current.CancellationToken);
+        Assert.False(second.Allowed);
+        Assert.Equal(BiosInstallGate.Busy, second.Error);
+        var windowsUpdate = await new AgentBiosOperations(launcher, wuaApiFactory: () => throw new InvalidOperationException("must not start"), gate: gate)
+            .InstallWindowsUpdateAsync(Guid.NewGuid(), TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+        Assert.Equal(BiosInstallGate.Busy, windowsUpdate.Message);
+        Assert.Equal(1, launcher.Runs);
+
+        exit.SetResult(new ProcessResult(3010, "Staged OK", ""));
+        Assert.Equal(3010, (await install).ExitCode);
+        Assert.Empty(Directory.GetFileSystemEntries(adminRoot.Path));
+        Assert.Equal(3010, (await other.RunBiosInstallerAsync(request, TestContext.Current.CancellationToken)).ExitCode);
+    }
+
+    [Fact]
+    public async Task RunBiosInstaller_CallerGaveUpDuringPreparation_NeverStartsTheInstaller()
+    {
+        using var userDir = new TempStagingDir();
+        using var adminRoot = new TempStagingDir();
+        var package = userDir.FilePath("HPBIOSUPDREC64.exe");
+        await File.WriteAllTextAsync(package, "installer", TestContext.Current.CancellationToken);
+        var launcher = CreateGuardedLauncher();
+        var ops = new AgentBiosOperations(launcher, new FakeSignatureVerifier(result: true), stagingRoot: adminRoot.Path);
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => ops.RunBiosInstallerAsync(
+            new BiosAgentInstallRequest("hp", BiosAgentInstallModes.HpBiosUpdRec, package), new CancellationToken(canceled: true)));
+
+        Assert.Empty(launcher.Calls);
+    }
+
+    private sealed class NeverStopLauncher(TaskCompletionSource<string> started, Task<ProcessResult> exit) : IProcessLauncher
+    {
+        public int Runs { get; private set; }
+        public TimeSpan Timeout { get; private set; }
+        public CancellationToken Token { get; private set; }
+
+        public Task<ProcessResult> RunAsync(string fileName, IReadOnlyList<string> arguments, TimeSpan timeout, CancellationToken cancellationToken)
+        {
+            Runs++;
+            (Timeout, Token) = (timeout, cancellationToken);
+            started.TrySetResult(fileName);
+            return exit;
+        }
+    }
+
     [Theory]
     [InlineData("hp", BiosAgentInstallModes.HpSoftPaq, "sp150000.exe", false, AgentBiosOperations.HpFlasherNotFound)]
     [InlineData("hp", BiosAgentInstallModes.HpSoftPaq, "sp150000.exe", true, AgentBiosOperations.HpFlasherNotFound)]

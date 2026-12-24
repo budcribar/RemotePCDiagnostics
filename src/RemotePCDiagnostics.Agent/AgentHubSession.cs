@@ -423,7 +423,7 @@ internal sealed class WindowsAgentPlatform(
                 ProcessLauncher = launcher,
                 AdminSettings = OperatingSystem.IsWindows() ? new RemotePCDiagnostics.Core.Session.WindowsAdminSettings(pipeLog) : null,
                 MachineTweaks = OperatingSystem.IsWindows() ? new RemotePCDiagnostics.Core.Session.WindowsMachineTweaks(pipeLog) : null,
-                BiosOperations = new RemotePCDiagnostics.Core.Session.AgentBiosOperations(launcher, log: pipeLog),
+                BiosOperations = new RemotePCDiagnostics.Core.Session.AgentBiosOperations(launcher, log: pipeLog, gate: RemotePCDiagnostics.Core.Session.BiosInstallGate.Shared),
                 SecurityAuditorWithTimeout = async (onlyIds, timeout, report, token) =>
                 {
                     var runner = RemotePCDiagnostics.Core.Security.SecurityAuditModule.ElevatedRunner(workDir, pipeLog);

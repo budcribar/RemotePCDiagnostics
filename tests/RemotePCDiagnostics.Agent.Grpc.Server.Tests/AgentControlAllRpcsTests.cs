@@ -327,6 +327,97 @@ public sealed class AgentControlAllRpcsTests
     }
 
     [Fact]
+    public async Task InstallFirmware_PastItsTimeLimit_EndsTheOperation_AndRefusesTheFirmwareUntilTheInstallerExits()
+    {
+        var endPoint = CreateUniqueEndPoint();
+        var runCount = 0;
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var handlers = new AgentControlHandlers
+        {
+            PeerResolver = GetHeaderPeer,
+            // An installer that has started takes no notice of the time limit.
+            InstallFirmwareAsync = async (_, _, _) =>
+            {
+                Interlocked.Increment(ref runCount);
+                await release.Task.ConfigureAwait(false);
+                return new OperationOutcome { Result = new OperationResult { Ok = true } };
+            }
+        };
+        await using var host = new AgentControlGrpcHost(
+            endPoint, handlers, interceptor: CreateHeaderRoleInterceptor(), callerIdentityResolver: ResolveHeaderCaller);
+        await host.StartAsync();
+        using var channel = CreateChannel(endPoint);
+        var client = new AgentControl.AgentControlClient(channel);
+
+        var late = await InstallAsync("fw-late");
+        Assert.Equal(ErrorCode.TimedOut, late.Result.ErrorCode);
+        Assert.Contains("still running", late.Result.Error, StringComparison.Ordinal);
+
+        var refused = await Assert.ThrowsAsync<RpcException>(() => InstallAsync("fw-too-early"));
+        Assert.Equal(StatusCode.FailedPrecondition, refused.StatusCode);
+        Assert.Equal(1, runCount);
+
+        release.TrySetResult();
+        OperationOutcome? retried = null;
+        for (var attempt = 0; retried is null && attempt < 50; attempt++)
+        {
+            try { retried = await InstallAsync($"fw-retry-{attempt}"); }
+            catch (RpcException ex) when (ex.StatusCode == StatusCode.FailedPrecondition) { await Task.Delay(100); }
+        }
+        Assert.True(retried?.Result.Ok);
+        Assert.Equal(2, runCount);
+
+        async Task<OperationOutcome> InstallAsync(string operationId)
+        {
+            using var call = client.InstallFirmware(new InstallFirmwareRequest
+            {
+                OperationId = operationId,
+                TimeoutMs = 1_000,
+                WindowsUpdate = new WindowsUpdateFirmware { UpdateId = "11111111-2222-3333-4444-555555555555" }
+            }, Headers("elevated", "admin"));
+            OperationOutcome? outcome = null;
+            await foreach (var update in call.ResponseStream.ReadAllAsync())
+                outcome = update.Outcome ?? outcome;
+            return outcome!;
+        }
+    }
+
+    [Fact]
+    public async Task InstallFirmware_StoppedWhilePreparing_CanBeTriedAgain()
+    {
+        var endPoint = CreateUniqueEndPoint();
+        var handlers = new AgentControlHandlers
+        {
+            PeerResolver = GetHeaderPeer,
+            InstallFirmwareAsync = async (_, _, ct) =>
+            {
+                await Task.Delay(Timeout.InfiniteTimeSpan, ct);
+                return new OperationOutcome();
+            }
+        };
+        await using var host = new AgentControlGrpcHost(
+            endPoint, handlers, interceptor: CreateHeaderRoleInterceptor(), callerIdentityResolver: ResolveHeaderCaller);
+        await host.StartAsync();
+        using var channel = CreateChannel(endPoint);
+        var client = new AgentControl.AgentControlClient(channel);
+
+        for (var attempt = 1; attempt <= 2; attempt++)
+        {
+            using var call = client.InstallFirmware(new InstallFirmwareRequest
+            {
+                OperationId = $"fw-prepare-{attempt}",
+                TimeoutMs = 1_000,
+                WindowsUpdate = new WindowsUpdateFirmware { UpdateId = "11111111-2222-3333-4444-555555555555" }
+            }, Headers("elevated", "admin"));
+            OperationOutcome? outcome = null;
+            await foreach (var update in call.ResponseStream.ReadAllAsync())
+                outcome = update.Outcome ?? outcome;
+            Assert.Equal(ErrorCode.TimedOut, outcome?.Result.ErrorCode);
+            Assert.DoesNotContain("still running", outcome!.Result.Error, StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
     public async Task RunSecurityAuditAndUpdateRpcd_StreamProgressAndOutcomes()
     {
         var endPoint = CreateUniqueEndPoint();

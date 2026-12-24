@@ -754,7 +754,27 @@ public sealed partial class AgentControlGrpcService : AgentControl.AgentControlB
                 try
                 {
                     _operations.MarkRunning(opId);
-                    var outcome = await work(opId, requestCopy, linked.Token).ConfigureAwait(false);
+                    var running = work(opId, requestCopy, linked.Token);
+                    if (firmwareKey is not null && !await EndsInTimeAsync(running, timeoutCts.Token).ConfigureAwait(false))
+                    {
+                        // A started flash is never interrupted: the operation ends, and this firmware stays refused until the installer exits.
+                        _operations.MarkFirmwareTimedOutLeavingInstallerRunning(opId, new OperationOutcome
+                        {
+                            Result = new OperationResult
+                            {
+                                Ok = false,
+                                ErrorCode = ErrorCode.TimedOut,
+                                Error = $"The BIOS update is still running after {timeout.TotalMinutes:0.#} minutes, so the Agent left it running. " +
+                                    "Keep this computer on and plugged in, and don't restart it or start another BIOS update until it has finished."
+                            }
+                        });
+                        try { await running.ConfigureAwait(false); }
+                        catch { /* the operation has already ended */ }
+                        finally { _operations.ReleaseFirmwareInstaller(firmwareKey); }
+                        return;
+                    }
+
+                    var outcome = await running.ConfigureAwait(false);
                     _operations.Complete(opId, outcome);
                 }
                 catch (OperationCanceledException) when (timeoutCts.IsCancellationRequested && !opToken.IsCancellationRequested)
@@ -769,10 +789,7 @@ public sealed partial class AgentControlGrpcService : AgentControl.AgentControlB
                         }
                     };
 
-                    if (firmwareKey is not null)
-                        _operations.MarkFirmwareTimedOutLeavingInstallerRunning(opId, timedOut);
-                    else
-                        _operations.Complete(opId, timedOut, OperationStage.Failed);
+                    _operations.Complete(opId, timedOut, OperationStage.Failed);
                 }
                 catch (OperationCanceledException)
                 {
@@ -802,6 +819,17 @@ public sealed partial class AgentControlGrpcService : AgentControl.AgentControlB
         }
 
         return start.OperationId;
+    }
+
+    /// <summary>How long work that can still stop at its time limit (no installer started yet) gets to do so.</summary>
+    private static readonly TimeSpan StopGrace = TimeSpan.FromSeconds(2);
+
+    /// <summary>False when the work goes on after its time limit.</summary>
+    private static async Task<bool> EndsInTimeAsync(Task work, CancellationToken timeLimit)
+    {
+        await Task.WhenAny(work, Task.Delay(Timeout.InfiniteTimeSpan, timeLimit)).ConfigureAwait(false);
+        await Task.WhenAny(work, Task.Delay(StopGrace, CancellationToken.None)).ConfigureAwait(false);
+        return work.IsCompleted;
     }
 
     private async Task StreamUpdatesAsync(
