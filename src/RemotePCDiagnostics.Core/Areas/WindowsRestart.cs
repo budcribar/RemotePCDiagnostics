@@ -123,10 +123,13 @@ public static class WindowsRestart
     /// <summary>The value is REG_SZ, or REG_MULTI_SZ when a security policy wrote it. Windows keeps both values, empty, on a PC without a notice.</summary>
     internal static bool IsNotice(object? value) => value switch
     {
-        string text => !string.IsNullOrWhiteSpace(text),
-        string[] lines => lines.Any(l => !string.IsNullOrWhiteSpace(l)),
+        string text => HasText(text),
+        string[] lines => lines.Any(HasText),
         _ => false,
     };
+
+    /// <summary>An empty notice can be stored as a single null character, which isn't white space (seen on a real PC's policy value).</summary>
+    internal static bool HasText(string? value) => value?.Any(c => c != '\0' && !char.IsWhiteSpace(c)) == true;
 
     [SupportedOSPlatform("windows")]
     private static bool? RestartSignOn(RegistryKey? winlogon, RegistryKey? policy)
