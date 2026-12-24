@@ -895,7 +895,7 @@ public sealed class ElevationService : IElevationContext, IElevatedCommandBridge
             if (helper.IsConnected)
                 await Task.Delay(IdlePollInterval).ConfigureAwait(false);
             var deadline = DateTime.UtcNow + TimeSpan.FromHours(4);
-            while (!helper.IsIdle && helper.IsConnected && DateTime.UtcNow < deadline)
+            while (!helper.StartedBiosJob && !helper.IsIdle && helper.IsConnected && DateTime.UtcNow < deadline)
                 await Task.Delay(IdlePollInterval).ConfigureAwait(false);
             if (helper.StartedBiosJob) return;
             try { await DisposeBridgeAsync(helper).ConfigureAwait(false); } catch { }

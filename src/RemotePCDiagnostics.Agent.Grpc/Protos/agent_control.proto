@@ -1216,19 +1216,19 @@ message MachineTweakRequest {
   string operation_id = 1;
   oneof tweak {
     RegistryDwordWrite registry_write = 2;
-    string registry_delete_target = 3;
-    string registry_key_delete = 4;
+    string registry_delete_target = 3;           // allowlisted RegistrySetting.Target
+    string registry_key_delete = 4;              // a key RegistryKeyCleanup lists; removed only when empty
     ExtensionBlockChange extension_block_add = 5;
     ExtensionBlockChange extension_block_remove = 6;
     google.protobuf.Empty pagefile_auto = 7;
     string pagefile_restore = 8;                 // the saved sizes, exactly as the undo journal holds them (PageFileSettings.Encode)
     DefenderExclusionRemoval defender_remove = 9;
-    string defender_temp_add_folder = 10;
-    string defender_temp_remove_folder = 11;
+    string defender_temp_add_folder = 10;        // a build folder directly in the user's Temp: rpcd-devbench-*
+    string defender_temp_remove_folder = 11;     // the same
     DevDriveCreateSpec devdrive_create = 12;
-    string devdrive_remove_vhdx_path = 13;
+    string devdrive_remove_vhdx_path = 13;       // DevDriveDetail.vhdx_path of devdrive_create
     DevDriveCreateSpec persistent_devdrive_create = 14;
-    string persistent_devdrive_remove_vhdx_path = 15;
+    string persistent_devdrive_remove_vhdx_path = 15; // DevDriveDetail.vhdx_path of persistent_devdrive_create
   }
 }
 
