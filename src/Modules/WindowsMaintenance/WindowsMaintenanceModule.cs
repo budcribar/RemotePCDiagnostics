@@ -138,6 +138,8 @@ public sealed class WindowsMaintenanceModule(
     public static readonly TimeSpan MaxAcceptableRtt = TimeSpan.FromMilliseconds(2500);
     public static readonly TimeSpan MaxAcceptableAgeHeader = TimeSpan.FromSeconds(5);
     public static readonly TimeSpan StaleSyncThreshold = TimeSpan.FromDays(7);
+    /// <summary>Windows skips creating a second restore point within 24 hours by default (SystemRestorePointCreationFrequency).</summary>
+    public static readonly TimeSpan RestorePointThrottleWindow = TimeSpan.FromHours(24);
     public static string CertTimeFailedMessage => global::RemotePCDiagnostics.Core.Localization.CoreText.L("WinMaint.CertTimeFailed");
     public static string ClockUnavailableMessage => global::RemotePCDiagnostics.Core.Localization.CoreText.L("WinMaint.ClockUnavailable");
 
@@ -166,7 +168,7 @@ public sealed class WindowsMaintenanceModule(
         progress.ReportStep(4, 4, global::RemotePCDiagnostics.Core.Localization.CoreText.L("WinMaint.ProgressDelivery"));
         var deliveryOpt = await ReadDeliveryOptimizationAsync(ct).ConfigureAwait(false);
 
-        return Build(clock, hosts, restore, deliveryOpt);
+        return Build(clock, hosts, restore, deliveryOpt, nowFn());
     }
 
     public static async Task<ClockAssessment> AssessClockAsync(
@@ -253,13 +255,15 @@ public sealed class WindowsMaintenanceModule(
         ClockAssessment clock,
         HostsFileStatus hosts,
         RestorePointsStatus restore,
-        DeliveryOptimizationStatus deliveryOpt)
+        DeliveryOptimizationStatus deliveryOpt,
+        DateTimeOffset? utcNow = null)
     {
+        var now = utcNow ?? DateTimeOffset.UtcNow;
         var cards = new List<AreaCard>
         {
             BuildClockCard(clock),
             BuildHostsCard(hosts),
-            BuildRestorePointsCard(restore),
+            BuildRestorePointsCard(restore, now),
             BuildDeliveryOptimizationCard(deliveryOpt),
         };
 
@@ -275,6 +279,8 @@ public sealed class WindowsMaintenanceModule(
 
         if (restore.SystemProtectionEnabled == false)
             summaryParts.Add(global::RemotePCDiagnostics.Core.Localization.CoreText.L("WinMaint.SummaryProtectionOff"));
+        else if (restore.SystemProtectionEnabled == true && restore.ShadowStorage is { } ssSummary && ShadowStorageSize.IsTight(ssSummary))
+            summaryParts.Add("Restore point storage limit is small");
 
         var status = AreaReport.Worst(cards.Select(c => c.ErrorText is not null ? AreaLevel.Warning : c.Level));
         return new AreaReport(cards, string.Join(" · ", summaryParts), status);
@@ -364,7 +370,7 @@ public sealed class WindowsMaintenanceModule(
             Note: "Read-only check of %SystemRoot%\\System32\\drivers\\etc\\hosts.");
     }
 
-    private static AreaCard BuildRestorePointsCard(RestorePointsStatus restore)
+    private static AreaCard BuildRestorePointsCard(RestorePointsStatus restore, DateTimeOffset now)
     {
         var protText = restore.SystemProtectionEnabled switch
         {
@@ -373,9 +379,13 @@ public sealed class WindowsMaintenanceModule(
             null => "Unknown",
         };
         var latest = restore.RestorePoints?.OrderByDescending(p => p.CreatedUtc).FirstOrDefault();
+        var latestAge = latest?.CreatedUtc is { } created ? now - created : (TimeSpan?)null;
+        var recentRestorePoint = latestAge is { } age
+            && age >= TimeSpan.FromHours(-1)
+            && age < RestorePointThrottleWindow;
         var storageTight = restore.SystemProtectionEnabled == true
             && restore.ShadowStorage is { } ss0
-            && !ShadowStorageSize.AlreadyLargeEnough(ss0);
+            && ShadowStorageSize.IsTight(ss0);
 
         var level = restore.SystemProtectionEnabled == false || storageTight ? AreaLevel.Warning
             : restore.SystemProtectionEnabled == true && latest is not null ? AreaLevel.Ok
@@ -385,8 +395,10 @@ public sealed class WindowsMaintenanceModule(
             ? "Needs the Agent to read restore points"
             : restore.SystemProtectionEnabled == false
                 ? "System Protection is off"
-                : storageTight && latest is null
-                    ? "No restore points found · storage limit is small"
+                : storageTight
+                    ? latest is not null
+                        ? $"Restore point storage limit is small · last: {latest.Description}"
+                        : "No restore points found · storage limit is small"
                     : latest is not null
                         ? $"Last restore point: {latest.Description}"
                         : "No restore points found";
@@ -417,18 +429,30 @@ public sealed class WindowsMaintenanceModule(
             }
             else if (restore.SystemProtectionEnabled == true)
             {
-                actions = [];
+                var available = new List<AreaAction>();
                 if (storageTight)
-                    actions.Add(new(RemediationKind.EnlargeRestorePointStorage, "Give restore points more room", drive, $"Restore point storage on {drive}"));
-                actions.Add(new(RemediationKind.CreateRestorePoint, "Create restore point", drive, $"Restore point on {drive}"));
+                    available.Add(new(RemediationKind.EnlargeRestorePointStorage, "Give restore points more room", drive, $"Restore point storage on {drive}"));
+                if (!recentRestorePoint)
+                    available.Add(new(RemediationKind.CreateRestorePoint, "Create restore point", drive, $"Restore point on {drive}"));
+                if (available.Count > 0)
+                    actions = available;
             }
         }
 
-        var meta = restore.AgentRequired
-            ? ElevationService.AdminRepairHint
-            : restore.ShadowStorage is { } metaSs
-                ? $"System Protection: {protText} · Max storage: {ShadowStorageSize.Describe(metaSs.MaxBytes, metaSs.CapacityBytes)}"
-                : $"System Protection: {protText}";
+        string meta;
+        if (restore.AgentRequired)
+        {
+            meta = ElevationService.AdminRepairHint;
+        }
+        else
+        {
+            var metaParts = new List<string> { $"System Protection: {protText}" };
+            if (latestAge is { } ageForMeta)
+                metaParts.Add($"Created {FormatAge(ageForMeta)}");
+            if (restore.ShadowStorage is { } metaSs)
+                metaParts.Add($"Max storage: {ShadowStorageSize.Describe(metaSs.MaxBytes, metaSs.CapacityBytes)}");
+            meta = string.Join(" · ", metaParts);
+        }
 
         return new("restore-points", "System Restore points", level, headline,
             meta, ["Detail", "Value"], rows, Actions: actions, Note: restore.Note);

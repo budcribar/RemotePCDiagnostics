@@ -238,21 +238,50 @@ public sealed class Batch4WindowsMaintenanceTests
         Assert.Equal("Create restore point", checkpointAction.ButtonText);
         Assert.True(FixAccess.NeedsAgent(RemediationKind.CreateRestorePoint));
 
-        // System Protection on with tight shadow storage (< 10%) -> warns and offers EnlargeRestorePointStorage + CreateRestorePoint
+        // System Protection on with tight shadow storage (< 10% and < 15 GiB) and no restore point -> warns and offers both
         const ulong gb = 1024UL * 1024 * 1024;
         var tightReport = WindowsMaintenanceModule.Build(
-            healthyClock, hosts, new(true, [], AgentRequired: false, ShadowStorage: new ShadowStorageInfo(5 * gb, 4 * gb, 500 * gb)), dopt);
+            healthyClock, hosts, new(true, [], AgentRequired: false, ShadowStorage: new ShadowStorageInfo(5 * gb, 4 * gb, 500 * gb)), dopt, Now);
         var tightCard = Assert.Single(tightReport.Cards, c => c.Id == "restore-points");
         Assert.Equal(AreaLevel.Warning, tightCard.Level);
         Assert.Contains("storage limit is small", tightCard.Headline);
+        Assert.Contains("storage limit is small", tightReport.Summary);
         Assert.Contains(tightCard.Rows, r => r.Values[0] == "Restore point storage" && r.Values[1].Contains("1% of the drive"));
         Assert.Equal(
             [RemediationKind.EnlargeRestorePointStorage, RemediationKind.CreateRestorePoint],
             tightCard.Actions!.Select(a => a.Kind).ToArray());
 
-        // System Protection on with ample shadow storage (>= 10%) -> offers CreateRestorePoint only
+        // Tight shadow storage WITH an existing recent restore point (< 24h) -> headline still explains why it warns, and omits CreateRestorePoint
+        var tightWithRecentReport = WindowsMaintenanceModule.Build(
+            healthyClock, hosts,
+            new(true, [new(2, "Windows Update", Now.AddHours(-3))], AgentRequired: false, ShadowStorage: new ShadowStorageInfo(5 * gb, 4 * gb, 500 * gb)),
+            dopt, Now);
+        var tightWithRecentCard = Assert.Single(tightWithRecentReport.Cards, c => c.Id == "restore-points");
+        Assert.Equal(AreaLevel.Warning, tightWithRecentCard.Level);
+        Assert.Contains("storage limit is small", tightWithRecentCard.Headline);
+        Assert.Contains("Windows Update", tightWithRecentCard.Headline);
+        Assert.Contains("Created 3 hours ago", tightWithRecentCard.Meta);
+        Assert.Equal([RemediationKind.EnlargeRestorePointStorage], tightWithRecentCard.Actions!.Select(a => a.Kind).ToArray());
+
+        // Windows' ~2% default (~19.1 GiB) on a 1 TB drive is comfortable (>= 15 GiB) -> Ok, no false warning, and skips CreateRestorePoint when < 24h old
+        var largeDriveRecentReport = WindowsMaintenanceModule.Build(
+            healthyClock, hosts,
+            new(true, [new(3, "Windows Update", Now.AddHours(-6))], AgentRequired: false, ShadowStorage: new ShadowStorageInfo(19 * gb, 6 * gb, 954 * gb)),
+            dopt, Now);
+        var largeDriveRecentCard = Assert.Single(largeDriveRecentReport.Cards, c => c.Id == "restore-points");
+        Assert.Equal(AreaLevel.Ok, largeDriveRecentCard.Level);
+        Assert.Equal("Last restore point: Windows Update", largeDriveRecentCard.Headline);
+        Assert.Null(largeDriveRecentCard.Actions);
+
+        // Smaller drive (128 GiB) with 5 GiB (4% < 10% and < 15 GiB) still warns
+        Assert.True(ShadowStorageSize.IsTight(new(5 * gb, 2 * gb, 128 * gb)));
+        Assert.False(ShadowStorageSize.IsTight(new(13 * gb, 2 * gb, 128 * gb)));
+
+        // System Protection on with ample shadow storage and an older restore point (>= 24h) -> Ok, offers CreateRestorePoint only
         var ampleReport = WindowsMaintenanceModule.Build(
-            healthyClock, hosts, new(true, [new(1, "Auto", Now)], AgentRequired: false, ShadowStorage: new ShadowStorageInfo(50 * gb, 8 * gb, 500 * gb)), dopt);
+            healthyClock, hosts,
+            new(true, [new(1, "Auto", Now.AddHours(-30))], AgentRequired: false, ShadowStorage: new ShadowStorageInfo(50 * gb, 8 * gb, 500 * gb)),
+            dopt, Now);
         var ampleCard = Assert.Single(ampleReport.Cards, c => c.Id == "restore-points");
         Assert.Equal(AreaLevel.Ok, ampleCard.Level);
         Assert.Equal([RemediationKind.CreateRestorePoint], ampleCard.Actions!.Select(a => a.Kind).ToArray());
