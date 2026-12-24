@@ -959,6 +959,10 @@ public sealed class GrpcElevatedCommandBridge : IElevatedCommandBridge, IDisposa
             await foreach (var update in call.ResponseStream.ReadAllAsync(ct).ConfigureAwait(false))
                 cursor.Apply(update);
         }
+        catch (RpcException) when (ct.IsCancellationRequested)
+        {
+            throw new OperationCanceledException(ct);
+        }
         catch (RpcException ex)
         {
             var err = OperationOutcomeMapper.FromRpcException(ex).Error;
@@ -1010,6 +1014,10 @@ public sealed class GrpcElevatedCommandBridge : IElevatedCommandBridge, IDisposa
             using var call = _client.InstallFirmware(req, cancellationToken: ct);
             await foreach (var update in call.ResponseStream.ReadAllAsync(ct).ConfigureAwait(false))
                 cursor.Apply(update);
+        }
+        catch (RpcException) when (ct.IsCancellationRequested)
+        {
+            throw new OperationCanceledException(ct);
         }
         catch (RpcException ex)
         {
