@@ -297,12 +297,17 @@ public sealed class GrpcElevatedCommandBridgeCompleteTests
     }
 
     [Fact]
-    public async Task RunAgentScript_StreamsAndHandlesUnknownScript()
+    public async Task RunAgentScript_RoutesToTypedUnaryAndStreamingRpcsAndRejectsUnknown()
     {
         var invoker = new FakeCallInvoker();
-        invoker.OnServerStream<AgentScriptRequest, OperationUpdate>("/rpcd.agent.v1.AgentControl/RunAgentScript", req =>
+        invoker.OnUnary<CleanTempRequest, OperationOutcome>("/rpcd.agent.v1.AgentControl/CleanTempFiles", req =>
         {
-            Assert.Equal(AgentScriptName.CleanTemp, req.Name);
+            Assert.False(string.IsNullOrWhiteSpace(req.OperationId));
+            return new OperationOutcome { Result = new OperationResult { Ok = true, ExitCode = 0, StdOut = "cleaned" } };
+        });
+        invoker.OnServerStream<OptimizeVolumesRequest, OperationUpdate>("/rpcd.agent.v1.AgentControl/OptimizeVolumes", req =>
+        {
+            Assert.Equal(["C"], req.DriveLetters);
             return ScriptStream(req.OperationId);
         });
 
@@ -311,14 +316,20 @@ public sealed class GrpcElevatedCommandBridgeCompleteTests
         var unknown = await bridge.RunAgentScriptAsync(new AdminPipeScript("no_such_script"), TimeSpan.FromSeconds(10), CancellationToken.None);
         Assert.Equal(SystemCommandRunner.AgentFailedExitCode, unknown.ExitCode);
 
-        var lines = new List<string>();
-        var res = await bridge.RunAgentScriptAsync(new AdminPipeScript(AgentScripts.CleanTemp), TimeSpan.FromMinutes(1), CancellationToken.None, lines.Add);
+        var unaryLines = new List<string>();
+        var res = await bridge.RunAgentScriptAsync(new AdminPipeScript(AgentScripts.CleanTemp), TimeSpan.FromMinutes(1), CancellationToken.None, unaryLines.Add);
         Assert.Equal(0, res.ExitCode);
-        Assert.Equal(["cleaned"], lines);
+        Assert.Equal("cleaned", res.StdOut);
+        Assert.Equal(["cleaned"], unaryLines);
+
+        var streamLines = new List<string>();
+        var opt = await bridge.RunAgentScriptAsync(AgentScripts.Of(AgentScripts.OptimizeVolume, "C"), TimeSpan.FromMinutes(1), CancellationToken.None, streamLines.Add);
+        Assert.Equal(0, opt.ExitCode);
+        Assert.Equal(["trimmed"], streamLines);
 
         static async IAsyncEnumerable<OperationUpdate> ScriptStream(string opId)
         {
-            yield return new OperationUpdate { OperationId = opId, Sequence = 1, Stage = OperationStage.Running, OutputLine = "cleaned" };
+            yield return new OperationUpdate { OperationId = opId, Sequence = 1, Stage = OperationStage.Running, OutputLine = "trimmed" };
             yield return new OperationUpdate
             {
                 OperationId = opId,

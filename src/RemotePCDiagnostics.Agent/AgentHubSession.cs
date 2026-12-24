@@ -311,7 +311,8 @@ internal sealed class WindowsAgentPlatform(
                     interceptor: sessionInterceptor,
                     pipeSecurityFactory: OperatingSystem.IsWindows()
                         ? () => RemotePCDiagnostics.Agent.Grpc.Security.WindowsPipeSecurity.CreatePipeSecurity(allowedClientSid: activeUserSid)
-                        : null).ConfigureAwait(false);
+                        : null,
+                    log: Log).ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (pipeCts.IsCancellationRequested) { }
             catch (Exception ex)
@@ -374,9 +375,8 @@ internal sealed class WindowsAgentPlatform(
                         pipeSecurityFactory: () => RemotePCDiagnostics.Agent.Grpc.Security.WindowsPipeSecurity.CreatePipeSecurity(
                             allowInteractiveUsers: true,
                             storePackageFamilyName: storeApp?.FamilyName),
-                        postCreatePipeHandle: storeApp is null
-                            ? null
-                            : RemotePCDiagnostics.Agent.Grpc.Security.WindowsPipeSecurity.SetLowIntegrityLabel).ConfigureAwait(false);
+                        lowIntegrityLabel: storeApp is not null,
+                        log: Log).ConfigureAwait(false);
                     return;
                 }
                 catch (OperationCanceledException) when (ct.IsCancellationRequested)

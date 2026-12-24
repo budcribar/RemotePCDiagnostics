@@ -33,6 +33,12 @@ public sealed class GrpcBridgeSession : IDisposable
 /// </summary>
 public static class GrpcBridgeFactory
 {
+    /// <summary>
+    /// How long a connected Agent may take to answer the first <c>GetStatus</c>. Longer than a connect timeout, because the Agent may
+    /// just have started; but limited, because an Agent that accepts a connection and never answers would hold the app forever.
+    /// </summary>
+    public static readonly TimeSpan FirstAnswerTimeout = TimeSpan.FromSeconds(10);
+
     /// <summary>Optional environment variable overriding the Agent gRPC IPC endpoint.</summary>
     public const string EndpointEnvVar = "RPD_AGENT_GRPC_ENDPOINT";
 
@@ -88,7 +94,7 @@ public static class GrpcBridgeFactory
     public static async Task<GrpcBridgeSession> ConnectAndVerifyAsync(
         string? explicitEndpoint = null,
         IpcChannelOptions? options = null,
-        uint requiredVersion = ContractCompatibility.CurrentContractVersion,
+        uint requiredVersion = ContractCompatibility.MinimumContractVersion,
         CancellationToken ct = default)
     {
         var endpoint = ResolveEndpoint(explicitEndpoint)
@@ -106,7 +112,7 @@ public static class GrpcBridgeFactory
     public static async Task<GrpcBridgeSession> VerifyAndWrapAsync(
         string endpoint,
         GrpcElevatedCommandBridge bridge,
-        uint requiredVersion = ContractCompatibility.CurrentContractVersion,
+        uint requiredVersion = ContractCompatibility.MinimumContractVersion,
         CancellationToken ct = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(endpoint);
@@ -114,7 +120,12 @@ public static class GrpcBridgeFactory
 
         try
         {
-            var compat = await bridge.CheckCompatibilityAsync(requiredVersion, ct).ConfigureAwait(false);
+            using var answerCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            answerCts.CancelAfter(FirstAnswerTimeout);
+            var compat = await bridge.CheckCompatibilityAsync(requiredVersion, answerCts.Token).ConfigureAwait(false);
+            ct.ThrowIfCancellationRequested();
+            if (answerCts.IsCancellationRequested && !compat.IsCompatible)
+                throw new TimeoutException($"The Agent did not answer within {FirstAnswerTimeout.TotalSeconds:0} seconds.");
             if (!compat.IsCompatible)
             {
                 bridge.Dispose();

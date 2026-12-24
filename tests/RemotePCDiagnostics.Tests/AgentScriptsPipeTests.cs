@@ -186,6 +186,66 @@ public sealed class AgentScriptsPipeTests
         Assert.Equal(new StopProcessAction("chrome"), Assert.Single(launcher.NativeCalls));
     }
 
+    [Fact]
+    public async Task Typed_domain_rpcs_round_trip_all_action_families_without_powershell()
+    {
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        var launcher = new ScriptedLauncher((file, _) => file == "agent:ListAllUsersPackages"
+            ? ScriptedLauncher.Ok("""{"packages":[{"name":"Demo.App","displayName":"Demo.App","packageFullName":"Demo.App_1.0.0.0_x64__abc","version":"1.0.0.0","publisher":"CN=Demo","architecture":"X64","isFramework":false,"installLocation":"C:\\Apps\\Demo","installedForUsers":2}]}""")
+            : ScriptedLauncher.Ok("{}"));
+        var (server, task, client) = await StartAsync(launcher, cts.Token);
+        using (server)
+        {
+            using (client)
+            {
+                var scripts = new[]
+                {
+                    AgentScripts.Of(AgentScripts.CleanTemp),
+                    AgentScripts.Of(AgentScripts.OptimizeVolume, "C"),
+                    AgentScripts.Of(AgentScripts.WindowsUpdate, "drivers"),
+                    AgentScripts.Of(AgentScripts.LinuxSysctl, LinuxSysctlFixes.All[0].Key),
+                    AgentScripts.Of(AgentScripts.LinuxSshSetting, LinuxSshFixes.All[0].Key),
+                    AgentScripts.Of(AgentScripts.LinuxAptAutoUpgrades),
+                    AgentScripts.Of(AgentScripts.ResumeTaskRemove, AgentScripts.RebootTask),
+                    AgentScripts.Of(AgentScripts.TaskWakeToRun, @"\RPCD\WakeTest", "false"),
+                    AgentScripts.Of(AgentScripts.CapturePrivacySet, "microphone", "Allow"),
+                    AgentScripts.Of(AgentScripts.AudioServices, "restart"),
+                    AgentScripts.Of(AgentScripts.InstallDotNetSdk, "11"),
+                    AgentScripts.Of(AgentScripts.MemoryDiagnostic, "schedule", "standard"),
+                    AgentScripts.Of(AgentScripts.DiskReadScan, "status", "0"),
+                    AgentScripts.Of(AgentScripts.DriveSelfTest, "list"),
+                    AgentScripts.Of(AgentScripts.CoolingModes, "list"),
+                    AgentScripts.Of(AgentScripts.BatteryDrainPower, "status"),
+                    AgentScripts.Of(AgentScripts.SleepStudy),
+                    AgentScripts.Of(AgentScripts.ListAllUsersPackages, "false"),
+                    AgentScripts.Of(AgentScripts.SystemProtection, "enable", "C"),
+                    AgentScripts.Of(AgentScripts.ShadowStorage, "read", "C"),
+                };
+
+                foreach (var script in scripts)
+                {
+                    var res = await client.RunAgentScriptAsync(script, TimeSpan.FromSeconds(30), cts.Token);
+                    Assert.True(res.ExitCode == 0, $"{script.Name} failed: exit={res.ExitCode} stderr={res.StdErr}");
+                }
+            }
+            await task;
+        }
+
+        Assert.Empty(launcher.Calls); // zero PowerShell across all action families
+        Assert.Contains(launcher.NativeCalls, a => a is ListAllUsersPackagesAction { IncludeFrameworks: false });
+        Assert.Contains(launcher.NativeCalls, a => a is CleanTempAction);
+        Assert.Contains(launcher.NativeCalls, a => a is OptimizeVolumeAction { DriveLetters: "C" });
+        Assert.Contains(launcher.NativeCalls, a => a is WindowsUpdateAction { DriversOnly: true });
+        Assert.Contains(launcher.NativeCalls, a => a is EnableLinuxAptAutoUpgradesAction);
+        Assert.Contains(launcher.NativeCalls, a => a is SetTaskWakeToRunAction { TaskPath: @"\RPCD\WakeTest", WakeToRun: false });
+        Assert.Contains(launcher.NativeCalls, a => a is SetCapturePrivacyAction { Capability: "microphone", Value: "Allow" });
+        Assert.Contains(launcher.NativeCalls, a => a is AudioServicesAction { Verb: "restart" });
+        Assert.Contains(launcher.NativeCalls, a => a is InstallDotNetSdkAction { MajorVersion: 11 });
+        Assert.Contains(launcher.NativeCalls, a => a is Core.Areas.SleepStudyAction);
+        Assert.Contains(launcher.NativeCalls, a => a is SystemProtectionAction { Verb: "enable", DriveLetter: "C" });
+        Assert.Contains(launcher.NativeCalls, a => a is ShadowStorageAction { Verb: "read", DriveLetter: "C" });
+    }
+
     private static Task<(IDisposable, Task, GrpcElevatedCommandBridge)> StartAsync(IProcessLauncher launcher, CancellationToken ct) =>
         GrpcTestHarness.StartLegacyTupleAsync(new AgentControlHandlerDependencies { ProcessLauncher = launcher }, ct);
 }
@@ -243,5 +303,27 @@ public sealed class AgentNativeOpsTests
             try { Directory.Delete(root, true); } catch { }
             try { Directory.Delete(outside, true); } catch { }
         }
+    }
+
+    [Fact]
+    public void Winrt_package_reader_lists_current_user_packages_and_filters_frameworks_on_windows()
+    {
+        if (!OperatingSystem.IsWindows())
+            return;
+
+        var withFrameworks = AllUsersPackagesReader.ReadCurrentUser(includeFrameworks: true);
+        var withoutFrameworks = AllUsersPackagesReader.ReadCurrentUser(includeFrameworks: false);
+
+        Assert.NotEmpty(withFrameworks);
+        Assert.NotEmpty(withoutFrameworks);
+        Assert.True(withFrameworks.Count >= withoutFrameworks.Count);
+        Assert.All(withoutFrameworks, p =>
+        {
+            Assert.False(p.IsFramework);
+            Assert.False(string.IsNullOrWhiteSpace(p.Name));
+            Assert.False(string.IsNullOrWhiteSpace(p.PackageFullName));
+            Assert.False(string.IsNullOrWhiteSpace(p.Version));
+            Assert.True(p.InstalledForUsers >= 1);
+        });
     }
 }

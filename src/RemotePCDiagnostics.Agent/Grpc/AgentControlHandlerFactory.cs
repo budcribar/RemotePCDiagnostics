@@ -79,6 +79,7 @@ public static class AgentControlHandlerFactory
         var journalFactory = deps.ChangeJournalFactory;
 
         var launcher = deps.ProcessLauncher ?? new SystemProcessLauncher();
+        var actions = new AgentActionHandlers(deps, launcher);
         // Every Windows host reads the drives and the encryption support the same way, so a host only names a reader to replace it (tests).
         var driveReader = deps.DriveReader ?? (OperatingSystem.IsWindows()
             ? ct => DriveReader.ReadWmiAsync(new RemotePCDiagnostics.Core.DataSources.SystemWmiSource(deps.Log), ct)
@@ -327,17 +328,7 @@ public static class AgentControlHandlerFactory
                     }
 
                     var (ok, text) = await MachineTweakRules.ApplyAsync(deps.MachineTweaks, tweak, ct).ConfigureAwait(false);
-                    return new OperationOutcome
-                    {
-                        Result = new OperationResult
-                        {
-                            Ok = ok,
-                            ErrorCode = ok ? ErrorCode.Unspecified : ErrorCode.Failed,
-                            StdOut = text ?? string.Empty,
-                            Message = text ?? string.Empty,
-                            Error = ok ? string.Empty : (text ?? "Machine tweak failed.")
-                        }
-                    };
+                    return ToTweakOutcome(req.TweakCase, ok, text);
                 },
 
             StartModuleHostAsync = deps.ModuleHostStarter is null
@@ -403,41 +394,29 @@ public static class AgentControlHandlerFactory
                 };
             },
 
-            RunAgentScriptAsync = async (req, report, ct) =>
-            {
-                var scriptName = ToCoreScriptName(req.Name);
-                var script = new AdminPipeScript(scriptName, req.Args.ToArray());
-                if (AgentScripts.Plan(script, deps.AppFolder, out var refusal) is not { } plan)
-                    return RefusedOutcome(refusal ?? "That change isn't allowed.");
-
-                if (plan.Script is { } screened && AdminCommandAllowlist.FindBlockedPowerShell(screened) is { } blocked)
-                    return RefusedOutcome($"The script contains '{blocked}', which the Agent doesn't run.");
-
-                var timeout = OperationTimeouts.ResolveTimeout(
-                    req.HasTimeoutMs ? req.TimeoutMs : null,
-                    OperationTimeouts.AgentScriptDefaultMs);
-
-                var pr = plan.Native is { } native
-                    ? await AgentNativeRunner.RunAsync(deps.NativeOps ?? launcher as IAgentNativeOps ?? WindowsAgentNativeOps.Instance, native, timeout, ct).ConfigureAwait(false)
-                    : await launcher.RunAsync(SystemCommandRunner.PowerShell, SystemCommandRunner.PowerShellArgs(plan.Script!), timeout, ct).ConfigureAwait(false);
-
-                if (!string.IsNullOrWhiteSpace(pr.StdOut))
-                    report(100, pr.StdOut);
-
-                var ok = !pr.TimedOut;
-                return new OperationOutcome
-                {
-                    Result = new OperationResult
-                    {
-                        Ok = ok,
-                        ErrorCode = pr.TimedOut ? ErrorCode.TimedOut : ErrorCode.Unspecified,
-                        ExitCode = pr.ExitCode,
-                        StdOut = pr.StdOut ?? string.Empty,
-                        StdErr = pr.StdErr ?? string.Empty,
-                        Error = pr.TimedOut ? "The change timed out." : string.Empty
-                    }
-                };
-            },
+            SetTaskWakeToRunAsync = actions.SetTaskWakeToRunAsync,
+            ManageResumeTaskAsync = actions.ManageResumeTaskAsync,
+            ManageSecuritySettingAsync = actions.ManageSecuritySettingAsync,
+            ApplyLinuxHardeningAsync = actions.ApplyLinuxHardeningAsync,
+            OptimizeVolumesAsync = actions.OptimizeVolumesAsync,
+            InstallOsUpdatesAsync = actions.InstallOsUpdatesAsync,
+            CleanTempFilesAsync = actions.CleanTempFilesAsync,
+            StopProcessAsync = actions.StopProcessAsync,
+            AnalyzeCrashDumpAsync = actions.AnalyzeCrashDumpAsync,
+            SetCapturePrivacyAsync = actions.SetCapturePrivacyAsync,
+            ManageAudioServicesAsync = actions.ManageAudioServicesAsync,
+            InstallDotNetSdkAsync = actions.InstallDotNetSdkAsync,
+            ManageHpBatteryChargeAsync = actions.ManageHpBatteryChargeAsync,
+            ManageMemoryDiagnosticAsync = actions.ManageMemoryDiagnosticAsync,
+            ManageDiskReadScanAsync = actions.ManageDiskReadScanAsync,
+            ManageDriveSelfTestAsync = actions.ManageDriveSelfTestAsync,
+            ManageCoolingModesAsync = actions.ManageCoolingModesAsync,
+            ManageBatteryDrainPowerAsync = actions.ManageBatteryDrainPowerAsync,
+            RunSleepStudyAsync = actions.RunSleepStudyAsync,
+            ListAllUsersPackagesAsync = actions.ListAllUsersPackagesAsync,
+            ManageVendorDriverAsync = actions.ManageVendorDriverAsync,
+            ManageSystemProtectionAsync = actions.ManageSystemProtectionAsync,
+            ManageShadowStorageAsync = actions.ManageShadowStorageAsync,
 
             RunSecurityAuditAsync = deps.SecurityAuditor is null && deps.SecurityAuditorWithTimeout is null
                 ? null
@@ -886,6 +865,27 @@ public static class AgentControlHandlerFactory
             _ => throw new RpcException(new Status(StatusCode.InvalidArgument, "SystemSettingRequest.setting must be set."))
         };
 
+    /// <summary>The tweaks that answer something have a detail for it; the others' text is a message.</summary>
+    internal static OperationOutcome ToTweakOutcome(MachineTweakRequest.TweakOneofCase tweak, bool ok, string? text)
+    {
+        var outcome = new OperationOutcome { Result = new OperationResult { Ok = ok, ErrorCode = ok ? ErrorCode.Unspecified : ErrorCode.Failed } };
+        if (tweak is MachineTweakRequest.TweakOneofCase.DevdriveCreate or MachineTweakRequest.TweakOneofCase.PersistentDevdriveCreate
+            && DevDriveMountResult.FromJson(text) is { } mounted)
+        {
+            if (ok) outcome.DevDrive = AgentAnswerDetails.Map(mounted);
+            text = mounted.Error;
+        }
+        else if (tweak == MachineTweakRequest.TweakOneofCase.RegistryKeyDelete && ok)
+        {
+            outcome.RegistryKeyDelete = new RegistryKeyDeleteDetail { Deleted = text == "deleted" };
+            text = null;
+        }
+        outcome.Result.StdOut = text ?? string.Empty;
+        outcome.Result.Message = text ?? string.Empty;
+        outcome.Result.Error = ok ? string.Empty : text ?? "Machine tweak failed.";
+        return outcome;
+    }
+
     private static AdminPipeTweak ToAdminPipeTweak(MachineTweakRequest req) =>
         req.TweakCase switch
         {
@@ -1143,41 +1143,6 @@ public static class AgentControlHandlerFactory
             ErrorCode = ErrorCode.Refused,
             Error = reason
         }
-    };
-
-    private static string ToCoreScriptName(AgentScriptName name) => name switch
-    {
-        AgentScriptName.SecurityRead => AgentScripts.SecurityRead,
-        AgentScriptName.SecurityApply => AgentScripts.SecurityApply,
-        AgentScriptName.SecurityRestore => AgentScripts.SecurityRestore,
-        AgentScriptName.OptimizeVolume => AgentScripts.OptimizeVolume,
-        AgentScriptName.InstallUpdate => AgentScripts.InstallUpdate,
-        AgentScriptName.WindowsUpdate => AgentScripts.WindowsUpdate,
-        AgentScriptName.CleanTemp => AgentScripts.CleanTemp,
-        AgentScriptName.LinuxSysctl => AgentScripts.LinuxSysctl,
-        AgentScriptName.LinuxSshSetting => AgentScripts.LinuxSshSetting,
-        AgentScriptName.LinuxAptAutoUpgrades => AgentScripts.LinuxAptAutoUpgrades,
-        AgentScriptName.StopProcess => AgentScripts.StopProcess,
-        AgentScriptName.ResumeTaskRegister => AgentScripts.ResumeTaskRegister,
-        AgentScriptName.ResumeTaskRemove => AgentScripts.ResumeTaskRemove,
-        AgentScriptName.TaskWakeToRun => AgentScripts.TaskWakeToRun,
-        AgentScriptName.AnalyzeCrashDump => AgentScripts.AnalyzeCrashDump,
-        AgentScriptName.CapturePrivacySet => AgentScripts.CapturePrivacySet,
-        AgentScriptName.AudioServices => AgentScripts.AudioServices,
-        AgentScriptName.InstallDotnetSdk => AgentScripts.InstallDotNetSdk,
-        AgentScriptName.HpBatteryRead => AgentScripts.HpBatteryRead,
-        AgentScriptName.HpBatterySet => AgentScripts.HpBatterySet,
-        AgentScriptName.MemoryDiagnostic => AgentScripts.MemoryDiagnostic,
-        AgentScriptName.DiskReadScan => AgentScripts.DiskReadScan,
-        AgentScriptName.DriveSelftest => AgentScripts.DriveSelfTest,
-        AgentScriptName.CoolingModes => AgentScripts.CoolingModes,
-        AgentScriptName.BatteryDrainPower => AgentScripts.BatteryDrainPower,
-        AgentScriptName.SleepStudy => AgentScripts.SleepStudy,
-        AgentScriptName.ListAllUsersPackages => AgentScripts.ListAllUsersPackages,
-        AgentScriptName.InstallVendorDriver => AgentScripts.InstallVendorDriver,
-        AgentScriptName.SystemProtection => AgentScripts.SystemProtection,
-        AgentScriptName.ShadowStorage => AgentScripts.ShadowStorage,
-        _ => throw new RpcException(new Status(StatusCode.InvalidArgument, $"Unsupported AgentScriptName: {name}"))
     };
 
     private static ProtoChangeRecord ToProto(CoreChangeRecord record)

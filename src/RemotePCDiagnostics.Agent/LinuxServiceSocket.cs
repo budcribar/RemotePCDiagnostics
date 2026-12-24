@@ -86,7 +86,8 @@ internal static class LinuxServiceSocket
                     handlers,
                     ct,
                     unixSocketMode: mode,
-                    interceptor: interceptor).ConfigureAwait(false);
+                    interceptor: interceptor,
+                    log: log).ConfigureAwait(false);
                 return;
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested)

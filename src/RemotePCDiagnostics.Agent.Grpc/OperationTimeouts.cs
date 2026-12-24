@@ -12,7 +12,7 @@ public static class OperationTimeouts
     public const int MaxFirmwareTimeoutMs = 1_800_000;
 
     // Documented per-RPC defaults from Protos/agent_control.proto.
-    public const int AgentScriptDefaultMs = 600_000;
+    public const int AgentActionDefaultMs = 600_000;
     public const int SecurityAuditDefaultMs = 1_800_000;
     public const int SystemFileRepairDefaultMs = 1_800_000;
     public const int NetworkToolDefaultMs = 60_000;

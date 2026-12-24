@@ -9,14 +9,12 @@ native advapi32!CreateProcessWithTokenW in RemotePCDiagnostics.Agent.UnelevatedP
 native advapi32!DuplicateTokenEx in RemotePCDiagnostics.Agent.UnelevatedProcess
 native advapi32!DuplicateTokenEx in RemotePCDiagnostics.Agent.Win32Session
 native advapi32!FreeSid in RemotePCDiagnostics.Agent.Grpc.Security.WindowsPipeSecurity
-native advapi32!GetSecurityDescriptorSacl in RemotePCDiagnostics.Agent.Grpc.Security.WindowsPipeSecurity
 native advapi32!GetTokenInformation in RemotePCDiagnostics.Agent.Grpc.Transport.PeerIdentity
 native advapi32!GetTokenInformation in RemotePCDiagnostics.Agent.Win32Session
 native advapi32!LookupPrivilegeValue in RemotePCDiagnostics.Agent.ProtectedStateFolder
 native advapi32!OpenProcessToken in RemotePCDiagnostics.Agent.ProtectedStateFolder
 native advapi32!OpenProcessToken in RemotePCDiagnostics.Agent.RpcdRemoteUpdater
 native advapi32!OpenProcessToken in RemotePCDiagnostics.Agent.UnelevatedProcess
-native advapi32!SetSecurityInfo in RemotePCDiagnostics.Agent.Grpc.Security.WindowsPipeSecurity
 native advapi32!SetTokenInformation in RemotePCDiagnostics.Agent.Win32Session
 native cfgmgr32!CM_Get_DevNode_PropertyW in RemotePCDiagnostics.Core.Platform.WindowsDockDeviceReader
 native cfgmgr32!CM_Get_DevNode_PropertyW in RemotePCDiagnostics.Core.Platform.WindowsRawInputMonitor
@@ -52,6 +50,7 @@ native kernel32!CreateFileW in RemotePCDiagnostics.Core.Sensors.IoctlDriveTemper
 native kernel32!CreateFileW in RemotePCDiagnostics.Core.Storage.WindowsDiskBlockDevice
 native kernel32!CreateFileW in RemotePCDiagnostics.Core.Storage.WindowsSelfTestDevices
 native kernel32!CreateJobObjectW in RemotePCDiagnostics.Agent.AgentAdminHost
+native kernel32!CreateNamedPipeW in RemotePCDiagnostics.Agent.Grpc.Security.WindowsPipeSecurity
 native kernel32!CreateProcessW in RemotePCDiagnostics.Agent.JobBreakawayProcess
 native kernel32!CreateToolhelp32Snapshot in RemotePCDiagnostics.Agent.Win32Session
 native kernel32!DeviceIoControl in RemotePCDiagnostics.Core.Platform.WindowsUsbTreeReader

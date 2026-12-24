@@ -5,6 +5,9 @@ using System.Net.Sockets;
 using Microsoft.AspNetCore.Connections;
 using Microsoft.AspNetCore.Connections.Features;
 using Microsoft.AspNetCore.Http.Features;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+using RemotePCDiagnostics.Agent.Grpc.Security;
 
 namespace RemotePCDiagnostics.Agent.Grpc.Transport;
 
@@ -13,22 +16,27 @@ namespace RemotePCDiagnostics.Agent.Grpc.Transport;
 /// (Windows) or <see cref="Socket"/> (Linux) directly. Attaches <see cref="PeerInfo"/> and a
 /// lazy impersonation accessor onto <see cref="ConnectionContext.Items"/> before HTTP/2 starts.
 /// </summary>
-public sealed class IpcConnectionListenerFactory : IConnectionListenerFactory
+public sealed class IpcConnectionListenerFactory(ILoggerFactory? loggers = null) : IConnectionListenerFactory
 {
+    private readonly ILogger _log = (loggers ?? NullLoggerFactory.Instance).CreateLogger("AgentPipeListener");
+
     public ValueTask<IConnectionListener> BindAsync(EndPoint endpoint, CancellationToken cancellationToken = default)
     {
         if (endpoint is not IpcEndPoint ipc)
             throw new NotSupportedException($"Unsupported endpoint type: {endpoint.GetType().FullName}");
 
         if (ipc.IsNamedPipe)
-            return ValueTask.FromResult<IConnectionListener>(new NamedPipeConnectionListener(ipc));
+            return ValueTask.FromResult<IConnectionListener>(new NamedPipeConnectionListener(ipc, _log));
 
         return ValueTask.FromResult<IConnectionListener>(new UnixSocketConnectionListener(ipc));
     }
 }
 
-internal sealed class NamedPipeConnectionListener(IpcEndPoint endPoint) : IConnectionListener
+internal sealed class NamedPipeConnectionListener(IpcEndPoint endPoint, ILogger log) : IConnectionListener
 {
+    /// <summary>The wait after a failed attempt, so a failure that repeats doesn't spin.</summary>
+    private static readonly TimeSpan RetryDelay = TimeSpan.FromSeconds(1);
+
     private readonly CancellationTokenSource _disposeCts = new();
     private NamedPipeServerStream? _pending;
     private int _instanceCount;
@@ -45,7 +53,10 @@ internal sealed class NamedPipeConnectionListener(IpcEndPoint endPoint) : IConne
         if (OperatingSystem.IsWindows() && endPoint.PipeSecurityFactory is { } securityFactory)
         {
             var security = securityFactory();
-            var secured = NamedPipeServerStreamAcl.Create(
+            if (endPoint.LowIntegrityLabel)
+                return WindowsPipeSecurity.CreateLabelledPipe(endPoint.Address, security, pipeOpts.HasFlag(System.IO.Pipes.PipeOptions.FirstPipeInstance));
+
+            return NamedPipeServerStreamAcl.Create(
                 endPoint.Address,
                 PipeDirection.InOut,
                 NamedPipeServerStream.MaxAllowedServerInstances,
@@ -54,54 +65,57 @@ internal sealed class NamedPipeConnectionListener(IpcEndPoint endPoint) : IConne
                 inBufferSize: 65536,
                 outBufferSize: 65536,
                 security);
-
-            endPoint.PostCreatePipeHandle?.Invoke(secured.SafePipeHandle);
-            return secured;
         }
 
-        var pipe = new NamedPipeServerStream(
+        return new NamedPipeServerStream(
             endPoint.Address,
             PipeDirection.InOut,
             NamedPipeServerStream.MaxAllowedServerInstances,
             PipeTransmissionMode.Byte,
             pipeOpts);
-        endPoint.PostCreatePipeHandle?.Invoke(pipe.SafePipeHandle);
-        return pipe;
     }
 
     public async ValueTask<ConnectionContext?> AcceptAsync(CancellationToken cancellationToken = default)
     {
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _disposeCts.Token);
-        try
+        while (true)
         {
-            var pipe = CreateServerPipe();
-            _pending = pipe;
+            NamedPipeServerStream? pipe = null;
+            try
+            {
+                pipe = CreateServerPipe();
+                _pending = pipe;
 
-            await pipe.WaitForConnectionAsync(linked.Token).ConfigureAwait(false);
-            _pending = null;
+                await pipe.WaitForConnectionAsync(linked.Token).ConfigureAwait(false);
+                _pending = null;
 
-            // Capture PID, exe path, session ID, package family & remote flag immediately;
-            // impersonation (split-token UAC admin check) runs lazily after Kestrel reads from the pipe.
-            var initial = PeerIdentity.InspectNamedPipeBasic(pipe);
-            var ctx = new StreamConnectionContext(
-                Guid.NewGuid().ToString("N"),
-                pipe,
-                endPoint,
-                () => PeerIdentity.InspectNamedPipeWithImpersonation(pipe, initial),
-                endPoint.OnClientDisconnected);
-            ctx.Items[PeerIdentity.ContextItemKey] = initial;
-            ctx.Items[PeerIdentity.PeerAccessorKey] = (Func<PeerInfo>)ctx.ResolvePeer;
-            return ctx;
-        }
-        catch (OperationCanceledException)
-        {
-            _pending?.Dispose();
-            _pending = null;
-            return null;
-        }
-        catch (ObjectDisposedException)
-        {
-            return null;
+                // Capture PID, exe path, session ID, package family & remote flag immediately;
+                // impersonation (split-token UAC admin check) runs lazily after Kestrel reads from the pipe.
+                var connected = pipe;
+                var initial = PeerIdentity.InspectNamedPipeBasic(connected);
+                var ctx = new StreamConnectionContext(
+                    Guid.NewGuid().ToString("N"),
+                    connected,
+                    endPoint,
+                    () => PeerIdentity.InspectNamedPipeWithImpersonation(connected, initial),
+                    endPoint.OnClientDisconnected);
+                ctx.Items[PeerIdentity.ContextItemKey] = initial;
+                ctx.Items[PeerIdentity.PeerAccessorKey] = (Func<PeerInfo>)ctx.ResolvePeer;
+                return ctx;
+            }
+            catch (Exception ex)
+            {
+                _pending = null;
+                pipe?.Dispose();
+                if (linked.IsCancellationRequested || ex is OperationCanceledException or ObjectDisposedException)
+                    return null;
+
+                // Kestrel stops accepting for good when this method throws, so one bad connection would leave the Agent
+                // running with nobody answering its pipe. Say what happened and listen again.
+                log.LogWarning(ex, "The Agent's pipe '{Pipe}' could not take a connection; listening again.", endPoint.Address);
+                try { await Task.Delay(RetryDelay, linked.Token).ConfigureAwait(false); }
+                catch (OperationCanceledException) { return null; }
+            }
         }
     }
 

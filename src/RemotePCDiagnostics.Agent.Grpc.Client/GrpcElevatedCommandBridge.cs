@@ -204,7 +204,7 @@ public sealed class GrpcElevatedCommandBridge : IElevatedCommandBridge, IAgentDo
     /// Queries <c>GetStatus</c> and validates the Agent's <c>contract_version</c>.
     /// </summary>
     public Task<ContractCompatibilityResult> CheckCompatibilityAsync(
-        uint requiredVersion = ContractCompatibility.CurrentContractVersion,
+        uint requiredVersion = ContractCompatibility.MinimumContractVersion,
         CancellationToken ct = default) =>
         CheckContractCompatibilityAsync(requiredVersion, ct);
 
@@ -212,7 +212,7 @@ public sealed class GrpcElevatedCommandBridge : IElevatedCommandBridge, IAgentDo
     /// Queries <c>GetStatus</c> and validates the Agent's <c>contract_version</c>.
     /// </summary>
     public async Task<ContractCompatibilityResult> CheckContractCompatibilityAsync(
-        uint requiredVersion = ContractCompatibility.CurrentContractVersion,
+        uint requiredVersion = ContractCompatibility.MinimumContractVersion,
         CancellationToken ct = default)
     {
         try
@@ -953,17 +953,14 @@ public sealed class GrpcElevatedCommandBridge : IElevatedCommandBridge, IAgentDo
             if (!mapped.Ok)
                 SetLastError(GetBestError(mapped));
 
-            var devDrive = OperationOutcomeMapper.GetDetail(mapped.RawOutcome, o => o.DevDrive);
-            var stdOut = !string.IsNullOrEmpty(mapped.StdOut)
-                ? mapped.StdOut
-                : devDrive is not null
-                    ? JsonSerializer.Serialize(new
-                    {
-                        vhdxPath = devDrive.VhdxPath,
-                        driveLetter = devDrive.DriveLetter,
-                        buildFolder = devDrive.BuildFolder,
-                    })
-                    : "";
+            var stdOut = outcome.DetailCase switch
+            {
+                OperationOutcome.DetailOneofCase.DevDrive => new DevDriveMountResult(
+                    true, outcome.DevDrive.VhdxPath, outcome.DevDrive.DriveLetter, outcome.DevDrive.BuildFolder).ToJson(),
+                // What PipeMachineTweaks.DeleteKeyIfEmpty reads.
+                OperationOutcome.DetailOneofCase.RegistryKeyDelete => outcome.RegistryKeyDelete.Deleted ? "deleted" : "kept",
+                _ => mapped.StdOut,
+            };
 
             return new AdminPipeResponse(
                 Ok: mapped.Ok,
@@ -991,42 +988,12 @@ public sealed class GrpcElevatedCommandBridge : IElevatedCommandBridge, IAgentDo
         Action<string>? outputLine = null)
     {
         ArgumentNullException.ThrowIfNull(script);
-        var scriptName = GrpcBridgeMappers.ToProtoAgentScriptName(script.Name);
-        if (scriptName == AgentScriptName.Unspecified)
-        {
-            var msg = $"Unknown agent script: '{script.Name}'.";
-            SetLastError(msg);
-            return new ProcessResult(SystemCommandRunner.AgentFailedExitCode, "", msg);
-        }
-
         var opId = Guid.NewGuid().ToString("N");
-        var req = new AgentScriptRequest
-        {
-            OperationId = opId,
-            Name = scriptName,
-        };
-        if (script.Args is not null)
-            req.Args.AddRange(script.Args);
-        var timeoutMs = OperationTimeouts.ToOptionalProtoTimeoutMs(timeout);
-        if (timeoutMs.HasValue)
-            req.TimeoutMs = timeoutMs.Value;
-
-        var cursor = new WatchOperationCursor(opId);
-        var stdout = new List<string>();
+        GrpcAgentActionRouter.RouteResult routed;
         try
         {
             using var cancelOnAgent = CancelOnAgentWith(ct, opId);
-            using var call = _client.RunAgentScript(req, cancellationToken: ct);
-            await foreach (var update in call.ResponseStream.ReadAllAsync(ct).ConfigureAwait(false))
-            {
-                if (!cursor.Apply(update))
-                    continue;
-                if (!string.IsNullOrEmpty(update.OutputLine))
-                {
-                    stdout.Add(update.OutputLine);
-                    outputLine?.Invoke(update.OutputLine);
-                }
-            }
+            routed = await GrpcAgentActionRouter.RunAsync(_client, opId, script, timeout, outputLine, ct).ConfigureAwait(false);
         }
         catch (RpcException ex) when (ex.StatusCode == StatusCode.Cancelled)
         {
@@ -1043,13 +1010,21 @@ public sealed class GrpcElevatedCommandBridge : IElevatedCommandBridge, IAgentDo
             return new ProcessResult(SystemCommandRunner.AgentFailedExitCode, "", err);
         }
 
-        var mapped = OperationOutcomeMapper.FromOutcome(cursor.Outcome);
+        if (!routed.Valid)
+        {
+            var msg = routed.Refusal ?? $"Unknown agent script: '{script.Name}'.";
+            SetLastError(msg);
+            return new ProcessResult(SystemCommandRunner.AgentFailedExitCode, "", msg);
+        }
+
+        var mapped = OperationOutcomeMapper.FromOutcome(routed.Outcome);
         if (!mapped.Ok)
             SetLastError(GetBestError(mapped));
 
         return new ProcessResult(
             ExitCode: mapped.ExitCode ?? (mapped.Ok ? 0 : SystemCommandRunner.AgentFailedExitCode),
-            StdOut: stdout.Count > 0 ? string.Join(Environment.NewLine, stdout) : mapped.StdOut,
+            StdOut: AgentAnswerJson.From(script, routed.Outcome) is { } answer ? answer
+                : routed.StreamedLines.Count > 0 ? string.Join(Environment.NewLine, routed.StreamedLines) : mapped.StdOut,
             StdErr: !string.IsNullOrEmpty(mapped.StdErr) ? mapped.StdErr : (mapped.Ok ? "" : GetBestError(mapped)),
             TimedOut: mapped.ErrorKind == BridgeErrorKind.OperationTimedOut);
     }

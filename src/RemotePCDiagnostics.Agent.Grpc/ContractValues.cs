@@ -1,0 +1,103 @@
+using RemotePCDiagnostics.Agent.Grpc.V1;
+
+namespace RemotePCDiagnostics.Agent.Grpc;
+
+/// <summary>
+/// The contract's dates and named states, to and from the numbers Windows uses for them. The Agent turns what it read into the contract's
+/// values; the app turns them back for the checks, which are written against Windows' own. Both ways are here so they can't drift apart.
+/// </summary>
+public static class ContractValues
+{
+    public static CalendarDate? ToCalendarDate(DateOnly? date) =>
+        date is { } d ? new CalendarDate { Year = d.Year, Month = d.Month, Day = d.Day } : null;
+
+    /// <summary>Null for a missing date and for one that doesn't exist (a newer or faulty Agent).</summary>
+    public static DateOnly? ToDate(CalendarDate? date) =>
+        date is { Year: >= 1 and <= 9999, Month: >= 1 and <= 12, Day: >= 1 } && date.Day <= DateTime.DaysInMonth(date.Year, date.Month)
+            ? new DateOnly(date.Year, date.Month, date.Day)
+            : null;
+
+    /// <summary>Win32_Processor.Architecture.</summary>
+    public static CpuArchitecture ToCpuArchitecture(int? code) => code switch
+    {
+        0 => CpuArchitecture.X86,
+        5 => CpuArchitecture.Arm,
+        9 => CpuArchitecture.X64,
+        12 => CpuArchitecture.Arm64,
+        _ => CpuArchitecture.Unspecified,
+    };
+
+    public static int? ToWindows(CpuArchitecture architecture) => architecture switch
+    {
+        CpuArchitecture.X86 => 0,
+        CpuArchitecture.Arm => 5,
+        CpuArchitecture.X64 => 9,
+        CpuArchitecture.Arm64 => 12,
+        _ => null,
+    };
+
+    /// <summary>Win32_LogicalDisk.DriveType. The contract has the same numbers.</summary>
+    public static VolumeKind ToVolumeKind(int? driveType) => Known((VolumeKind)(driveType ?? 0));
+
+    /// <summary>Win32_NetworkAdapter.NetConnectionStatus: 0 is Disconnected there, so the contract's numbers are one higher.</summary>
+    public static NetworkConnectionState ToConnectionState(int? status) => Known((NetworkConnectionState)((status ?? -1) + 1));
+
+    public static int? ToWindows(NetworkConnectionState state) =>
+        Known(state) == NetworkConnectionState.Unspecified ? null : (int)state - 1;
+
+    /// <summary>MSFT_MpPreference's PUAProtection, EnableNetworkProtection and attack surface reduction actions.</summary>
+    public static DefenderFeatureMode ToDefenderMode(int? value) => value switch
+    {
+        0 => DefenderFeatureMode.Off,
+        1 => DefenderFeatureMode.Block,
+        2 => DefenderFeatureMode.Audit,
+        6 => DefenderFeatureMode.Warn,
+        _ => DefenderFeatureMode.Unspecified,
+    };
+
+    public static int? ToWindows(DefenderFeatureMode mode) => mode switch
+    {
+        DefenderFeatureMode.Off => 0,
+        DefenderFeatureMode.Block => 1,
+        DefenderFeatureMode.Audit => 2,
+        DefenderFeatureMode.Warn => 6,
+        _ => null,
+    };
+
+    /// <summary>MSFT_MpPreference.MAPSReporting.</summary>
+    public static DefenderCloudProtection ToCloudProtection(int? value) => Known((DefenderCloudProtection)((value ?? -1) + 1));
+
+    public static int? ToWindows(DefenderCloudProtection value) =>
+        Known(value) == DefenderCloudProtection.Unspecified ? null : (int)value - 1;
+
+    // Security Center's productState: the second byte says whether the product is on, the last one whether its signatures are current.
+    private const long StateMask = 0xF000, Off = 0x0000, On = 0x1000, Snoozed = 0x2000, Expired = 0x3000, SignatureMask = 0xF0, OutOfDate = 0x10;
+
+    public static AntivirusProduct ToAntivirusProduct(string displayName, long? productState)
+    {
+        var product = new AntivirusProduct { DisplayName = displayName };
+        if (productState is not (>= 0 and <= uint.MaxValue and var state)) return product;
+        product.State = (state & StateMask) switch
+        {
+            Off => AntivirusState.Off,
+            On => AntivirusState.On,
+            Snoozed => AntivirusState.Snoozed,
+            Expired => AntivirusState.Expired,
+            _ => AntivirusState.Unspecified,
+        };
+        product.SignaturesCurrent = (state & SignatureMask) == 0;
+        return product;
+    }
+
+    /// <summary>A productState that says the same; the bits the contract leaves out (who made the product) are 0.</summary>
+    public static uint ToWindows(AntivirusProduct product) => (uint)((product.State switch
+    {
+        AntivirusState.On => On,
+        AntivirusState.Snoozed => Snoozed,
+        AntivirusState.Expired => Expired,
+        _ => Off,
+    }) | (product.HasSignaturesCurrent && !product.SignaturesCurrent ? OutOfDate : 0));
+
+    /// <summary>A number this version has no name for reads as "not known".</summary>
+    private static T Known<T>(T value) where T : struct, Enum => Enum.IsDefined(value) ? value : default;
+}
