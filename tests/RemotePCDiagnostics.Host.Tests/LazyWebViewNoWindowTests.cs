@@ -46,6 +46,9 @@ public sealed class LazyWebViewNoWindowTests
         }
     }
 
+    private static Task OnStaAsync(Action action) =>
+        EnsureWpfDispatcher().InvokeAsync(action).Task;
+
     private static Task<T> OnStaAsync<T>(Func<T> action) =>
         EnsureWpfDispatcher().InvokeAsync(action).Task;
 
@@ -145,6 +148,44 @@ public sealed class LazyWebViewNoWindowTests
                 dynamic reply = await client.SendAsync(req);
                 Assert.True((bool)reply.Ok, (string)reply.Message);
                 Assert.Equal("\"pong\"", (string)reply.Payload);
+
+                // Now show the control in a hidden-positioned WPF Window WITHOUT calling EnsureLocalWebViewAsync():
+                // becoming visible must automatically trigger local WebView2 initialization.
+                var initializingTcs = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                Window? hostWindow = null;
+                try
+                {
+                    await OnStaAsync(() =>
+                    {
+                        view.BlazorWebViewInitializing += (_, _) => initializingTcs.TrySetResult();
+                        hostWindow = new Window
+                        {
+                            Width = 100,
+                            Height = 100,
+                            Left = -32000,
+                            Top = -32000,
+                            ShowInTaskbar = false,
+                            ShowActivated = false,
+                            WindowStartupLocation = WindowStartupLocation.Manual,
+                            Content = view,
+                        };
+                        hostWindow.Show();
+                    });
+
+                    await initializingTcs.Task.WaitAsync(TimeSpan.FromSeconds(10));
+                    var afterShow = await OnStaAsync(() => (
+                        HasWebView: view.WebView is not null,
+                        IsDeferred: view.IsLocalWebViewDeferred));
+                    Assert.True(afterShow.HasWebView);
+                    Assert.False(afterShow.IsDeferred);
+                }
+                finally
+                {
+                    if (hostWindow is not null)
+                    {
+                        await OnStaAsync(() => { hostWindow.Content = null; hostWindow.Close(); });
+                    }
+                }
             }
             finally
             {

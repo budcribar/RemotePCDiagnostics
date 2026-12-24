@@ -339,7 +339,7 @@ public partial class MainWindow : Window
         RemoteBlazorWebView.StaticContentCacheControlProvider = static req =>
             StaticAssetCachePolicy.CacheControlFor(req.Uri, req.ContentType);
         // Headless --no-window remote start: connect to the relay and answer typed AppMessages without launching Edge WebView2.
-        // If the person later opens the window (tray icon or second launch), ShowAfterNoWindow() calls EnsureLocalWebViewAsync().
+        // If the person later opens the window (tray icon or second launch), Show() makes the control visible and WebView2 initializes automatically.
         if (StartsHidden && remote)
             RemoteBlazorWebView.DeferLocalWebView = true;
         // Last: setting HostPage starts the control, and the server, group and id must be set before it (which is why it is not in the XAML).
@@ -982,7 +982,6 @@ public partial class MainWindow : Window
         var area = SystemParameters.WorkArea;
         Left = area.Left + Math.Max(0, (area.Width - Width) / 2);
         Top = area.Top + Math.Max(0, (area.Height - Height) / 2);
-        _ = RemoteBlazorWebView.EnsureLocalWebViewAsync();
         App.Log("No-window start: the person opened the app, so the window is shown.");
     }
 
