@@ -2,7 +2,28 @@
 
 ## Purpose
 
-This document records the selected direction for the elevated RPCD Agent: expose a local gRPC service over a local OS-secured IPC transport (Windows named pipe; Unix domain socket on Linux) and have the desktop Host call it. It inventories the current Admin Pipe operations to guide a protocol migration. It is a design proposal; it does not change the agent or its wire protocols.
+This document records the selected direction for the elevated RPCD Agent: expose a local gRPC service over a local OS-secured IPC transport (Windows named pipe; Unix domain socket on Linux) and have the desktop Host call it. It inventories the current Admin Pipe operations to guide the protocol migration.
+
+## Migration status (PRs #541–#556 merged)
+
+The gRPC transport, contract, server, client adapter, CI workflow, and domain interfaces are **implemented and merged on `main`**:
+
+- **Transport spike (`tools/prototypes/AgentGrpcSpike/`):** validated Kestrel HTTP/2 over Windows named pipes and Linux Unix domain sockets with zero-reflection peer identity.
+- **`agent_control.proto` v1 contract (`docs/proposals/agent_control.proto`, #541/#542/#546/#549):** OS-neutral domain reads (no WQL on the wire), `repeated ReadProblem problems` for partial reads, canonical `OperationTimeouts`, and `ReadOnlyOpsInterceptor` enforcing the exact 21-method standard-user allowlist.
+- **Zero-reflection IPC transport (`src/RemotePCDiagnostics.Agent.Grpc/Transport/`, #542/#551):** `IpcEndPoint`, `IpcConnectionListenerFactory` (Windows named pipe + Linux UDS `SO_PEERCRED`), `PeerIdentity`, and clean idempotent `StreamConnectionContext` teardown.
+- **Domain read mappers (`src/RemotePCDiagnostics.Agent.Grpc.Reads/`, #543/#549):** `CoreReadMappers` and `DomainSnapshotBuilders` with `ReadProblem` partial-read helpers.
+- **Operation tracking (`src/RemotePCDiagnostics.Agent.Grpc.Operations/`, #544):** `OperationTracker` with `operation_id` idempotency, numbered `OperationUpdate` replay, 1-hour `TimeProvider` TTL retention, firmware package dedup, and caller-scoped cancellation.
+- **Server host & service (`src/RemotePCDiagnostics.Agent.Grpc.Server/`, #548/#552):** `AgentControlGrpcHost` (16 MiB message limits + global `ReadOnlyOpsInterceptor`), `AgentControlHandlers`, and `AgentControlGrpcService` covering every RPC in `agent_control.proto`.
+- **Client bridge & factory (`src/RemotePCDiagnostics.Agent.Grpc.Client/`, #545/#547/#553/#554):** `IpcChannelFactory`, `ContractCompatibility`, `OperationOutcomeMapper`, `WatchOperationCursor`, `GrpcElevatedCommandBridge` (`IElevatedCommandBridge`), and `GrpcBridgeFactory`.
+- **Agent wiring (`src/RemotePCDiagnostics.Agent/Grpc/`, #555):** `AgentControlHandlerFactory` and `AgentControlGrpcRunner` wired to the Agent's real state folder, journal, enrollment, awake coordinator, sensors, and process launcher.
+- **Domain client interfaces (`src/RemotePCDiagnostics.Core/Session/AgentDomainClients.cs`, #556):** slim, transport-neutral domain interfaces and `AgentDomainClientAdapter`.
+- **CI & E2E tests (`.github/workflows/agent-grpc-tests.yml`, #550/#551):** all 5 `RemotePCDiagnostics.Agent.Grpc*.Tests` suites run in Release on both `ubuntu-latest` and `windows-latest`.
+
+### Remaining cutover checklist
+
+1. Swap `AgentAdminHost.cs`, `AgentHubSession.cs`, and `LinuxServiceSocket.cs` in `src/RemotePCDiagnostics.Agent/` to start `AgentControlGrpcRunner` instead of `AdminPipeServer`.
+2. Swap `ElevationContext.cs` and `PackageVerifier.cs` in `src/RemotePCDiagnostics.Core/Session/` (and any `Host`/`Composition` callers) to connect via `GrpcBridgeFactory` / `GrpcElevatedCommandBridge` instead of `AdminPipeClient`.
+3. Once all tests pass on Windows and Linux, remove `AdminPipeClient`, `AdminPipeServer`, and the legacy JSON framing from `src/RemotePCDiagnostics.Core/Session/AdminPipeProtocol.cs` (and update doc comments in `Win32Session.cs` and `AgentBiosOperations.cs`).
 
 ## Current architecture
 
@@ -140,7 +161,7 @@ Inventory based on the operation constants, `ReadOnlyOps`, and dispatch in [`Adm
 4. **Implement a thin adapter** over existing Agent operation handlers. Keep OS-specific logic, validation, audit logging, and change-journal behavior in existing code. Do not duplicate operations in the gRPC layer.
 5. **Test security and failure behavior:** ACL/auth rejection, wrong caller, malformed/oversized payload, deadlines, duplicate operation IDs, cancellation, Agent restart during an operation, client disconnect, and partial stream writes.
 6. **Switch Host callers** behind the existing elevated-command abstraction, then remove the old pipe protocol and old client code after all callers and tests (including Linux) have migrated. Because the Agent ships separately from the Microsoft Store MSIX package, decide before rollout whether a temporary dual-protocol window is required or whether older Hosts/Agents surface a clear version-mismatch/update-required error.
-7. **Update deployment/docs** (including updating [`architecture.md`](architecture.md) where the Agent TFM is still listed as `net10.0-windows`) and verify the installer, Windows service recovery, Linux systemd unit, shutdown ordering, upgrades, and clean uninstall. The Agent's outbound `AgentHub.Connect` reconnect/outbox behavior remains in place.
+7. **Update deployment/docs** (`architecture.md` now lists `RemotePCDiagnostics.Agent` as `net11.0` and includes the gRPC projects/tests) and verify the installer, Windows service recovery, Linux systemd unit, shutdown ordering, upgrades, and clean uninstall. The Agent's outbound `AgentHub.Connect` reconnect/outbox behavior remains in place.
 
 ## Decision
 
