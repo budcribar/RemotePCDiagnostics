@@ -78,6 +78,69 @@ public sealed class LazyWebViewNoWindowTests
         Assert.True(closedRaised);
     }
 
+    /// <summary>What MainWindow does for a --no-window session: the page starts off-screen when a remote browser is waiting for it.</summary>
+    [Fact]
+    public async Task A_waiting_remote_browser_raises_LocalPageNeeded_and_starts_WebView2()
+    {
+        await using var server = await RemoteWebViewServer.StartAsync(new RemoteWebViewServerOptions());
+        TrustedServerCertificates.Add(server.CertificateHash);
+        var ready = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var initializing = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var services = new ServiceCollection();
+        services.AddRemoteWpfBlazorWebView();
+        using var provider = services.BuildServiceProvider();
+        var sessionId = Guid.NewGuid();
+        BlazorWebView? view = null;
+        Window? window = null;
+        try
+        {
+            view = await OnStaAsync(() =>
+            {
+                var bwv = new BlazorWebView
+                {
+                    Services = provider,
+                    ServerUri = server.BaseUri,
+                    Id = sessionId,
+                    EnableMirrors = true,
+                    DeferLocalWebView = true,
+                };
+                window = new Window
+                {
+                    Width = 100,
+                    Height = 100,
+                    Left = -32000,
+                    Top = -32000,
+                    ShowInTaskbar = false,
+                    ShowActivated = false,
+                    WindowStartupLocation = WindowStartupLocation.Manual,
+                    Content = bwv,
+                };
+                bwv.BlazorWebViewInitializing += (_, _) => initializing.TrySetResult();
+                bwv.ReadyToConnect += (_, _) => ready.TrySetResult();
+                bwv.LocalPageNeeded += (_, _) => window.Show();
+                bwv.HostPage = @"wwwroot\index.html";
+                return bwv;
+            });
+            await ready.Task.WaitAsync(TimeSpan.FromSeconds(20));
+            Assert.False(initializing.Task.IsCompleted);
+
+            using var http = new System.Net.Http.HttpClient(server.CreateHttpHandler()) { BaseAddress = server.BaseUri };
+            var mirror = http.GetAsync($"mirror/{sessionId}");
+
+            await initializing.Task.WaitAsync(TimeSpan.FromSeconds(20));
+            Assert.False(await OnStaAsync(() => view.IsLocalWebViewDeferred));
+            using var _ = await mirror;
+        }
+        finally
+        {
+            if (window is not null)
+                await OnStaAsync(() => { window.Content = null; window.Close(); });
+            if (view is not null)
+                await OnStaAsync(async () => await view.DisposeAsync());
+            TrustedServerCertificates.Remove(server.CertificateHash);
+        }
+    }
+
     [Fact]
     public async Task Deferred_remote_BlazorWebView_connects_and_answers_AppMessages_without_initializing_WebView2()
     {

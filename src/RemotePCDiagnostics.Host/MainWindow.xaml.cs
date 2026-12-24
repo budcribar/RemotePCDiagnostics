@@ -340,8 +340,18 @@ public partial class MainWindow : Window
             StaticAssetCachePolicy.CacheControlFor(req.Uri, req.ContentType);
         // Headless --no-window remote start: connect to the relay and answer typed AppMessages without launching Edge WebView2.
         // If the person later opens the window (tray icon or second launch), Show() makes the control visible and WebView2 initializes automatically.
+        // A technician's browser gets in only after this window's own page has loaded, so when one is waiting the page is started
+        // off-screen; the person at the PC still sees nothing.
         if (StartsHidden && remote)
+        {
+            RemoteBlazorWebView.LocalPageNeeded += (_, _) =>
+            {
+                if (!StartsHidden || IsVisible) return;
+                App.Log("No-window start: a remote browser is waiting, so the session's page is started.");
+                ShowOffScreenUntilReady();
+            };
             RemoteBlazorWebView.DeferLocalWebView = true;
+        }
         // Last: setting HostPage starts the control, and the server, group and id must be set before it (which is why it is not in the XAML).
         RemoteBlazorWebView.HostPage = HostPage;
         StartupProfiler.Mark("HostPageAssigned");
@@ -934,7 +944,7 @@ public partial class MainWindow : Window
     /// <summary>
     /// Starts the window without showing it to the person: when <see cref="PeakSWC.RemoteBlazorWebView.Wpf.BlazorWebView.DeferLocalWebView"/>
     /// is active, skips showing an off-screen window and launching Edge WebView2 altogether until the person opens the app from the tray icon
-    /// or a second launch. Otherwise falls back to an off-screen show until WebView2 initializes.
+    /// or a second launch, or a remote browser asks to see the session. Otherwise falls back to an off-screen show until WebView2 initializes.
     /// </summary>
     public void ShowHidden()
     {
@@ -942,20 +952,22 @@ public partial class MainWindow : Window
         ShowInTaskbar = false;
         ShowActivated = false;
         if (RemoteBlazorWebView.DeferLocalWebView)
-        {
-            App.Log("No-window start: local WebView2 deferred until the window is opened.");
-            try { _tray = new NoWindowTrayIcon(BringToFront); }
-            catch (Exception ex) { App.Log($"No-window start: the tray icon could not be shown ({ex.Message})."); }
-            return;
-        }
+            App.Log("No-window start: local WebView2 deferred until the window is opened or a remote browser is waiting.");
+        else
+            ShowOffScreenUntilReady();
+        try { _tray = new NoWindowTrayIcon(BringToFront); }
+        catch (Exception ex) { App.Log($"No-window start: the tray icon could not be shown ({ex.Message})."); }
+    }
+
+    /// <summary>WebView2 starts only in a window that is shown: shows this one off-screen, and hides it once WebView2 has started.</summary>
+    private void ShowOffScreenUntilReady()
+    {
         _hideWhenReady = true;
         WindowStartupLocation = WindowStartupLocation.Manual;
         WindowState = WindowState.Normal;
         Left = -32000;
         Top = -32000;
         Show();
-        try { _tray = new NoWindowTrayIcon(BringToFront); }
-        catch (Exception ex) { App.Log($"No-window start: the tray icon could not be shown ({ex.Message})."); }
         var deadline = new DispatcherTimer { Interval = NoWindowHideDeadline };
         deadline.Tick += (_, _) => { deadline.Stop(); HideForNoWindow(); };
         deadline.Start();
