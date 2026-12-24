@@ -40,6 +40,14 @@ public static class AutoRun
     public static bool ShouldReadHardwareOnLaunch(bool startsHidden) => !startsHidden;
 
     /// <summary>
+    /// True when the hardware inventory should be read (a failed one again) as the Agent connects: a window or browser shows it, or
+    /// someone ran the check in this session, perhaps before the Agent was there. A result restored from the last app session wasn't
+    /// asked for in this one.
+    /// </summary>
+    public static bool ShouldReadHardwareOnAgentConnect(bool uiVisibleOrConnected, ResultStore store) =>
+        uiVisibleOrConnected || (store.Get(ModuleSlugs.Osquery).Status != DiagnosticStatus.NotRun && !store.IsRestored(ModuleSlugs.Osquery));
+
+    /// <summary>
     /// Reads the hardware inventory (<see cref="ModuleSlugs.Osquery"/>) in the background, whatever <see cref="EnvironmentVariable"/> says:
     /// the Dashboard header (model, processor, memory) shows it, so it is read when the app starts, when the Agent connects and when a page
     /// that shows it opens, not only when someone runs the checks.

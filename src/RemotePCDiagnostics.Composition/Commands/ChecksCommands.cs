@@ -39,7 +39,7 @@ public sealed class ChecksCommands(
     /// <summary>The Checks page's rows, as its checks-list-data gives them (ChecksPage.CheckList).</summary>
     private List<CheckRowInfo> Rows() => screen.Modules(CheckGroup.Checks).Select(m =>
     {
-        var r = store.Get(m.Name);
+        var r = CurrentResult(m.Name);
         var kind = CheckRows.KindOf(r);
         var onDemand = diagnostics.Catalog.Get(m.Id)?.Kind == ModuleKind.OnDemand || !m.IncludeInRunAll;
         var finished = kind is not (RowKind.NotRun or RowKind.Running);
@@ -149,9 +149,18 @@ public sealed class ChecksCommands(
         return Task.FromResult(BuildResultReply(module));
     }
 
+    /// <summary>
+    /// The check's result, except a hardware inventory restored from an earlier app session, which reads as not run. The hardware may have
+    /// changed while the PC was off, and a no-window session doesn't read it again by itself, so the caller must run the check.
+    /// </summary>
+    private DiagnosticResult CurrentResult(string name) =>
+        string.Equals(name, ModuleSlugs.Osquery, StringComparison.OrdinalIgnoreCase) && store.IsRestored(name)
+            ? DiagnosticResult.NotRun(name)
+            : store.Get(name);
+
     private CheckResultReply BuildResultReply(IDiagnosticModule module)
     {
-        var r = store.Get(module.Name);
+        var r = CurrentResult(module.Name);
         var kind = CheckRows.KindOf(r);
         var outcome = kind switch
         {

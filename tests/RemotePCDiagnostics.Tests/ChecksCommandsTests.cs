@@ -59,6 +59,27 @@ public class ChecksCommandsTests
         Assert.False(screen.IsBusy);
     }
 
+    /// <summary>A no-window session doesn't read the hardware at launch, so the copy saved by the last session must not pass for a current one.</summary>
+    [Fact]
+    public async Task A_hardware_inventory_restored_from_the_last_session_reads_as_not_run_until_it_is_run()
+    {
+        var rig = await BuildAsync();
+        var saved = DateTimeOffset.Now.AddDays(-5);
+        rig.Store.Restore(new DiagnosticResult(ModuleSlugs.Osquery, DiagnosticStatus.Ok, "8 GB", saved));
+        rig.Store.Restore(new DiagnosticResult(ModuleSlugs.Sound, DiagnosticStatus.Ok, "Sound works", saved));
+
+        var before = await rig.Commands.ResultAsync(new CheckResultRequest(ModuleSlugs.Osquery), CancellationToken.None);
+        Assert.Equal(ChecksOutcomes.NotRun, before.Outcome);
+        Assert.Equal("notrun", before.State);
+        var rows = (await rig.Commands.ListAsync(new ListChecksRequest(), CancellationToken.None)).Rows!;
+        Assert.Equal("notrun", rows.Single(c => c.Id == ModuleSlugs.Osquery).State);
+        // Other checks keep their restored result.
+        Assert.Equal(ChecksOutcomes.Ok, (await rig.Commands.ResultAsync(new CheckResultRequest(ModuleSlugs.Sound), CancellationToken.None)).Outcome);
+
+        await rig.Diag.RunAsync(ModuleSlugs.Osquery);
+        Assert.Equal(ChecksOutcomes.Ok, (await rig.Commands.ResultAsync(new CheckResultRequest(ModuleSlugs.Osquery), CancellationToken.None)).Outcome);
+    }
+
     [Fact]
     public async Task Run_all_starts_at_once_and_status_follows_it_to_the_end()
     {

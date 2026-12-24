@@ -193,6 +193,20 @@ public class AutoRunTests
     }
 
     [Fact]
+    public void ShouldReadHardwareOnAgentConnect_WhenShownOrAlreadyAskedFor()
+    {
+        var store = new ResultStore();
+        Assert.True(AutoRun.ShouldReadHardwareOnAgentConnect(uiVisibleOrConnected: true, store));
+        Assert.False(AutoRun.ShouldReadHardwareOnAgentConnect(uiVisibleOrConnected: false, store));
+
+        var failed = new DiagnosticResult(ModuleSlugs.Osquery, DiagnosticStatus.Error, "Couldn't read hardware details on this PC.", DateTimeOffset.Now);
+        store.Restore(failed); // from the last session: nobody asked in this one
+        Assert.False(AutoRun.ShouldReadHardwareOnAgentConnect(uiVisibleOrConnected: false, store));
+        store.Set(failed); // run in this session, before the Agent connected
+        Assert.True(AutoRun.ShouldReadHardwareOnAgentConnect(uiVisibleOrConnected: false, store));
+    }
+
+    [Fact]
     public void Start_Disabled_DoesNothing()
     {
         var calls = 0;

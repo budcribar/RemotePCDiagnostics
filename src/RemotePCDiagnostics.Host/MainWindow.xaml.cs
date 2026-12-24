@@ -151,8 +151,9 @@ public partial class MainWindow : Window
                         {
                             // Hardware details first: the Dashboard header needs them, and a read made before the Agent connected failed.
                             // On a --no-window session with no UI opened yet, skip until a local window or remote browser connects so
-                            // incoming MCP checks don't contend with an unsolicited hardware scan.
-                            if (_uiVisibleOrConnected)
+                            // incoming MCP checks don't contend with an unsolicited hardware scan. A check someone already ran in this
+                            // session is the exception: it may have failed because the Agent wasn't there yet.
+                            if (AutoRun.ShouldReadHardwareOnAgentConnect(_uiVisibleOrConnected, provider.GetRequiredService<ResultStore>()))
                             {
                                 await AutoRun.ReadHardwareInventoryAsync(diag, provider.GetRequiredService<ResultStore>(),
                                     App.Loggers.CreateLogger(typeof(AutoRun).FullName!), rereadFailed: true).ConfigureAwait(false);
