@@ -83,7 +83,7 @@ public sealed class AgentSignInNotice(ISignInNoticeStore store, string journalPa
 
         var values = new Dictionary<string, SignInNoticeValue>();
         foreach (var name in ValueNames)
-            if (store.Read(name) is { } value && !string.IsNullOrWhiteSpace(value.Text)) values[name] = value;
+            if (store.Read(name) is { } value && WindowsRestart.HasText(value.Text)) values[name] = value;
         if (values.Count == 0) return WindowsAgentNativeOps.Ok();
 
         if (!SaveJournal(new(values, Now(), Uptime().TotalSeconds)))
@@ -108,7 +108,7 @@ public sealed class AgentSignInNotice(ISignInNoticeStore store, string journalPa
         try
         {
             // A notice someone set in the meantime is newer than the saved one and stays.
-            var replaced = ValueNames.Any(name => !string.IsNullOrWhiteSpace(store.Read(name)?.Text)
+            var replaced = ValueNames.Any(name => WindowsRestart.HasText(store.Read(name)?.Text)
                 && (!journal.Values.TryGetValue(name, out var saved) || store.Read(name) != saved));
             if (!replaced)
                 foreach (var name in ValueNames)
