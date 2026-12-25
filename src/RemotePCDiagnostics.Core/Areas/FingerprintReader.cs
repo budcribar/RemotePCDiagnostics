@@ -81,6 +81,8 @@ public enum FingerprintOutcome
     TimedOut,
     /// <summary>The Windows Biometric Framework returned an error while waiting for a touch.</summary>
     Error,
+    /// <summary>Something outside the sensor kept the test from running (reader in use, turned off by policy, service off, remote session): says nothing about the hardware.</summary>
+    Blocked,
     /// <summary>No fingerprint reader was found on this PC.</summary>
     NoSensor,
     /// <summary>Windows Biometric Framework is not supported on this OS.</summary>
@@ -98,7 +100,7 @@ public sealed record FingerprintReaderReport(
     string? ErrorMessage = null,
     AreaCheckLink? DeviceDriversLink = null) : IRunEnd
 {
-    public RunEnd RunEnd => Outcome is FingerprintOutcome.NoSensor or FingerprintOutcome.NotSupported
+    public RunEnd RunEnd => Outcome is FingerprintOutcome.Blocked or FingerprintOutcome.NoSensor or FingerprintOutcome.NotSupported
         ? RunEnd.CouldNotRun
         : RunEnd.Finished;
 
@@ -131,21 +133,31 @@ public static class FingerprintReader
     // Common Windows Biometric Framework HRESULT codes (winbio_err.h) and Win32 service HRESULTs.
     public const int WinBioEUnsupportedFactor = unchecked((int)0x80098001);
     public const int WinBioEInvalidUnit = unchecked((int)0x80098002);
-    public const int WinBioECanceled = unchecked((int)0x80098007);
-    public const int WinBioECaptureAborted = unchecked((int)0x80098009);
-    public const int WinBioEBadCapture = unchecked((int)0x8009800B);
-    public const int WinBioEInvalidDeviceState = unchecked((int)0x80098018);
-    public const int WinBioEDeviceBusy = unchecked((int)0x80098019);
-    public const int WinBioENoCaptureData = unchecked((int)0x80098020);
-    public const int WinBioEConfigurationFailure = unchecked((int)0x8009802D);
-    public const int WinBioESensorUnavailable = unchecked((int)0x8009802E);
-    public const int WinBioEDeviceFailure = unchecked((int)0x80098030);
-    public const int WinBioENotActiveConsole = unchecked((int)0x80098032);
-    public const int WinBioEDisabled = unchecked((int)0x80098036);
+    public const int WinBioECanceled = unchecked((int)0x80098004);
+    public const int WinBioECaptureAborted = unchecked((int)0x80098006);
+    public const int WinBioEBadCapture = unchecked((int)0x80098008);
+    public const int WinBioEInvalidDeviceState = unchecked((int)0x8009800F);
+    public const int WinBioEDeviceBusy = unchecked((int)0x80098010);
+    public const int WinBioENoCaptureData = unchecked((int)0x80098026);
+    public const int WinBioESessionBusy = unchecked((int)0x8009802D);
+    public const int WinBioEConfigurationFailure = unchecked((int)0x80098033);
+    public const int WinBioESensorUnavailable = unchecked((int)0x80098034);
+    public const int WinBioEDeviceFailure = unchecked((int)0x80098036);
+    public const int WinBioENotActiveConsole = unchecked((int)0x80098038);
+    public const int WinBioEDisabled = unchecked((int)0x80098032);
     public const int HResultAccessDenied = unchecked((int)0x80070005);
     public const int HResultServiceDisabled = unchecked((int)0x80070422);
     public const int HResultServiceNotActive = unchecked((int)0x80070426);
     public const int HResultRpcServerUnavailable = unchecked((int)0x800706BA);
+
+    /// <summary>
+    /// True when the error says Windows wouldn't let the test run, not that the sensor is bad: the result is "could not run", never a
+    /// failed fingerprint reader on the QA certificate.
+    /// </summary>
+    public static bool IsBlocked(int hr) => hr is WinBioECanceled or WinBioEDeviceBusy or WinBioESessionBusy or WinBioEDisabled
+        or WinBioENotActiveConsole or WinBioEUnsupportedFactor or HResultAccessDenied or HResultServiceDisabled
+        or HResultServiceNotActive or HResultRpcServerUnavailable
+        or 0; // winbio.dll missing: no Windows error came back
 
     /// <summary>Human-readable explanation for common WinBio and service HRESULTs.</summary>
     public static string DescribeHResult(int hr) => hr switch
@@ -158,6 +170,7 @@ public static class FingerprintReader
         WinBioEBadCapture => "The sensor could not get a clear reading of the finger. Try touching the sensor again.",
         WinBioEInvalidDeviceState => "The fingerprint sensor is not ready or is in an invalid state.",
         WinBioEDeviceBusy => "The fingerprint reader is busy with another app or Windows Hello.",
+        WinBioESessionBusy => "The fingerprint reader is busy with another app or Windows Hello.",
         WinBioEConfigurationFailure => "Windows Biometric Framework configuration error.",
         WinBioESensorUnavailable => "The fingerprint sensor is unavailable.",
         WinBioEDeviceFailure => "The fingerprint sensor reported a hardware failure.",
@@ -208,6 +221,11 @@ public static class FingerprintReader
             FingerprintOutcome.Error => (DiagnosticStatus.Error,
                 $"Fingerprint reader test failed on {sensorName}: "
                 + (!string.IsNullOrWhiteSpace(r.ErrorMessage) ? r.ErrorMessage : r.HResult is { } hr ? DescribeHResult(hr) : "Unknown WinBio error.")
+                + problemNote),
+
+            FingerprintOutcome.Blocked => (DiagnosticStatus.Warning,
+                $"Could not test {sensorName}: "
+                + (!string.IsNullOrWhiteSpace(r.ErrorMessage) ? r.ErrorMessage : DescribeHResult(r.HResult ?? 0))
                 + problemNote),
 
             FingerprintOutcome.NotSupported => (DiagnosticStatus.Warning,
@@ -330,19 +348,23 @@ public sealed class WindowsFingerprintSensorSource : IFingerprintSensorSource
         using var session = new SafeWinBioSessionHandle(rawSession);
         using var timeoutCts = new CancellationTokenSource(timeout);
         using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(ct, timeoutCts.Token);
-        using var cancelReg = linkedCts.Token.Register(() =>
-        {
-            if (!session.IsInvalid && !session.IsClosed)
-            {
-                try { _ = WinBioCancel(session.RawHandle); } catch { }
-            }
-        });
 
-        var (locateHr, unitId) = await Task.Run(() =>
+        var locate = Task.Run(() =>
         {
             var hr = WinBioLocateSensor(session.RawHandle, out var id);
             return (hr, id);
-        }).ConfigureAwait(false);
+        });
+        try { await locate.WaitAsync(linkedCts.Token).ConfigureAwait(false); }
+        catch (OperationCanceledException) when (linkedCts.IsCancellationRequested)
+        {
+            // Asked again until the wait ends: a cancel that arrives just before WinBioLocateSensor starts waiting cancels nothing.
+            while (!locate.IsCompleted)
+            {
+                _ = WinBioCancel(session.RawHandle);
+                await Task.WhenAny(locate, Task.Delay(200)).ConfigureAwait(false);
+            }
+        }
+        var (locateHr, unitId) = await locate.ConfigureAwait(false);
 
         if (locateHr >= 0)
             return new FingerprintTouchAttempt(true, unitId, locateHr, null);

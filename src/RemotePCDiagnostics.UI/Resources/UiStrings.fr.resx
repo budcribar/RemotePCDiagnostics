@@ -1368,6 +1368,9 @@
   <data name="Qa.GuidedHelpCharger" xml:space="preserve">
     <value>Débranchez le chargeur lorsque demandé, puis rebranchez-le. Windows doit détecter chaque changement et la batterie doit commencer à se charger.</value>
   </data>
+  <data name="Qa.GuidedHelpFingerprint" xml:space="preserve">
+    <value>Touchez le lecteur d’empreintes dans les {0} secondes. Le doigt n’a pas besoin d’être enregistré dans Windows Hello. Cette étape se termine dès que le test a un résultat.</value>
+  </data>
   <data name="Qa.GuidedHelpEthernet" xml:space="preserve">
     <value>Ouvrez le contrôle, choisissez le port, branchez un câble réseau ou une fiche de bouclage et appuyez sur Démarrer. Cette étape se termine dès que le contrôle a un résultat.</value>
   </data>

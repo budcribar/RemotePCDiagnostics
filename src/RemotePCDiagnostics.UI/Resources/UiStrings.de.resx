@@ -1368,6 +1368,9 @@
   <data name="Qa.GuidedHelpCharger" xml:space="preserve">
     <value>Ziehen Sie das Ladegerät bei Aufforderung ab und stecken Sie es wieder ein. Windows muss jede Änderung erkennen und der Akku muss zu laden beginnen.</value>
   </data>
+  <data name="Qa.GuidedHelpFingerprint" xml:space="preserve">
+    <value>Berühren Sie den Fingerabdruckleser innerhalb von {0} Sekunden. Der Finger muss nicht in Windows Hello registriert sein. Dieser Schritt endet, sobald der Test ein Ergebnis hat.</value>
+  </data>
   <data name="Qa.GuidedHelpEthernet" xml:space="preserve">
     <value>Öffnen Sie die Prüfung, wählen Sie den Anschluss, stecken Sie ein Netzwerkkabel oder einen Loopback-Stecker ein und drücken Sie Start. Dieser Schritt endet, sobald die Prüfung ein Ergebnis hat.</value>
   </data>
