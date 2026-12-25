@@ -94,10 +94,11 @@ public sealed class ScheduledMetricsTests : IDisposable
         var history = new List<DiagnosticResult>();
         var metrics = New(probes, history);
         _now += TimeSpan.FromHours(2);
+        var expected = MetricsSchedule.DefaultChecks.Count;
         Assert.Equal(MetricsSkip.None, await metrics.RunIfDueAsync(false, CancellationToken.None));
-        Assert.Equal(4, probes.Calls);
-        Assert.Equal(4, history.Count);
-        Assert.Equal(4, metrics.Waiting);
+        Assert.Equal(expected, probes.Calls);
+        Assert.Equal(expected, history.Count);
+        Assert.Equal(expected, metrics.Waiting);
         var sensors = metrics.Outbox.NextBatch().Single(r => r.CheckId == ModuleSlugs.Sensors);
         Assert.Equal("Couldn't run", sensors.Outcome);
         Assert.Contains(metrics.Outbox.NextBatch(), r => r.Metrics.Any(m => m.Id == "x.BatteryPower" && m.Value == 42));
@@ -121,8 +122,9 @@ public sealed class ScheduledMetricsTests : IDisposable
     {
         var metrics = New(new FakeProbes());
         _now += TimeSpan.FromHours(2);
+        var expected = MetricsSchedule.DefaultChecks.Count;
         await metrics.RunIfDueAsync(false, CancellationToken.None); // offline: kept
-        Assert.Equal(4, metrics.Waiting);
+        Assert.Equal(expected, metrics.Waiting);
 
         var sent = new List<MetricsBatch>();
         metrics.Attach((m, _) =>
@@ -133,7 +135,7 @@ public sealed class ScheduledMetricsTests : IDisposable
         });
         await metrics.UploadAsync(CancellationToken.None);
         Assert.Single(sent);
-        Assert.Equal(4, sent[0].Runs.Count);
+        Assert.Equal(expected, sent[0].Runs.Count);
         Assert.Equal(MetricDirection.MetricHigherIsBetter, sent[0].Runs[0].Metrics[0].Better);
         Assert.Equal(0, metrics.Waiting);
     }
@@ -149,7 +151,7 @@ public sealed class ScheduledMetricsTests : IDisposable
         await metrics.UploadAsync(CancellationToken.None);
         await metrics.UploadAsync(CancellationToken.None); // backing off: not sent again yet
         Assert.Equal(1, sends);
-        Assert.Equal(4, metrics.Waiting);
+        Assert.Equal(MetricsSchedule.DefaultChecks.Count, metrics.Waiting);
 
         _now += AgentMetrics.MinUploadBackoff + TimeSpan.FromSeconds(1);
         await metrics.UploadAsync(CancellationToken.None);
@@ -298,6 +300,6 @@ public sealed class ScheduledMetricsTests : IDisposable
         Assert.Equal(MetricsSkip.Disabled, await metrics.RunIfDueAsync(false, CancellationToken.None));
         metrics.CollectNow();
         Assert.Equal(MetricsSkip.None, await metrics.RunIfDueAsync(false, CancellationToken.None));
-        Assert.Equal(4, probes.Calls);
+        Assert.Equal(MetricsSchedule.DefaultChecks.Count, probes.Calls);
     }
 }

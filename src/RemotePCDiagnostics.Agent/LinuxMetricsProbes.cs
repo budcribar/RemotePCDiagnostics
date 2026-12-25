@@ -32,6 +32,7 @@ public sealed class LinuxMetricsProbes(string? sysRoot = null, SensorPeakTracker
         if (string.Equals(checkId, ModuleSlugs.BatteryPower, StringComparison.OrdinalIgnoreCase)) return Task.FromResult(Battery());
         if (string.Equals(checkId, ModuleSlugs.Sensors, StringComparison.OrdinalIgnoreCase)) return Task.FromResult(Sensors());
         if (string.Equals(checkId, ModuleSlugs.ResourceHogs, StringComparison.OrdinalIgnoreCase)) return Task.FromResult<IReadOnlyList<DiagnosticResult>>([Memory()]);
+        if (string.Equals(checkId, ModuleSlugs.Network, StringComparison.OrdinalIgnoreCase)) return new NetworkMetricsProbe().MeasureAsync(ct);
         return Task.FromResult<IReadOnlyList<DiagnosticResult>>([]);
     }
 

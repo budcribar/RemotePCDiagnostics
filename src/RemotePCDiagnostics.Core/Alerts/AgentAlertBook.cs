@@ -28,17 +28,23 @@ public static class AlertKinds
     public const string PendingRestart = "pending_restart";
     /// <summary>The battery drains too fast while the PC sleeps (<see cref="StandbyDrainAlert"/>). One alert per PC.</summary>
     public const string StandbyDrain = "standby_drain";
+    /// <summary>Repeated unexpected Wi-Fi disconnects while awake on the same network.</summary>
+    public const string WifiDrops = "wifi-drops";
+    /// <summary>Sustained weak Wi-Fi signal across consecutive level readings while connected.</summary>
+    public const string WifiWeak = "wifi-weak";
+    /// <summary>Default gateway unreachable across consecutive level readings while Wi-Fi shows connected.</summary>
+    public const string RouterUnreachable = "router-unreachable";
     /// <summary>Raised instead of a new alert once a PC has raised <see cref="AgentAlertBook.MaxNewPerDay"/> in a day.</summary>
     public const string TooMany = "too_many_alerts";
 
     public static readonly IReadOnlyList<string> All =
-        [LowDisk, LowMemory, DiskErrors, SmartFailure, FsCorruption, UnexpectedShutdown, Bluescreen, AppCrash, Overheating, BatteryFailing, UpdateFailed, PendingRestart, StandbyDrain, TooMany];
+        [LowDisk, LowMemory, DiskErrors, SmartFailure, FsCorruption, UnexpectedShutdown, Bluescreen, AppCrash, Overheating, BatteryFailing, UpdateFailed, PendingRestart, StandbyDrain, WifiDrops, WifiWeak, RouterUnreachable, TooMany];
 
     /// <summary>
     /// Reading alerts come from a measurement and clear themselves once it recovers. The others wait for a person, or 7 days
     /// without a repeat. A pending restart is one of these: it stays open until Windows is no longer waiting to restart.
     /// </summary>
-    public static bool IsLevel(string kind) => kind is LowDisk or LowMemory or PendingRestart;
+    public static bool IsLevel(string kind) => kind is LowDisk or LowMemory or PendingRestart or WifiWeak or RouterUnreachable;
 
     public static IReadOnlyList<string> RelatedChecks(string kind) => kind switch
     {
@@ -53,6 +59,7 @@ public static class AlertKinds
         UpdateFailed => [ModuleSlugs.EventLog],
         PendingRestart => [ModuleSlugs.WindowsMaintenance],
         StandbyDrain => [ModuleSlugs.SleepWake, ModuleSlugs.BatteryPower],
+        WifiDrops or WifiWeak or RouterUnreachable => [ModuleSlugs.Network],
         _ => [],
     };
 }
@@ -90,7 +97,11 @@ public sealed record AlertRecord(
 /// </summary>
 public sealed record AlertSettings(long Revision, bool Enabled, IReadOnlyList<string> DisabledKinds, double LowDiskFreeGb,
     double LowDiskFreePercent, double MemoryCommitPercent, int AppCrashRepeats, int AppCrashWindowHours,
-    int PendingRestartWarningDays = 0)
+    int PendingRestartWarningDays = 0,
+    int WifiDropsThreshold = AlertSettings.DefaultWifiDropsThreshold,
+    int WifiDropsWindowMinutes = AlertSettings.DefaultWifiDropsWindowMinutes,
+    int WifiWeakSignalDbm = AlertSettings.DefaultWifiWeakSignalDbm,
+    int WifiConsecutiveReads = AlertSettings.DefaultWifiConsecutiveReads)
 {
     public const double DefaultLowDiskFreeGb = 5;
     public const double DefaultLowDiskFreePercent = 10;
@@ -99,19 +110,29 @@ public sealed record AlertSettings(long Revision, bool Enabled, IReadOnlyList<st
     public const int DefaultAppCrashWindowHours = 24;
     /// <summary>A pending restart stays Info until it has been pending this many days, then it becomes Warning.</summary>
     public const int DefaultPendingRestartWarningDays = 3;
+    /// <summary>Qualifying Wi-Fi disconnects on the same network within <see cref="DefaultWifiDropsWindowMinutes"/> before alerting.</summary>
+    public const int DefaultWifiDropsThreshold = 3;
+    public const int DefaultWifiDropsWindowMinutes = 60;
+    /// <summary>Wi-Fi signal below this dBm for <see cref="DefaultWifiConsecutiveReads"/> consecutive 15-min reads raises <c>wifi-weak</c>.</summary>
+    public const int DefaultWifiWeakSignalDbm = -75;
+    /// <summary>Consecutive 15-min level reads required for <c>wifi-weak</c> and <c>router-unreachable</c>.</summary>
+    public const int DefaultWifiConsecutiveReads = 3;
     /// <summary>Below this much free space a low-disk alert is Critical, whatever the setting.</summary>
     public const double CriticalFreeGb = 2;
 
     public static AlertSettings Default { get; } = new(0, true, [], DefaultLowDiskFreeGb, DefaultLowDiskFreePercent, DefaultMemoryCommitPercent,
-        DefaultAppCrashRepeats, DefaultAppCrashWindowHours, DefaultPendingRestartWarningDays);
+        DefaultAppCrashRepeats, DefaultAppCrashWindowHours, DefaultPendingRestartWarningDays,
+        DefaultWifiDropsThreshold, DefaultWifiDropsWindowMinutes, DefaultWifiWeakSignalDbm, DefaultWifiConsecutiveReads);
 
     public bool Allows(string kind) => Enabled && !DisabledKinds.Contains(kind, StringComparer.OrdinalIgnoreCase);
 
     public TimeSpan AppCrashWindow => TimeSpan.FromHours(AppCrashWindowHours);
+    public TimeSpan WifiDropsWindow => TimeSpan.FromMinutes(WifiDropsWindowMinutes > 0 ? WifiDropsWindowMinutes : DefaultWifiDropsWindowMinutes);
 
     /// <summary>A setting from Admin, made safe: 0 means the default, the rest is clamped to sensible ranges.</summary>
     public static AlertSettings From(long revision, bool enabled, IEnumerable<string>? disabledKinds, double lowDiskFreeGb, double lowDiskFreePercent,
-        double memoryCommitPercent, int appCrashRepeats, int appCrashWindowHours, int pendingRestartWarningDays = 0)
+        double memoryCommitPercent, int appCrashRepeats, int appCrashWindowHours, int pendingRestartWarningDays = 0,
+        int wifiDropsThreshold = 0, int wifiDropsWindowMinutes = 0, int wifiWeakSignalDbm = 0, int wifiConsecutiveReads = 0)
     {
         static double Pick(double value, double fallback, double min, double max) =>
             double.IsFinite(value) && value > 0 ? Math.Clamp(value, min, max) : fallback;
@@ -122,7 +143,11 @@ public sealed record AlertSettings(long Revision, bool Enabled, IReadOnlyList<st
             Pick(memoryCommitPercent, DefaultMemoryCommitPercent, 50, 99),
             appCrashRepeats > 0 ? Math.Clamp(appCrashRepeats, 2, 20) : DefaultAppCrashRepeats,
             appCrashWindowHours > 0 ? Math.Clamp(appCrashWindowHours, 1, 168) : DefaultAppCrashWindowHours,
-            pendingRestartWarningDays > 0 ? Math.Clamp(pendingRestartWarningDays, 1, 30) : DefaultPendingRestartWarningDays);
+            pendingRestartWarningDays > 0 ? Math.Clamp(pendingRestartWarningDays, 1, 30) : DefaultPendingRestartWarningDays,
+            wifiDropsThreshold > 0 ? Math.Clamp(wifiDropsThreshold, 2, 20) : DefaultWifiDropsThreshold,
+            wifiDropsWindowMinutes > 0 ? Math.Clamp(wifiDropsWindowMinutes, 10, 1440) : DefaultWifiDropsWindowMinutes,
+            wifiWeakSignalDbm < 0 ? Math.Clamp(wifiWeakSignalDbm, -95, -50) : DefaultWifiWeakSignalDbm,
+            wifiConsecutiveReads > 0 ? Math.Clamp(wifiConsecutiveReads, 1, 20) : DefaultWifiConsecutiveReads);
     }
 }
 
@@ -137,7 +162,8 @@ public static class AlertSettingsFile
         {
             if (File.Exists(path) && JsonSerializer.Deserialize<AlertSettings>(File.ReadAllText(path)) is { } s)
                 return AlertSettings.From(s.Revision, s.Enabled, s.DisabledKinds, s.LowDiskFreeGb, s.LowDiskFreePercent, s.MemoryCommitPercent,
-                    s.AppCrashRepeats, s.AppCrashWindowHours, s.PendingRestartWarningDays);
+                    s.AppCrashRepeats, s.AppCrashWindowHours, s.PendingRestartWarningDays,
+                    s.WifiDropsThreshold, s.WifiDropsWindowMinutes, s.WifiWeakSignalDbm, s.WifiConsecutiveReads);
         }
         catch { /* a damaged file means the default until Admin sends the setting again */ }
         return AlertSettings.Default;

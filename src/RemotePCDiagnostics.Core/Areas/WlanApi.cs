@@ -30,9 +30,9 @@ internal static class WlanApi
     public const int AnSsid = 512, AnBssCount = 552, AnSignal = 604, AnSecurityEnabled = 608, AnAuth = 612, AnCipher = 616, AnFlags = 620;
     // WLAN_BSS_ENTRY
     public const int BssEntrySize = 360;
-    public const int BssRssi = 56, BssFrequencyKhz = 92;
+    public const int BssBssid = 40, BssRssi = 56, BssFrequencyKhz = 92;
     // WLAN_CONNECTION_ATTRIBUTES: state, mode, profile name, then WLAN_ASSOCIATION_ATTRIBUTES (SSID first)
-    public const int CaProfile = 8, CaSsid = 520, CaSignal = 576;
+    public const int CaProfile = 8, CaSsid = 520, CaBssid = 560, CaSignal = 576, CaRxRate = 580, CaTxRate = 584;
     // WLAN_INTERFACE_CAPABILITY: interfaceType, bDot11DSupported, two list sizes, dwNumberOfSupportedPhys, DOT11_PHY_TYPE[64]
     public const int CapPhyCount = 16, CapPhys = 20;
 
@@ -91,6 +91,61 @@ internal static class WlanApi
     }
 
     public static string ReadWideString(IntPtr at, int maxChars) => Marshal.PtrToStringUni(at, maxChars).Split('\0')[0];
+
+    /// <summary>Reads a 6-byte DOT11_MAC_ADDRESS (BSSID) as lowercase colon-separated hex, or null if all zeros.</summary>
+    public static string? ReadBssid(IntPtr at)
+    {
+        var bytes = new byte[6];
+        Marshal.Copy(at, bytes, 0, 6);
+        return WifiNetworkHash.FormatBssid(bytes);
+    }
+
+    /// <summary>
+    /// Reads the active WLAN connection's signal (dBm), link speed (Mbps), and scrubbed network/AP hashes via
+    /// <c>WlanQueryInterface(wlan_intf_opcode_current_connection)</c> and <c>wlan_intf_opcode_rssi</c>. Does not scan or list
+    /// nearby BSSIDs, so it works from a Windows service without location privacy on Win11 24H2+. Returns null when not on Windows,
+    /// WLAN service is unavailable, or no Wi-Fi interface is connected.
+    /// </summary>
+    public static WifiCurrentConnection? ReadCurrentConnection()
+    {
+        if (!OperatingSystem.IsWindows()) return null;
+        try
+        {
+            using var s = new Session();
+            if (!s.IsOpen) return null;
+            foreach (var (id, _, state) in Interfaces(s, out _))
+            {
+                if (state != 1) continue; // 1 = wlan_interface_state_connected
+                var conn = Query(s, id, OpCurrentConnection, (d, size) =>
+                {
+                    if (size < CaTxRate + 4) return default;
+                    var ssid = ReadSsid(d + CaSsid);
+                    var bssid = ReadBssid(d + CaBssid);
+                    var signalQuality = Marshal.ReadInt32(d + CaSignal);
+                    var rxKbps = (uint)Marshal.ReadInt32(d + CaRxRate);
+                    var txKbps = (uint)Marshal.ReadInt32(d + CaTxRate);
+                    return (Valid: true, Ssid: ssid, Bssid: bssid, SignalQuality: signalQuality, RxKbps: rxKbps, TxKbps: txKbps);
+                }, out _);
+                if (!conn.Valid) continue;
+
+                var rssi = Query<int?>(s, id, OpRssi, (d, size) => size >= 4 ? Marshal.ReadInt32(d) : null, out _);
+                // Fallback to approximate dBm from wlanSignalQuality (0..100 -> -100..-50 dBm) if driver didn't report OpRssi.
+                var signalDbm = rssi ?? (conn.SignalQuality is >= 0 and <= 100 ? (conn.SignalQuality / 2) - 100 : (int?)null);
+                var rateKbps = conn.TxKbps > 0 ? conn.TxKbps : conn.RxKbps;
+                var linkMbps = rateKbps > 0 ? Math.Round(rateKbps / 1000.0, 1) : (double?)null;
+
+                return new WifiCurrentConnection(
+                    Connected: true,
+                    SignalDbm: signalDbm,
+                    LinkSpeedMbps: linkMbps,
+                    NetworkHash: WifiNetworkHash.ComputeNetworkHash(conn.Ssid, conn.Bssid),
+                    ApBssidHash: WifiNetworkHash.ComputeApBssidHash(conn.Bssid));
+            }
+            return null;
+        }
+        catch (DllNotFoundException) { return null; }
+        catch { return null; }
+    }
 
     public static IReadOnlyList<(Guid Id, string Description, int State)> Interfaces(Session s, out uint error)
     {
@@ -240,14 +295,21 @@ public sealed class WlanRadioSource(ILogger? log = null, Func<TimeSpan, Cancella
         var (sw, hw) = WlanApi.Query(s, id, WlanApi.OpRadioState, WlanApi.RadioState, out _);
         var connected = state == 1;
         var conn = connected ? WlanApi.Query(s, id, WlanApi.OpCurrentConnection,
-            (d, _) => (Profile: WlanApi.ReadWideString(d + WlanApi.CaProfile, 256), Ssid: WlanApi.ReadSsid(d + WlanApi.CaSsid)), out _) : default;
+            (d, size) => (
+                Profile: WlanApi.ReadWideString(d + WlanApi.CaProfile, 256),
+                Ssid: WlanApi.ReadSsid(d + WlanApi.CaSsid),
+                Bssid: size >= WlanApi.CaBssid + 6 ? WlanApi.ReadBssid(d + WlanApi.CaBssid) : null,
+                TxKbps: size >= WlanApi.CaTxRate + 4 ? (uint)Marshal.ReadInt32(d + WlanApi.CaTxRate) : 0u,
+                RxKbps: size >= WlanApi.CaRxRate + 4 ? (uint)Marshal.ReadInt32(d + WlanApi.CaRxRate) : 0u), out _) : default;
         var rssi = connected ? WlanApi.Query<int?>(s, id, WlanApi.OpRssi, (d, _) => Marshal.ReadInt32(d), out _) : null;
         var (networks, refused) = ReadNetworks(s, id);
         var connectedNet = networks.FirstOrDefault(n => n.Connected);
+        var rateKbps = conn.TxKbps > 0 ? conn.TxKbps : conn.RxKbps;
+        double? linkSpeedMbps = rateKbps > 0 ? Math.Round(rateKbps / 1000.0, 1) : null;
         log.Info($"Wi-Fi {description}: state={state} sw={sw} hw={hw} networks={networks.Count} refused={refused}");
         return new(id.ToString("B"), description, WlanApi.InterfaceStateName(state), sw, hw,
             conn.Ssid is { Length: > 0 } ? conn.Ssid : null, conn.Profile is { Length: > 0 } ? conn.Profile : null, rssi ?? connectedNet?.Rssi,
-            networks, WlanApi.Supports5Ghz(s, id), refused, connectedNet?.FrequencyMhz);
+            networks, WlanApi.Supports5Ghz(s, id), refused, connectedNet?.FrequencyMhz, conn.Bssid, linkSpeedMbps);
     }
 
     /// <summary>The available networks (names, security, saved profiles) joined with the access points (RSSI, frequency) by SSID.</summary>

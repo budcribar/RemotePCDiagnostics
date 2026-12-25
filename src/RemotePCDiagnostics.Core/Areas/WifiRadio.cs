@@ -33,7 +33,7 @@ public sealed record WifiNetworkSeen(string Ssid, string Security, int? Rssi, in
 /// <param name="ScanRefused">Windows refused to list networks (Windows 11 24H2 and later: location access for desktop apps is off).</param>
 public sealed record WifiRadioInterface(string Id, string Description, string State, bool? SoftwareOn, bool? HardwareOn,
     string? ConnectedSsid, string? ConnectedProfile, int? Rssi, IReadOnlyList<WifiNetworkSeen> Networks, bool? Supports5Ghz = null,
-    bool ScanRefused = false, int? ConnectedFrequencyMhz = null)
+    bool ScanRefused = false, int? ConnectedFrequencyMhz = null, string? ConnectedBssid = null, double? LinkSpeedMbps = null)
 {
     [JsonIgnore] public bool RadioOn => SoftwareOn != false && HardwareOn != false;
     [JsonIgnore] public bool IsConnected => State == "Connected";
@@ -81,6 +81,7 @@ public sealed record WifiRadioReading(IReadOnlyList<WifiRadioInterface> Interfac
             {
                 ConnectedSsid = Name(i.ConnectedSsid),
                 ConnectedProfile = Name(i.ConnectedProfile),
+                ConnectedBssid = null,
                 Networks = i.Networks.Select(n => n with { Ssid = Name(n.Ssid) ?? "", ProfileName = Name(n.ProfileName) }).ToList(),
             }).ToList(),
         };
@@ -172,6 +173,16 @@ public static class WifiRadio
                 rows.Add(new(AreaLevel.Warning, [$"{name}Scanning", "Refused by Windows: turn on Location services and \"Let desktop apps access your location\""]));
         }
 
+        var connected = reading.Interfaces.FirstOrDefault(i => i.IsConnected);
+        var crowding = connected is null ? null : WifiCrowding.Analyze(connected);
+        if (crowding is { IsCrowded: true })
+        {
+            var countDesc = crowding.OverlappingChannelNeighbors > 0
+                ? $"{crowding.SameChannelNeighbors} same-channel, {crowding.OverlappingChannelNeighbors} overlapping on {crowding.Band} ch {crowding.Channel}"
+                : $"{crowding.SameChannelNeighbors} same-channel on {crowding.Band} ch {crowding.Channel}";
+            rows.Add(new(AreaLevel.Warning, ["Channel crowding", $"{countDesc} · {crowding.Suggestion}"]));
+        }
+
         var (level, headline) = RadioVerdict(reading, problems);
         var note = reading.Interfaces.Any(i => i.ScanRefused)
             ? "Windows 11 24H2 and later only let apps list Wi-Fi networks when location access is on for desktop apps (Settings > Privacy & security > Location)."
@@ -179,7 +190,10 @@ public static class WifiRadio
         return new(RadioCardId, "Wi-Fi radio", level, headline,
             reading.Interfaces.Count == 0 ? "No Wi-Fi adapter is working" : string.Join(" · ", reading.Interfaces.Select(i => i.Description)),
             ["Detail", "Value"], rows, Note: note)
-        { OpenPage = reading.Interfaces.Any(i => i.RadioOn) ? new AreaPageLink(ConnectTestPath, "Test connecting") : null };
+        {
+            OpenPage = reading.Interfaces.Any(i => i.RadioOn) ? new AreaPageLink(ConnectTestPath, "Test connecting") : null,
+            Facts = WifiCrowding.BuildCardFacts(reading, crowding),
+        };
     }
 
     private static (AreaLevel, string) RadioVerdict(WifiRadioReading reading, IReadOnlyList<WifiDeviceProblem> problems)
@@ -215,6 +229,9 @@ public static class WifiRadio
         ], [null, null, null, n.Channel?.ToString("D3", CultureInfo.InvariantCulture), n.Rssi is { } r ? (r + 200).ToString("D3", CultureInfo.InvariantCulture) : null, null],
             Key: n.Ssid)).ToList();
 
+        var connected = reading.Interfaces.FirstOrDefault(i => i.IsConnected);
+        var crowding = connected is null ? null : WifiCrowding.Analyze(connected, networks);
+
         var strongest = networks.Where(n => n.Rssi is not null).Select(n => n.Rssi).Max();
         AreaLevel level; string headline; string? empty = null;
         if (on.Count == 0)
@@ -237,17 +254,29 @@ public static class WifiRadio
         }
         else
         {
-            level = strongest is { } s && s < WeakRssiDbm ? AreaLevel.Warning : AreaLevel.Ok;
+            var isWeak = strongest is { } s && s < WeakRssiDbm;
+            level = isWeak || crowding is { IsCrowded: true } ? AreaLevel.Warning : AreaLevel.Ok;
             headline = $"{AreaModuleBase.Plural(networks.Count, "network")} found" + (strongest is { } st ? $" · strongest {FormatRssi(st)}" : "");
         }
 
         var meta = strongest is { } strong && strong < WeakRssiDbm
             ? $"The strongest network is weaker than {WeakRssiDbm} dBm: move closer to the router, or the antenna may be loose or damaged"
-            : "Fresh scan · strongest access point per network";
+            : crowding is { IsCrowded: true }
+                ? $"Channel {crowding.Channel} ({crowding.Band}) is crowded ({crowding.TotalInterferingNeighbors} nearby): {crowding.Suggestion}"
+                : "Fresh scan · strongest access point per network";
+        var baseNote = networks.Count > MaxNetworksShown
+            ? $"The {MaxNetworksShown} strongest of {networks.Count} networks are shown."
+            : "Signal is the strongest access point's RSSI. Above −67 dBm is good, below −75 dBm is weak.";
+        var scanNote = crowding is { IsCrowded: true }
+            ? $"{crowding.Suggestion}. {baseNote}"
+            : baseNote;
         return new(ScanCardId, "Wi-Fi networks nearby", level, headline, meta,
             ["Network", "Security", "Band", "Channel", "Signal", "Status"], rows, EmptyText: empty,
-            Note: networks.Count > MaxNetworksShown ? $"The {MaxNetworksShown} strongest of {networks.Count} networks are shown." : "Signal is the strongest access point's RSSI. Above −67 dBm is good, below −75 dBm is weak.",
-            PreserveRowOrder: true);
+            Note: scanNote,
+            PreserveRowOrder: true)
+        {
+            Facts = WifiCrowding.BuildCardFacts(reading, crowding),
+        };
     }
 
     /// <summary>The strongest RSSI the scan saw (the number Admin compares across the shop's PCs), or null.</summary>

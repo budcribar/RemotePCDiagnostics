@@ -227,6 +227,10 @@ public sealed record AreaCard(
     public long? FreeBytes { get; init; }
     public long? UsedBytes { get; init; }
 
+    /// <summary>Optional structured machine-readable facts for Admin / fleet comparison (omitted from JSON when null).</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyDictionary<string, string>? Facts { get; init; }
+
     public static AreaCard Failed(string id, string title, string errorText) =>
         new(id, title, AreaLevel.Error, "", "", [], [], ErrorText: errorText);
 }

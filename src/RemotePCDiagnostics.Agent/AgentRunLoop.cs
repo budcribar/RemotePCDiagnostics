@@ -48,7 +48,7 @@ internal static class AgentRunLoop
         // Alerts are made further down; a resume also starts their look at that sleep's battery drain.
         AgentAlerts? alerts = null;
         using var powerEvents = awake is not null
-            ? new AgentPowerEvents(slept => { awake.NotifyPowerResume(slept); alerts?.NotifyResume(); }, log)
+            ? new AgentPowerEvents(slept => { awake.NotifyPowerResume(slept); alerts?.NotifyResume(); }, log, onSuspend: () => alerts?.NotifySleep())
             : null;
         registerPowerHandler?.Invoke(powerEvents is null ? null : isResume =>
         {
