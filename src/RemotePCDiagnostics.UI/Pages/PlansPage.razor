@@ -23,6 +23,7 @@
                   BuyWaiting="@_waitingForLicense"
                   OnBuy="StartWaitingForLicense"
                   InstallAgentHref="@InstallAgentHref"
+                  StoreApp="@StoreApp"
                   OnWatchOverview="v => _promoVideo = v" />
 
     <PromoVideoModal Video="_promoVideo" OnClose="() => _promoVideo = null" />
@@ -48,6 +49,10 @@
             : AgentLink.Current.Kind == AgentModeKind.Connected ? null : "free";
 
     private string? _buyHref;
+
+    /// <summary>The Store app, where the $9 plan is sold; true when the plans service isn't there (lists every plan).</summary>
+    private bool StoreApp =>
+        Services.GetService(typeof(RemotePCDiagnostics.Core.Plans.PlanEntitlements)) is not RemotePCDiagnostics.Core.Plans.PlanEntitlements plans || plans.StoreApp;
 
     /// <summary>
     /// The Agent download for this PC when it has the $9 plan and no Agent yet: the plan's checks and repairs run in the Agent, which
