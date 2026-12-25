@@ -5043,4 +5043,7 @@
   <data name="Interactive.Fingerprint.TouchLabel" xml:space="preserve">
     <value>Contact :</value>
   </data>
+  <data name="Pane.PointerMouseButtonsLabel" xml:space="preserve"><value>Boutons de la souris</value></data>
+  <data name="Pane.PointerMouse2Button" xml:space="preserve"><value>2 boutons</value></data>
+  <data name="Pane.PointerMouse3Button" xml:space="preserve"><value>3 boutons</value></data>
 </root>

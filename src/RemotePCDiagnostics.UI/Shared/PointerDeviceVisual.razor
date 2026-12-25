@@ -1,0 +1,145 @@
+@using RemotePCDiagnostics.Core.Input
+@{
+    var isTouchpad = DeviceKind == PointerDeviceKind.Touchpad;
+    var leftOk = Snapshot?.LeftDoubleClick == true;
+    var rightOk = Snapshot?.RightDoubleClick == true;
+    var midOk = Snapshot?.MiddleDoubleClick == true;
+    var upOk = (Snapshot?.ScrollUp ?? 0) >= PointerTestService.ScrollsNeeded;
+    var downOk = (Snapshot?.ScrollDown ?? 0) >= PointerTestService.ScrollsNeeded;
+    var leftScrollOk = (Snapshot?.ScrollLeft ?? 0) >= PointerTestService.ScrollsNeeded;
+    var rightScrollOk = (Snapshot?.ScrollRight ?? 0) >= PointerTestService.ScrollsNeeded;
+    var tapOk = Snapshot?.TapToClick == true;
+    var twoFingerOk = Snapshot?.TwoFingerClick == true;
+    var threeFingerOk = (Snapshot?.MaxTouchpadContacts ?? 0) >= 3;
+}
+
+<div class="ptr-visual @(isTouchpad ? "ptr-visual-trackpad" : "ptr-visual-mouse") @(Compact ? "ptr-visual-compact" : "")"
+     data-testid="pointer-device-visual"
+     data-device-kind="@(isTouchpad ? "touchpad" : TwoButtonMouse ? "mouse-2btn" : "mouse-3btn")">
+    @if (isTouchpad)
+    {
+        <img class="ptr-visual-img" src="img/tests/pointer-trackpad.jpg" alt="" draggable="false" />
+        <svg class="ptr-visual-svg" viewBox="0 0 1000 750" aria-hidden="true">
+            @if (ActiveStep == PointerStep.Buttons)
+            {
+                <rect x="164" y="458" width="328" height="154" rx="14"
+                      class="ptr-zone @(ZoneClass(leftOk, PressedButton == PointerButton.Left))" />
+                @SvgLabel(328, 544, leftOk ? "ptr-svg-label ptr-svg-label-ok" : "ptr-svg-label", leftOk ? "✓ L" : "L")
+
+                <rect x="508" y="458" width="328" height="154" rx="14"
+                      class="ptr-zone @(ZoneClass(rightOk, PressedButton == PointerButton.Right))" />
+                @SvgLabel(672, 544, rightOk ? "ptr-svg-label ptr-svg-label-ok" : "ptr-svg-label", rightOk ? "✓ R" : "R")
+            }
+            else if (ActiveStep == PointerStep.Scroll)
+            {
+                <g class="ptr-arrow @(ArrowClass(upOk, LastScrollDir == "up"))">
+                    <path d="M500 205 L548 265 L520 265 L520 315 L480 315 L480 265 L452 265 Z" />
+                </g>
+                <g class="ptr-arrow @(ArrowClass(downOk, LastScrollDir == "down"))">
+                    <path d="M500 545 L548 485 L520 485 L520 435 L480 435 L480 485 L452 485 Z" />
+                </g>
+                @if (ShowSidewaysScroll)
+                {
+                    <g class="ptr-arrow @(ArrowClass(leftScrollOk, LastScrollDir == "left"))">
+                        <path d="M270 375 L330 327 L330 355 L380 355 L380 395 L330 395 L330 423 Z" />
+                    </g>
+                    <g class="ptr-arrow @(ArrowClass(rightScrollOk, LastScrollDir == "right"))">
+                        <path d="M730 375 L670 327 L670 355 L620 355 L620 395 L670 395 L670 423 Z" />
+                    </g>
+                }
+                <circle cx="468" cy="375" r="18" class="ptr-dot ptr-dot-active" />
+                <circle cx="532" cy="375" r="18" class="ptr-dot ptr-dot-active" />
+            }
+            else if (ActiveStep == PointerStep.TouchpadGestures)
+            {
+                <circle cx="300" cy="365" r="46" class="ptr-zone @(tapOk ? "ptr-zone-ok" : "ptr-zone-idle")" />
+                <circle cx="300" cy="365" r="16" class="ptr-dot @(tapOk ? "ptr-dot-ok" : "ptr-dot-active")" />
+                @SvgLabel(300, 452, tapOk ? "ptr-svg-sub ptr-svg-label-ok" : "ptr-svg-sub", tapOk ? "✓ 1" : "1")
+
+                <rect x="424" y="318" width="152" height="94" rx="47" class="ptr-zone @(twoFingerOk ? "ptr-zone-ok" : "ptr-zone-idle")" />
+                <circle cx="472" cy="365" r="16" class="ptr-dot @(twoFingerOk ? "ptr-dot-ok" : "ptr-dot-active")" />
+                <circle cx="528" cy="365" r="16" class="ptr-dot @(twoFingerOk ? "ptr-dot-ok" : "ptr-dot-active")" />
+                @SvgLabel(500, 452, twoFingerOk ? "ptr-svg-sub ptr-svg-label-ok" : "ptr-svg-sub", twoFingerOk ? "✓ 2" : "2")
+
+                <rect x="614" y="318" width="176" height="94" rx="47" class="ptr-zone @(threeFingerOk ? "ptr-zone-ok" : "ptr-zone-idle")" />
+                <circle cx="658" cy="365" r="15" class="ptr-dot @(threeFingerOk ? "ptr-dot-ok" : "ptr-dot-active")" />
+                <circle cx="702" cy="365" r="15" class="ptr-dot @(threeFingerOk ? "ptr-dot-ok" : "ptr-dot-active")" />
+                <circle cx="746" cy="365" r="15" class="ptr-dot @(threeFingerOk ? "ptr-dot-ok" : "ptr-dot-active")" />
+                @SvgLabel(702, 452, threeFingerOk ? "ptr-svg-sub ptr-svg-label-ok" : "ptr-svg-sub", threeFingerOk ? "✓ 3" : "3")
+            }
+        </svg>
+    }
+    else
+    {
+        <img class="ptr-visual-img"
+             src="@(TwoButtonMouse ? "img/tests/pointer-mouse-2btn.jpg" : "img/tests/pointer-mouse-3btn.jpg")"
+             alt="" draggable="false" />
+        <svg class="ptr-visual-svg" viewBox="0 0 1000 1000" aria-hidden="true">
+            @if (ActiveStep == PointerStep.Buttons)
+            {
+                @if (TwoButtonMouse)
+                {
+                    <path d="M494 146 C420 150 364 176 340 202 C332 290 334 385 344 460 C395 486 446 499 494 501 Z"
+                          class="ptr-zone @(ZoneClass(leftOk, PressedButton == PointerButton.Left))" />
+                    <path d="M506 146 C580 150 636 176 660 202 C668 290 666 385 656 460 C605 486 554 499 506 501 Z"
+                          class="ptr-zone @(ZoneClass(rightOk, PressedButton == PointerButton.Right))" />
+                }
+                else
+                {
+                    <path d="M494 146 C420 150 364 176 340 202 C332 290 334 385 344 460 C395 486 446 499 494 501 L494 358 C472 358 466 348 466 334 L466 242 C466 228 472 218 494 218 Z"
+                          class="ptr-zone @(ZoneClass(leftOk, PressedButton == PointerButton.Left))" />
+                    <path d="M506 146 C580 150 636 176 660 202 C668 290 666 385 656 460 C605 486 554 499 506 501 L506 358 C528 358 534 348 534 334 L534 242 C534 228 528 218 506 218 Z"
+                          class="ptr-zone @(ZoneClass(rightOk, PressedButton == PointerButton.Right))" />
+                    <rect x="473" y="226" width="54" height="124" rx="18"
+                          class="ptr-zone @(ZoneClass(midOk, PressedButton == PointerButton.Middle))" />
+                    @if (midOk)
+                    {
+                        @SvgLabel(500, 302, "ptr-svg-sub ptr-svg-label-ok", "✓")
+                    }
+                }
+                @SvgLabel(410, 346, leftOk ? "ptr-svg-label ptr-svg-label-ok" : "ptr-svg-label", leftOk ? "✓" : "L")
+                @SvgLabel(590, 346, rightOk ? "ptr-svg-label ptr-svg-label-ok" : "ptr-svg-label", rightOk ? "✓" : "R")
+            }
+            else if (ActiveStep == PointerStep.Scroll)
+            {
+                <rect x="473" y="226" width="54" height="124" rx="18"
+                      class="ptr-zone @(upOk && downOk ? "ptr-zone-ok" : "ptr-zone-active")" />
+                <g class="ptr-arrow @(ArrowClass(upOk, LastScrollDir == "up"))">
+                    <path d="M500 156 L538 206 L516 206 L516 218 L484 218 L484 206 L462 206 Z" />
+                </g>
+                <g class="ptr-arrow @(ArrowClass(downOk, LastScrollDir == "down"))">
+                    <path d="M500 420 L538 370 L516 370 L516 358 L484 358 L484 370 L462 370 Z" />
+                </g>
+                @if (ShowSidewaysScroll)
+                {
+                    <g class="ptr-arrow @(ArrowClass(leftScrollOk, LastScrollDir == "left"))">
+                        <path d="M402 288 L448 254 L448 274 L462 274 L462 302 L448 302 L448 322 Z" />
+                    </g>
+                    <g class="ptr-arrow @(ArrowClass(rightScrollOk, LastScrollDir == "right"))">
+                        <path d="M598 288 L552 254 L552 274 L538 274 L538 302 L552 302 L552 322 Z" />
+                    </g>
+                }
+            }
+        </svg>
+    }
+</div>
+
+@code {
+    [Parameter] public PointerDeviceKind DeviceKind { get; set; } = PointerDeviceKind.Mouse;
+    [Parameter] public bool TwoButtonMouse { get; set; }
+    [Parameter] public PointerStep? ActiveStep { get; set; }
+    [Parameter] public PointerTestSnapshot? Snapshot { get; set; }
+    [Parameter] public PointerButton? PressedButton { get; set; }
+    [Parameter] public string? LastScrollDir { get; set; }
+    [Parameter] public bool ShowSidewaysScroll { get; set; }
+    [Parameter] public bool Compact { get; set; }
+
+    private static string ZoneClass(bool passed, bool pressed) =>
+        pressed ? "ptr-zone-pressed" : passed ? "ptr-zone-ok" : "ptr-zone-idle";
+
+    private static string ArrowClass(bool passed, bool active) =>
+        active ? "ptr-arrow-pressed" : passed ? "ptr-arrow-ok" : "ptr-arrow-idle";
+
+    private static MarkupString SvgLabel(int x, int y, string cssClass, string text) =>
+        new($"<text x=\"{x}\" y=\"{y}\" text-anchor=\"middle\" class=\"{cssClass}\">{System.Net.WebUtility.HtmlEncode(text)}</text>");
+}
