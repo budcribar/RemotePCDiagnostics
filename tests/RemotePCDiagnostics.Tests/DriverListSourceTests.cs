@@ -140,9 +140,10 @@ public sealed class DriverListSourceTests(ITestOutputHelper output)
         var differences = expected.Except(actual).Select(l => "WMI:    " + l).Concat(actual.Except(expected).Select(l => "direct: " + l)).ToList();
         Assert.True(differences.Count == 0, string.Join('\n', differences));
 
-        // Devices without a driver aren't reported, so only the ones with a version count. WMI also lists some printer drivers, without a device.
+        // Devices without a driver aren't reported, so only the ones with a version count. WMI also lists printers, without a
+        // driver file or device name; the Drivers check never showed those.
         // Manufacturer can differ (WMI: "(Standard system devices)", the device: "Microsoft") and only shows when there is no provider.
-        static string[] Rows(IEnumerable<WmiRow> rows) => [.. rows.Where(r => r.Str("DeviceID").Length > 0 && r.Str("DriverVersion").Length > 0)
+        static string[] Rows(IEnumerable<WmiRow> rows) => [.. rows.Where(r => r.Str("InfName").Length > 0 && r.Str("DriverVersion").Length > 0)
             .Select(r => string.Join(" | ", new[] { "DeviceID", "DeviceName", "Description", "HardWareID", "DeviceClass", "InfName", "DriverProviderName", "DriverVersion", "IsSigned" }
                 .Select(r.Str).Append(CimDates.Parse(r.Str("DriverDate"))?.ToString("O"))))];
     }

@@ -66,7 +66,7 @@ public sealed class SignedFiles
 
 /// <summary>
 /// Reads the installed drivers from the device manager (<c>cfgmgr32.dll</c>) and checks their signatures with <c>setupapi.dll</c>: the
-/// values of Win32_PnPSignedDriver without WMI, for its rows that are a device (it also has a few printer drivers). Only reads.
+/// values of Win32_PnPSignedDriver without WMI, for its rows that are a device (it also has printers, without a device name). Only reads.
 /// </summary>
 [Simulation.HardwareAccess]
 public static class InstalledDriverReader
@@ -112,8 +112,9 @@ public static class InstalledDriverReader
             ct.ThrowIfCancellationRequested();
             // Unplugged since it was listed.
             if (CM_Locate_DevNodeW(out var node, id, 0) != CrSuccess) continue;
+            // As in WMI, the name is the device's and the description is the driver's: a volume's differ (its label, "WPD FileSystem Volume Driver").
             // WMI writes the ID and the class in capitals; the checks compare them with other WMI answers.
-            drivers.Add(new(id.ToUpperInvariant(), Text(node, DriverDesc), Text(node, DeviceDesc), Text(node, HardwareIds), Text(node, Class)?.ToUpperInvariant(),
+            drivers.Add(new(id.ToUpperInvariant(), Text(node, DeviceDesc), Text(node, DriverDesc), Text(node, HardwareIds), Text(node, Class)?.ToUpperInvariant(),
                 Text(node, DriverInfPath), Text(node, Manufacturer), Text(node, DriverProvider), Text(node, DriverVersion), Date(node, DriverDate)));
         }
         return drivers;
