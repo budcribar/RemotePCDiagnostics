@@ -69,6 +69,7 @@ public static class BenchmarkUpload
     /// The weight a benchmark carries when computers are ranked against each other. The before/after weights are kept, and the developer
     /// clean build (weight 0 in a before/after, where it is optional) counts too, since build speed is what a developer PC is bought for.
     /// Inventory counts (start-up apps, services, free space) stay at 0: they are listed, not ranked into the overall score.
+    /// So do the AI tests: Admin needs every weighted test for an overall score, and a PC without an NPU would lose its own.
     /// </summary>
     public static double CompareWeight(BenchmarkInfo info) =>
         info.Weight > 0 ? info.Weight : Benchmarks.IsDeveloperKind(info.Kind) ? 1.0 : 0.0;
@@ -86,7 +87,7 @@ public static class BenchmarkUpload
             if (m.Median is not { } value || !double.IsFinite(value)) continue;
             var info = Benchmarks.Info(m.Kind);
             results.Add(new BenchmarkUploadResult(m.Kind.ToString(), info.Title, info.Unit, info.LowerIsBetter, CompareWeight(info), value,
-                m.Samples.Where(double.IsFinite).ToList(), Detail(m), m.RunIdentity?.ComparableKey));
+                m.Samples.Where(double.IsFinite).ToList(), Detail(m), m.RunIdentity?.ComparableKey ?? m.AiIdentity?.ComparableKey));
         }
         if (results.Count == 0) return null;
         return new BenchmarkUploadRequest(machineId, machineName, appVersion ?? AppBuildInfo.Release, hardware, run.Phase.ToString(), run.TimeUtc,

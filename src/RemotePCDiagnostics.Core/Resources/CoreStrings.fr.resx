@@ -997,4 +997,8 @@ L'annulation nécessite l'Agent, qui demande une approbation administrateur au d
   <data name="Cert.SpeedSameWay" xml:space="preserve"><value>Les deux mesures ont été prises après un redémarrage, avec les mêmes tests.</value></data>
   <data name="Workflow.ResumeFailed" xml:space="preserve"><value>Impossible de configurer l’application pour qu’elle continue après le redémarrage.</value></data>
   <data name="Workflow.ResumeRefused" xml:space="preserve"><value>Impossible de configurer l’application pour qu’elle continue après le redémarrage. Rien n’a été modifié. Réponse de l’Agent : {0}</value></data>
+  <data name="Bench.Kind.AiGpuTokens.Title" xml:space="preserve"><value>Jetons IA/s (GPU)</value></data>
+  <data name="Bench.Kind.AiGpuTokens.Meaning" xml:space="preserve"><value>Vitesse synthétique de génération de jetons LLM classe 1B sur GPU via Windows ML (plus élevé = mieux)</value></data>
+  <data name="Bench.Kind.AiNpuTokens.Title" xml:space="preserve"><value>Jetons IA/s (NPU)</value></data>
+  <data name="Bench.Kind.AiNpuTokens.Meaning" xml:space="preserve"><value>Vitesse synthétique de génération de jetons LLM classe 1B sur NPU via Windows ML (plus élevé = mieux)</value></data>
 </root>

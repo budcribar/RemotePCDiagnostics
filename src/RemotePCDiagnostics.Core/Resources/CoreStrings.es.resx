@@ -997,4 +997,8 @@ Deshacer cambios requiere el Agente, que solicita aprobación de administrador a
   <data name="Cert.SpeedSameWay" xml:space="preserve"><value>Ambas mediciones se hicieron después de reiniciar, con las mismas pruebas.</value></data>
   <data name="Workflow.ResumeFailed" xml:space="preserve"><value>No se pudo configurar la aplicación para que continúe después del reinicio.</value></data>
   <data name="Workflow.ResumeRefused" xml:space="preserve"><value>No se pudo configurar la aplicación para que continúe después del reinicio, así que no se cambió nada. El Agent respondió: {0}</value></data>
+  <data name="Bench.Kind.AiGpuTokens.Title" xml:space="preserve"><value>Tokens de IA/s (GPU)</value></data>
+  <data name="Bench.Kind.AiGpuTokens.Meaning" xml:space="preserve"><value>Velocidad sintética de generación de tokens LLM de clase 1B en GPU mediante Windows ML (más alto es mejor)</value></data>
+  <data name="Bench.Kind.AiNpuTokens.Title" xml:space="preserve"><value>Tokens de IA/s (NPU)</value></data>
+  <data name="Bench.Kind.AiNpuTokens.Meaning" xml:space="preserve"><value>Velocidad sintética de generación de tokens LLM de clase 1B en NPU mediante Windows ML (más alto es mejor)</value></data>
 </root>

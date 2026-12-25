@@ -997,4 +997,8 @@
   <data name="Cert.SpeedSameWay" xml:space="preserve"><value>どちらの測定も、再起動後に同じテストで行いました。</value></data>
   <data name="Workflow.ResumeFailed" xml:space="preserve"><value>再起動後にアプリを続行するよう設定できませんでした。</value></data>
   <data name="Workflow.ResumeRefused" xml:space="preserve"><value>再起動後にアプリを続行するよう設定できなかったため、何も変更していません。Agentの応答: {0}</value></data>
+  <data name="Bench.Kind.AiGpuTokens.Title" xml:space="preserve"><value>AI トークン/秒 (GPU)</value></data>
+  <data name="Bench.Kind.AiGpuTokens.Meaning" xml:space="preserve"><value>Windows ML 経由の GPU 上での合成 1B クラス LLM トークン生成速度（高いほど良好）</value></data>
+  <data name="Bench.Kind.AiNpuTokens.Title" xml:space="preserve"><value>AI トークン/秒 (NPU)</value></data>
+  <data name="Bench.Kind.AiNpuTokens.Meaning" xml:space="preserve"><value>Windows ML 経由の NPU 上での合成 1B クラス LLM トークン生成速度（高いほど良好）</value></data>
 </root>
