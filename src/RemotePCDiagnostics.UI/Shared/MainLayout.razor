@@ -87,12 +87,12 @@
                     <span class="remote-exit-wrap" data-testid="remote-exit-wrap">
                         @if (_confirmingExit)
                         {
-                            <button type="button" class="remote-exit-btn remote-exit-confirm" data-testid="remote-exit-confirm" @onclick="ConfirmRemoteExit">Confirm</button>
-                            <button type="button" class="remote-exit-btn" data-testid="remote-exit-cancel" @onclick="() => _confirmingExit = false">Cancel</button>
+                            <button type="button" class="remote-exit-btn remote-exit-confirm" data-testid="remote-exit-confirm" @onclick="ConfirmRemoteExit">@L("Common.Confirm")</button>
+                            <button type="button" class="remote-exit-btn" data-testid="remote-exit-cancel" @onclick="() => _confirmingExit = false">@L("Common.Cancel")</button>
                         }
                         else
                         {
-                            <button type="button" class="remote-exit-btn" data-testid="remote-exit-btn" title="Close Remote PC Diagnostics on this PC" @onclick="() => _confirmingExit = true">Exit</button>
+                            <button type="button" class="remote-exit-btn" data-testid="remote-exit-btn" title="@L("Topbar.ExitTooltip")" @onclick="() => _confirmingExit = true">@L("Topbar.Exit")</button>
                         }
                     </span>
                 }

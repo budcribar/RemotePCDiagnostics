@@ -2,7 +2,7 @@
    (multiple GPUs, NPUs, or Drives). Hidden automatically when 0 or 1 hardware instance exists. *@
 @if (Items is { Count: > 1 })
 {
-    <div class="hw-instance-picker" role="group" aria-label="@AriaLabel" data-testid="stress-instance-picker">
+    <div class="hw-instance-picker" role="group" aria-label="@EffectiveAriaLabel" data-testid="stress-instance-picker">
         @foreach (var item in Items)
         {
             var active = string.Equals(item.Key, SelectedKey, StringComparison.OrdinalIgnoreCase);
@@ -31,6 +31,7 @@
     [Parameter, EditorRequired] public IReadOnlyList<HardwareInstanceOption> Items { get; set; } = [];
     [Parameter] public string? SelectedKey { get; set; }
     [Parameter] public bool Disabled { get; set; }
-    [Parameter] public string AriaLabel { get; set; } = "Hardware instance";
+    [Parameter] public string? AriaLabel { get; set; }
+    private string EffectiveAriaLabel => string.IsNullOrWhiteSpace(AriaLabel) ? L("Common.HardwareInstance") : AriaLabel;
     [Parameter] public EventCallback<string> OnSelect { get; set; }
 }

@@ -1,3 +1,5 @@
+using RemotePCDiagnostics.Core.Localization;
+
 namespace RemotePCDiagnostics.Core.Input;
 
 /// <summary>
@@ -51,7 +53,7 @@ public sealed class PointerTestService : IDisposable
     {
         IReadOnlyList<PointerDevice> found = [];
         try { found = _monitor?.PointerDevices() ?? []; } catch { }
-        return found.Count > 0 ? found : [new PointerDevice("", "Mouse or touchpad", PointerDeviceKind.Mouse)];
+        return found.Count > 0 ? found : [new PointerDevice("", CoreText.L("Pointer.DefaultDevice"), PointerDeviceKind.Mouse)];
     }
 
     /// <summary>The page sets this from the session: with no input verification, input never counts while a remote session is active.</summary>
@@ -82,12 +84,12 @@ public sealed class PointerTestService : IDisposable
 
     public static string Title(PointerStep step) => step switch
     {
-        PointerStep.Move => "Move to the corners",
-        PointerStep.Buttons => "Double-click each button",
-        PointerStep.Scroll => "Scroll up and down",
-        PointerStep.Drag => "Drag with each button",
-        PointerStep.TouchpadGestures => "Touchpad taps and fingers",
-        PointerStep.TouchGrid => "Touch every square",
+        PointerStep.Move => CoreText.L("Pointer.Step.Move"),
+        PointerStep.Buttons => CoreText.L("Pointer.Step.Buttons"),
+        PointerStep.Scroll => CoreText.L("Pointer.Step.Scroll"),
+        PointerStep.Drag => CoreText.L("Pointer.Step.Drag"),
+        PointerStep.TouchpadGestures => CoreText.L("Pointer.Step.TouchpadGestures"),
+        PointerStep.TouchGrid => CoreText.L("Pointer.Step.TouchGrid"),
         _ => step.ToString(),
     };
 
@@ -101,19 +103,19 @@ public sealed class PointerTestService : IDisposable
     public static string Instructions(PointerStep step, PointerDevice? device = null) => step switch
     {
         PointerStep.Scroll when NeedsSideways(device) && device!.Kind == PointerDeviceKind.Touchpad =>
-            $"Scroll up, down, left and right at least {ScrollsNeeded} times each with two fingers.",
+            CoreText.L("Pointer.Instr.ScrollTouchpadSideways", ScrollsNeeded),
         PointerStep.Scroll when NeedsSideways(device) =>
-            $"Scroll up and down at least {ScrollsNeeded} times each with the wheel, then left and right {ScrollsNeeded} times each by tilting the wheel or with the side wheel.",
+            CoreText.L("Pointer.Instr.ScrollMouseSideways", ScrollsNeeded),
         PointerStep.Scroll when device?.Kind == PointerDeviceKind.Mouse && !string.IsNullOrEmpty(device.Id) =>
-            $"Scroll up and down at least {ScrollsNeeded} times each with the wheel.",
-        PointerStep.Move => "Move the pointer onto each of the four corner targets.",
+            CoreText.L("Pointer.Instr.ScrollMouseWheel", ScrollsNeeded),
+        PointerStep.Move => CoreText.L("Pointer.Instr.Move"),
         PointerStep.Buttons when CanBeTwoButton(device) =>
-            "Double-click the left, middle and right buttons inside the box. No wheel or middle button? Choose 2-button below.",
-        PointerStep.Buttons => "Double-click the left, middle and right buttons inside the box. No middle button? Tick \"My device has no middle button\".",
-        PointerStep.Scroll => $"Scroll up and down at least {ScrollsNeeded} times each, with the wheel or two fingers.",
-        PointerStep.Drag => "Hold the left button and drag the Left box onto its target, then hold the right button and drag the Right box onto its target.",
-        PointerStep.TouchpadGestures => "Tap the touchpad once without pressing it down, tap or click with two fingers for a right click, then rest three or four fingers on it.",
-        PointerStep.TouchGrid => "Touch every square until all of them turn green; slide a finger to cover several. Then put as many fingers down at once as you can.",
+            CoreText.L("Pointer.Instr.ButtonsTwoButton"),
+        PointerStep.Buttons => CoreText.L("Pointer.Instr.ButtonsGeneric"),
+        PointerStep.Scroll => CoreText.L("Pointer.Instr.ScrollGeneric", ScrollsNeeded),
+        PointerStep.Drag => CoreText.L("Pointer.Instr.Drag"),
+        PointerStep.TouchpadGestures => CoreText.L("Pointer.Instr.TouchpadGestures"),
+        PointerStep.TouchGrid => CoreText.L("Pointer.Instr.TouchGrid"),
         _ => "",
     };
 
@@ -135,7 +137,7 @@ public sealed class PointerTestService : IDisposable
             var now = _clock.GetUtcNow();
             var steps = StepsFor(device).Select(s =>
                 s == PointerStep.TouchpadGestures && !_gate.Verified
-                    ? new PointerStepResult(s, PointerStepState.NotSupported, "Needs Windows to report the touchpad's fingers, which it can't here.")
+                    ? new PointerStepResult(s, PointerStepState.NotSupported, CoreText.L("Pointer.TouchpadNeedsWindows"))
                     : new PointerStepResult(s, PointerStepState.Pending)).ToList();
             _current = Fresh() with { Verdict = PointerTestVerdict.Running, Device = device, Steps = steps, StartedUtc = now, Notes = _current.Notes };
             AdvanceLocked(now);

@@ -190,47 +190,44 @@
     <summary class="bench-customize-summary" data-testid="settings-benign-rules-toggle" aria-expanded="@(_benignOpen ? "true" : "false")"
              @onclick="ToggleBenignPanel" @onclick:preventDefault="true">
         <span class="bench-customize-title">
-            <span>Event log: custom benign rules</span>
-            <span class="meta">@BenignEventCatalog.BuiltInRules.Count built-in · @customBenignRules.Count custom@(syncedBenignCount > 0 ? $" · {syncedBenignCount} shop-synced" : "")</span>
+            <span>@L("Settings.BenignRulesTitle")</span>
+            <span class="meta">@L("Settings.BenignRulesSummary", BenignEventCatalog.BuiltInRules.Count, customBenignRules.Count)@(syncedBenignCount > 0 ? L("Settings.BenignRulesSyncedSuffix", syncedBenignCount) : "")</span>
         </span>
         <span class="chevron-icon @(_benignOpen ? "is-open" : "")" aria-hidden="true">▾</span>
     </summary>
     <div class="bench-customize-body">
-        <p class="meta">
-            Add custom noise rules to test live without rebuilding RPCD. Changes take effect immediately on the next Windows/System error log check.
-            Critical events are never hidden by custom rules.
-        </p>
-        <p class="meta" style="overflow-wrap:anywhere">File: <code>@BenignEventCatalog.DefaultCustomFilePath</code></p>
+        <p class="meta">@L("Settings.BenignRulesDesc")</p>
+        <p class="meta" style="overflow-wrap:anywhere">@L("Settings.BenignRulesFileLabel") <code>@BenignEventCatalog.DefaultCustomFilePath</code></p>
 
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:var(--space-3);margin:var(--space-3) 0">
             <label class="ai-picker-label">
-                <span>OS</span>
+                <span>@L("Settings.BenignOsLabel")</span>
                 <select data-testid="benign-new-os" @bind="_newBenignOs">
                     <option value="windows">Windows</option>
                     <option value="linux">Linux</option>
-                    <option value="any">Any</option>
+                    <option value="any">@L("Settings.BenignOsAny")</option>
                 </select>
             </label>
             <label class="ai-picker-label">
-                <span>Source (optional)</span>
-                <input type="text" data-testid="benign-new-source" placeholder="e.g. Service Control Manager" @bind="_newBenignSource" />
+                <span>@L("Settings.BenignSourceLabel")</span>
+                <input type="text" data-testid="benign-new-source" placeholder="@L("Settings.BenignSourcePlaceholder")" @bind="_newBenignSource" />
             </label>
             <label class="ai-picker-label">
-                <span>Event IDs (optional)</span>
-                <input type="text" data-testid="benign-new-eventids" placeholder="e.g. 10010, 10016" @bind="_newBenignEventIds" />
+                <span>@L("Settings.BenignEventIdsLabel")</span>
+                <input type="text" data-testid="benign-new-eventids" placeholder="@L("Settings.BenignEventIdsPlaceholder")" @bind="_newBenignEventIds" />
             </label>
             <label class="ai-picker-label">
-                <span>Message contains</span>
-                <input type="text" data-testid="benign-new-contains" placeholder="e.g. Config Read Failed" @bind="_newBenignContains" />
+                <span>@L("Settings.BenignContainsLabel")</span>
+                <input type="text" data-testid="benign-new-contains" placeholder="@L("Settings.BenignContainsPlaceholder")" @bind="_newBenignContains" />
             </label>
         </div>
         <div style="display:flex;flex-wrap:wrap;gap:var(--space-3);align-items:flex-end;margin-bottom:var(--space-4)">
             <label class="ai-picker-label" style="flex:1;min-width:240px">
-                <span>Reason (shown in Likely benign)</span>
-                <input type="text" data-testid="benign-new-reason" placeholder="Why this event is harmless noise" @bind="_newBenignReason" />
+                <span>@L("Settings.BenignReasonLabel")</span>
+                <input type="text" data-testid="benign-new-reason" placeholder="@L("Settings.BenignReasonPlaceholder")" @bind="_newBenignReason" />
             </label>
-            <button type="button" class="btn-small" data-testid="benign-add-btn" @onclick="AddCustomBenignRule">Add rule</button>
-            <button type="button" class="btn-small" data-testid="benign-json-toggle" @onclick="ToggleBenignJson">@(_benignJsonOpen ? "Hide JSON" : "Edit as JSON")</button>
+            <button type="button" class="btn-small" data-testid="benign-add-btn" @onclick="AddCustomBenignRule">@L("Settings.BenignAddRule")</button>
+            <button type="button" class="btn-small" data-testid="benign-json-toggle" @onclick="ToggleBenignJson">@(_benignJsonOpen ? L("Settings.BenignHideJson") : L("Settings.BenignEditJson"))</button>
         </div>
 
         @if (_benignNotice is not null)
@@ -243,8 +240,8 @@
             <div style="margin-bottom:var(--space-4)">
                 <textarea data-testid="benign-json-editor" rows="10" style="width:100%;font-family:monospace;font-size:12px" @bind="_benignJsonText"></textarea>
                 <div style="display:flex;gap:var(--space-3);margin-top:var(--space-2)">
-                    <button type="button" class="btn-small" data-testid="benign-json-save" @onclick="SaveBenignJson">Save JSON</button>
-                    <button type="button" class="btn-small" @onclick="ReloadBenignJson">Reload from disk</button>
+                    <button type="button" class="btn-small" data-testid="benign-json-save" @onclick="SaveBenignJson">@L("Settings.BenignSaveJson")</button>
+                    <button type="button" class="btn-small" @onclick="ReloadBenignJson">@L("Settings.BenignReloadDisk")</button>
                 </div>
             </div>
         }
@@ -254,9 +251,9 @@
             <table class="about-plugins" data-testid="benign-custom-table">
                 <thead>
                     <tr>
-                        <th scope="col">OS</th>
-                        <th scope="col">Match</th>
-                        <th scope="col">Reason</th>
+                        <th scope="col">@L("Settings.BenignOsLabel")</th>
+                        <th scope="col">@L("Settings.BenignColMatch")</th>
+                        <th scope="col">@L("Settings.BenignColReason")</th>
                         <th scope="col"></th>
                     </tr>
                 </thead>
@@ -269,7 +266,7 @@
                         <td>@rule.Os</td>
                         <td class="meta" style="overflow-wrap:anywhere">@DescribeBenignMatch(rule)</td>
                         <td>@rule.Reason</td>
-                        <td><button type="button" class="btn-small" data-testid="benign-remove-@idx" @onclick="() => RemoveCustomBenignRule(idx)">Remove</button></td>
+                        <td><button type="button" class="btn-small" data-testid="benign-remove-@idx" @onclick="() => RemoveCustomBenignRule(idx)">@L("Settings.BenignRemove")</button></td>
                     </tr>
                 }
                 </tbody>
@@ -277,7 +274,7 @@
         }
         else
         {
-            <p class="meta">No custom shop rules configured yet.</p>
+            <p class="meta">@L("Settings.BenignEmpty")</p>
         }
     </div>
 </details>
@@ -340,7 +337,7 @@
             {
                 if (!int.TryParse(part, out var id))
                 {
-                    _benignNotice = $"Invalid Event ID '{part}'. Use comma-separated integers (e.g. 10010, 10016).";
+                    _benignNotice = L("Settings.BenignInvalidEventId", part);
                     _benignError = true;
                     return;
                 }
@@ -360,7 +357,7 @@
 
         if (!rule.IsValid)
         {
-            _benignNotice = "Enter a reason and at least one match field (Source, Event ID, or Message contains).";
+            _benignNotice = L("Settings.BenignMissingFields");
             _benignError = true;
             return;
         }
@@ -374,13 +371,13 @@
             _newBenignEventIds = "";
             _newBenignContains = "";
             _newBenignReason = "";
-            _benignNotice = "Custom rule saved. Re-run the error log check to test it live.";
+            _benignNotice = L("Settings.BenignRuleSaved");
             _benignError = false;
             if (_benignJsonOpen) _benignJsonText = BenignEventCatalog.ToJson(list);
         }
         catch (Exception ex)
         {
-            _benignNotice = $"Couldn't save custom rules: {ex.Message}";
+            _benignNotice = L("Settings.BenignSaveFailed", ex.Message);
             _benignError = true;
         }
     }
@@ -393,13 +390,13 @@
             if (index < 0 || index >= list.Count) return;
             list.RemoveAt(index);
             BenignEventCatalog.SaveCustomRules(list);
-            _benignNotice = "Custom rule removed.";
+            _benignNotice = L("Settings.BenignRuleRemoved");
             _benignError = false;
             if (_benignJsonOpen) _benignJsonText = BenignEventCatalog.ToJson(list);
         }
         catch (Exception ex)
         {
-            _benignNotice = $"Couldn't update custom rules: {ex.Message}";
+            _benignNotice = L("Settings.BenignUpdateFailed", ex.Message);
             _benignError = true;
         }
     }
@@ -411,12 +408,12 @@
             var parsed = BenignEventCatalog.ParseJson(_benignJsonText, forCustom: true);
             var saved = BenignEventCatalog.SaveCustomRules(parsed);
             _benignJsonText = BenignEventCatalog.ToJson(saved);
-            _benignNotice = $"Saved {saved.Count} custom rule(s). Re-run the error log check to test them live.";
+            _benignNotice = L("Settings.BenignJsonSaved", saved.Count);
             _benignError = false;
         }
         catch (Exception ex)
         {
-            _benignNotice = $"Invalid JSON: {ex.Message}";
+            _benignNotice = L("Settings.BenignInvalidJson", ex.Message);
             _benignError = true;
         }
     }

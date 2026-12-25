@@ -5051,4 +5051,337 @@
   <data name="Pane.PointerMouseButtonsLabel" xml:space="preserve"><value>鼠标按键</value></data>
   <data name="Pane.PointerMouse2Button" xml:space="preserve"><value>2 键</value></data>
   <data name="Pane.PointerMouse3Button" xml:space="preserve"><value>3 键</value></data>
+  <data name="Common.Confirm" xml:space="preserve">
+    <value>确认</value>
+  </data>
+  <data name="Common.HardwareInstance" xml:space="preserve">
+    <value>硬件实例</value>
+  </data>
+  <data name="Topbar.Exit" xml:space="preserve">
+    <value>退出</value>
+  </data>
+  <data name="Topbar.ExitTooltip" xml:space="preserve">
+    <value>在此电脑上关闭 Remote PC Diagnostics</value>
+  </data>
+  <data name="Stress.TemperatureChart" xml:space="preserve">
+    <value>温度图表</value>
+  </data>
+  <data name="Stress.RangeTo" xml:space="preserve">
+    <value>{0} {1} 至 {2} {3}</value>
+  </data>
+  <data name="Settings.BenignRulesTitle" xml:space="preserve">
+    <value>事件日志：自定义无害规则</value>
+  </data>
+  <data name="Settings.BenignRulesSummary" xml:space="preserve">
+    <value>{0} 条内置 · {1} 条自定义</value>
+  </data>
+  <data name="Settings.BenignRulesSyncedSuffix" xml:space="preserve">
+    <value> · {0} 条门店同步</value>
+  </data>
+  <data name="Settings.BenignRulesDesc" xml:space="preserve">
+    <value>添加自定义噪声规则，无需重新构建 RPCD 即可实时测试。更改将在下次 Windows/系统错误日志检查时立即生效。自定义规则永远不会隐藏关键事件。</value>
+  </data>
+  <data name="Settings.BenignRulesFileLabel" xml:space="preserve">
+    <value>文件：</value>
+  </data>
+  <data name="Settings.BenignOsLabel" xml:space="preserve">
+    <value>操作系统</value>
+  </data>
+  <data name="Settings.BenignOsAny" xml:space="preserve">
+    <value>任意</value>
+  </data>
+  <data name="Settings.BenignSourceLabel" xml:space="preserve">
+    <value>来源（可选）</value>
+  </data>
+  <data name="Settings.BenignSourcePlaceholder" xml:space="preserve">
+    <value>例如 Service Control Manager</value>
+  </data>
+  <data name="Settings.BenignEventIdsLabel" xml:space="preserve">
+    <value>事件 ID（可选）</value>
+  </data>
+  <data name="Settings.BenignEventIdsPlaceholder" xml:space="preserve">
+    <value>例如 10010, 10016</value>
+  </data>
+  <data name="Settings.BenignContainsLabel" xml:space="preserve">
+    <value>消息包含</value>
+  </data>
+  <data name="Settings.BenignContainsPlaceholder" xml:space="preserve">
+    <value>例如 Config Read Failed</value>
+  </data>
+  <data name="Settings.BenignReasonLabel" xml:space="preserve">
+    <value>原因（显示在“可能无害”中）</value>
+  </data>
+  <data name="Settings.BenignReasonPlaceholder" xml:space="preserve">
+    <value>为什么此事件属于无害噪声</value>
+  </data>
+  <data name="Settings.BenignAddRule" xml:space="preserve">
+    <value>添加规则</value>
+  </data>
+  <data name="Settings.BenignHideJson" xml:space="preserve">
+    <value>隐藏 JSON</value>
+  </data>
+  <data name="Settings.BenignEditJson" xml:space="preserve">
+    <value>以 JSON 编辑</value>
+  </data>
+  <data name="Settings.BenignSaveJson" xml:space="preserve">
+    <value>保存 JSON</value>
+  </data>
+  <data name="Settings.BenignReloadDisk" xml:space="preserve">
+    <value>从磁盘重新加载</value>
+  </data>
+  <data name="Settings.BenignColMatch" xml:space="preserve">
+    <value>匹配条件</value>
+  </data>
+  <data name="Settings.BenignColReason" xml:space="preserve">
+    <value>原因</value>
+  </data>
+  <data name="Settings.BenignRemove" xml:space="preserve">
+    <value>移除</value>
+  </data>
+  <data name="Settings.BenignEmpty" xml:space="preserve">
+    <value>尚未配置自定义规则。</value>
+  </data>
+  <data name="Settings.BenignInvalidEventId" xml:space="preserve">
+    <value>无效的事件 ID“{0}”。请使用逗号分隔的整数（例如 10010, 10016）。</value>
+  </data>
+  <data name="Settings.BenignMissingFields" xml:space="preserve">
+    <value>请输入原因以及至少一个匹配字段（来源、事件 ID 或消息包含）。</value>
+  </data>
+  <data name="Settings.BenignRuleSaved" xml:space="preserve">
+    <value>已保存自定义规则。重新运行错误日志检查即可实时测试。</value>
+  </data>
+  <data name="Settings.BenignSaveFailed" xml:space="preserve">
+    <value>无法保存自定义规则：{0}</value>
+  </data>
+  <data name="Settings.BenignRuleRemoved" xml:space="preserve">
+    <value>已移除自定义规则。</value>
+  </data>
+  <data name="Settings.BenignUpdateFailed" xml:space="preserve">
+    <value>无法更新自定义规则：{0}</value>
+  </data>
+  <data name="Settings.BenignJsonSaved" xml:space="preserve">
+    <value>已保存 {0} 条自定义规则。重新运行错误日志检查即可实时测试。</value>
+  </data>
+  <data name="Settings.BenignInvalidJson" xml:space="preserve">
+    <value>无效的 JSON：{0}</value>
+  </data>
+  <data name="TestPlan.Preset" xml:space="preserve">
+    <value>预设</value>
+  </data>
+  <data name="TestPlan.Custom" xml:space="preserve">
+    <value>自定义</value>
+  </data>
+  <data name="TestPlan.ShopDefaultSuffix" xml:space="preserve">
+    <value>（门店默认）</value>
+  </data>
+  <data name="TestPlan.DiffersFrom" xml:space="preserve">
+    <value>与 {0} 不同</value>
+  </data>
+  <data name="TestPlan.ShopPresetsFallback" xml:space="preserve">
+    <value>门店预设</value>
+  </data>
+  <data name="TestPlan.Reset" xml:space="preserve">
+    <value>重置</value>
+  </data>
+  <data name="TestPlan.StressLengthAria" xml:space="preserve">
+    <value>压力测试时长</value>
+  </data>
+  <data name="TestPlan.StressShort" xml:space="preserve">
+    <value>短时</value>
+  </data>
+  <data name="TestPlan.StressExtended" xml:space="preserve">
+    <value>延长</value>
+  </data>
+  <data name="TestPlan.SavedOnPc" xml:space="preserve">
+    <value>✓ 已保存在此电脑</value>
+  </data>
+  <data name="TestPlan.OnCertificate" xml:space="preserve">
+    <value>✓ 包含在证书中</value>
+  </data>
+  <data name="TestPlan.Certificate" xml:space="preserve">
+    <value>证书</value>
+  </data>
+  <data name="TestPlan.CertLegendEditable" xml:space="preserve">
+    <value>点击任意已勾选测试的标签，即可选择是否将其打印在 QA 证书上。</value>
+  </data>
+  <data name="TestPlan.CertLegendReadOnly" xml:space="preserve">
+    <value>带有此标签的已勾选测试将打印在 QA 证书上。</value>
+  </data>
+  <data name="TestPlan.CountOfTotal" xml:space="preserve">
+    <value>{0} / {1}</value>
+  </data>
+  <data name="TestPlan.All" xml:space="preserve">
+    <value>全选</value>
+  </data>
+  <data name="TestPlan.None" xml:space="preserve">
+    <value>全不选</value>
+  </data>
+  <data name="TestPlan.CertRemoveTip" xml:space="preserve">
+    <value>点击以从 QA 证书中移除</value>
+  </data>
+  <data name="TestPlan.CertAddTip" xml:space="preserve">
+    <value>点击以包含在 QA 证书中</value>
+  </data>
+  <data name="TestPlan.CertPrintsTip" xml:space="preserve">
+    <value>将打印在 QA 证书上</value>
+  </data>
+  <data name="TestPlan.CertDoesNotPrintTip" xml:space="preserve">
+    <value>不会打印在 QA 证书上</value>
+  </data>
+  <data name="TestPlan.CertTickFirstTip" xml:space="preserve">
+    <value>请先勾选此测试，然后再将其添加到 QA 证书</value>
+  </data>
+  <data name="TestPlan.Group.checks.Title" xml:space="preserve">
+    <value>检查</value>
+  </data>
+  <data name="TestPlan.Group.checks.Note" xml:space="preserve">
+    <value>在“检查”页、仪表板和服务工作流中全部运行。</value>
+  </data>
+  <data name="TestPlan.Group.long-scans.Title" xml:space="preserve">
+    <value>耗时扫描</value>
+  </data>
+  <data name="TestPlan.Group.long-scans.Note" xml:space="preserve">
+    <value>单独启动，不包含在“全部运行”中。每项需数分钟。</value>
+  </data>
+  <data name="TestPlan.Group.stress.Title" xml:space="preserve">
+    <value>压力测试</value>
+  </data>
+  <data name="TestPlan.Group.stress.Note" xml:space="preserve">
+    <value>每项使电脑满载运行数分钟：运行期间会发热、风扇变响且响应变慢。</value>
+  </data>
+  <data name="TestPlan.Group.audio-camera.Title" xml:space="preserve">
+    <value>音频与摄像头</value>
+  </data>
+  <data name="TestPlan.Group.audio-camera.Note" xml:space="preserve">
+    <value>通过扬声器播放声音并录音；采集摄像头画面。</value>
+  </data>
+  <data name="TestPlan.Group.hands-on.Title" xml:space="preserve">
+    <value>交互式测试</value>
+  </data>
+  <data name="TestPlan.Group.hands-on.Note" xml:space="preserve">
+    <value>需要有人在电脑前操作：运行过程会逐项等待。</value>
+  </data>
+  <data name="TestPlan.Group.certificate.Title" xml:space="preserve">
+    <value>基准测试</value>
+  </data>
+  <data name="TestPlan.Group.certificate.Note" xml:space="preserve">
+    <value>用于 QA 证书以及服务修复前后的对比。应用的全面优化由此开始。电脑会自动跳过无法运行的项目。</value>
+  </data>
+  <data name="AreaCard.AdapterHardware" xml:space="preserve">
+    <value>适配器硬件</value>
+  </data>
+  <data name="AreaCard.AppCrashes" xml:space="preserve">
+    <value>应用崩溃</value>
+  </data>
+  <data name="AreaCard.AudioDevices" xml:space="preserve">
+    <value>音频设备</value>
+  </data>
+  <data name="AreaCard.BatteryDrainRuntime" xml:space="preserve">
+    <value>电池消耗与续航</value>
+  </data>
+  <data name="AreaCard.ConnectedUsbDevices" xml:space="preserve">
+    <value>已连接的 USB 设备</value>
+  </data>
+  <data name="AreaCard.DevicesCanWakeComputer" xml:space="preserve">
+    <value>可唤醒电脑的设备</value>
+  </data>
+  <data name="AreaCard.DiskSurfaceScan" xml:space="preserve">
+    <value>磁盘表面扫描</value>
+  </data>
+  <data name="AreaCard.DrainLog" xml:space="preserve">
+    <value>耗电日志</value>
+  </data>
+  <data name="AreaCard.DriversInUse" xml:space="preserve">
+    <value>正在使用的驱动程序</value>
+  </data>
+  <data name="AreaCard.FailedServices" xml:space="preserve">
+    <value>失败的服务</value>
+  </data>
+  <data name="AreaCard.GraphicsAdapters" xml:space="preserve">
+    <value>图形适配器</value>
+  </data>
+  <data name="AreaCard.GraphicsHardwareAccel" xml:space="preserve">
+    <value>图形硬件与加速</value>
+  </data>
+  <data name="AreaCard.GraphicsMemory" xml:space="preserve">
+    <value>显存</value>
+  </data>
+  <data name="AreaCard.GraphicsMemoryVram" xml:space="preserve">
+    <value>显存 (VRAM)</value>
+  </data>
+  <data name="AreaCard.LastWeeksSleeps" xml:space="preserve">
+    <value>过去一周的睡眠记录</value>
+  </data>
+  <data name="AreaCard.PhysicalDrives" xml:space="preserve">
+    <value>物理驱动器</value>
+  </data>
+  <data name="AreaCard.ProblemDevices" xml:space="preserve">
+    <value>异常设备</value>
+  </data>
+  <data name="AreaCard.SecurityAuditFindings" xml:space="preserve">
+    <value>安全审计发现</value>
+  </data>
+  <data name="AreaCard.SecurityBasics" xml:space="preserve">
+    <value>安全基础</value>
+  </data>
+  <data name="AreaCard.Sensors" xml:space="preserve">
+    <value>传感器</value>
+  </data>
+  <data name="AreaCard.SleepStates" xml:space="preserve">
+    <value>睡眠状态</value>
+  </data>
+  <data name="AreaCard.SystemCrashes" xml:space="preserve">
+    <value>系统崩溃</value>
+  </data>
+  <data name="AreaCard.UsbDevices" xml:space="preserve">
+    <value>USB 设备</value>
+  </data>
+  <data name="AreaCard.UsbRootHubs" xml:space="preserve">
+    <value>USB 根集线器</value>
+  </data>
+  <data name="AreaCard.VideoPlayback" xml:space="preserve">
+    <value>视频播放</value>
+  </data>
+  <data name="AreaCard.VideoPlaybackHwDecode" xml:space="preserve">
+    <value>视频播放与硬件解码</value>
+  </data>
+  <data name="AreaCard.WindowsAudioServices" xml:space="preserve">
+    <value>Windows 音频服务</value>
+  </data>
+  <data name="AreaAct.CancelScheduledRestart" xml:space="preserve">
+    <value>取消计划的重启</value>
+  </data>
+  <data name="AreaAct.ClearFailedState" xml:space="preserve">
+    <value>清除失败状态</value>
+  </data>
+  <data name="AreaAct.EnableAutomaticUpdates" xml:space="preserve">
+    <value>启用自动更新</value>
+  </data>
+  <data name="AreaAct.GiveRestorePointsMoreRoom" xml:space="preserve">
+    <value>为还原点分配更多空间</value>
+  </data>
+  <data name="AreaAct.InstallRecommendedDrivers" xml:space="preserve">
+    <value>安装推荐的驱动程序和固件</value>
+  </data>
+  <data name="AreaAct.InstallSmartmontools" xml:space="preserve">
+    <value>安装 smartmontools</value>
+  </data>
+  <data name="AreaAct.RebootPc" xml:space="preserve">
+    <value>重启电脑</value>
+  </data>
+  <data name="AreaAct.RebootToUefiSetup" xml:space="preserve">
+    <value>重启进入 UEFI 设置</value>
+  </data>
+  <data name="AreaAct.Restart" xml:space="preserve">
+    <value>重启</value>
+  </data>
+  <data name="AreaAct.SyncClockNow" xml:space="preserve">
+    <value>立即同步时钟</value>
+  </data>
+  <data name="AreaAct.TurnOn" xml:space="preserve">
+    <value>开启</value>
+  </data>
+  <data name="AreaAct.TurnOnFirewallUfw" xml:space="preserve">
+    <value>开启防火墙 (ufw)</value>
+  </data>
 </root>

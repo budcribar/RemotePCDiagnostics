@@ -1,4 +1,4 @@
-<?xml version='1.0' encoding='utf-8'?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <resheader name="resmimetype">
     <value>text/microsoft-resx</value>
@@ -5055,4 +5055,337 @@
   <data name="Pane.PointerMouseButtonsLabel" xml:space="preserve"><value>Botões do mouse</value></data>
   <data name="Pane.PointerMouse2Button" xml:space="preserve"><value>2 botões</value></data>
   <data name="Pane.PointerMouse3Button" xml:space="preserve"><value>3 botões</value></data>
+  <data name="Common.Confirm" xml:space="preserve">
+    <value>Confirmar</value>
+  </data>
+  <data name="Common.HardwareInstance" xml:space="preserve">
+    <value>Instância de hardware</value>
+  </data>
+  <data name="Topbar.Exit" xml:space="preserve">
+    <value>Sair</value>
+  </data>
+  <data name="Topbar.ExitTooltip" xml:space="preserve">
+    <value>Fechar o Remote PC Diagnostics neste PC</value>
+  </data>
+  <data name="Stress.TemperatureChart" xml:space="preserve">
+    <value>Gráfico de temperatura</value>
+  </data>
+  <data name="Stress.RangeTo" xml:space="preserve">
+    <value>{0} de {1} a {2} {3}</value>
+  </data>
+  <data name="Settings.BenignRulesTitle" xml:space="preserve">
+    <value>Log de eventos: regras benignas personalizadas</value>
+  </data>
+  <data name="Settings.BenignRulesSummary" xml:space="preserve">
+    <value>{0} integradas · {1} personalizadas</value>
+  </data>
+  <data name="Settings.BenignRulesSyncedSuffix" xml:space="preserve">
+    <value> · {0} sincronizadas da oficina</value>
+  </data>
+  <data name="Settings.BenignRulesDesc" xml:space="preserve">
+    <value>Adicione regras personalizadas de ruído para testar ao vivo sem recompilar o RPCD. As alterações entram em vigor na próxima verificação do log de erros. Eventos críticos nunca são ocultados.</value>
+  </data>
+  <data name="Settings.BenignRulesFileLabel" xml:space="preserve">
+    <value>Arquivo:</value>
+  </data>
+  <data name="Settings.BenignOsLabel" xml:space="preserve">
+    <value>SO</value>
+  </data>
+  <data name="Settings.BenignOsAny" xml:space="preserve">
+    <value>Qualquer</value>
+  </data>
+  <data name="Settings.BenignSourceLabel" xml:space="preserve">
+    <value>Origem (opcional)</value>
+  </data>
+  <data name="Settings.BenignSourcePlaceholder" xml:space="preserve">
+    <value>ex.: Service Control Manager</value>
+  </data>
+  <data name="Settings.BenignEventIdsLabel" xml:space="preserve">
+    <value>IDs de evento (opcional)</value>
+  </data>
+  <data name="Settings.BenignEventIdsPlaceholder" xml:space="preserve">
+    <value>ex.: 10010, 10016</value>
+  </data>
+  <data name="Settings.BenignContainsLabel" xml:space="preserve">
+    <value>A mensagem contém</value>
+  </data>
+  <data name="Settings.BenignContainsPlaceholder" xml:space="preserve">
+    <value>ex.: Config Read Failed</value>
+  </data>
+  <data name="Settings.BenignReasonLabel" xml:space="preserve">
+    <value>Motivo (exibido em Provavelmente benigno)</value>
+  </data>
+  <data name="Settings.BenignReasonPlaceholder" xml:space="preserve">
+    <value>Por que este evento é ruído inofensivo</value>
+  </data>
+  <data name="Settings.BenignAddRule" xml:space="preserve">
+    <value>Adicionar regra</value>
+  </data>
+  <data name="Settings.BenignHideJson" xml:space="preserve">
+    <value>Ocultar JSON</value>
+  </data>
+  <data name="Settings.BenignEditJson" xml:space="preserve">
+    <value>Editar como JSON</value>
+  </data>
+  <data name="Settings.BenignSaveJson" xml:space="preserve">
+    <value>Salvar JSON</value>
+  </data>
+  <data name="Settings.BenignReloadDisk" xml:space="preserve">
+    <value>Recarregar do disco</value>
+  </data>
+  <data name="Settings.BenignColMatch" xml:space="preserve">
+    <value>Correspondência</value>
+  </data>
+  <data name="Settings.BenignColReason" xml:space="preserve">
+    <value>Motivo</value>
+  </data>
+  <data name="Settings.BenignRemove" xml:space="preserve">
+    <value>Remover</value>
+  </data>
+  <data name="Settings.BenignEmpty" xml:space="preserve">
+    <value>Nenhuma regra personalizada configurada ainda.</value>
+  </data>
+  <data name="Settings.BenignInvalidEventId" xml:space="preserve">
+    <value>ID de evento inválido '{0}'. Use números inteiros separados por vírgula (ex.: 10010, 10016).</value>
+  </data>
+  <data name="Settings.BenignMissingFields" xml:space="preserve">
+    <value>Informe um motivo e pelo menos um campo de correspondência (Origem, ID de evento ou A mensagem contém).</value>
+  </data>
+  <data name="Settings.BenignRuleSaved" xml:space="preserve">
+    <value>Regra personalizada salva. Execute novamente a verificação do log de erros para testá-la.</value>
+  </data>
+  <data name="Settings.BenignSaveFailed" xml:space="preserve">
+    <value>Não foi possível salvar as regras personalizadas: {0}</value>
+  </data>
+  <data name="Settings.BenignRuleRemoved" xml:space="preserve">
+    <value>Regra personalizada removida.</value>
+  </data>
+  <data name="Settings.BenignUpdateFailed" xml:space="preserve">
+    <value>Não foi possível atualizar as regras personalizadas: {0}</value>
+  </data>
+  <data name="Settings.BenignJsonSaved" xml:space="preserve">
+    <value>{0} regra(s) personalizada(s) salva(s). Execute novamente a verificação do log de erros para testá-las.</value>
+  </data>
+  <data name="Settings.BenignInvalidJson" xml:space="preserve">
+    <value>JSON inválido: {0}</value>
+  </data>
+  <data name="TestPlan.Preset" xml:space="preserve">
+    <value>Predefinição</value>
+  </data>
+  <data name="TestPlan.Custom" xml:space="preserve">
+    <value>Personalizado</value>
+  </data>
+  <data name="TestPlan.ShopDefaultSuffix" xml:space="preserve">
+    <value>(padrão da oficina)</value>
+  </data>
+  <data name="TestPlan.DiffersFrom" xml:space="preserve">
+    <value>Difere de {0}</value>
+  </data>
+  <data name="TestPlan.ShopPresetsFallback" xml:space="preserve">
+    <value>as predefinições da oficina</value>
+  </data>
+  <data name="TestPlan.Reset" xml:space="preserve">
+    <value>Redefinir</value>
+  </data>
+  <data name="TestPlan.StressLengthAria" xml:space="preserve">
+    <value>Duração dos testes de estresse</value>
+  </data>
+  <data name="TestPlan.StressShort" xml:space="preserve">
+    <value>Curto</value>
+  </data>
+  <data name="TestPlan.StressExtended" xml:space="preserve">
+    <value>Estendido</value>
+  </data>
+  <data name="TestPlan.SavedOnPc" xml:space="preserve">
+    <value>✓ Salvo neste PC</value>
+  </data>
+  <data name="TestPlan.OnCertificate" xml:space="preserve">
+    <value>✓ No certificado</value>
+  </data>
+  <data name="TestPlan.Certificate" xml:space="preserve">
+    <value>Certificado</value>
+  </data>
+  <data name="TestPlan.CertLegendEditable" xml:space="preserve">
+    <value>Clique na etiqueta de qualquer teste marcado para escolher se ele aparece no certificado de QA.</value>
+  </data>
+  <data name="TestPlan.CertLegendReadOnly" xml:space="preserve">
+    <value>Um teste marcado com esta etiqueta aparece no certificado de QA.</value>
+  </data>
+  <data name="TestPlan.CountOfTotal" xml:space="preserve">
+    <value>{0} de {1}</value>
+  </data>
+  <data name="TestPlan.All" xml:space="preserve">
+    <value>Todos</value>
+  </data>
+  <data name="TestPlan.None" xml:space="preserve">
+    <value>Nenhum</value>
+  </data>
+  <data name="TestPlan.CertRemoveTip" xml:space="preserve">
+    <value>Clique para remover do certificado de QA</value>
+  </data>
+  <data name="TestPlan.CertAddTip" xml:space="preserve">
+    <value>Clique para incluir no certificado de QA</value>
+  </data>
+  <data name="TestPlan.CertPrintsTip" xml:space="preserve">
+    <value>Aparece no certificado de QA</value>
+  </data>
+  <data name="TestPlan.CertDoesNotPrintTip" xml:space="preserve">
+    <value>Não aparece no certificado de QA</value>
+  </data>
+  <data name="TestPlan.CertTickFirstTip" xml:space="preserve">
+    <value>Marque este teste primeiro para incluí-lo no certificado de QA</value>
+  </data>
+  <data name="TestPlan.Group.checks.Title" xml:space="preserve">
+    <value>Verificações</value>
+  </data>
+  <data name="TestPlan.Group.checks.Note" xml:space="preserve">
+    <value>Executar tudo na página Verificações, no Painel e no fluxo de Serviço.</value>
+  </data>
+  <data name="TestPlan.Group.long-scans.Title" xml:space="preserve">
+    <value>Varreduras longas</value>
+  </data>
+  <data name="TestPlan.Group.long-scans.Note" xml:space="preserve">
+    <value>Iniciadas separadamente, não por Executar tudo. Alguns minutos cada.</value>
+  </data>
+  <data name="TestPlan.Group.stress.Title" xml:space="preserve">
+    <value>Testes de estresse</value>
+  </data>
+  <data name="TestPlan.Group.stress.Note" xml:space="preserve">
+    <value>Carregam o PC por vários minutos cada: quente, barulhento e lento durante a execução.</value>
+  </data>
+  <data name="TestPlan.Group.audio-camera.Title" xml:space="preserve">
+    <value>Áudio e câmera</value>
+  </data>
+  <data name="TestPlan.Group.audio-camera.Note" xml:space="preserve">
+    <value>Reproduz um som pelos alto-falantes e grava; captura quadros da câmera.</value>
+  </data>
+  <data name="TestPlan.Group.hands-on.Title" xml:space="preserve">
+    <value>Testes interativos</value>
+  </data>
+  <data name="TestPlan.Group.hands-on.Note" xml:space="preserve">
+    <value>Exigem alguém no PC: a execução aguarda cada teste.</value>
+  </data>
+  <data name="TestPlan.Group.certificate.Title" xml:space="preserve">
+    <value>Benchmark</value>
+  </data>
+  <data name="TestPlan.Group.certificate.Note" xml:space="preserve">
+    <value>Executado para o certificado de QA e antes e depois das correções de um serviço. O ajuste completo começa com isso. O PC omite os testes que não pode executar.</value>
+  </data>
+  <data name="AreaCard.AdapterHardware" xml:space="preserve">
+    <value>Hardware do adaptador</value>
+  </data>
+  <data name="AreaCard.AppCrashes" xml:space="preserve">
+    <value>Travamentos de aplicativos</value>
+  </data>
+  <data name="AreaCard.AudioDevices" xml:space="preserve">
+    <value>Dispositivos de áudio</value>
+  </data>
+  <data name="AreaCard.BatteryDrainRuntime" xml:space="preserve">
+    <value>Consumo e autonomia da bateria</value>
+  </data>
+  <data name="AreaCard.ConnectedUsbDevices" xml:space="preserve">
+    <value>Dispositivos USB conectados</value>
+  </data>
+  <data name="AreaCard.DevicesCanWakeComputer" xml:space="preserve">
+    <value>Dispositivos que podem despertar o computador</value>
+  </data>
+  <data name="AreaCard.DiskSurfaceScan" xml:space="preserve">
+    <value>Verificação de superfície do disco</value>
+  </data>
+  <data name="AreaCard.DrainLog" xml:space="preserve">
+    <value>Registro de descarga</value>
+  </data>
+  <data name="AreaCard.DriversInUse" xml:space="preserve">
+    <value>Drivers em uso</value>
+  </data>
+  <data name="AreaCard.FailedServices" xml:space="preserve">
+    <value>Serviços com falha</value>
+  </data>
+  <data name="AreaCard.GraphicsAdapters" xml:space="preserve">
+    <value>Adaptadores gráficos</value>
+  </data>
+  <data name="AreaCard.GraphicsHardwareAccel" xml:space="preserve">
+    <value>Hardware gráfico e aceleração</value>
+  </data>
+  <data name="AreaCard.GraphicsMemory" xml:space="preserve">
+    <value>Memória gráfica</value>
+  </data>
+  <data name="AreaCard.GraphicsMemoryVram" xml:space="preserve">
+    <value>Memória gráfica (VRAM)</value>
+  </data>
+  <data name="AreaCard.LastWeeksSleeps" xml:space="preserve">
+    <value>Suspensões da última semana</value>
+  </data>
+  <data name="AreaCard.PhysicalDrives" xml:space="preserve">
+    <value>Unidades físicas</value>
+  </data>
+  <data name="AreaCard.ProblemDevices" xml:space="preserve">
+    <value>Dispositivos com problema</value>
+  </data>
+  <data name="AreaCard.SecurityAuditFindings" xml:space="preserve">
+    <value>Achados da auditoria de segurança</value>
+  </data>
+  <data name="AreaCard.SecurityBasics" xml:space="preserve">
+    <value>Segurança básica</value>
+  </data>
+  <data name="AreaCard.Sensors" xml:space="preserve">
+    <value>Sensores</value>
+  </data>
+  <data name="AreaCard.SleepStates" xml:space="preserve">
+    <value>Estados de suspensão</value>
+  </data>
+  <data name="AreaCard.SystemCrashes" xml:space="preserve">
+    <value>Travamentos do sistema</value>
+  </data>
+  <data name="AreaCard.UsbDevices" xml:space="preserve">
+    <value>Dispositivos USB</value>
+  </data>
+  <data name="AreaCard.UsbRootHubs" xml:space="preserve">
+    <value>Hubs raiz USB</value>
+  </data>
+  <data name="AreaCard.VideoPlayback" xml:space="preserve">
+    <value>Reprodução de vídeo</value>
+  </data>
+  <data name="AreaCard.VideoPlaybackHwDecode" xml:space="preserve">
+    <value>Reprodução de vídeo e decodificação por hardware</value>
+  </data>
+  <data name="AreaCard.WindowsAudioServices" xml:space="preserve">
+    <value>Serviços de Áudio do Windows</value>
+  </data>
+  <data name="AreaAct.CancelScheduledRestart" xml:space="preserve">
+    <value>Cancelar reinicialização agendada</value>
+  </data>
+  <data name="AreaAct.ClearFailedState" xml:space="preserve">
+    <value>Limpar estado de falha</value>
+  </data>
+  <data name="AreaAct.EnableAutomaticUpdates" xml:space="preserve">
+    <value>Ativar atualizações automáticas</value>
+  </data>
+  <data name="AreaAct.GiveRestorePointsMoreRoom" xml:space="preserve">
+    <value>Dar mais espaço aos pontos de restauração</value>
+  </data>
+  <data name="AreaAct.InstallRecommendedDrivers" xml:space="preserve">
+    <value>Instalar drivers e firmware recomendados</value>
+  </data>
+  <data name="AreaAct.InstallSmartmontools" xml:space="preserve">
+    <value>Instalar smartmontools</value>
+  </data>
+  <data name="AreaAct.RebootPc" xml:space="preserve">
+    <value>Reiniciar PC</value>
+  </data>
+  <data name="AreaAct.RebootToUefiSetup" xml:space="preserve">
+    <value>Reiniciar para a configuração UEFI</value>
+  </data>
+  <data name="AreaAct.Restart" xml:space="preserve">
+    <value>Reiniciar</value>
+  </data>
+  <data name="AreaAct.SyncClockNow" xml:space="preserve">
+    <value>Sincronizar relógio agora</value>
+  </data>
+  <data name="AreaAct.TurnOn" xml:space="preserve">
+    <value>Ativar</value>
+  </data>
+  <data name="AreaAct.TurnOnFirewallUfw" xml:space="preserve">
+    <value>Ativar firewall (ufw)</value>
+  </data>
 </root>

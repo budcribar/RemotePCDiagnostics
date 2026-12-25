@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using RemotePCDiagnostics.Core.Localization;
 using static RemotePCDiagnostics.Core.Areas.FingerprintReader;
 
 namespace RemotePCDiagnostics.Core.Areas;
@@ -24,13 +25,13 @@ public sealed class FingerprintReaderModule(
     public Task<ModuleDetection> DetectAsync(CancellationToken ct = default)
     {
         if (!_isWindows())
-            return Task.FromResult(ModuleDetection.NotApplicable("Fingerprint reader test is only available on Windows."));
+            return Task.FromResult(ModuleDetection.NotApplicable(CoreText.L("Fingerprint.Detect.WindowsOnly")));
 
         try
         {
             var sensors = source.ListSensors();
             if (sensors.Count == 0)
-                return Task.FromResult(ModuleDetection.NotApplicable("No fingerprint reader found on this PC."));
+                return Task.FromResult(ModuleDetection.NotApplicable(CoreText.L("Fingerprint.Detect.NoSensor")));
 
             var instances = sensors.Select(s => new ModuleInstance(
                 InstanceKeys.From(!string.IsNullOrWhiteSpace(s.DeviceInstanceId) ? s.DeviceInstanceId : $"winbio-unit-{s.UnitId}"),
@@ -40,7 +41,7 @@ public sealed class FingerprintReaderModule(
         }
         catch
         {
-            return Task.FromResult(ModuleDetection.NotApplicable("Could not query biometric sensors."));
+            return Task.FromResult(ModuleDetection.NotApplicable(CoreText.L("Fingerprint.Detect.QueryFailed")));
         }
     }
 
@@ -55,7 +56,7 @@ public sealed class FingerprintReaderModule(
         if (sensors.Count == 0)
             return ToResult(new FingerprintReaderReport(FingerprintOutcome.NoSensor, [], service, DeviceDriversLink: link));
 
-        progress?.Report(TouchPrompt);
+        progress?.Report(CoreText.L("Fingerprint.TouchPrompt"));
         var started = Stopwatch.GetTimestamp();
         var attempt = await source.WaitForTouchAsync(_touchWindow, ct).ConfigureAwait(false);
         var elapsed = Stopwatch.GetElapsedTime(started);

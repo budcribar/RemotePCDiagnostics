@@ -1,4 +1,4 @@
-<?xml version='1.0' encoding='utf-8'?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <resheader name="resmimetype">
     <value>text/microsoft-resx</value>
@@ -5055,4 +5055,337 @@
   <data name="Pane.PointerMouseButtonsLabel" xml:space="preserve"><value>マウスボタン</value></data>
   <data name="Pane.PointerMouse2Button" xml:space="preserve"><value>2ボタン</value></data>
   <data name="Pane.PointerMouse3Button" xml:space="preserve"><value>3ボタン</value></data>
+  <data name="Common.Confirm" xml:space="preserve">
+    <value>確認</value>
+  </data>
+  <data name="Common.HardwareInstance" xml:space="preserve">
+    <value>ハードウェアインスタンス</value>
+  </data>
+  <data name="Topbar.Exit" xml:space="preserve">
+    <value>終了</value>
+  </data>
+  <data name="Topbar.ExitTooltip" xml:space="preserve">
+    <value>この PC で Remote PC Diagnostics を終了</value>
+  </data>
+  <data name="Stress.TemperatureChart" xml:space="preserve">
+    <value>温度グラフ</value>
+  </data>
+  <data name="Stress.RangeTo" xml:space="preserve">
+    <value>{0} {1}〜{2} {3}</value>
+  </data>
+  <data name="Settings.BenignRulesTitle" xml:space="preserve">
+    <value>イベントログ: カスタム無害ルール</value>
+  </data>
+  <data name="Settings.BenignRulesSummary" xml:space="preserve">
+    <value>組み込み {0} 件 · カスタム {1} 件</value>
+  </data>
+  <data name="Settings.BenignRulesSyncedSuffix" xml:space="preserve">
+    <value> · ショップ同期 {0} 件</value>
+  </data>
+  <data name="Settings.BenignRulesDesc" xml:space="preserve">
+    <value>RPCD を再ビルドせずにカスタムノイズルールを追加してすぐテストできます。変更は次回のエラーログチェックから即座に反映されます。重大なイベントは隠されません。</value>
+  </data>
+  <data name="Settings.BenignRulesFileLabel" xml:space="preserve">
+    <value>ファイル:</value>
+  </data>
+  <data name="Settings.BenignOsLabel" xml:space="preserve">
+    <value>OS</value>
+  </data>
+  <data name="Settings.BenignOsAny" xml:space="preserve">
+    <value>すべて</value>
+  </data>
+  <data name="Settings.BenignSourceLabel" xml:space="preserve">
+    <value>ソース（任意）</value>
+  </data>
+  <data name="Settings.BenignSourcePlaceholder" xml:space="preserve">
+    <value>例: Service Control Manager</value>
+  </data>
+  <data name="Settings.BenignEventIdsLabel" xml:space="preserve">
+    <value>イベント ID（任意）</value>
+  </data>
+  <data name="Settings.BenignEventIdsPlaceholder" xml:space="preserve">
+    <value>例: 10010, 10016</value>
+  </data>
+  <data name="Settings.BenignContainsLabel" xml:space="preserve">
+    <value>メッセージに含む文字</value>
+  </data>
+  <data name="Settings.BenignContainsPlaceholder" xml:space="preserve">
+    <value>例: Config Read Failed</value>
+  </data>
+  <data name="Settings.BenignReasonLabel" xml:space="preserve">
+    <value>理由（「無害の可能性」に表示）</value>
+  </data>
+  <data name="Settings.BenignReasonPlaceholder" xml:space="preserve">
+    <value>このイベントが無害なノイズである理由</value>
+  </data>
+  <data name="Settings.BenignAddRule" xml:space="preserve">
+    <value>ルールを追加</value>
+  </data>
+  <data name="Settings.BenignHideJson" xml:space="preserve">
+    <value>JSON を隠す</value>
+  </data>
+  <data name="Settings.BenignEditJson" xml:space="preserve">
+    <value>JSON として編集</value>
+  </data>
+  <data name="Settings.BenignSaveJson" xml:space="preserve">
+    <value>JSON を保存</value>
+  </data>
+  <data name="Settings.BenignReloadDisk" xml:space="preserve">
+    <value>ディスクから再読み込み</value>
+  </data>
+  <data name="Settings.BenignColMatch" xml:space="preserve">
+    <value>一致条件</value>
+  </data>
+  <data name="Settings.BenignColReason" xml:space="preserve">
+    <value>理由</value>
+  </data>
+  <data name="Settings.BenignRemove" xml:space="preserve">
+    <value>削除</value>
+  </data>
+  <data name="Settings.BenignEmpty" xml:space="preserve">
+    <value>カスタムルールはまだ設定されていません。</value>
+  </data>
+  <data name="Settings.BenignInvalidEventId" xml:space="preserve">
+    <value>無効なイベント ID「{0}」です。カンマ区切りの整数で入力してください（例: 10010, 10016）。</value>
+  </data>
+  <data name="Settings.BenignMissingFields" xml:space="preserve">
+    <value>理由と、少なくとも1つの一致条件（ソース、イベント ID、またはメッセージに含む文字）を入力してください。</value>
+  </data>
+  <data name="Settings.BenignRuleSaved" xml:space="preserve">
+    <value>カスタムルールを保存しました。エラーログチェックを再実行して確認してください。</value>
+  </data>
+  <data name="Settings.BenignSaveFailed" xml:space="preserve">
+    <value>カスタムルールを保存できませんでした: {0}</value>
+  </data>
+  <data name="Settings.BenignRuleRemoved" xml:space="preserve">
+    <value>カスタムルールを削除しました。</value>
+  </data>
+  <data name="Settings.BenignUpdateFailed" xml:space="preserve">
+    <value>カスタムルールを更新できませんでした: {0}</value>
+  </data>
+  <data name="Settings.BenignJsonSaved" xml:space="preserve">
+    <value>カスタムルール {0} 件を保存しました。エラーログチェックを再実行して確認してください。</value>
+  </data>
+  <data name="Settings.BenignInvalidJson" xml:space="preserve">
+    <value>無効な JSON です: {0}</value>
+  </data>
+  <data name="TestPlan.Preset" xml:space="preserve">
+    <value>プリセット</value>
+  </data>
+  <data name="TestPlan.Custom" xml:space="preserve">
+    <value>カスタム</value>
+  </data>
+  <data name="TestPlan.ShopDefaultSuffix" xml:space="preserve">
+    <value>（ショップ標準）</value>
+  </data>
+  <data name="TestPlan.DiffersFrom" xml:space="preserve">
+    <value>{0} から変更済み</value>
+  </data>
+  <data name="TestPlan.ShopPresetsFallback" xml:space="preserve">
+    <value>ショップのプリセット</value>
+  </data>
+  <data name="TestPlan.Reset" xml:space="preserve">
+    <value>リセット</value>
+  </data>
+  <data name="TestPlan.StressLengthAria" xml:space="preserve">
+    <value>ストレステストの長さ</value>
+  </data>
+  <data name="TestPlan.StressShort" xml:space="preserve">
+    <value>短時間</value>
+  </data>
+  <data name="TestPlan.StressExtended" xml:space="preserve">
+    <value>長時間</value>
+  </data>
+  <data name="TestPlan.SavedOnPc" xml:space="preserve">
+    <value>✓ この PC に保存しました</value>
+  </data>
+  <data name="TestPlan.OnCertificate" xml:space="preserve">
+    <value>✓ 証明書に記載</value>
+  </data>
+  <data name="TestPlan.Certificate" xml:space="preserve">
+    <value>証明書</value>
+  </data>
+  <data name="TestPlan.CertLegendEditable" xml:space="preserve">
+    <value>チェック済みのテストのタグをクリックすると、QA 証明書に記載するかどうかを切り替えられます。</value>
+  </data>
+  <data name="TestPlan.CertLegendReadOnly" xml:space="preserve">
+    <value>このタグが付いたチェック済みテストは QA 証明書に記載されます。</value>
+  </data>
+  <data name="TestPlan.CountOfTotal" xml:space="preserve">
+    <value>{0} / {1}</value>
+  </data>
+  <data name="TestPlan.All" xml:space="preserve">
+    <value>すべて</value>
+  </data>
+  <data name="TestPlan.None" xml:space="preserve">
+    <value>なし</value>
+  </data>
+  <data name="TestPlan.CertRemoveTip" xml:space="preserve">
+    <value>クリックして QA 証明書から除外</value>
+  </data>
+  <data name="TestPlan.CertAddTip" xml:space="preserve">
+    <value>クリックして QA 証明書に含める</value>
+  </data>
+  <data name="TestPlan.CertPrintsTip" xml:space="preserve">
+    <value>QA 証明書に記載されます</value>
+  </data>
+  <data name="TestPlan.CertDoesNotPrintTip" xml:space="preserve">
+    <value>QA 証明書には記載されません</value>
+  </data>
+  <data name="TestPlan.CertTickFirstTip" xml:space="preserve">
+    <value>QA 証明書に含めるには、まずこのテストにチェックを入れてください</value>
+  </data>
+  <data name="TestPlan.Group.checks.Title" xml:space="preserve">
+    <value>チェック</value>
+  </data>
+  <data name="TestPlan.Group.checks.Note" xml:space="preserve">
+    <value>チェックページ、ダッシュボード、サービスワークフローで一括実行されます。</value>
+  </data>
+  <data name="TestPlan.Group.long-scans.Title" xml:space="preserve">
+    <value>長時間スキャン</value>
+  </data>
+  <data name="TestPlan.Group.long-scans.Note" xml:space="preserve">
+    <value>一括実行ではなく個別に開始されます。各数分かかります。</value>
+  </data>
+  <data name="TestPlan.Group.stress.Title" xml:space="preserve">
+    <value>ストレステスト</value>
+  </data>
+  <data name="TestPlan.Group.stress.Note" xml:space="preserve">
+    <value>各数分間 PC に高負荷をかけます（実行中は発熱・ファン音・動作低下が発生します）。</value>
+  </data>
+  <data name="TestPlan.Group.audio-camera.Title" xml:space="preserve">
+    <value>オーディオとカメラ</value>
+  </data>
+  <data name="TestPlan.Group.audio-camera.Note" xml:space="preserve">
+    <value>スピーカーから音を再生して録音し、カメラフレームを取得します。</value>
+  </data>
+  <data name="TestPlan.Group.hands-on.Title" xml:space="preserve">
+    <value>ハンズオンテスト</value>
+  </data>
+  <data name="TestPlan.Group.hands-on.Note" xml:space="preserve">
+    <value>PC の前に操作者が必要です。各テストの完了を待機します。</value>
+  </data>
+  <data name="TestPlan.Group.certificate.Title" xml:space="preserve">
+    <value>ベンチマーク</value>
+  </data>
+  <data name="TestPlan.Group.certificate.Note" xml:space="preserve">
+    <value>QA 証明書およびサービス前後の比較のために実行されます。フルチューンナップはこれから始まります。実行できない項目は自動的に除外されます。</value>
+  </data>
+  <data name="AreaCard.AdapterHardware" xml:space="preserve">
+    <value>アダプターハードウェア</value>
+  </data>
+  <data name="AreaCard.AppCrashes" xml:space="preserve">
+    <value>アプリのクラッシュ</value>
+  </data>
+  <data name="AreaCard.AudioDevices" xml:space="preserve">
+    <value>オーディオデバイス</value>
+  </data>
+  <data name="AreaCard.BatteryDrainRuntime" xml:space="preserve">
+    <value>バッテリー消費と稼働時間</value>
+  </data>
+  <data name="AreaCard.ConnectedUsbDevices" xml:space="preserve">
+    <value>接続済み USB デバイス</value>
+  </data>
+  <data name="AreaCard.DevicesCanWakeComputer" xml:space="preserve">
+    <value>コンピューターをスリープ解除できるデバイス</value>
+  </data>
+  <data name="AreaCard.DiskSurfaceScan" xml:space="preserve">
+    <value>ディスクサーフェススキャン</value>
+  </data>
+  <data name="AreaCard.DrainLog" xml:space="preserve">
+    <value>消費ログ</value>
+  </data>
+  <data name="AreaCard.DriversInUse" xml:space="preserve">
+    <value>使用中のドライバー</value>
+  </data>
+  <data name="AreaCard.FailedServices" xml:space="preserve">
+    <value>失敗したサービス</value>
+  </data>
+  <data name="AreaCard.GraphicsAdapters" xml:space="preserve">
+    <value>グラフィックスアダプター</value>
+  </data>
+  <data name="AreaCard.GraphicsHardwareAccel" xml:space="preserve">
+    <value>グラフィックスハードウェアとアクセラレーション</value>
+  </data>
+  <data name="AreaCard.GraphicsMemory" xml:space="preserve">
+    <value>グラフィックスメモリ</value>
+  </data>
+  <data name="AreaCard.GraphicsMemoryVram" xml:space="preserve">
+    <value>グラフィックスメモリ (VRAM)</value>
+  </data>
+  <data name="AreaCard.LastWeeksSleeps" xml:space="preserve">
+    <value>過去1週間のスリープ</value>
+  </data>
+  <data name="AreaCard.PhysicalDrives" xml:space="preserve">
+    <value>物理ドライブ</value>
+  </data>
+  <data name="AreaCard.ProblemDevices" xml:space="preserve">
+    <value>問題のあるデバイス</value>
+  </data>
+  <data name="AreaCard.SecurityAuditFindings" xml:space="preserve">
+    <value>セキュリティ監査の検出結果</value>
+  </data>
+  <data name="AreaCard.SecurityBasics" xml:space="preserve">
+    <value>セキュリティの基本</value>
+  </data>
+  <data name="AreaCard.Sensors" xml:space="preserve">
+    <value>センサー</value>
+  </data>
+  <data name="AreaCard.SleepStates" xml:space="preserve">
+    <value>スリープ状態</value>
+  </data>
+  <data name="AreaCard.SystemCrashes" xml:space="preserve">
+    <value>システムクラッシュ</value>
+  </data>
+  <data name="AreaCard.UsbDevices" xml:space="preserve">
+    <value>USB デバイス</value>
+  </data>
+  <data name="AreaCard.UsbRootHubs" xml:space="preserve">
+    <value>USB ルートハブ</value>
+  </data>
+  <data name="AreaCard.VideoPlayback" xml:space="preserve">
+    <value>動画再生</value>
+  </data>
+  <data name="AreaCard.VideoPlaybackHwDecode" xml:space="preserve">
+    <value>動画再生とハードウェアデコード</value>
+  </data>
+  <data name="AreaCard.WindowsAudioServices" xml:space="preserve">
+    <value>Windows オーディオサービス</value>
+  </data>
+  <data name="AreaAct.CancelScheduledRestart" xml:space="preserve">
+    <value>予定された再起動をキャンセル</value>
+  </data>
+  <data name="AreaAct.ClearFailedState" xml:space="preserve">
+    <value>失敗状態をクリア</value>
+  </data>
+  <data name="AreaAct.EnableAutomaticUpdates" xml:space="preserve">
+    <value>自動更新を有効にする</value>
+  </data>
+  <data name="AreaAct.GiveRestorePointsMoreRoom" xml:space="preserve">
+    <value>復元ポイントの容量を増やす</value>
+  </data>
+  <data name="AreaAct.InstallRecommendedDrivers" xml:space="preserve">
+    <value>推奨ドライバーとファームウェアをインストール</value>
+  </data>
+  <data name="AreaAct.InstallSmartmontools" xml:space="preserve">
+    <value>smartmontools をインストール</value>
+  </data>
+  <data name="AreaAct.RebootPc" xml:space="preserve">
+    <value>PC を再起動</value>
+  </data>
+  <data name="AreaAct.RebootToUefiSetup" xml:space="preserve">
+    <value>UEFI セットアップへ再起動</value>
+  </data>
+  <data name="AreaAct.Restart" xml:space="preserve">
+    <value>再起動</value>
+  </data>
+  <data name="AreaAct.SyncClockNow" xml:space="preserve">
+    <value>時計を今すぐ同期</value>
+  </data>
+  <data name="AreaAct.TurnOn" xml:space="preserve">
+    <value>オンにする</value>
+  </data>
+  <data name="AreaAct.TurnOnFirewallUfw" xml:space="preserve">
+    <value>ファイアウォール (ufw) をオンにする</value>
+  </data>
 </root>

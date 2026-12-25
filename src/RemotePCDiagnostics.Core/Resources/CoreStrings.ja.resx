@@ -1,4 +1,4 @@
-<?xml version='1.0' encoding='utf-8'?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <resheader name="resmimetype">
     <value>text/microsoft-resx</value>
@@ -1001,4 +1001,172 @@
   <data name="Bench.Kind.AiGpuTokens.Meaning" xml:space="preserve"><value>Windows ML 経由の GPU 上での合成 1B クラス LLM トークン生成速度（高いほど良好）</value></data>
   <data name="Bench.Kind.AiNpuTokens.Title" xml:space="preserve"><value>AI トークン/秒 (NPU)</value></data>
   <data name="Bench.Kind.AiNpuTokens.Meaning" xml:space="preserve"><value>Windows ML 経由の NPU 上での合成 1B クラス LLM トークン生成速度（高いほど良好）</value></data>
+  <data name="Module.FingerprintReader" xml:space="preserve">
+    <value>指紋リーダーテスト</value>
+  </data>
+  <data name="Module.BsodHistory" xml:space="preserve">
+    <value>クラッシュ履歴</value>
+  </data>
+  <data name="Pointer.DefaultDevice" xml:space="preserve">
+    <value>マウスまたはタッチパッド</value>
+  </data>
+  <data name="Pointer.Step.Move" xml:space="preserve">
+    <value>四隅へ移動</value>
+  </data>
+  <data name="Pointer.Step.Buttons" xml:space="preserve">
+    <value>各ボタンをダブルクリック</value>
+  </data>
+  <data name="Pointer.Step.Scroll" xml:space="preserve">
+    <value>上下にスクロール</value>
+  </data>
+  <data name="Pointer.Step.Drag" xml:space="preserve">
+    <value>各ボタンでドラッグ</value>
+  </data>
+  <data name="Pointer.Step.TouchpadGestures" xml:space="preserve">
+    <value>タッチパッドのタップと指操作</value>
+  </data>
+  <data name="Pointer.Step.TouchGrid" xml:space="preserve">
+    <value>すべてのマスをタッチ</value>
+  </data>
+  <data name="Pointer.Instr.ScrollTouchpadSideways" xml:space="preserve">
+    <value>2本指で上下左右にそれぞれ{0}回以上スクロールしてください。</value>
+  </data>
+  <data name="Pointer.Instr.ScrollMouseSideways" xml:space="preserve">
+    <value>ホイールで上下にそれぞれ{0}回以上スクロールし、チルトまたはサイドホイールで左右にも{0}回ずつスクロールしてください。</value>
+  </data>
+  <data name="Pointer.Instr.ScrollMouseWheel" xml:space="preserve">
+    <value>ホイールで上下にそれぞれ{0}回以上スクロールしてください。</value>
+  </data>
+  <data name="Pointer.Instr.Move" xml:space="preserve">
+    <value>ポインターを四隅のターゲットすべてに移動してください。</value>
+  </data>
+  <data name="Pointer.Instr.ButtonsTwoButton" xml:space="preserve">
+    <value>枠内で左・中・右ボタンをダブルクリックしてください。ホイールや中ボタンがない場合は下の「2ボタン」を選択してください。</value>
+  </data>
+  <data name="Pointer.Instr.ButtonsGeneric" xml:space="preserve">
+    <value>枠内で左・中・右ボタンをダブルクリックしてください。中ボタンがない場合は「このデバイスには中ボタンがない」にチェックを入れてください。</value>
+  </data>
+  <data name="Pointer.Instr.ScrollGeneric" xml:space="preserve">
+    <value>ホイールまたは2本指で上下にそれぞれ{0}回以上スクロールしてください。</value>
+  </data>
+  <data name="Pointer.Instr.Drag" xml:space="preserve">
+    <value>左ボタンを押したまま「左」ボックスをターゲットへドラッグし、次に右ボタンを押したまま「右」ボックスをターゲットへドラッグしてください。</value>
+  </data>
+  <data name="Pointer.Instr.TouchpadGestures" xml:space="preserve">
+    <value>押し込まずにタッチパッドを1回タップし、2本指でタップまたはクリックして右クリック、最後に3本または4本指を置いてください。</value>
+  </data>
+  <data name="Pointer.Instr.TouchGrid" xml:space="preserve">
+    <value>すべてのマスが緑になるまでタッチしてください（指を滑らせて複数まとめてなぞれます）。最後にできるだけ多くの指を同時に置いてください。</value>
+  </data>
+  <data name="Pointer.TouchpadNeedsWindows" xml:space="preserve">
+    <value>Windows がタッチパッドの指情報を報告する必要がありますが、ここでは利用できません。</value>
+  </data>
+  <data name="Fingerprint.SensorNumber" xml:space="preserve">
+    <value>指紋センサー #{0}</value>
+  </data>
+  <data name="Fingerprint.TouchPrompt" xml:space="preserve">
+    <value>今すぐ指紋リーダーに触れてください。</value>
+  </data>
+  <data name="Fingerprint.CheckDeviceDrivers" xml:space="preserve">
+    <value>デバイスマネージャーとドライバーを確認</value>
+  </data>
+  <data name="Fingerprint.DefaultSensor" xml:space="preserve">
+    <value>指紋リーダー</value>
+  </data>
+  <data name="Fingerprint.UnknownError" xml:space="preserve">
+    <value>不明な WinBio エラーです。</value>
+  </data>
+  <data name="Fingerprint.Detect.WindowsOnly" xml:space="preserve">
+    <value>指紋リーダーテストは Windows でのみ利用できます。</value>
+  </data>
+  <data name="Fingerprint.Detect.NoSensor" xml:space="preserve">
+    <value>この PC では指紋リーダーが見つかりませんでした。</value>
+  </data>
+  <data name="Fingerprint.Detect.QueryFailed" xml:space="preserve">
+    <value>生体認証センサーを照会できませんでした。</value>
+  </data>
+  <data name="Fingerprint.Hr.Canceled" xml:space="preserve">
+    <value>指紋タッチテストがキャンセルされました。</value>
+  </data>
+  <data name="Fingerprint.Hr.NoCaptureData" xml:space="preserve">
+    <value>センサーによって指紋データが取得されませんでした。</value>
+  </data>
+  <data name="Fingerprint.Hr.UnsupportedFactor" xml:space="preserve">
+    <value>この PC では Windows 生体認証フレームワークによる指紋認証がサポートされていません。</value>
+  </data>
+  <data name="Fingerprint.Hr.InvalidUnit" xml:space="preserve">
+    <value>指紋センサーユニットが無効です。</value>
+  </data>
+  <data name="Fingerprint.Hr.CaptureAborted" xml:space="preserve">
+    <value>タッチが完了する前に指紋の取得が中断されました。</value>
+  </data>
+  <data name="Fingerprint.Hr.BadCapture" xml:space="preserve">
+    <value>センサーが指を鮮明に読み取れませんでした。もう一度センサーに触れてみてください。</value>
+  </data>
+  <data name="Fingerprint.Hr.InvalidDeviceState" xml:space="preserve">
+    <value>指紋センサーの準備ができていないか、無効な状態です。</value>
+  </data>
+  <data name="Fingerprint.Hr.DeviceBusy" xml:space="preserve">
+    <value>指紋リーダーは別のアプリまたは Windows Hello で使用中です。</value>
+  </data>
+  <data name="Fingerprint.Hr.ConfigurationFailure" xml:space="preserve">
+    <value>Windows 生体認証フレームワークの構成エラーです。</value>
+  </data>
+  <data name="Fingerprint.Hr.SensorUnavailable" xml:space="preserve">
+    <value>指紋センサーは利用できません。</value>
+  </data>
+  <data name="Fingerprint.Hr.DeviceFailure" xml:space="preserve">
+    <value>指紋センサーがハードウェア障害を報告しました。</value>
+  </data>
+  <data name="Fingerprint.Hr.NotActiveConsole" xml:space="preserve">
+    <value>指紋入力はアクティブなローカルコンソールセッションでのみ動作します（リモートデスクトップ中や画面ロック中は不可）。</value>
+  </data>
+  <data name="Fingerprint.Hr.Disabled" xml:space="preserve">
+    <value>生体認証は Windows ポリシーによって無効化されています。</value>
+  </data>
+  <data name="Fingerprint.Hr.ServiceDisabled" xml:space="preserve">
+    <value>Windows Biometric Service (WbioSrvc) が無効になっています。</value>
+  </data>
+  <data name="Fingerprint.Hr.ServiceNotActive" xml:space="preserve">
+    <value>Windows Biometric Service (WbioSrvc) が実行されていません。</value>
+  </data>
+  <data name="Fingerprint.Hr.RpcUnavailable" xml:space="preserve">
+    <value>Windows Biometric Service (WbioSrvc) に接続できませんでした。</value>
+  </data>
+  <data name="Fingerprint.Hr.AccessDenied" xml:space="preserve">
+    <value>Windows Biometric Service へのアクセスが拒否されました。</value>
+  </data>
+  <data name="Fingerprint.Hr.Generic" xml:space="preserve">
+    <value>Windows 生体認証フレームワークのエラー ({0})。</value>
+  </data>
+  <data name="Fingerprint.Note.DeviceManagerProblem" xml:space="preserve">
+    <value>デバイスマネージャーの報告: {0} — デバイスマネージャーとドライバーを確認してください。</value>
+  </data>
+  <data name="Fingerprint.Note.ServiceDisabled" xml:space="preserve">
+    <value>Windows Biometric Service (WbioSrvc) が無効です — デバイスマネージャーとサービスを確認してください。</value>
+  </data>
+  <data name="Fingerprint.Note.ServiceStopped" xml:space="preserve">
+    <value>Windows Biometric Service (WbioSrvc) が停止しています — デバイスマネージャーとサービスを確認してください。</value>
+  </data>
+  <data name="Fingerprint.Outcome.PassedTimed" xml:space="preserve">
+    <value>合格: {0} で {1} 秒後に指紋タッチを検出しました。</value>
+  </data>
+  <data name="Fingerprint.Outcome.Passed" xml:space="preserve">
+    <value>合格: {0} で指紋タッチを検出しました。</value>
+  </data>
+  <data name="Fingerprint.Outcome.TimedOut" xml:space="preserve">
+    <value>{1}秒以内に {0} で指のタッチが検出されませんでした。センサーに触れたのに反応しない場合、入力を正常に読み取れていない可能性があります。</value>
+  </data>
+  <data name="Fingerprint.Outcome.Failed" xml:space="preserve">
+    <value>{0} の指紋リーダーテストに失敗しました: {1}</value>
+  </data>
+  <data name="Fingerprint.Outcome.Blocked" xml:space="preserve">
+    <value>{0} をテストできませんでした: {1}</value>
+  </data>
+  <data name="Fingerprint.Outcome.NotSupported" xml:space="preserve">
+    <value>非対応: 指紋リーダーテストは Windows 専用の Windows 生体認証フレームワークを使用します。</value>
+  </data>
+  <data name="Fingerprint.Outcome.NoSensor" xml:space="preserve">
+    <value>対象外: この PC では指紋リーダーが見つかりませんでした。</value>
+  </data>
 </root>

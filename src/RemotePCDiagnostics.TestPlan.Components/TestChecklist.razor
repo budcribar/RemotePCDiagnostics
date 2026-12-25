@@ -1,14 +1,14 @@
 @* The shop's test list as ticks, one group per card. Both the portal's Test defaults page and the app's picker show it. *@
 @if (ShowCertificateChip)
 {
-    <p class="tp-legend" data-testid="tp-cert-legend"><span class="tp-chip tp-chip-cert is-on">✓ On certificate</span>
+    <p class="tp-legend" data-testid="tp-cert-legend"><span class="tp-chip tp-chip-cert is-on">@T("TestPlan.OnCertificate", "✓ On certificate")</span>
         @if (OnCertificateChange.HasDelegate && !Disabled)
         {
-            <span>Click any ticked test's tag to choose whether it prints on the QA certificate.</span>
+            <span>@T("TestPlan.CertLegendEditable", "Click any ticked test's tag to choose whether it prints on the QA certificate.")</span>
         }
         else
         {
-            <span>A ticked test with this tag prints on the QA certificate.</span>
+            <span>@T("TestPlan.CertLegendReadOnly", "A ticked test with this tag prints on the QA certificate.")</span>
         }
     </p>
 }
@@ -29,25 +29,25 @@
                 {
                     <button type="button" class="tp-group-toggle" aria-expanded="@(open ? "true" : "false")" data-testid="@($"tp-group-toggle-{g.Id}")"
                             @onclick="() => ToggleOpen(g.Id)">
-                        <span aria-hidden="true">@(open ? "▾" : "▸")</span> @g.Title
+                        <span aria-hidden="true">@(open ? "▾" : "▸")</span> @GroupTitle(g)
                     </button>
                 }
                 else
                 {
-                    <strong class="tp-group-title">@g.Title</strong>
+                    <strong class="tp-group-title">@GroupTitle(g)</strong>
                 }
-                <span class="tp-count" data-testid="@($"tp-count-{g.Id}")">@on of @total</span>
+                <span class="tp-count" data-testid="@($"tp-count-{g.Id}")">@T("TestPlan.CountOfTotal", "{0} of {1}", on, total)</span>
                 @if (!Disabled && open)
                 {
                     <span class="tp-group-actions">
-                        <button type="button" class="tp-link" data-testid="@($"tp-all-{g.Id}")" disabled="@(on == total)" @onclick="() => SetGroup(shown, benchmark, true)">All</button>
-                        <button type="button" class="tp-link" data-testid="@($"tp-none-{g.Id}")" disabled="@(on == 0)" @onclick="() => SetGroup(shown, benchmark, false)">None</button>
+                        <button type="button" class="tp-link" data-testid="@($"tp-all-{g.Id}")" disabled="@(on == total)" @onclick="() => SetGroup(shown, benchmark, true)">@T("TestPlan.All", "All")</button>
+                        <button type="button" class="tp-link" data-testid="@($"tp-none-{g.Id}")" disabled="@(on == 0)" @onclick="() => SetGroup(shown, benchmark, false)">@T("TestPlan.None", "None")</button>
                     </span>
                 }
             </header>
             @if (open)
             {
-                <p class="tp-note">@g.Note</p>
+                <p class="tp-note">@GroupNote(g)</p>
                 <div class="tp-rows">
                     @foreach (var test in shown)
                     {
@@ -78,14 +78,14 @@
                                     <button type="button" class="@(onCert ? "tp-chip tp-chip-cert is-on is-toggle" : "tp-chip tp-chip-cert is-toggle")"
                                             data-testid="@($"tp-cert-{t.Id}")" data-on-certificate="@(onCert ? "true" : "false")"
                                             aria-pressed="@(onCert ? "true" : "false")"
-                                            title="@(onCert ? "Click to remove from the QA certificate" : "Click to include on the QA certificate")"
-                                            @onclick="() => ToggleCertificate(t, !onCert)">@(onCert ? "✓ On certificate" : "Certificate")</button>
+                                            title="@(onCert ? T("TestPlan.CertRemoveTip", "Click to remove from the QA certificate") : T("TestPlan.CertAddTip", "Click to include on the QA certificate"))"
+                                            @onclick="() => ToggleCertificate(t, !onCert)">@(onCert ? T("TestPlan.OnCertificate", "✓ On certificate") : T("TestPlan.Certificate", "Certificate"))</button>
                                 }
                                 else
                                 {
                                     <span class="@(onCert ? "tp-chip tp-chip-cert is-on" : "tp-chip tp-chip-cert")"
                                           data-testid="@($"tp-cert-{t.Id}")" data-on-certificate="@(onCert ? "true" : "false")"
-                                          title="@(ticked ? (onCert ? "Prints on the QA certificate" : "Does not print on the QA certificate") : "Tick this test first to put it on the QA certificate")">@(onCert ? "✓ On certificate" : "Certificate")</span>
+                                          title="@(ticked ? (onCert ? T("TestPlan.CertPrintsTip", "Prints on the QA certificate") : T("TestPlan.CertDoesNotPrintTip", "Does not print on the QA certificate")) : T("TestPlan.CertTickFirstTip", "Tick this test first to put it on the QA certificate"))">@(onCert ? T("TestPlan.OnCertificate", "✓ On certificate") : T("TestPlan.Certificate", "Certificate"))</span>
                                 }
                             }
                             @if (reason is not null)
@@ -158,6 +158,23 @@
     [Parameter] public bool Collapsible { get; set; }
     [Parameter] public IReadOnlyCollection<string>? InitiallyOpen { get; set; }
     [Parameter] public bool ShowCertificateChip { get; set; } = true;
+
+    /// <summary>Optional localization lookup <c>(key, args) =&gt; text</c>; when omitted, built-in English labels are used.</summary>
+    [Parameter] public Func<string, object?[], string>? Localize { get; set; }
+
+    private string T(string key, string fallback, params object?[] args)
+    {
+        if (Localize is not null)
+        {
+            var result = Localize(key, args);
+            if (!string.IsNullOrEmpty(result) && !string.Equals(result, key, StringComparison.Ordinal))
+                return result;
+        }
+        return args.Length > 0 ? string.Format(fallback, args) : fallback;
+    }
+
+    private string GroupTitle(TestGroup g) => T($"TestPlan.Group.{g.Id}.Title", g.Title);
+    private string GroupNote(TestGroup g) => T($"TestPlan.Group.{g.Id}.Note", g.Note);
 
     /// <summary>One or more ticks changed: test id (or <see cref="BenchmarkTestList.TickId"/>) to on/off.</summary>
     [Parameter] public EventCallback<IReadOnlyDictionary<string, bool>> OnChange { get; set; }

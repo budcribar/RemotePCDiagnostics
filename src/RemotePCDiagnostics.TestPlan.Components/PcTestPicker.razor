@@ -5,37 +5,37 @@
      data-shop-revision="@Settings.Plan.Revision">
     <div class="tp-head">
         <label class="tp-preset-label">
-            <span>Preset</span>
+            <span>@T("TestPlan.Preset", "Preset")</span>
             <select data-testid="tp-preset" disabled="@Disabled" value="@(Settings.Preset?.Id ?? "")" @onchange="PresetChanged">
                 @if (Settings.Preset is null)
                 {
-                    <option value="">Custom</option>
+                    <option value="">@T("TestPlan.Custom", "Custom")</option>
                 }
                 @foreach (var p in Settings.Plan.Presets)
                 {
-                    <option value="@p.Id">@p.Name@(string.Equals(p.Id, Settings.Plan.DefaultPresetId, StringComparison.OrdinalIgnoreCase) ? " (shop default)" : "")</option>
+                    <option value="@p.Id">@p.Name@(string.Equals(p.Id, Settings.Plan.DefaultPresetId, StringComparison.OrdinalIgnoreCase) ? " " + T("TestPlan.ShopDefaultSuffix", "(shop default)") : "")</option>
                 }
             </select>
         </label>
         @if (Settings.IsChanged)
         {
-            <span class="tp-chip tp-chip-changed" data-testid="tp-changed">Differs from @(Settings.Preset?.Name ?? "the shop's presets")</span>
-            <button type="button" class="tp-btn" data-testid="tp-reset" disabled="@Disabled" @onclick="Reset">Reset</button>
+            <span class="tp-chip tp-chip-changed" data-testid="tp-changed">@T("TestPlan.DiffersFrom", "Differs from {0}", Settings.Preset?.Name ?? T("TestPlan.ShopPresetsFallback", "the shop's presets"))</span>
+            <button type="button" class="tp-btn" data-testid="tp-reset" disabled="@Disabled" @onclick="Reset">@T("TestPlan.Reset", "Reset")</button>
         }
         @if (ShowStressLength)
         {
-            <span class="tp-seg" role="group" aria-label="Stress test length">
+            <span class="tp-seg" role="group" aria-label="@T("TestPlan.StressLengthAria", "Stress test length")">
                 <button type="button" class="@(Settings.StressLength == StressLength.Short ? "on" : "")" data-testid="tp-stress-short" disabled="@Disabled"
-                        aria-pressed="@(Settings.StressLength == StressLength.Short ? "true" : "false")" @onclick="() => SetLength(StressLength.Short)">Short</button>
+                        aria-pressed="@(Settings.StressLength == StressLength.Short ? "true" : "false")" @onclick="() => SetLength(StressLength.Short)">@T("TestPlan.StressShort", "Short")</button>
                 <button type="button" class="@(Settings.StressLength == StressLength.Extended ? "on" : "")" data-testid="tp-stress-extended" disabled="@Disabled"
-                        aria-pressed="@(Settings.StressLength == StressLength.Extended ? "true" : "false")" @onclick="() => SetLength(StressLength.Extended)">Extended</button>
+                        aria-pressed="@(Settings.StressLength == StressLength.Extended ? "true" : "false")" @onclick="() => SetLength(StressLength.Extended)">@T("TestPlan.StressExtended", "Extended")</button>
             </span>
         }
     </div>
     <p class="tp-status" role="status" data-testid="tp-status">
         @if (_savedFlash)
         {
-            <span class="tp-saved" data-testid="tp-saved">✓ Saved on this PC</span>
+            <span class="tp-saved" data-testid="tp-saved">@T("TestPlan.SavedOnPc", "✓ Saved on this PC")</span>
             <span> · </span>
         }
         @StatusText
@@ -47,6 +47,7 @@
                        BenchmarkTicked="Settings.BenchmarkTests" BenchmarkBaseline="(Settings.Preset ?? Settings.Plan.DefaultPreset).EffectiveBenchmarkTests"
                        BenchmarkTitleFor="BenchmarkTitleFor" BenchmarkVisible="BenchmarkVisible"
                        TitleFor="TitleFor" Availability="Availability" Visible="Visible" TestIdFor="TestIdFor" Disabled="Disabled"
+                       Localize="Localize"
                        Collapsible="Collapsible" InitiallyOpen="InitiallyOpen" ShowCertificateChip="ShowCertificateChip"
                        OnChange="TicksChanged" OnCertificateChange="CertificateTicksChanged" />
     }
@@ -73,6 +74,19 @@
     [Parameter] public bool Collapsible { get; set; } = true;
     [Parameter] public bool ShowCertificateChip { get; set; } = true;
     [Parameter] public IReadOnlyCollection<string>? InitiallyOpen { get; set; }
+    /// <summary>Optional localization lookup <c>(key, args) =&gt; text</c>; when omitted, built-in English labels are used.</summary>
+    [Parameter] public Func<string, object?[], string>? Localize { get; set; }
+
+    private string T(string key, string fallback, params object?[] args)
+    {
+        if (Localize is not null)
+        {
+            var result = Localize(key, args);
+            if (!string.IsNullOrEmpty(result) && !string.Equals(result, key, StringComparison.Ordinal))
+                return result;
+        }
+        return args.Length > 0 ? string.Format(fallback, args) : fallback;
+    }
 
     private bool _savedFlash;
     private CancellationTokenSource? _flashCts;

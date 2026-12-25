@@ -579,7 +579,7 @@
   <data name="WinMaint.SummaryCertTimeFailed" xml:space="preserve"><value>证书时间验证失败</value></data>
   <data name="WinMaint.SummaryClockWarning" xml:space="preserve"><value>时钟偏移警告</value></data>
   <data name="WinMaint.SummaryStaleSync" xml:space="preserve"><value>时间同步早于 7 天</value></data>
-  <data name="WinMaint.SummaryOffline" xml:space="preserve"><value>Offline</value></data>
+  <data name="WinMaint.SummaryOffline" xml:space="preserve"><value>离线</value></data>
   <data name="WinMaint.SummaryClockChecked" xml:space="preserve"><value>时钟已检查</value></data>
   <data name="WinMaint.SummaryOneHostEntry" xml:space="preserve"><value>{0} 自定义主机条目</value></data>
   <data name="WinMaint.SummaryManyHostEntries" xml:space="preserve"><value>{0} 个自定义主机条目</value></data>
@@ -1001,4 +1001,172 @@
   <data name="Bench.Kind.AiGpuTokens.Meaning" xml:space="preserve"><value>通过 Windows ML 在 GPU 上运行合成 1B 级大模型的词元生成速度（越高越好）</value></data>
   <data name="Bench.Kind.AiNpuTokens.Title" xml:space="preserve"><value>AI 词元/秒 (NPU)</value></data>
   <data name="Bench.Kind.AiNpuTokens.Meaning" xml:space="preserve"><value>通过 Windows ML 在 NPU 上运行合成 1B 级大模型的词元生成速度（越高越好）</value></data>
+  <data name="Module.FingerprintReader" xml:space="preserve">
+    <value>指纹识别器测试</value>
+  </data>
+  <data name="Module.BsodHistory" xml:space="preserve">
+    <value>崩溃历史记录</value>
+  </data>
+  <data name="Pointer.DefaultDevice" xml:space="preserve">
+    <value>鼠标或触摸板</value>
+  </data>
+  <data name="Pointer.Step.Move" xml:space="preserve">
+    <value>移动到四个角落</value>
+  </data>
+  <data name="Pointer.Step.Buttons" xml:space="preserve">
+    <value>双击每个按键</value>
+  </data>
+  <data name="Pointer.Step.Scroll" xml:space="preserve">
+    <value>上下滚动</value>
+  </data>
+  <data name="Pointer.Step.Drag" xml:space="preserve">
+    <value>用每个按键拖动</value>
+  </data>
+  <data name="Pointer.Step.TouchpadGestures" xml:space="preserve">
+    <value>触摸板轻点与多指手势</value>
+  </data>
+  <data name="Pointer.Step.TouchGrid" xml:space="preserve">
+    <value>触摸每个方格</value>
+  </data>
+  <data name="Pointer.Instr.ScrollTouchpadSideways" xml:space="preserve">
+    <value>用双指向上、下、左、右各滚动至少 {0} 次。</value>
+  </data>
+  <data name="Pointer.Instr.ScrollMouseSideways" xml:space="preserve">
+    <value>用滚轮上下各滚动至少 {0} 次，然后倾斜滚轮或使用侧滚轮左右各滚动 {0} 次。</value>
+  </data>
+  <data name="Pointer.Instr.ScrollMouseWheel" xml:space="preserve">
+    <value>用滚轮上下各滚动至少 {0} 次。</value>
+  </data>
+  <data name="Pointer.Instr.Move" xml:space="preserve">
+    <value>将指针移动到四个角落的每个目标上。</value>
+  </data>
+  <data name="Pointer.Instr.ButtonsTwoButton" xml:space="preserve">
+    <value>在方框内分别双击左键、中键和右键。没有滚轮或中键？请在下方选择 2 键。</value>
+  </data>
+  <data name="Pointer.Instr.ButtonsGeneric" xml:space="preserve">
+    <value>在方框内分别双击左键、中键和右键。没有中键？请勾选“我的设备没有中键”。</value>
+  </data>
+  <data name="Pointer.Instr.ScrollGeneric" xml:space="preserve">
+    <value>用滚轮或双指上下各滚动至少 {0} 次。</value>
+  </data>
+  <data name="Pointer.Instr.Drag" xml:space="preserve">
+    <value>按住左键将“左”方框拖到目标区域，再按住右键将“右”方框拖到目标区域。</value>
+  </data>
+  <data name="Pointer.Instr.TouchpadGestures" xml:space="preserve">
+    <value>不按下触摸板轻点一次，用双指轻点或点击执行右键操作，然后将三指或四指放在触摸板上。</value>
+  </data>
+  <data name="Pointer.Instr.TouchGrid" xml:space="preserve">
+    <value>触摸每个方格直到全部变绿（可滑动手指覆盖多个）。然后同时放下尽可能多的手指。</value>
+  </data>
+  <data name="Pointer.TouchpadNeedsWindows" xml:space="preserve">
+    <value>需要 Windows 报告触摸板的手指信息，但此处无法获取。</value>
+  </data>
+  <data name="Fingerprint.SensorNumber" xml:space="preserve">
+    <value>指纹传感器 #{0}</value>
+  </data>
+  <data name="Fingerprint.TouchPrompt" xml:space="preserve">
+    <value>请现在触摸指纹识别器。</value>
+  </data>
+  <data name="Fingerprint.CheckDeviceDrivers" xml:space="preserve">
+    <value>检查设备管理器和驱动程序</value>
+  </data>
+  <data name="Fingerprint.DefaultSensor" xml:space="preserve">
+    <value>指纹识别器</value>
+  </data>
+  <data name="Fingerprint.UnknownError" xml:space="preserve">
+    <value>未知的 WinBio 错误。</value>
+  </data>
+  <data name="Fingerprint.Detect.WindowsOnly" xml:space="preserve">
+    <value>指纹识别器测试仅在 Windows 上可用。</value>
+  </data>
+  <data name="Fingerprint.Detect.NoSensor" xml:space="preserve">
+    <value>此电脑上未找到指纹识别器。</value>
+  </data>
+  <data name="Fingerprint.Detect.QueryFailed" xml:space="preserve">
+    <value>无法查询生物识别传感器。</value>
+  </data>
+  <data name="Fingerprint.Hr.Canceled" xml:space="preserve">
+    <value>指纹触摸测试已取消。</value>
+  </data>
+  <data name="Fingerprint.Hr.NoCaptureData" xml:space="preserve">
+    <value>传感器未捕获到指纹数据。</value>
+  </data>
+  <data name="Fingerprint.Hr.UnsupportedFactor" xml:space="preserve">
+    <value>此电脑上的 Windows 生物识别框架不支持指纹识别。</value>
+  </data>
+  <data name="Fingerprint.Hr.InvalidUnit" xml:space="preserve">
+    <value>指纹传感器单元无效。</value>
+  </data>
+  <data name="Fingerprint.Hr.CaptureAborted" xml:space="preserve">
+    <value>触摸尚未完成，指纹采集已中止。</value>
+  </data>
+  <data name="Fingerprint.Hr.BadCapture" xml:space="preserve">
+    <value>传感器无法清晰读取手指。请尝试再次触摸传感器。</value>
+  </data>
+  <data name="Fingerprint.Hr.InvalidDeviceState" xml:space="preserve">
+    <value>指纹传感器未就绪或处于无效状态。</value>
+  </data>
+  <data name="Fingerprint.Hr.DeviceBusy" xml:space="preserve">
+    <value>指纹识别器正被其他应用或 Windows Hello 占用。</value>
+  </data>
+  <data name="Fingerprint.Hr.ConfigurationFailure" xml:space="preserve">
+    <value>Windows 生物识别框架配置错误。</value>
+  </data>
+  <data name="Fingerprint.Hr.SensorUnavailable" xml:space="preserve">
+    <value>指纹传感器不可用。</value>
+  </data>
+  <data name="Fingerprint.Hr.DeviceFailure" xml:space="preserve">
+    <value>指纹传感器报告了硬件故障。</value>
+  </data>
+  <data name="Fingerprint.Hr.NotActiveConsole" xml:space="preserve">
+    <value>指纹输入仅在活动的本地控制台会话中有效（不适用于远程桌面或锁屏状态）。</value>
+  </data>
+  <data name="Fingerprint.Hr.Disabled" xml:space="preserve">
+    <value>生物识别已被 Windows 策略禁用。</value>
+  </data>
+  <data name="Fingerprint.Hr.ServiceDisabled" xml:space="preserve">
+    <value>Windows 生物识别服务 (WbioSrvc) 已禁用。</value>
+  </data>
+  <data name="Fingerprint.Hr.ServiceNotActive" xml:space="preserve">
+    <value>Windows 生物识别服务 (WbioSrvc) 未运行。</value>
+  </data>
+  <data name="Fingerprint.Hr.RpcUnavailable" xml:space="preserve">
+    <value>无法连接到 Windows 生物识别服务 (WbioSrvc)。</value>
+  </data>
+  <data name="Fingerprint.Hr.AccessDenied" xml:space="preserve">
+    <value>访问 Windows 生物识别服务被拒绝。</value>
+  </data>
+  <data name="Fingerprint.Hr.Generic" xml:space="preserve">
+    <value>Windows 生物识别框架错误 ({0})。</value>
+  </data>
+  <data name="Fingerprint.Note.DeviceManagerProblem" xml:space="preserve">
+    <value>设备管理器报告：{0} — 请检查设备管理器和驱动程序。</value>
+  </data>
+  <data name="Fingerprint.Note.ServiceDisabled" xml:space="preserve">
+    <value>Windows 生物识别服务 (WbioSrvc) 已禁用 — 请检查设备管理器和服务。</value>
+  </data>
+  <data name="Fingerprint.Note.ServiceStopped" xml:space="preserve">
+    <value>Windows 生物识别服务 (WbioSrvc) 已停止 — 请检查设备管理器和服务。</value>
+  </data>
+  <data name="Fingerprint.Outcome.PassedTimed" xml:space="preserve">
+    <value>通过：{0} 在 {1} 秒后检测到指纹触摸。</value>
+  </data>
+  <data name="Fingerprint.Outcome.Passed" xml:space="preserve">
+    <value>通过：{0} 检测到指纹触摸。</value>
+  </data>
+  <data name="Fingerprint.Outcome.TimedOut" xml:space="preserve">
+    <value>{1} 秒内未在 {0} 上检测到手指触摸。如果您已触摸传感器，它可能无法正常读取输入。</value>
+  </data>
+  <data name="Fingerprint.Outcome.Failed" xml:space="preserve">
+    <value>{0} 上的指纹识别器测试失败：{1}</value>
+  </data>
+  <data name="Fingerprint.Outcome.Blocked" xml:space="preserve">
+    <value>无法测试 {0}：{1}</value>
+  </data>
+  <data name="Fingerprint.Outcome.NotSupported" xml:space="preserve">
+    <value>不支持：指纹识别器测试使用仅在 Windows 上可用的 Windows 生物识别框架。</value>
+  </data>
+  <data name="Fingerprint.Outcome.NoSensor" xml:space="preserve">
+    <value>不适用：此电脑上未找到指纹识别器。</value>
+  </data>
 </root>
