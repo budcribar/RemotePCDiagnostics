@@ -597,10 +597,25 @@ public sealed class PendingRestartAlertTests : IDisposable
             {"Revision":4,"Enabled":true,"DisabledKinds":[],"LowDiskFreeGb":8,"LowDiskFreePercent":12,"MemoryCommitPercent":80,"AppCrashRepeats":4,"AppCrashWindowHours":12}
             """);
         var old = AlertSettingsFile.Load(path);
-        Assert.Equal((4L, 8.0, 4, AlertSettings.DefaultPendingRestartWarningDays), (old.Revision, old.LowDiskFreeGb, old.AppCrashRepeats, old.PendingRestartWarningDays));
+        Assert.Equal((0L, 8.0, 4, AlertSettings.DefaultPendingRestartWarningDays), (old.Revision, old.LowDiskFreeGb, old.AppCrashRepeats, old.PendingRestartWarningDays));
 
         AlertSettingsFile.Save(path, AlertSettings.From(5, true, [], 8, 12, 80, 4, 12, 5));
         Assert.Equal(5, AlertSettingsFile.Load(path).PendingRestartWarningDays);
+    }
+
+    [Fact]
+    public void After_an_update_Admins_setting_is_taken_again_with_the_fields_the_older_build_dropped()
+    {
+        Directory.CreateDirectory(_folder);
+        File.WriteAllText(Path.Combine(_folder, AlertSettingsFile.FileName), """
+            {"Revision":9,"Enabled":true,"DisabledKinds":[],"WifiDropsThreshold":3,"WifiDropsWindowMinutes":60,"WifiWeakSignalDbm":-75,"WifiConsecutiveReads":3}
+            """);
+        var alerts = New();
+        Assert.Equal(0, alerts.SettingsRevision); // behind, so Admin sends revision 9 again
+        Assert.True(alerts.ApplySettings(new PeakSWC.RemoteWebView.Agent.AlertSettingsCommand { Revision = 9, Enabled = true, WifiWeakSignalDbm = -68 }));
+
+        var again = New();
+        Assert.Equal((9L, -68), (again.SettingsRevision, again.Settings.WifiWeakSignalDbm));
     }
 
     private sealed class NoPc : IAlertReadings

@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 
 namespace RemotePCDiagnostics.Core.Alerts;
 
@@ -155,13 +156,19 @@ public sealed record AlertSettings(long Revision, bool Enabled, IReadOnlyList<st
 public static class AlertSettingsFile
 {
     public const string FileName = "alert-settings.json";
+    /// <summary>
+    /// Raise this when the setting gets a new field. A build without the field dropped it but saved the revision, so a file with a
+    /// lower number loads as revision 0, and Admin sends the setting again.
+    /// </summary>
+    public const int Format = 2;
+    private const string FormatKey = "Format";
 
     public static AlertSettings Load(string path)
     {
         try
         {
-            if (File.Exists(path) && JsonSerializer.Deserialize<AlertSettings>(File.ReadAllText(path)) is { } s)
-                return AlertSettings.From(s.Revision, s.Enabled, s.DisabledKinds, s.LowDiskFreeGb, s.LowDiskFreePercent, s.MemoryCommitPercent,
+            if (File.Exists(path) && JsonNode.Parse(File.ReadAllText(path)) is JsonObject json && json.Deserialize<AlertSettings>() is { } s)
+                return AlertSettings.From((int?)json[FormatKey] >= Format ? s.Revision : 0, s.Enabled, s.DisabledKinds, s.LowDiskFreeGb, s.LowDiskFreePercent, s.MemoryCommitPercent,
                     s.AppCrashRepeats, s.AppCrashWindowHours, s.PendingRestartWarningDays,
                     s.WifiDropsThreshold, s.WifiDropsWindowMinutes, s.WifiWeakSignalDbm, s.WifiConsecutiveReads);
         }
@@ -173,7 +180,9 @@ public static class AlertSettingsFile
     {
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         var tmp = path + ".tmp";
-        File.WriteAllText(tmp, JsonSerializer.Serialize(settings));
+        var json = JsonSerializer.SerializeToNode(settings)!.AsObject();
+        json[FormatKey] = Format;
+        File.WriteAllText(tmp, json.ToJsonString());
         File.Move(tmp, path, overwrite: true);
     }
 }
