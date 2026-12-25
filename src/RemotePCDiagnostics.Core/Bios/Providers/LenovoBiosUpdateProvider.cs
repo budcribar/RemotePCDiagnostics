@@ -26,7 +26,19 @@ public sealed partial class LenovoBiosUpdateProvider : IBiosUpdateProvider
     private const long MaxCatalogXmlBytes = 16L * 1024 * 1024;
     private const int MaxDescriptorCandidatesToFetch = 5;
 
+    // winuptp's codes: 1 is a success there.
     private static readonly HashSet<int> RebootSuccessExitCodes = [0, 1, 3010];
+
+    // Packages that install themselves: 1 is a failure. 1073807364 means Windows restarted while the package was still open.
+    private static readonly HashSet<int> PackageSuccessExitCodes = [0, 3010, 1073807364];
+
+    private const string InstallSwitchesKey = "installSwitches";
+
+    /// <summary>The "installMode" of a package whose install command RPCD doesn't know. It is never downloaded or run.</summary>
+    private const string UnknownInstallCommand = "unknown_command";
+
+    internal const string UnknownInstallCommandMessage =
+        "Remote PC Diagnostics can't install this Lenovo BIOS package without someone at the PC, so nothing was changed. Install the update with Lenovo Vantage or Lenovo System Update.";
     private static readonly TimeSpan DefaultInstallerTimeout = TimeSpan.FromMinutes(10);
 
     [GeneratedRegex(@"^([A-Za-z0-9]{4,12})\s*\(\s*v?(\d+(?:\.\d+)+)\s*\)$", RegexOptions.CultureInvariant)]
@@ -346,6 +358,9 @@ public sealed partial class LenovoBiosUpdateProvider : IBiosUpdateProvider
             if (!string.IsNullOrEmpty(best.NumericVersion))
                 metadata["numericVersion"] = best.NumericVersion;
 
+            if (best.InstallSwitches.Count > 0)
+                metadata[InstallSwitchesKey] = string.Join(' ', best.InstallSwitches);
+
             if (!string.IsNullOrEmpty(best.Family))
                 metadata["biosFamily"] = best.Family;
 
@@ -402,6 +417,13 @@ public sealed partial class LenovoBiosUpdateProvider : IBiosUpdateProvider
             return BiosInstallResult.Failed(msg, previousVersion, targetVersion);
         }
 
+        if (request.Target.Metadata?.GetValueOrDefault("installMode") == UnknownInstallCommand)
+        {
+            progress?.Report(new BiosInstallProgress(BiosInstallStage.Failed, 0, UnknownInstallCommandMessage));
+            return BiosInstallResult.Failed(UnknownInstallCommandMessage, previousVersion, targetVersion);
+        }
+
+        var installsItself = ResolveInstallMode(request.Target) == BiosAgentInstallModes.LenovoPackageCommand;
         return await DownloadVerifyAndRunExecutableInstallerAsync(
             httpClient: _httpClient,
             request: request,
@@ -415,10 +437,13 @@ public sealed partial class LenovoBiosUpdateProvider : IBiosUpdateProvider
             log: _log,
             progress: progress,
             resolveInstallMode: static (_, targetInfo) => ResolveInstallMode(targetInfo),
-            rebootSuccessExitCodes: RebootSuccessExitCodes,
+            rebootSuccessExitCodes: installsItself ? PackageSuccessExitCodes : RebootSuccessExitCodes,
             installerTimeout: DefaultInstallerTimeout,
             ct: ct,
-            reportInstallingProgress: true).ConfigureAwait(false);
+            reportInstallingProgress: true,
+            installerSwitches: installsItself
+                ? request.Target.Metadata?.GetValueOrDefault(InstallSwitchesKey)?.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+                : null).ConfigureAwait(false);
     }
 
     internal static ParsedLenovoVersion ParseLenovoVersion(string? raw)
@@ -952,7 +977,7 @@ public sealed partial class LenovoBiosUpdateProvider : IBiosUpdateProvider
         }
 
         var cmdline = ExtractInstallCmdline(root);
-        var installMode = ClassifyInstallMode(cmdline, installerName);
+        var (installMode, installSwitches) = ClassifyInstallCommand(cmdline, installerName);
 
         return new LenovoDescriptorCandidate(
             Version: parsedPrimary.Version,
@@ -971,7 +996,8 @@ public sealed partial class LenovoBiosUpdateProvider : IBiosUpdateProvider
             Sha256: sha256,
             SizeBytes: sizeBytes,
             DescriptorUrl: descriptorUri.AbsoluteUri,
-            InstallMode: installMode);
+            InstallMode: installMode,
+            InstallSwitches: installSwitches);
     }
 
     private static bool HasFamilyConflict(string a, string b) =>
@@ -1104,22 +1130,30 @@ public sealed partial class LenovoBiosUpdateProvider : IBiosUpdateProvider
         return BiosAgentInstallModes.LenovoWinUptp;
     }
 
-    private static string ClassifyInstallMode(string? cmdline, string installerName)
+    /// <summary>
+    /// How to install a package, from the install command in its descriptor. ThinkPad packages unpack to winuptp. Most others install
+    /// themselves, such as <c>%PACKAGEPATH%\M40JY64USA.exe /verysilent /quietflash</c> (ThinkCentre) and
+    /// <c>%PACKAGEPATH%\JTCN60WW.exe /verysilent</c> (IdeaPad): those run with exactly the switches Lenovo gives.
+    /// </summary>
+    internal static (string Mode, IReadOnlyList<string> Switches) ClassifyInstallCommand(string? cmdline, string installerName)
     {
-        if ((!string.IsNullOrWhiteSpace(cmdline) && cmdline.Contains("winuptp", StringComparison.OrdinalIgnoreCase))
+        if (string.IsNullOrWhiteSpace(cmdline)
+            || cmdline.Contains("winuptp", StringComparison.OrdinalIgnoreCase)
             || installerName.Contains("winuptp", StringComparison.OrdinalIgnoreCase))
         {
-            return BiosAgentInstallModes.LenovoWinUptp;
+            return (BiosAgentInstallModes.LenovoWinUptp, []);
         }
 
-        if (!string.IsNullOrWhiteSpace(cmdline)
-            && (cmdline.Contains("/VERYSILENT", StringComparison.OrdinalIgnoreCase)
-                || cmdline.Contains("/SILENT", StringComparison.OrdinalIgnoreCase)))
+        // No program or switch Lenovo uses has a space in it, so the quotes (as in /PARAM="-s") can go. One that did wouldn't match below.
+        var tokens = cmdline.Replace("\"", "", StringComparison.Ordinal).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        if (tokens.Length > 1
+            && string.Equals(tokens[0][(tokens[0].LastIndexOf('\\') + 1)..], installerName.Trim(), StringComparison.OrdinalIgnoreCase)
+            && BiosAgentInstallModes.AreLenovoSwitches(tokens[1..]))
         {
-            return BiosAgentInstallModes.LenovoPackageSilent;
+            return (BiosAgentInstallModes.LenovoPackageCommand, tokens[1..]);
         }
 
-        return BiosAgentInstallModes.LenovoWinUptp;
+        return (UnknownInstallCommand, []);
     }
 
     private static string? FindDetectBiosVersion(XElement root)
@@ -1373,5 +1407,6 @@ public sealed partial class LenovoBiosUpdateProvider : IBiosUpdateProvider
         string? Sha256,
         long? SizeBytes,
         string DescriptorUrl,
-        string InstallMode);
+        string InstallMode,
+        IReadOnlyList<string> InstallSwitches);
 }

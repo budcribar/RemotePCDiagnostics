@@ -2318,6 +2318,7 @@ enum BiosInstallMode {
   BIOS_INSTALL_MODE_MICROSOFT_SURFACE_MSI = 7;
   BIOS_INSTALL_MODE_FRAMEWORK_BIOS_EXE = 8;
   BIOS_INSTALL_MODE_FRAMEWORK_CAB_CAPSULE = 9;
+  BIOS_INSTALL_MODE_LENOVO_PACKAGE_COMMAND = 10; // runs the package itself with installer_switches
 }
 
 enum BiosVendor {
@@ -2336,6 +2337,7 @@ message VendorBiosInstaller {
   optional string expected_sha256 = 4;
   bool allow_reboot = 5;
   optional string inf_relative_path = 6;
+  repeated string installer_switches = 7; // LENOVO_PACKAGE_COMMAND only; the Agent refuses any switch that isn't on its list
 }
 
 message VendorFirmwareDetail {

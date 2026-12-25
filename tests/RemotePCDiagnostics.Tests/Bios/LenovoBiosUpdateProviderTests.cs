@@ -554,12 +554,107 @@ public sealed class LenovoBiosUpdateProviderTests
         log.AssertDoesNotContainSecret();
     }
 
+    // Install commands as Lenovo's descriptors give them.
+    [Theory]
+    [InlineData(@"%PACKAGEPATH%\M40JY64USA.exe /verysilent /quietflash", "m40jy64usa.exe", new[] { "/verysilent", "/quietflash" })] // ThinkCentre
+    [InlineData(@"%PACKAGEPATH%\JTCN60WW.exe /verysilent", "jtcn60ww.exe", new[] { "/verysilent" })] // IdeaPad
+    [InlineData(@"%PACKAGEPATH%\KYCN42WW.exe -s", "kycn42ww.exe", new[] { "-s" })]
+    [InlineData(@"%PACKAGEPATH%\ESCN56WW.exe -b -S", "escn56ww.exe", new[] { "-b", "-S" })]
+    [InlineData(@"%PACKAGEPATH%\LHCN30WW.exe -S -NOCONFIRM -N -B", "lhcn30ww.exe", new[] { "-S", "-NOCONFIRM", "-N", "-B" })]
+    [InlineData(@"%PACKAGEPATH%\H1CN58WW.exe /verysilent /PARAM=""-s""", "h1cn58ww.exe", new[] { "/verysilent", "/PARAM=-s" })]
+    [InlineData(@"%PACKAGEPATH%\P3CN46WW.exe /verysilent /PARAM=""/s""", "p3cn46ww.exe", new[] { "/verysilent", "/PARAM=/s" })]
+    public void ClassifyInstallCommand_PackageThatInstallsItself_KeepsLenovosSwitches(string cmdline, string installer, string[] switches)
+    {
+        var (mode, actual) = LenovoBiosUpdateProvider.ClassifyInstallCommand(cmdline, installer);
+        Assert.Equal(BiosAgentInstallModes.LenovoPackageCommand, mode);
+        Assert.Equal(switches, actual);
+    }
+
+    [Theory]
+    [InlineData(@"%PACKAGEPATH%\winuptp.exe -s -f", "n3zuj07w.exe")] // ThinkPad
+    [InlineData(null, "n32uj20w.exe")]
+    public void ClassifyInstallCommand_ThinkPad_UsesWinUptp(string? cmdline, string installer)
+    {
+        var (mode, switches) = LenovoBiosUpdateProvider.ClassifyInstallCommand(cmdline, installer);
+        Assert.Equal(BiosAgentInstallModes.LenovoWinUptp, mode);
+        Assert.Empty(switches);
+    }
+
+    [Theory]
+    [InlineData(@"%PACKAGEPATH%\RKCN29WW.exe", "rkcn29ww.exe")] // no silent switch: it would wait for a click
+    [InlineData(@"%PACKAGEPATH%\S05JY64USA.exe /verysilent ""/execute=quietflash.cmd""", "s05jy64usa.exe")] // names a script
+    [InlineData(@"%PACKAGEPATH%\Flash.cmd /quiet", "m2wjy4cusa.exe")]
+    [InlineData(@"%PACKAGEPATH%\Bios.exe -s", "l2cn47ww.exe")]
+    [InlineData(@"%PACKAGEPATH%\JTCN60WW.exe /verysilent /somethingnew", "jtcn60ww.exe")]
+    [InlineData(@"%PACKAGEPATH%\JTCN60WW.exe -b", "jtcn60ww.exe")]
+    public async Task UnknownInstallCommand_FailsWithoutDownloadingOrRunningAnything(string cmdline, string installer)
+    {
+        var descriptor = $"""
+            <Package id="n32uj20w" version="N32ET92W">
+              <Install><Cmdline>{cmdline}</Cmdline></Install>
+              <Files><Installer><File><Name>{installer}</Name></File></Installer></Files>
+            </Package>
+            """;
+        // The package itself isn't mapped, so trying to download it would give another message.
+        var handler = new FakeBiosHttpHandler()
+            .MapText("https://download.lenovo.com/catalog/20XW_Win11.xml", SampleIndexXml, "application/xml")
+            .MapText("https://download.lenovo.com/pccbbs/mobiles/n32uj20w_2_.xml", descriptor, "application/xml");
+        var launcher = CreateGuardedLauncher();
+        var provider = LenovoBiosUpdateProvider.CreateWithHandler(
+            handler, commands: RecordingProcessLauncher.CreateCommandRunner(launcher, isProcessElevated: true));
+        var identity = BiosIdentityFactory.Lenovo();
+        var latest = await provider.GetLatestVersionAsync(identity, await provider.GetCurrentVersionAsync(identity));
+        Assert.Equal(BiosCheckStatus.UpdateAvailable, latest.Status);
+
+        var result = await provider.InstallAsync(CreateLenovoInstallRequest(latest.DownloadUrl!, null) with { Target = latest });
+
+        Assert.False(result.Succeeded);
+        Assert.Equal(LenovoBiosUpdateProvider.UnknownInstallCommandMessage, result.Message);
+        Assert.Empty(launcher.Calls);
+    }
+
+    [Theory]
+    [InlineData(0, true)]
+    [InlineData(3010, true)]
+    [InlineData(1073807364, true)] // Windows restarted while the package was open
+    [InlineData(1, false)] // a success only for winuptp
+    [InlineData(259, false)]
+    public async Task PackageThatInstallsItself_CheckThenInstall_RunsThePackageOnceWithLenovosSwitches(int exitCode, bool succeeds)
+    {
+        const string descriptor = """
+            <Package id="n32uj20w" version="N32ET92W">
+              <Install><Cmdline>%PACKAGEPATH%\N32UJ20W.exe /verysilent /PARAM="-s"</Cmdline></Install>
+              <Files><Installer><File><Name>n32uj20w.exe</Name></File></Installer></Files>
+            </Package>
+            """;
+        var handler = new FakeBiosHttpHandler()
+            .MapText("https://download.lenovo.com/catalog/20XW_Win11.xml", SampleIndexXml, "application/xml")
+            .MapText("https://download.lenovo.com/pccbbs/mobiles/n32uj20w_2_.xml", descriptor, "application/xml")
+            .MapBytes("https://download.lenovo.com/pccbbs/mobiles/n32uj20w.exe", TestPayload.FromString("lenovo-package").Bytes);
+        var launcher = CreateGuardedLauncher((_, _) => Task.FromResult(new ProcessResult(exitCode, "", "")));
+        var provider = LenovoBiosUpdateProvider.CreateWithHandler(
+            handler,
+            commands: RecordingProcessLauncher.CreateCommandRunner(launcher, isProcessElevated: true),
+            signatureVerifier: new FakeSignatureVerifier(true));
+        var identity = BiosIdentityFactory.Lenovo();
+        var latest = await provider.GetLatestVersionAsync(identity, await provider.GetCurrentVersionAsync(identity));
+
+        var result = await provider.InstallAsync(
+            CreateLenovoInstallRequest(latest.DownloadUrl!, null, suspendBitLocker: false) with { Target = latest });
+
+        Assert.Equal(succeeds, result.Succeeded);
+        Assert.Equal(exitCode, result.ExitCode);
+        var call = Assert.Single(launcher.Calls);
+        Assert.Equal("n32uj20w.exe", call.BaseName, ignoreCase: true);
+        Assert.Equal(["/verysilent", "/PARAM=-s"], call.Arguments);
+    }
+
     [Fact]
-    public async Task GetLatestVersionAsync_InnoSetupCmdline_ClassifiesAsLenovoPackageSilent()
+    public async Task GetLatestVersionAsync_PackageThatInstallsItself_ReportsItsInstallSwitches()
     {
         const string silentDesc = """
             <Package id="n32uj20w" version="N32ET92W">
-              <Install><Cmdline id="EN">n32uj20w.exe /VERYSILENT /NORESTART</Cmdline></Install>
+              <Install><Cmdline id="EN">n32uj20w.exe /VERYSILENT /quietflash</Cmdline></Install>
               <Files><Installer><File><Name>n32uj20w.exe</Name></File></Installer></Files>
             </Package>
             """;
@@ -573,7 +668,8 @@ public sealed class LenovoBiosUpdateProviderTests
         var latest = await provider.GetLatestVersionAsync(identity, await provider.GetCurrentVersionAsync(identity));
 
         Assert.Equal(BiosCheckStatus.UpdateAvailable, latest.Status);
-        Assert.Equal(BiosAgentInstallModes.LenovoPackageSilent, latest.Metadata?["installMode"]);
+        Assert.Equal(BiosAgentInstallModes.LenovoPackageCommand, latest.Metadata?["installMode"]);
+        Assert.Equal("/VERYSILENT /quietflash", latest.Metadata?["installSwitches"]);
     }
 
     // -------------------------------------------------------------------------

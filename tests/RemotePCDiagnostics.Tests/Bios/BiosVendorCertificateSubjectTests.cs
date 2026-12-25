@@ -24,9 +24,9 @@ public sealed class BiosVendorCertificateSubjectTests
         "MFgxCzAJBgNVBAYTAlVTMQ4wDAYDVQQIEwVUZXhhczETMBEGA1UEBxMKUm91bmQgUm9jazERMA8GA1UEChMIRGVsbCBJbmMxETAPBgNVBAMTCERlbGwgSW5j")]
     [InlineData(BiosAgentInstallModes.DellBiosExe, "R5500A11.exe", "Dell Inc.",
         "MGgxCzAJBgNVBAYTAlVTMQ4wDAYDVQQIEwVUZXhhczETMBEGA1UEBxMKUm91bmQgUm9jazESMBAGA1UEChMJRGVsbCBJbmMuMQwwCgYDVQQLEwNDSVMxEjAQBgNVBAMTCURlbGwgSW5jLg==")]
-    [InlineData(BiosAgentInstallModes.LenovoPackageSilent, "jtcn60ww.exe", "Lenovo",
+    [InlineData(BiosAgentInstallModes.LenovoPackageCommand, "jtcn60ww.exe", "Lenovo",
         "MGwxCzAJBgNVBAYTAlVTMRcwFQYDVQQIEw5Ob3J0aCBDYXJvbGluYTEUMBIGA1UEBxMLTW9ycmlzdmlsbGUxDzANBgNVBAoTBkxlbm92bzEMMAoGA1UECxMDRzI5MQ8wDQYDVQQDEwZMZW5vdm8=")]
-    [InlineData(BiosAgentInstallModes.LenovoPackageSilent, "s07jy6eusa.exe", "LENOVO",
+    [InlineData(BiosAgentInstallModes.LenovoPackageCommand, "s07jy6eusa.exe", "LENOVO",
         "MF4xCzAJBgNVBAYTAlVTMRcwFQYDVQQIEw5Ob3J0aCBDYXJvbGluYTEUMBIGA1UEBxMLTW9ycmlzdmlsbGUxDzANBgNVBAoTBkxFTk9WTzEPMA0GA1UEAxMGTEVOT1ZP")]
     [InlineData(BiosAgentInstallModes.MicrosoftSurfaceMsi, "SurfaceLaptop7_ARM_Win11_26100_26.101.6391.0.msi", "Microsoft Corporation",
         "MHQxCzAJBgNVBAYTAlVTMRMwEQYDVQQIEwpXYXNoaW5ndG9uMRAwDgYDVQQHEwdSZWRtb25kMR4wHAYDVQQKExVNaWNyb3NvZnQgQ29ycG9yYXRpb24xHjAcBgNVBAMTFU1pY3Jvc29mdCBDb3Jwb3JhdGlvbg==")]
