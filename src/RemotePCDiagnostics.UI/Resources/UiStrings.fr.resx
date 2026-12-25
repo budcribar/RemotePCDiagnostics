@@ -4669,6 +4669,8 @@
   <data name="AreaCard.LikelyBenign" xml:space="preserve"><value>Probablement bénin</value></data>
   <data name="AreaCard.RecentNetworkEvents" xml:space="preserve"><value>Événements réseau récents</value></data>
   <data name="AreaCard.InstalledPrograms" xml:space="preserve"><value>Programmes installés</value></data>
+  <data name="AreaCard.BrowserAcceleration" xml:space="preserve"><value>Accélération graphique des navigateurs</value></data>
+  <data name="AreaCard.FirefoxAddOns" xml:space="preserve"><value>Modules complémentaires Firefox</value></data>
   <data name="AreaCard.MostCpuDiskActivity" xml:space="preserve"><value>Activité CPU et disque la plus élevée</value></data>
   <data name="AreaCard.SecurityChipTpm" xml:space="preserve"><value>Puce de sécurité (TPM)</value></data>
   <data name="AreaCard.WindowsFirewall" xml:space="preserve"><value>Pare-feu Windows</value></data>

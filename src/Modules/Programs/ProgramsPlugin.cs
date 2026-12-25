@@ -1,4 +1,5 @@
 using RemotePCDiagnostics.Core.Areas;
+using RemotePCDiagnostics.Core.DataSources;
 
 namespace RemotePCDiagnostics.Modules.Programs;
 
@@ -6,7 +7,8 @@ namespace RemotePCDiagnostics.Modules.Programs;
 public sealed class ProgramsPlugin : IModulePlugin
 {
     public void Register(IServiceCollection services, IPluginContext context) =>
-        services.AddModule(context, sp => new ProgramsModule(sp.GetRequiredService<IProgramsSource>(), commands: sp.GetService<SystemCommandRunner>(), log: context.Log),
+        services.AddModule(context, sp => new ProgramsModule(sp.GetRequiredService<IProgramsSource>(), commands: sp.GetService<SystemCommandRunner>(), log: context.Log,
+                browsers: sp.GetService<IBrowserSource>()),
             ModuleIds.Programs, typeof(ProgramsDetails));
 }
 

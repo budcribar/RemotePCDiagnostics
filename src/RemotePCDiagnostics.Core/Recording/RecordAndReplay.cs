@@ -210,6 +210,17 @@ public sealed class RecordingDisplaySource(Display.IDisplaySource inner, CallRec
     }
 }
 
+/// <summary>Passes each read of the browsers' settings to the real source and records the answer.</summary>
+public sealed class RecordingBrowserSource(IBrowserSource inner, CallRecorder recorder) : IBrowserSource
+{
+    public async Task<BrowserSnapshot> ReadAsync(CancellationToken ct = default)
+    {
+        var r = await inner.ReadAsync(ct).ConfigureAwait(false);
+        recorder.Add(RecordedCall.FromBrowsers(r));
+        return r;
+    }
+}
+
 public sealed class RecordingRegistrySource(IRegistrySource inner, CallRecorder recorder) : IRegistrySource
 {
     public async Task<WmiQueryResult> ReadAsync(RegistryRead read, CancellationToken ct = default)
@@ -395,6 +406,8 @@ public sealed class RecordingReplay
     public IWmiSource Wmi => new ReplayWmi(this);
     public IRegistrySource Registry => new ReplayRegistry(this);
     public IPackageSource Packages => new ReplayPackages(this);
+    /// <summary>The browsers' recorded settings; a recording made before they were kept has no browsers, which isn't a miss.</summary>
+    public IBrowserSource Browsers => new ReplayBrowsers(this);
     public Security.IAntivirusProductSource AntivirusProducts => new ReplayAntivirusProducts(this);
     public Audio.IAudioStateSource Audio => new ReplayAudio(this);
     public DeviceSensors.IDeviceSensorSource DeviceSensors => new ReplayDeviceSensors(this);
@@ -481,6 +494,7 @@ public sealed class RecordingReplay
         RecordedCall.WifiKind => WifiKey,
         RecordedCall.UsbKind => UsbKey,
         RecordedCall.DisplayKind => DisplayKey,
+        RecordedCall.BrowsersKind => BrowsersKey,
         RecordedCall.FileKind => FileKey(c.File ?? ""),
         RecordedCall.AlertsKind => AlertsKey(c.Query ?? ""),
         RecordedCall.MemoryDiagnosticKind => MemoryDiagnosticKey(c.Query ?? ""),
@@ -503,6 +517,7 @@ public sealed class RecordingReplay
     public const string WifiKey = "wifi";
     public const string UsbKey = "usb";
     public const string DisplayKey = "display";
+    public const string BrowsersKey = "browsers";
     public static string FileKey(string name) => "file\n" + name;
     public static string AlertsKey(string reading) => "alerts\n" + reading;
     public static string MemoryDiagnosticKey(string request) => "memdiag\n" + request;
@@ -539,6 +554,13 @@ public sealed class RecordingReplay
     {
         public Task<WmiQueryResult> ReadPackagesAsync(CancellationToken ct = default) =>
             Task.FromResult(replay.Answer(PackagesKey, "packages")?.ToWmiResult() ?? PackageList.Failed("Not in the recording."));
+    }
+
+    private sealed class ReplayBrowsers(RecordingReplay replay) : IBrowserSource
+    {
+        public Task<BrowserSnapshot> ReadAsync(CancellationToken ct = default) =>
+            Task.FromResult(replay.PeekFor(BrowsersKey) is null ? new BrowserSnapshot([])
+                : replay.Answer(BrowsersKey, "browsers") is { StdOut: { } json } ? BrowserSnapshot.FromJson(json) : BrowserSnapshot.Unavailable("Not in the recording."));
     }
 
     private sealed class ReplayAntivirusProducts(RecordingReplay replay) : Security.IAntivirusProductSource

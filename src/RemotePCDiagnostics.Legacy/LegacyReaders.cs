@@ -42,7 +42,8 @@ public static class LegacyReaders
             new WmiResourceHogsSource(
                 sp.GetRequiredService<Core.DataSources.IWmiSource>(),
                 sp.GetRequiredService<Core.DataSources.IRegistrySource>(),
-                monotonicUptimeSeconds: OperatingSystem.IsWindows() ? () => Environment.TickCount64 / 1000 : null),
+                monotonicUptimeSeconds: OperatingSystem.IsWindows() ? () => Environment.TickCount64 / 1000 : null,
+                events: new WindowsEventLog(sp.GetRequiredService<SystemCommandRunner>(), moduleName: ModuleSlugs.ResourceHogs)),
             new OsqueryResourceHogsSource(sp.GetRequiredService<OsqueryRunner>(), sp.GetRequiredService<SystemCommandRunner>())))
         .AddSingleton<ICrashDumpSource>(sp => new AgentOrFallbackCrashDumpSource(sp.GetRequiredService<IElevatedCommandBridge>(),
             new WmiCrashDumpSource(sp.GetRequiredService<Core.DataSources.IWmiSource>()), new FileCrashDumpSource()));

@@ -4665,6 +4665,8 @@
   <data name="AreaCard.LikelyBenign" xml:space="preserve"><value>可能无害</value></data>
   <data name="AreaCard.RecentNetworkEvents" xml:space="preserve"><value>近期网络事件</value></data>
   <data name="AreaCard.InstalledPrograms" xml:space="preserve"><value>已安装的程序</value></data>
+  <data name="AreaCard.BrowserAcceleration" xml:space="preserve"><value>浏览器图形加速</value></data>
+  <data name="AreaCard.FirefoxAddOns" xml:space="preserve"><value>Firefox 附加组件</value></data>
   <data name="AreaCard.MostCpuDiskActivity" xml:space="preserve"><value>CPU 与磁盘占用最高</value></data>
   <data name="AreaCard.SecurityChipTpm" xml:space="preserve"><value>安全芯片 (TPM)</value></data>
   <data name="AreaCard.WindowsFirewall" xml:space="preserve"><value>Windows 防火墙</value></data>
