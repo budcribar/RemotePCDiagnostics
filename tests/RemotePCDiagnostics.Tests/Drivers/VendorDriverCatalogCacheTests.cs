@@ -19,14 +19,14 @@ public sealed class VendorDriverCatalogCacheTests
         }
     }
 
-    private sealed class MutableDriverInventory(IReadOnlyList<InstalledDriver> drivers, Func<string, Version?>? fileVersion = null) : IDriverInventory
+    private sealed class MutableDriverInventory(IReadOnlyList<InstalledDriver>? drivers, Func<string, Version?>? fileVersion = null) : IDriverInventory
     {
-        public IReadOnlyList<InstalledDriver> Drivers { get; set; } = drivers;
+        public IReadOnlyList<InstalledDriver>? Drivers { get; set; } = drivers;
         public Func<string, Version?> FileVersion { get; set; } = fileVersion ?? (_ => null);
 
         public Task<string> ReadDisplayVersionAsync(CancellationToken ct) => Task.FromResult("24H2");
         public Version? ReadFileVersion(string relativeOrFullPath) => FileVersion(relativeOrFullPath);
-        public Task<IReadOnlyList<InstalledDriver>?> ReadDriversAsync(CancellationToken ct) => Task.FromResult<IReadOnlyList<InstalledDriver>?>(Drivers);
+        public Task<IReadOnlyList<InstalledDriver>?> ReadDriversAsync(CancellationToken ct) => Task.FromResult(Drivers);
     }
 
     private static string NewTempDir()
@@ -94,6 +94,54 @@ public sealed class VendorDriverCatalogCacheTests
         {
             try { Directory.Delete(dir, recursive: true); } catch { }
         }
+    }
+
+    [Fact]
+    public async Task HpCatalog_OffersNothing_WhenTheInstalledDriversCannotBeRead()
+    {
+        const string hpXml = """
+            <ImagePal>
+              <Solutions>
+                <UpdateInfo>
+                  <Id>sp173903</Id>
+                  <Name>Intel WLAN Driver</Name>
+                  <Category>Driver - Network</Category>
+                  <Version>24.60.0.3</Version>
+                  <Url>https://ftp.hp.com/pub/softpaq/sp173501-174000/sp173903.exe</Url>
+                  <DetailFileInformation>
+                    <FileDetail>
+                      <OS>W11_24H2</OS>
+                      <FileName>IntelWLANdriver.dll</FileName>
+                      <Directory>&lt;DRIVERS&gt;\</Directory>
+                      <Version>24.60.0.3</Version>
+                    </FileDetail>
+                  </DetailFileInformation>
+                </UpdateInfo>
+              </Solutions>
+            </ImagePal>
+            """;
+        using var http = new HttpClient(new StubHttpHandler(_ => new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent(hpXml, Encoding.UTF8, "application/xml"),
+        }));
+        var system = BiosSystemIdentity.Empty with { Manufacturer = "HP", Model = "HP ZBook", SystemSku = "896D", BoardProduct = "896D", OsVersion = "10.0.26100", Architecture = "x64" };
+        // An older package left IntelWLANdriver.dll behind; Windows Update has since installed 24.60.0.3.
+        var pc = new MutableDriverInventory(null, _ => new Version(22, 250, 1, 2));
+        var catalog = new HpDriverCatalog(http, catalogUrlTemplate: "https://hpia.hpcloud.hp.com/ref/{id}/{id}_{arch}_{os}.xml");
+
+        var unread = await catalog.ScanAsync(system, pc, CancellationToken.None);
+        Assert.Empty(unread.Updates);
+        Assert.Equal("Couldn't read this PC's drivers to compare with HP's catalog.", unread.Problem);
+
+        pc.Drivers = [new InstalledDriver(@"PCI\VEN_8086&DEV_51F0\3&1", @"PCI\VEN_8086&DEV_51F0", "Intel(R) Wi-Fi 6E AX211 160MHz", "24.60.0.3")];
+        var current = await catalog.ScanAsync(system, pc, CancellationToken.None);
+        Assert.Null(current.Problem);
+        Assert.Empty(current.Updates);
+
+        // A driver that really is older is still offered.
+        pc.Drivers = [new InstalledDriver(@"PCI\VEN_8086&DEV_51F0\3&1", @"PCI\VEN_8086&DEV_51F0", "Intel(R) Wi-Fi 6E AX211 160MHz", "22.250.1.2")];
+        var older = await catalog.ScanAsync(system, pc, CancellationToken.None);
+        Assert.Equal("sp173903", Assert.Single(older.Updates).PackageId);
     }
 
     [Fact]

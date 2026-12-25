@@ -57,6 +57,8 @@ public sealed class HpDriverCatalog(HttpClient? http = null, SystemCommandRunner
             return VendorDriverScan.Failed(Vendor, failureReason ?? $"HP has no driver catalog for this model (system ID {systemId}).");
 
         var drivers = await pc.ReadDriversAsync(ct).ConfigureAwait(false);
+        // Without the drivers, a file an older package left behind would be offered as an update for a driver that's already newer.
+        if (drivers is null) return VendorDriverScan.Failed(Vendor, "Couldn't read this PC's drivers to compare with HP's catalog.");
         var (updates, allPackages, compared) = EvaluateCatalog(catalog.Doc, OsTags(release, catalog.UsedRelease, arm64, win11), pc.ReadFileVersion, DriverVersions(drivers), drivers);
         return new(Vendor, updates, compared, AllPackages: allPackages);
     }

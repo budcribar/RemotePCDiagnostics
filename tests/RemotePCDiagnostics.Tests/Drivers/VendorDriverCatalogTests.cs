@@ -440,6 +440,13 @@ public sealed class VendorDriverCatalogTests
         Assert.Equal("No driver updates waiting", card.Headline);
         Assert.Equal(AreaLevel.Ok, card.Level);
         Assert.Contains("Lenovo: Couldn't reach Lenovo's driver catalog.", card.Note);
+        // Nothing on the card says Lenovo was checked.
+        Assert.Equal("Checked with Windows Update · Lenovo couldn't be checked", card.Meta);
+        Assert.StartsWith("Windows Update lists no newer driver, but Lenovo couldn't be checked.", card.EmptyText);
+
+        var neither = PendingUpdates.Card(null, drivers: true, VendorDriverScan.Failed("Lenovo", "Couldn't reach Lenovo's driver catalog."));
+        Assert.Equal("Windows Update couldn't be asked · Lenovo couldn't be checked", neither.Meta);
+        Assert.StartsWith("No answer about newer drivers from Windows Update or Lenovo.", neither.EmptyText);
         Assert.Null(card.Actions);
     }
 
