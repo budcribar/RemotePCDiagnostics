@@ -67,10 +67,11 @@ public sealed class ScheduledMetricsPass(IMetricsProbes probes, MetricsOutbox ou
 /// <param name="appFolder">The app's folder, for osquery (the battery). Null when no app is installed or cached: the battery is then skipped.</param>
 /// <param name="sensors">Reads temperatures (the Agent's sensor provider), or null when there is none.</param>
 /// <param name="wmi">Where WMI is read (a recording in the replay tests); the PC's own WMI when null.</param>
+/// <param name="driverUpdates">Asks for newer drivers; this PC's Windows Update and maker when null.</param>
 /// <param name="driveHistoryPath">The drives' history file; the protected state folder's when null.</param>
 public sealed class CoreMetricsProbes(string? appFolder, Func<CancellationToken, Task<SensorSnapshot?>>? sensors, ILogger? log = null,
     DataSources.IWmiSource? wmi = null, string? driveHistoryPath = null, SensorPeakTracker? peakTracker = null,
-    NetworkMetricsProbe? networkProbe = null) : IMetricsProbes
+    NetworkMetricsProbe? networkProbe = null, DriverUpdatesProbe? driverUpdates = null) : IMetricsProbes
 {
     public string? AppFolder { get; } = appFolder;
     public async Task<IReadOnlyList<DiagnosticResult>> MeasureAsync(string checkId, CancellationToken ct)
@@ -80,6 +81,7 @@ public sealed class CoreMetricsProbes(string? appFolder, Func<CancellationToken,
         if (string.Equals(checkId, ModuleSlugs.Sensors, StringComparison.OrdinalIgnoreCase)) return await SensorsAsync(ct).ConfigureAwait(false);
         if (string.Equals(checkId, ModuleSlugs.ResourceHogs, StringComparison.OrdinalIgnoreCase)) return [Memory()];
         if (string.Equals(checkId, ModuleSlugs.Network, StringComparison.OrdinalIgnoreCase)) return await (networkProbe ?? new NetworkMetricsProbe()).MeasureAsync(ct).ConfigureAwait(false);
+        if (string.Equals(checkId, ModuleSlugs.DeviceDrivers, StringComparison.OrdinalIgnoreCase)) return await (driverUpdates ?? DriverUpdatesProbe.ForThisPc(log)).MeasureAsync(ct).ConfigureAwait(false);
         return [];
     }
 

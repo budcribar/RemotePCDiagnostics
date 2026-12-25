@@ -297,7 +297,7 @@ public sealed partial class WindowsAgentNativeOps : IAgentNativeOps
                 InstallDotNetSdkAction sdk => AgentDotNetSdkInstaller.InstallAsync(sdk.MajorVersion, ct),
                 InstallVendorDriverAction drv => drv.Phase == "stage"
                     ? Drivers.VendorDriverInstaller.StageAsync(drv.Vendor, drv.PackageId, drv.UrlOrSha256, ct)
-                    : Drivers.VendorDriverInstaller.InstallStagedAsync(drv.Vendor, drv.PackageId, drv.UrlOrSha256, ct, deviceInstanceId: drv.DeviceInstanceId),
+                    : InstallVendorDriverAsync(drv, ct),
                 SystemProtectionAction sp => RunSystemProtectionAsync(sp, ct),
                 ShadowStorageAction shadow => RunShadowStorageAsync(shadow, ct),
                 ListAllUsersPackagesAction listPkgs => RunListAllUsersPackagesAsync(listPkgs.IncludeFrameworks, ct),
@@ -311,6 +311,11 @@ public sealed partial class WindowsAgentNativeOps : IAgentNativeOps
             return Task.FromResult(Failed(ex.Message));
         }
     }
+
+    private static async Task<ProcessResult> InstallVendorDriverAsync(InstallVendorDriverAction drv, CancellationToken ct) =>
+        Drivers.AgentVendorInstalls.Remember(
+            await Drivers.VendorDriverInstaller.InstallStagedAsync(drv.Vendor, drv.PackageId, drv.UrlOrSha256, ct, deviceInstanceId: drv.DeviceInstanceId).ConfigureAwait(false),
+            drv.UrlOrSha256);
 
     [SupportedOSPlatform("windows")]
     private static Task<ProcessResult> RunAudioServicesAsync(string verb, CancellationToken ct) =>
