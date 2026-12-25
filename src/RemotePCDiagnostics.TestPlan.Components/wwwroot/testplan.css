@@ -44,6 +44,7 @@
 .tp-hit { display: contents; cursor: pointer; }
 .tp-hit .tp-title { cursor: pointer; }
 .tp-row input { width: auto; margin: 0; flex: none; cursor: pointer; }
+.tp-row-sub { padding-left: 25px; }
 .tp-row-changed { background: var(--warn-bg, #fffbeb); }
 .tp-row-unavailable .tp-title { color: var(--text-faint, #9ca3af); }
 .tp-title { min-width: 0; overflow-wrap: anywhere; }

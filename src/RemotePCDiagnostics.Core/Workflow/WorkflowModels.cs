@@ -85,6 +85,8 @@ public sealed record ServicePlan
     public string Name { get; init; } = "";
     /// <summary>Ticked test ids (<see cref="TestPlan.TestCatalog"/>).</summary>
     public IReadOnlyList<string> Tests { get; init; } = [];
+    /// <summary>The benchmark's own tests (<see cref="TestPlan.BenchmarkTestList"/>). Null: whatever the Benchmark page has ticked (a service saved before this was recorded).</summary>
+    public IReadOnlyList<string>? BenchmarkTests { get; init; }
     public bool MakeCertificate { get; init; }
     public TestPlan.StressLength StressLength { get; init; } = TestPlan.StressLength.Short;
     public DateTimeOffset StartedUtc { get; init; }

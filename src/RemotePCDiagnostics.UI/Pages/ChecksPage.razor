@@ -194,7 +194,8 @@
                     {
                         @* The PC's tests: the shop preset it follows and its ticks. The checks keep check-enable-{id} (Admin's set_enabled_checks). *@
                         <PcTestPicker Settings="tests.Settings" OnChange="SaveTests" StatusText="@TestPlanStatus(tests)" Disabled="ChecksLocked"
-                                      TitleFor="@(t => TestNames.ForTest(t, Diagnostics.Catalog))" Availability="TestAvailability" TestIdFor="TestCheckboxId"
+                                      TitleFor="@(t => TestNames.ForTest(t, Diagnostics.Catalog))" Availability="TestAvailability"
+                                      BenchmarkTitleFor="Core.Benchmarks.ShopBenchmarkTests.Title" TestIdFor="TestCheckboxId"
                                       ShowStressLength="false"
                                       InitiallyOpen="@(_group == CheckGroup.Checks ? CheckPickerGroups : StressPickerGroups)" />
                     }

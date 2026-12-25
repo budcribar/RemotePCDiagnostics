@@ -44,6 +44,8 @@
     {
         <TestChecklist Ticked="Settings.Tests" CertificateTicked="Settings.CertificateTests"
                        Baseline="@(Settings.IsChanged ? (Settings.Preset?.Tests ?? Settings.Plan.DefaultPreset.Tests) : null)"
+                       BenchmarkTicked="Settings.BenchmarkTests" BenchmarkBaseline="(Settings.Preset ?? Settings.Plan.DefaultPreset).EffectiveBenchmarkTests"
+                       BenchmarkTitleFor="BenchmarkTitleFor" BenchmarkVisible="BenchmarkVisible"
                        TitleFor="TitleFor" Availability="Availability" Visible="Visible" TestIdFor="TestIdFor" Disabled="Disabled"
                        Collapsible="Collapsible" InitiallyOpen="InitiallyOpen" ShowCertificateChip="ShowCertificateChip"
                        OnChange="TicksChanged" OnCertificateChange="CertificateTicksChanged" />
@@ -60,6 +62,8 @@
     [Parameter] public string? StatusText { get; set; }
 
     [Parameter] public Func<TestInfo, string>? TitleFor { get; set; }
+    [Parameter] public Func<BenchmarkTestInfo, string>? BenchmarkTitleFor { get; set; }
+    [Parameter] public Func<BenchmarkTestInfo, bool>? BenchmarkVisible { get; set; }
     [Parameter] public Func<TestInfo, string?>? Availability { get; set; }
     [Parameter] public Func<TestInfo, bool>? Visible { get; set; }
     [Parameter] public Func<TestInfo, string>? TestIdFor { get; set; }

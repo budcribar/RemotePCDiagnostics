@@ -246,6 +246,21 @@ public sealed class BenchmarkAndSecurityAuditPageTests : BunitContext
     }
 
     [Fact]
+    public void BenchmarkPage_Stage1_TuneUp_StartsWithTheShopsBenchmarkTests()
+    {
+        var (bench, _, _, _) = RegisterBenchmarkServices(hasAgent: () => true);
+        var tests = new Core.Checks.TestSettingsService(new Core.Checks.MemoryTestSettingsStore());
+        tests.Update(s => s.WithTests(new Dictionary<string, bool> { [TestPlan.BenchmarkTestList.TickId("Speedometer")] = false }));
+        Services.AddSingleton(new AppServices(TestSettings: tests));
+
+        var cut = Render<BenchmarkPage>();
+        cut.Press("[data-testid='bench-goal-tuneup']");
+
+        Assert.Equal(Benchmarks.DefaultEnabled.Where(k => k != BenchmarkKind.Speedometer).Order(), bench.Settings.Enabled.Order());
+        Assert.Equal("false", cut.Find($"[data-testid='{BenchmarkTestRules.Control(BenchmarkKind.Speedometer)}']").GetAttribute("data-enabled"));
+    }
+
+    [Fact]
     public void BenchmarkPage_Stage1_NoAgent_HidesBootTimeAndRestartPrompt()
     {
         RegisterBenchmarkServices(hasAgent: () => false);

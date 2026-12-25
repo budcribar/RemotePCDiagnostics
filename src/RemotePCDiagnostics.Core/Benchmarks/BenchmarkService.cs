@@ -261,6 +261,22 @@ public sealed class BenchmarkService(BenchmarkRunner runner, IBenchmarkStore sto
         Save(_state with { Settings = s with { Runs = Math.Clamp(s.Runs, 1, 5), Enabled = s.Enabled.Distinct().ToList() } });
     }
 
+    /// <summary>True when this PC can run the test of the shop's test list.</summary>
+    public bool CanRunTest(TestPlan.BenchmarkTestInfo test) => IsKindAvailable(Enum.Parse<BenchmarkKind>(test.Id));
+
+    /// <summary>
+    /// Ticks the benchmark tests of the shop's test list (<see cref="TestPlan.BenchmarkTestList"/>) for a service or a QA certificate,
+    /// whatever the Benchmark page last had ticked. Leaves out the ones this PC can't run. Does nothing while a benchmark runs or waits.
+    /// </summary>
+    public async Task UseTestsAsync(IReadOnlyList<string> testIds, CancellationToken ct = default)
+    {
+        var kinds = ShopBenchmarkTests.Kinds(testIds);
+        // Whether these can run here is only known once someone has looked.
+        if (kinds.Any(k => (Benchmarks.IsDeveloperKind(k) || Benchmarks.IsAiKind(k)) && !IsKindAvailable(k)))
+            await RefreshDeveloperEnvironmentAsync(ct).ConfigureAwait(false);
+        UpdateSettings(Settings with { Goal = BenchmarkGoals.TuneUp, Enabled = kinds.Where(IsKindAvailable).ToList() });
+    }
+
     public BenchmarkBlock? BlockFor(BenchmarkPhase phase, bool restart) => BenchmarkStartRules.Block(
         phase, restart, Running is not null || Settling is not null || RunningDeveloperAction || ExperimentRunning, Before is not null,
         Settings.Enabled.Count > 0, BeforePendingRestart || AfterPendingRestart, remediation is not null, RestartImminent);

@@ -299,6 +299,9 @@ public sealed class BenchQaRunner
             ?? activeDrafts?.Load()?.Stage
             ?? HardwareQaStage.Final;
 
+        // The certificate measures the benchmark tests of this PC's test list, not whatever the Benchmark page last had ticked.
+        if (selected.Contains(BenchmarkItemId) && benchmarks is not null && Tests is { } testList)
+            await benchmarks.UseTestsAsync(testList.Settings.BenchmarkChoice, CancellationToken.None).ConfigureAwait(false);
         var includeBenchmark = selected.Contains(BenchmarkItemId) && benchmarks is not null && benchmarks.Settings.Enabled.Count > 0;
         var targetBenchPhase = effectiveStage == HardwareQaStage.Intake
             ? Benchmarks.BenchmarkPhase.Before

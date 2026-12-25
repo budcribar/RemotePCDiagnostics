@@ -160,6 +160,38 @@ public sealed class ServicePageTests : BunitContext
     }
 
     [Fact]
+    public async Task Benchmark_measures_the_services_tests_before_and_after_whatever_the_Benchmark_page_has_ticked()
+    {
+        _finds[ModuleSlugs.BatteryPower] = Area(ModuleSlugs.BatteryPower, DiagnosticStatus.Warning, PowerPlan);
+        var flow = Make();
+        _bench.UpdateSettings(_bench.Settings with { Goal = BenchmarkGoals.Browsing, Enabled = [BenchmarkKind.DnsLookup] });
+        await flow.StartServiceAsync(Plan("BatteryPower", TestPlan.TestCatalog.Benchmark) with { BenchmarkTests = ["ProgramStart", "DiskLatency", "AiNpuTokens"] });
+        Assert.Null(await flow.StartAsync());
+        await Until(() => flow.State.Stage == WorkflowStage.RestartBefore && !flow.Busy);
+        _sys.Uptime = TimeSpan.Zero;
+        var second = Make();
+        await second.ResumeAsync();
+        await Until(() => second.State.Stage == WorkflowStage.RestartAfter && !second.Busy);
+        Assert.Equal([BenchmarkKind.ProgramStart, BenchmarkKind.DiskLatency], _bench.Before!.EnabledKinds!); // this PC has no NPU
+        _bench.UpdateSettings(_bench.Settings with { Enabled = [BenchmarkKind.DnsLookup] });
+        var third = Make();
+        await third.ResumeAsync();
+        Assert.Equal(WorkflowStage.Done, third.State.Stage);
+        Assert.Equal([BenchmarkKind.ProgramStart, BenchmarkKind.DiskLatency], _bench.After!.EnabledKinds!);
+    }
+
+    [Fact]
+    public async Task Certificate_run_measures_the_test_lists_benchmark_tests()
+    {
+        Make();
+        _bench.UpdateSettings(_bench.Settings with { Enabled = [BenchmarkKind.DnsLookup] });
+        _tests.Update(s => s.WithTests(TestPlan.BenchmarkTestList.All.ToDictionary(b => TestPlan.BenchmarkTestList.TickId(b.Id), b => b.Id == "DiskLatency")));
+        var qa = new BenchQaRunner(_diag, _results, benchmarks: _bench) { Tests = _tests };
+        await qa.RunIntakeAsync([BenchQaRunner.BenchmarkItemId], ct: Xunit.TestContext.Current.CancellationToken);
+        Assert.Equal([BenchmarkKind.DiskLatency], _bench.Before!.EnabledKinds!);
+    }
+
+    [Fact]
     public async Task Test_again_updates_the_list_and_keeps_the_ticks()
     {
         _finds[ModuleSlugs.BatteryPower] = Area(ModuleSlugs.BatteryPower, DiagnosticStatus.Warning, PowerPlan);
