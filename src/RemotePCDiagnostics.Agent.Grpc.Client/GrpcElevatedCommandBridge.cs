@@ -1099,6 +1099,7 @@ public sealed class GrpcElevatedCommandBridge : IElevatedCommandBridge, IAgentDo
         if (request.PackagePath is not null) installer.PackagePath = request.PackagePath;
         if (request.ExpectedSha256 is not null) installer.ExpectedSha256 = request.ExpectedSha256;
         if (request.InfRelativePath is not null) installer.InfRelativePath = request.InfRelativePath;
+        if (request.InstallerSwitches is not null) installer.InstallerSwitches.AddRange(request.InstallerSwitches);
 
         var req = new InstallFirmwareRequest
         {

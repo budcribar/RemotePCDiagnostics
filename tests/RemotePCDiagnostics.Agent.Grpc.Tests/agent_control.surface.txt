@@ -18,6 +18,7 @@ enum rpcd.agent.v1.BatteryDrainPowerRequest.Action.4 ACTION_SHUTDOWN
 enum rpcd.agent.v1.BatteryDrainPowerRequest.Action.5 ACTION_STATUS
 enum rpcd.agent.v1.BiosInstallMode.0 BIOS_INSTALL_MODE_UNSPECIFIED
 enum rpcd.agent.v1.BiosInstallMode.1 BIOS_INSTALL_MODE_HP_SOFTPAQ
+enum rpcd.agent.v1.BiosInstallMode.10 BIOS_INSTALL_MODE_LENOVO_PACKAGE_COMMAND
 enum rpcd.agent.v1.BiosInstallMode.2 BIOS_INSTALL_MODE_HP_BIOSUPDREC
 enum rpcd.agent.v1.BiosInstallMode.3 BIOS_INSTALL_MODE_DELL_BIOS_EXE
 enum rpcd.agent.v1.BiosInstallMode.4 BIOS_INSTALL_MODE_DELL_DCU_CLI
@@ -1237,6 +1238,7 @@ field rpcd.agent.v1.VendorBiosInstaller.3 optional string package_path
 field rpcd.agent.v1.VendorBiosInstaller.4 optional string expected_sha256
 field rpcd.agent.v1.VendorBiosInstaller.5 bool allow_reboot
 field rpcd.agent.v1.VendorBiosInstaller.6 optional string inf_relative_path
+field rpcd.agent.v1.VendorBiosInstaller.7 repeated string installer_switches
 field rpcd.agent.v1.VendorDriverInstall.1 rpcd.agent.v1.DriverVendor vendor
 field rpcd.agent.v1.VendorDriverInstall.2 string package_id
 field rpcd.agent.v1.VendorDriverInstall.3 string sha256

@@ -546,7 +546,8 @@ public static class AgentControlHandlerFactory
                                 ExpectedSha256: vendor.HasExpectedSha256 ? vendor.ExpectedSha256 : null,
                                 AllowReboot: vendor.AllowReboot,
                                 InfRelativePath: vendor.HasInfRelativePath ? vendor.InfRelativePath : null,
-                                TimeoutMs: timeoutMs);
+                                TimeoutMs: timeoutMs,
+                                InstallerSwitches: [.. vendor.InstallerSwitches]);
 
                             report(10, $"Starting vendor firmware installer ({ContractValues.ToVendorId(vendor.Vendor)})");
                             var result = await deps.BiosOperations.RunBiosInstallerAsync(installRequest, ct).ConfigureAwait(false);
@@ -950,6 +951,7 @@ public static class AgentControlHandlerFactory
         BiosInstallMode.DellDcuCli => "dell_dcu_cli",
         BiosInstallMode.LenovoWinuptp => "lenovo_winuptp",
         BiosInstallMode.LenovoPackageSilent => "lenovo_package_silent",
+        BiosInstallMode.LenovoPackageCommand => "lenovo_package_command",
         BiosInstallMode.MicrosoftSurfaceMsi => "microsoft_surface_msi",
         BiosInstallMode.FrameworkBiosExe => "framework_bios_exe",
         BiosInstallMode.FrameworkCabCapsule => "framework_cab_capsule",

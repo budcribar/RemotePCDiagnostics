@@ -1542,7 +1542,8 @@ public static class BiosProviderHttp
         IReadOnlySet<int> rebootSuccessExitCodes,
         TimeSpan installerTimeout,
         CancellationToken ct,
-        bool reportInstallingProgress = false)
+        bool reportInstallingProgress = false,
+        IReadOnlyList<string>? installerSwitches = null)
     {
         var prev = request.Current?.Version;
         var target = request.Target?.LatestVersion;
@@ -1612,7 +1613,8 @@ public static class BiosProviderHttp
                 ExpectedSha256: expectedSha256,
                 AllowReboot: request.AllowReboot,
                 InfRelativePath: null,
-                TimeoutMs: (int)installerTimeout.TotalMilliseconds);
+                TimeoutMs: (int)installerTimeout.TotalMilliseconds,
+                InstallerSwitches: installerSwitches);
 
             progress?.Report(new BiosInstallProgress(
                 BiosInstallStage.Staging,

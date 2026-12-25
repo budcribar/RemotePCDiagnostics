@@ -253,6 +253,7 @@ internal static class GrpcBridgeMappers
         "dell_dcu_cli" => BiosInstallMode.DellDcuCli,
         "lenovo_winuptp" => BiosInstallMode.LenovoWinuptp,
         "lenovo_package_silent" => BiosInstallMode.LenovoPackageSilent,
+        "lenovo_package_command" => BiosInstallMode.LenovoPackageCommand,
         "microsoft_surface_msi" => BiosInstallMode.MicrosoftSurfaceMsi,
         "framework_bios_exe" => BiosInstallMode.FrameworkBiosExe,
         "framework_cab_capsule" => BiosInstallMode.FrameworkCabCapsule,

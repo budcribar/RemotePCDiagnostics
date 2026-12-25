@@ -17,6 +17,7 @@ public sealed class BiosSignerPinningTests
     [InlineData(BiosAgentInstallModes.DellDcuCli, "Dell Inc")]
     [InlineData(BiosAgentInstallModes.LenovoWinUptp, "Lenovo")]
     [InlineData(BiosAgentInstallModes.LenovoPackageSilent, "lenovo")]
+    [InlineData(BiosAgentInstallModes.LenovoPackageCommand, "lenovo")]
     [InlineData(BiosAgentInstallModes.MicrosoftSurfaceMsi, "Microsoft Corporation")]
     [InlineData(BiosAgentInstallModes.FrameworkBiosExe, "Framework Computer Inc")]
     [InlineData(BiosAgentInstallModes.FrameworkCabCapsule, "Framework Computer Inc")]

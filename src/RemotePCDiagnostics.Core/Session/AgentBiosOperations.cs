@@ -36,6 +36,13 @@ public static class BiosAgentInstallModes
     /// <summary>Lenovo silent package executable (verified <c>.exe</c>; <c>/NORESTART</c> suppresses reboot).</summary>
     public const string LenovoPackageSilent = "lenovo_package_silent";
 
+    /// <summary>
+    /// Lenovo package that installs itself (verified <c>.exe</c>): ThinkCentre, most ThinkStation, IdeaPad and other consumer models, which
+    /// have no winuptp. It runs as is, with the switches of Lenovo's own install command (<see cref="AreLenovoSwitches"/>).
+    /// Most of these packages have no switch that suppresses a restart.
+    /// </summary>
+    public const string LenovoPackageCommand = "lenovo_package_command";
+
     /// <summary>Microsoft Surface firmware MSI via <c>msiexec.exe</c> (verified <c>.msi</c>).</summary>
     public const string MicrosoftSurfaceMsi = "microsoft_surface_msi";
 
@@ -71,6 +78,7 @@ public static class BiosAgentInstallModes
             DellDcuCli => "dell",
             LenovoWinUptp => "lenovo",
             LenovoPackageSilent => "lenovo",
+            LenovoPackageCommand => "lenovo",
             MicrosoftSurfaceMsi => "microsoft",
             FrameworkBiosExe => "framework",
             FrameworkCabCapsule => "framework",
@@ -89,8 +97,8 @@ public static class BiosAgentInstallModes
     private static readonly string[] DellSigners = ["Dell Inc", "Dell Inc.", "Dell Technologies Inc."];
     private static readonly string[] LenovoSigners = ["Lenovo", "Lenovo (Beijing) Limited"];
     private static readonly string[] MicrosoftSigners = ["Microsoft Corporation"];
-    // Framework's Windows BIOS updaters wrap Insyde's flash tool, which Insyde signs.
-    private static readonly string[] FrameworkSigners = ["Framework Computer Inc", "Framework Computer Inc.", "Framework Computer, Inc.", "Insyde Software Corp."];
+    // Framework signs its own Windows BIOS updaters. 11th Gen releases up to 3.19 carry its earlier company name (LLC).
+    private static readonly string[] FrameworkSigners = ["Framework Computer Inc", "Framework Computer Inc.", "Framework Computer, Inc.", "Framework Computer LLC"];
 
     /// <summary>
     /// The certificate organizations (O=) the Agent accepts as the signer of a package for <paramref name="normalizedMode"/>.
@@ -100,7 +108,7 @@ public static class BiosAgentInstallModes
     {
         HpSoftPaq or HpBiosUpdRec => HpSigners,
         DellBiosExe or DellDcuCli => DellSigners,
-        LenovoWinUptp or LenovoPackageSilent => LenovoSigners,
+        LenovoWinUptp or LenovoPackageSilent or LenovoPackageCommand => LenovoSigners,
         MicrosoftSurfaceMsi => MicrosoftSigners,
         FrameworkBiosExe or FrameworkCabCapsule => FrameworkSigners,
         _ => [],
@@ -140,6 +148,32 @@ public static class BiosAgentInstallModes
         return [.. vendorSigners, .. MicrosoftSigners];
     }
 
+    /// <summary>Lenovo switches that keep a package from showing windows nobody can answer.</summary>
+    private static readonly HashSet<string> LenovoSilentSwitches = new(StringComparer.OrdinalIgnoreCase) { "-s", "/s", "/verysilent" };
+
+    /// <summary>
+    /// The other switches Lenovo's install commands use. A few ThinkStation packages name a script to run instead; those are left out,
+    /// because the Agent takes no script names.
+    /// </summary>
+    private static readonly HashSet<string> LenovoOtherSwitches = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "-b", "-n", "-noconfirm", "/quietflash", "/param=-s", "/param=/s",
+    };
+
+    /// <summary>
+    /// Whether <paramref name="switches"/> are all ones listed above, none twice, with one that makes the package
+    /// silent. Only these ever reach a <see cref="LenovoPackageCommand"/> package.
+    /// </summary>
+    public static bool AreLenovoSwitches(IReadOnlyList<string>? switches)
+    {
+        if (switches is not { Count: > 0 })
+            return false;
+
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        return switches.All(s => s is not null && (LenovoSilentSwitches.Contains(s) || LenovoOtherSwitches.Contains(s)) && seen.Add(s))
+            && switches.Any(LenovoSilentSwitches.Contains);
+    }
+
     /// <summary>
     /// Builds the canonical <c>ArgumentList</c> for an allowlisted <paramref name="installMode"/> and reboot preference.
     /// </summary>
@@ -177,6 +211,7 @@ public static class BiosAgentInstallModes
             case DellBiosExe:
             case LenovoWinUptp:
             case LenovoPackageSilent:
+            case LenovoPackageCommand:
             case FrameworkBiosExe:
                 extension = ".exe";
                 return true;
@@ -216,7 +251,7 @@ public static class BiosAgentInstallModes
 
 /// <summary>
 /// Typed request sent over the admin pipe for elevated BIOS installer execution.
-/// Intentionally omits any serial number or free-form command-line fields.
+/// Intentionally omits any serial number or free-form command-line fields: <see cref="InstallerSwitches"/> takes only allowlisted ones.
 /// </summary>
 public sealed record BiosAgentInstallRequest(
     [property: JsonPropertyName("vendorId")] string VendorId,
@@ -225,7 +260,8 @@ public sealed record BiosAgentInstallRequest(
     [property: JsonPropertyName("expectedSha256")] string? ExpectedSha256 = null,
     [property: JsonPropertyName("allowReboot")] bool AllowReboot = false,
     [property: JsonPropertyName("infRelativePath")] string? InfRelativePath = null,
-    [property: JsonPropertyName("timeoutMs")] int TimeoutMs = 600_000); // how long the caller waits; it never stops an installer
+    [property: JsonPropertyName("timeoutMs")] int TimeoutMs = 600_000, // how long the caller waits; it never stops an installer
+    [property: JsonPropertyName("installerSwitches")] IReadOnlyList<string>? InstallerSwitches = null); // LenovoPackageCommand only
 
 /// <summary>Typed outcome of an elevated BitLocker 1-reboot suspension request.</summary>
 public sealed record BiosAgentBitLockerResult(
@@ -419,6 +455,16 @@ public sealed partial class AgentBiosOperations : IAgentBiosOperations
         if (mode != BiosAgentInstallModes.FrameworkCabCapsule && !string.IsNullOrEmpty(request.InfRelativePath))
             return Reject("INF relative path is only permitted for cabinet capsule installs.");
 
+        if (mode == BiosAgentInstallModes.LenovoPackageCommand)
+        {
+            if (!BiosAgentInstallModes.AreLenovoSwitches(request.InstallerSwitches))
+                return Reject("The Lenovo BIOS package's install switches are missing or not supported.");
+        }
+        else if (request.InstallerSwitches is { Count: > 0 })
+        {
+            return Reject("Installer switches are only permitted for Lenovo packages that install themselves.");
+        }
+
         string? normalizedSha256 = null;
         if (request.ExpectedSha256 is not null && request.ExpectedSha256.Length > 0)
         {
@@ -601,7 +647,9 @@ public sealed partial class AgentBiosOperations : IAgentBiosOperations
                 else
                 {
                     executablePath = stagedPath;
-                    arguments = BiosAgentInstallModes.BuildArguments(mode, request.AllowReboot);
+                    arguments = mode == BiosAgentInstallModes.LenovoPackageCommand
+                        ? request.InstallerSwitches!
+                        : BiosAgentInstallModes.BuildArguments(mode, request.AllowReboot);
                     workingDirectory = runStagingDir;
                 }
             }

@@ -152,6 +152,60 @@ public sealed class BiosAgentElevationTests
     }
 
     [Fact]
+    public async Task Pipe_RunBiosInstaller_LenovoPackageCommand_RunsThePackageItselfOnceWithItsSwitches()
+    {
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+        using var userDir = new TempStagingDir();
+        using var adminRoot = new TempStagingDir();
+        var payload = TestPayload.FromString("m40jy64usa");
+        var package = userDir.FilePath("m40jy64usa.exe");
+        await File.WriteAllBytesAsync(package, payload.Bytes, cts.Token);
+        var verifier = new FakeSignatureVerifier(result: true);
+        var launcher = CreateGuardedLauncher((_, _) => Task.FromResult(new ProcessResult(3010, "Staged OK", "")));
+        var ops = new AgentBiosOperations(launcher: launcher, signatureVerifier: verifier, stagingRoot: adminRoot.Path);
+
+        await using var server = await StartPipeAsync(launcher, ops, cts.Token);
+        var result = await server.Bridge.RunBiosInstallerAsync(
+            new BiosAgentInstallRequest("lenovo", BiosAgentInstallModes.LenovoPackageCommand, package, payload.Sha256,
+                InstallerSwitches: ["/verysilent", "/quietflash"]), cts.Token);
+
+        Assert.True(result.Executed);
+        Assert.Equal(3010, result.ExitCode);
+        var call = Assert.Single(launcher.Calls);
+        Assert.Equal(["/verysilent", "/quietflash"], call.Arguments);
+        AssertPathStrictlyInside(call.FileName, adminRoot.Path);
+        Assert.Same(BiosAgentInstallModes.AllowedSignerOrganizations(BiosAgentInstallModes.LenovoPackageCommand), Assert.Single(verifier.AllowedSignerSets));
+        Assert.Empty(Directory.GetFileSystemEntries(adminRoot.Path));
+    }
+
+    [Theory]
+    [InlineData("lenovo", BiosAgentInstallModes.LenovoPackageCommand, null)]
+    [InlineData("lenovo", BiosAgentInstallModes.LenovoPackageCommand, new string[0])]
+    [InlineData("lenovo", BiosAgentInstallModes.LenovoPackageCommand, new[] { "-b" })] // not silent
+    [InlineData("lenovo", BiosAgentInstallModes.LenovoPackageCommand, new[] { "/verysilent", "/execute=quietflash.cmd" })]
+    [InlineData("lenovo", BiosAgentInstallModes.LenovoPackageCommand, new[] { "/verysilent", "/DIR=C:\\Windows" })]
+    [InlineData("lenovo", BiosAgentInstallModes.LenovoPackageCommand, new[] { "/verysilent /quietflash" })]
+    [InlineData("lenovo", BiosAgentInstallModes.LenovoPackageCommand, new[] { "-s", "-S" })]
+    [InlineData("lenovo", BiosAgentInstallModes.LenovoWinUptp, new[] { "-s" })]
+    [InlineData("dell", BiosAgentInstallModes.DellBiosExe, new[] { "/s" })]
+    public async Task RunBiosInstaller_SwitchesThatAreNotLenovosOwn_AreRefused(string vendor, string mode, string[]? switches)
+    {
+        using var userDir = new TempStagingDir();
+        using var adminRoot = new TempStagingDir();
+        var package = userDir.FilePath("m40jy64usa.exe");
+        await File.WriteAllTextAsync(package, "installer", TestContext.Current.CancellationToken);
+        var launcher = CreateGuardedLauncher();
+        var ops = new AgentBiosOperations(launcher, new FakeSignatureVerifier(result: true), stagingRoot: adminRoot.Path);
+
+        var result = await ops.RunBiosInstallerAsync(
+            new BiosAgentInstallRequest(vendor, mode, package, InstallerSwitches: switches), TestContext.Current.CancellationToken);
+
+        Assert.False(result.Allowed);
+        Assert.Contains("switches", result.Error, StringComparison.Ordinal);
+        Assert.Empty(launcher.Calls);
+    }
+
+    [Fact]
     public async Task RunBiosInstaller_StartedInstaller_IsNeverStopped_AndBlocksASecondOne()
     {
         using var userDir = new TempStagingDir();
