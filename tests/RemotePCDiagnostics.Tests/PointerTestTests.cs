@@ -964,4 +964,30 @@ public class PointerTestPageTests : BunitContext
         // The test ended, so the script stops catching keys.
         Assert.Equal(false, JSInterop.Invocations["rpdKeyboardTest.set"].Last().Arguments[2]);
     }
+
+    [Fact]
+    public async Task Keyboard_lock_lights_follow_the_lock_state_not_the_key_presses()
+    {
+        var qa = new PhysicalBenchQaService();
+        Services.AddSingleton(new AppServices(PhysicalQa: qa, PhysicalInput: new FakePhysicalInput(Mouse)));
+        var card = Render<RemotePCDiagnostics.UI.Shared.PhysicalBenchQaCard>(p => p
+            .Add(c => c.Service, qa).Add(c => c.FilterSection, "keyboard").Add(c => c.CardShell, false));
+        card.Press("[data-testid='keyboard-capture-toggle']");
+        card.Find("[data-testid='keyboard-layout']").Change("ansi-numpad");
+        bool Lit(string id) => card.Find($"[data-testid='keyboard-led-{id}']").ClassList.Contains("kb-led-ok");
+
+        await card.InvokeAsync(() => card.Instance.OnKeysCaptured(new() { Pressed = ["CapsLock", "NumLock"], CapsLock = true, NumLock = false }));
+        Assert.True(Lit("caps"));
+        Assert.False(Lit("num"));
+
+        // Pressed again: Caps Lock is off, though its key stays marked as tested.
+        await card.InvokeAsync(() => card.Instance.OnKeysCaptured(new() { CapsLock = false, NumLock = true }));
+        Assert.False(Lit("caps"));
+        Assert.True(Lit("num"));
+        Assert.Contains("kb-cap-hit", card.Find(".kb-cap[data-code='CapsLock']").ClassList);
+
+        // No longer reading keys, so the state isn't known.
+        card.Press("[data-testid='keyboard-capture-toggle']");
+        Assert.False(Lit("num"));
+    }
 }

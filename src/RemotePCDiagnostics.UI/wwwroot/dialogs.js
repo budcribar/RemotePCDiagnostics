@@ -1047,6 +1047,17 @@
         active: false, dotnet: null, pressed: new Set(), held: new Set(), fresh: [], peak: 0, last: null,
         dirty: false, sending: false, timer: 0, lastSent: 0, hooked: false,
     });
+    // Whether the locks are on. A page can only read them from an input event, so they stay null until one arrives.
+    const locks = { caps: null, num: null };
+    const readLocks = e => {
+        const caps = e.getModifierState('CapsLock'), num = e.getModifierState('NumLock');
+        const changed = caps !== locks.caps || num !== locks.num;
+        locks.caps = caps;
+        locks.num = num;
+        return changed;
+    };
+    // The click on Start tells them before the first key. Clicks a script replays carry no lock state.
+    document.addEventListener('pointerdown', e => { if (e.isTrusted) readLocks(e); }, true);
     const codeOf = e => (e.code && e.code.trim()) || (e.key && e.key.trim()) || '';
     const paint = (zone, code) => {
         const s = zone._rpdKb;
@@ -1070,7 +1081,7 @@
         s.dirty = false;
         s.sending = true;
         s.lastSent = Date.now();
-        const batch = { pressed: s.fresh.splice(0), held: Array.from(s.held), peak: s.peak, last: s.last };
+        const batch = { pressed: s.fresh.splice(0), held: Array.from(s.held), peak: s.peak, last: s.last, capsLock: locks.caps, numLock: locks.num };
         let p;
         try { p = s.dotnet.invokeMethodAsync('OnKeysCaptured', batch); } catch (_) { p = Promise.resolve(); }
         Promise.resolve(p).catch(() => { }).finally(() => {
@@ -1087,6 +1098,7 @@
             if (!s.active) return;
             e.preventDefault();
             e.stopPropagation();
+            if (readLocks(e)) schedule(zone);
             const code = codeOf(e);
             if (!code) return;
             s.last = !e.code || (e.key && e.code.toLowerCase() === e.key.toLowerCase()) ? e.key : `${e.key} (${e.code})`;
@@ -1102,6 +1114,7 @@
         zone.addEventListener('keyup', e => {
             if (!s.active) return;
             e.stopPropagation();
+            if (readLocks(e)) schedule(zone);
             const code = codeOf(e);
             if (!code || !s.held.delete(code)) return;
             paint(zone, code);
@@ -1126,6 +1139,7 @@
                 if (!active || reset) s.held.clear();
                 s.active = !!active;
                 paint(zone);
+                if (s.active && locks.caps !== null) schedule(zone);
                 return true;
             } catch (_) { return false; }
         },

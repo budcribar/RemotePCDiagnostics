@@ -72,20 +72,67 @@
                         }
                     </div>
 
-                    <svg class="kb-layout" viewBox="@KeyboardViewBox" aria-hidden="true" focusable="false">
-                        @foreach (var key in Layout.Caps)
-                        {
-                            var held = _heldKeys.Contains(key.Code);
-                            var hit = _pressedKeys.Contains(key.Code);
-                            <g @key="key.Code" class="kb-cap @(held ? "kb-cap-held" : hit ? "kb-cap-hit" : "")" data-code="@key.Code">
-                                <title>@key.Code</title>
-                                <path d="@key.Path" />
-                                <foreignObject x="@key.LabelX" y="@key.Y" width="@key.Width" height="38">
-                                    <div class="kb-cap-label">@key.Label</div>
-                                </foreignObject>
-                            </g>
-                        }
-                    </svg>
+                    <div class="kb-chassis @(_capturingKeys ? "kb-chassis-active" : "")" data-testid="keyboard-chassis">
+                        <div class="kb-bezel-top" aria-hidden="true">
+                            <span class="kb-bezel-brand">@Layout.Name</span>
+                            <span class="kb-leds">
+                                <span class="kb-led @(_capturingKeys ? "kb-led-on" : "")" title="@L("Pane.KeyboardLedCapture")"></span>
+                                <span class="kb-led @(_capturingKeys && _capsLockOn ? "kb-led-ok" : "")" title="@L("Pane.KeyboardLedCapsLock")" data-testid="keyboard-led-caps"></span>
+                                @if (Layout.Id.EndsWith("-numpad", StringComparison.Ordinal))
+                                {
+                                    <span class="kb-led @(_capturingKeys && _numLockOn ? "kb-led-ok" : "")" title="@L("Pane.KeyboardLedNumLock")" data-testid="keyboard-led-num"></span>
+                                }
+                            </span>
+                        </div>
+                        <div class="kb-well">
+                            <svg class="kb-layout" viewBox="@KeyboardViewBox" aria-hidden="true" focusable="false">
+                                <defs>
+                                    <linearGradient id="kb-cap-idle-grad" x1="0" y1="0" x2="0" y2="1">
+                                        <stop offset="0%" stop-color="#3a424e" />
+                                        <stop offset="14%" stop-color="#2b323c" />
+                                        <stop offset="86%" stop-color="#1e232b" />
+                                        <stop offset="100%" stop-color="#151920" />
+                                    </linearGradient>
+                                    <linearGradient id="kb-cap-hit-grad" x1="0" y1="0" x2="0" y2="1">
+                                        <stop offset="0%" stop-color="#1f5a44" />
+                                        <stop offset="18%" stop-color="#154232" />
+                                        <stop offset="100%" stop-color="#0e2c21" />
+                                    </linearGradient>
+                                    <linearGradient id="kb-cap-held-grad" x1="0" y1="0" x2="0" y2="1">
+                                        <stop offset="0%" stop-color="#38bdf8" />
+                                        <stop offset="25%" stop-color="#0ea5e9" />
+                                        <stop offset="100%" stop-color="#0369a1" />
+                                    </linearGradient>
+                                    <filter id="kb-cap-shadow" x="-12%" y="-12%" width="124%" height="136%">
+                                        <feDropShadow dx="0" dy="2.2" stdDeviation="1.2" flood-color="#000000" flood-opacity="0.72" />
+                                    </filter>
+                                    <filter id="kb-cap-glow-hit" x="-18%" y="-18%" width="136%" height="142%">
+                                        <feDropShadow dx="0" dy="1.4" stdDeviation="2.4" flood-color="#22c55e" flood-opacity="0.45" />
+                                    </filter>
+                                    <filter id="kb-cap-glow-held" x="-22%" y="-22%" width="144%" height="144%">
+                                        <feDropShadow dx="0" dy="0.6" stdDeviation="3.2" flood-color="#38bdf8" flood-opacity="0.75" />
+                                    </filter>
+                                </defs>
+                                @foreach (var key in Layout.Caps)
+                                {
+                                    var held = _heldKeys.Contains(key.Code);
+                                    var hit = _pressedKeys.Contains(key.Code);
+                                    var hasHomingBar = key.Code is "KeyF" or "KeyJ" or "Numpad5";
+                                    <g @key="key.Code" class="kb-cap @(held ? "kb-cap-held" : hit ? "kb-cap-hit" : "")" data-code="@key.Code">
+                                        <title>@key.Code</title>
+                                        <path class="kb-cap-body" d="@key.Path" />
+                                        @if (hasHomingBar)
+                                        {
+                                            <rect class="kb-homing-bar" x="@(key.LabelX + key.Width / 2 - 6)" y="@(key.Y + 31)" width="12" height="2" rx="1" />
+                                        }
+                                        <foreignObject x="@key.LabelX" y="@key.Y" width="@key.Width" height="38">
+                                            <div class="kb-cap-label">@key.Label</div>
+                                        </foreignObject>
+                                    </g>
+                                }
+                            </svg>
+                        </div>
+                    </div>
 
                     <div class="kb-stats meta">
                         <span><strong data-testid="keyboard-unique-count">@snap.UniqueKeysPressed</strong> @L("Pane.KeyboardUniqueKeysSuffix")</span>
@@ -365,6 +412,9 @@ else
     private bool _autoPassed;
     private readonly HashSet<string> _pressedKeys = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _heldKeys = new(StringComparer.OrdinalIgnoreCase);
+    // Whether the locks are really on, as the page last saw them; not whether their keys were pressed.
+    private bool _capsLockOn;
+    private bool _numLockOn;
     private int _peakRollover;
     private string? _lastKeyDisplay;
     private string _keyboardNotes = "";
@@ -593,6 +643,9 @@ else
         public string[]? Held { get; set; }
         public int Peak { get; set; }
         public string? Last { get; set; }
+        /// <summary>Whether Caps Lock and Num Lock are on; null until the page has seen a key or a click to read them from.</summary>
+        public bool? CapsLock { get; set; }
+        public bool? NumLock { get; set; }
     }
 
     [JSInvokable]
@@ -603,6 +656,8 @@ else
         foreach (var code in batch.Held ?? [])
             if (!string.IsNullOrWhiteSpace(code)) _heldKeys.Add(code.Trim());
         if (!string.IsNullOrWhiteSpace(batch.Last)) _lastKeyDisplay = batch.Last;
+        _capsLockOn = batch.CapsLock ?? _capsLockOn;
+        _numLockOn = batch.NumLock ?? _numLockOn;
         RecordKeys(batch.Pressed ?? [], Math.Max(batch.Peak, _heldKeys.Count));
         StateHasChanged();
     }

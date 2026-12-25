@@ -3435,6 +3435,15 @@
   <data name="Pane.KeyboardLayout" xml:space="preserve">
     <value>キーボード配列</value>
   </data>
+  <data name="Pane.KeyboardLedCapture" xml:space="preserve">
+    <value>キー入力を取得中</value>
+  </data>
+  <data name="Pane.KeyboardLedCapsLock" xml:space="preserve">
+    <value>Caps Lock</value>
+  </data>
+  <data name="Pane.KeyboardLedNumLock" xml:space="preserve">
+    <value>Num Lock</value>
+  </data>
   <data name="Pane.KeyboardNotesLabel" xml:space="preserve">
     <value>キーボードの任意メモ（例：右矢印キーが引っかかる、US ANSI配列）</value>
   </data>

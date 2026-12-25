@@ -3435,6 +3435,15 @@
   <data name="Pane.KeyboardLayout" xml:space="preserve">
     <value>键盘布局</value>
   </data>
+  <data name="Pane.KeyboardLedCapture" xml:space="preserve">
+    <value>正在捕获按键</value>
+  </data>
+  <data name="Pane.KeyboardLedCapsLock" xml:space="preserve">
+    <value>大写锁定</value>
+  </data>
+  <data name="Pane.KeyboardLedNumLock" xml:space="preserve">
+    <value>数字锁定</value>
+  </data>
   <data name="Pane.KeyboardNotesLabel" xml:space="preserve">
     <value>可选键盘注释（例如粘性右箭头帽、US ANSI 布局）</value>
   </data>
