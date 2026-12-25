@@ -123,7 +123,7 @@ Exit codes: 2 for bad switches (or no `--simulate` on macOS), 3 when a copy for 
 ## Building
 
 The Photino package with the Linux fixes (RemoteBlazorWebView PR 146) is pinned apart from the WPF packages in `Directory.Build.props`:
-`RbwvUnixVersion` (11.0.0.3, on nuget.org):
+`RbwvUnixVersion` (11.0.1.1, on nuget.org):
 
 ```bash
 dotnet build src/RemotePCDiagnostics.Host.Unix -r linux-x64 --self-contained false
