@@ -424,6 +424,12 @@ public sealed class RemediationService(
                 ? "Sets HKCU StoragePolicy\\01 = 1 while preserving your existing schedule and retention choices (Windows defaults apply to unset values). Undo restores the setting, but cannot recover files Windows has already deleted."
                 : $"Sets HKCU StoragePolicy\\01 = 1. {action.Target}",
             "Undo restores the Storage Sense setting, but cannot recover files Windows has already deleted.", true),
+        RemediationKind.DisableOfficeAddin => Office.OfficeAddins.TryParseTarget(action.Target, out var officeApp, out _)
+            ? new(action, $"Turn off {label}?",
+                $"{officeApp} loads this add-in every time it opens, and it is slow to load.",
+                $"{officeApp} stops loading it for this Windows account, starting the next time {officeApp} opens. Its buttons and features disappear from {officeApp} until you undo this. The program it belongs to stays installed.",
+                "Check first that the person using this PC doesn't need it.", true)
+            : new(action, action.ButtonText, "", "That isn't an Office add-in this app can turn off.", "That isn't an Office add-in this app can turn off.", Allowed: false),
         RemediationKind.ResetMaxProcessorState => new(action, "Set maximum processor state on AC to 100%?",
             "The active power scheme currently limits maximum processor state on AC below 100%.",
             "Sets the active scheme's AC Maximum processor state (PROCTHROTTLEMAX) to 100% and reapplies it if still active. Undo puts the previous value back on that scheme without switching plans.",
@@ -897,6 +903,7 @@ public sealed class RemediationService(
         RemediationKind.OpenSettings => RunOpenSettings(action),
 
         RemediationKind.EnableStorageSense => RunEnableStorageSense(action),
+        RemediationKind.DisableOfficeAddin => RunDisableOfficeAddin(action),
 
         RemediationKind.EnableSystemProtection => DriveLetters(action.Target) is { Length: 1 } spDrive
             ? await RunAgentScriptAsync(
@@ -1102,6 +1109,35 @@ public sealed class RemediationService(
         catch (Exception ex)
         {
             return new(false, $"Couldn't enable Storage Sense: {ex.Message}");
+        }
+    }
+
+    private RemediationResult RunDisableOfficeAddin(AreaAction action)
+    {
+        if (registryTweaks is null)
+            return new(false, "Registry settings are not available in this session.");
+        if (!Office.OfficeAddins.TryParseTarget(action.Target, out var app, out var progId))
+            return new(false, "That isn't an Office add-in this app can turn off.");
+
+        var name = string.IsNullOrWhiteSpace(action.TargetLabel) ? $"{progId} in {app}" : action.TargetLabel;
+        var setting = Office.OfficeAddins.Setting(app, progId);
+        try
+        {
+            var prev = registryTweaks.ReadDword(setting);
+            if (prev == Office.OfficeAddins.Off) return new(true, $"{name} is already off.");
+            var createdKey = Changes.RegistryKeyCleanup.TopmostMissing(registryTweaks, setting.Root, setting.Key, log);
+            registryTweaks.WriteDword(setting, Office.OfficeAddins.Off);
+            if (registryTweaks.ReadDword(setting) != Office.OfficeAddins.Off)
+                return new(false, $"Windows didn't keep the setting, so {name} is still on (your organization may manage Office add-ins).");
+
+            journal?.Add(Changes.ChangeRecord.New(Changes.ChangeKind.RegistryValue, setting.Target, Changes.RegistryAllowlist.Encode(prev),
+                $"Turned off {name} for this account", Actor, createdKey: createdKey));
+            return new(true, $"{name} is off for this account. Close and reopen {app} to see the difference. Undo turns it back on.");
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or IOException or System.Security.SecurityException or InvalidOperationException or PlatformNotSupportedException)
+        {
+            log.Warn($"Turning off {setting.Target} failed: {ex.Message}");
+            return new(false, $"Couldn't turn off {name}: {ex.Message}");
         }
     }
 

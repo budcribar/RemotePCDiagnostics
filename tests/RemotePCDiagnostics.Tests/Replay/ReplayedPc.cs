@@ -110,6 +110,9 @@ internal sealed class ReplayedPc(MachineRecording recording, FaultPlan? faults =
     public bool HasUsb => Has(c => c.Kind == RecordedCall.UsbKind);
     /// <summary>Displays &amp; video outputs: the display configuration from the recording, the System log, and the BIOS settings from WMI.</summary>
     public Modules.Displays.DisplaysModule Displays() => new(Display, Commands, Wmi, Registry);
+    /// <summary>Outlook &amp; Office add-ins on the recorded registry and list of Outlook files.</summary>
+    public Modules.OfficeAddins.OfficeAddinsModule OfficeAddins() => new(Registry, Replay.OutlookFiles, Clock);
+    public bool HasOfficeAddins => Has(c => c.Kind == RecordedCall.OutlookFilesKind);
     public bool HasDisplays => Has(c => c.Kind == RecordedCall.DisplayKind);
     /// <summary>Motion, light &amp; presence sensors: the Sensor API answer from the recording, Device Manager from WMI.</summary>
     public Modules.DeviceSensors.DeviceSensorsModule DeviceSensorsCheck() => new(DeviceSensors, Wmi);

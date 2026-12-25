@@ -8,9 +8,9 @@ public enum RegistryRoot { LocalMachine, Users, CurrentUser }
 
 /// <summary>
 /// One registry read: the named values of a key, or of each of its subkeys (<see cref="SubKeys"/>). <see cref="View32"/> reads the 32-bit view
-/// (WOW6432Node). Reads only; nothing is written.
+/// (WOW6432Node). <see cref="Binary"/> also gives binary values, as hex text; without it they are left out. Reads only; nothing is written.
 /// </summary>
-public sealed record RegistryRead(RegistryRoot Root, string Path, IReadOnlyList<string> Values, bool SubKeys = false, bool View32 = false)
+public sealed record RegistryRead(RegistryRoot Root, string Path, IReadOnlyList<string> Values, bool SubKeys = false, bool View32 = false, bool Binary = false)
 {
     /// <summary>The name of a row's subkey, in each row of a <see cref="SubKeys"/> read.</summary>
     public const string KeyColumn = "_Key";
@@ -19,7 +19,7 @@ public sealed record RegistryRead(RegistryRoot Root, string Path, IReadOnlyList<
     public string Location => (Root switch { RegistryRoot.LocalMachine => "HKLM", RegistryRoot.Users => "HKU", _ => "HKCU" }) + (View32 ? " (32-bit)" : "");
 
     /// <summary>What is read, in one line: "subkeys of PATH: Value1, Value2".</summary>
-    public string Describe() => (SubKeys ? "subkeys of " : "") + Path + ": " + string.Join(", ", Values);
+    public string Describe() => (SubKeys ? "subkeys of " : "") + Path + (Binary ? " (with binary)" : "") + ": " + string.Join(", ", Values);
 }
 
 /// <summary>
@@ -79,7 +79,7 @@ public sealed class SystemRegistrySource(ILogger? log = null) : IRegistrySource
         if (key is null) return new(read.Location, read.Describe(), rows);
         if (!read.SubKeys)
         {
-            rows.Add(Row(key, read.Values, null));
+            rows.Add(Row(key, read, null));
             return new(read.Location, read.Describe(), rows);
         }
         foreach (var name in key.GetSubKeyNames())
@@ -88,25 +88,26 @@ public sealed class SystemRegistrySource(ILogger? log = null) : IRegistrySource
             try { sub = key.OpenSubKey(name, writable: false); }
             catch (Exception ex) when (ex is System.Security.SecurityException or UnauthorizedAccessException) { continue; }
             if (sub is null) continue;
-            using (sub) rows.Add(Row(sub, read.Values, name));
+            using (sub) rows.Add(Row(sub, read, name));
         }
         return new(read.Location, read.Describe(), rows);
     }
 
     [SupportedOSPlatform("windows")]
-    private static WmiRow Row(Microsoft.Win32.RegistryKey key, IReadOnlyList<string> names, string? subKey)
+    private static WmiRow Row(Microsoft.Win32.RegistryKey key, RegistryRead read, string? subKey)
     {
         var values = new Dictionary<string, JsonElement>(StringComparer.OrdinalIgnoreCase);
         if (subKey is not null) values[RegistryRead.KeyColumn] = JsonSerializer.SerializeToElement(subKey);
-        foreach (var n in names)
+        foreach (var n in read.Values)
         {
-            // Strings, numbers and string lists; binary values aren't read.
+            // Strings, numbers and string lists; binary values only when asked for.
             object? v = key.GetValue(n, null, Microsoft.Win32.RegistryValueOptions.DoNotExpandEnvironmentNames) switch
             {
                 string s => s,
                 int i => i,
                 long l => l,
                 string[] a => a,
+                byte[] b when read.Binary => Convert.ToHexString(b),
                 _ => null,
             };
             if (v is not null) values[n] = JsonSerializer.SerializeToElement(v);
