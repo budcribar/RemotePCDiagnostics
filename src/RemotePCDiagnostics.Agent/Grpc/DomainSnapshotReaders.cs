@@ -128,7 +128,7 @@ public static class DomainSnapshotReaders
     public static Task<HardwareInventorySnapshot> ReadHardwareInventoryAsync(CancellationToken ct) => ReadAsync(nameof(AgentControl.AgentControlBase.ReadHardwareInventory), Windows.ReadHardwareInventoryAsync, ct);
 
     public static Task<DeviceDriversSnapshot> ReadDeviceDriversAsync(ILogger? log, CancellationToken ct) => ReadAsync(nameof(AgentControl.AgentControlBase.ReadDeviceDrivers),
-        new WindowsSnapshotReader(new SystemWmiSource(log), driverList: new SystemWmiSource(log, SystemWmiSource.DriverListTimeout)).ReadDeviceDriversAsync, ct);
+        new WindowsSnapshotReader(new SystemWmiSource(log), driverList: DriverListSource.ForThisPc(log)).ReadDeviceDriversAsync, ct);
 
     public static Task<ResourceUsageSnapshot> ReadResourceUsageAsync(CancellationToken ct) => ReadAsync(nameof(AgentControl.AgentControlBase.ReadResourceUsage), Windows.ReadResourceUsageAsync, ct);
 
