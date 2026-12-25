@@ -935,10 +935,11 @@
     let drag = null;
     let lastHit = null;
     window.rpdConsumeDragHit = () => { const v = lastHit; lastHit = null; return v; };
-    const targetKeyFor = el => {
+    // The target a drag can end on: none when the box is held with the other button, which never counts, so nothing lights up.
+    const targetKeyFor = (el, button) => {
         const id = el.getAttribute('data-testid') || '';
-        if (id === 'pointer-box-left') return 'left';
-        if (id === 'pointer-box-right') return 'right';
+        if (id === 'pointer-box-left' && button === 0) return 'left';
+        if (id === 'pointer-box-right' && button === 2) return 'right';
         return null;
     };
     const findDrop = key => key ? document.querySelector(`[data-testid="pointer-drop-${key}"]`) : null;
@@ -988,7 +989,7 @@
         el.style.transform = '';
         const home = el.getBoundingClientRect();
         el.classList.add('ptr-dragging');
-        const key = targetKeyFor(el);
+        const key = targetKeyFor(el, e.button);
         drag = { el, id: e.pointerId, dx: e.clientX - home.left, dy: e.clientY - home.top, home, map: calibrate(el, home), key, drop: findDrop(key) };
         place(e.clientX, e.clientY);
     }, true);

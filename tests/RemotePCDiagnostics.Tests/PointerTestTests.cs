@@ -796,6 +796,51 @@ public class PointerTestPageTests : BunitContext
         await start;
     }
 
+    /// <summary>The Drag step on screen; <paramref name="hit"/> is the target dialogs.js found the box over at the release.</summary>
+    private async Task<bool> LeftDropCounts(string? hit, string releasedOn, long button = 0, bool lateHardware = false)
+    {
+        var hw = new FakePhysicalInput(Mouse);
+        var pointer = new PointerTestService(hw, grace: lateHardware ? TimeSpan.FromSeconds(10) : TimeSpan.Zero);
+        var page = Render(hw, pointer, new PhysicalBenchQaService(), "pointer");
+        JSInterop.Setup<string?>("rpdConsumeDragHit").SetResult(hit);
+        var start = page.PressAsync("[data-testid='pointer-start']");
+        page.WaitForAssertion(() => Assert.NotNull(page.Find("[data-testid='pointer-overlay']")));
+        for (var i = 0; i < 3; i++) page.Find("[data-testid='pointer-skip']").Click();
+        page.WaitForAssertion(() => Assert.NotNull(page.Find("[data-testid='pointer-drag-area']")));
+
+        var held = button == 0 ? PointerButton.Left : PointerButton.Right;
+        if (!lateHardware) Physical(hw, PhysicalInputKind.ButtonDown, Mouse, held);
+        var down = page.Find("[data-testid='pointer-box-left']").TriggerEventAsync("onpointerdown", new PointerEventArgs { Button = button });
+        if (!lateHardware) await down;
+        Physical(hw, PhysicalInputKind.Move, Mouse);
+        var up = page.Find($"[data-testid='{releasedOn}']").TriggerEventAsync("onpointerup", new PointerEventArgs { Button = button });
+        if (lateHardware)
+        {
+            Assert.False(up.IsCompleted);
+            Physical(hw, PhysicalInputKind.ButtonDown, Mouse, held);
+        }
+        await down;
+        await up;
+        var counted = pointer.Current.LeftDragged;
+        page.Press("[data-testid='pointer-overlay-stop']");
+        await start;
+        return counted;
+    }
+
+    [Theory]
+    [InlineData("left", "pointer-overlay", 0, true)] // the box is on its target, the pointer just outside it
+    [InlineData("left", "pointer-drop-right", 0, true)] // the box is on its target, the pointer already on the other one
+    [InlineData(null, "pointer-drop-right", 0, false)]
+    [InlineData(null, "pointer-overlay", 0, false)]
+    [InlineData(null, "pointer-drop-left", 0, true)]
+    [InlineData(null, "pointer-drop-left", 2, false)] // the Left box held with the right button
+    public async Task A_drop_counts_when_the_box_is_on_its_own_target(string? hit, string releasedOn, long button, bool counts) =>
+        Assert.Equal(counts, await LeftDropCounts(hit, releasedOn, button));
+
+    [Fact]
+    public async Task A_quick_drag_counts_when_windows_reports_the_press_after_the_release() =>
+        Assert.True(await LeftDropCounts(null, "pointer-drop-left", lateHardware: true));
+
     [Fact]
     public void A_key_released_while_its_check_waits_does_not_stay_held()
     {
