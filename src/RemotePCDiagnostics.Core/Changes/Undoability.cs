@@ -36,6 +36,7 @@ public static class Undoability
             or RemediationKind.SetHpBatteryChargeLimit or RemediationKind.EnableSystemProtection
             or RemediationKind.EnlargeRestorePointStorage or RemediationKind.DisableStartupItem or RemediationKind.DisableOfficeAddin => UndoSupport.Full,
         RemediationKind.CloseAudioHolder => UndoSupport.None, // a closed app isn't reopened
+        RemediationKind.UninstallProgram => UndoSupport.None, // reinstalled from its maker, not by undo
         RemediationKind.SetAudioServicesAutomatic => UndoSupport.Full, // the start type is journaled; the started services stay running
         // Brings Windows Audio back to its normal running state: nothing to put back (stopping sound again would be no undo).
         RemediationKind.StartAudioServices or RemediationKind.RestartAudioServices or RemediationKind.CreateRestorePoint => UndoSupport.NothingToUndo,

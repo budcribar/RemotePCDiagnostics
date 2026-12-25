@@ -26,6 +26,8 @@ public static class StartupBloatware
     public static IReadOnlyList<BloatRule> Rules { get; } =
     [
         // Trials and promotions
+        // Before McAfee: it isn't the antivirus, so stopping it leaves nothing unprotected.
+        new("McAfee WebAdvisor", BloatKind.Trial, "A browser add-on that warns about risky websites, often installed along with other software. It isn't an antivirus.", ["WebAdvisor"]),
         new("McAfee", BloatKind.Trial, TrialNote + "If nobody pays for it, uninstall it: Windows Security then protects the PC.", ["McAfee"], Security: true),
         new("Norton", BloatKind.Trial, TrialNote + "If nobody pays for it, uninstall it: Windows Security then protects the PC.", ["Norton Security", "Norton 360", "NortonLifeLock", "NortonSecurity", @"\Norton\"], Security: true),
         new("WildTangent Games", BloatKind.Trial, "A preinstalled store of trial games.", ["WildTangent"], ["GamesAppIntegrationService"]),

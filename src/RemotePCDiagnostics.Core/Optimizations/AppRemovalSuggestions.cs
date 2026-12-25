@@ -47,24 +47,8 @@ internal sealed class AppRemovalSuggestions(SuggestionContext c)
     internal async Task<ActionOutcome> UninstallProgramAsync(MemorySuggestion s, MemorySnapshot snap, RemovableProgram prog, CancellationToken ct)
     {
         if (AppRemoval.FoundPrograms(snap).FirstOrDefault(f => f.App == prog) is not { } found) return new(false, $"{prog.Label} is no longer installed.");
-        var removed = new List<UninstallEntry>();
-        var failed = new List<string>();
-        foreach (var e in found.Entries)
-        {
-            if (AppRemoval.CommandFor(prog, e) is not { } cmd || !AppRemoval.IsAllowedCommand(cmd)) { failed.Add(e.DisplayName); continue; }
-            var r = await c.Sys.RunUninstallerAsync(cmd, ct).ConfigureAwait(false);
-            // Read back: the Uninstall entry must be gone.
-            var after = c.Sys.ReadRemovableApps();
-            var still = after is null || after.Programs.Any(p => p.Hive == e.Hive && p.KeyName.Equals(e.KeyName, StringComparison.OrdinalIgnoreCase));
-            if (still)
-            {
-                c.Log($"Uninstall {e.DisplayName} ({cmd.Display}): {(r.Success ? "ran" : r.Message)}; still installed");
-                failed.Add(e.DisplayName);
-                continue;
-            }
-            removed.Add(e);
-            JournalPermanent($"program|{prog.Id}|{e.KeyName}", AppRemoval.UninstalledLabel(prog, e));
-        }
+        var (removed, failed, _) = await ProgramUninstaller.RunAsync(c.Sys, prog, found.Entries, c.Log,
+            e => JournalPermanent($"program|{prog.Id}|{e.KeyName}", AppRemoval.UninstalledLabel(prog, e)), ct).ConfigureAwait(false);
 
         // Its scheduled tasks (vendor uninstallers usually remove them; turn off whatever is left).
         var tasks = new List<string>();

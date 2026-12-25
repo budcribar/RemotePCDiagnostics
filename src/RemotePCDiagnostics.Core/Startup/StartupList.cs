@@ -10,8 +10,9 @@ public enum StartupPlace { Run, RunOnce, Folder, StoreApp, Task, Service }
 
 /// <summary>One thing that starts by itself.</summary>
 /// <param name="FixTarget">What <see cref="RemediationKind.DisableStartupItem"/> takes to turn it off (<see cref="StartupFixTarget"/>); null = only listed.</param>
+/// <param name="Uninstall">The program it belongs to, when this app can uninstall it.</param>
 public sealed record StartupItem(StartupPlace Place, string Name, string Command, bool Enabled, bool AllUsers, StartupPublisher Publisher,
-    BloatRule? Bloat, StartupImpact Impact, string? Where = null, string? FixTarget = null);
+    BloatRule? Bloat, StartupImpact Impact, string? Where = null, string? FixTarget = null, RemovableProgram? Uninstall = null);
 
 public enum ImpactLevel { Unknown, None, Low, Medium, High }
 
@@ -39,7 +40,7 @@ public sealed record StartupImpact(ImpactLevel Level, long? Bytes = null)
 public sealed record StartupReadings(
     IReadOnlyList<StartupRunEntry> Run, StartupFilesSnapshot Files, IReadOnlyList<Session.StartupTaskFact>? Tasks, string? TasksError,
     IReadOnlyList<StartupServiceEntry>? Services, IReadOnlyDictionary<string, long>? MemoryByProgram, IReadOnlyDictionary<string, bool> FolderEnabled,
-    IReadOnlyList<string> Unreadable);
+    IReadOnlyList<string> Unreadable, IReadOnlyList<UninstallEntry> Installed);
 
 /// <param name="ApprovedName">The entry as <c>IMemorySystem.SetStartupApproved</c> names it.</param>
 public sealed record StartupRunEntry(string Name, string Command, bool Once, bool AllUsers, bool Enabled, string ApprovedName);
@@ -81,6 +82,8 @@ public sealed class StartupReader(IRegistrySource registry, IWmiSource wmi, ISta
             foreach (var (name, on) in await SwitchesAsync(root, "StartupFolder", ct).ConfigureAwait(false))
                 folder[(root == RegistryRoot.LocalMachine ? StartupFolderName.AllUsers : StartupFolderName.User) + name] = on;
 
+        var installed = await InstalledAsync(ct).ConfigureAwait(false);
+
         var tasks = await wmi.QueryAsync(StartupTaskList.Namespace, StartupTaskList.Query, ct).ConfigureAwait(false);
         var services = await wmi.QueryAsync(WmiHardwareInventorySource.Cimv2, ServicesSql, ct).ConfigureAwait(false);
         var taskFacts = tasks.Rows?.Select(StartupTaskList.FromRow).ToList();
@@ -96,7 +99,21 @@ public sealed class StartupReader(IRegistrySource registry, IWmiSource wmi, ISta
         var processes = await wmi.QueryAsync(WmiHardwareInventorySource.Cimv2, WmiResourceHogsSource.ProcessesSql, ct).ConfigureAwait(false);
         var memory = processes.Rows?.GroupBy(r => r.Str("Name"), StringComparer.OrdinalIgnoreCase)
             .ToDictionary(g => g.Key, g => g.Sum(r => r.Long("PrivatePageCount") ?? 0), StringComparer.OrdinalIgnoreCase);
-        return new(run, snapshot, taskFacts, tasks.Error, serviceEntries, memory, folder, unreadable);
+        return new(run, snapshot, taskFacts, tasks.Error, serviceEntries, memory, folder, unreadable, installed);
+    }
+
+    /// <summary>The PC's installed programs that this app can uninstall. Unreadable = none, so the check only lists.</summary>
+    private async Task<List<UninstallEntry>> InstalledAsync(CancellationToken ct)
+    {
+        var list = new List<UninstallEntry>();
+        foreach (var view32 in new[] { false, true })
+        {
+            var read = await registry.ReadAsync(new(RegistryRoot.LocalMachine, CurrentVersion + "Uninstall",
+                ["DisplayName", "Publisher", "QuietUninstallString", "UninstallString", "WindowsInstaller"], SubKeys: true, View32: view32), ct).ConfigureAwait(false);
+            list.AddRange((read.Rows ?? []).Select(r => new UninstallEntry(view32 ? "HKLM32" : "HKLM64", r.Str(RegistryRead.KeyColumn), r.Str("DisplayName"), r.Str("Publisher"),
+                r.Str("QuietUninstallString"), r.Str("UninstallString"), r.Long("WindowsInstaller") == 1)).Where(e => AppRemoval.Programs.Any(p => p.Matches(e))));
+        }
+        return list;
     }
 
     private async Task<List<(string Name, string Value)>?> ValuesAsync(RegistryRoot root, string path, bool view32, CancellationToken ct)
@@ -174,7 +191,7 @@ public static class StartupList
         items.AddRange((r.Services ?? []).Select(s => Item(StartupPlace.Service, s.DisplayName.Length > 0 ? s.DisplayName : s.Name, s.Command, true, true, s.Name,
                 StartupFixTarget.CanChangeService(s.Name) ? StartupFixTarget.Service(s.Name) : null, StartupBloatware.ForService(s.Name)) with { Where = s.Name })
             .Where(i => i.Publisher.Class != PublisherClass.Microsoft && !IsWindowsService(i.Command)));
-        return items;
+        return [.. items.Select(i => i.Bloat is null ? i : i with { Uninstall = StartupUninstall.For(r.Installed, i.Name, i.Command, i.Where ?? "") })];
     }
 
     private static bool IsWindowsService(string command) =>
