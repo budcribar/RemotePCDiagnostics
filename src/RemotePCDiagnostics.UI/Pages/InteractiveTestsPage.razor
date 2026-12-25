@@ -86,9 +86,10 @@
     var senSnap = ActiveSensorTest.Current;
     var anyRunning = _isBatchRunning || ptrSnap.Verdict == PointerTestVerdict.Running || senSnap.Verdict == SensorTestVerdict.Running || camRunning || s2mRunning || m2sRunning || scRunning || wfRunning || ethRunning || chRunning || fpRunning || usbRunning || adRunning || dvRunning;
     if (anyRunning && !_wasRunning) { _wasRunning = true; _listTucked = true; }
-    else if (!anyRunning && _wasRunning) { _wasRunning = false; _listTucked = false; _openedFocused = false; }
-    // Opened from a Dashboard link (focus=1): the list starts tucked so the flagged test's pane gets the width, until it's shown again.
-    var showListToggle = anyRunning || _openedFocused;
+    else if (!anyRunning && _wasRunning) { _wasRunning = false; _listTucked = false; _openedFocused = false; _tuckedBySelect = false; }
+    if (_selectedTestId is null && !anyRunning) { _listTucked = false; _tuckedBySelect = false; }
+    // Opened from a Dashboard link (focus=1), running a test, or clicking a test row: the list tucks so the test pane gets the full width.
+    var showListToggle = anyRunning || _openedFocused || _tuckedBySelect;
     var tucked = showListToggle && _listTucked;
 
     var visibleIds = VisibleTestIds;
@@ -1709,6 +1710,7 @@
     private bool _listTucked;
     private bool _wasRunning;
     private bool _openedFocused;
+    private bool _tuckedBySelect;
 
     private static readonly TimeSpan[] CamDurationChoices = [TimeSpan.FromSeconds(3), TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(10)];
     private IReadOnlyList<WebcamDevice> _camDevices = [];
@@ -1985,9 +1987,18 @@
         if (!_isBatchRunning && !string.Equals(_selectedTestId, id, StringComparison.OrdinalIgnoreCase))
             CancelInteractiveTest(_selectedTestId);
         _selectedTestId = id;
+        _tuckedBySelect = true;
+        _listTucked = true;
         if (id == "wifi" && !_wifiScanned) _ = ScanWifiAsync();
         if (id == "ethernet" && !_ethLoaded) _ = LoadEthernetPortsAsync();
         if (id == "audiodevices") _ = ReadAudioDevicesIfNeededAsync();
+        _ = ScrollDetailIntoViewAsync();
+    }
+
+    private async Task ScrollDetailIntoViewAsync()
+    {
+        await Task.Yield();
+        try { await JS.InvokeVoidAsync("rpdSplit.showDetail"); } catch { }
     }
 
     private void CancelInteractiveTest(string? id)

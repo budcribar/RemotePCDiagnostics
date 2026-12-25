@@ -1177,12 +1177,14 @@ public class ChecksAndHistoryPageTests : BunitContext
             Assert.Empty(cut.FindAll("[data-testid='interactive-keyboard-pane']"));
         });
 
-        // Clicking another row opens it on demand with the same shared header template.
+        // Clicking another row opens it on demand with the same shared header template and tucks the list like Checks / Stress tests.
         await cut.InvokeAsync(() => cut.Find("[data-testid='interactive-row-charger']").Click());
         cut.WaitForAssertion(() =>
         {
             Assert.NotNull(cut.Find("[data-testid='interactive-charger-pane']"));
             Assert.Equal("Start", cut.Find("[data-testid='charger-start-btn']").TextContent.Trim());
+            Assert.Equal("tucked", cut.Find("[data-testid='interactive-workspace']").GetAttribute("data-list-state"));
+            Assert.NotNull(cut.Find("[data-testid='interactive-list-toggle']"));
         });
 
         // Since keyboard was unchecked (13/14 selected), first click selects all, second click selects none and clears the detail pane.
