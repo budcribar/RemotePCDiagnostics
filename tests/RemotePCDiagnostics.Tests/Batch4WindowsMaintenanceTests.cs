@@ -407,6 +407,26 @@ public sealed class Batch4WindowsMaintenanceTests
         Assert.True(typeof(AgentSystemProtection.WindowsHost).IsDefined(typeof(RemotePCDiagnostics.Core.Simulation.HardwareAccessAttribute), inherit: false));
     }
 
+    [Fact]
+    public void Build_SummaryLeadsWithRestoreWarningAheadOfClockChecked()
+    {
+        var okClock = new ClockAssessment(false, false, 0.5, false, "Within a few seconds of HTTPS server time", null, null, false);
+        var cleanHosts = new HostsFileStatus(true, 0, []);
+        var dopt = new DeliveryOptimizationStatus(null, "Default", "Default (Windows managed)");
+
+        var tight = new RestorePointsStatus(
+            true,
+            [new RestorePointInfo(1, "Windows Update", DateTimeOffset.UtcNow.AddHours(-2))],
+            AgentRequired: false,
+            ShadowStorage: new ShadowStorageInfo(MaxBytes: 2UL << 30, UsedBytes: 1UL << 30, CapacityBytes: 500UL << 30));
+
+        var report = WindowsMaintenanceModule.Build(okClock, cleanHosts, tight, dopt);
+
+        Assert.Equal(DiagnosticStatus.Warning, report.Status);
+        Assert.StartsWith("Restore point storage limit is small", report.Summary, StringComparison.Ordinal);
+        Assert.Contains("Clock checked", report.Summary, StringComparison.Ordinal);
+    }
+
     private sealed class FakeSystemProtectionHost : AgentSystemProtection.IHost
     {
         public string? LastEnabledDrive { get; private set; }
