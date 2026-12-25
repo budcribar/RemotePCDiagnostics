@@ -170,7 +170,7 @@ public sealed class BiosE2eTier4RealWorldWorkflowTests
 
         var pnputil = Assert.Single(host.HostProcessLauncher.Calls, c => c.ToolName.Equals("pnputil.exe", StringComparison.OrdinalIgnoreCase));
         Assert.Equal("/add-driver", pnputil.Arguments[0]);
-        Assert.StartsWith(host.StagingDir.Path, pnputil.Arguments[1], StringComparison.OrdinalIgnoreCase);
+        Assert.StartsWith(host.StagingDir.Path, Assert.Single(((InProcessAgentBridge)host.RegisteredBridge!).InstallRequests).PackagePath, StringComparison.OrdinalIgnoreCase);
         Assert.EndsWith(".inf", pnputil.Arguments[1], StringComparison.OrdinalIgnoreCase);
         Assert.Equal("/install", pnputil.Arguments[2]);
 

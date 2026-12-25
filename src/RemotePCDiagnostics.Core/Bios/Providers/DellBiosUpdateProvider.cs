@@ -16,7 +16,7 @@ namespace RemotePCDiagnostics.Core.Bios;
 /// validated 4-hex <c>SystemSku</c>, optional direct <c>dcu-cli.exe</c> invocation via
 /// <c>ArgumentList</c> (zero shell/PowerShell), and silent staging for both direct Dell BIOS
 /// executables (<c>/s</c>, <c>/r</c> only when <c>AllowReboot == true</c>) and Dell Command | Update CLI
-/// (routing privileged operations through <see cref="IElevatedCommandBridge"/> when un-elevated).
+/// (always run by the Agent through <see cref="IElevatedCommandBridge"/>).
 /// </summary>
 public sealed partial class DellBiosUpdateProvider : IBiosUpdateProvider
 {
@@ -43,7 +43,6 @@ public sealed partial class DellBiosUpdateProvider : IBiosUpdateProvider
     private readonly SystemCommandRunner? _commands;
     private readonly IBiosSignatureVerifier _signatureVerifier;
     private readonly IElevatedCommandBridge? _elevatedBridge;
-    private readonly Func<bool>? _isProcessElevated;
     private readonly ILogger? _log;
     private readonly string _catalogUrl;
     private readonly string? _dcuCliPath;
@@ -53,7 +52,6 @@ public sealed partial class DellBiosUpdateProvider : IBiosUpdateProvider
         SystemCommandRunner? commands = null,
         IBiosSignatureVerifier? signatureVerifier = null,
         IElevatedCommandBridge? elevatedBridge = null,
-        Func<bool>? isProcessElevated = null,
         ILogger? log = null,
         string? catalogUrl = null,
         string? dcuCliPath = null)
@@ -62,7 +60,6 @@ public sealed partial class DellBiosUpdateProvider : IBiosUpdateProvider
         _commands = commands;
         _signatureVerifier = signatureVerifier ?? WinVerifyTrustSignatureVerifier.Instance;
         _elevatedBridge = elevatedBridge;
-        _isProcessElevated = isProcessElevated;
         _log = log;
         _catalogUrl = string.IsNullOrWhiteSpace(catalogUrl) ? DefaultCatalogUrl : catalogUrl.Trim();
         _dcuCliPath = string.IsNullOrWhiteSpace(dcuCliPath) ? null : dcuCliPath.Trim();
@@ -73,7 +70,6 @@ public sealed partial class DellBiosUpdateProvider : IBiosUpdateProvider
         SystemCommandRunner? commands = null,
         IBiosSignatureVerifier? signatureVerifier = null,
         IElevatedCommandBridge? elevatedBridge = null,
-        Func<bool>? isProcessElevated = null,
         ILogger? log = null,
         string? catalogUrl = null,
         string? dcuCliPath = null) =>
@@ -82,7 +78,6 @@ public sealed partial class DellBiosUpdateProvider : IBiosUpdateProvider
             commands,
             signatureVerifier,
             elevatedBridge,
-            isProcessElevated,
             log,
             catalogUrl,
             dcuCliPath);
@@ -560,7 +555,6 @@ public sealed partial class DellBiosUpdateProvider : IBiosUpdateProvider
             signatureVerifier: _signatureVerifier,
             commands: _commands,
             elevatedBridge: _elevatedBridge,
-            isProcessElevated: _isProcessElevated,
             log: _log,
             progress: progress,
             resolveInstallMode: static (_, _) => BiosAgentInstallModes.DellBiosExe,
@@ -591,54 +585,20 @@ public sealed partial class DellBiosUpdateProvider : IBiosUpdateProvider
             validatedPath = FindInstalledDcuCli();
         }
 
-        var elevated = _isProcessElevated is not null
-            ? _isProcessElevated()
-            : (_commands is not null ? _commands.IsProcessElevated : ElevationService.DetectProcessElevated());
-
-        if (elevated)
+        if (!string.IsNullOrWhiteSpace(validatedPath)
+            && !TryValidateDcuCliFileAndAncestors(validatedPath, requireExists: false, out var fileErr, out _))
         {
-            if (string.IsNullOrWhiteSpace(validatedPath))
-            {
-                const string msg = "Dell Command | Update CLI (dcu-cli.exe) was not found.";
-                progress?.Report(new BiosInstallProgress(BiosInstallStage.Failed, 0, msg));
-                return BiosInstallResult.Failed(msg, prev, target);
-            }
-
-            var isScripted = _commands is not null && _commands.IsScripted;
-            if (!TryValidateDcuCliFileAndAncestors(validatedPath, requireExists: !isScripted, out var fileErr, out _))
-            {
-                progress?.Report(new BiosInstallProgress(BiosInstallStage.Failed, 0, fileErr));
-                return BiosInstallResult.Failed(fileErr, prev, target);
-            }
-
-            if (!isScripted
-                && !await _signatureVerifier.VerifyAuthenticodeAsync(
-                    validatedPath,
-                    BiosAgentInstallModes.AllowedSignerOrganizations(BiosAgentInstallModes.DellDcuCli),
-                    ct).ConfigureAwait(false))
-            {
-                const string msg = "Dell Command | Update CLI failed Authenticode signature verification.";
-                progress?.Report(new BiosInstallProgress(BiosInstallStage.Failed, 0, msg));
-                return BiosInstallResult.Failed(msg, prev, target);
-            }
-        }
-        else if (!string.IsNullOrWhiteSpace(validatedPath))
-        {
-            if (!TryValidateDcuCliFileAndAncestors(validatedPath, requireExists: false, out var fileErr, out _))
-            {
-                progress?.Report(new BiosInstallProgress(BiosInstallStage.Failed, 0, fileErr));
-                return BiosInstallResult.Failed(fileErr, prev, target);
-            }
+            progress?.Report(new BiosInstallProgress(BiosInstallStage.Failed, 0, fileErr));
+            return BiosInstallResult.Failed(fileErr, prev, target);
         }
 
-        var bitLocker = await BiosBitLockerSuspender.SuspendForOneRebootWithResultAsync(
+        var agentBridge = _elevatedBridge ?? _commands?.ElevatedBridge;
+        var bitLocker = await BiosBitLockerSuspender.SuspendViaAgentAsync(
             request,
-            _commands,
+            agentBridge,
             progress,
             _log,
-            ct,
-            bridge: _elevatedBridge,
-            isProcessElevated: _isProcessElevated).ConfigureAwait(false);
+            ct).ConfigureAwait(false);
 
         if (bitLocker.BlocksInstall)
         {
@@ -653,7 +613,6 @@ public sealed partial class DellBiosUpdateProvider : IBiosUpdateProvider
             0,
             "Applying Dell BIOS update via Dell Command | Update CLI..."));
 
-        var args = BiosAgentInstallModes.BuildArguments(BiosAgentInstallModes.DellDcuCli, request.AllowReboot);
         var agentRequest = new BiosAgentInstallRequest(
             VendorId: VendorId,
             InstallMode: BiosAgentInstallModes.DellDcuCli,
@@ -664,20 +623,16 @@ public sealed partial class DellBiosUpdateProvider : IBiosUpdateProvider
             TimeoutMs: (int)InstallerTimeout.TotalMilliseconds);
 
         var result = await BiosInstallerRunner.RunInstallerAsync(
-            commands: _commands,
-            executablePath: validatedPath ?? "dcu-cli.exe",
-            arguments: args,
+            bridge: agentBridge,
+            agentRequest: agentRequest,
+            toolName: "dcu-cli.exe",
             request: request,
             bitLockerSuspended: bitLocker.Suspended,
             rebootSuccessExitCodes: DellDcuRebootExitCodes,
             completedSuccessExitCodes: DellDcuNoUpdatesExitCodes,
             timeout: InstallerTimeout,
             log: _log,
-            ct: ct,
-            workingDirectory: validatedPath is not null ? Path.GetDirectoryName(validatedPath) : null,
-            agentRequest: agentRequest,
-            bridge: _elevatedBridge,
-            isProcessElevated: _isProcessElevated).ConfigureAwait(false);
+            ct: ct).ConfigureAwait(false);
 
         if (result.Succeeded && result.Status == BiosInstallStatus.Completed && result.ExitCode == DcuNoUpdatesExitCode)
         {

@@ -6,6 +6,7 @@ using System.Text;
 using RemotePCDiagnostics.Core.Areas;
 using RemotePCDiagnostics.Core.Bios;
 using RemotePCDiagnostics.Core.Osquery;
+using RemotePCDiagnostics.Core.Sensors;
 using RemotePCDiagnostics.Core.Session;
 
 namespace RemotePCDiagnostics.Tests.Bios;
@@ -388,18 +389,30 @@ internal sealed class RecordingProcessLauncher : IProcessLauncher
     public Task<ProcessResult> RunAsync(string fileName, IReadOnlyList<string> arguments, TimeSpan timeout, CancellationToken cancellationToken, string? workingDirectory) =>
         RunCoreAsync(fileName, arguments, timeout, cancellationToken, workingDirectory);
 
+    /// <summary>
+    /// With <paramref name="isProcessElevated"/> and no bridge of its own, the runner gets a connected Agent that runs its commands
+    /// through <paramref name="launcher"/>, so a test sees everything the Agent starts in <see cref="Calls"/>.
+    /// </summary>
     public static SystemCommandRunner CreateCommandRunner(
         RecordingProcessLauncher launcher,
         ILogger? log = null,
         TimeSpan? timeout = null,
         bool isProcessElevated = true,
-        IElevatedCommandBridge? elevatedBridge = null) =>
-        new(
+        IElevatedCommandBridge? elevatedBridge = null)
+    {
+        if (elevatedBridge is null && isProcessElevated)
+        {
+            launcher.SimulateVendorUnpack = true;
+            elevatedBridge = new InProcessAgentBridge(launcher);
+        }
+
+        return new(
             launcher: launcher,
             log: log,
             timeout: timeout,
             elevatedBridge: elevatedBridge,
             isProcessElevated: () => isProcessElevated);
+    }
 
     private Task<ProcessResult> RunCoreAsync(
         string fileName,
@@ -413,8 +426,8 @@ internal sealed class RecordingProcessLauncher : IProcessLauncher
         lock (_lock)
             _calls.Add(call);
 
-        if (SimulateVendorUnpack)
-            FakeVendorUnpack.Apply(arguments);
+        if (SimulateVendorUnpack && FakeVendorUnpack.Apply(arguments))
+            return Task.FromResult(new ProcessResult(0, "", ""));
         return _handler(call, ct);
     }
 
@@ -423,12 +436,54 @@ internal sealed class RecordingProcessLauncher : IProcessLauncher
 }
 
 /// <summary>
+/// A connected Agent without a pipe: the real <see cref="AgentBiosOperations"/> running its commands through a test launcher.
+/// Installs wait for each other, so tests of concurrent downloads don't meet the Agent's one-at-a-time refusal.
+/// </summary>
+internal sealed class InProcessAgentBridge(IProcessLauncher launcher) : IElevatedCommandBridge
+{
+    private readonly AgentBiosOperations _bios = new(
+        launcher,
+        new FakeSignatureVerifier(true),
+        stagingRoot: Path.Combine(Path.GetTempPath(), "rpd-test-agent-staging"));
+    private readonly SemaphoreSlim _oneInstall = new(1, 1);
+
+    /// <summary>What the app asked the Agent to install, with the package path in the app's own staging folder.</summary>
+    public List<BiosAgentInstallRequest> InstallRequests { get; } = [];
+
+    public bool IsConnected => true;
+
+    public Task<ProcessResult?> RunElevatedAsync(string fileName, IReadOnlyList<string> arguments, TimeSpan timeout, CancellationToken ct, Action<string>? outputLine = null) =>
+        Task.FromResult<ProcessResult?>(null);
+
+    public Task<SensorSnapshot?> ReadSensorsAsync(CancellationToken ct = default) => Task.FromResult<SensorSnapshot?>(null);
+    public Task<IReadOnlyList<DriveHealth>?> ReadDrivesAsync(CancellationToken ct = default) => Task.FromResult<IReadOnlyList<DriveHealth>?>(null);
+
+    public Task<BiosAgentBitLockerResult> SuspendBitLockerAsync(string systemDrive, CancellationToken ct = default) =>
+        _bios.SuspendBitLockerAsync(systemDrive, ct);
+
+    public async Task<BiosAgentInstallResult> RunBiosInstallerAsync(BiosAgentInstallRequest request, CancellationToken ct = default)
+    {
+        await _oneInstall.WaitAsync(ct);
+        try
+        {
+            InstallRequests.Add(request);
+            return await _bios.RunBiosInstallerAsync(request, ct);
+        }
+        finally
+        {
+            _oneInstall.Release();
+        }
+    }
+}
+
+/// <summary>
 /// What a real HP SoftPaq (<c>-e -f&lt;dir&gt;</c>) or Lenovo Inno package (<c>/EXTRACT=YES /DIR=&lt;dir&gt;</c>) leaves when asked to unpack:
 /// its inner BIOS flasher. The Agent runs that flasher, never the package a second time.
 /// </summary>
 internal static class FakeVendorUnpack
 {
-    public static void Apply(IReadOnlyList<string> arguments)
+    /// <summary>True when <paramref name="arguments"/> asked to unpack.</summary>
+    public static bool Apply(IReadOnlyList<string> arguments)
     {
         string? dir = null, flasher = null;
         if (arguments.Contains("-e"))
@@ -442,10 +497,11 @@ internal static class FakeVendorUnpack
             flasher = "WINUPTP64.exe";
         }
         if (dir is null || flasher is null || !Directory.Exists(dir))
-            return;
+            return false;
         var path = Path.Combine(dir, flasher);
         if (!File.Exists(path))
             File.WriteAllText(path, "fake-inner-flasher");
+        return true;
     }
 }
 
