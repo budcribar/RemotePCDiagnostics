@@ -33,6 +33,7 @@ internal sealed class ReplayedPc(MachineRecording recording, FaultPlan? faults =
     public IWmiSource Wmi => new NotingWmiSource(_faults?.Wmi(Replay.Wmi) ?? Replay.Wmi);
     public IRegistrySource Registry => _faults?.Registry(Replay.Registry) ?? Replay.Registry;
     public IPackageSource Packages => _faults?.Packages(Replay.Packages) ?? Replay.Packages;
+    public IBrowserSource Browsers => _faults?.Browsers(Replay.Browsers) ?? Replay.Browsers;
     public Core.Security.IAntivirusProductSource AntivirusProducts => _faults?.Antivirus(Replay.AntivirusProducts) ?? Replay.AntivirusProducts;
     public Core.Audio.IAudioStateSource Audio => _faults?.Audio(Replay.Audio) ?? Replay.Audio;
     public Core.Usb.IUsbTreeSource Usb => _faults?.Usb(Replay.Usb) ?? Replay.Usb;
@@ -121,7 +122,7 @@ internal sealed class ReplayedPc(MachineRecording recording, FaultPlan? faults =
     public DeviceDriversModule DeviceDriversOld() => new(new OsqueryDeviceDriverSource(Osquery, Commands));
 
     /// <summary>Programs and updates on WMI and the registry; "today" is the day the PC was recorded.</summary>
-    public ProgramsModule Programs() => new(new WmiProgramsSource(Wmi, Registry, HasPackages ? Packages : null), today: Today);
+    public ProgramsModule Programs() => new(new WmiProgramsSource(Wmi, Registry, HasPackages ? Packages : null), today: Today, browsers: Browsers);
     /// <summary>Recordings before v5 have no Store-app list; replaying one, Programs lists the Uninstall keys only.</summary>
     private bool HasPackages => Has(c => c.Kind == RecordedCall.PackagesKind);
     public ProgramsModule ProgramsOld() => new(new OsqueryProgramsSource(Osquery), today: Today);
