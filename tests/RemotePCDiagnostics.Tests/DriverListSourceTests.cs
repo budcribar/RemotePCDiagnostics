@@ -91,6 +91,30 @@ public sealed class DriverListSourceTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void A_signed_file_is_checked_again_only_after_it_changes()
+    {
+        var path = Path.GetTempFileName();
+        try
+        {
+            var files = new SignedFiles();
+            var checks = 0;
+            bool? answer = false;
+            bool? Ask() => files.Ask(path, _ => { checks++; return answer; });
+
+            Assert.False(Ask());
+            answer = true;
+            Assert.True(Ask());
+            Assert.True(Ask());
+            Assert.Equal(2, checks);
+
+            File.WriteAllText(path, "changed");
+            answer = false;
+            Assert.False(Ask());
+        }
+        finally { File.Delete(path); }
+    }
+
+    [Fact]
     public async Task On_Windows_both_ways_list_the_same_drivers()
     {
         Assert.SkipUnless(OperatingSystem.IsWindows(), "Reads this PC's drivers.");
@@ -116,9 +140,10 @@ public sealed class DriverListSourceTests(ITestOutputHelper output)
         var differences = expected.Except(actual).Select(l => "WMI:    " + l).Concat(actual.Except(expected).Select(l => "direct: " + l)).ToList();
         Assert.True(differences.Count == 0, string.Join('\n', differences));
 
-        // Devices without a driver aren't reported, so only the ones with a version count.
-        static string[] Rows(IEnumerable<WmiRow> rows) => [.. rows.Where(r => r.Str("DriverVersion").Length > 0)
-            .Select(r => string.Join(" | ", new[] { "DeviceID", "DeviceName", "Description", "HardWareID", "DeviceClass", "InfName", "Manufacturer", "DriverProviderName", "DriverVersion", "IsSigned" }
+        // Devices without a driver aren't reported, so only the ones with a version count. WMI also lists some printer drivers, without a device.
+        // Manufacturer can differ (WMI: "(Standard system devices)", the device: "Microsoft") and only shows when there is no provider.
+        static string[] Rows(IEnumerable<WmiRow> rows) => [.. rows.Where(r => r.Str("DeviceID").Length > 0 && r.Str("DriverVersion").Length > 0)
+            .Select(r => string.Join(" | ", new[] { "DeviceID", "DeviceName", "Description", "HardWareID", "DeviceClass", "InfName", "DriverProviderName", "DriverVersion", "IsSigned" }
                 .Select(r.Str).Append(CimDates.Parse(r.Str("DriverDate"))?.ToString("O"))))];
     }
 }
