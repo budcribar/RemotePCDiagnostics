@@ -18,7 +18,7 @@
      data-device-kind="@(isTouchpad ? "touchpad" : TwoButtonMouse ? "mouse-2btn" : "mouse-3btn")">
     @if (isTouchpad)
     {
-        <img class="ptr-visual-img" src="img/tests/pointer-trackpad.jpg" alt="" draggable="false" />
+        <img class="ptr-visual-img" src="_content/RemotePCDiagnostics.UI/img/tests/pointer-trackpad.jpg" alt="" draggable="false" />
         <svg class="ptr-visual-svg" viewBox="0 0 1000 750" aria-hidden="true">
             @if (ActiveStep == PointerStep.Buttons)
             {
@@ -72,7 +72,7 @@
     else
     {
         <img class="ptr-visual-img"
-             src="@(TwoButtonMouse ? "img/tests/pointer-mouse-2btn.jpg" : "img/tests/pointer-mouse-3btn.jpg")"
+             src="@(TwoButtonMouse ? "_content/RemotePCDiagnostics.UI/img/tests/pointer-mouse-2btn.jpg" : "_content/RemotePCDiagnostics.UI/img/tests/pointer-mouse-3btn.jpg")"
              alt="" draggable="false" />
         <svg class="ptr-visual-svg" viewBox="0 0 1000 1000" aria-hidden="true">
             @if (ActiveStep == PointerStep.Buttons)
@@ -138,7 +138,7 @@
         pressed ? "ptr-zone-pressed" : passed ? "ptr-zone-ok" : "ptr-zone-idle";
 
     private static string ArrowClass(bool passed, bool active) =>
-        active ? "ptr-arrow-pressed" : passed ? "ptr-arrow-ok" : "ptr-arrow-idle";
+        passed ? "ptr-arrow-ok" : active ? "ptr-arrow-pressed" : "ptr-arrow-idle";
 
     private static MarkupString SvgLabel(int x, int y, string cssClass, string text) =>
         new($"<text x=\"{x}\" y=\"{y}\" text-anchor=\"middle\" class=\"{cssClass}\">{System.Net.WebUtility.HtmlEncode(text)}</text>");

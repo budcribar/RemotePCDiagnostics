@@ -250,6 +250,53 @@ public class PointerTestTests
     }
 
     [Fact]
+    public async Task A_two_button_mouse_is_not_asked_to_scroll()
+    {
+        var (t, hw, c) = New();
+        t.Start(Mouse);
+        t.SetNoMiddleButton(true);
+        Assert.Equal(PointerStepState.NotSupported, t.Current.StateOf(PointerStep.Scroll));
+        t.SetNoMiddleButton(false);
+        Assert.Equal(PointerStepState.Pending, t.Current.StateOf(PointerStep.Scroll));
+
+        t.Skip();
+        await DoubleClick(t, hw, c, PointerButton.Left, Mouse);
+        await DoubleClick(t, hw, c, PointerButton.Right, Mouse);
+        // Picked during the Buttons step, after both buttons worked: the step ends and Drag comes next, not Scroll.
+        t.SetNoMiddleButton(true);
+        Assert.Equal(PointerStep.Drag, t.Current.Current);
+        Assert.Equal([PointerStep.Move, PointerStep.Buttons, PointerStep.Drag], PointerTestService.StepsFor(Mouse, twoButton: true));
+    }
+
+    [Fact]
+    public void A_touchpad_with_no_middle_button_still_scrolls()
+    {
+        var (t, _, _) = New(Pad);
+        t.Start(Pad);
+        t.SetNoMiddleButton(true);
+        Assert.Equal(PointerStepState.Pending, t.Current.StateOf(PointerStep.Scroll));
+        Assert.Equal(5, PointerTestService.StepsFor(Pad, twoButton: true).Count);
+        // The unnamed entry may be a touchpad.
+        Assert.False(PointerTestService.CanBeTwoButton(new PointerDevice("", "Mouse or touchpad", PointerDeviceKind.Mouse)));
+    }
+
+    [Fact]
+    public async Task Clicks_and_scrolls_say_whether_they_counted()
+    {
+        var (t, hw, c) = New();
+        t.Start(Mouse);
+        Assert.False(await t.ButtonDownAsync(PointerButton.Left));
+        t.Skip();
+        Assert.False(await t.ButtonDownAsync(PointerButton.Left));
+        hw.Send(Hw(c, PhysicalInputKind.ButtonDown, Mouse, PointerButton.Left));
+        Assert.True(await t.ButtonDownAsync(PointerButton.Left));
+        t.Skip();
+        Assert.False(await t.ScrollAsync(0, -100));
+        hw.Send(Hw(c, PhysicalInputKind.Wheel, Mouse, value: 1));
+        Assert.True(await t.ScrollAsync(0, -100));
+    }
+
+    [Fact]
     public async Task Clicks_further_apart_than_the_double_click_time_are_not_a_double_click()
     {
         var (t, hw, c) = New();
@@ -606,6 +653,102 @@ public class PointerTestPageTests : BunitContext
         page.Press("[data-testid='pointer-overlay-stop']");
         page.WaitForAssertion(() => Assert.Empty(page.FindAll("[data-testid='pointer-overlay']")));
         Assert.Equal("Stopped", page.Find("[data-testid='interactive-status-pointer']").TextContent.Trim());
+        await start;
+    }
+
+    private static readonly PointerDevice Mouse2 = new("USB\\VID_045E\\2", "Second mouse", PointerDeviceKind.Mouse);
+    private static readonly PointerDevice Pad = new("ACPI\\ELAN0001\\1", "ELAN touchpad", PointerDeviceKind.Touchpad, PrecisionTouchpad: true);
+
+    private static void Physical(FakePhysicalInput hw, PhysicalInputKind kind, PointerDevice d, PointerButton? button = null) =>
+        hw.Send(new PhysicalInputEvent(DateTimeOffset.UtcNow, kind, d.Id, d.Kind, Button: button, Value: 1));
+
+    [Fact]
+    public void The_device_pictures_exist_where_the_page_loads_them_from()
+    {
+        const string Prefix = "_content/RemotePCDiagnostics.UI/";
+        var wwwroot = Path.Combine(CheckEnablementTests.FindRepoRoot(), "src", "RemotePCDiagnostics.UI", "wwwroot");
+        foreach (var (kind, two) in new[] { (PointerDeviceKind.Mouse, false), (PointerDeviceKind.Mouse, true), (PointerDeviceKind.Touchpad, false) })
+        {
+            var src = Render<RemotePCDiagnostics.UI.Shared.PointerDeviceVisual>(p => p.Add(x => x.DeviceKind, kind).Add(x => x.TwoButtonMouse, two))
+                .Find("img").GetAttribute("src")!;
+            Assert.StartsWith(Prefix, src);
+            Assert.True(File.Exists(Path.Combine(wwwroot, src[Prefix.Length..])), src);
+        }
+    }
+
+    [Fact]
+    public async Task The_two_button_choice_stays_with_the_mouse_it_was_made_for()
+    {
+        var hw = new FakePhysicalInput(Mouse, Mouse2, Pad);
+        var pointer = new PointerTestService(hw, grace: TimeSpan.Zero);
+        var page = Render(hw, pointer, new PhysicalBenchQaService(), "pointer");
+        async Task<bool> NoMiddleAfterStart(PointerDevice d, Action? during = null)
+        {
+            page.Find("[data-testid='pointer-device-select']").Change(d.Id);
+            var start = page.PressAsync("[data-testid='pointer-start']");
+            page.WaitForAssertion(() => Assert.NotNull(page.Find("[data-testid='pointer-overlay']")));
+            var none = pointer.Current.NoMiddleButton;
+            during?.Invoke();
+            page.Press("[data-testid='pointer-overlay-stop']");
+            await start;
+            return none;
+        }
+
+        page.Press("[data-testid='pointer-mouse-2btn']");
+        Assert.Equal("true", page.Find("[data-testid='pointer-mouse-2btn']").GetAttribute("aria-pressed"));
+        Assert.DoesNotContain("Scroll", page.Find("[data-testid='pointer-plan']").TextContent);
+        Assert.True(await NoMiddleAfterStart(Mouse));
+        Assert.False(await NoMiddleAfterStart(Mouse2));
+
+        // The touchpad's own checkbox says nothing about a mouse.
+        Assert.False(await NoMiddleAfterStart(Pad, () =>
+        {
+            page.Find("[data-testid='pointer-skip']").Click();
+            page.WaitForAssertion(() => Assert.NotNull(page.Find("[data-testid='pointer-no-middle']")));
+            page.Find("[data-testid='pointer-no-middle']").Change(true);
+            Assert.True(pointer.Current.NoMiddleButton);
+        }));
+        Assert.False(await NoMiddleAfterStart(Mouse2));
+    }
+
+    [Fact]
+    public async Task Only_input_that_counts_lights_up_and_a_passed_scroll_turns_green()
+    {
+        var hw = new FakePhysicalInput(Mouse);
+        var pointer = new PointerTestService(hw, grace: TimeSpan.Zero);
+        var page = Render(hw, pointer, new PhysicalBenchQaService(), "pointer");
+        var start = page.PressAsync("[data-testid='pointer-start']");
+        page.WaitForAssertion(() => Assert.NotNull(page.Find("[data-testid='pointer-overlay']")));
+        page.Find("[data-testid='pointer-skip']").Click();
+        page.WaitForAssertion(() => Assert.NotNull(page.Find("[data-testid='pointer-button-pad']")));
+        // A mouse has the 2/3-button picker only.
+        Assert.Empty(page.FindAll("[data-testid='pointer-no-middle']"));
+
+        var pad = () => page.Find("[data-testid='pointer-button-pad']");
+        await pad().TriggerEventAsync("onpointerdown", new PointerEventArgs { Button = 0 });
+        Assert.Equal(1, pointer.Current.IgnoredInputs);
+        Assert.Empty(page.FindAll(".ptr-zone-pressed"));
+        await pad().TriggerEventAsync("onpointerup", new PointerEventArgs { Button = 0 });
+        Physical(hw, PhysicalInputKind.ButtonDown, Mouse, PointerButton.Left);
+        await pad().TriggerEventAsync("onpointerdown", new PointerEventArgs { Button = 0 });
+        page.WaitForAssertion(() => Assert.Single(page.FindAll(".ptr-zone-pressed")));
+        await pad().TriggerEventAsync("onpointerup", new PointerEventArgs { Button = 0 });
+        page.WaitForAssertion(() => Assert.Empty(page.FindAll(".ptr-zone-pressed")));
+
+        page.Find("[data-testid='pointer-skip']").Click();
+        page.WaitForAssertion(() => Assert.NotNull(page.Find("[data-testid='pointer-scroll-pad']")));
+        var wheel = () => page.Find("[data-testid='pointer-scroll-pad']").TriggerEventAsync("onwheel", new WheelEventArgs { DeltaY = -100 });
+        await wheel();
+        Assert.Empty(page.FindAll(".ptr-arrow-pressed"));
+        for (var i = 1; i <= PointerTestService.ScrollsNeeded; i++)
+        {
+            Physical(hw, PhysicalInputKind.Wheel, Mouse);
+            await wheel();
+            if (i < PointerTestService.ScrollsNeeded) page.WaitForAssertion(() => Assert.Single(page.FindAll(".ptr-arrow-pressed")));
+        }
+        page.WaitForAssertion(() => Assert.Single(page.FindAll(".ptr-arrow-ok")));
+        Assert.Empty(page.FindAll(".ptr-arrow-pressed"));
+        page.Press("[data-testid='pointer-overlay-stop']");
         await start;
     }
 
