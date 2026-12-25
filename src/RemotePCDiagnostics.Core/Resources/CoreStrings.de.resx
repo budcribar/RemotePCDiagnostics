@@ -997,4 +997,8 @@ Zum Rückgängigmachen ist der Agent erforderlich, der beim Start eine Administr
   <data name="Cert.SpeedSameWay" xml:space="preserve"><value>Beide Messungen wurden nach einem Neustart mit denselben Tests durchgeführt.</value></data>
   <data name="Workflow.ResumeFailed" xml:space="preserve"><value>Die App konnte nicht so eingerichtet werden, dass sie nach dem Neustart weitermacht.</value></data>
   <data name="Workflow.ResumeRefused" xml:space="preserve"><value>Die App konnte nicht so eingerichtet werden, dass sie nach dem Neustart weitermacht. Es wurde nichts geändert. Meldung des Agent: {0}</value></data>
+  <data name="Bench.Kind.AiGpuTokens.Title" xml:space="preserve"><value>KI-Tokens/Sek. (GPU)</value></data>
+  <data name="Bench.Kind.AiGpuTokens.Meaning" xml:space="preserve"><value>Synthetische 1B-LLM-Token-Geschwindigkeit auf der GPU über Windows ML (höher ist besser)</value></data>
+  <data name="Bench.Kind.AiNpuTokens.Title" xml:space="preserve"><value>KI-Tokens/Sek. (NPU)</value></data>
+  <data name="Bench.Kind.AiNpuTokens.Meaning" xml:space="preserve"><value>Synthetische 1B-LLM-Token-Geschwindigkeit auf der NPU über Windows ML (höher ist besser)</value></data>
 </root>

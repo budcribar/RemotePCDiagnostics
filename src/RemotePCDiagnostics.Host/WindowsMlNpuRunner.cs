@@ -236,7 +236,7 @@ internal static class WindowsMlNpuRunner
         return npuDevices[0];
     }
 
-    private static void EnsureCatalogRegistered(Action<string> log, Action<string> logWarn, CancellationToken ct)
+    internal static void EnsureCatalogRegistered(Action<string> log, Action<string> logWarn, CancellationToken ct)
     {
         if (Volatile.Read(ref _catalogRegistered)) return;
         InitGate.Wait(ct);

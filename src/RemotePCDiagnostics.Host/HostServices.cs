@@ -266,10 +266,12 @@ public sealed class WindowsPlatform : IRpcdPlatform
                 probesForCond.ReadConditions,
                 L<WindowsDeveloperEnvironmentProbe>());
         });
-        // The before/after benchmark's probes (the developer build and Speedometer passes included).
+        services.AddSingleton<RemotePCDiagnostics.Core.Benchmarks.IAiTokensBenchmarkRunner>(_ => new WindowsMlAiTokensRunner(L<WindowsMlAiTokensRunner>()));
+        // The before/after benchmark's probes (the developer build, Speedometer, and AI tokens/sec passes included).
         services.AddSingleton<RemotePCDiagnostics.Core.Benchmarks.IBenchmarkProbes>(sp => new WindowsBenchmarkProbes(sp.GetRequiredService<SystemCommandRunner>(),
             sp.GetRequiredService<ISensorProvider>(), L<WindowsBenchmarkProbes>(), sp.GetRequiredService<RemotePCDiagnostics.Core.Benchmarks.DeveloperBuildRunner>(),
-            sp.GetRequiredService<RemotePCDiagnostics.Core.Benchmarks.ISpeedometerRunner>()));
+            sp.GetRequiredService<RemotePCDiagnostics.Core.Benchmarks.ISpeedometerRunner>(),
+            sp.GetService<RemotePCDiagnostics.Core.Benchmarks.IAiTokensBenchmarkRunner>()));
         // The service workflow's restarts and sign-in tasks.
         services.AddSingleton<RemotePCDiagnostics.Core.Workflow.IWorkflowSystem>(sp => new WindowsWorkflowSystem(sp.GetRequiredService<SystemCommandRunner>(),
             sp.GetRequiredService<ISessionContext>(), L<WindowsWorkflowSystem>(), sp.GetRequiredService<IElevatedCommandBridge>()));

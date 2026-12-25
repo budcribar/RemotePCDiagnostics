@@ -11,6 +11,8 @@ public enum BenchmarkKind
     MemoryUsedMb, BackgroundProcesses, DiskFreeGb, EnabledStartupApps, AutoVendorServices, ActiveScheduledTasks, InstalledBloatwareApps,
     Speedometer,
     DeveloperCSharp,
+    AiGpuTokens,
+    AiNpuTokens,
 }
 
 public enum BenchmarkPhase { Before, After }
@@ -51,6 +53,9 @@ public static class Benchmarks
         new(BenchmarkKind.InstalledBloatwareApps, Localization.CoreText.L("Bench.Kind.InstalledBloatwareApps.Title"), Localization.CoreText.L("Bench.Kind.InstalledBloatwareApps.Meaning"), "apps", true, 0.01, 1, 0.0, "0", "fewer", "more"),
         // Developer clean-build benchmarks: off by default, zero weight in the overall before/after score, hidden when the toolchain is absent.
         new(BenchmarkKind.DeveloperCSharp, Localization.CoreText.L("Bench.Kind.DeveloperCSharp.Title"), Localization.CoreText.L("Bench.Kind.DeveloperCSharp.Meaning"), "s", true, 0.08, 0.5, 0.0, "0.0"),
+        // Synthetic LLM tokens/sec benchmarks (GPU & NPU via Windows ML): opt-in, zero weight in before/after TuneUp score, ranked in cross-PC comparisons.
+        new(BenchmarkKind.AiGpuTokens, Localization.CoreText.L("Bench.Kind.AiGpuTokens.Title"), Localization.CoreText.L("Bench.Kind.AiGpuTokens.Meaning"), "tok/s", false, 0.05, 1.0, 0.0, "0.0"),
+        new(BenchmarkKind.AiNpuTokens, Localization.CoreText.L("Bench.Kind.AiNpuTokens.Title"), Localization.CoreText.L("Bench.Kind.AiNpuTokens.Meaning"), "tok/s", false, 0.05, 1.0, 0.0, "0.0"),
     ];
 
     /// <summary>Read several times over the idle sampling window (they wander from second to second).</summary>
@@ -67,9 +72,14 @@ public static class Benchmarks
 
     public static bool IsDeveloperKind(BenchmarkKind k) => DeveloperKinds.Contains(k);
 
-    /// <summary>Kinds enabled by default on a fresh Benchmark screen (excludes optional developer builds).</summary>
+    /// <summary>Optional AI LLM tokens/sec benchmarks (GPU and NPU via Windows ML; off by default in TuneUp, ranked in cross-PC comparisons).</summary>
+    public static readonly IReadOnlyList<BenchmarkKind> AiKinds = [BenchmarkKind.AiGpuTokens, BenchmarkKind.AiNpuTokens];
+
+    public static bool IsAiKind(BenchmarkKind k) => AiKinds.Contains(k);
+
+    /// <summary>Kinds enabled by default on a fresh Benchmark screen (excludes optional developer builds and AI token benchmarks).</summary>
     public static readonly IReadOnlyList<BenchmarkKind> DefaultEnabled =
-        Enum.GetValues<BenchmarkKind>().Where(k => !IsDeveloperKind(k)).ToList();
+        Enum.GetValues<BenchmarkKind>().Where(k => !IsDeveloperKind(k) && !IsAiKind(k)).ToList();
 
     public static DeveloperLanguage? LanguageFor(BenchmarkKind k) => k switch
     {
@@ -92,6 +102,8 @@ public sealed record BenchmarkSettings
     public TimeSpan CpuSingleRun { get; init; } = TimeSpan.FromSeconds(4);
     public TimeSpan CpuMultiRun { get; init; } = TimeSpan.FromSeconds(8);
     public TimeSpan DiskRun { get; init; } = TimeSpan.FromSeconds(12);
+    /// <summary>Per-phase (prefill / decode) measurement budget for the synthetic LLM GPU &amp; NPU tokens/sec benchmarks.</summary>
+    public TimeSpan AiTokensPhaseBudget { get; init; } = TimeSpan.FromSeconds(3);
     /// <summary>Per-pass timeout for Speedometer 3 (which runs 10 internal iterations in ~60–90 s).</summary>
     public TimeSpan SpeedometerTimeout { get; init; } = TimeSpan.FromMinutes(3);
     /// <summary>Memory in use and the background-process count are read this many times, <see cref="ResourceSampleInterval"/> apart (median used).</summary>
@@ -120,6 +132,8 @@ public sealed record BenchmarkSettings
         if (IsEnabled(BenchmarkKind.DnsLookup)) s += Runs * 3;
         if (IsEnabled(BenchmarkKind.Speedometer)) s += 65;
         if (IsEnabled(BenchmarkKind.DeveloperCSharp)) s += 120;
+        if (IsEnabled(BenchmarkKind.AiGpuTokens)) s += (AiTokensPhaseBudget.TotalSeconds * 2) + 2;
+        if (IsEnabled(BenchmarkKind.AiNpuTokens)) s += (AiTokensPhaseBudget.TotalSeconds * 2) + 5;
         return (int)Math.Ceiling(s);
     }
 

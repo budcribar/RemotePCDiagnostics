@@ -71,7 +71,7 @@ public static class BenchmarkUpload
     /// Inventory counts (start-up apps, services, free space) stay at 0: they are listed, not ranked into the overall score.
     /// </summary>
     public static double CompareWeight(BenchmarkInfo info) =>
-        info.Weight > 0 ? info.Weight : Benchmarks.IsDeveloperKind(info.Kind) ? 1.0 : 0.0;
+        info.Weight > 0 ? info.Weight : (Benchmarks.IsDeveloperKind(info.Kind) || Benchmarks.IsAiKind(info.Kind)) ? 1.0 : 0.0;
 
     /// <summary>The run to upload: the after pass when there is one (the PC as it is now), else the before pass.</summary>
     public static BenchmarkRun? LatestRun(BenchmarkRun? before, BenchmarkRun? after) => after ?? before;

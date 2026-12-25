@@ -13,9 +13,14 @@ namespace RemotePCDiagnostics.Host;
 /// counters use English names (PDH), so they work on any Windows language.
 /// </summary>
 public sealed class WindowsBenchmarkProbes(SystemCommandRunner commands, ISensorProvider? sensors, ILogger? log = null, DeveloperBuildRunner? devRunner = null,
-    ISpeedometerRunner? speedometer = null) : IBenchmarkProbes
+    ISpeedometerRunner? speedometer = null, IAiTokensBenchmarkRunner? aiTokens = null) : IBenchmarkProbes
 {
     private void Log(string m) => log.Info("[benchmark] " + m);
+
+    public Task<AiTokensBenchmarkResult?> RunAiTokensAsync(AiAcceleratorKind target, TimeSpan phaseBudget, CancellationToken ct) =>
+        aiTokens is null
+            ? Task.FromResult<AiTokensBenchmarkResult?>(null)
+            : aiTokens.RunAsync(target, phaseBudget, ct);
 
     public Task<DeveloperBuildResult?> RunDeveloperCSharpAsync(bool includeAntivirusComparison, IProgress<string>? progress, CancellationToken ct, int? targetDotNetSdkMajor = null, string? buildWorkRoot = null, string? customSolutionPath = null) =>
         devRunner is null
