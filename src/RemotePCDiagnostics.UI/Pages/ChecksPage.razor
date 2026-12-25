@@ -483,8 +483,11 @@
     private string? TestAvailability(RemotePCDiagnostics.TestPlan.TestInfo t)
     {
         if (t.Place == RemotePCDiagnostics.TestPlan.TestPlace.Checks)
-            return Diagnostics.CheckChoices().FirstOrDefault(c => string.Equals(c.Id, t.Id, StringComparison.OrdinalIgnoreCase)) is { Available: false } c
-                ? c.Reason ?? CheckEnableRules.UnavailableReason : null;
+        {
+            var choice = Diagnostics.CheckChoices().FirstOrDefault(c => string.Equals(c.Id, t.Id, StringComparison.OrdinalIgnoreCase));
+            if (choice is null) return L("Checks.TestNotOnThisPc");
+            return choice.Available ? null : choice.Reason ?? CheckEnableRules.UnavailableReason;
+        }
         return t.Modules.Count == 0 || t.Modules.Any(Diagnostics.CanRun) ? null : L("Checks.TestNotOnThisPc");
     }
 

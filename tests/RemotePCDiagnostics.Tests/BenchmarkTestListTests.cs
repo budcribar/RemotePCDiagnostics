@@ -81,4 +81,21 @@ public class BenchmarkTestListTests : BunitContext
         Assert.Equal("19 of 19", cut.Find("[data-testid='tp-count-certificate']").TextContent);
         Assert.Equal("true", cut.Find("[data-testid='tp-tick-Benchmark']").GetAttribute("data-enabled"));
     }
+
+    [Fact]
+    public void Unavailable_tests_are_shown_but_excluded_from_group_counts()
+    {
+        var checksGroup = TestCatalog.Groups.Single(g => g.Id == "checks");
+        var missingIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "WindowsMaintenance", "OfficeAddins", "StartupItems" };
+        var allTicked = checksGroup.Tests.Select(t => t.Id).ToList();
+
+        var cut = Render<TestChecklist>(p => p
+            .Add(c => c.Ticked, allTicked)
+            .Add(c => c.BenchmarkTicked, Array.Empty<string>())
+            .Add(c => c.Availability, t => missingIds.Contains(t.Id) ? "Not on this PC" : null));
+
+        var expected = checksGroup.Tests.Count - missingIds.Count;
+        Assert.Equal($"{expected} of {expected}", cut.Find("[data-testid='tp-count-checks']").TextContent);
+        Assert.Contains("Not on this PC", cut.Find("[data-testid='tp-row-OfficeAddins']").TextContent);
+    }
 }

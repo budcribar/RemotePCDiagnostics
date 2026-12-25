@@ -18,10 +18,12 @@
         var g = group;
         var shown = g.Tests.Where(IsShown).ToList();
         if (shown.Count == 0) continue;
-        var benchmark = shown.Any(t => t.Id == TestCatalog.Benchmark) ? ShownBenchmarkTests() : [];
+        var available = Availability is null ? shown : shown.Where(t => Availability(t) is null).ToList();
+        var benchmark = available.Any(t => t.Id == TestCatalog.Benchmark) ? ShownBenchmarkTests() : [];
         // The benchmark's group counts the tests inside the benchmark, like the app's Benchmark page.
-        var total = benchmark.Count > 0 ? benchmark.Count : shown.Count;
-        var on = benchmark.Count > 0 ? benchmark.Count(b => IsBenchmarkTicked(b.Id)) : shown.Count(t => IsTicked(t.Id));
+        // Unavailable tests stay listed (greyed out with their reason) but don't inflate the group's count.
+        var total = benchmark.Count > 0 ? benchmark.Count : available.Count;
+        var on = benchmark.Count > 0 ? benchmark.Count(b => IsBenchmarkTicked(b.Id)) : available.Count(t => IsTicked(t.Id));
         var open = !Collapsible || _open.Contains(g.Id);
         <section class="tp-group" data-testid="@($"tp-group-{g.Id}")" data-group-id="@g.Id">
             <header class="tp-group-head">
@@ -40,8 +42,8 @@
                 @if (!Disabled && open)
                 {
                     <span class="tp-group-actions">
-                        <button type="button" class="tp-link" data-testid="@($"tp-all-{g.Id}")" disabled="@(on == total)" @onclick="() => SetGroup(shown, benchmark, true)">@T("TestPlan.All", "All")</button>
-                        <button type="button" class="tp-link" data-testid="@($"tp-none-{g.Id}")" disabled="@(on == 0)" @onclick="() => SetGroup(shown, benchmark, false)">@T("TestPlan.None", "None")</button>
+                        <button type="button" class="tp-link" data-testid="@($"tp-all-{g.Id}")" disabled="@(on == total)" @onclick="() => SetGroup(available, benchmark, true)">@T("TestPlan.All", "All")</button>
+                        <button type="button" class="tp-link" data-testid="@($"tp-none-{g.Id}")" disabled="@(on == 0)" @onclick="() => SetGroup(available, benchmark, false)">@T("TestPlan.None", "None")</button>
                     </span>
                 }
             </header>
