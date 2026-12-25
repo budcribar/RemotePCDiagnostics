@@ -1,6 +1,8 @@
 using Grpc.Core;
 using RemotePCDiagnostics.Agent.Grpc.Server;
 using RemotePCDiagnostics.Agent.Grpc.V1;
+using RemotePCDiagnostics.Core.DataSources;
+using ILogger = Microsoft.Extensions.Logging.ILogger;
 
 namespace RemotePCDiagnostics.Agent.Grpc;
 
@@ -17,7 +19,8 @@ public static class DomainSnapshotReaders
     /// delegates populated by <see cref="DomainSnapshotReaders"/>. Existing non-null delegates
     /// on <paramref name="handlers"/> are preserved.
     /// </summary>
-    public static AgentControlHandlers Apply(AgentControlHandlers handlers)
+    /// <param name="log">Gets how long the driver list took, or why it failed.</param>
+    public static AgentControlHandlers Apply(AgentControlHandlers handlers, ILogger? log = null)
     {
         ArgumentNullException.ThrowIfNull(handlers);
 
@@ -35,7 +38,7 @@ public static class DomainSnapshotReaders
             GetUpdateStatusAsync = handlers.GetUpdateStatusAsync,
 
             ReadHardwareInventoryAsync = handlers.ReadHardwareInventoryAsync ?? ReadHardwareInventoryAsync,
-            ReadDeviceDriversAsync = handlers.ReadDeviceDriversAsync ?? ReadDeviceDriversAsync,
+            ReadDeviceDriversAsync = handlers.ReadDeviceDriversAsync ?? (ct => ReadDeviceDriversAsync(log, ct)),
             ReadResourceUsageAsync = handlers.ReadResourceUsageAsync ?? ReadResourceUsageAsync,
             ReadNetworkAdaptersAsync = handlers.ReadNetworkAdaptersAsync ?? ReadNetworkAdaptersAsync,
             ReadSensorsAsync = handlers.ReadSensorsAsync,
@@ -120,11 +123,12 @@ public static class DomainSnapshotReaders
         };
     }
 
-    private static readonly WindowsSnapshotReader Windows = new(new RemotePCDiagnostics.Core.DataSources.SystemWmiSource());
+    private static readonly WindowsSnapshotReader Windows = new(new SystemWmiSource());
 
     public static Task<HardwareInventorySnapshot> ReadHardwareInventoryAsync(CancellationToken ct) => ReadAsync(nameof(AgentControl.AgentControlBase.ReadHardwareInventory), Windows.ReadHardwareInventoryAsync, ct);
 
-    public static Task<DeviceDriversSnapshot> ReadDeviceDriversAsync(CancellationToken ct) => ReadAsync(nameof(AgentControl.AgentControlBase.ReadDeviceDrivers), Windows.ReadDeviceDriversAsync, ct);
+    public static Task<DeviceDriversSnapshot> ReadDeviceDriversAsync(ILogger? log, CancellationToken ct) => ReadAsync(nameof(AgentControl.AgentControlBase.ReadDeviceDrivers),
+        new WindowsSnapshotReader(new SystemWmiSource(log), driverList: new SystemWmiSource(log, SystemWmiSource.DriverListTimeout)).ReadDeviceDriversAsync, ct);
 
     public static Task<ResourceUsageSnapshot> ReadResourceUsageAsync(CancellationToken ct) => ReadAsync(nameof(AgentControl.AgentControlBase.ReadResourceUsage), Windows.ReadResourceUsageAsync, ct);
 

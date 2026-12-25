@@ -19,7 +19,8 @@ namespace RemotePCDiagnostics.Agent.Grpc;
 /// a value WMI doesn't give is left unset, never sent as 0 or false.
 /// </summary>
 /// <param name="windowsFolder">The Windows folder the crash dumps are in; this PC's when null.</param>
-public sealed class WindowsSnapshotReader(IWmiSource wmi, string? windowsFolder = null)
+/// <param name="driverList">Lists the installed drivers, which can take longer than any other query; <paramref name="wmi"/> when null.</param>
+public sealed class WindowsSnapshotReader(IWmiSource wmi, string? windowsFolder = null, IWmiSource? driverList = null)
 {
     private const string Cimv2 = WmiHardwareInventorySource.Cimv2;
 
@@ -40,17 +41,22 @@ public sealed class WindowsSnapshotReader(IWmiSource wmi, string? windowsFolder 
         public void Problem(string field, string error) => _problems.Enqueue(DomainSnapshotBuilders.CreateProblem(field, error));
 
         /// <summary>The query's rows, or null (and a problem) when it failed. An error <paramref name="none"/> accepts means there are none.</summary>
-        public async Task<IReadOnlyList<WmiRow>?> Rows(string field, string ns, string wql, Func<string?, bool>? none = null)
+        public Task<IReadOnlyList<WmiRow>?> Rows(string field, string ns, string wql, Func<string?, bool>? none = null) =>
+            Rows(wmi, field, ns, wql, none);
+
+        private async Task<IReadOnlyList<WmiRow>?> Rows(IWmiSource source, string field, string ns, string wql, Func<string?, bool>? none = null)
         {
-            var answer = await wmi.QueryAsync(ns, wql, ct).ConfigureAwait(false);
+            var answer = await source.QueryAsync(ns, wql, ct).ConfigureAwait(false);
             if (answer.Rows is { } rows) return rows;
             if (none?.Invoke(answer.Error) == true) return [];
             Problem(field, answer.Error ?? "The query failed.");
             return null;
         }
 
-        public async Task<List<T>> List<T>(string field, string ns, string wql, Func<WmiRow, T> map) =>
-            (await Rows(field, ns, wql).ConfigureAwait(false) ?? []).Select(map).ToList();
+        public Task<List<T>> List<T>(string field, string ns, string wql, Func<WmiRow, T> map) => List(wmi, field, ns, wql, map);
+
+        public async Task<List<T>> List<T>(IWmiSource source, string field, string ns, string wql, Func<WmiRow, T> map) =>
+            (await Rows(source, field, ns, wql).ConfigureAwait(false) ?? []).Select(map).ToList();
 
         public async Task<T?> First<T>(string field, string ns, string wql, Func<WmiRow, T> map) where T : class =>
             (await Rows(field, ns, wql).ConfigureAwait(false))?.Select(map).FirstOrDefault();
@@ -137,7 +143,7 @@ public sealed class WindowsSnapshotReader(IWmiSource wmi, string? windowsFolder 
     {
         var reads = new Reads(wmi, ct);
         var problemDevices = reads.List("problem_devices", Cimv2, DeviceSelect + " WHERE ConfigManagerErrorCode <> 0", Device);
-        var signed = reads.List("signed_drivers", Cimv2,
+        var signed = reads.List(driverList ?? wmi, "signed_drivers", Cimv2,
             "SELECT DeviceName, Description, DeviceID, HardWareID, DeviceClass, InfName, Manufacturer, DriverProviderName, DriverVersion, DriverDate, IsSigned FROM Win32_PnPSignedDriver", SignedDriver);
         var sound = reads.List("sound_drivers", Cimv2, "SELECT Name, DeviceID, Manufacturer, Status, ConfigManagerErrorCode FROM Win32_SoundDevice", Device);
         // The Sensor class, the sensor hubs and the lid switch: the rows the Device sensors check asks for.

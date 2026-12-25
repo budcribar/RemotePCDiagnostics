@@ -809,7 +809,7 @@ public static class AgentControlHandlerFactory
 
             RefreshFirmwareCatalogAsync = async (_, ct) =>
                 FromProcessResult(await launcher.RunAsync("fwupdmgr", ["refresh", "--force"], TimeSpan.FromMinutes(2), ct).ConfigureAwait(false)),
-        });
+        }, deps.Log);
     }
 
     private const int MaxSurfaceSampleBytes = 4 * 1024 * 1024;
