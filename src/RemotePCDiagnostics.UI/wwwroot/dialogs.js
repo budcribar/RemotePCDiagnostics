@@ -959,14 +959,18 @@
     const end = (e) => {
         if (!drag) return;
         const { el, key, drop } = drag;
-        lastHit = e && e.type === 'pointerup' && isOverDrop(el, drop, e.clientX, e.clientY) ? key : null;
+        const hit = e && e.type === 'pointerup' && isOverDrop(el, drop, e.clientX, e.clientY) ? key : null;
+        lastHit = hit;
         drag = null;
         clearHover();
-        // After the release has been delivered, so the target under the pointer (not the box) gets the pointerup.
+        // Keep the box where it was dropped when it landed on its target so it doesn't visibly snap back before Blazor
+        // marks the target green and removes the box. Only reset after a fallback delay if Blazor didn't accept the drop.
+        const resetDelay = hit ? 450 : 0;
         setTimeout(() => {
+            if (!el.isConnected) return;
             el.classList.remove('ptr-dragging');
             el.style.transform = '';
-        }, 0);
+        }, resetDelay);
     };
     // The app is zoomed on large screens (.app { zoom }), and an ancestor may be transformed, so a CSS translate is not the same as a
     // screen distance. Measure how far a 100px translate moves the box on screen and divide by that.
