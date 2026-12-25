@@ -572,6 +572,23 @@ public sealed class PendingRestartAlertTests : IDisposable
     }
 
     [Fact]
+    public void Wifi_limits_from_Admin_are_used_and_saved()
+    {
+        var alerts = New();
+        Assert.True(alerts.ApplySettings(new PeakSWC.RemoteWebView.Agent.AlertSettingsCommand
+        {
+            Revision = 7, Enabled = true, WifiDropsThreshold = 5, WifiDropsWindowMinutes = 30, WifiWeakSignalDbm = -68, WifiConsecutiveReads = 2,
+        }));
+        foreach (var s in new[] { alerts.Settings, New().Settings })
+            Assert.Equal((5, 30, -68, 2), (s.WifiDropsThreshold, s.WifiDropsWindowMinutes, s.WifiWeakSignalDbm, s.WifiConsecutiveReads));
+
+        // An older Admin sends no Wi-Fi limits: the defaults apply.
+        Assert.True(alerts.ApplySettings(new PeakSWC.RemoteWebView.Agent.AlertSettingsCommand { Revision = 8, Enabled = true }));
+        Assert.Equal((3, 60, -75, 3), (alerts.Settings.WifiDropsThreshold, alerts.Settings.WifiDropsWindowMinutes,
+            alerts.Settings.WifiWeakSignalDbm, alerts.Settings.WifiConsecutiveReads));
+    }
+
+    [Fact]
     public void An_older_settings_file_keeps_its_thresholds_and_uses_three_days()
     {
         var path = Path.Combine(_folder, AlertSettingsFile.FileName);

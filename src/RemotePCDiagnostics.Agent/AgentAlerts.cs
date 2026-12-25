@@ -456,7 +456,8 @@ public sealed class AgentAlerts : IDisposable
     public bool ApplySettings(AlertSettingsCommand command)
     {
         var next = AlertSettings.From(command.Revision, command.Enabled, command.DisabledKinds, command.LowDiskFreeGb, command.LowDiskFreePercent,
-            command.MemoryCommitPercent, command.AppCrashRepeats, command.AppCrashWindowHours, command.PendingRestartWarningDays);
+            command.MemoryCommitPercent, command.AppCrashRepeats, command.AppCrashWindowHours, command.PendingRestartWarningDays,
+            command.WifiDropsThreshold, command.WifiDropsWindowMinutes, command.WifiWeakSignalDbm, command.WifiConsecutiveReads);
         lock (_gate)
         {
             if (next.Revision <= _settings.Revision) return false;
