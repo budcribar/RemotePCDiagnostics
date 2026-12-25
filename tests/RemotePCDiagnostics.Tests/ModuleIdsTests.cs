@@ -47,6 +47,7 @@ public class ModuleIdsTests
         ["BiosFirmware"] = "7f3c9b2e-5d1a-4c8f-a6e0-9b4d2e1f8a3c",
         ["Sound"] = "56dea360-0bd7-4230-b072-0d54d91e90e4",
         ["WindowsMaintenance"] = "f2a4c718-9d3e-4b65-a108-7c5e3f9b2d41",
+        ["OfficeAddins"] = "0f8d6c1e-3b7a-4e52-9c04-d1a65b7e2f98",
         ["SoundCheck"] = "b81b0a57-43d2-4ad4-8572-1480fbe6cf0f",
         ["DeviceSensors"] = "07dc23a6-391f-4404-8151-a59781088800",
         ["WifiConnect"] = "3f0c2b8e-5d71-4a9e-b6c4-2e8d9a7f1c35",

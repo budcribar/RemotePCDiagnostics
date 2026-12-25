@@ -69,6 +69,7 @@ public class TestRunningVisualTests
         { ModuleSlugs.Crashes, "crashes" },
         { ModuleSlugs.Programs, "programs" },
         { ModuleSlugs.StartupItems, "programs" },
+        { ModuleSlugs.OfficeAddins, "programs" },
         { ModuleSlugs.DeveloperSetup, "developer-setup" },
         { ModuleSlugs.Webcam, "webcam" },
         { ModuleSlugs.VideoPlayback, "video-playback" },

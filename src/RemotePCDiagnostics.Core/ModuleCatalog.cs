@@ -29,7 +29,8 @@ public static class BuiltInModules
         new(ModuleIds.Crashes, ModuleSlugs.Crashes, "Crashes & unexpected restarts", ModuleKind.Check, ModuleGroups.Windows, 300) { Quick = true, IconKey = "crash", VisualSlug = "crashes" },
         new(ModuleIds.WindowsMaintenance, ModuleSlugs.WindowsMaintenance, "Windows maintenance", ModuleKind.Check, ModuleGroups.Windows, 350) { IconKey = "refresh", VisualSlug = "windows-maintenance" },
         new(ModuleIds.Programs, ModuleSlugs.Programs, "Programs & updates", ModuleKind.Check, ModuleGroups.Apps, 100) { IconKey = "prog", VisualSlug = "programs" },
-        new(ModuleIds.StartupItems, ModuleSlugs.StartupItems, "Startup apps & bloatware", ModuleKind.Check, ModuleGroups.Apps, 150) { IconKey = "prog", VisualSlug = "programs" },
+        new(ModuleIds.OfficeAddins, ModuleSlugs.OfficeAddins, "Outlook & Office add-ins", ModuleKind.Check, ModuleGroups.Apps, 150) { IconKey = "prog", VisualSlug = "programs" },
+        new(ModuleIds.StartupItems, ModuleSlugs.StartupItems, "Startup apps & bloatware", ModuleKind.Check, ModuleGroups.Apps, 160) { IconKey = "prog", VisualSlug = "programs" },
         new(ModuleIds.DeveloperSetup, ModuleSlugs.DeveloperSetup, "Developer setup", ModuleKind.Check, ModuleGroups.Apps, 200) { IconKey = "settings", VisualSlug = "developer-setup" },
         // These leaf runners stay registered for stored history and internal use. The shop runs the combined WindowsIntegrity test.
         new(ModuleIds.DismScanHealth, ModuleSlugs.DismScanHealth, "Windows component store (DISM)", ModuleKind.OnDemand, ModuleGroups.Windows, 400) { Page = "integrity-internal", RequiresAgent = true, IconKey = "cert", VisualSlug = "dism-scan" },

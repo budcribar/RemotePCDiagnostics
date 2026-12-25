@@ -83,9 +83,10 @@ public static class RegistryAllowlist
     public static readonly IReadOnlyList<RegistrySetting> All =
         [NarratorWinEnterLaunch, StorageSenseEnabled, WidgetsPolicy, SearchHighlightsPolicy, SearchHighlightsToggle, WordStartScreen, ExcelStartScreen, PowerPointStartScreen, LegacyDefaultPrinterMode, OfficeOptionalConnectedExperiences, EdgeStartupBoostPolicy, SilentInstalledApps, OemPreInstalledApps, PreInstalledApps, SoftLanding, SystemPaneSuggestions, GameDvrEnabled, AppCaptureEnabled, PreviousInstallationsCleanup];
 
-    /// <summary>The allowlisted setting with this target (case-insensitive), or null.</summary>
+    /// <summary>The allowlisted setting with this target (case-insensitive), or null. Besides <see cref="All"/>, an Office add-in's per-account
+    /// LoadBehavior (<see cref="Office.OfficeAddins.FindSetting"/>), whose key is named after the add-in.</summary>
     public static RegistrySetting? Find(string? target) =>
-        target is null ? null : All.FirstOrDefault(s => s.Target.Equals(target, StringComparison.OrdinalIgnoreCase));
+        target is null ? null : All.FirstOrDefault(s => s.Target.Equals(target, StringComparison.OrdinalIgnoreCase)) ?? Office.OfficeAddins.FindSetting(target);
 
     /// <summary>Journal form of a DWORD: decimal text, or null when the value didn't exist.</summary>
     public static string? Encode(int? value) => value?.ToString(CultureInfo.InvariantCulture);

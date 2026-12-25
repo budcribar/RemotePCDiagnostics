@@ -16,8 +16,8 @@ namespace RemotePCDiagnostics.Core.Bios;
 /// Queries LVFS AppStream (<c>fwupd.org</c> <c>.xml.gz</c>/XML) or Framework (<c>frame.work</c> JSON/XML)
 /// metadata over HTTPS in 100% pure C#, verifies package integrity (SHA-256 / Authenticode),
 /// suspends BitLocker for one reboot when requested, and stages silent <c>.exe</c> updaters or
-/// <c>.cab</c> UEFI firmware capsules via <c>pnputil.exe</c> (routing through <see cref="IElevatedCommandBridge"/>
-/// when running un-elevated).
+/// <c>.cab</c> UEFI firmware capsules via <c>pnputil.exe</c> (always run by the Agent
+/// through <see cref="IElevatedCommandBridge"/>).
 /// </summary>
 public sealed partial class FrameworkBiosUpdateProvider : IBiosUpdateProvider
 {
@@ -117,7 +117,6 @@ public sealed partial class FrameworkBiosUpdateProvider : IBiosUpdateProvider
     private readonly SystemCommandRunner? _commands;
     private readonly IBiosSignatureVerifier _signatureVerifier;
     private readonly IElevatedCommandBridge? _elevatedBridge;
-    private readonly Func<bool>? _isProcessElevated;
     private readonly ILogger? _log;
     private readonly string _catalogUrl;
 
@@ -130,7 +129,6 @@ public sealed partial class FrameworkBiosUpdateProvider : IBiosUpdateProvider
         SystemCommandRunner? commands = null,
         IBiosSignatureVerifier? signatureVerifier = null,
         IElevatedCommandBridge? elevatedBridge = null,
-        Func<bool>? isProcessElevated = null,
         ILogger? log = null,
         string? catalogUrl = null)
     {
@@ -138,7 +136,6 @@ public sealed partial class FrameworkBiosUpdateProvider : IBiosUpdateProvider
         _commands = commands;
         _signatureVerifier = signatureVerifier ?? WinVerifyTrustSignatureVerifier.Instance;
         _elevatedBridge = elevatedBridge;
-        _isProcessElevated = isProcessElevated;
         _log = log;
         _catalogUrl = string.IsNullOrWhiteSpace(catalogUrl)
             ? DefaultCatalogUrl
@@ -151,7 +148,6 @@ public sealed partial class FrameworkBiosUpdateProvider : IBiosUpdateProvider
         SystemCommandRunner? commands = null,
         IBiosSignatureVerifier? signatureVerifier = null,
         IElevatedCommandBridge? elevatedBridge = null,
-        Func<bool>? isProcessElevated = null,
         ILogger? log = null,
         string? catalogUrl = null) =>
         new(
@@ -159,7 +155,6 @@ public sealed partial class FrameworkBiosUpdateProvider : IBiosUpdateProvider
             commands,
             signatureVerifier,
             elevatedBridge,
-            isProcessElevated,
             log,
             catalogUrl);
 
@@ -504,7 +499,6 @@ public sealed partial class FrameworkBiosUpdateProvider : IBiosUpdateProvider
             return BiosInstallResult.Failed(msg, prev, target);
         }
 
-        string? cabExtractDir = null;
         if (!TryResolveAndValidateStagingDirectory(
                 request,
                 "rpd-bios-framework",
@@ -567,7 +561,6 @@ public sealed partial class FrameworkBiosUpdateProvider : IBiosUpdateProvider
                 ? verified.ActualSha256.Trim().ToLowerInvariant()
                 : (await BiosPackageVerifier.ComputeSha256HexAsync(packagePath, ct).ConfigureAwait(false)).Trim().ToLowerInvariant();
 
-            IReadOnlyDictionary<string, byte[]>? validatedCabEntries = null;
             string? infRelativePath = null;
 
             if (isCab)
@@ -602,18 +595,16 @@ public sealed partial class FrameworkBiosUpdateProvider : IBiosUpdateProvider
                     return BiosInstallResult.Failed(safeCabErr, prev, target);
                 }
 
-                validatedCabEntries = entries;
                 infRelativePath = selectedInf;
             }
 
-            var bitLocker = await BiosBitLockerSuspender.SuspendForOneRebootWithResultAsync(
+            var agentBridge = _elevatedBridge ?? _commands?.ElevatedBridge;
+            var bitLocker = await BiosBitLockerSuspender.SuspendViaAgentAsync(
                 effectiveRequest,
-                _commands,
+                agentBridge,
                 redactingProgress,
                 redactingLog,
-                ct,
-                bridge: _elevatedBridge,
-                isProcessElevated: _isProcessElevated).ConfigureAwait(false);
+                ct).ConfigureAwait(false);
 
             if (bitLocker.BlocksInstall)
             {
@@ -624,10 +615,6 @@ public sealed partial class FrameworkBiosUpdateProvider : IBiosUpdateProvider
                 redactingProgress?.Report(new BiosInstallProgress(BiosInstallStage.Failed, 0, msg));
                 return BiosInstallResult.Failed(msg, prev, target, exitCode: SystemCommandRunner.AgentFailedExitCode);
             }
-
-            var elevated = _isProcessElevated is not null
-                ? _isProcessElevated()
-                : (_commands is not null ? _commands.IsProcessElevated : ElevationService.DetectProcessElevated());
 
             var runnerRequest = effectiveRequest with
             {
@@ -648,53 +635,10 @@ public sealed partial class FrameworkBiosUpdateProvider : IBiosUpdateProvider
                     InfRelativePath: infRelativePath,
                     TimeoutMs: (int)DefaultInstallerTimeout.TotalMilliseconds);
 
-                IReadOnlyList<string> arguments;
-                string? workingDir;
-
                 redactingProgress?.Report(new BiosInstallProgress(
                     BiosInstallStage.Staging,
                     0,
                     "Staging Framework UEFI firmware capsule…"));
-
-                if (elevated)
-                {
-                    cabExtractDir = Path.Combine(effectiveRequest.StagingDirectory!, $"cab-extract-{Guid.NewGuid():N}");
-                    if (!TryMaterializeCabEntriesSafe(
-                            effectiveRequest.StagingDirectory!,
-                            cabExtractDir,
-                            validatedCabEntries!,
-                            infRelativePath!,
-                            out var extractedInfPath,
-                            out var extractError))
-                    {
-                        var safeErr = RedactText(extractError, serial);
-                        LogWarn(safeErr, serial);
-                        redactingProgress?.Report(new BiosInstallProgress(BiosInstallStage.Failed, 0, safeErr));
-                        return new BiosInstallResult(
-                            Succeeded: false,
-                            Status: BiosInstallStatus.Failed,
-                            RequiresReboot: false,
-                            BitLockerSuspended: bitLocker.Suspended,
-                            PreviousVersion: prev,
-                            TargetVersion: target,
-                            Message: safeErr);
-                    }
-
-                    arguments = BiosAgentInstallModes.BuildArguments(
-                        BiosAgentInstallModes.FrameworkCabCapsule,
-                        request.AllowReboot,
-                        extractedInfPath);
-                    workingDir = cabExtractDir;
-                }
-                else
-                {
-                    // Do NOT write extracted CAB files on Host when un-elevated; Agent extracts into admin-only staging.
-                    arguments = BiosAgentInstallModes.BuildArguments(
-                        BiosAgentInstallModes.FrameworkCabCapsule,
-                        request.AllowReboot,
-                        infRelativePath);
-                    workingDir = null;
-                }
 
                 redactingProgress?.Report(new BiosInstallProgress(
                     BiosInstallStage.Installing,
@@ -702,27 +646,19 @@ public sealed partial class FrameworkBiosUpdateProvider : IBiosUpdateProvider
                     "Installing Framework UEFI firmware capsule via pnputil.exe..."));
 
                 result = await BiosInstallerRunner.RunInstallerAsync(
-                    commands: _commands,
-                    executablePath: SystemCommandRunner.SystemTool("pnputil.exe"),
-                    arguments: arguments,
+                    bridge: agentBridge,
+                    agentRequest: agentRequest,
+                    toolName: "pnputil.exe",
                     request: runnerRequest,
                     bitLockerSuspended: bitLocker.Suspended,
                     rebootSuccessExitCodes: RebootSuccessExitCodes,
                     completedSuccessExitCodes: null,
                     timeout: DefaultInstallerTimeout,
                     log: redactingLog,
-                    ct: ct,
-                    workingDirectory: workingDir,
-                    agentRequest: agentRequest,
-                    bridge: _elevatedBridge,
-                    isProcessElevated: _isProcessElevated).ConfigureAwait(false);
+                    ct: ct).ConfigureAwait(false);
             }
             else
             {
-                var arguments = BiosAgentInstallModes.BuildArguments(
-                    BiosAgentInstallModes.FrameworkBiosExe,
-                    request.AllowReboot);
-
                 var agentRequest = new BiosAgentInstallRequest(
                     VendorId: VendorId,
                     InstallMode: BiosAgentInstallModes.FrameworkBiosExe,
@@ -742,20 +678,16 @@ public sealed partial class FrameworkBiosUpdateProvider : IBiosUpdateProvider
                     "Running Framework silent BIOS installer..."));
 
                 result = await BiosInstallerRunner.RunInstallerAsync(
-                    commands: _commands,
-                    executablePath: packagePath,
-                    arguments: arguments,
+                    bridge: agentBridge,
+                    agentRequest: agentRequest,
+                    toolName: Path.GetFileName(packagePath),
                     request: runnerRequest,
                     bitLockerSuspended: bitLocker.Suspended,
                     rebootSuccessExitCodes: RebootSuccessExitCodes,
                     completedSuccessExitCodes: null,
                     timeout: DefaultInstallerTimeout,
                     log: redactingLog,
-                    ct: ct,
-                    workingDirectory: Path.GetDirectoryName(packagePath),
-                    agentRequest: agentRequest,
-                    bridge: _elevatedBridge,
-                    isProcessElevated: _isProcessElevated).ConfigureAwait(false);
+                    ct: ct).ConfigureAwait(false);
             }
 
             result = RedactInstallResult(result, serial);
@@ -771,8 +703,6 @@ public sealed partial class FrameworkBiosUpdateProvider : IBiosUpdateProvider
         }
         finally
         {
-            if (cabExtractDir is not null)
-                TryDeleteDirectoryRecursive(cabExtractDir);
             if (autoStagingDir is not null)
                 TryDeleteDirectoryRecursive(autoStagingDir);
         }
@@ -2120,134 +2050,6 @@ public sealed partial class FrameworkBiosUpdateProvider : IBiosUpdateProvider
         normalized = slashed;
         segments = parts;
         return true;
-    }
-
-    private static bool TryMaterializeCabEntriesSafe(
-        string stagingDir,
-        string extractDir,
-        IReadOnlyDictionary<string, byte[]> entries,
-        string infRelativePath,
-        out string extractedInfPath,
-        out string error)
-    {
-        extractedInfPath = "";
-        error = "";
-
-        try
-        {
-            var fullStaging = Path.TrimEndingDirectorySeparator(Path.GetFullPath(stagingDir));
-            if (IsSymlinkOrReparsePoint(fullStaging) || HasSymlinkOrReparseAncestor(fullStaging))
-            {
-                error = "Staging directory or one of its ancestors is a symbolic link or reparse point.";
-                return false;
-            }
-
-            var fullRoot = Path.TrimEndingDirectorySeparator(Path.GetFullPath(extractDir));
-            if (IsSymlinkOrReparsePoint(fullRoot))
-            {
-                error = "CAB extraction directory is a symbolic link or reparse point.";
-                return false;
-            }
-
-            Directory.CreateDirectory(fullRoot);
-            if (IsSymlinkOrReparsePoint(fullRoot))
-            {
-                error = "CAB extraction directory became a symbolic link or reparse point.";
-                return false;
-            }
-
-            var rootWithSep = fullRoot.EndsWith(Path.DirectorySeparatorChar)
-                ? fullRoot
-                : fullRoot + Path.DirectorySeparatorChar;
-            var pathComparison = OperatingSystem.IsWindows()
-                ? StringComparison.OrdinalIgnoreCase
-                : StringComparison.Ordinal;
-
-            long totalWritten = 0;
-
-            foreach (var (rawKey, content) in entries)
-            {
-                if (!TryValidateArchiveEntryPath(rawKey, out _, out var segments, out var pathErr))
-                {
-                    error = $"Refused unsafe CAB entry during extraction: {pathErr}";
-                    return false;
-                }
-
-                var relative = Path.Combine(segments);
-                var destPath = Path.GetFullPath(Path.Combine(fullRoot, relative));
-                if (!destPath.StartsWith(rootWithSep, pathComparison))
-                {
-                    error = "CAB entry escapes extraction root.";
-                    return false;
-                }
-
-                var currentDir = fullRoot;
-                for (var i = 0; i < segments.Length - 1; i++)
-                {
-                    currentDir = Path.Combine(currentDir, segments[i]);
-                    if (File.Exists(currentDir))
-                    {
-                        error = "CAB entry collides with an existing file.";
-                        return false;
-                    }
-
-                    if (IsSymlinkOrReparsePoint(currentDir))
-                    {
-                        error = "CAB intermediate directory is a symbolic link or reparse point.";
-                        return false;
-                    }
-
-                    if (!Directory.Exists(currentDir))
-                        Directory.CreateDirectory(currentDir);
-
-                    if (IsSymlinkOrReparsePoint(currentDir))
-                    {
-                        error = "CAB intermediate directory became a symbolic link or reparse point.";
-                        return false;
-                    }
-                }
-
-                if (Directory.Exists(destPath))
-                {
-                    error = "CAB entry collides with an existing directory.";
-                    return false;
-                }
-
-                if (IsSymlinkOrReparsePoint(destPath))
-                {
-                    error = "CAB extraction target is a symbolic link or reparse point.";
-                    return false;
-                }
-
-                if (content.LongLength > MaxCabExtractBytes - totalWritten)
-                {
-                    error = $"CAB extraction exceeded maximum allowed size ({MaxCabExtractBytes} bytes).";
-                    return false;
-                }
-
-                File.WriteAllBytes(destPath, content);
-                totalWritten += content.LongLength;
-            }
-
-            var infSegments = infRelativePath.Split('/', StringSplitOptions.None);
-            var candidateInf = Path.GetFullPath(Path.Combine([fullRoot, .. infSegments]));
-            if (!candidateInf.StartsWith(rootWithSep, pathComparison)
-                || !File.Exists(candidateInf)
-                || Directory.Exists(candidateInf)
-                || IsSymlinkOrReparsePoint(candidateInf))
-            {
-                error = "Resolved .inf file could not be verified inside CAB extraction directory.";
-                return false;
-            }
-
-            extractedInfPath = candidateInf;
-            return true;
-        }
-        catch (Exception ex)
-        {
-            error = $"Failed to safely extract Framework CAB capsule: {ex.Message}";
-            return false;
-        }
     }
 
     private static bool IsSymlinkOrReparsePoint(string path) => IsSymlinkOrReparsePath(path);

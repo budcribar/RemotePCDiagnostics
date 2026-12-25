@@ -307,7 +307,7 @@ public sealed class BiosE2eTier2InstallAndElevationBoundaryTests
 
         await using var host = BiosE2eTestHost.CreateElevated(identity);
         host.HttpHandler.MapBytes(url, pkgBytes);
-        host.HostProcessLauncher.OnTool("sp151234.exe", new ProcessResult(0, noisyOutput, $"STDERR {BiosE2eTestHost.CanarySerial}"));
+        host.HostProcessLauncher.OnTool("HpFirmwareUpdRec64.exe", new ProcessResult(0, noisyOutput, $"STDERR {BiosE2eTestHost.CanarySerial}"));
 
         var target = BiosLatestInfo.UpdateAvailable("hp", "01.14.00", downloadUrl: url, sha256: sha256);
         var result = await host.Service.InstallUpdateAsync(

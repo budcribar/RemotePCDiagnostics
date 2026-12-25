@@ -169,6 +169,7 @@
   <data name="Module.WindowsMaintenance" xml:space="preserve">
     <value>Windows maintenance</value>
   </data>
+  <data name="Module.OfficeAddins" xml:space="preserve"><value>Outlook &amp; Office add-ins</value></data>
   <data name="Module.Programs" xml:space="preserve">
     <value>Programs &amp; updates</value>
   </data>
@@ -492,6 +493,9 @@
   <data name="Failure.DiskSpace" xml:space="preserve"><value>Couldn&apos;t scan disk space on this PC.</value></data>
   <data name="Failure.DriveHealth" xml:space="preserve"><value>Couldn&apos;t check drive health on this PC.</value></data>
   <data name="Failure.WindowsMaintenance" xml:space="preserve"><value>Couldn&apos;t read Windows maintenance details on this PC.</value></data>
+  <data name="Failure.OfficeAddins" xml:space="preserve"><value>Couldn't read the Office add-ins on this PC.</value></data>
+  <data name="Progress.OfficeAddins.Addins" xml:space="preserve"><value>Reading Office add-ins and their load times…</value></data>
+  <data name="Progress.OfficeAddins.Files" xml:space="preserve"><value>Checking the size of Outlook's data files…</value></data>
   <data name="Failure.DuplicateFiles" xml:space="preserve"><value>Couldn&apos;t scan for duplicate files on this PC.</value></data>
   <data name="Failure.DeviceDrivers" xml:space="preserve"><value>Couldn&apos;t check Device Manager and drivers on this PC.</value></data>
   <data name="Failure.UsbPorts" xml:space="preserve"><value>Couldn&apos;t check the USB ports and devices on this PC.</value></data>

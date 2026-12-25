@@ -77,6 +77,7 @@ public static class RegistryKeyCleanup
         var chain = Chain(key);
         if (chain.Count < MinDepth) return false;
         var k = chain[^1];
+        if (root == RegistryRoot.CurrentUser && Office.OfficeAddins.IsAddinKeyOrParent(k)) return true;
         return AllowedKeys(root).Any(a => a.Equals(k, StringComparison.OrdinalIgnoreCase) || a.StartsWith(k + "\\", StringComparison.OrdinalIgnoreCase));
     }
 

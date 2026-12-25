@@ -600,13 +600,11 @@ public sealed class HpBiosUpdateProviderTests
         var payload = TestPayload.FromString($"hp-bios-binary-{allowReboot}-{installerExitCode}");
         var handler = new FakeBiosHttpHandler().MapBytes(url, payload.Bytes);
 
-        string? observedAutoDir = null;
         var launcher = CreateGuardedLauncher((call, _) =>
         {
             if (call.BaseName.Equals("manage-bde.exe", StringComparison.OrdinalIgnoreCase))
                 return Task.FromResult(new ProcessResult(0, "BitLocker suspended", ""));
 
-            observedAutoDir = Path.GetDirectoryName(call.FileName);
             Assert.True(File.Exists(call.FileName));
             return Task.FromResult(new ProcessResult(installerExitCode, "HP BIOS staged", ""));
         });
@@ -641,10 +639,10 @@ public sealed class HpBiosUpdateProviderTests
         Assert.Equal("-RebootCount", launcher.Calls[0].Arguments[3]);
         Assert.Equal("1", launcher.Calls[0].Arguments[4]);
 
-        Assert.Equal(isSoftPaq ? ["-s"] : expectedArgs, launcher.Calls[^1].Arguments);
+        Assert.Equal(expectedArgs, launcher.Calls[^1].Arguments);
 
-        Assert.NotNull(observedAutoDir);
-        Assert.False(Directory.Exists(observedAutoDir!));
+        var packagePath = Assert.Single(((InProcessAgentBridge)commands.ElevatedBridge!).InstallRequests).PackagePath;
+        Assert.False(Directory.Exists(Path.GetDirectoryName(packagePath)));
 
         var stages = progress.Reports.Select(r => r.Stage).ToList();
         Assert.Contains(BiosInstallStage.Downloading, stages);
@@ -686,7 +684,7 @@ public sealed class HpBiosUpdateProviderTests
         Assert.False(result.BitLockerSuspended);
         Assert.Equal(2, launcher.Calls.Count);
         Assert.Contains("-e", launcher.Calls[0].Arguments);
-        Assert.Equal(["-s"], launcher.Calls[1].Arguments);
+        Assert.Equal(["-s", "-r"], launcher.Calls[1].Arguments);
         Assert.True(Directory.Exists(staging.Path));
     }
 
@@ -926,9 +924,8 @@ public sealed class HpBiosUpdateProviderTests
             {
                 var provider = HpBiosUpdateProvider.CreateWithHandler(
                     handler,
-                    commands: RecordingProcessLauncher.CreateCommandRunner(localLauncher, isProcessElevated: false),
-                    elevatedBridge: client,
-                    isProcessElevated: () => false);
+                    commands: RecordingProcessLauncher.CreateCommandRunner(localLauncher),
+                    elevatedBridge: client);
 
                 var request = BiosIdentityFactory.CreateInstallRequest(
                     system: BiosIdentityFactory.Hp(),
@@ -966,7 +963,7 @@ public sealed class HpBiosUpdateProviderTests
 
         var provider = HpBiosUpdateProvider.CreateWithHandler(
             handler,
-            commands: RecordingProcessLauncher.CreateCommandRunner(localLauncher, isProcessElevated: false, elevatedBridge: disconnected));
+            commands: RecordingProcessLauncher.CreateCommandRunner(localLauncher, elevatedBridge: disconnected));
 
         var request = BiosIdentityFactory.CreateInstallRequest(
             downloadUrl: url,

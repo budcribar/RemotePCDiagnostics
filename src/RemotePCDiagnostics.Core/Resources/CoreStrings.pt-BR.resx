@@ -169,6 +169,7 @@
   <data name="Module.WindowsMaintenance" xml:space="preserve">
     <value>Manutenção do Windows</value>
   </data>
+  <data name="Module.OfficeAddins" xml:space="preserve"><value>Suplementos do Outlook e do Office</value></data>
   <data name="Module.Programs" xml:space="preserve">
     <value>Programas e atualizações</value>
   </data>
@@ -492,6 +493,9 @@
   <data name="Failure.DiskSpace" xml:space="preserve"><value>Não foi possível verificar o espaço em disco neste PC.</value></data>
   <data name="Failure.DriveHealth" xml:space="preserve"><value>Não foi possível verificar a integridade da unidade neste PC.</value></data>
   <data name="Failure.WindowsMaintenance" xml:space="preserve"><value>Não foi possível ler os detalhes de manutenção do Windows neste PC.</value></data>
+  <data name="Failure.OfficeAddins" xml:space="preserve"><value>Não foi possível ler os suplementos do Office neste PC.</value></data>
+  <data name="Progress.OfficeAddins.Addins" xml:space="preserve"><value>Lendo os suplementos do Office e seus tempos de carregamento…</value></data>
+  <data name="Progress.OfficeAddins.Files" xml:space="preserve"><value>Verificando o tamanho dos arquivos de dados do Outlook…</value></data>
   <data name="Failure.DuplicateFiles" xml:space="preserve"><value>Não foi possível procurar arquivos duplicados neste PC.</value></data>
   <data name="Failure.DeviceDrivers" xml:space="preserve"><value>Não foi possível verificar o Gerenciador de dispositivos e os drivers neste PC.</value></data>
   <data name="Failure.UsbPorts" xml:space="preserve"><value>Não foi possível verificar as portas e dispositivos USB neste PC.</value></data>

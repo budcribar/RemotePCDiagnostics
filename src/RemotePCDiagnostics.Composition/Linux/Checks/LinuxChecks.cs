@@ -36,6 +36,7 @@ public static class LinuxChecks
         ModuleIds.StartupItems,
         ModuleIds.WindowsIntegrity,
         ModuleIds.WindowsMaintenance,
+        ModuleIds.OfficeAddins,
         ModuleIds.WindowsMemoryTest,
     };
 

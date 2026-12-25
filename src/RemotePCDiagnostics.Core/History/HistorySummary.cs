@@ -443,6 +443,7 @@ public static class HistorySummary
         RemediationKind.CreateRestorePoint => "System Restore point",
         RemediationKind.EnlargeRestorePointStorage => "Restore point storage",
         RemediationKind.DisableStartupItem => "Startup app",
+        RemediationKind.DisableOfficeAddin => "Office add-in",
         RemediationKind.ApplySecuritySetting or RemediationKind.ApplyLinuxSysctl or RemediationKind.ApplyLinuxSshSetting => "Security setting",
         RemediationKind.EnableLinuxFirewall => "Firewall",
         RemediationKind.EnableLinuxAutoUpdates => "Automatic updates",

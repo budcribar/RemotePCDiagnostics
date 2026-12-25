@@ -287,7 +287,7 @@ public static class HardwareQaCertificate
 
     private static string GroupIdForGenericTest(TestPlan.TestInfo test)
     {
-        if (test.Id is "Services" or "EventLog" or "WindowsMaintenance" or "Programs" or "DeveloperSetup" or "SecurityEssentials")
+        if (test.Id is "Services" or "EventLog" or "WindowsMaintenance" or "Programs" or "OfficeAddins" or "DeveloperSetup" or "SecurityEssentials")
             return "windows-security";
         return test.Place switch
         {
@@ -317,7 +317,7 @@ public static class HardwareQaCertificate
     private static string GenericGroupLabelFor(string itemId)
     {
         if (TestPlan.TestCatalog.Find(itemId) is not { } test) return "";
-        if (test.Id is "Services" or "EventLog" or "WindowsMaintenance" or "Programs" or "DeveloperSetup" or "SecurityEssentials")
+        if (test.Id is "Services" or "EventLog" or "WindowsMaintenance" or "Programs" or "OfficeAddins" or "DeveloperSetup" or "SecurityEssentials")
             return Localization.CoreText.L("Cert.GroupWindowsSecurity");
         return test.Place switch
         {

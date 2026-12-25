@@ -409,7 +409,7 @@ public sealed class BiosE2eTier5AdversarialHardeningTests
                 Assert.Equal(BiosInstallStatus.StagedForReboot, r.Status);
             });
             Assert.Empty(Directory.GetFiles(sharedStage, "*.part", SearchOption.AllDirectories));
-            Assert.Equal(4, host.HostProcessLauncher.Calls.Count(c => c.ToolName.Equals("sp151234.exe", StringComparison.OrdinalIgnoreCase)));
+            Assert.Equal(2, host.HostProcessLauncher.Calls.Count(c => c.ToolName.Equals("HpFirmwareUpdRec64.exe", StringComparison.OrdinalIgnoreCase)));
 
             // 5b. Microsoft Surface concurrent identical-URL installs into a shared staging directory
             var surfaceStage = Path.Combine(attackRoot, "concurrent-surface");
@@ -1357,10 +1357,8 @@ public sealed class BiosE2eTier5AdversarialHardeningTests
         }
 
         // Verify all 5 file-based providers used distinct auto-staging directories and cleaned every single one up
-        var autoStagingDirs = host.HostProcessLauncher.Calls
-            .Select(ExtractStagedDirectoryFromCall)
-            .Where(static d => !string.IsNullOrWhiteSpace(d))
-            .Select(static d => d!)
+        var autoStagingDirs = ((InProcessAgentBridge)host.RegisteredBridge!).InstallRequests
+            .Select(static r => Path.GetDirectoryName(r.PackagePath)!)
             .ToArray();
         Assert.Equal(5, autoStagingDirs.Length);
         Assert.Equal(5, autoStagingDirs.Distinct(StringComparer.OrdinalIgnoreCase).Count());
@@ -1619,7 +1617,8 @@ public sealed class BiosE2eTier5AdversarialHardeningTests
             services.AddSingleton<IBiosInstallSafetyProbe>(new StubSafetyProbe(StubSafetyProbe.SafeLaptop()));
             services.AddSingleton<HttpMessageHandler>(trackingHandler);
             services.AddSingleton<IBiosSignatureVerifier>(new StubSignatureVerifier(true));
-            services.AddSingleton(new SystemCommandRunner(launcher: launcher, isProcessElevated: () => true));
+            var agent = new InProcessAgentBridge(launcher);
+            services.AddSingleton(new SystemCommandRunner(launcher: launcher, elevatedBridge: agent, isProcessElevated: () => true));
             services.AddBiosUpdates();
             services.AddBuiltInBiosUpdateProviders();
 
@@ -1637,7 +1636,8 @@ public sealed class BiosE2eTier5AdversarialHardeningTests
             }
 
             Assert.Equal(0, trackingHandler.DisposeCount);
-            var autoDir = ExtractStagedDirectoryFromCall(Assert.Single(launcher.Calls));
+            Assert.Single(launcher.Calls);
+            var autoDir = Path.GetDirectoryName(Assert.Single(agent.InstallRequests).PackagePath);
             Assert.False(string.IsNullOrWhiteSpace(autoDir));
             observedAutoDirs.Add(autoDir!);
         }
@@ -1798,21 +1798,6 @@ public sealed class BiosE2eTier5AdversarialHardeningTests
         public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
         public override void SetLength(long value) => throw new NotSupportedException();
         public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
-    }
-
-    private static string? ExtractStagedDirectoryFromCall(RecordedProcessCall call)
-    {
-        // msiexec.exe /i <path-to-msi> /qn /norestart
-        if (call.ToolName.Equals("msiexec.exe", StringComparison.OrdinalIgnoreCase))
-        {
-            for (var i = 0; i < call.Arguments.Count - 1; i++)
-            {
-                if (call.Arguments[i].Equals("/i", StringComparison.OrdinalIgnoreCase))
-                    return Path.GetDirectoryName(call.Arguments[i + 1]);
-            }
-        }
-
-        return Path.GetDirectoryName(call.FileName);
     }
 
     private sealed class AsyncLocalSystemProbe : IBiosSystemProbe
