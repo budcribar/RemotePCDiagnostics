@@ -14,9 +14,9 @@
     }
     else
     {
-        @* The pointer test runs here, the charger test's prompts show as the run's status, and the USB port, video output and Ethernet
+        @* The pointer test runs here, the charger and fingerprint tests' prompts show as the run's status, and the USB port, video output and Ethernet
            checks are done on the Interactive tests page (the run waits for their result). *@
-        var openPage = waitingFor is "pointer" or "charger" ? null : BenchQaRunner.InteractivePageFor(waitingFor);
+        var openPage = waitingFor is "pointer" or "charger" or "fingerprint" ? null : BenchQaRunner.InteractivePageFor(waitingFor);
         <section class="card wf-section qa-guided" data-testid="qa-guided" data-step="@waitingFor">
             <div class="qa-attention-top">
                 <strong data-testid="qa-guided-title">@TestNames.ForCertItem(waitingFor, Diagnostics.Catalog)</strong>
@@ -37,7 +37,7 @@
             {
                 <PointerTestPane Service="pointer" IsRemoteDisplay="IsRemoteDisplay" RemoteSessionActive="RemoteSessionActive" />
             }
-            @if (waitingFor == "charger") { <p role="status" data-testid="qa-guided-status">@Runner.Status</p> }
+            @if (waitingFor is "charger" or "fingerprint") { <p role="status" data-testid="qa-guided-status">@Runner.Status</p> }
         </section>
     }
 }
@@ -60,6 +60,7 @@
     {
         "pointer" => L("Qa.GuidedHelpPointer"),
         "charger" => L("Qa.GuidedHelpCharger"),
+        "fingerprint" => L("Qa.GuidedHelpFingerprint", RemotePCDiagnostics.Core.Areas.FingerprintReader.TouchWindow.TotalSeconds.ToString("0")),
         "usb-port" => L("Qa.GuidedHelpUsbPort"),
         "video-output" => L("Qa.GuidedHelpVideoOutput"),
         "ethernet" => L("Qa.GuidedHelpEthernet"),

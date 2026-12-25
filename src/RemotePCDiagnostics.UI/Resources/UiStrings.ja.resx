@@ -1368,6 +1368,9 @@
   <data name="Qa.GuidedHelpCharger" xml:space="preserve">
     <value>指示されたら充電器を抜き、もう一度差し込んでください。Windows が各変化を検出し、バッテリーの充電が開始される必要があります。</value>
   </data>
+  <data name="Qa.GuidedHelpFingerprint" xml:space="preserve">
+    <value>{0} 秒以内に指紋リーダーに触れてください。指を Windows Hello に登録しておく必要はありません。テスト結果が出るとこの手順は完了します。</value>
+  </data>
   <data name="Qa.GuidedHelpEthernet" xml:space="preserve">
     <value>チェックを開き、ポートを選択してネットワークケーブルまたはループバックプラグを差し込み、「開始」を押してください。チェック結果が出るとこの手順は完了します。</value>
   </data>
@@ -5019,4 +5022,25 @@
   <data name="Plans.Locked.Row" xml:space="preserve"><value>この PC 向けの {0} 買い切りプランに含まれます</value></data>
   <data name="Plans.Locked.Chip" xml:space="preserve"><value>ロック中</value></data>
   <data name="Plans.Locked.Repairs" xml:space="preserve"><value>ワンクリック修復は {0} プランで利用できます</value></data>
+  <data name="Interactive.Fingerprint.SummaryDefault" xml:space="preserve">
+    <value>指紋リーダーにタッチしてください。Windows がタッチを検出する必要があります</value>
+  </data>
+  <data name="Interactive.Fingerprint.Description" xml:space="preserve">
+    <value>[開始] を押してから {0} 秒以内に指紋リーダーにタッチしてください。指紋の登録や管理者権限は不要です。PC の設定は変更されません。</value>
+  </data>
+  <data name="Interactive.Fingerprint.SensorLabel" xml:space="preserve">
+    <value>センサー:</value>
+  </data>
+  <data name="Interactive.Fingerprint.MakerLabel" xml:space="preserve">
+    <value>製造元:</value>
+  </data>
+  <data name="Interactive.Fingerprint.ProblemLabel" xml:space="preserve">
+    <value>デバイス マネージャー:</value>
+  </data>
+  <data name="Interactive.Fingerprint.ServiceLabel" xml:space="preserve">
+    <value>Windows 生体認証サービス (WbioSrvc):</value>
+  </data>
+  <data name="Interactive.Fingerprint.TouchLabel" xml:space="preserve">
+    <value>タッチ:</value>
+  </data>
 </root>

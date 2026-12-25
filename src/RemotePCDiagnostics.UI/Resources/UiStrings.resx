@@ -1368,6 +1368,9 @@
   <data name="Qa.GuidedHelpCharger" xml:space="preserve">
     <value>Unplug the charger when asked, then plug it back in. Windows must see each change and the battery must start charging.</value>
   </data>
+  <data name="Qa.GuidedHelpFingerprint" xml:space="preserve">
+    <value>Touch the fingerprint reader within {0} seconds. The finger doesn't have to be enrolled in Windows Hello. This step ends when the test has a result.</value>
+  </data>
   <data name="Qa.GuidedHelpEthernet" xml:space="preserve">
     <value>Open the check, pick the port, plug in a network cable or a loopback plug and press Start. This step ends when the check has a result.</value>
   </data>
@@ -2063,6 +2066,27 @@
   </data>
   <data name="Interactive.Charger.DidntStart" xml:space="preserve">
     <value>didn't start</value>
+  </data>
+  <data name="Interactive.Fingerprint.SummaryDefault" xml:space="preserve">
+    <value>Touch the fingerprint reader; Windows must register the touch</value>
+  </data>
+  <data name="Interactive.Fingerprint.Description" xml:space="preserve">
+    <value>Press Start, then touch the fingerprint reader within {0} seconds. No enrolled fingerprint or administrator rights are needed. Nothing on the PC is changed.</value>
+  </data>
+  <data name="Interactive.Fingerprint.SensorLabel" xml:space="preserve">
+    <value>Sensor:</value>
+  </data>
+  <data name="Interactive.Fingerprint.MakerLabel" xml:space="preserve">
+    <value>Manufacturer:</value>
+  </data>
+  <data name="Interactive.Fingerprint.ProblemLabel" xml:space="preserve">
+    <value>Device Manager:</value>
+  </data>
+  <data name="Interactive.Fingerprint.ServiceLabel" xml:space="preserve">
+    <value>Windows Biometric Service (WbioSrvc):</value>
+  </data>
+  <data name="Interactive.Fingerprint.TouchLabel" xml:space="preserve">
+    <value>Touch:</value>
   </data>
   <data name="Interactive.BatteryDrain.SummaryDefault" xml:space="preserve">
     <value>Unplug the charger; measures what the battery really delivers (1 to 4 hours)</value>

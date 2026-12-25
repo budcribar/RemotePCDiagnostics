@@ -1,0 +1,483 @@
+using System.Runtime.InteropServices;
+using System.ServiceProcess;
+
+namespace RemotePCDiagnostics.Core.Areas;
+
+/// <summary>One fingerprint sensor enumerated by the Windows Biometric Framework (<c>WinBioEnumBiometricUnits</c>).</summary>
+/// <param name="UnitId">WinBio biometric unit id.</param>
+/// <param name="Description">Human-readable sensor description (e.g., "Synaptics WBDI").</param>
+/// <param name="Manufacturer">Sensor maker reported by WinBio.</param>
+/// <param name="Model">Sensor model reported by WinBio.</param>
+/// <param name="DeviceInstanceId">PnP device instance id (used to check Device Manager problem codes).</param>
+/// <param name="ProblemCode">Device Manager <c>ConfigManagerErrorCode</c> (0 when healthy).</param>
+public sealed record FingerprintSensorInfo(
+    uint UnitId,
+    string Description,
+    string Manufacturer,
+    string Model,
+    string DeviceInstanceId,
+    int ProblemCode = 0)
+{
+    /// <summary>Best human-readable name for the sensor.</summary>
+    public string DisplayName =>
+        !string.IsNullOrWhiteSpace(Description) ? Description.Trim()
+        : !string.IsNullOrWhiteSpace(Model) ? Model.Trim()
+        : $"Fingerprint sensor #{UnitId}";
+
+    /// <summary>Friendly Device Manager error text when <see cref="ProblemCode"/> is non-zero, or null.</summary>
+    public string? ProblemDescription =>
+        ProblemCode == 0 ? null : new ProblemDevice(DisplayName, "Biometric", DeviceInstanceId, ProblemCode, "").FriendlyError;
+}
+
+/// <summary>State of the Windows Biometric Service (<c>WbioSrvc</c>).</summary>
+/// <param name="Status">Service status (e.g., Running, Stopped, Not installed).</param>
+/// <param name="StartType">Service startup mode (e.g., Manual, Automatic, Disabled), or null when unknown.</param>
+public sealed record BiometricServiceState(string Status, string? StartType = null)
+{
+    public bool IsRunning => string.Equals(Status, "Running", StringComparison.OrdinalIgnoreCase);
+    public bool IsStopped => string.Equals(Status, "Stopped", StringComparison.OrdinalIgnoreCase);
+    public bool IsDisabled =>
+        string.Equals(StartType, "Disabled", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(Status, "Disabled", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Short display string such as "Running (Manual)" or "Stopped (Disabled)".</summary>
+    public string Summary => string.IsNullOrWhiteSpace(StartType) ? Status : $"{Status} ({StartType})";
+}
+
+/// <summary>Result of waiting for a finger touch via <c>WinBioLocateSensor</c>.</summary>
+public sealed record FingerprintTouchAttempt(
+    bool Succeeded,
+    uint? UnitId,
+    int HResult,
+    string? ErrorMessage,
+    bool TimedOut = false,
+    bool Cancelled = false);
+
+/// <summary>
+/// Abstraction over the Windows Biometric Framework (<c>winbio.dll</c>) and <c>WbioSrvc</c> so the fingerprint reader test
+/// can be unit-tested without physical hardware.
+/// </summary>
+public interface IFingerprintSensorSource
+{
+    /// <summary>Lists fingerprint biometric units present on this PC. Fast, side-effect free, never throws.</summary>
+    IReadOnlyList<FingerprintSensorInfo> ListSensors();
+
+    /// <summary>Reads the current status and startup type of the Windows Biometric Service (<c>WbioSrvc</c>).</summary>
+    BiometricServiceState ReadServiceState();
+
+    /// <summary>
+    /// Waits up to <paramref name="timeout"/> for a finger to touch a fingerprint sensor.
+    /// Needs no enrolled fingerprint and no administrator rights. Throws <see cref="OperationCanceledException"/> when <paramref name="ct"/> is cancelled.
+    /// </summary>
+    Task<FingerprintTouchAttempt> WaitForTouchAsync(TimeSpan timeout, CancellationToken ct);
+}
+
+/// <summary>Outcome of the interactive fingerprint reader touch test.</summary>
+public enum FingerprintOutcome
+{
+    /// <summary>A finger touch was registered by the sensor within the time limit.</summary>
+    Passed,
+    /// <summary>No finger touch registered before the time limit expired.</summary>
+    TimedOut,
+    /// <summary>The Windows Biometric Framework returned an error while waiting for a touch.</summary>
+    Error,
+    /// <summary>Something outside the sensor kept the test from running (reader in use, turned off by policy, service off, remote session): says nothing about the hardware.</summary>
+    Blocked,
+    /// <summary>No fingerprint reader was found on this PC.</summary>
+    NoSensor,
+    /// <summary>Windows Biometric Framework is not supported on this OS.</summary>
+    NotSupported,
+}
+
+/// <summary>Structured report produced by <c>FingerprintReaderModule</c>.</summary>
+public sealed record FingerprintReaderReport(
+    FingerprintOutcome Outcome,
+    IReadOnlyList<FingerprintSensorInfo> Sensors,
+    BiometricServiceState Service,
+    uint? TouchedUnitId = null,
+    TimeSpan? TouchSeenAfter = null,
+    int? HResult = null,
+    string? ErrorMessage = null,
+    AreaCheckLink? DeviceDriversLink = null) : IRunEnd
+{
+    public RunEnd RunEnd => Outcome is FingerprintOutcome.Blocked or FingerprintOutcome.NoSensor or FingerprintOutcome.NotSupported
+        ? RunEnd.CouldNotRun
+        : RunEnd.Finished;
+
+    /// <summary>The sensor that registered the touch, or the first detected sensor.</summary>
+    public FingerprintSensorInfo? PrimarySensor =>
+        (TouchedUnitId is { } id ? Sensors.FirstOrDefault(s => s.UnitId == id) : null)
+        ?? Sensors.FirstOrDefault();
+
+    /// <summary>True when any enumerated fingerprint sensor has a non-zero Device Manager problem code.</summary>
+    public bool HasProblemCode => Sensors.Any(s => s.ProblemCode != 0);
+}
+
+/// <summary>
+/// Rules, constants, WinBio HRESULT explanations, and result builder for the interactive fingerprint reader touch test.
+/// </summary>
+public static class FingerprintReader
+{
+    /// <summary>How long the test waits for a finger touch before failing with a timeout.</summary>
+    public static readonly TimeSpan TouchWindow = TimeSpan.FromSeconds(30);
+
+    /// <summary>Guided instruction shown while waiting for the person to touch the sensor.</summary>
+    public const string TouchPrompt = "Touch the fingerprint reader now.";
+
+    /// <summary>Windows Biometric Service name.</summary>
+    public const string WbioServiceName = "WbioSrvc";
+
+    /// <summary><c>WINBIO_TYPE_FINGERPRINT</c>.</summary>
+    public const uint WinBioTypeFingerprint = 0x00000008;
+
+    // Common Windows Biometric Framework HRESULT codes (winbio_err.h) and Win32 service HRESULTs.
+    public const int WinBioEUnsupportedFactor = unchecked((int)0x80098001);
+    public const int WinBioEInvalidUnit = unchecked((int)0x80098002);
+    public const int WinBioECanceled = unchecked((int)0x80098004);
+    public const int WinBioECaptureAborted = unchecked((int)0x80098006);
+    public const int WinBioEBadCapture = unchecked((int)0x80098008);
+    public const int WinBioEInvalidDeviceState = unchecked((int)0x8009800F);
+    public const int WinBioEDeviceBusy = unchecked((int)0x80098010);
+    public const int WinBioENoCaptureData = unchecked((int)0x80098026);
+    public const int WinBioESessionBusy = unchecked((int)0x8009802D);
+    public const int WinBioEConfigurationFailure = unchecked((int)0x80098033);
+    public const int WinBioESensorUnavailable = unchecked((int)0x80098034);
+    public const int WinBioEDeviceFailure = unchecked((int)0x80098036);
+    public const int WinBioENotActiveConsole = unchecked((int)0x80098038);
+    public const int WinBioEDisabled = unchecked((int)0x80098032);
+    public const int HResultAccessDenied = unchecked((int)0x80070005);
+    public const int HResultServiceDisabled = unchecked((int)0x80070422);
+    public const int HResultServiceNotActive = unchecked((int)0x80070426);
+    public const int HResultRpcServerUnavailable = unchecked((int)0x800706BA);
+
+    /// <summary>
+    /// True when the error says Windows wouldn't let the test run, not that the sensor is bad: the result is "could not run", never a
+    /// failed fingerprint reader on the QA certificate.
+    /// </summary>
+    public static bool IsBlocked(int hr) => hr is WinBioECanceled or WinBioEDeviceBusy or WinBioESessionBusy or WinBioEDisabled
+        or WinBioENotActiveConsole or WinBioEUnsupportedFactor or HResultAccessDenied or HResultServiceDisabled
+        or HResultServiceNotActive or HResultRpcServerUnavailable
+        or 0; // winbio.dll missing: no Windows error came back
+
+    /// <summary>Human-readable explanation for common WinBio and service HRESULTs.</summary>
+    public static string DescribeHResult(int hr) => hr switch
+    {
+        WinBioECanceled => "The fingerprint touch test was cancelled.",
+        WinBioENoCaptureData => "No fingerprint data was captured by the sensor.",
+        WinBioEUnsupportedFactor => "Fingerprint biometrics are not supported by the Windows Biometric Framework on this PC.",
+        WinBioEInvalidUnit => "The fingerprint sensor unit is not valid.",
+        WinBioECaptureAborted => "Fingerprint capture was aborted before a touch could complete.",
+        WinBioEBadCapture => "The sensor could not get a clear reading of the finger. Try touching the sensor again.",
+        WinBioEInvalidDeviceState => "The fingerprint sensor is not ready or is in an invalid state.",
+        WinBioEDeviceBusy => "The fingerprint reader is busy with another app or Windows Hello.",
+        WinBioESessionBusy => "The fingerprint reader is busy with another app or Windows Hello.",
+        WinBioEConfigurationFailure => "Windows Biometric Framework configuration error.",
+        WinBioESensorUnavailable => "The fingerprint sensor is unavailable.",
+        WinBioEDeviceFailure => "The fingerprint sensor reported a hardware failure.",
+        WinBioENotActiveConsole => "Fingerprint input only works in the active local console session (not over Remote Desktop or while the screen is locked).",
+        WinBioEDisabled => "Biometrics are disabled by Windows policy.",
+        HResultServiceDisabled => "The Windows Biometric Service (WbioSrvc) is disabled.",
+        HResultServiceNotActive => "The Windows Biometric Service (WbioSrvc) is not running.",
+        HResultRpcServerUnavailable => "Could not reach the Windows Biometric Service (WbioSrvc).",
+        HResultAccessDenied => "Access to the Windows Biometric Service was denied.",
+        _ => $"Windows Biometric Framework error (0x{hr:X8}).",
+    };
+
+    /// <summary>
+    /// Returns a link to Device Manager &amp; drivers when any biometric device has a problem code or <c>WbioSrvc</c> is stopped/disabled.
+    /// </summary>
+    public static AreaCheckLink? DeviceDriversLinkFor(IReadOnlyList<FingerprintSensorInfo> sensors, BiometricServiceState service)
+    {
+        var hasProblem = sensors.Any(s => s.ProblemCode != 0);
+        if (hasProblem || service.IsDisabled || service.IsStopped)
+            return new AreaCheckLink(ModuleSlugs.DeviceDrivers, "Check Device Manager & drivers");
+        return null;
+    }
+
+    public static (DiagnosticStatus Status, string Message) Outcome(FingerprintReaderReport r)
+    {
+        var sensorName = r.PrimarySensor?.DisplayName ?? "the fingerprint reader";
+        var problemSensor = r.Sensors.FirstOrDefault(s => s.ProblemCode != 0);
+        var problemNote = problemSensor is not null
+            ? $" Device Manager reports {problemSensor.ProblemDescription} — check Device Manager & drivers."
+            : r.Service.IsDisabled
+                ? " The Windows Biometric Service (WbioSrvc) is disabled — check Device Manager & drivers and Services."
+                : r.Service.IsStopped
+                    ? " The Windows Biometric Service (WbioSrvc) is stopped — check Device Manager & drivers and Services."
+                    : "";
+
+        return r.Outcome switch
+        {
+            FingerprintOutcome.Passed => (DiagnosticStatus.Ok,
+                (r.TouchSeenAfter is { } t
+                    ? $"Passed: fingerprint touch registered on {sensorName} after {t.TotalSeconds:0.0} s."
+                    : $"Passed: fingerprint touch registered on {sensorName}.")
+                + (problemSensor is not null ? problemNote : "")),
+
+            FingerprintOutcome.TimedOut => (DiagnosticStatus.Error,
+                $"No finger touch registered on {sensorName} within {TouchWindow.TotalSeconds:0} seconds. "
+                + "If you touched the sensor, it may not be reading input cleanly." + problemNote),
+
+            FingerprintOutcome.Error => (DiagnosticStatus.Error,
+                $"Fingerprint reader test failed on {sensorName}: "
+                + (!string.IsNullOrWhiteSpace(r.ErrorMessage) ? r.ErrorMessage : r.HResult is { } hr ? DescribeHResult(hr) : "Unknown WinBio error.")
+                + problemNote),
+
+            FingerprintOutcome.Blocked => (DiagnosticStatus.Warning,
+                $"Could not test {sensorName}: "
+                + (!string.IsNullOrWhiteSpace(r.ErrorMessage) ? r.ErrorMessage : DescribeHResult(r.HResult ?? 0))
+                + problemNote),
+
+            FingerprintOutcome.NotSupported => (DiagnosticStatus.Warning,
+                "Not supported: the fingerprint reader test uses the Windows Biometric Framework, which is only available on Windows."),
+
+            _ => (DiagnosticStatus.Warning,
+                "Not applicable: no fingerprint reader was found on this PC."),
+        };
+    }
+
+    public static DiagnosticResult ToResult(FingerprintReaderReport r)
+    {
+        var (status, msg) = Outcome(r);
+        return new DiagnosticResult<FingerprintReaderReport>(ModuleSlugs.FingerprintReader, status, msg, DateTimeOffset.Now, r);
+    }
+}
+
+/// <summary>
+/// Windows Biometric Framework (<c>winbio.dll</c>) implementation of <see cref="IFingerprintSensorSource"/>.
+/// Runs in user mode with no enrolled fingerprint required. All P/Invoke calls are guarded with <see cref="OperatingSystem.IsWindows"/>.
+/// </summary>
+public sealed class WindowsFingerprintSensorSource : IFingerprintSensorSource
+{
+    private const uint WinBioPoolSystem = 0x00000001;
+    private const uint WinBioFlagDefault = 0x00000000;
+    private static readonly IntPtr WinBioDbDefault = new(1);
+
+    private const uint CmLocateDevNodeNormal = 0x00000000;
+    private const uint DnHasProblem = 0x00000400;
+
+    public IReadOnlyList<FingerprintSensorInfo> ListSensors()
+    {
+        if (!OperatingSystem.IsWindows()) return [];
+        IntPtr arrayPtr = IntPtr.Zero;
+        try
+        {
+            var hr = WinBioEnumBiometricUnits(FingerprintReader.WinBioTypeFingerprint, out arrayPtr, out var count);
+            if (hr < 0 || arrayPtr == IntPtr.Zero || count == 0) return [];
+
+            var list = new List<FingerprintSensorInfo>((int)Math.Min(count, 64));
+            var structSize = Marshal.SizeOf<WinBioUnitSchema>();
+            for (nuint i = 0; i < count && i < 64; i++)
+            {
+                var itemPtr = IntPtr.Add(arrayPtr, (int)i * structSize);
+                var schema = Marshal.PtrToStructure<WinBioUnitSchema>(itemPtr);
+                var instanceId = (schema.DeviceInstanceId ?? "").Trim();
+                var problemCode = ReadPnpProblemCode(instanceId);
+                list.Add(new FingerprintSensorInfo(
+                    schema.UnitId,
+                    (schema.Description ?? "").Trim(),
+                    (schema.Manufacturer ?? "").Trim(),
+                    (schema.Model ?? "").Trim(),
+                    instanceId,
+                    problemCode));
+            }
+            return list;
+        }
+        catch
+        {
+            return [];
+        }
+        finally
+        {
+            if (arrayPtr != IntPtr.Zero)
+            {
+                try { _ = WinBioFree(arrayPtr); } catch { }
+            }
+        }
+    }
+
+    public BiometricServiceState ReadServiceState()
+    {
+        if (!OperatingSystem.IsWindows()) return new BiometricServiceState("Not available");
+        try
+        {
+            using var sc = new ServiceController(FingerprintReader.WbioServiceName);
+            var status = sc.Status.ToString();
+            string? startType = null;
+            try { startType = sc.StartType.ToString(); } catch { }
+            return new BiometricServiceState(status, startType);
+        }
+        catch (InvalidOperationException)
+        {
+            return new BiometricServiceState("Not installed");
+        }
+        catch
+        {
+            return new BiometricServiceState("Unknown");
+        }
+    }
+
+    public async Task<FingerprintTouchAttempt> WaitForTouchAsync(TimeSpan timeout, CancellationToken ct)
+    {
+        if (!OperatingSystem.IsWindows())
+            return new FingerprintTouchAttempt(false, null, 0, "Windows Biometric Framework is only available on Windows.");
+
+        ct.ThrowIfCancellationRequested();
+
+        int openHr;
+        uint rawSession;
+        try
+        {
+            openHr = WinBioOpenSession(
+                FingerprintReader.WinBioTypeFingerprint,
+                WinBioPoolSystem,
+                WinBioFlagDefault,
+                IntPtr.Zero,
+                0,
+                WinBioDbDefault,
+                out rawSession);
+        }
+        catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException)
+        {
+            return new FingerprintTouchAttempt(false, null, 0, "Windows Biometric Framework (winbio.dll) is not available on this PC.");
+        }
+
+        if (openHr < 0 || rawSession == 0)
+            return new FingerprintTouchAttempt(false, null, openHr, FingerprintReader.DescribeHResult(openHr));
+
+        using var session = new SafeWinBioSessionHandle(rawSession);
+        using var timeoutCts = new CancellationTokenSource(timeout);
+        using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(ct, timeoutCts.Token);
+
+        var locate = Task.Run(() =>
+        {
+            var hr = WinBioLocateSensor(session.RawHandle, out var id);
+            return (hr, id);
+        });
+        try { await locate.WaitAsync(linkedCts.Token).ConfigureAwait(false); }
+        catch (OperationCanceledException) when (linkedCts.IsCancellationRequested)
+        {
+            // Asked again until the wait ends: a cancel that arrives just before WinBioLocateSensor starts waiting cancels nothing.
+            while (!locate.IsCompleted)
+            {
+                _ = WinBioCancel(session.RawHandle);
+                await Task.WhenAny(locate, Task.Delay(200)).ConfigureAwait(false);
+            }
+        }
+        var (locateHr, unitId) = await locate.ConfigureAwait(false);
+
+        if (locateHr >= 0)
+            return new FingerprintTouchAttempt(true, unitId, locateHr, null);
+
+        if (ct.IsCancellationRequested)
+            throw new OperationCanceledException(ct);
+
+        if (timeoutCts.IsCancellationRequested)
+            return new FingerprintTouchAttempt(false, null, locateHr, null, TimedOut: true);
+
+        return new FingerprintTouchAttempt(false, null, locateHr, FingerprintReader.DescribeHResult(locateHr));
+    }
+
+    private static int ReadPnpProblemCode(string deviceInstanceId)
+    {
+        if (!OperatingSystem.IsWindows() || string.IsNullOrWhiteSpace(deviceInstanceId)) return 0;
+        try
+        {
+            if (CM_Locate_DevNodeW(out var devInst, deviceInstanceId, CmLocateDevNodeNormal) != 0)
+                return 0;
+            if (CM_Get_DevNode_Status(out var status, out var problemNumber, devInst, 0) != 0)
+                return 0;
+            return (status & DnHasProblem) != 0 ? (int)problemNumber : 0;
+        }
+        catch
+        {
+            return 0;
+        }
+    }
+
+    /// <summary>SafeHandle ensuring <c>WinBioCloseSession</c> is always called on an open WinBio session.</summary>
+    private sealed class SafeWinBioSessionHandle : SafeHandle
+    {
+        public SafeWinBioSessionHandle(uint sessionHandle) : base(IntPtr.Zero, ownsHandle: true)
+        {
+            SetHandle((IntPtr)sessionHandle);
+        }
+
+        public uint RawHandle => (uint)(nuint)handle;
+
+        public override bool IsInvalid => handle == IntPtr.Zero;
+
+        protected override bool ReleaseHandle()
+        {
+            if (handle == IntPtr.Zero) return true;
+            try { _ = WinBioCloseSession((uint)(nuint)handle); } catch { }
+            SetHandle(IntPtr.Zero);
+            return true;
+        }
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct WinBioVersion
+    {
+        public uint MajorVersion;
+        public uint MinorVersion;
+    }
+
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    private struct WinBioUnitSchema
+    {
+        public uint UnitId;
+        public uint PoolType;
+        public uint BiometricFactor;
+        public uint SensorSubType;
+        public uint Capabilities;
+
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 256)]
+        public string DeviceInstanceId;
+
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 256)]
+        public string Description;
+
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 256)]
+        public string Manufacturer;
+
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 256)]
+        public string Model;
+
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 256)]
+        public string SerialNumber;
+
+        public WinBioVersion FirmwareVersion;
+    }
+
+    [DllImport("winbio.dll")]
+    private static extern int WinBioEnumBiometricUnits(uint factor, out IntPtr unitSchemaArray, out nuint unitCount);
+
+    [DllImport("winbio.dll")]
+    private static extern int WinBioOpenSession(
+        uint factor,
+        uint poolType,
+        uint flags,
+        IntPtr unitArray,
+        nuint unitCount,
+        IntPtr databaseId,
+        out uint sessionHandle);
+
+    [DllImport("winbio.dll")]
+    private static extern int WinBioCloseSession(uint sessionHandle);
+
+    [DllImport("winbio.dll")]
+    private static extern int WinBioLocateSensor(uint sessionHandle, out uint unitId);
+
+    [DllImport("winbio.dll")]
+    private static extern int WinBioCancel(uint sessionHandle);
+
+    [DllImport("winbio.dll")]
+    private static extern int WinBioFree(IntPtr address);
+
+    [DllImport("cfgmgr32.dll", CharSet = CharSet.Unicode)]
+    private static extern uint CM_Locate_DevNodeW(out uint devInst, string deviceId, uint flags);
+
+    [DllImport("cfgmgr32.dll")]
+    private static extern uint CM_Get_DevNode_Status(out uint status, out uint problemNumber, uint devInst, uint flags);
+}

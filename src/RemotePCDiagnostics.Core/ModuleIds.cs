@@ -103,6 +103,8 @@ public static class ModuleIds
     public static readonly Guid Displays = new("5d0f3b6e-8a41-4c2e-9f7d-2b6a1e9c4d83");
     /// <summary>Slug <c>DisplayOutputCheck</c>.</summary>
     public static readonly Guid DisplayOutputCheck = new("a3e7c912-4f6b-4d58-b0a1-7e2d9c5f8b64");
+    /// <summary>Slug <c>FingerprintReader</c>.</summary>
+    public static readonly Guid FingerprintReader = new("42df99a4-0690-4df1-b76e-f464804a733a");
     /// <summary>Slug <c>DeviceSensors</c>.</summary>
     public static readonly Guid DeviceSensors = new("07dc23a6-391f-4404-8151-a59781088800");
     /// <summary>Slug <c>WindowsMemoryTest</c>.</summary>
@@ -165,6 +167,7 @@ public static class ModuleIds
         [AudioDevices] = ModuleSlugs.AudioDevices,
         [Displays] = ModuleSlugs.Displays,
         [DisplayOutputCheck] = ModuleSlugs.DisplayOutputCheck,
+        [FingerprintReader] = ModuleSlugs.FingerprintReader,
         [WindowsMemoryTest] = ModuleSlugs.WindowsMemoryTest,
         [KeyboardTest] = ModuleSlugs.KeyboardTest,
         [DisplayTest] = ModuleSlugs.DisplayTest,
@@ -256,6 +259,8 @@ public static class ModuleSlugs
     public const string Displays = "Displays";
     /// <summary>The interactive video output check: plug a monitor into each video port in turn (Interactive tests page).</summary>
     public const string DisplayOutputCheck = "DisplayOutputCheck";
+    /// <summary>The interactive fingerprint reader touch test (Interactive tests page, shown only on PCs with a fingerprint sensor).</summary>
+    public const string FingerprintReader = "FingerprintReader";
     public const string KeyboardTest = "KeyboardTest";
     public const string DisplayTest = "DisplayTest";
     public const string PointerTest = "PointerTest";

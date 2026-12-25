@@ -1368,6 +1368,9 @@
   <data name="Qa.GuidedHelpCharger" xml:space="preserve">
     <value>Ziehen Sie das Ladegerät bei Aufforderung ab und stecken Sie es wieder ein. Windows muss jede Änderung erkennen und der Akku muss zu laden beginnen.</value>
   </data>
+  <data name="Qa.GuidedHelpFingerprint" xml:space="preserve">
+    <value>Berühren Sie den Fingerabdruckleser innerhalb von {0} Sekunden. Der Finger muss nicht in Windows Hello registriert sein. Dieser Schritt endet, sobald der Test ein Ergebnis hat.</value>
+  </data>
   <data name="Qa.GuidedHelpEthernet" xml:space="preserve">
     <value>Öffnen Sie die Prüfung, wählen Sie den Anschluss, stecken Sie ein Netzwerkkabel oder einen Loopback-Stecker ein und drücken Sie Start. Dieser Schritt endet, sobald die Prüfung ein Ergebnis hat.</value>
   </data>
@@ -5019,4 +5022,25 @@
   <data name="Plans.Locked.Row" xml:space="preserve"><value>Im einmaligen {0}-Tarif für diesen PC enthalten</value></data>
   <data name="Plans.Locked.Chip" xml:space="preserve"><value>Gesperrt</value></data>
   <data name="Plans.Locked.Repairs" xml:space="preserve"><value>Reparaturen mit einem Klick gibt es im {0}-Tarif</value></data>
+  <data name="Interactive.Fingerprint.SummaryDefault" xml:space="preserve">
+    <value>Fingerabdrucksensor berühren; Windows muss die Berührung erkennen</value>
+  </data>
+  <data name="Interactive.Fingerprint.Description" xml:space="preserve">
+    <value>Klicken Sie auf Start und berühren Sie den Fingerabdrucksensor innerhalb von {0} Sekunden. Kein gespeicherter Fingerabdruck und keine Administratorrechte erforderlich. Auf dem PC wird nichts geändert.</value>
+  </data>
+  <data name="Interactive.Fingerprint.SensorLabel" xml:space="preserve">
+    <value>Sensor:</value>
+  </data>
+  <data name="Interactive.Fingerprint.MakerLabel" xml:space="preserve">
+    <value>Hersteller:</value>
+  </data>
+  <data name="Interactive.Fingerprint.ProblemLabel" xml:space="preserve">
+    <value>Geräte-Manager:</value>
+  </data>
+  <data name="Interactive.Fingerprint.ServiceLabel" xml:space="preserve">
+    <value>Windows-Biometriedienst (WbioSrvc):</value>
+  </data>
+  <data name="Interactive.Fingerprint.TouchLabel" xml:space="preserve">
+    <value>Berührung:</value>
+  </data>
 </root>
