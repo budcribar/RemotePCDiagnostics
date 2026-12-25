@@ -135,6 +135,7 @@
   <data name="Module.UsbPorts" xml:space="preserve">
     <value>USB 端口和设备</value>
   </data>
+  <data name="Module.StartupItems" xml:space="preserve"><value>启动应用和预装软件</value></data>
   <data name="Module.Displays" xml:space="preserve">
     <value>显示器和视频输出</value>
   </data>
@@ -481,6 +482,7 @@
   <data name="Bench.RestartBeforeMessage" xml:space="preserve"><value>将在 60 秒后重启。电脑恢复后几分钟会自动运行重启前基准测试。</value></data>
   <data name="Bench.ExperimentCancelled" xml:space="preserve"><value>基准测试实验已取消。</value></data>
   <data name="Bench.StopBeforeComparison" xml:space="preserve"><value>比较前已停止：所选修改均未成功。</value></data>
+  <data name="Failure.StartupItems" xml:space="preserve"><value>无法检查此电脑上随 Windows 启动的项目。</value></data>
   <data name="Failure.Displays" xml:space="preserve"><value>无法检查此电脑上的显示。</value></data>
   <data name="Failure.DeviceSensors" xml:space="preserve"><value>无法检查这台电脑上的传感器。</value></data>
   <data name="Failure.BsodHistory" xml:space="preserve"><value>无法读取这台电脑上的蓝屏和关机历史记录。</value></data>
@@ -850,6 +852,9 @@
   <data name="RecordChecks.LinkRefused" xml:space="preserve"><value>Admin 拒绝了上传链接（已使用或已过期）。请从 Admin 重新开始“录制检查”。</value></data>
   <data name="RecordChecks.TimedOut" xml:space="preserve"><value>上传超时</value></data>
   <data name="RecordChecks.Retrying" xml:space="preserve"><value>无法连接 Admin（{0}）。正在重试…</value></data>
+  <data name="Progress.Startup.Keys" xml:space="preserve"><value>正在读取 Run 注册表项和计划任务…</value></data>
+  <data name="Progress.Startup.Programs" xml:space="preserve"><value>正在检查每个启动程序的发布者…</value></data>
+  <data name="Progress.Startup.Memory" xml:space="preserve"><value>正在读取它们的内存使用量…</value></data>
   <data name="Progress.Displays.Monitors" xml:space="preserve"><value>正在读取显示器和视频输出…</value></data>
   <data name="Progress.Displays.Resets" xml:space="preserve"><value>正在读取系统日志中的显示驱动程序重置…</value></data>
   <data name="Progress.Displays.Bios" xml:space="preserve"><value>正在检查 BIOS 中已关闭的视频输出…</value></data>

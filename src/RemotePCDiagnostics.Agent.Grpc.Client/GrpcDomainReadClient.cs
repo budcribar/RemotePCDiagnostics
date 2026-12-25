@@ -138,6 +138,12 @@ public sealed class GrpcDomainReadClient : IDisposable
             s => (s.Ok, s.Problems, s.HasError ? s.Error : null),
             ct);
 
+    public Task<DomainReadResult<StartupTasksResponse>> ReadStartupTasksAsync(CancellationToken ct = default) =>
+        InvokeAsync(
+            token => _client.ReadStartupTasksAsync(new ReadStartupTasksRequest(), cancellationToken: token).ResponseAsync,
+            s => (s.Ok, s.Problems, s.HasError ? s.Error : null),
+            ct);
+
     public void Dispose()
     {
         if (_ownsChannel)

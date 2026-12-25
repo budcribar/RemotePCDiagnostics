@@ -111,6 +111,12 @@ public sealed class SystemWmiSource(ILogger? log = null, TimeSpan? timeout = nul
     private static WmiQueryResult Run(string ns, string wql)
     {
         var rows = new List<WmiRow>();
+        // Not a WMI class: Windows gives a task's triggers only through Task Scheduler itself.
+        if (Platform.StartupTaskList.IsQuery(wql))
+        {
+            rows.AddRange(Platform.WindowsTaskScheduler.ListStartupTasks().Select(Platform.StartupTaskList.ToRow));
+            return new(ns, wql, rows);
+        }
         using var searcher = new System.Management.ManagementObjectSearcher(ns, wql);
         using var found = searcher.Get();
         foreach (var o in found)

@@ -40,6 +40,24 @@ public sealed class DomainSnapshotWmiAdapterTests
     }
 
     [Fact]
+    public async Task StartupQueries_AreAnswered_AndAnOlderAgentSaysItCantListTasks()
+    {
+        var auto = new SystemServiceFact("A", "A", "Running", "Auto", @"C:\a.exe", 0, 4);
+        var source = new FakeDomainReadSource(services: [auto, auto with { Name = "B", StartMode = "Manual" }],
+            startupTasks: [new(@"\T", "HP", "x.exe", true, true, false)]);
+        var adapter = new DomainSnapshotWmiAdapter(source);
+        var services = await adapter.QueryAsync(@"root\cimv2", Core.Startup.StartupReader.ServicesSql);
+        Assert.Equal("A", Assert.Single(services.Rows!).Str("Name"));
+        var tasks = await adapter.QueryAsync(Core.Platform.StartupTaskList.Namespace, Core.Platform.StartupTaskList.Query);
+        Assert.Equal(new StartupTaskFact(@"\T", "HP", "x.exe", true, true, false), Core.Platform.StartupTaskList.FromRow(Assert.Single(tasks.Rows!)));
+        Assert.True((await adapter.QueryAsync(@"root\cimv2", Core.Areas.WmiResourceHogsSource.ProcessesSql)).Success);
+
+        var old = await new DomainSnapshotWmiAdapter(new FakeDomainReadSource()).QueryAsync(Core.Platform.StartupTaskList.Namespace, Core.Platform.StartupTaskList.Query);
+        Assert.False(old.Success);
+        Assert.Contains("can't list scheduled tasks", old.Error);
+    }
+
+    [Fact]
     public async Task PropagatesFieldLevelProblem_AndFailsOnUnmappedClass()
     {
         var adapter = new DomainSnapshotWmiAdapter(new FakeDomainReadSource(servicesError: "Access denied (0x5)"));
@@ -98,7 +116,8 @@ public sealed class DomainSnapshotWmiAdapterTests
         Assert.Equal(2, calls);
     }
 
-    private sealed class FakeDomainReadSource(string? servicesError = null, Func<CancellationToken, Task>? onDriversRead = null) : IAgentDomainReadSource
+    private sealed class FakeDomainReadSource(string? servicesError = null, Func<CancellationToken, Task>? onDriversRead = null,
+        IReadOnlyList<SystemServiceFact>? services = null, IReadOnlyList<StartupTaskFact>? startupTasks = null) : IAgentDomainReadSource
     {
         public Task<DomainReadSnapshot<HardwareInventoryData>> ReadHardwareInventoryAsync(CancellationToken ct = default)
         {
@@ -116,10 +135,13 @@ public sealed class DomainSnapshotWmiAdapterTests
                 NetworkAdapters: [],
                 Os: null,
                 InstalledUpdates: [],
-                Services: []);
+                Services: services ?? []);
             var problems = servicesError is null ? [] : new[] { new DomainReadProblem("services", servicesError) };
             return Task.FromResult(new DomainReadSnapshot<HardwareInventoryData>(problems.Length == 0, data, problems, servicesError));
         }
+
+        public Task<DomainReadSnapshot<StartupTasksData>> ReadStartupTasksAsync(CancellationToken ct = default) => Task.FromResult(startupTasks is null
+            ? new DomainReadSnapshot<StartupTasksData>(false, null, [], IAgentDomainReadSource.NoStartupTasks) : new DomainReadSnapshot<StartupTasksData>(true, new(startupTasks), []));
 
         public async Task<DomainReadSnapshot<DeviceDriversData>> ReadDeviceDriversAsync(CancellationToken ct = default)
         {

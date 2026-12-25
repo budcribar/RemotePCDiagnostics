@@ -1279,6 +1279,9 @@ public sealed class GrpcElevatedCommandBridge : IElevatedCommandBridge, IAgentDo
     public Task<DomainReadSnapshot<RestorePointsData>> ListRestorePointsAsync(CancellationToken ct = default) =>
         _domainReads.ListRestorePointsAsync(ct);
 
+    public Task<DomainReadSnapshot<StartupTasksData>> ReadStartupTasksAsync(CancellationToken ct = default) =>
+        _domainReads.ReadStartupTasksAsync(ct);
+
     public void Dispose()
     {
         _disposed = true;

@@ -114,6 +114,9 @@ internal sealed class ReplayedPc(MachineRecording recording, FaultPlan? faults =
     public Modules.OfficeAddins.OfficeAddinsModule OfficeAddins() => new(Registry, Replay.OutlookFiles, Clock);
     public bool HasOfficeAddins => Has(c => c.Kind == RecordedCall.OutlookFilesKind);
     public bool HasDisplays => Has(c => c.Kind == RecordedCall.DisplayKind);
+    /// <summary>Startup apps &amp; bloatware: the Startup folders and programs from the recording, the rest from the registry and WMI.</summary>
+    public Modules.StartupItems.StartupItemsModule StartupItems() => new(Registry, Wmi, Replay.StartupFiles);
+    public bool HasStartupItems => Has(c => c.Kind == RecordedCall.StartupKind);
     /// <summary>Motion, light &amp; presence sensors: the Sensor API answer from the recording, Device Manager from WMI.</summary>
     public Modules.DeviceSensors.DeviceSensorsModule DeviceSensorsCheck() => new(DeviceSensors, Wmi);
     public bool HasDeviceSensors => Has(c => c.Kind == RecordedCall.DeviceSensorsKind);

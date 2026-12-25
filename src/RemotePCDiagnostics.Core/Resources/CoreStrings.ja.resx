@@ -135,6 +135,7 @@
   <data name="Module.UsbPorts" xml:space="preserve">
     <value>USB ポートとデバイス</value>
   </data>
+  <data name="Module.StartupItems" xml:space="preserve"><value>スタートアップ アプリと不要ソフト</value></data>
   <data name="Module.Displays" xml:space="preserve">
     <value>ディスプレイと映像出力</value>
   </data>
@@ -481,6 +482,7 @@
   <data name="Bench.RestartBeforeMessage" xml:space="preserve"><value>60秒後に再起動します。PCの起動後数分で再起動前のベンチマークを自動実行します。</value></data>
   <data name="Bench.ExperimentCancelled" xml:space="preserve"><value>ベンチマーク実験をキャンセルしました。</value></data>
   <data name="Bench.StopBeforeComparison" xml:space="preserve"><value>比較前に停止しました。選択した変更は成功しませんでした。</value></data>
+  <data name="Failure.StartupItems" xml:space="preserve"><value>このPCでWindowsと同時に起動するものを確認できませんでした。</value></data>
   <data name="Failure.Displays" xml:space="preserve"><value>このPCでは表示を確認できませんでした。</value></data>
   <data name="Failure.DeviceSensors" xml:space="preserve"><value>この PC のセンサーをチェックできませんでした。</value></data>
   <data name="Failure.BsodHistory" xml:space="preserve"><value>この PC ではブルー スクリーンとシャットダウン履歴を読み取ることができませんでした。</value></data>
@@ -850,6 +852,9 @@
   <data name="RecordChecks.LinkRefused" xml:space="preserve"><value>Admin がアップロード リンクを拒否しました（使用済みまたは期限切れ）。Admin から「チェックを記録」をもう一度開始してください。</value></data>
   <data name="RecordChecks.TimedOut" xml:space="preserve"><value>アップロードがタイムアウトしました</value></data>
   <data name="RecordChecks.Retrying" xml:space="preserve"><value>Admin に接続できませんでした（{0}）。再試行しています…</value></data>
+  <data name="Progress.Startup.Keys" xml:space="preserve"><value>Runキーとスケジュールされたタスクを読み取っています…</value></data>
+  <data name="Progress.Startup.Programs" xml:space="preserve"><value>スタートアップ プログラムの発行元を確認しています…</value></data>
+  <data name="Progress.Startup.Memory" xml:space="preserve"><value>メモリの使用量を読み取っています…</value></data>
   <data name="Progress.Displays.Monitors" xml:space="preserve"><value>モニターと映像出力を読み取っています…</value></data>
   <data name="Progress.Displays.Resets" xml:space="preserve"><value>システム ログのディスプレイ ドライバーのリセットを読み取っています…</value></data>
   <data name="Progress.Displays.Bios" xml:space="preserve"><value>BIOS でオフになっている映像出力を確認しています…</value></data>

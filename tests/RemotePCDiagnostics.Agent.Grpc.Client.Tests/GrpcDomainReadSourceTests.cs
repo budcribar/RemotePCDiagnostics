@@ -141,6 +141,22 @@ public sealed class GrpcDomainReadSourceTests
     }
 
     [Fact]
+    public async Task StartupTasks_MapToCoreFacts()
+    {
+        var invoker = new FakeCallInvoker();
+        invoker.OnUnary<V1.ReadStartupTasksRequest, V1.StartupTasksResponse>("/rpcd.agent.v1.AgentControl/ReadStartupTasks", _ =>
+            new V1.StartupTasksResponse { Ok = true, Tasks = { new V1.StartupTaskInfo { Path = @"\A\B", Author = "HP", Command = "x.exe", Enabled = true, AtBoot = true } } });
+        using var source = new GrpcDomainReadSource(new GrpcDomainReadClient(new V1.AgentControl.AgentControlClient(invoker)));
+        var result = await source.ReadStartupTasksAsync();
+        Assert.True(result.Ok);
+        Assert.Equal(new StartupTaskFact(@"\A\B", "HP", "x.exe", true, false, true), Assert.Single(result.Data!.Tasks));
+
+        invoker.OnUnary<V1.ReadStartupTasksRequest, V1.StartupTasksResponse>("/rpcd.agent.v1.AgentControl/ReadStartupTasks", _ =>
+            throw new global::Grpc.Core.RpcException(new(global::Grpc.Core.StatusCode.Unimplemented, "")));
+        Assert.Equal(IAgentDomainReadSource.NoStartupTasks, (await source.ReadStartupTasksAsync()).Error); // an older Agent
+    }
+
+    [Fact]
     public async Task PartialReadProblems_MapToDomainReadProblems()
     {
         var invoker = new FakeCallInvoker();

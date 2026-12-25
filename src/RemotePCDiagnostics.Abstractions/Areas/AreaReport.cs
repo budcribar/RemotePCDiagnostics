@@ -149,6 +149,10 @@ public enum RemediationKind
     /// <summary>Stops one COM add-in from loading in one Office app, for this account (HKCU LoadBehavior = 2, what Office's own COM Add-ins
     /// dialog writes). Target = "{app}|{ProgID}" (<c>OfficeAddins.Target</c>). Undo puts the old value back, or removes it.</summary>
     DisableOfficeAddin,
+    /// <summary>Stops one entry from starting with Windows without deleting anything: its switch in Windows' startup apps list, a known PC
+    /// maker extra's service set to Manual, or an allowlisted task turned off. Target = app:, service: or task: and its name
+    /// (StartupFixTarget). Machine-wide ones go through the elevated Agent. Undo turns it back on.</summary>
+    DisableStartupItem,
 }
 
 /// <summary>A one-click remediation button attached to an <see cref="AreaCard"/> or <see cref="AreaRow"/>.</summary>

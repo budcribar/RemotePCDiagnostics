@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using RemotePCDiagnostics.Core.Areas;
 using RemotePCDiagnostics.Core.Battery;
+using RemotePCDiagnostics.Core.Platform;
 using RemotePCDiagnostics.Core.Session;
 
 namespace RemotePCDiagnostics.Core.DataSources;
@@ -37,6 +38,7 @@ public sealed class DomainSnapshotWmiAdapter(
     private readonly Snapshot<SecurityPostureData> _security = new(domainReads.ReadSecurityPostureAsync, ReuseMedium, clock);
     private readonly Snapshot<BiosSettingsData> _bios = new(domainReads.ReadBiosSettingsAsync, ReuseSlow, clock);
     private readonly Snapshot<RestorePointsData> _restorePoints = new(domainReads.ListRestorePointsAsync, ReuseSlow, clock);
+    private readonly Snapshot<StartupTasksData> _startupTasks = new(domainReads.ReadStartupTasksAsync, ReuseMedium, clock);
     private readonly Snapshot<DriveRows> _drives = new(async ct =>
     {
         var read = readDrives ?? (domainReads is IElevatedCommandBridge agent ? agent.ReadDrivesAsync : null);
@@ -58,6 +60,7 @@ public sealed class DomainSnapshotWmiAdapter(
         _security.Invalidate();
         _bios.Invalidate();
         _restorePoints.Invalidate();
+        _startupTasks.Invalidate();
         _drives.Invalidate();
     }
 
@@ -405,6 +408,8 @@ public sealed class DomainSnapshotWmiAdapter(
         "win32_directory" => DumpFoldersAsync(query, ct),
 
         "systemrestore" => RestorePointsAsync(ct),
+
+        StartupTaskList.ClassNameLower => From(_startupTasks, "tasks", d => d.Tasks.Select(StartupTaskList.ToRow), ct),
 
         _ => Task.FromResult(new Answer(null, $"WMI class '{query.ClassName}' is not mapped to an OS-neutral domain read RPC.")),
     };

@@ -97,6 +97,8 @@ public sealed record RecordedCall
     public const string UsbKind = "usb";
     /// <summary>The display configuration (<see cref="Display.DisplaySnapshot"/>), kept as JSON in <see cref="StdOut"/>.</summary>
     public const string DisplayKind = "display";
+    /// <summary>The Startup folders and startup programs (<see cref="Startup.StartupFilesSnapshot"/>), kept as JSON in <see cref="StdOut"/>.</summary>
+    public const string StartupKind = "startup";
     /// <summary>Outlook's data files (<see cref="Office.OutlookDataFiles"/>: names, sizes, dates), kept as JSON in <see cref="StdOut"/>.</summary>
     public const string OutlookFilesKind = "outlookfiles";
     /// <summary>The browsers' settings (<see cref="BrowserSnapshot"/>, profile names scrubbed), kept as JSON in <see cref="StdOut"/>.</summary>
@@ -250,11 +252,12 @@ public sealed record RecordedCall
     public static RecordedCall FromVideo(string query, string? json, string? error = null) => new() { Kind = VideoKind, Query = query, StdOut = json, Error = error };
     public static RecordedCall FromUsb(Usb.UsbSnapshot s) => new() { Kind = UsbKind, StdOut = s.ToJson(), Error = s.Error };
     public static RecordedCall FromDisplay(Display.DisplaySnapshot s) => new() { Kind = DisplayKind, StdOut = s.ToJson(), Error = s.Error };
+    public static RecordedCall FromStartup(Startup.StartupFilesSnapshot s) => new() { Kind = StartupKind, StdOut = s.ToJson(), Error = s.Error };
     public static RecordedCall FromBrowsers(BrowserSnapshot s) => new() { Kind = BrowsersKind, StdOut = s.Scrubbed().ToJson(), Error = s.Error };
 
     /// <summary>Kept as rows, like WMI (WMI, registry, the package list, antivirus products).</summary>
     public bool HasRows => Kind is WmiKind or RegistryKind or PackagesKind or AntivirusKind;
 
     /// <summary>Short text naming the call, for test messages.</summary>
-    public string Describe() => HasRows ? $"{Kind} {Namespace} \"{Query}\"" : Kind == FileKind ? $"file {File}" : Kind is AudioKind or WifiKind or UsbKind or DisplayKind or DeviceSensorsKind or BrowsersKind ? Kind : Kind == DiskScanKind ? $"diskscan {Query}" : Kind == SelfTestKind ? $"selftest {Query}" : Kind == MemoryDiagnosticKind ? $"memdiag {Query}" : Kind == CoolingKind ? $"cooling {Query}" : $"{File} {string.Join(' ', Args ?? [])}";
+    public string Describe() => HasRows ? $"{Kind} {Namespace} \"{Query}\"" : Kind == FileKind ? $"file {File}" : Kind is AudioKind or WifiKind or UsbKind or DisplayKind or DeviceSensorsKind or StartupKind or BrowsersKind ? Kind : Kind == DiskScanKind ? $"diskscan {Query}" : Kind == SelfTestKind ? $"selftest {Query}" : Kind == MemoryDiagnosticKind ? $"memdiag {Query}" : Kind == CoolingKind ? $"cooling {Query}" : $"{File} {string.Join(' ', Args ?? [])}";
 }

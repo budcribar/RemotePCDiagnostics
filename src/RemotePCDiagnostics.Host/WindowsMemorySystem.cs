@@ -12,6 +12,7 @@ using RemotePCDiagnostics.Core.Optimizations;
 using RemotePCDiagnostics.Core.Projects;
 using RemotePCDiagnostics.Core.Session;
 using RemotePCDiagnostics.Core.Storage;
+using RemotePCDiagnostics.Core.Startup;
 
 namespace RemotePCDiagnostics.Host;
 
@@ -32,6 +33,7 @@ public sealed partial class WindowsMemorySystem(ILogger? log = null, IAdminSetti
     private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
     private const string Run32Key = @"Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Run";
     private const string ApprovedKey = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run";
+    private const string ApprovedFolderKey = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\StartupFolder";
     private const string Approved32Key = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run32";
     private const string UwpStartupKey = @"Software\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\SystemAppData";
     private const int SM_DIGITIZER = 94;
@@ -1115,6 +1117,16 @@ public sealed partial class WindowsMemorySystem(ILogger? log = null, IAdminSetti
             using var klm = Registry.LocalMachine.OpenSubKey(ApprovedKey);
             return klm?.GetValue(name[5..]) as byte[];
         }
+        if (StartupFolderName.FileOf(name, StartupFolderName.AllUsers) is { } common)
+        {
+            using var kf = Registry.LocalMachine.OpenSubKey(ApprovedFolderKey);
+            return kf?.GetValue(common) as byte[];
+        }
+        if (StartupFolderName.FileOf(name, StartupFolderName.User) is { } own)
+        {
+            using var kf = Registry.CurrentUser.OpenSubKey(ApprovedFolderKey);
+            return kf?.GetValue(own) as byte[];
+        }
         using var k = Registry.CurrentUser.OpenSubKey(ApprovedKey);
         return k?.GetValue(name) as byte[];
     }
@@ -1135,9 +1147,19 @@ public sealed partial class WindowsMemorySystem(ILogger? log = null, IAdminSetti
             _admin.SetStartupApproved(name, value);
             return;
         }
-        using var run = Registry.CurrentUser.OpenSubKey(RunKey);
-        if (run?.GetValue(name) is null) throw new InvalidOperationException("Not a per-user startup entry");
-        using var k = Registry.CurrentUser.CreateSubKey(ApprovedKey);
+        var file = StartupFolderName.FileOf(name, StartupFolderName.User);
+        if (file is not null)
+        {
+            if (!StartupFolderName.IsSafeFile(file) || !File.Exists(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Startup), file)))
+                throw new InvalidOperationException("Not in this account's Startup folder");
+            name = file;
+        }
+        else
+        {
+            using var run = Registry.CurrentUser.OpenSubKey(RunKey);
+            if (run?.GetValue(name) is null) throw new InvalidOperationException("Not a per-user startup entry");
+        }
+        using var k = Registry.CurrentUser.CreateSubKey(file is null ? ApprovedKey : ApprovedFolderKey);
         if (value is null) k.DeleteValue(name, throwOnMissingValue: false);
         else k.SetValue(name, value, RegistryValueKind.Binary);
     }

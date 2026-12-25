@@ -61,6 +61,8 @@ public static class ModuleIds
     public static readonly Guid DuplicateFiles = new("e22a8740-410a-4da5-a912-21ea7f7d195f");
     /// <summary>Slug <c>SleepWake</c>.</summary>
     public static readonly Guid SleepWake = new("d8665737-c11d-44ad-b1d3-72b14dcdaedd");
+    /// <summary>Slug <c>StartupItems</c>.</summary>
+    public static readonly Guid StartupItems = new("d2bcf647-87d6-480c-aafb-66be10f4007a");
     /// <summary>Slug <c>DeveloperSetup</c>.</summary>
     public static readonly Guid DeveloperSetup = new("c4e8a912-3f7b-4d61-9b5e-2e8f1a7c4d03");
     /// <summary>Slug <c>BiosFirmware</c>.</summary>
@@ -141,6 +143,7 @@ public static class ModuleIds
         [DiskSpace] = ModuleSlugs.DiskSpace,
         [DuplicateFiles] = ModuleSlugs.DuplicateFiles,
         [SleepWake] = ModuleSlugs.SleepWake,
+        [StartupItems] = ModuleSlugs.StartupItems,
         [DeveloperSetup] = ModuleSlugs.DeveloperSetup,
         [BiosFirmware] = ModuleSlugs.BiosFirmware,
         [Sound] = ModuleSlugs.Sound,
@@ -195,6 +198,8 @@ public static class ModuleSlugs
     public const string DriveHealth = "DriveHealth";
     public const string Services = "Services";
     public const string Programs = "Programs";
+    /// <summary>Startup apps &amp; bloatware: everything that starts by itself, with trials and PC makers' extras flagged.</summary>
+    public const string StartupItems = "StartupItems";
     public const string Network = "Network";
     public const string EventLog = "EventLog";
     public const string Crashes = "Crashes";

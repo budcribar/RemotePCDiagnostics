@@ -276,6 +276,119 @@ public static class WindowsTaskScheduler
         return count;
     }
 
+    // Trigger and action types from taskschd.h.
+    private const int TriggerBoot = 8;
+    private const int TriggerLogon = 9;
+    private const int ActionExec = 0;
+
+    /// <summary>
+    /// The tasks with a sign-in or startup trigger that is on, in every folder except Windows' own (<see cref="StartupTaskList.WindowsOwnFolder"/>).
+    /// A task whose definition this account can't read is left out.
+    /// </summary>
+    [SupportedOSPlatform("windows")]
+    public static IReadOnlyList<Session.StartupTaskFact> ListStartupTasks(CancellationToken ct = default)
+    {
+        var found = new List<Session.StartupTaskFact>();
+        object? serviceObj = null;
+        object? rootObj = null;
+        try
+        {
+            serviceObj = ConnectService();
+            dynamic service = serviceObj;
+            rootObj = service.GetFolder("\\");
+            AddStartupTasks(rootObj, found, ct);
+        }
+        finally
+        {
+            SafeReleaseCom(rootObj);
+            SafeReleaseCom(serviceObj);
+        }
+        return found;
+    }
+
+    [SupportedOSPlatform("windows")]
+    private static void AddStartupTasks(object folderObj, List<Session.StartupTaskFact> found, CancellationToken ct)
+    {
+        dynamic folder = folderObj;
+        string path = (string)(folder.Path ?? "\\");
+        if (IsExcludedFolder(path, StartupTaskList.WindowsOwnFolder)) return;
+        object? tasksObj = null;
+        try
+        {
+            tasksObj = folder.GetTasks(TaskEnumHidden);
+            dynamic tasks = tasksObj;
+            int count = (int)tasks.Count;
+            for (var i = 1; i <= count; i++)
+            {
+                ct.ThrowIfCancellationRequested();
+                object? taskObj = null;
+                try
+                {
+                    taskObj = tasks[i];
+                    if (ReadStartupTask(taskObj) is { } fact) found.Add(fact);
+                }
+                catch (Exception ex) when (ex is COMException or UnauthorizedAccessException or FileNotFoundException) { }
+                finally { SafeReleaseCom(taskObj); }
+            }
+        }
+        finally { SafeReleaseCom(tasksObj); }
+
+        object? subFoldersObj = null;
+        try
+        {
+            subFoldersObj = folder.GetFolders(0);
+            dynamic subFolders = subFoldersObj;
+            int count = (int)subFolders.Count;
+            for (var i = 1; i <= count; i++)
+            {
+                ct.ThrowIfCancellationRequested();
+                object? subObj = null;
+                try
+                {
+                    subObj = subFolders[i];
+                    AddStartupTasks(subObj, found, ct);
+                }
+                catch (UnauthorizedAccessException) { }
+                finally { SafeReleaseCom(subObj); }
+            }
+        }
+        finally { SafeReleaseCom(subFoldersObj); }
+    }
+
+    /// <summary>The task when it starts at sign-in or with Windows, else null.</summary>
+    [SupportedOSPlatform("windows")]
+    private static Session.StartupTaskFact? ReadStartupTask(object taskObj)
+    {
+        dynamic task = taskObj;
+        object? defObj = null;
+        try
+        {
+            defObj = task.Definition;
+            dynamic def = defObj;
+            bool signIn = false, boot = false;
+            foreach (dynamic trigger in def.Triggers)
+            {
+                if (!(bool)trigger.Enabled) continue;
+                int type = (int)trigger.Type;
+                signIn |= type == TriggerLogon;
+                boot |= type == TriggerBoot;
+            }
+            if (!signIn && !boot) return null;
+            var command = "";
+            foreach (dynamic action in def.Actions)
+            {
+                if ((int)action.Type != ActionExec) continue;
+                var program = ((string?)action.Path ?? "").Trim();
+                var arguments = ((string?)action.Arguments ?? "").Trim();
+                if (program.Contains(' ') && !program.StartsWith('"')) program = "\"" + program + "\"";
+                command = arguments.Length == 0 ? program : program + " " + arguments;
+                break;
+            }
+            return new((string)task.Path, (string?)def.RegistrationInfo.Author ?? "", command, (bool)task.Enabled, signIn, boot);
+        }
+        finally { SafeReleaseCom(defObj); }
+    }
+
     internal static bool IsExcludedFolder(string folderPath, string excludedPrefix)
     {
         if (string.IsNullOrEmpty(excludedPrefix)) return false;

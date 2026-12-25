@@ -187,6 +187,25 @@ public sealed class AgentControlAllRpcsTests
     }
 
     [Fact]
+    public async Task ReadStartupTasks_answers_the_app_and_refuses_a_restricted_caller()
+    {
+        var endPoint = CreateUniqueEndPoint();
+        var handlers = new AgentControlHandlers
+        {
+            PeerResolver = GetHeaderPeer,
+            ReadStartupTasksAsync = _ => Task.FromResult(new StartupTasksResponse { Ok = true, Tasks = { new StartupTaskInfo { Path = @"\PowerENGAGE", Enabled = true, AtSignIn = true } } }),
+        };
+        await using var host = new AgentControlGrpcHost(
+            endPoint, handlers, interceptor: CreateHeaderRoleInterceptor(), callerIdentityResolver: ResolveHeaderCaller);
+        await host.StartAsync();
+        using var channel = CreateChannel(endPoint);
+        var client = new AgentControl.AgentControlClient(channel);
+
+        Assert.Equal(@"\PowerENGAGE", Assert.Single((await client.ReadStartupTasksAsync(new ReadStartupTasksRequest(), Headers("elevated", "admin"))).Tasks).Path);
+        await Assert.ThrowsAsync<RpcException>(async () => await client.ReadStartupTasksAsync(new ReadStartupTasksRequest(), Headers("restricted", "user-a")));
+    }
+
+    [Fact]
     public async Task Mutations_ManageServiceSyncSystemTimeApplySystemSetting_ValidateAndExecute()
     {
         var endPoint = CreateUniqueEndPoint();

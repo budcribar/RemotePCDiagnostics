@@ -35,6 +35,7 @@
     <ProjectReference Include="..\..\src\Modules\Sound\RemotePCDiagnostics.Modules.Sound.csproj" />
     <ProjectReference Include="..\..\src\Modules\UsbPorts\RemotePCDiagnostics.Modules.UsbPorts.csproj" />
     <ProjectReference Include="..\..\src\Modules\Displays\RemotePCDiagnostics.Modules.Displays.csproj" />
+    <ProjectReference Include="..\..\src\Modules\StartupItems\RemotePCDiagnostics.Modules.StartupItems.csproj" />
     <ProjectReference Include="..\..\src\Modules\OfficeAddins\RemotePCDiagnostics.Modules.OfficeAddins.csproj" />
     <ProjectReference Include="..\..\src\Modules\DeviceSensors\RemotePCDiagnostics.Modules.DeviceSensors.csproj" />
   </ItemGroup>

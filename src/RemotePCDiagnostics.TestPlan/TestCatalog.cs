@@ -67,6 +67,7 @@ public static class TestCatalog
             new("WindowsMaintenance", "Windows maintenance", "checks", TestPlace.Checks),
             new("Programs", "Programs & updates", "checks", TestPlace.Checks),
             new("OfficeAddins", "Outlook & Office add-ins", "checks", TestPlace.Checks),
+            new("StartupItems", "Startup apps & bloatware", "checks", TestPlace.Checks),
             new("DeveloperSetup", "Developer setup", "checks", TestPlace.Checks),
             new("SecurityEssentials", "Security essentials", "checks", TestPlace.Checks),
             new("SecurityAudit", "Windows security & baseline audit", "checks", TestPlace.Checks, "security"),

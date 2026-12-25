@@ -22,6 +22,7 @@ public class ModuleIdsTests
         ["DriveHealth"] = "6e35be79-5873-46de-b029-de1c69e05d58",
         ["Services"] = "33fea5b3-3004-4fe5-8188-1d0cb0e14c93",
         ["Programs"] = "031e7150-84b6-4d77-8788-28dccaa94246",
+        ["StartupItems"] = "d2bcf647-87d6-480c-aafb-66be10f4007a",
         ["Network"] = "b20a783c-c8b2-4674-a40a-37244b1b5e02",
         ["EventLog"] = "3f767a16-4998-45dc-8883-f1f0068adfc0",
         ["Crashes"] = "31248025-232b-48ed-a0aa-b1a90fa045c0",

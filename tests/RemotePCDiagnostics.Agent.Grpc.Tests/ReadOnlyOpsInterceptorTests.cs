@@ -43,6 +43,7 @@ public sealed class ReadOnlyOpsInterceptorTests
         "WatchOperation",
         "ReadDefenderStatus",
         "GetServiceState",
+        "ReadStartupTasks",
         "PrepareMachine",
         "WriteState",
         "AddJournalEntry",

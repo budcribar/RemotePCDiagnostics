@@ -109,6 +109,9 @@ public sealed partial class AgentControlGrpcService : AgentControl.AgentControlB
     public override Task<DefenderStatus> ReadDefenderStatus(ReadDefenderStatusRequest request, ServerCallContext context)
         => InvokeReadAsync("ReadDefenderStatus", _handlers.ReadDefenderStatusAsync, context.CancellationToken);
 
+    public override Task<StartupTasksResponse> ReadStartupTasks(ReadStartupTasksRequest request, ServerCallContext context)
+        => InvokeReadAsync("ReadStartupTasks", _handlers.ReadStartupTasksAsync, context.CancellationToken);
+
     public override Task<ServiceState> GetServiceState(ServiceStateRequest request, ServerCallContext context)
     {
         if (string.IsNullOrWhiteSpace(request.ServiceName))

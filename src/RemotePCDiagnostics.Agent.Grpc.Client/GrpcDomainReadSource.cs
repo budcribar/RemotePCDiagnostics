@@ -54,6 +54,14 @@ public sealed class GrpcDomainReadSource : IAgentDomainReadSource, IDisposable
     public async Task<DomainReadSnapshot<RestorePointsData>> ListRestorePointsAsync(CancellationToken ct = default) =>
         Map(await _client.ListRestorePointsAsync(ct).ConfigureAwait(false), MapRestorePoints);
 
+    public async Task<DomainReadSnapshot<StartupTasksData>> ReadStartupTasksAsync(CancellationToken ct = default)
+    {
+        var read = await _client.ReadStartupTasksAsync(ct).ConfigureAwait(false);
+        if (read.GrpcStatusCode == global::Grpc.Core.StatusCode.Unimplemented) return new(false, null, [], IAgentDomainReadSource.NoStartupTasks);
+        return Map(read, s => new StartupTasksData(
+            s.Tasks.Select(t => new StartupTaskFact(t.Path, t.Author, t.Command, t.Enabled, t.AtSignIn, t.AtBoot)).ToList()));
+    }
+
     public void Dispose()
     {
         if (_ownsClient)
