@@ -67,6 +67,25 @@ public sealed class WindowsPipeSecurityTests
     }
 
     [Fact]
+    public void EvaluateCaller_FollowsTheAppToItsRestartedCopy()
+    {
+        int? current = 100;
+        var options = new WindowsPipeCallerPolicyOptions { ExpectedClientPidProvider = () => current };
+        bool Allowed(int pid) => WindowsPipeCallerPolicy.EvaluateCaller(
+            new PeerInfo("app", pid, null, @"C:\App\Host.exe", true, "windows-named-pipe"), options).Allowed;
+
+        Assert.True(Allowed(100));
+        Assert.False(Allowed(200));
+
+        current = 200; // the app restarted itself to reconnect
+        Assert.True(Allowed(200));
+        Assert.False(Allowed(100));
+
+        current = null; // the app has ended
+        Assert.False(Allowed(200));
+    }
+
+    [Fact]
     public void EvaluateCaller_EnforcesActiveConsoleSessionPidAndExePath()
     {
         var expectedExe = Path.Combine(Path.GetTempPath(), "rpcd-host", "RemotePCDiagnostics.Host.exe");
