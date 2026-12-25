@@ -215,13 +215,24 @@
                         var targetLabel = b == PointerButton.Left ? L("Pane.PointerDragLeftTarget") : L("Pane.PointerDragRightTarget");
                         var boxLabel = b == PointerButton.Left ? L("Pane.PositionLeft") : L("Pane.PositionRight");
                         <div class="ptr-drop @(done ? "ptr-hit" : "")" data-testid="pointer-drop-@testKey"
-                             @onpointerup="e => OnDrop(b, e)" @onpointerup:stopPropagation="true">@targetLabel</div>
-                        @if (!done)
-                        {
-                            var dragging = _dragBox == b;
-                            <div class="ptr-box @(dragging ? "ptr-dragging" : "")" data-testid="pointer-box-@testKey" draggable="false"
-                                 @onpointerdown="e => OnDragStart(b, e)" @onmousedown:preventDefault="true">@boxLabel</div>
-                        }
+                             @onpointerup="e => OnDrop(b, e)" @onpointerup:stopPropagation="true">
+                            @if (done)
+                            {
+                                <div class="ptr-box ptr-box-dropped" data-testid="pointer-dropped-@testKey">@boxLabel ✓</div>
+                            }
+                            else
+                            {
+                                @targetLabel
+                            }
+                        </div>
+                        <div class="ptr-slot">
+                            @if (!done)
+                            {
+                                var dragging = _dragBox == b;
+                                <div class="ptr-box @(dragging ? "ptr-dragging" : "")" data-testid="pointer-box-@testKey" draggable="false"
+                                     @onpointerdown="e => OnDragStart(b, e)" @onmousedown:preventDefault="true">@boxLabel</div>
+                            }
+                        </div>
                     }
                 </div>
             }
@@ -294,6 +305,7 @@
     private bool _fullscreen;
     private PointerButton? _dragBox;
     private Task? _dragStartTask;
+    private bool _finishingDrag;
     private PointerButton? _pressedButton;
     private string? _lastScrollDir;
     /// <summary>Goes up on every press and release, so a press that Windows confirms only after its release doesn't light up.</summary>
@@ -490,14 +502,22 @@
     /// </summary>
     private async Task FinishDragAsync(PointerButton? under, PointerEventArgs e)
     {
-        if (_dragBox is not { } box) return;
+        if (_finishingDrag || _dragBox is not { } box) return;
+        _finishingDrag = true;
         var startTask = _dragStartTask;
-        _dragBox = null;
         _dragStartTask = null;
-        var dropped = ButtonOf(e.Button) == box && (under == box || await BoxWasOverItsTargetAsync(box));
-        if (startTask is not null) await startTask;
-        if (dropped) await Service.DropAsync(box, box);
-        else Service.CancelDrag();
+        try
+        {
+            var dropped = ButtonOf(e.Button) == box && (under == box || await BoxWasOverItsTargetAsync(box));
+            if (startTask is not null) await startTask;
+            if (dropped) await Service.DropAsync(box, box);
+            else Service.CancelDrag();
+        }
+        finally
+        {
+            _dragBox = null;
+            _finishingDrag = false;
+        }
     }
 
     private async Task<bool> BoxWasOverItsTargetAsync(PointerButton box)

@@ -842,6 +842,31 @@ public class PointerTestPageTests : BunitContext
         Assert.True(await LeftDropCounts(null, "pointer-drop-left", lateHardware: true));
 
     [Fact]
+    public async Task Dropped_box_stays_visible_inside_its_drop_target()
+    {
+        var hw = new FakePhysicalInput(Mouse);
+        var pointer = new PointerTestService(hw, grace: TimeSpan.FromSeconds(1));
+        var page = Render(hw, pointer, new PhysicalBenchQaService(), "pointer");
+        JSInterop.Setup<string?>("rpdConsumeDragHit").SetResult("left");
+        var start = page.PressAsync("[data-testid='pointer-start']");
+        page.WaitForAssertion(() => Assert.Equal(PointerStep.Move, pointer.Current.Current));
+        foreach (var _ in new[] { 0, 1, 2 }) page.Press("[data-testid='pointer-skip']");
+        page.WaitForAssertion(() => Assert.NotNull(page.Find("[data-testid='pointer-drop-left']")));
+
+        Physical(hw, PhysicalInputKind.ButtonDown, Mouse, PointerButton.Left);
+        await page.Find("[data-testid='pointer-box-left']").TriggerEventAsync("onpointerdown", new PointerEventArgs { Button = 0 });
+        Physical(hw, PhysicalInputKind.Move, Mouse);
+        await page.Find("[data-testid='pointer-drop-left']").TriggerEventAsync("onpointerup", new PointerEventArgs { Button = 0 });
+
+        page.WaitForAssertion(() => Assert.True(pointer.Current.LeftDragged));
+        Assert.Empty(page.FindAll("[data-testid='pointer-box-left']"));
+        var dropped = page.Find("[data-testid='pointer-drop-left'] [data-testid='pointer-dropped-left']");
+        Assert.Contains("ptr-box-dropped", dropped.ClassList);
+        page.Press("[data-testid='pointer-overlay-stop']");
+        await start;
+    }
+
+    [Fact]
     public void A_key_released_while_its_check_waits_does_not_stay_held()
     {
         var hw = new FakePhysicalInput(Mouse);
