@@ -293,6 +293,7 @@
     private bool _starting;
     private bool _fullscreen;
     private PointerButton? _dragBox;
+    private Task? _dragStartTask;
     private PointerButton? _pressedButton;
     private string? _lastScrollDir;
     /// <summary>Goes up on every press and release, so a press that Windows confirms only after its release doesn't light up.</summary>
@@ -475,26 +476,34 @@
         if (ButtonOf(e.Button) is not { } b) return Task.CompletedTask;
         // dialogs.js moves the box with the pointer; only the press and the release come here.
         _dragBox = box;
-        return Service.ButtonDownAsync(b);
+        _dragStartTask = Service.ButtonDownAsync(b);
+        return _dragStartTask;
     }
 
-    private void OnOverlayUp(PointerEventArgs e)
+    private Task OnOverlayUp(PointerEventArgs e) => FinishDragAsync(null, e);
+
+    private Task OnDrop(PointerButton target, PointerEventArgs e) => FinishDragAsync(target, e);
+
+    /// <summary>
+    /// The button came up, over drop target <paramref name="under"/> or outside both. The box counts as dropped when the pointer is on its own
+    /// target or dialogs.js found the box over it: the pointer can be beside that target, or already on the other one, while the box is on it.
+    /// </summary>
+    private async Task FinishDragAsync(PointerButton? under, PointerEventArgs e)
     {
-        if (_dragBox is null) return;
+        if (_dragBox is not { } box) return;
+        var startTask = _dragStartTask;
         _dragBox = null;
-        Service.CancelDrag();
+        _dragStartTask = null;
+        var dropped = ButtonOf(e.Button) == box && (under == box || await BoxWasOverItsTargetAsync(box));
+        if (startTask is not null) await startTask;
+        if (dropped) await Service.DropAsync(box, box);
+        else Service.CancelDrag();
     }
 
-    private Task OnDrop(PointerButton target, PointerEventArgs e)
+    private async Task<bool> BoxWasOverItsTargetAsync(PointerButton box)
     {
-        var box = _dragBox;
-        _dragBox = null;
-        if (box != target || ButtonOf(e.Button) is not { } b)
-        {
-            Service.CancelDrag();
-            return Task.CompletedTask;
-        }
-        return Service.DropAsync(target, b);
+        try { return await JS.InvokeAsync<string?>("rpdConsumeDragHit") == (box == PointerButton.Left ? "left" : "right"); }
+        catch { return false; }
     }
 
     private static bool IsTouch(PointerEventArgs e) => e.PointerType is "touch" or "pen";
