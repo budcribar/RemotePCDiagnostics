@@ -14,6 +14,9 @@ public sealed record PingBurstResult(int Sent, int Received, double? MedianMs)
     public double LossPercent => Sent <= 0 ? 100.0 : Math.Round(100.0 * (Sent - Received) / Sent, 1);
 }
 
+/// <summary>The default gateway the pings go through, and whether it is reached over a cable instead of Wi-Fi.</summary>
+public sealed record DefaultGateway(string Address, bool Wired);
+
 /// <summary>
 /// Scheduled network &amp; Wi-Fi metrics probe for the Agent: measures router (default gateway) vs internet ping latency &amp; loss
 /// over time, plus active Wi-Fi signal (dBm) and link speed (Mbps) without scanning nearby BSSIDs.
@@ -37,7 +40,7 @@ public sealed class NetworkMetricsProbe
     private readonly string _internetTarget;
     private readonly int _pingCount;
     private readonly TimeSpan _pingTimeout;
-    private readonly Func<string?> _getGateway;
+    private readonly Func<DefaultGateway?> _getGateway;
     private readonly Func<bool> _isMetered;
     private readonly Func<IPAddress, int, TimeSpan, CancellationToken, Task<PingBurstResult?>> _pingBurst;
     private readonly Func<WifiCurrentConnection?> _readWifi;
@@ -46,7 +49,7 @@ public sealed class NetworkMetricsProbe
         string internetTarget = DefaultInternetTarget,
         int pingCount = DefaultPingCount,
         TimeSpan? pingTimeout = null,
-        Func<string?>? getGateway = null,
+        Func<DefaultGateway?>? getGateway = null,
         Func<bool>? isMetered = null,
         Func<IPAddress, int, TimeSpan, CancellationToken, Task<PingBurstResult?>>? pingBurst = null,
         Func<WifiCurrentConnection?>? readWifi = null)
@@ -65,6 +68,9 @@ public sealed class NetworkMetricsProbe
         var metrics = new List<KeyMetric>();
         var summaryParts = new List<string>();
         var warn = false;
+
+        DefaultGateway? gateway = null;
+        try { gateway = _getGateway(); } catch { }
 
         // 1. Active Wi-Fi connection (RSSI dBm + TxRate Mbps) via WlanQueryInterface — gracefully omitted if not on Wi-Fi or API fails.
         WifiCurrentConnection? wifi = null;
@@ -86,9 +92,7 @@ public sealed class NetworkMetricsProbe
         }
 
         // 2. Default gateway ping burst (router latency & loss)
-        string? gateway = null;
-        try { gateway = _getGateway(); } catch { }
-        if (!string.IsNullOrWhiteSpace(gateway) && IPAddress.TryParse(gateway.Trim(), out var gwIp))
+        if (IPAddress.TryParse(gateway?.Address?.Trim(), out var gwIp))
         {
             var gwBurst = await SafePingAsync(gwIp, ct).ConfigureAwait(false);
             if (gwBurst is { Sent: > 0 })
@@ -138,7 +142,12 @@ public sealed class NetworkMetricsProbe
         var status = warn ? DiagnosticStatus.Warning : DiagnosticStatus.Ok;
         var summary = string.Join(" · ", summaryParts);
         var report = new AreaReport([], summary, status) { KeyMetrics = metrics };
-        return [new DiagnosticResult(ModuleSlugs.Network, status, summary, DateTimeOffset.Now, report)];
+        var result = new DiagnosticResult(ModuleSlugs.Network, status, summary, DateTimeOffset.Now, report);
+        // The network's scrubbed hash names the run, so Admin can compare PCs on the same Wi-Fi. A run whose pings went over a cable
+        // says nothing about the Wi-Fi's router, so it doesn't carry the hash.
+        return [wifi is { Connected: true, NetworkHash: { Length: > 0 } hash } && gateway is not { Wired: true }
+            ? result with { InstanceKey = hash, InstanceLabel = "Wi-Fi network" }
+            : result];
     }
 
     private async Task<PingBurstResult?> SafePingAsync(IPAddress target, CancellationToken ct)
@@ -151,12 +160,12 @@ public sealed class NetworkMetricsProbe
     /// <summary>Queries the active Wi-Fi connection (signal dBm, link speed, scrubbed hashes) without scanning nearby BSSIDs.</summary>
     public static WifiCurrentConnection? ReadCurrentWifiConnection() => WlanApi.ReadCurrentConnection();
 
-    /// <summary>Finds the active non-loopback IPv4 default gateway (prefers Wi-Fi or Ethernet adapters that are up).</summary>
-    public static string? ReadDefaultGateway()
+    /// <summary>Finds the active IPv4 default gateway: a cable's first, as Windows prefers it, then Wi-Fi's, then any other adapter's.</summary>
+    public static DefaultGateway? ReadDefaultGateway()
     {
         try
         {
-            string? fallback = null;
+            string? wifi = null, fallback = null;
             foreach (var nic in NetworkInterface.GetAllNetworkInterfaces())
             {
                 if (nic.OperationalStatus != OperationalStatus.Up) continue;
@@ -166,11 +175,12 @@ public sealed class NetworkMetricsProbe
                     .Select(g => g.Address)
                     .FirstOrDefault(a => a.AddressFamily == AddressFamily.InterNetwork && !a.Equals(IPAddress.Any));
                 if (gw is null) continue;
-                if (nic.NetworkInterfaceType is NetworkInterfaceType.Wireless80211 or NetworkInterfaceType.Ethernet)
-                    return gw.ToString();
-                fallback ??= gw.ToString();
+                if (nic.NetworkInterfaceType is NetworkInterfaceType.Ethernet or NetworkInterfaceType.GigabitEthernet)
+                    return new DefaultGateway(gw.ToString(), Wired: true);
+                if (nic.NetworkInterfaceType is NetworkInterfaceType.Wireless80211) wifi ??= gw.ToString();
+                else fallback ??= gw.ToString();
             }
-            return fallback;
+            return (wifi ?? fallback) is { } address ? new DefaultGateway(address, Wired: false) : null;
         }
         catch { return null; }
     }

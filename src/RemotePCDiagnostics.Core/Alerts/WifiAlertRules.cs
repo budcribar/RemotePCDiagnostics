@@ -21,8 +21,9 @@ public sealed class WifiDropTracker
 {
     public const string WlanChannel = "Microsoft-Windows-WLAN-AutoConfig/Operational";
 
-    /// <summary>8001 = connected (for switch detection), 8002 = connect failed, 8003 = disconnected, 11004/11005/12013 = security/driver drop.</summary>
-    public static readonly IReadOnlyList<int> WlanEventIds = [8001, 8002, 8003, 11004, 11005, 12013];
+    /// <summary>8001 = connected (for switch detection), 8002 = connect failed, 8003 = disconnected, 11006 = wireless security failed, 12013 = 802.1X sign-in failed.
+    /// Not 11004 (security stopped: written at every disconnect) or 11005 (security succeeded).</summary>
+    public static readonly IReadOnlyList<int> WlanEventIds = [8001, 8002, 8003, 11006, 12013];
 
     /// <summary>Ignore drops within this window of a sleep or resume transition.</summary>
     public static readonly TimeSpan SleepTransitionWindow = TimeSpan.FromMinutes(2);
@@ -31,6 +32,8 @@ public sealed class WifiDropTracker
     public static readonly TimeSpan NetworkSwitchWindow = TimeSpan.FromSeconds(30);
 
     private readonly Dictionary<string, List<DateTimeOffset>> _dropsByNetwork = new(StringComparer.Ordinal);
+    /// <summary>Networks that dropped and haven't connected again: failed retries belong to the same drop.</summary>
+    private readonly HashSet<string> _down = new(StringComparer.Ordinal);
     private (DateTimeOffset TimeUtc, string? NetworkHash)? _lastConnect;
     private DateTimeOffset? _lastPowerTransitionUtc;
     private bool _asleep;
@@ -84,25 +87,26 @@ public sealed class WifiDropTracker
                 }
             }
             _lastConnect = (now, networkHash);
+            _down.Clear();
             return null;
         }
 
-        if (e.EventId is not (8002 or 8003 or 11004 or 11005 or 12013))
+        if (e.EventId is not (8002 or 8003 or 11006 or 12013))
             return null;
 
         // Filter out sleep/standby transitions.
         if (_asleep || (_lastPowerTransitionUtc is { } powerTime && Math.Abs((now - powerTime).TotalSeconds) <= SleepTransitionWindow.TotalSeconds))
             return null;
 
-        if (IsSleepOrStandbyReason(reason, e.Message))
+        if (IsSleepOrStandbyReason(reason))
             return null;
 
         // Filter out user-initiated disconnects.
-        if (IsUserInitiatedReason(reason, e.Message))
+        if (IsUserInitiatedReason(reason))
             return null;
 
         // Filter out intentional network switches.
-        if (IsIntentionalSwitchReason(reason, e.Message))
+        if (IsIntentionalSwitchReason(reason))
             return null;
 
         if (networkHash is not null && _lastConnect is { } lastConn
@@ -112,6 +116,8 @@ public sealed class WifiDropTracker
             return null;
 
         var key = networkHash ?? "wifi";
+        if (!_down.Add(key) && e.EventId != 8003)
+            return null;
         if (!_dropsByNetwork.TryGetValue(key, out var list))
             _dropsByNetwork[key] = list = [];
 
@@ -141,92 +147,62 @@ public sealed class WifiDropTracker
             source);
     }
 
+    /// <summary>
+    /// The network and the reason of one event. Windows writes them at fixed places in the event data: 8001, 8002 and 8003 have the SSID
+    /// at 4 (8002 and 8003 the reason at 6); 11006 and 12013 have the SSID at 3 (12013 the reason at 9). The message's labels are the
+    /// second source; only an English Windows has them.
+    /// </summary>
     internal static (string? Ssid, string? Bssid, string Reason) ExtractFields(AlertEvent e)
     {
-        string? ssid = null;
+        var (ssidAt, reasonAt) = e.EventId switch
+        {
+            8001 => (4, -1),
+            8002 or 8003 => (4, 6),
+            12013 => (3, 9),
+            _ => (3, -1),
+        };
+        var ssid = Property(e, ssidAt);
+        var reason = Property(e, reasonAt);
         string? bssid = null;
-        var reasonParts = new List<string>();
 
-        // 1. Key=Value properties (e.g. "SSID=HomeWifi", "BSSID=aa:bb:cc:dd:ee:ff", "Reason=...")
-        foreach (var raw in e.Properties)
+        foreach (var rawLine in (e.Message ?? "").Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries))
         {
-            if (string.IsNullOrWhiteSpace(raw)) continue;
-            var prop = raw.Trim();
-            var eq = prop.IndexOf('=');
-            if (eq > 0)
+            var colon = rawLine.IndexOf(':');
+            if (colon <= 0) continue;
+            var value = rawLine[(colon + 1)..].Trim();
+            if (value.Length == 0) continue;
+            switch (rawLine[..colon].Trim().ToLowerInvariant())
             {
-                var k = prop[..eq].Trim();
-                var v = prop[(eq + 1)..].Trim();
-                if (k.Equals("SSID", StringComparison.OrdinalIgnoreCase)) { ssid ??= v; continue; }
-                if (k.Equals("BSSID", StringComparison.OrdinalIgnoreCase)) { bssid ??= v; continue; }
-                if (k.Equals("Reason", StringComparison.OrdinalIgnoreCase) || k.Equals("ReasonCode", StringComparison.OrdinalIgnoreCase))
-                {
-                    if (v.Length > 0) reasonParts.Add(v);
-                    continue;
-                }
+                case "ssid" or "network ssid": ssid ??= value; break;
+                case "bssid" or "peer address": bssid ??= value; break;
+                case "reason" or "failure reason": reason ??= value; break;
             }
         }
-
-        // 2. Parse labeled lines from formatted event message ("SSID: ...", "Reason: ...")
-        if (!string.IsNullOrWhiteSpace(e.Message))
-        {
-            foreach (var rawLine in e.Message.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries))
-            {
-                var colon = rawLine.IndexOf(':');
-                if (colon <= 0) continue;
-                var k = rawLine[..colon].Trim();
-                var v = rawLine[(colon + 1)..].Trim();
-                if (k.Equals("SSID", StringComparison.OrdinalIgnoreCase) && string.IsNullOrEmpty(ssid)) ssid = v;
-                else if ((k.Equals("BSSID", StringComparison.OrdinalIgnoreCase) || k.Equals("MAC Address", StringComparison.OrdinalIgnoreCase)) && string.IsNullOrEmpty(bssid)) bssid = v;
-                else if (k.Equals("Reason", StringComparison.OrdinalIgnoreCase) || k.Equals("Reason Code", StringComparison.OrdinalIgnoreCase))
-                {
-                    if (v.Length > 0) reasonParts.Add(v);
-                }
-            }
-        }
-
-        // 3. Fallback to standard Windows WLAN-AutoConfig positional properties (8001/8002/8003: SSID is typically prop 4 or 3, reason is last)
-        if (string.IsNullOrEmpty(ssid) && e.Properties.Count >= 5)
-        {
-            var candidate = e.Properties[4]?.Trim();
-            if (!string.IsNullOrEmpty(candidate) && !candidate.Contains('='))
-                ssid = candidate;
-        }
-        if (reasonParts.Count == 0 && e.Properties.Count > 0)
-        {
-            var last = e.Properties[^1]?.Trim();
-            if (!string.IsNullOrEmpty(last) && !last.StartsWith("SSID=", StringComparison.OrdinalIgnoreCase))
-                reasonParts.Add(last);
-        }
-
-        return (ssid, bssid, string.Join(" ", reasonParts));
+        return (ssid, bssid, reason ?? "");
     }
 
-    internal static bool IsSleepOrStandbyReason(string reason, string? message) =>
-        ContainsAny(reason, message,
+    private static string? Property(AlertEvent e, int index) =>
+        index >= 0 && index < e.Properties.Count && e.Properties[index]?.Trim() is { Length: > 0 } value ? value : null;
+
+    internal static bool IsSleepOrStandbyReason(string reason) =>
+        ContainsAny(reason,
             "sleep", "standby", "hibernate", "suspend", "power state", "system shutdown", "shutting down",
             "driver is unloaded", "interface is removed", "radio off", "radio turned off", "airplane");
 
-    internal static bool IsUserInitiatedReason(string reason, string? message) =>
-        ContainsAny(reason, message,
+    internal static bool IsUserInitiatedReason(string reason) =>
+        ContainsAny(reason,
             "user-initiated", "user initiated", "disconnected by the user", "the user disconnected",
             "manual disconnect", "explicit disconnect", "requested by the user", "profile deleted",
             "0x00000001", "application requested disconnect");
 
-    internal static bool IsIntentionalSwitchReason(string reason, string? message) =>
-        ContainsAny(reason, message,
+    internal static bool IsIntentionalSwitchReason(string reason) =>
+        ContainsAny(reason,
             "network switch", "switched to another", "switching network", "profile change",
             "roaming to another", "connecting to another");
 
-    private static bool ContainsAny(string reason, string? message, params string[] needles)
-    {
-        foreach (var needle in needles)
-        {
-            if (reason.Contains(needle, StringComparison.OrdinalIgnoreCase)) return true;
-            if (message is not null && message.Contains(needle, StringComparison.OrdinalIgnoreCase)) return true;
-        }
-        return false;
-    }
+    /// <summary>Looks only at the reason: the whole message also holds the network's name, which could be "Sleepy Hollow".</summary>
+    private static bool ContainsAny(string reason, params string[] needles) =>
+        needles.Any(needle => reason.Contains(needle, StringComparison.OrdinalIgnoreCase));
 }
 
 /// <summary>
@@ -237,6 +213,8 @@ public sealed class WifiLevelTracker
 {
     private int _weakConsecutive;
     private int _routerUnreachableConsecutive;
+    /// <summary>Networks whose router has answered a ping. Some routers never do, and that is not a fault.</summary>
+    private readonly HashSet<string> _routerAnswered = new(StringComparer.Ordinal);
 
     public int WeakConsecutiveReads => _weakConsecutive;
     public int RouterUnreachableConsecutiveReads => _routerUnreachableConsecutive;
@@ -290,6 +268,8 @@ public sealed class WifiLevelTracker
 
         if (reading.GatewayReachable == false)
         {
+            if (!open && !_routerAnswered.Contains(reading.NetworkHash ?? ""))
+                return (LevelDecision.None, null, instanceId);
             _routerUnreachableConsecutive++;
             if (_routerUnreachableConsecutive >= settings.WifiConsecutiveReads)
             {
@@ -312,6 +292,7 @@ public sealed class WifiLevelTracker
         if (reading.GatewayReachable == true)
         {
             _routerUnreachableConsecutive = 0;
+            _routerAnswered.Add(reading.NetworkHash ?? "");
             return (open ? LevelDecision.Clear : LevelDecision.None, null, openInstanceId ?? instanceId);
         }
 
