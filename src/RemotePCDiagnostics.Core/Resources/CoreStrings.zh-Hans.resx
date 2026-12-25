@@ -514,7 +514,6 @@
   <data name="Failure.VideoPlayback" xml:space="preserve"><value>视频播放测试无法运行。</value></data>
   <data name="Failure.DiskSurfaceScan" xml:space="preserve"><value>无法扫描这台电脑上的磁盘表面。</value></data>
   <data name="Failure.DriveSelfTest" xml:space="preserve"><value>驱动器自检无法运行。</value></data>
-  <data name="Failure.JsonCheck" xml:space="preserve"><value>无法运行 {0}。</value></data>
   <data name="Failure.WindowsIntegrity" xml:space="preserve"><value>完整性扫描无法完成。 {0}</value></data>
   <data name="Checks.ModuleFailed" xml:space="preserve"><value>{0} 无法运行：{1}</value></data>
   <data name="Checks.MemoryStorageFailed" xml:space="preserve"><value>内存和存储扫描无法运行：{0}</value></data>

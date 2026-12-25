@@ -514,7 +514,6 @@
   <data name="Failure.VideoPlayback" xml:space="preserve"><value>ビデオ再生テストを実行できませんでした。</value></data>
   <data name="Failure.DiskSurfaceScan" xml:space="preserve"><value>この PC ではディスク表面をスキャンできませんでした。</value></data>
   <data name="Failure.DriveSelfTest" xml:space="preserve"><value>ドライブのセルフテストを実行できませんでした。</value></data>
-  <data name="Failure.JsonCheck" xml:space="preserve"><value>{0} を実行できませんでした。</value></data>
   <data name="Failure.WindowsIntegrity" xml:space="preserve"><value>整合性スキャンを完了できませんでした。 {0}</value></data>
   <data name="Checks.ModuleFailed" xml:space="preserve"><value>{0}を実行できませんでした: {1}</value></data>
   <data name="Checks.MemoryStorageFailed" xml:space="preserve"><value>メモリとストレージのスキャンを実行できませんでした: {0}</value></data>

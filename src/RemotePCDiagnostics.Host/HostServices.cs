@@ -41,11 +41,10 @@ public static class HostServices
     /// (<see cref="App.Log"/>); <paramref name="logEvent"/> writes a Windows Event Log entry (<see cref="App.Event"/>).
     /// <paramref name="modulesFolder"/> overrides where module DLLs are loaded from (tests pass an empty folder so the PC's installed modules don't matter).
     /// <paramref name="loggers"/> backs every class's ILogger (<see cref="App.Loggers"/>), one category per class.
-    /// <paramref name="bundledModulesFolder"/> overrides where the modules that ship with the app are loaded from (default builtin-modules\ next to the exe).
-    /// <paramref name="checksFolder"/> overrides where custom JSON checks are loaded from.</summary>
+    /// <paramref name="bundledModulesFolder"/> overrides where the modules that ship with the app are loaded from (default builtin-modules\ next to the exe).</summary>
     public static IServiceCollection AddRemotePCDiagnosticsHost(this IServiceCollection services, SessionContext session,
         Action<string> log, Action<int, RemotePCDiagnostics.Core.Logging.LogLevel, string> logEvent, string? modulesFolder = null,
-        Microsoft.Extensions.Logging.ILoggerFactory? loggers = null, string? bundledModulesFolder = null, string? checksFolder = null)
+        Microsoft.Extensions.Logging.ILoggerFactory? loggers = null, string? bundledModulesFolder = null)
     {
         services.AddRemoteWpfBlazorWebView();
         // RPCD_REPLAY (Debug builds): the checks read a recording instead of this PC. RPCD_LOG: they also record what they read.
@@ -62,20 +61,10 @@ public static class HostServices
             Loggers = loggers,
             ModulesFolder = modulesFolder,
             BundledModulesFolder = bundledModulesFolder,
-            ChecksFolder = checksFolder,
-            LoadJsonChecks = LoadsJsonChecks,
             AllowReplay = allowReplay,
             AppVersion = typeof(HostServices).Assembly.GetName().Version?.ToString() ?? "",
         }, new WindowsPlatform());
     }
-
-    /// <summary>Whether this edition loads checks written as data (only the Store edition, which ships osquery).</summary>
-    public static readonly bool LoadsJsonChecks =
-#if RPCD_STORE
-        true;
-#else
-        false;
-#endif
 
     /// <summary>A logger whose category is the type's full name (shown as its short name on each line).</summary>
     public static ILogger For<T>(Microsoft.Extensions.Logging.ILoggerFactory loggers) => RpcdComposition.For<T>(loggers);

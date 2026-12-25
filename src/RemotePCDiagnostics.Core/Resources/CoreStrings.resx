@@ -514,7 +514,6 @@
   <data name="Failure.VideoPlayback" xml:space="preserve"><value>The video playback test couldn&apos;t run.</value></data>
   <data name="Failure.DiskSurfaceScan" xml:space="preserve"><value>Couldn&apos;t scan the disk surface on this PC.</value></data>
   <data name="Failure.DriveSelfTest" xml:space="preserve"><value>The drive self-test couldn&apos;t run.</value></data>
-  <data name="Failure.JsonCheck" xml:space="preserve"><value>Couldn&apos;t run {0}.</value></data>
   <data name="Failure.WindowsIntegrity" xml:space="preserve"><value>The integrity scan could not complete. {0}</value></data>
   <data name="Checks.ModuleFailed" xml:space="preserve"><value>{0} couldn&apos;t run: {1}</value></data>
   <data name="Checks.MemoryStorageFailed" xml:space="preserve"><value>Memory and storage scans couldn&apos;t run: {0}</value></data>

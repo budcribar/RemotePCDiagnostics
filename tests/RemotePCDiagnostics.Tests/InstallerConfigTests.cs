@@ -82,11 +82,11 @@ public sealed class InstallerConfigTests
         // Main application executable contract.
         Assert.Contains(@"#define AppExeName ""RemotePCDiagnostics.Host.exe""", iss);
 
-        // Install directory and plugin/check drop folders expected by ModuleLoader and JsonCheck.
+        // Install directory and plugin drop folder expected by ModuleLoader.
         var modulesSubfolder = Path.GetFileName(ModuleLoaderOptions.DefaultModulesFolder());
         Assert.Contains(@"DefaultDirName={autopf}\RemotePCDiagnostics", iss);
         Assert.Contains($@"Name: ""{{app}}\{modulesSubfolder}""", iss);
-        Assert.Contains(@"Name: ""{app}\checks""", iss);
+        Assert.Contains(@"Type: dirifempty; Name: ""{app}\checks""", iss);
 
         // Single-instance mutex detection & admin elevation.
         Assert.Contains(@"#define AppMutexName ""Global\RemotePCDiagnostics.Host""", iss);

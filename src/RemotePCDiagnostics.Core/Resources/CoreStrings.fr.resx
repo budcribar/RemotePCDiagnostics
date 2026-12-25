@@ -514,7 +514,6 @@
   <data name="Failure.VideoPlayback" xml:space="preserve"><value>Le test de lecture vidéo n&apos;a pas pu s&apos;exécuter.</value></data>
   <data name="Failure.DiskSurfaceScan" xml:space="preserve"><value>Impossible d&apos;analyser la surface du disque sur ce PC.</value></data>
   <data name="Failure.DriveSelfTest" xml:space="preserve"><value>L&apos;autotest du disque n&apos;a pas pu s&apos;exécuter.</value></data>
-  <data name="Failure.JsonCheck" xml:space="preserve"><value>Impossible d&apos;exécuter {0}.</value></data>
   <data name="Failure.WindowsIntegrity" xml:space="preserve"><value>L&apos;analyse d&apos;intégrité n&apos;a pas pu se terminer. {0}</value></data>
   <data name="Checks.ModuleFailed" xml:space="preserve"><value>Impossible d’exécuter {0} : {1}</value></data>
   <data name="Checks.MemoryStorageFailed" xml:space="preserve"><value>Impossible d’exécuter les analyses de mémoire et de stockage : {0}</value></data>
