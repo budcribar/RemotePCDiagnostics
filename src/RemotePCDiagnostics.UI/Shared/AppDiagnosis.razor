@@ -1,7 +1,10 @@
 @using RemotePCDiagnostics.Core.Areas
 @inherits StoreAwareComponent
 @inject ChecksScreenState Screen
+@inject IServiceProvider Services
 
+@if (!IsProgramsUpdating)
+{
 <section class="card card-expandable @(_expanded ? "card-expanded" : "")" data-testid="app-diagnosis">
     <div class="card-summary-toggle" role="button" tabindex="0" aria-expanded="@(_expanded ? "true" : "false")"
          data-testid="app-diagnosis-toggle"
@@ -51,12 +54,30 @@
         </div>
     }
 </section>
+}
 
 @code {
     private static readonly string[] Sources = [ModuleSlugs.Programs, ModuleSlugs.Crashes, ModuleSlugs.ResourceHogs];
     private string _app = "", _executable = "", _selectedCrash = "";
     private bool _refreshing;
     private bool _expanded;
+    private RemediationService? _remediation;
+    private bool IsProgramsUpdating => _remediation?.Running is { Origin: ModuleSlugs.Programs };
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        _remediation = (Services.GetService(typeof(AppServices)) as AppServices)?.Remediation;
+        if (_remediation is not null) _remediation.RunChanged += OnRemediationChanged;
+    }
+
+    private void OnRemediationChanged() => _ = InvokeAsync(StateHasChanged);
+
+    public override void Dispose()
+    {
+        if (_remediation is not null) _remediation.RunChanged -= OnRemediationChanged;
+        base.Dispose();
+    }
     private void ToggleExpanded() => _expanded = !_expanded;
     private string ProcessQuery => string.IsNullOrWhiteSpace(_executable) ? _app : _executable;
 
