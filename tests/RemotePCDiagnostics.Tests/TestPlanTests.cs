@@ -410,6 +410,108 @@ public class TestPlanTests : BunitContext
         Assert.False(sent.Find(BuiltInPresets.StandardId)!.MakeCertificate);
     }
 
+    /// <summary>The shop's list as the portal saved it on Dec 16: no record of the tests it knew, and no add-ins or startup check.</summary>
+    private static ShopTestPlan SavedBeforeTheNewChecks()
+    {
+        string[] added = ["OfficeAddins", "StartupItems", "FingerprintReader"];
+        return new ShopTestPlan
+        {
+            Revision = 5,
+            Presets =
+            [
+                .. BuiltInPresets.All.Select(p => p with { Tests = p.Tests.Except(added).ToList() }),
+                new TestPreset { Id = "mine", Name = "Mine", Tests = TestCatalog.Group("checks")!.Tests.Select(t => t.Id).Except([.. added, "Sound"]).ToList() },
+                new TestPreset { Id = "network-only", Name = "Network only", Tests = ["Network"] },
+            ],
+        };
+    }
+
+    [Fact]
+    public void Checks_added_after_the_shop_saved_its_list_are_on()
+    {
+        var store = new MemoryTestSettingsStore();
+        ShopTestPlanSync.Apply(store, SavedBeforeTheNewChecks());
+        var app = new TestSettingsService(store);
+        Assert.True(app.IsEnabled("OfficeAddins"));
+        Assert.True(app.IsEnabled("StartupItems"));
+        Assert.False(app.Settings.IsChanged);
+
+        var plan = app.Settings.Plan;
+        Assert.All(BuiltInPresets.All, p => Assert.Equal(p.Tests, plan.Find(p.Id)!.Tests));
+        Assert.True(plan.Find("mine")!.Has("StartupItems"));
+        Assert.False(plan.Find("mine")!.Has("Sound"));
+        Assert.Equal(["Network"], plan.Find("network-only")!.Tests);
+        Assert.DoesNotContain(plan.Presets, p => p.Has("FingerprintReader"));
+    }
+
+    [Fact]
+    public void A_file_an_older_app_saved_gets_the_new_checks_when_it_is_read()
+    {
+        var old = TestPlanJson.Serialize(new PcTestSettings
+        {
+            Shop = SavedBeforeTheNewChecks(),
+            ChangedTests = SavedBeforeTheNewChecks().Presets[0].Tests.Where(id => id != "Sound").ToList(),
+        });
+        Assert.DoesNotContain("StartupItems", old, StringComparison.Ordinal);
+        var pc = PcTestSettingsJson.FromJson(old)!;
+        Assert.True(pc.IsChanged);
+        Assert.True(pc.IsOn("StartupItems"));
+        Assert.False(pc.IsOn("Sound"));
+
+        // Followed a preset without them: the PC's own ticks don't gain them either.
+        var narrow = PcTestSettingsJson.FromJson(TestPlanJson.Serialize(new PcTestSettings
+        {
+            Shop = SavedBeforeTheNewChecks(), PresetId = "network-only", ChangedTests = ["Network", "Sound"],
+        }))!;
+        Assert.Equal(["Network", "Sound"], narrow.Tests.Order());
+    }
+
+    [Fact]
+    public void A_new_check_someone_unticked_stays_off()
+    {
+        // In the shop's list, through a save and a read.
+        var saved = SavedBeforeTheNewChecks().Normalized();
+        saved = saved with { Presets = saved.Presets.Select(p => p with { Tests = p.Tests.Where(id => id != "StartupItems").ToList() }).ToList() };
+        var back = TestPlanJson.Deserialize<ShopTestPlan>(TestPlanJson.Serialize(saved.Normalized()))!.Normalized();
+        Assert.DoesNotContain(back.Presets, p => p.Has("StartupItems"));
+        Assert.True(back.DefaultPreset.Has("OfficeAddins"));
+
+        // On one PC, also the first change on a PC that never saved anything.
+        foreach (var start in new[] { null, new PcTestSettings().WithShop(SavedBeforeTheNewChecks()) })
+        {
+            var store = new MemoryTestSettingsStore(start);
+            new TestSettingsService(store).SetEnabled("StartupItems", false);
+            var pc = PcTestSettingsJson.FromJson(PcTestSettingsJson.ToJson(store.Saved!))!;
+            Assert.False(pc.IsOn("StartupItems"));
+            Assert.True(pc.IsOn("OfficeAddins"));
+            Assert.False(pc.WithShop(SavedBeforeTheNewChecks()).Normalized().IsOn("StartupItems"));
+        }
+    }
+
+    [Fact]
+    public void Every_test_a_list_did_not_know_is_added_whichever_test_it_is()
+    {
+        foreach (var test in TestCatalog.All)
+        {
+            var list = new ShopTestPlan
+            {
+                Presets = BuiltInPresets.All.Select(p => p with
+                {
+                    Tests = p.Tests.Where(id => id != test.Id).ToList(),
+                    CertificateTests = p.EffectiveCertificateTests.Where(id => id != test.Id && id != "Osquery").ToList(),
+                }).ToList(),
+                KnownTests = TestCatalog.AllIds.Where(id => id != test.Id).ToList(),
+            }.Normalized();
+            foreach (var builtIn in BuiltInPresets.All)
+            {
+                var preset = list.Find(builtIn.Id)!;
+                Assert.Equal(builtIn.Tests, preset.Tests);
+                Assert.Equal(builtIn.IsOnCertificate(test.Id), preset.IsOnCertificate(test.Id));
+            }
+            Assert.Equal(TestCatalog.AllIds, list.KnownTests);
+        }
+    }
+
     private static ShopTestPlan Plan(long revision, params TestPreset[] presets) => new ShopTestPlan
     {
         Revision = revision,

@@ -154,6 +154,32 @@ public static class TestCatalog
         return All.Where(t => wanted.Contains(t.Id)).Select(t => t.Id).ToList();
     }
 
+    /// <summary>Every test id, in list order: what a saved list records as the tests it was made with.</summary>
+    public static IReadOnlyList<string> AllIds { get; } = All.Select(t => t.Id).ToList();
+
+    /// <summary>
+    /// The tests that existed when lists didn't record <see cref="ShopTestPlan.KnownTests"/> yet. A list without that record was made with
+    /// these. Never add a new test here: it would then be off in every list saved before it.
+    /// </summary>
+    private static readonly string[] BeforeTracking =
+    [
+        "Osquery", "Sensors", "DeviceSensors", "DeviceDrivers", "UsbPorts", "Displays", "BiosFirmware", "DriveHealth", "BatteryPower",
+        "SleepWake", "ResourceHogs", "Network", "Sound", "Services", "EventLog", "Crashes", "WindowsMaintenance", "Programs",
+        "DeveloperSetup", "SecurityEssentials", "SecurityAudit",
+        WindowsIntegrity, "DriveSelfTest", "Cooling", "DiskSurfaceScan",
+        "CpuStress", "MemoryTest", "DiskSpeed", "GpuStress", "GpuMemory", "NetworkTest", "NpuTest", "VideoPlayback",
+        "SpeakerToMic", "Webcam",
+        KeyboardTest, DisplayTest, PointerTest, "ChargerReplug", "UsbPortCheck", "DisplayOutputCheck", "EthernetPort",
+        Benchmark,
+    ];
+
+    /// <summary>The tests added since a list was saved with <paramref name="knownTests"/> (null: saved before lists recorded them).</summary>
+    public static List<TestInfo> AddedSince(IReadOnlyList<string>? knownTests)
+    {
+        var known = new HashSet<string>(knownTests ?? BeforeTracking, StringComparer.OrdinalIgnoreCase);
+        return All.Where(t => !known.Contains(t.Id)).ToList();
+    }
+
     /// <summary>The default subset of <paramref name="testIds"/> that prints on the QA certificate (curated hardware QA rows).</summary>
     public static List<string> DefaultCertificateTestsFor(IEnumerable<string> testIds)
     {
