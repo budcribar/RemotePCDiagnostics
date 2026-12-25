@@ -80,7 +80,7 @@ The Simulator is its own installer (`installer/RemotePCDiagnostics.Simulator.iss
   simulated ones in their place: `IProcessLauncher` (every process the app starts: fixes, osquery, the security audit,
   toolchain probes), `IWmiSource`, `IRegistrySource`, `IUserEnvironmentStore` and `ICapturePrivacyStore` (kept as JSON in
   the state folder), the memory test helpers, the disk test file system, the battery drain load, `ISpeedometerRunner` (the
-  browser benchmark never runs: "Not simulated"), `IAiTokensBenchmarkRunner` (the AI benchmarks are not offered) and the
+  browser benchmark never runs: "Not simulated"), `IAiTokensBenchmarkRunner` (the AI benchmarks are not offered), `IFingerprintSensorSource` (no fingerprint reader) and the
   stress loads. A test starts from the real registrations and checks
   that nothing resolved after `Apply` is a `[HardwareAccess]` class.
 - **Identity.** The simulated PC's name (`--simulate-name`) is the session's `MachineName` (top bar, Dashboard, About, QA

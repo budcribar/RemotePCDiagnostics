@@ -247,6 +247,7 @@ public static class FingerprintReader
 /// Windows Biometric Framework (<c>winbio.dll</c>) implementation of <see cref="IFingerprintSensorSource"/>.
 /// Runs in user mode with no enrolled fingerprint required. All P/Invoke calls are guarded with <see cref="OperatingSystem.IsWindows"/>.
 /// </summary>
+[Simulation.HardwareAccess]
 public sealed class WindowsFingerprintSensorSource : IFingerprintSensorSource
 {
     private const uint WinBioPoolSystem = 0x00000001;
