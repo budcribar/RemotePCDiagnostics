@@ -964,8 +964,8 @@
         drag = null;
         clearHover();
         // Keep the box where it was dropped when it landed on its target so it doesn't visibly snap back before Blazor
-        // marks the target green and removes the box. Only reset after a fallback delay if Blazor didn't accept the drop.
-        const resetDelay = hit ? 450 : 0;
+        // marks the target green and renders the landed box inside it. Only reset after a fallback delay if Blazor didn't accept the drop.
+        const resetDelay = hit ? 1200 : 0;
         setTimeout(() => {
             if (!el.isConnected) return;
             el.classList.remove('ptr-dragging');
