@@ -15,6 +15,9 @@ public sealed record MetricsSchedule(long Revision, bool Enabled, int IntervalMi
     /// <summary>What the pass measures unless Admin picks others: battery, each drive, temperatures, memory/uptime, and network/Wi-Fi.</summary>
     public static readonly IReadOnlyList<string> DefaultChecks = [ModuleSlugs.BatteryPower, ModuleSlugs.DriveHealth, ModuleSlugs.Sensors, ModuleSlugs.ResourceHogs, ModuleSlugs.Network];
 
+    /// <summary>What Admin can pick besides <see cref="DefaultChecks"/>: driver updates, which goes online, so it's measured only when picked.</summary>
+    public static readonly IReadOnlyList<string> OptionalChecks = [ModuleSlugs.DeviceDrivers];
+
     /// <summary>Before Admin has sent a setting: on, once a day, the default checks.</summary>
     public static MetricsSchedule Default { get; } = new(0, true, DefaultIntervalMinutes, DefaultChecks);
 
@@ -25,7 +28,7 @@ public sealed record MetricsSchedule(long Revision, bool Enabled, int IntervalMi
     {
         get
         {
-            var known = CheckIds.Select(id => DefaultChecks.FirstOrDefault(d => string.Equals(d, id?.Trim(), StringComparison.OrdinalIgnoreCase)))
+            var known = CheckIds.Select(id => DefaultChecks.Concat(OptionalChecks).FirstOrDefault(d => string.Equals(d, id?.Trim(), StringComparison.OrdinalIgnoreCase)))
                 .OfType<string>().Distinct().ToList();
             return known.Count > 0 ? known : DefaultChecks;
         }

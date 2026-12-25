@@ -111,14 +111,15 @@ public static class PendingUpdates
     /// Null when it couldn't be asked in <see cref="OnlineTimeout"/> (offline, Windows Update off or busy): callers fall back to
     /// <see cref="ReadAsync"/>. A search that takes longer goes on, and its answer is there for the next check. The list holds driver updates only and no failed history.
     /// </summary>
-    public static Task<PendingUpdateList?> ReadDriversOnlineAsync(SystemCommandRunner commands, CancellationToken ct)
+    /// <param name="wait">How long to wait for the answer; <see cref="OnlineTimeout"/> when null.</param>
+    public static Task<PendingUpdateList?> ReadDriversOnlineAsync(SystemCommandRunner commands, CancellationToken ct, TimeSpan? wait = null)
     {
         if (commands.IsScripted || !OperatingSystem.IsWindows()) return Task.FromResult<PendingUpdateList?>(null);
         return OnlineDrivers.ReadAsync(
             () => Session.AgentWindowsUpdate.RunSerializedSearchAsync(
                 () => OperatingSystem.IsWindows() ? ReadWindows(DateTimeOffset.UtcNow, online: true) : null, OnlineSearchLimit, CancellationToken.None,
                 gateWait: OnlineTimeout),
-            OnlineTimeout,
+            wait ?? OnlineTimeout,
             ct);
     }
 
@@ -672,6 +673,30 @@ public static class PendingUpdates
     }
 
     /// <summary>
+    /// The driver updates waiting for this PC: Windows Update's, the PC maker's newer packages, and the maker's packages that an earlier
+    /// install showed can't change anything more (not counted as waiting).
+    /// </summary>
+    internal static (List<PendingUpdate> WindowsUpdate, List<Drivers.VendorDriverUpdate> Maker, List<(Drivers.VendorDriverUpdate Update, Drivers.VendorDriverInstallOutcome Outcome)> Settled)
+        WaitingDrivers(PendingUpdateList? list, Drivers.VendorDriverScan? vendor, Drivers.VendorDriverInstallLog? vendorInstalls)
+    {
+        var wu = list?.Updates.Where(u => u.Driver).OrderByDescending(u => u.Severity.Length > 0)
+            .ThenBy(u => u.Title, StringComparer.CurrentCultureIgnoreCase).ToList() ?? [];
+        var waiting = new List<Drivers.VendorDriverUpdate>();
+        var settled = new List<(Drivers.VendorDriverUpdate Update, Drivers.VendorDriverInstallOutcome Outcome)>();
+        if (vendor is null) return (wu, waiting, settled);
+        foreach (var u in vendor.Updates.Where(u => u.HardwarePresent != false).OrderBy(u => u.Title, StringComparer.CurrentCultureIgnoreCase))
+        {
+            if (vendorInstalls is not null && !string.IsNullOrWhiteSpace(u.PackageId)
+                && vendorInstalls.TryGet(vendor.Vendor, u.PackageId, out var outcome)
+                && IsSettledVendorOutcome(u, outcome))
+                settled.Add((u, outcome));
+            else
+                waiting.Add(u);
+        }
+        return (wu, waiting, settled);
+    }
+
+    /// <summary>
     /// The driver-updates card with the PC maker's newer packages after Windows Update's: one card for every out-of-date driver.
     /// Non-firmware maker rows get an "Install from {Vendor}" action alongside the download link, and the card gets an
     /// "Install all from {Vendor}" action (kept separate from Windows Update's "Check &amp; install driver updates").
@@ -683,29 +708,8 @@ public static class PendingUpdates
         Drivers.VendorDriverInstallLog? vendorInstalls,
         bool searching)
     {
-        var wu = list?.Updates.Where(u => u.Driver).OrderByDescending(u => u.Severity.Length > 0)
-            .ThenBy(u => u.Title, StringComparer.CurrentCultureIgnoreCase).ToList() ?? [];
-        var maker = vendor.Updates
-            .Where(u => u.HardwarePresent != false)
-            .OrderBy(u => u.Title, StringComparer.CurrentCultureIgnoreCase)
-            .ToList();
+        var (wu, actionableMaker, settledMaker) = WaitingDrivers(list, vendor, vendorInstalls);
         var normVendor = Drivers.VendorDriverInstaller.NormalizeVendor(vendor.Vendor);
-
-        var actionableMaker = new List<Drivers.VendorDriverUpdate>();
-        var settledMaker = new List<(Drivers.VendorDriverUpdate Update, Drivers.VendorDriverInstallOutcome Outcome)>();
-        foreach (var u in maker)
-        {
-            if (vendorInstalls is not null && !string.IsNullOrWhiteSpace(u.PackageId)
-                && vendorInstalls.TryGet(vendor.Vendor, u.PackageId, out var outcome)
-                && IsSettledVendorOutcome(u, outcome))
-            {
-                settledMaker.Add((u, outcome));
-            }
-            else
-            {
-                actionableMaker.Add(u);
-            }
-        }
 
         var rows = wu.Select(u => BuildUpdateRow(u, drivers: true))
             .Concat(actionableMaker.Select(u => VendorRow(vendor.Vendor, normVendor, u, OverlapsWindowsUpdate(u, wu), vendorInstalls, settledOutcome: null)))
