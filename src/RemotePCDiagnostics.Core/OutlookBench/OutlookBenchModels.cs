@@ -119,8 +119,8 @@ public static class OutlookBenchMath
     }
 
     /// <summary>
-    /// Outlook keeps recent load times per add-in as a binary list of 32-bit values (ms). When the first value looks like a count of the
-    /// rest, it's skipped. The raw bytes are logged too, so the format can be re-checked against the data later.
+    /// Office keeps recent load times per add-in as a binary list of 32-bit values (ms): a count (5), then that many times. A first value
+    /// that isn't the count of the rest is taken as a time.
     /// </summary>
     public static IReadOnlyList<int> ParseLoadTimes(byte[]? raw)
     {

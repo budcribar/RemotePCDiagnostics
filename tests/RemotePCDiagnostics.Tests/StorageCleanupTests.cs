@@ -844,7 +844,8 @@ public sealed class StorageCleanupTests : IDisposable
         Assert.Equal(files, summary.TempFilesCleaned);
         Assert.Equal(0, summary.MemorySavedBytes);
         Assert.Equal(0, summary.MemoryFixesCount);
-        Assert.Equal((1, "1 storage fix"), (summary.StorageFixesCount, summary.FixesMeta)); // a cleanup is a storage fix
+        var expectedFiles = files > 0 ? $" · {files.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)} {(files == 1 ? "file" : "files")} cleaned" : "";
+        Assert.Equal((1, "1 storage fix" + expectedFiles), (summary.StorageFixesCount, summary.FixesMeta)); // a cleanup is a storage fix
         Assert.Equal(0, summary.TotalRunsCount);
     }
 
@@ -865,7 +866,7 @@ public sealed class StorageCleanupTests : IDisposable
         Assert.Equal(3L << 30, live.DiskReclaimedBytes);
         Assert.Equal(3, live.TempFilesCleaned);
         Assert.Equal(0, live.MemoryFixesCount);
-        Assert.Equal((1, "1 storage fix"), (live.StorageFixesCount, live.FixesMeta));
+        Assert.Equal((1, "1 storage fix · 3 files cleaned"), (live.StorageFixesCount, live.FixesMeta));
 
         Assert.Contains("Freed disk bytes: 3221225472", eventText);
         Assert.Contains("Removed files: 3", eventText);

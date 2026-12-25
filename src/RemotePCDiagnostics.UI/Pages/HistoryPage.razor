@@ -31,7 +31,7 @@
     DateOnly? latestFixDay = fixGroups.Count > 0 ? fixGroups.MaxBy(g => g.Date)!.Date : null;
     var undoByFix = HistorySummary.MatchUndoableChanges(impact.Fixes, Journal.All);
     var hasUndoableFixes = undoByFix.Count > 0;
-    var totalExpandedRows = dayGroups.Where(g => IsDayExpanded(g.Date, latestDay)).Sum(g => g.Entries.Count);
+    var totalExpandedRows = dayGroups.Where(g => IsDayExpanded(g.Date, latestDay)).Sum(g => DayEntries(g).Count());
     var renderedRows = 0;
     var tests = HistoryNames.FilterOptions(diagEntries, Diagnostics.Catalog);
     var trends = tests.Where(t => HistoryQuery.TrendKey(t.Module) is not null && (_module.Length == 0 || string.Equals(_module, t.Module, StringComparison.OrdinalIgnoreCase)))
@@ -46,16 +46,6 @@
 @if (_result is not null)
 {
     <div class="cards" data-testid="history-summary-cards" style="margin-bottom: var(--space-8);">
-        <div class="card" data-testid="history-summary-disk">
-            <div class="card-head"><span class="icon-badge"><Icon Name="disk" /></span><strong>@L("History.CardDiskReclaimed")</strong></div>
-            <div class="headline">@impact.DiskHeadline</div>
-            <CardList Text="@impact.DiskMeta" />
-        </div>
-        <div class="card" data-testid="history-summary-memory">
-            <div class="card-head"><span class="icon-badge"><Icon Name="mem" /></span><strong>@L("History.CardMemorySaved")</strong></div>
-            <div class="headline">@impact.MemoryHeadline</div>
-            <CardList Text="@impact.MemoryMeta" />
-        </div>
         <div class="card" data-testid="history-summary-fixes">
             <div class="card-head"><span class="icon-badge"><Icon Name="svc" /></span><strong>@L("History.CardAutomatedFixes")</strong></div>
             <div class="headline">@impact.FixesHeadline</div>
@@ -251,6 +241,7 @@ else
         {
             var group = g;
             var dayOpen = IsDayExpanded(group.Date, latestDay);
+            var dayOutcome = _dayOutcomes.GetValueOrDefault(group.Date);
             <tr @key="group.Date" class="history-day clickable" role="button" tabindex="0" aria-expanded="@(dayOpen ? "true" : "false")" data-testid="history-day"
                 @onclick="() => ToggleDay(group.Date, latestDay)" @onkeydown='k => { if (k.Key is "Enter" or " ") ToggleDay(group.Date, latestDay); }'>
                 <td colspan="5">
@@ -267,15 +258,18 @@ else
                             <span class="chip chip-na">@(group.Entries.Count == 1 ? L("History.RunCountOne") : L("History.RunCountMany", group.Entries.Count))</span>
                             @if (group.PassedCount > 0)
                             {
-                                <span class="chip chip-ok"><span class="dot dot-ok"></span>@L("History.ChipOkCount", group.PassedCount)</span>
+                                var activeOk = string.Equals(dayOutcome, "OK", StringComparison.OrdinalIgnoreCase);
+                                <button type="button" class="chip chip-ok chip-filter @(activeOk ? "is-active" : "")" aria-pressed="@(activeOk ? "true" : "false")" data-testid="history-chip-ok" @onclick:stopPropagation="true" @onkeydown:stopPropagation="true" @onclick='() => ToggleDayOutcome("OK", group.Date)'><span class="dot dot-ok"></span>@L("History.ChipOkCount", group.PassedCount)</button>
                             }
                             @if (group.WarningCount > 0)
                             {
-                                <span class="chip chip-warn"><span class="dot dot-warning"></span>@L("History.ChipWarningCount", group.WarningCount)</span>
+                                var activeWarn = string.Equals(dayOutcome, "Warning", StringComparison.OrdinalIgnoreCase);
+                                <button type="button" class="chip chip-warn chip-filter @(activeWarn ? "is-active" : "")" aria-pressed="@(activeWarn ? "true" : "false")" data-testid="history-chip-warning" @onclick:stopPropagation="true" @onkeydown:stopPropagation="true" @onclick='() => ToggleDayOutcome("Warning", group.Date)'><span class="dot dot-warning"></span>@L("History.ChipWarningCount", group.WarningCount)</button>
                             }
                             @if (group.CriticalCount > 0)
                             {
-                                <span class="chip chip-err"><span class="dot dot-error"></span>@L("History.ChipCriticalCount", group.CriticalCount)</span>
+                                var activeCrit = string.Equals(dayOutcome, "Critical", StringComparison.OrdinalIgnoreCase);
+                                <button type="button" class="chip chip-err chip-filter @(activeCrit ? "is-active" : "")" aria-pressed="@(activeCrit ? "true" : "false")" data-testid="history-chip-critical" @onclick:stopPropagation="true" @onkeydown:stopPropagation="true" @onclick='() => ToggleDayOutcome("Critical", group.Date)'><span class="dot dot-error"></span>@L("History.ChipCriticalCount", group.CriticalCount)</button>
                             }
                             @if (group.OtherCount > 0)
                             {
@@ -287,7 +281,7 @@ else
             </tr>
             @if (dayOpen)
             {
-                @foreach (var e in group.Entries)
+                @foreach (var e in DayEntries(group))
                 {
                     if (renderedRows >= _shown) break;
                     renderedRows++;
@@ -348,6 +342,7 @@ else
     private HistoryEntry? _open;
     private int _shown = HistoryQuery.PageSize;
     private readonly Dictionary<DateOnly, bool> _dayOverrides = [];
+    private readonly Dictionary<DateOnly, string> _dayOutcomes = [];
     private readonly Dictionary<DateOnly, bool> _fixDayOverrides = [];
     private HistoryReadResult? _result;
     private bool _loading, _disposed;
@@ -430,6 +425,23 @@ else
     {
         _shown = HistoryQuery.PageSize;
         _dayOverrides.Clear();
+        _dayOutcomes.Clear();
+    }
+
+    private IEnumerable<HistoryEntry> DayEntries(HistoryDayGroup group) =>
+        _dayOutcomes.TryGetValue(group.Date, out var outcome)
+            ? group.Entries.Where(e => string.Equals(e.Outcome, outcome, StringComparison.OrdinalIgnoreCase))
+            : group.Entries;
+
+    private void ToggleDayOutcome(string outcome, DateOnly date)
+    {
+        if (_dayOutcomes.TryGetValue(date, out var current) && string.Equals(current, outcome, StringComparison.OrdinalIgnoreCase))
+        {
+            _dayOutcomes.Remove(date);
+            return;
+        }
+        _dayOutcomes[date] = outcome;
+        _dayOverrides[date] = true;
     }
 
     private async Task SetRange(ChangeEventArgs e)

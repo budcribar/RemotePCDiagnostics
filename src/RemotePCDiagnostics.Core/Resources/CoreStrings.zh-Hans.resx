@@ -168,6 +168,7 @@
   <data name="Module.WindowsMaintenance" xml:space="preserve">
     <value>窗户维护</value>
   </data>
+  <data name="Module.OfficeAddins" xml:space="preserve"><value>Outlook 和 Office 加载项</value></data>
   <data name="Module.Programs" xml:space="preserve">
     <value>计划和更新</value>
   </data>
@@ -490,6 +491,9 @@
   <data name="Failure.DiskSpace" xml:space="preserve"><value>无法扫描这台电脑上的磁盘空间。</value></data>
   <data name="Failure.DriveHealth" xml:space="preserve"><value>无法检查此电脑上的驱动器运行状况。</value></data>
   <data name="Failure.WindowsMaintenance" xml:space="preserve"><value>无法读取此电脑上的 Windows 维护详细信息。</value></data>
+  <data name="Failure.OfficeAddins" xml:space="preserve"><value>无法读取此电脑上的 Office 加载项。</value></data>
+  <data name="Progress.OfficeAddins.Addins" xml:space="preserve"><value>正在读取 Office 加载项及其加载时间…</value></data>
+  <data name="Progress.OfficeAddins.Files" xml:space="preserve"><value>正在检查 Outlook 数据文件的大小…</value></data>
   <data name="Failure.DuplicateFiles" xml:space="preserve"><value>无法扫描此电脑上的重复文件。</value></data>
   <data name="Failure.DeviceDrivers" xml:space="preserve"><value>无法检查此电脑上的设备管理器和驱动程序。</value></data>
   <data name="Failure.UsbPorts" xml:space="preserve"><value>无法检查此电脑上的 USB 端口和设备。</value></data>
@@ -579,6 +583,7 @@
   <data name="WinMaint.SummaryOneHostEntry" xml:space="preserve"><value>{0} 自定义主机条目</value></data>
   <data name="WinMaint.SummaryManyHostEntries" xml:space="preserve"><value>{0} 个自定义主机条目</value></data>
   <data name="WinMaint.SummaryProtectionOff" xml:space="preserve"><value>系统保护关闭</value></data>
+  <data name="WinMaint.SummaryRestoreStorageSmall" xml:space="preserve"><value>还原点存储上限较小</value></data>
   <data name="WinMaint.ClockOfflineShort" xml:space="preserve"><value>离线 - 网络不可用</value></data>
   <data name="WinMaint.HttpsClockCheck" xml:space="preserve"><value>HTTPS 时钟检查</value></data>
   <data name="WinMaint.LastTimeSync" xml:space="preserve"><value>上次同步</value></data>

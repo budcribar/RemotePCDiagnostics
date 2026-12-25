@@ -41,27 +41,12 @@ public sealed class FrameworkBiosUpdateProviderTests
             return inner is not null ? inner(call, ct) : Task.FromResult(new ProcessResult(0, "", ""));
         });
 
-    private static async Task<(AdminPipeServer Server, Task ServerTask, AdminPipeClient Client)> StartPipeAsync(
+    private static Task<BiosGrpcTestPipe> StartPipeAsync(
         IProcessLauncher agentLauncher,
         IAgentBiosOperations? biosOps,
         CancellationToken ct,
-        ILogger? log = null)
-    {
-        var pipeName = $"rpd-bios-framework-{Guid.NewGuid():N}";
-        var server = new AdminPipeServer(
-            new AdminPipeServerOptions
-            {
-                PipeName = pipeName,
-                ExpectedClientPid = Environment.ProcessId,
-            },
-            launcher: agentLauncher,
-            log: log,
-            biosOperations: biosOps);
-
-        var serverTask = server.RunSingleSessionAsync(ct);
-        var client = await AdminPipeClient.ConnectAsync(pipeName, TimeSpan.FromSeconds(10), ct);
-        return (server, serverTask, client);
-    }
+        ILogger? log = null) =>
+        BiosGrpcTestPipe.StartAsync("rpd-bios-framework", agentLauncher, biosOps, ct, log);
 
     private static BiosInstallRequest CreateFrameworkInstallRequest(
         BiosSystemIdentity? system = null,
@@ -521,7 +506,6 @@ public sealed class FrameworkBiosUpdateProviderTests
             handler,
             commands: commands,
             signatureVerifier: new FakeSignatureVerifier(true),
-            isProcessElevated: () => true,
             log: log.Logger);
 
         var res = await provider.InstallAsync(CreateFrameworkInstallRequest(
@@ -560,7 +544,7 @@ public sealed class FrameworkBiosUpdateProviderTests
 
         var commands = RecordingProcessLauncher.CreateCommandRunner(launcher, isProcessElevated: true);
         var provider = FrameworkBiosUpdateProvider.CreateWithHandler(
-            handler, commands: commands, signatureVerifier: new FakeSignatureVerifier(true), isProcessElevated: () => true);
+            handler, commands: commands, signatureVerifier: new FakeSignatureVerifier(true));
 
         var res = await provider.InstallAsync(CreateFrameworkInstallRequest(downloadUrl: SampleCabUrl, sha256: payload.Sha256));
 
@@ -581,7 +565,7 @@ public sealed class FrameworkBiosUpdateProviderTests
             ["firmware.bin"] = Encoding.UTF8.GetBytes("bin-only"),
         }));
         var h1 = new FakeBiosHttpHandler().MapBytes(SampleCabUrl, noInfCab.Bytes);
-        var r1 = await FrameworkBiosUpdateProvider.CreateWithHandler(h1, commands: commands, isProcessElevated: () => true)
+        var r1 = await FrameworkBiosUpdateProvider.CreateWithHandler(h1, commands: commands)
             .InstallAsync(CreateFrameworkInstallRequest(downloadUrl: SampleCabUrl, sha256: noInfCab.Sha256, suspendBitLocker: true));
         Assert.False(r1.Succeeded);
         Assert.Contains(".inf", r1.Message, StringComparison.OrdinalIgnoreCase);
@@ -589,7 +573,7 @@ public sealed class FrameworkBiosUpdateProviderTests
         // 2. Corrupt CAB bytes
         var corruptCab = TestPayload.FromString("NOT-A-VALID-MSCF-CAB");
         var h2 = new FakeBiosHttpHandler().MapBytes(SampleCabUrl, corruptCab.Bytes);
-        var r2 = await FrameworkBiosUpdateProvider.CreateWithHandler(h2, commands: commands, isProcessElevated: () => true)
+        var r2 = await FrameworkBiosUpdateProvider.CreateWithHandler(h2, commands: commands)
             .InstallAsync(CreateFrameworkInstallRequest(downloadUrl: SampleCabUrl, sha256: corruptCab.Sha256, suspendBitLocker: true));
         Assert.False(r2.Succeeded);
 
@@ -600,7 +584,7 @@ public sealed class FrameworkBiosUpdateProviderTests
             ["sub/firmware.inf"] = Encoding.UTF8.GetBytes("[Version]"),
         }));
         var h3 = new FakeBiosHttpHandler().MapBytes(SampleCabUrl, collisionCab.Bytes);
-        var r3 = await FrameworkBiosUpdateProvider.CreateWithHandler(h3, commands: commands, isProcessElevated: () => true)
+        var r3 = await FrameworkBiosUpdateProvider.CreateWithHandler(h3, commands: commands)
             .InstallAsync(CreateFrameworkInstallRequest(downloadUrl: SampleCabUrl, sha256: collisionCab.Sha256, suspendBitLocker: true));
         Assert.False(r3.Succeeded);
 
@@ -610,7 +594,7 @@ public sealed class FrameworkBiosUpdateProviderTests
             ["firm;calc.inf"] = Encoding.UTF8.GetBytes("[Version]"),
         }));
         var h4 = new FakeBiosHttpHandler().MapBytes(SampleCabUrl, metaCab.Bytes);
-        var r4 = await FrameworkBiosUpdateProvider.CreateWithHandler(h4, commands: commands, isProcessElevated: () => true)
+        var r4 = await FrameworkBiosUpdateProvider.CreateWithHandler(h4, commands: commands)
             .InstallAsync(CreateFrameworkInstallRequest(downloadUrl: SampleCabUrl, sha256: metaCab.Sha256, suspendBitLocker: true));
         Assert.False(r4.Succeeded);
 
@@ -624,7 +608,7 @@ public sealed class FrameworkBiosUpdateProviderTests
         var handler = new FakeBiosHttpHandler();
         var launcher = CreateGuardedLauncher();
         var commands = RecordingProcessLauncher.CreateCommandRunner(launcher, isProcessElevated: true);
-        var provider = FrameworkBiosUpdateProvider.CreateWithHandler(handler, commands: commands, isProcessElevated: () => true);
+        var provider = FrameworkBiosUpdateProvider.CreateWithHandler(handler, commands: commands);
 
         string[] badUrls =
         [
@@ -663,18 +647,16 @@ public sealed class FrameworkBiosUpdateProviderTests
             signatureVerifier: new FakeSignatureVerifier(true),
             stagingRoot: adminRoot.Path);
 
-        var (server, serverTask, client) = await StartPipeAsync(agentLauncher, ops, cts.Token);
-        using (server)
+        await using var server = await StartPipeAsync(agentLauncher, ops, cts.Token);
+        var client = server.Bridge;
         {
-            await using (client)
             {
                 var commands = RecordingProcessLauncher.CreateCommandRunner(localLauncher, isProcessElevated: false);
                 var provider = FrameworkBiosUpdateProvider.CreateWithHandler(
                     handler,
                     commands: commands,
                     signatureVerifier: new FakeSignatureVerifier(true),
-                    elevatedBridge: client,
-                    isProcessElevated: () => false);
+                    elevatedBridge: client);
 
                 var res = await provider.InstallAsync(
                     CreateFrameworkInstallRequest(downloadUrl: SampleExeUrl, sha256: payload.Sha256, allowReboot: allowReboot),
@@ -696,7 +678,7 @@ public sealed class FrameworkBiosUpdateProviderTests
                     Assert.Equal(["/silent", "/norestart"], agentLauncher.Calls[1].Arguments);
             }
 
-            await serverTask;
+
         }
 
         Assert.Empty(Directory.GetFileSystemEntries(adminRoot.Path));
@@ -725,17 +707,15 @@ public sealed class FrameworkBiosUpdateProviderTests
 
         var ops = new AgentBiosOperations(agentLauncher, signatureVerifier: agentVerifier, stagingRoot: adminRoot.Path);
 
-        var (server, serverTask, client) = await StartPipeAsync(agentLauncher, ops, cts.Token);
-        using (server)
+        await using var server = await StartPipeAsync(agentLauncher, ops, cts.Token);
+        var client = server.Bridge;
         {
-            await using (client)
             {
                 var provider = FrameworkBiosUpdateProvider.CreateWithHandler(
                     handler,
-                    commands: RecordingProcessLauncher.CreateCommandRunner(localLauncher, isProcessElevated: false),
+                    commands: RecordingProcessLauncher.CreateCommandRunner(localLauncher),
                     signatureVerifier: new FakeSignatureVerifier(true),
-                    elevatedBridge: client,
-                    isProcessElevated: () => false);
+                    elevatedBridge: client);
 
                 var res = await provider.InstallAsync(
                     CreateFrameworkInstallRequest(
@@ -761,7 +741,7 @@ public sealed class FrameworkBiosUpdateProviderTests
                 Assert.Equal("/install", agentLauncher.Calls[1].Arguments[2]);
             }
 
-            await serverTask;
+
         }
 
         Assert.Empty(Directory.GetFileSystemEntries(adminRoot.Path));
@@ -784,16 +764,14 @@ public sealed class FrameworkBiosUpdateProviderTests
             signatureVerifier: new FakeSignatureVerifier(false),
             stagingRoot: adminRoot.Path);
 
-        var (server, serverTask, client) = await StartPipeAsync(agentLauncher, ops, cts.Token);
-        using (server)
+        await using var server = await StartPipeAsync(agentLauncher, ops, cts.Token);
+        var client = server.Bridge;
         {
-            await using (client)
             {
                 var provider = FrameworkBiosUpdateProvider.CreateWithHandler(
                     handler,
                     signatureVerifier: new FakeSignatureVerifier(true),
-                    elevatedBridge: client,
-                    isProcessElevated: () => false);
+                    elevatedBridge: client);
 
                 var res = await provider.InstallAsync(
                     CreateFrameworkInstallRequest(downloadUrl: SampleCabUrl, sha256: payload.Sha256, suspendBitLocker: false),
@@ -804,7 +782,7 @@ public sealed class FrameworkBiosUpdateProviderTests
                 Assert.Empty(agentLauncher.Calls);
             }
 
-            await serverTask;
+
         }
 
         Assert.Empty(Directory.GetFileSystemEntries(adminRoot.Path));
@@ -821,7 +799,7 @@ public sealed class FrameworkBiosUpdateProviderTests
 
         // 1. Disconnected / null bridge
         var noBridgeProvider = FrameworkBiosUpdateProvider.CreateWithHandler(
-            handler, commands: commands, elevatedBridge: null, isProcessElevated: () => false);
+            handler, commands: commands, elevatedBridge: null);
         var r1 = await noBridgeProvider.InstallAsync(CreateFrameworkInstallRequest(downloadUrl: SampleCabUrl, sha256: payload.Sha256));
         Assert.False(r1.Succeeded);
         Assert.Equal(SystemCommandRunner.AgentFailedExitCode, r1.ExitCode);
@@ -830,13 +808,12 @@ public sealed class FrameworkBiosUpdateProviderTests
         // 2. Legacy Agent (biosOperations: null)
         var agentLauncher = CreateGuardedLauncher();
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(20));
-        var (server, serverTask, client) = await StartPipeAsync(agentLauncher, biosOps: null, cts.Token);
-        using (server)
+        await using var server = await StartPipeAsync(agentLauncher, biosOps: null, cts.Token);
+        var client = server.Bridge;
         {
-            await using (client)
             {
                 var legacyProvider = FrameworkBiosUpdateProvider.CreateWithHandler(
-                    handler, commands: commands, elevatedBridge: client, isProcessElevated: () => false);
+                    handler, commands: commands, elevatedBridge: client);
                 var r2 = await legacyProvider.InstallAsync(
                     CreateFrameworkInstallRequest(downloadUrl: SampleCabUrl, sha256: payload.Sha256, suspendBitLocker: false),
                     ct: cts.Token);
@@ -846,7 +823,7 @@ public sealed class FrameworkBiosUpdateProviderTests
                 Assert.Empty(agentLauncher.Calls);
             }
 
-            await serverTask;
+
         }
     }
 
@@ -860,9 +837,8 @@ public sealed class FrameworkBiosUpdateProviderTests
         var launcher1 = CreateGuardedLauncher();
         var p1 = FrameworkBiosUpdateProvider.CreateWithHandler(
             handler,
-            commands: RecordingProcessLauncher.CreateCommandRunner(launcher1, isProcessElevated: true),
-            signatureVerifier: new FakeSignatureVerifier(true),
-            isProcessElevated: () => true);
+            commands: RecordingProcessLauncher.CreateCommandRunner(launcher1),
+            signatureVerifier: new FakeSignatureVerifier(true));
         var r1 = await p1.InstallAsync(CreateFrameworkInstallRequest(downloadUrl: SampleExeUrl, sha256: payload.Sha256, suspendBitLocker: false, allowReboot: false));
         Assert.True(r1.Succeeded);
         Assert.Equal(["/silent", "/norestart"], launcher1.Calls[0].Arguments);
@@ -873,9 +849,8 @@ public sealed class FrameworkBiosUpdateProviderTests
             Task.FromResult(new ProcessResult(5, "", $"Flash error on {BiosIdentityFactory.SentinelSerialNumber}")));
         var p2 = FrameworkBiosUpdateProvider.CreateWithHandler(
             handler,
-            commands: RecordingProcessLauncher.CreateCommandRunner(launcher2, log: log.Logger, isProcessElevated: true),
+            commands: RecordingProcessLauncher.CreateCommandRunner(launcher2, log: log.Logger),
             signatureVerifier: new FakeSignatureVerifier(true),
-            isProcessElevated: () => true,
             log: log.Logger);
         var r2 = await p2.InstallAsync(CreateFrameworkInstallRequest(downloadUrl: SampleExeUrl, sha256: payload.Sha256, suspendBitLocker: false, allowReboot: true));
         Assert.False(r2.Succeeded);
@@ -902,9 +877,8 @@ public sealed class FrameworkBiosUpdateProviderTests
 
         var provider = FrameworkBiosUpdateProvider.CreateWithHandler(
             handler,
-            commands: RecordingProcessLauncher.CreateCommandRunner(launcher, isProcessElevated: true),
-            signatureVerifier: new FakeSignatureVerifier(true),
-            isProcessElevated: () => true);
+            commands: RecordingProcessLauncher.CreateCommandRunner(launcher),
+            signatureVerifier: new FakeSignatureVerifier(true));
 
         var res = await provider.InstallAsync(CreateFrameworkInstallRequest(
             downloadUrl: SampleCabUrl, sha256: payload.Sha256, suspendBitLocker: false));
@@ -1009,8 +983,7 @@ public sealed class FrameworkBiosUpdateProviderTests
                     var provider = FrameworkBiosUpdateProvider.CreateWithHandler(
                         handler,
                         commands: commands,
-                        signatureVerifier: new FakeSignatureVerifier(true),
-                        isProcessElevated: () => true);
+                        signatureVerifier: new FakeSignatureVerifier(true));
 
                     var res = await provider.InstallAsync(CreateFrameworkInstallRequest(
                         downloadUrl: url,
@@ -1081,8 +1054,7 @@ public sealed class FrameworkBiosUpdateProviderTests
                 var provider = FrameworkBiosUpdateProvider.CreateWithHandler(
                     handler,
                     commands: commands,
-                    signatureVerifier: new FakeSignatureVerifier(true),
-                    isProcessElevated: () => true);
+                    signatureVerifier: new FakeSignatureVerifier(true));
 
                 var res = await provider.InstallAsync(CreateFrameworkInstallRequest(
                     downloadUrl: cabUrl,
@@ -1119,8 +1091,7 @@ public sealed class FrameworkBiosUpdateProviderTests
         var provider = FrameworkBiosUpdateProvider.CreateWithHandler(
             handler,
             commands: commands,
-            signatureVerifier: new FakeSignatureVerifier(true),
-            isProcessElevated: () => true);
+            signatureVerifier: new FakeSignatureVerifier(true));
 
         var res = await provider.InstallAsync(CreateFrameworkInstallRequest(
             downloadUrl: longUrl,
@@ -1158,7 +1129,7 @@ public sealed class FrameworkBiosUpdateProviderTests
             var launcher = CreateGuardedLauncher();
             var commands = RecordingProcessLauncher.CreateCommandRunner(launcher, isProcessElevated: true);
             var provider = FrameworkBiosUpdateProvider.CreateWithHandler(
-                handler, commands: commands, signatureVerifier: new FakeSignatureVerifier(true), isProcessElevated: () => true);
+                handler, commands: commands, signatureVerifier: new FakeSignatureVerifier(true));
 
             var res = await provider.InstallAsync(CreateFrameworkInstallRequest(
                 downloadUrl: SampleCabUrl, sha256: payload.Sha256, suspendBitLocker: true));
@@ -1183,7 +1154,7 @@ public sealed class FrameworkBiosUpdateProviderTests
             var launcher = CreateGuardedLauncher();
             var commands = RecordingProcessLauncher.CreateCommandRunner(launcher, isProcessElevated: true);
             var provider = FrameworkBiosUpdateProvider.CreateWithHandler(
-                handler, commands: commands, signatureVerifier: new FakeSignatureVerifier(true), isProcessElevated: () => true);
+                handler, commands: commands, signatureVerifier: new FakeSignatureVerifier(true));
 
             var res = await provider.InstallAsync(CreateFrameworkInstallRequest(
                 downloadUrl: SampleCabUrl, sha256: payload.Sha256, suspendBitLocker: true));
@@ -1319,7 +1290,7 @@ public sealed class FrameworkBiosUpdateProviderTests
         var hErr = new FakeBiosHttpHandler().MapException(
             secretExeUrl,
             () => new HttpRequestException($"Failed GET https://downloads.frame.work/bios/{encodedSerial}/bios.exe for {spaceSerial}"));
-        var pErr = FrameworkBiosUpdateProvider.CreateWithHandler(hErr, log: log.Logger, isProcessElevated: () => true);
+        var pErr = FrameworkBiosUpdateProvider.CreateWithHandler(hErr, log: log.Logger);
         var rErr = await pErr.InstallAsync(
             CreateFrameworkInstallRequest(system: sysSpace, downloadUrl: secretExeUrl, targetVersion: $"03.05-{spaceSerial}", suspendBitLocker: false),
             progress: progress);
@@ -1332,7 +1303,7 @@ public sealed class FrameworkBiosUpdateProviderTests
         var launcher = CreateGuardedLauncher();
         var commands = RecordingProcessLauncher.CreateCommandRunner(launcher, log: log.Logger, isProcessElevated: true);
         var pOk = FrameworkBiosUpdateProvider.CreateWithHandler(
-            hOk, commands: commands, signatureVerifier: new FakeSignatureVerifier(true), isProcessElevated: () => true, log: log.Logger);
+            hOk, commands: commands, signatureVerifier: new FakeSignatureVerifier(true), log: log.Logger);
         var rOk = await pOk.InstallAsync(
             CreateFrameworkInstallRequest(system: sysSpace, downloadUrl: secretExeUrl, sha256: payload.Sha256, targetVersion: $"03.05-{spaceSerial}", suspendBitLocker: false),
             progress: progress);

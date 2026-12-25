@@ -77,6 +77,7 @@ public static class FixKeys
         [RemediationKind.EnableSystemProtection] = "enablesystemprotection",
         [RemediationKind.CreateRestorePoint] = "createrestorepoint",
         [RemediationKind.EnlargeRestorePointStorage] = "enlargerestorepointstorage",
+        [RemediationKind.DisableOfficeAddin] = "disableofficeaddin",
         [RemediationKind.SyncSystemClock] = "syncsystemclock",
     };
 

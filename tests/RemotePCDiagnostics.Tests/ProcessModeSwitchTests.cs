@@ -41,12 +41,14 @@ public sealed class ProcessModeSwitchTests : IDisposable
     private (PluginRegistrar Registrar, IReadOnlyDictionary<Guid, IDiagnosticModule> Modules, ModuleCatalog Catalog, List<UserModeModule> Made)
         Load(string file, ModuleProcessModeSetting modes)
     {
-        File.Copy(Dll(file), Path.Combine(Bundled, file), overwrite: true);
+        var bundledDir = Path.Combine(_root, ModuleLoaderOptions.BundledFolderName + "-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(bundledDir);
+        File.Copy(Dll(file), Path.Combine(bundledDir, file), overwrite: true);
         var registrar = new PluginRegistrar(new SessionContext(SessionMode.Local), new Version(1, 2, 0));
         var made = new List<UserModeModule>();
         var loader = new ModuleLoader(new ModuleLoaderOptions
         {
-            ModulesFolder = Path.Combine(_root, "modules"), CatalogFolder = Path.Combine(_root, "catalog"), BundledFolder = Bundled,
+            ModulesFolder = Path.Combine(_root, "modules"), CatalogFolder = Path.Combine(_root, "catalog"), BundledFolder = bundledDir,
             HostVersion = new Version(1, 2, 0), ProcessModes = modes,
         }, registrar, userMode: um => { made.Add(um); return PerDeviceModuleProxy.For(new UserModeModuleProxy(um, new ProcessModuleHostLauncher(AppContext.BaseDirectory), hostQueries: HostQueries)); });
         var services = new ServiceCollection();
@@ -150,7 +152,6 @@ public sealed class ProcessModeSwitchTests : IDisposable
     {
         var manifest = ManifestOf(file);
         var inProc = Load(file, All(ModuleProcessMode.InProcess)).Catalog.Hosting(manifest.Id);
-        Directory.Delete(Bundled, true); Directory.CreateDirectory(Bundled);
         var outProc = Load(file, All(ModuleProcessMode.OutOfProcess)).Catalog.Hosting(manifest.Id)!;
 
         var inLayout = ModulePageLayout.For(inProc, outOfProcess: false, bundled: true, hasDetails: manifest.HasUi, frameHost: true);

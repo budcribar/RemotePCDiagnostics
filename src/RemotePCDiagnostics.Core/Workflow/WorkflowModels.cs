@@ -63,9 +63,10 @@ public sealed record WorkflowRestart(string Why, DateTimeOffset RequestedUtc, bo
 /// Windows' "Use my sign-in info to automatically finish setting up after an update" (Automatic Restart Sign-On).
 /// <paramref name="RestartSignOn"/> is null when it can't be told. The workflow never asks for or stores a password.
 /// </summary>
-public sealed record RestartSignInStatus(bool AlreadyAutomatic, bool? RestartSignOn)
+/// <param name="SignInNotice">Windows shows a sign-in notice (LegalNoticeCaption/Text) at startup and signs nobody in until someone presses OK.</param>
+public sealed record RestartSignInStatus(bool AlreadyAutomatic, bool? RestartSignOn, bool SignInNotice = false)
 {
-    public bool SignsInBySelf => AlreadyAutomatic || RestartSignOn == true;
+    public bool SignsInBySelf => !SignInNotice && (AlreadyAutomatic || RestartSignOn == true);
 }
 
 /// <summary>A check finding shown on the Review card with its severity (error vs warning).</summary>
@@ -213,6 +214,10 @@ public interface IWorkflowSystem
     /// <summary>Removes the task again; false when it's still there afterwards.</summary>
     Task<bool> RemoveResumeAsync(CancellationToken ct);
     Task<bool> RestartAsync(TimeSpan delay, string message, CancellationToken ct);
+    /// <summary>What the last accepted <see cref="RestartAsync"/> means for signing in again. Null when there's nothing to say.</summary>
+    string? RestartSignInNote => null;
+    /// <summary>Whether Windows took the last restart as one that signs the same user back in; null when this system doesn't know.</summary>
+    bool? RestartSignsBackIn => null;
     Task AbortRestartAsync(CancellationToken ct);
     /// <summary>Time since Windows started.</summary>
     TimeSpan Uptime { get; }

@@ -49,7 +49,7 @@ public static class RpcdComposition
         {
             var store = new ResultStore();
             if (!readsRecording)
-                new ResultStorePersistence(ResultStorePersistence.DefaultPath(), L<ResultStorePersistence>()).Attach(store);
+                _ = new ResultStorePersistence(ResultStorePersistence.DefaultPath(), L<ResultStorePersistence>()).AttachInBackground(store);
             return store;
         });
         services.AddSingleton(sp => new SystemCommandRunner(
@@ -68,11 +68,13 @@ public static class RpcdComposition
             sp.GetRequiredService<IElevatedCommandBridge>(), sp.GetService<IElevationContext>(), FileChangeJournal.DefaultPath(),
             L<AgentChangeJournal>(), FileChangeJournal.UserDefaultPath()));
         services.AddSingleton(sp => new ServiceActionService(sp.GetRequiredService<IServiceControlBackend>(), sp.GetRequiredService<ISessionContext>(), L<ServiceActionService>(),
-            journal: sp.GetRequiredService<IChangeJournal>()));
+            journal: sp.GetRequiredService<IChangeJournal>())
+        { ForgetCachedReads = () => sp.GetService<RemotePCDiagnostics.Core.DataSources.IWmiSource>()?.Invalidate() });
         services.AddSingleton(sp => new RebootResumeCoordinator(sp.GetRequiredService<SystemCommandRunner>(), RebootResumeCoordinator.DefaultStateFilePath(), log: L<RebootResumeCoordinator>(),
             agentState: new AgentStateFile(sp.GetRequiredService<IElevatedCommandBridge>(), ProtectedState.PendingRebootFile, RebootResumeCoordinator.DefaultStateFilePath(), L<RebootResumeCoordinator>())));
         // Large files & folders: this computer's folders (a recording or a simulated PC registers its own in their place).
         services.AddSingleton<ILargeFileScanSource>(_ => new LocalLargeFileScanSource());
+        services.AddSingleton<RemotePCDiagnostics.Core.Office.IOutlookDataFileSource>(_ => new RemotePCDiagnostics.Core.Office.LocalOutlookDataFileSource());
         services.AddSingleton<ILargeFileStore>(_ => new LocalLargeFileStore());
         services.AddSingleton(_ => new RemotePCDiagnostics.Core.Drivers.VendorDriverInstallLog(
             RemotePCDiagnostics.Core.Drivers.VendorDriverInstallLog.DefaultPath(),
@@ -88,12 +90,14 @@ public static class RpcdComposition
             vendorDrivers: sp.GetService<RemotePCDiagnostics.Core.Drivers.VendorDriverUpdates>(),
             vendorInstalls: sp.GetRequiredService<RemotePCDiagnostics.Core.Drivers.VendorDriverInstallLog>(),
             driverInventory: sp.GetService<RemotePCDiagnostics.Core.Drivers.IDriverInventory>(),
-            lastRunStore: sp.GetRequiredService<ILastFixRunStore>()));
+            lastRunStore: sp.GetRequiredService<ILastFixRunStore>())
+        { ForgetCachedReads = () => sp.GetService<RemotePCDiagnostics.Core.DataSources.IWmiSource>()?.Invalidate() });
         services.AddSingleton(sp => new UndoService(sp.GetRequiredService<IChangeJournal>(), sp.GetRequiredService<SystemCommandRunner>(),
             sp.GetRequiredService<IMemorySystem>(), sp.GetRequiredService<IServiceControlBackend>(),
             (level, text) => logEvent(RemotePCDiagnostics.Core.Logging.LogEventIds.Undo, level, text), L<UndoService>(),
             sp.GetRequiredService<ISystemSettings>(), userEnv: sp.GetRequiredService<IUserEnvironmentStore>(),
-            audio: sp.GetRequiredService<RemotePCDiagnostics.Core.Audio.AudioFixService>()));
+            audio: sp.GetRequiredService<RemotePCDiagnostics.Core.Audio.AudioFixService>())
+        { ForgetCachedReads = () => sp.GetService<RemotePCDiagnostics.Core.DataSources.IWmiSource>()?.Invalidate() });
         services.AddSingleton(sp =>
         {
             var svc = new RemotePCDiagnostics.Core.DeviceSensors.DeviceSensorTestService(sp.GetService<RemotePCDiagnostics.Core.DeviceSensors.IDeviceSensorSource>());
@@ -143,7 +147,8 @@ public static class RpcdComposition
         services.AddSingleton(sp =>
         {
             var tests = new TestSettingsService(
-                new AgentTestSettingsStore(sp.GetRequiredService<IElevatedCommandBridge>(), L<AgentTestSettingsStore>()));
+                new AgentTestSettingsStore(sp.GetRequiredService<IElevatedCommandBridge>(), L<AgentTestSettingsStore>()),
+                loadInBackground: true);
             // The Agent saves the shop's new test list every 15 minutes with the app closed or open: show it without a restart.
             tests.StartWatching(TimeSpan.FromMinutes(1));
             if (OperatingSystem.IsWindows() && sp.GetService<RemotePCDiagnostics.Core.DataSources.IWmiSource>() is { } wmi)

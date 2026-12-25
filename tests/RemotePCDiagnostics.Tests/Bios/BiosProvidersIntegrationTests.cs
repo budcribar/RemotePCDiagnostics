@@ -401,9 +401,7 @@ public sealed class BiosProvidersIntegrationTests
         services.AddSingleton<IBiosInstallSafetyProbe>(sp => new ElevationAwareStubSafetyProbe(sp.GetRequiredService<IElevationContext>()));
         // Intentionally register HttpMessageHandler WITHOUT HttpClient
         services.AddSingleton<HttpMessageHandler>(trackingHandler);
-        // Set SystemCommandRunner.IsProcessElevated = false while IElevationContext.IsProcessElevated = true
-        // to prove HpBiosUpdateProvider received IElevationContext rather than falling back to null.
-        services.AddSingleton(RecordingProcessLauncher.CreateCommandRunner(launcher, isProcessElevated: false));
+        services.AddSingleton(RecordingProcessLauncher.CreateCommandRunner(launcher, isProcessElevated: true));
         services.AddSingleton<IBiosSignatureVerifier>(new FakeSignatureVerifier(result: true));
         services.AddSingleton<IElevationContext>(elevation);
         services.AddSingleton<Microsoft.Extensions.Logging.ILoggerFactory>(loggerFactory);
@@ -1076,8 +1074,9 @@ public sealed class BiosProvidersIntegrationTests
         Assert.Contains("-RebootCount", launcher.Calls[0].Arguments);
         Assert.Contains("1", launcher.Calls[0].Arguments);
 
-        Assert.Equal("sp151234.exe", launcher.Calls[^1].BaseName, ignoreCase: true);
-        Assert.Equal(["-s"], launcher.Calls[^1].Arguments);
+        Assert.Equal("sp151234.exe", launcher.Calls[1].BaseName, ignoreCase: true);
+        Assert.Equal("HpFirmwareUpdRec64.exe", launcher.Calls[2].BaseName, ignoreCase: true);
+        Assert.Equal(["-s", "-r"], launcher.Calls[2].Arguments);
 
         // Verify logger factory wiring and secret redaction
         Assert.Contains(typeof(BiosUpdateService).FullName!, loggerFactory.RequestedCategories);
@@ -1109,10 +1108,10 @@ public sealed class BiosProvidersIntegrationTests
     }
 
     [Fact]
-    public async Task DiInjection_CommandRunnerWithoutElevationContext_DoesNotShadowCommandRunnerElevation()
+    public async Task DiInjection_WithoutElevationContextOrBridge_UsesTheCommandRunnersAgent()
     {
-        // Case A: SystemCommandRunner reports IsProcessElevated == true, IElevationContext is NOT registered.
-        // ResolveElevationCheck must return null so HpBiosUpdateProvider honors SystemCommandRunner.IsProcessElevated.
+        // Case A: neither IElevationContext nor IElevatedCommandBridge is registered, so HpBiosUpdateProvider uses the
+        // command runner's Agent.
         {
             using var staging = new TempStagingDir();
             var payload = TestPayload.FromString("HP-SOFTPAQ-NO-ELEVATION-CTX");
@@ -1150,8 +1149,7 @@ public sealed class BiosProvidersIntegrationTests
             Assert.Equal("sp151234.exe", launcher.Calls[0].BaseName, ignoreCase: true);
         }
 
-        // Case B: SystemCommandRunner reports IsProcessElevated == false, IElevationContext is NOT registered,
-        // and no bridge is connected -> provider refuses local un-elevated execution cleanly (0 launcher calls).
+        // Case B: no Agent anywhere -> the provider refuses cleanly (0 launcher calls).
         {
             using var staging = new TempStagingDir();
             var payload = TestPayload.FromString("HP-SOFTPAQ-UNELEVATED-CMD");
@@ -1189,7 +1187,7 @@ public sealed class BiosProvidersIntegrationTests
     }
 
     [Fact]
-    public async Task DiInjection_DynamicElevationContextMutation_SwitchesBetweenLocalAndAgentBridgedExecution()
+    public async Task DiInjection_OemInstall_GoesThroughTheAgentWhetherOrNotTheAppIsElevated()
     {
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(20));
         using var userStaging1 = new TempStagingDir();
@@ -1210,7 +1208,8 @@ public sealed class BiosProvidersIntegrationTests
             signatureVerifier: agentSigVerifier,
             stagingRoot: adminRoot.Path);
 
-        var (server, serverTask, client) = await StartPipeAsync(agentLauncher, biosOps, cts);
+        await using var server = await StartPipeAsync(agentLauncher, biosOps, cts);
+        var client = server.Bridge;
         try
         {
             var elevation = new StubElevationContext(isProcessElevated: true, isAdminHelperConnected: true);
@@ -1233,7 +1232,7 @@ public sealed class BiosProvidersIntegrationTests
             using var sp = services.BuildServiceProvider(StrictValidation);
             var service = sp.GetRequiredService<IBiosUpdateService>();
 
-            // Call 1: IsProcessElevated == true -> runs locally on Host
+            // Call 1: IsProcessElevated == true -> still the Agent
             var req1 = BiosIdentityFactory.CreateInstallRequest(
                 system: identity,
                 downloadUrl: HpDownloadUrl,
@@ -1244,13 +1243,13 @@ public sealed class BiosProvidersIntegrationTests
 
             var res1 = await service.InstallUpdateAsync(req1, ct: cts.Token);
             Assert.True(res1.Succeeded, res1.Message);
-            Assert.Equal(3, hostLauncher.Calls.Count);
-            Assert.Empty(agentLauncher.Calls);
+            Assert.Empty(hostLauncher.Calls);
+            Assert.Equal(3, agentLauncher.Calls.Count); // manage-bde + admin-staged SoftPaq extract + run
 
             // Mutate IElevationContext mid-container lifetime: IsProcessElevated -> false
             elevation.IsProcessElevated = false;
 
-            // Call 2: IsProcessElevated == false -> routes over live Agent pipe
+            // Call 2: IsProcessElevated == false -> the Agent again
             var req2 = BiosIdentityFactory.CreateInstallRequest(
                 system: identity,
                 downloadUrl: HpDownloadUrl,
@@ -1263,15 +1262,13 @@ public sealed class BiosProvidersIntegrationTests
             Assert.True(res2.Succeeded, res2.Message);
             Assert.Equal(BiosInstallStatus.StagedForReboot, res2.Status);
             Assert.True(res2.BitLockerSuspended);
-            Assert.Equal(3, hostLauncher.Calls.Count); // Unchanged — zero new Host launches
-            Assert.Equal(3, agentLauncher.Calls.Count); // manage-bde + admin-staged SoftPaq extract + run
-            Assert.Equal(2, agentSigVerifier.CallCount); // the SoftPaq and its inner flasher
+            Assert.Empty(hostLauncher.Calls);
+            Assert.Equal(6, agentLauncher.Calls.Count);
+            Assert.Equal(4, agentSigVerifier.CallCount); // the SoftPaq and its inner flasher, twice
         }
         finally
         {
-            await client.DisposeAsync();
-            await serverTask;
-            server.Dispose();
+            await server.DisposeAsync();
         }
     }
 
@@ -1305,7 +1302,8 @@ public sealed class BiosProvidersIntegrationTests
             stagingRoot: adminRoot.Path,
             log: loggerFactory.CreateLogger(typeof(AgentBiosOperations).FullName!));
 
-        var (server, serverTask, client) = await StartPipeAsync(agentLauncher, biosOps, cts);
+        await using var server = await StartPipeAsync(agentLauncher, biosOps, cts);
+        var client = server.Bridge;
         try
         {
             var elevation = new StubElevationContext(isProcessElevated: false, isAdminHelperConnected: true);
@@ -1377,9 +1375,7 @@ public sealed class BiosProvidersIntegrationTests
         }
         finally
         {
-            await client.DisposeAsync();
-            await serverTask;
-            server.Dispose();
+            await server.DisposeAsync();
         }
     }
 
@@ -1418,7 +1414,8 @@ public sealed class BiosProvidersIntegrationTests
             wuaApiFactory: () => fakeWuaApi,
             log: loggerFactory.CreateLogger(typeof(AgentBiosOperations).FullName!));
 
-        var (server, serverTask, client) = await StartPipeAsync(agentLauncher, biosOps, cts);
+        await using var server = await StartPipeAsync(agentLauncher, biosOps, cts);
+        var client = server.Bridge;
         try
         {
             var elevation = new StubElevationContext(isProcessElevated: false, isAdminHelperConnected: true);
@@ -1481,9 +1478,7 @@ public sealed class BiosProvidersIntegrationTests
         }
         finally
         {
-            await client.DisposeAsync();
-            await serverTask;
-            server.Dispose();
+            await server.DisposeAsync();
         }
     }
 
@@ -1701,44 +1696,12 @@ public sealed class BiosProvidersIntegrationTests
         _ => throw new ArgumentOutOfRangeException(nameof(vendorId), vendorId, "Unexpected vendor ID."),
     };
 
-    private static async Task<(AdminPipeServer Server, Task ServerTask, AdminPipeClient Client)> StartPipeAsync(
+    private static Task<BiosGrpcTestPipe> StartPipeAsync(
         IProcessLauncher agentLauncher,
         IAgentBiosOperations biosOps,
         CancellationTokenSource cts,
-        ILogger? log = null)
-    {
-        var pipeName = $"rpd-bios-int-{Guid.NewGuid():N}";
-        var server = new AdminPipeServer(
-            new AdminPipeServerOptions
-            {
-                PipeName = pipeName,
-                ExpectedClientPid = Environment.ProcessId,
-            },
-            launcher: agentLauncher,
-            log: log,
-            biosOperations: biosOps);
-
-        var serverTask = server.RunSingleSessionAsync(cts.Token);
-        try
-        {
-            var client = await AdminPipeClient.ConnectAsync(pipeName, TimeSpan.FromSeconds(10), cts.Token);
-            return (server, serverTask, client);
-        }
-        catch
-        {
-            cts.Cancel();
-            server.Dispose();
-            try
-            {
-                await serverTask;
-            }
-            catch
-            {
-                // Expected when the server session is cancelled/disposed after a failed client connect.
-            }
-            throw;
-        }
-    }
+        ILogger? log = null) =>
+        BiosGrpcTestPipe.StartAsync("rpd-bios-int", agentLauncher, biosOps, cts.Token, log);
 
     private static string FindRepoRoot()
     {

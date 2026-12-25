@@ -1,6 +1,8 @@
 using RemotePCDiagnostics.Core;
 using RemotePCDiagnostics.Core.Areas;
 using RemotePCDiagnostics.Core.Osquery;
+using RemotePCDiagnostics.Agent.Grpc;
+using RemotePCDiagnostics.Agent.Grpc.Client;
 using RemotePCDiagnostics.Core.Security;
 using RemotePCDiagnostics.Core.Sensors;
 using RemotePCDiagnostics.Core.Session;
@@ -180,7 +182,7 @@ public sealed class SecurityAuditElevatedTests : IDisposable
         // The server ends once the client closes; it's disposed only after that, so its last write isn't cut off.
         using (server)
         {
-            await using (client)
+            using (client)
             {
                 var run = await client.RunSecurityAuditAsync(TimeSpan.FromMinutes(5), cts.Token);
                 Assert.NotNull(run);
@@ -190,7 +192,7 @@ public sealed class SecurityAuditElevatedTests : IDisposable
                 Assert.Null(seenIds); // the whole audit
                 Assert.NotNull(await client.RunSecurityAuditAsync(TimeSpan.FromMinutes(5), ["1601", "1704"], cts.Token));
                 Assert.Equal(["1601", "1704"], seenIds); // a re-check of just these
-                Assert.True((await client.PingAsync(cts.Token)).Ok);
+                Assert.True((await client.CheckCompatibilityAsync(ct: cts.Token)).IsCompatible);
             }
             await serverTask;
         }
@@ -198,7 +200,7 @@ public sealed class SecurityAuditElevatedTests : IDisposable
         var (old, oldTask, oldClient) = await StartAsync(null, cts.Token);
         using (old)
         {
-            await using (oldClient)
+            using (oldClient)
                 Assert.Null(await oldClient.RunSecurityAuditAsync(TimeSpan.FromMinutes(5), cts.Token));
             await oldTask;
         }
@@ -219,7 +221,7 @@ public sealed class SecurityAuditElevatedTests : IDisposable
         }, cts.Token);
         using (server)
         {
-            await using (client)
+            using (client)
             {
                 using var runCts = new CancellationTokenSource();
                 var run = client.RunSecurityAuditAsync(TimeSpan.FromMinutes(5), runCts.Token);
@@ -228,9 +230,8 @@ public sealed class SecurityAuditElevatedTests : IDisposable
                 await Assert.ThrowsAnyAsync<OperationCanceledException>(() => run);
                 await stopped.Task.WaitAsync(TimeSpan.FromSeconds(10));
                 Assert.True(client.IsConnected);
-                var ping = await client.PingAsync(cts.Token); // reads its own answer, not the cancelled audit's
-                Assert.True(ping.Ok);
-                Assert.Equal(Environment.ProcessId, ping.HelperPid);
+                var ping = await client.CheckCompatibilityAsync(ct: cts.Token); // reads its own answer, not the cancelled audit's
+                Assert.True(ping.IsCompatible);
             }
             await serverTask;
         }
@@ -334,15 +335,20 @@ public sealed class SecurityAuditElevatedTests : IDisposable
         Assert.Equal(1, bridge.Calls);
     }
 
-    private static async Task<(AdminPipeServer, Task, AdminPipeClient)> StartAsync(Func<TimeSpan, IReadOnlyList<string>?, CancellationToken, Task<SecurityAuditRun>>? auditor, CancellationToken ct)
-    {
-        var pipeName = $"rpd-test-{Guid.NewGuid():N}";
-        var server = new AdminPipeServer(new AdminPipeServerOptions { PipeName = pipeName, ExpectedClientPid = Environment.ProcessId },
-            new ScriptedLauncher((_, _) => ScriptedLauncher.Ok("")), securityAuditor: auditor);
-        var task = server.RunSingleSessionAsync(ct);
-        var client = await AdminPipeClient.ConnectAsync(pipeName, TimeSpan.FromSeconds(10), ct);
-        return (server, task, client);
-    }
+    private static Task<(IDisposable, Task, GrpcElevatedCommandBridge)> StartAsync(Func<TimeSpan, IReadOnlyList<string>?, CancellationToken, Task<SecurityAuditRun>>? auditor, CancellationToken ct) =>
+        GrpcTestHarness.StartLegacyTupleAsync(new AgentControlHandlerDependencies
+        {
+            ProcessLauncher = new ScriptedLauncher((_, _) => ScriptedLauncher.Ok("")),
+            SecurityAuditorWithTimeout = auditor is null
+                ? null
+                : async (onlyIds, timeout, reportProgress, token) =>
+                {
+                    var run = await auditor(timeout ?? TimeSpan.FromMinutes(30), onlyIds, token).ConfigureAwait(false);
+                    if (!string.IsNullOrEmpty(run.Process.StdOut))
+                        reportProgress(null, run.Process.StdOut);
+                    return (run.Process.ExitCode == 0, run.ReportCsv ?? string.Empty, run.Process.StdErr);
+                },
+        }, ct);
 
     private sealed class SyncProgress(Action<string> report) : IProgress<string>
     {

@@ -4466,7 +4466,7 @@
   <data name="Plans.Current" xml:space="preserve"><value>Atual</value></data>
   <data name="Plans.StartTrial" xml:space="preserve"><value>Iniciar avaliação gratuita de 14 dias</value></data>
   <data name="Chart.InternetDelay" xml:space="preserve"><value>Atraso da internet</value></data>
-  <data name="Plans.WatchOverview" xml:space="preserve"><value>Assistir à visão geral de 90 segundos</value></data>
+  <data name="Plans.WatchOverview" xml:space="preserve"><value>Assistir à visão geral de 2 minutos</value></data>
   <data name="Chart.NoReply" xml:space="preserve"><value>Sem resposta</value></data>
   <data name="Chart.RouterDelay" xml:space="preserve"><value>Atraso do roteador</value></data>
   <data name="SecurityAudit.ProfileUser" xml:space="preserve"><value>Este PC é {0}, então as {1} configurações usadas apenas por organizações ficam ocultas.</value></data>
@@ -4629,8 +4629,9 @@
   <data name="Plans.Home.PaidInstallAgent" xml:space="preserve"><value>Pago. Instale o Agent para concluir: as verificações e os reparos do plano são executados nele. O Windows pede uma vez para permitir o instalador.</value></data>
   <data name="Plans.Home.StoreOnly" xml:space="preserve"><value>Vendido no aplicativo da Microsoft Store</value></data>
   <data name="Promo.PlansOverview.Title" xml:space="preserve"><value>Qual plano é o ideal para mim?</value></data>
-  <data name="Promo.PlansOverview.Subtitle" xml:space="preserve"><value>Uma apresentação direta de 90 segundos sobre Grátis, Bench, Shop, Pro e MSP + AI.</value></data>
+  <data name="Promo.PlansOverview.Subtitle" xml:space="preserve"><value>Uma apresentação direta de 2 minutos sobre Grátis, One PC, Bench, Shop, Pro e MSP + AI.</value></data>
   <data name="Promo.PlansOverview.Highlight1" xml:space="preserve"><value>Grátis ($0): Verifique a saúde de qualquer PC em minutos — bateria, armazenamento, velocidade, tela, teclado, alto-falantes e webcam.</value></data>
+  <data name="Promo.PlansOverview.HighlightOnePc" xml:space="preserve"><value>One PC ($9 pagamento único): Desbloqueie o Agente em um PC para verificações como falhas e o log de eventos, além de reparos seguros do Windows em um clique. Comprado no app do Windows, sem assinatura.</value></data>
   <data name="Promo.PlansOverview.Highlight2" xml:space="preserve"><value>Bench ($19/mês): Adicione o Agente em segundo plano para reparos do Windows em um clique, leituras ao vivo de temperatura e ventoinhas, histórico completo de Desfazer e seus PCs no Portal.</value></data>
   <data name="Promo.PlansOverview.Highlight3" xml:space="preserve"><value>Shop ($29/mês): Compartilhe relatórios de saúde com QR, seu logotipo e garantia para clientes escanearem e verificarem no celular.</value></data>
   <data name="Promo.PlansOverview.Highlight4" xml:space="preserve"><value>Pro ($49/mês): Execute diagnósticos e ajude clientes ao vivo no navegador com permissão deles e troca fácil de controle.</value></data>
@@ -4668,6 +4669,8 @@
   <data name="AreaCard.LikelyBenign" xml:space="preserve"><value>Provavelmente benigno</value></data>
   <data name="AreaCard.RecentNetworkEvents" xml:space="preserve"><value>Eventos de rede recentes</value></data>
   <data name="AreaCard.InstalledPrograms" xml:space="preserve"><value>Programas instalados</value></data>
+  <data name="AreaCard.BrowserAcceleration" xml:space="preserve"><value>Aceleração gráfica dos navegadores</value></data>
+  <data name="AreaCard.FirefoxAddOns" xml:space="preserve"><value>Extensões do Firefox</value></data>
   <data name="AreaCard.MostCpuDiskActivity" xml:space="preserve"><value>Maior atividade de CPU e disco</value></data>
   <data name="AreaCard.SecurityChipTpm" xml:space="preserve"><value>Chip de segurança (TPM)</value></data>
   <data name="AreaCard.WindowsFirewall" xml:space="preserve"><value>Firewall do Windows</value></data>

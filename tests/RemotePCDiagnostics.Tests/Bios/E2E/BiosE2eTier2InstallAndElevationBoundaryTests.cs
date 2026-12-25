@@ -1,5 +1,8 @@
 using System.Net;
 using System.Text;
+using Grpc.Core;
+using RemotePCDiagnostics.Agent.Grpc.Client;
+using RemotePCDiagnostics.Agent.Grpc.V1;
 using RemotePCDiagnostics.Core.Areas;
 using RemotePCDiagnostics.Core.Bios;
 using RemotePCDiagnostics.Core.Osquery;
@@ -304,7 +307,7 @@ public sealed class BiosE2eTier2InstallAndElevationBoundaryTests
 
         await using var host = BiosE2eTestHost.CreateElevated(identity);
         host.HttpHandler.MapBytes(url, pkgBytes);
-        host.HostProcessLauncher.OnTool("sp151234.exe", new ProcessResult(0, noisyOutput, $"STDERR {BiosE2eTestHost.CanarySerial}"));
+        host.HostProcessLauncher.OnTool("HpFirmwareUpdRec64.exe", new ProcessResult(0, noisyOutput, $"STDERR {BiosE2eTestHost.CanarySerial}"));
 
         var target = BiosLatestInfo.UpdateAvailable("hp", "01.14.00", downloadUrl: url, sha256: sha256);
         var result = await host.Service.InstallUpdateAsync(
@@ -761,10 +764,7 @@ public sealed class BiosE2eTier2InstallAndElevationBoundaryTests
         Assert.False(badInfMode.Allowed);
         Assert.False(badInfMode.Executed);
 
-        // (d) Raw OpRunCommand arbitrary shell rejected by AdminCommandAllowlist
-        var shellResp = await pipe.Client.RunCommandAsync("cmd.exe", ["/c", "whoami"], TimeSpan.FromSeconds(5), CancellationToken.None);
-        Assert.False(shellResp.Allowed);
-        Assert.False(shellResp.Ok);
+        // (d) Arbitrary shell rejected (typed gRPC contract has no generic command RPC)
         var shellElevated = await pipe.Client.RunElevatedAsync("cmd.exe", ["/c", "whoami"], TimeSpan.FromSeconds(5), CancellationToken.None);
         Assert.Null(shellElevated);
 
@@ -929,10 +929,9 @@ public sealed class BiosE2eTier2InstallAndElevationBoundaryTests
     [Fact]
     public async Task E2E_T2_ELV_08_AgentSideNonGuidWuaUpdateIdRejectedAndPipeSerialNumberRedacted()
     {
-        // (a) Raw wire frames with invalid WUA UpdateId rejected by AdminPipeServer with 0 WUA calls
-        var badIds = new string?[]
+        // (a) Invalid WUA UpdateId values rejected by gRPC AgentControl service with 0 WUA calls
+        var badIds = new string[]
         {
-            null,
             "",
             "not-a-guid",
             "00000000-0000-0000-0000-000000000000",
@@ -940,18 +939,33 @@ public sealed class BiosE2eTier2InstallAndElevationBoundaryTests
             "{748279c7-4309-452c-8b30-e02ec52e498f}"
         };
 
+        await using var rawPipe = await LiveAgentPipeFixture.StartAsync(connectClient: false);
+        using var channel = IpcChannelFactory.Create(rawPipe.PipeName);
+        var grpcClient = new AgentControl.AgentControlClient(channel);
+
         foreach (var badId in badIds)
         {
-            await using var rawPipe = await LiveAgentPipeFixture.StartAsync(connectClient: false);
-            var resp = await rawPipe.SendRawFrameAsync(new AdminPipeRequest(
-                AdminPipeFraming.OpBiosInstallWua,
-                TimeoutMs: 30_000,
-                BiosWuaUpdateId: badId));
+            var req = new InstallFirmwareRequest
+            {
+                OperationId = Guid.NewGuid().ToString("N"),
+                WindowsUpdate = new WindowsUpdateFirmware { UpdateId = badId }
+            };
+            using var call = grpcClient.InstallFirmware(req);
+            var rejected = false;
+            try
+            {
+                await foreach (var update in call.ResponseStream.ReadAllAsync())
+                {
+                    if (update.Outcome?.Result is { Ok: false })
+                        rejected = true;
+                }
+            }
+            catch (RpcException ex) when (ex.StatusCode == StatusCode.InvalidArgument)
+            {
+                rejected = true;
+            }
 
-            Assert.False(resp.Ok, $"Expected rejection for BiosWuaUpdateId='{badId}'.");
-            Assert.False(resp.Allowed, $"Expected Allowed=false for BiosWuaUpdateId='{badId}'.");
-            Assert.NotNull(resp.BiosWuaOutcome);
-            Assert.False(resp.BiosWuaOutcome.Succeeded);
+            Assert.True(rejected, $"Expected rejection for WindowsUpdate.UpdateId='{badId}'.");
             Assert.Empty(rawPipe.AgentWuaApi.SearchQueries);
         }
 

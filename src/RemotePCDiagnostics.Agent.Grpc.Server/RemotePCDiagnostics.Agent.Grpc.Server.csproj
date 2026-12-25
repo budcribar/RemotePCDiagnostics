@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Kestrel IPC host and AgentControl gRPC service implementation wiring Agent.Grpc, Reads, and Operations. -->
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\RemotePCDiagnostics.Agent.Grpc\RemotePCDiagnostics.Agent.Grpc.csproj" />
+    <ProjectReference Include="..\RemotePCDiagnostics.Agent.Grpc.Reads\RemotePCDiagnostics.Agent.Grpc.Reads.csproj" />
+    <ProjectReference Include="..\RemotePCDiagnostics.Agent.Grpc.Operations\RemotePCDiagnostics.Agent.Grpc.Operations.csproj" />
+  </ItemGroup>
+
+</Project>

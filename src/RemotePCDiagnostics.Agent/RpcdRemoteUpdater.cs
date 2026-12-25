@@ -116,12 +116,6 @@ internal sealed class RpcdRemoteUpdater : IRpcdHubUpdater, IDisposable
         UpdatedUtc = DateTimeOffset.UtcNow,
     };
 
-    public void Bind(AdminPipeServerOptions options)
-    {
-        options.StartUpdate = (request, relaunch, _) => Task.FromResult(Start(request, relaunch));
-        options.ReadUpdate = requestId => Current(requestId);
-    }
-
     public RpcdUpdateStatus? Current(string? requestId)
     {
         if (_stagingError is not null && !TryPrepareStaging())
@@ -515,8 +509,8 @@ internal sealed class RpcdRemoteUpdater : IRpcdHubUpdater, IDisposable
     {
         try
         {
-            if (File.Exists(_statusPath))
-                _session.Adopt(FinishFromSetupExit(RpcdUpdateStatus.Parse(File.ReadAllText(_statusPath))));
+            if (ReadFileTextWithRetry(_statusPath) is { } json)
+                _session.Adopt(FinishFromSetupExit(RpcdUpdateStatus.Parse(json)));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -771,8 +765,30 @@ internal sealed class RpcdRemoteUpdater : IRpcdHubUpdater, IDisposable
 
     private RpcdUpdateStatus? ReadSavedStatus()
     {
-        try { return File.Exists(_statusPath) ? RpcdUpdateStatus.Parse(File.ReadAllText(_statusPath)) : null; }
+        try
+        {
+            var json = ReadFileTextWithRetry(_statusPath);
+            return json is null ? null : RpcdUpdateStatus.Parse(json);
+        }
         catch { return null; }
+    }
+
+    private static string? ReadFileTextWithRetry(string path)
+    {
+        for (var attempt = 0; ; attempt++)
+        {
+            try
+            {
+                if (!File.Exists(path)) return null;
+                using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+                using var reader = new StreamReader(stream);
+                return reader.ReadToEnd();
+            }
+            catch (Exception ex) when (attempt < 5 && ex is IOException)
+            {
+                Thread.Sleep(5);
+            }
+        }
     }
 
     private RpcdInstallDiagnostics ReadInstallDiagnostics() => new(
@@ -809,15 +825,27 @@ internal sealed class RpcdRemoteUpdater : IRpcdHubUpdater, IDisposable
 
     private void WriteAtomically(string path, string json, string what)
     {
+        var temp = $"{path}.{Environment.ProcessId}.{Guid.NewGuid():N}.tmp";
         try
         {
             Directory.CreateDirectory(_stagingDirectory);
-            var temp = $"{path}.{Environment.ProcessId}.tmp";
             File.WriteAllText(temp, json);
-            File.Move(temp, path, overwrite: true);
+            for (var attempt = 0; ; attempt++)
+            {
+                try
+                {
+                    File.Move(temp, path, overwrite: true);
+                    return;
+                }
+                catch (IOException) when (attempt < 5)
+                {
+                    Thread.Sleep(5);
+                }
+            }
         }
         catch (Exception ex)
         {
+            try { if (File.Exists(temp)) File.Delete(temp); } catch { }
             _log?.Invoke($"[rpcd-update] Could not save the {what}: {ex.Message}");
         }
     }

@@ -1,4 +1,6 @@
 using RemotePCDiagnostics.Core.Areas;
+using RemotePCDiagnostics.Agent.Grpc;
+using RemotePCDiagnostics.Agent.Grpc.Client;
 using RemotePCDiagnostics.Core.Osquery;
 using RemotePCDiagnostics.Core.Security;
 using RemotePCDiagnostics.Core.Session;
@@ -8,7 +10,7 @@ namespace RemotePCDiagnostics.Tests;
 
 /// <summary>
 /// The Security fixes, updates, clean-up, closing a program and the sign-in tasks run as the Agent's own scripts
-/// (<see cref="AdminPipeFraming.OpAgentScript"/>): the app sends a name and arguments, and the Agent checks them and builds the PowerShell.
+/// <summary>The Agent's named scripts over gRPC IPC: the app sends a name and arguments, and the Agent checks them and builds the PowerShell.</summary>
 /// </summary>
 public sealed class AgentScriptsPipeTests
 {
@@ -20,7 +22,7 @@ public sealed class AgentScriptsPipeTests
         var (server, task, client) = await StartAsync(launcher, cts.Token);
         using (server)
         {
-            await using (client)
+            using (client)
             {
                 var r = await client.RunAgentScriptAsync(AgentScripts.Of(AgentScripts.SecurityRead, SecurityFixes.Llmnr), TimeSpan.FromSeconds(30), cts.Token);
                 Assert.Equal(0, r.ExitCode);
@@ -68,7 +70,7 @@ public sealed class AgentScriptsPipeTests
         var (server, task, client) = await StartAsync(launcher, cts.Token);
         using (server)
         {
-            await using (client)
+            using (client)
             {
                 var r = await client.RunAgentScriptAsync(AgentScripts.Of(name, args), TimeSpan.FromSeconds(30), cts.Token);
                 Assert.Equal(SystemCommandRunner.AgentFailedExitCode, r.ExitCode);
@@ -172,7 +174,7 @@ public sealed class AgentScriptsPipeTests
         var (server, task, client) = await StartAsync(launcher, cts.Token);
         using (server)
         {
-            await using (client)
+            using (client)
             {
                 var r = await client.RunAgentScriptAsync(AgentScripts.Of(AgentScripts.StopProcess, "chrome"), TimeSpan.FromSeconds(30), cts.Token);
                 Assert.Equal(0, r.ExitCode);
@@ -184,15 +186,71 @@ public sealed class AgentScriptsPipeTests
         Assert.Equal(new StopProcessAction("chrome"), Assert.Single(launcher.NativeCalls));
     }
 
-    private static async Task<(AdminPipeServer, Task, AdminPipeClient)> StartAsync(IProcessLauncher launcher, CancellationToken ct)
+    [Fact]
+    public async Task Typed_domain_rpcs_round_trip_all_action_families_without_powershell()
     {
-        var pipeName = $"rpd-test-{Guid.NewGuid():N}";
-        var server = new AdminPipeServer(new AdminPipeServerOptions { PipeName = pipeName, ExpectedClientPid = Environment.ProcessId },
-            launcher, appFolder: @"C:\App");
-        var task = server.RunSingleSessionAsync(ct);
-        var client = await AdminPipeClient.ConnectAsync(pipeName, TimeSpan.FromSeconds(10), ct);
-        return (server, task, client);
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        var launcher = new ScriptedLauncher((file, _) => file == "agent:ListAllUsersPackages"
+            ? ScriptedLauncher.Ok("""{"packages":[{"name":"Demo.App","displayName":"Demo.App","packageFullName":"Demo.App_1.0.0.0_x64__abc","version":"1.0.0.0","publisher":"CN=Demo","architecture":"X64","isFramework":false,"installLocation":"C:\\Apps\\Demo","installedForUsers":2}]}""")
+            : ScriptedLauncher.Ok("{}"));
+        var (server, task, client) = await StartAsync(launcher, cts.Token);
+        using (server)
+        {
+            using (client)
+            {
+                var scripts = new[]
+                {
+                    AgentScripts.Of(AgentScripts.CleanTemp),
+                    AgentScripts.Of(AgentScripts.OptimizeVolume, "C"),
+                    AgentScripts.Of(AgentScripts.WindowsUpdate, "drivers"),
+                    AgentScripts.Of(AgentScripts.LinuxSysctl, LinuxSysctlFixes.All[0].Key),
+                    AgentScripts.Of(AgentScripts.LinuxSshSetting, LinuxSshFixes.All[0].Key),
+                    AgentScripts.Of(AgentScripts.LinuxAptAutoUpgrades),
+                    AgentScripts.Of(AgentScripts.ResumeTaskRemove, AgentScripts.RebootTask),
+                    AgentScripts.Of(AgentScripts.TaskWakeToRun, @"\RPCD\WakeTest", "false"),
+                    AgentScripts.Of(AgentScripts.SignInNotice, "set_aside"),
+                    AgentScripts.Of(AgentScripts.SignInNotice, "restore"),
+                    AgentScripts.Of(AgentScripts.CapturePrivacySet, "microphone", "Allow"),
+                    AgentScripts.Of(AgentScripts.AudioServices, "restart"),
+                    AgentScripts.Of(AgentScripts.InstallDotNetSdk, "11"),
+                    AgentScripts.Of(AgentScripts.MemoryDiagnostic, "schedule", "standard"),
+                    AgentScripts.Of(AgentScripts.DiskReadScan, "status", "0"),
+                    AgentScripts.Of(AgentScripts.DriveSelfTest, "list"),
+                    AgentScripts.Of(AgentScripts.CoolingModes, "list"),
+                    AgentScripts.Of(AgentScripts.BatteryDrainPower, "status"),
+                    AgentScripts.Of(AgentScripts.SleepStudy),
+                    AgentScripts.Of(AgentScripts.ListAllUsersPackages, "false"),
+                    AgentScripts.Of(AgentScripts.SystemProtection, "enable", "C"),
+                    AgentScripts.Of(AgentScripts.ShadowStorage, "read", "C"),
+                };
+
+                foreach (var script in scripts)
+                {
+                    var res = await client.RunAgentScriptAsync(script, TimeSpan.FromSeconds(30), cts.Token);
+                    Assert.True(res.ExitCode == 0, $"{script.Name} failed: exit={res.ExitCode} stderr={res.StdErr}");
+                }
+            }
+            await task;
+        }
+
+        Assert.Empty(launcher.Calls); // zero PowerShell across all action families
+        Assert.Contains(launcher.NativeCalls, a => a is ListAllUsersPackagesAction { IncludeFrameworks: false });
+        Assert.Contains(launcher.NativeCalls, a => a is CleanTempAction);
+        Assert.Contains(launcher.NativeCalls, a => a is OptimizeVolumeAction { DriveLetters: "C" });
+        Assert.Contains(launcher.NativeCalls, a => a is WindowsUpdateAction { DriversOnly: true });
+        Assert.Contains(launcher.NativeCalls, a => a is EnableLinuxAptAutoUpgradesAction);
+        Assert.Contains(launcher.NativeCalls, a => a is SetTaskWakeToRunAction { TaskPath: @"\RPCD\WakeTest", WakeToRun: false });
+        Assert.Equal(["set_aside", "restore"], launcher.NativeCalls.OfType<SignInNoticeAction>().Select(a => a.Verb));
+        Assert.Contains(launcher.NativeCalls, a => a is SetCapturePrivacyAction { Capability: "microphone", Value: "Allow" });
+        Assert.Contains(launcher.NativeCalls, a => a is AudioServicesAction { Verb: "restart" });
+        Assert.Contains(launcher.NativeCalls, a => a is InstallDotNetSdkAction { MajorVersion: 11 });
+        Assert.Contains(launcher.NativeCalls, a => a is Core.Areas.SleepStudyAction);
+        Assert.Contains(launcher.NativeCalls, a => a is SystemProtectionAction { Verb: "enable", DriveLetter: "C" });
+        Assert.Contains(launcher.NativeCalls, a => a is ShadowStorageAction { Verb: "read", DriveLetter: "C" });
     }
+
+    private static Task<(IDisposable, Task, GrpcElevatedCommandBridge)> StartAsync(IProcessLauncher launcher, CancellationToken ct) =>
+        GrpcTestHarness.StartLegacyTupleAsync(new AgentControlHandlerDependencies { ProcessLauncher = launcher }, ct);
 }
 
 /// <summary>The pieces of the Agent's C# changes that don't need Windows: the sign-in task's XML and the temp file walk.</summary>
@@ -248,5 +306,27 @@ public sealed class AgentNativeOpsTests
             try { Directory.Delete(root, true); } catch { }
             try { Directory.Delete(outside, true); } catch { }
         }
+    }
+
+    [Fact]
+    public void Winrt_package_reader_lists_current_user_packages_and_filters_frameworks_on_windows()
+    {
+        if (!OperatingSystem.IsWindows())
+            return;
+
+        var withFrameworks = AllUsersPackagesReader.ReadCurrentUser(includeFrameworks: true);
+        var withoutFrameworks = AllUsersPackagesReader.ReadCurrentUser(includeFrameworks: false);
+
+        Assert.NotEmpty(withFrameworks);
+        Assert.NotEmpty(withoutFrameworks);
+        Assert.True(withFrameworks.Count >= withoutFrameworks.Count);
+        Assert.All(withoutFrameworks, p =>
+        {
+            Assert.False(p.IsFramework);
+            Assert.False(string.IsNullOrWhiteSpace(p.Name));
+            Assert.False(string.IsNullOrWhiteSpace(p.PackageFullName));
+            Assert.False(string.IsNullOrWhiteSpace(p.Version));
+            Assert.True(p.InstalledForUsers >= 1);
+        });
     }
 }

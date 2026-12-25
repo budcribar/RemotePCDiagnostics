@@ -66,6 +66,16 @@ public sealed class UndoService(IChangeJournal journal, SystemCommandRunner comm
     /// <summary>The update lock an undo holds. Tests pass their own.</summary>
     public RemotePCDiagnostics.Agent.Core.UpdateBusyHold UpdateLock { get; init; } = RemotePCDiagnostics.Agent.Core.UpdateBusyHold.App;
 
+    /// <summary>Called after a change (also a failed or cancelled one, which may have changed something), so the next check reads the PC again
+    /// instead of an answer kept from before it (<see cref="DataSources.IWmiSource.Invalidate"/>).</summary>
+    public Action? ForgetCachedReads { get; init; }
+
+    private void ForgetReads()
+    {
+        try { ForgetCachedReads?.Invoke(); }
+        catch (Exception ex) { LogError($"forgetting cached reads failed: {ex}"); }
+    }
+
     private void Log(string m) => log.Info("[undo] " + m);
     private void LogError(string m) => log.Error("[undo] " + m);
 
@@ -113,6 +123,7 @@ public sealed class UndoService(IChangeJournal journal, SystemCommandRunner comm
                 LogError($"{c.Kind} '{c.Target}' failed: {ex}");
                 r = new(c, false, AdminRequiredException.MessageOr(ex, "Windows didn't allow undoing it."));
             }
+            finally { ForgetReads(); }
             // Permanent changes are reported once, then forgotten (there's nothing to retry).
             if (r.Success || r.Skipped) journal.Remove(c.Id);
             results.Add(r);
@@ -146,6 +157,7 @@ public sealed class UndoService(IChangeJournal journal, SystemCommandRunner comm
             LogError($"{c.Kind} '{c.Target}' failed: {ex}");
             r = new(c, false, AdminRequiredException.MessageOr(ex, "Windows didn't allow undoing it."));
         }
+        finally { ForgetReads(); }
         if (r.Success || r.Skipped) journal.Remove(c.Id);
         Log($"{c.Kind} '{c.Target}': {(r.Success ? "undone" : r.Skipped ? "permanent, skipped" : "failed")} — {r.Message}");
         try

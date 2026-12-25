@@ -6,6 +6,12 @@ using System.Net;
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.Extensions.DependencyInjection;
+using RemotePCDiagnostics.Agent.Grpc;
+using RemotePCDiagnostics.Agent.Grpc.Client;
+using RemotePCDiagnostics.Agent.Grpc.Operations;
+using RemotePCDiagnostics.Agent.Grpc.Security;
+using RemotePCDiagnostics.Agent.Grpc.Server;
+using RemotePCDiagnostics.Agent.Grpc.Transport;
 using RemotePCDiagnostics.Core.Areas;
 using RemotePCDiagnostics.Core.Bios;
 using RemotePCDiagnostics.Core.Osquery;
@@ -116,6 +122,11 @@ internal sealed class BiosE2eTestHost : IAsyncDisposable
             else if (options.UseDisconnectedBridge)
             {
                 bridge = new DisconnectedBridgeStub();
+            }
+            else if (options.IsProcessElevated)
+            {
+                // BIOS installers only run through the Agent, so give the elevated host one that runs its commands on hostLauncher.
+                bridge = new InProcessAgentBridge(hostLauncher);
             }
 
             HermeticElevationSafetyProbe? hermeticProbe = null;
@@ -948,9 +959,7 @@ internal sealed class RecordingProcessLauncher(string role = "Host") : IProcessL
 
         var call = new RecordedProcessCall(fileName ?? "", toolName, argsCopy, workingDirectory, timeout);
         _calls.Enqueue(call);
-        // Only the Agent unpacks SoftPaq/Lenovo packages and then runs the inner flasher; the Host's local path is unchanged.
-        if (string.Equals(role, "Agent", StringComparison.Ordinal))
-            FakeVendorUnpack.Apply(argsCopy);
+        FakeVendorUnpack.Apply(argsCopy);
 
         Func<RecordedProcessCall, CancellationToken, Task<ProcessResult>>? matched = null;
         lock (_gate)
@@ -1100,19 +1109,18 @@ internal sealed class MinimalLegacyBridgeStub(bool isConnected = true) : IElevat
 }
 
 /// <summary>
-/// Real cross-platform in-process named-pipe fixture wiring <see cref="AdminPipeServer"/>
-/// (backed by <see cref="AgentBiosOperations"/>) and <see cref="AdminPipeClient"/>.
-/// Always disposes client BEFORE awaiting server shutdown to guarantee zero deadlocks.
+/// Real cross-platform in-process gRPC IPC fixture wiring <see cref="AgentControlGrpcHost"/>
+/// (backed by <see cref="AgentBiosOperations"/> via <see cref="AgentControlHandlerFactory"/>)
+/// and <see cref="GrpcElevatedCommandBridge"/>.
 /// </summary>
 internal sealed class LiveAgentPipeFixture : IAsyncDisposable
 {
-    private readonly CancellationTokenSource _serverCts;
-    private readonly Task _serverTask;
     private readonly IsolatedStagingDir? _toolRootDir;
 
-    public string PipeName { get; }
-    public AdminPipeServer Server { get; }
-    public AdminPipeClient? Client { get; private set; }
+    public string PipeName => EndPoint.Address;
+    public IpcEndPoint EndPoint { get; }
+    public AgentControlGrpcHost Host { get; }
+    public GrpcElevatedCommandBridge? Client { get; private set; }
     public RecordingProcessLauncher AgentProcessLauncher { get; }
     public StubSignatureVerifier AgentSignatureVerifier { get; }
     public FakeWuaApi AgentWuaApi { get; }
@@ -1122,11 +1130,9 @@ internal sealed class LiveAgentPipeFixture : IAsyncDisposable
     public string? AllowlistedDcuCliPath { get; }
 
     private LiveAgentPipeFixture(
-        string pipeName,
-        AdminPipeServer server,
-        AdminPipeClient? client,
-        CancellationTokenSource serverCts,
-        Task serverTask,
+        IpcEndPoint endPoint,
+        AgentControlGrpcHost host,
+        GrpcElevatedCommandBridge? client,
         RecordingProcessLauncher agentProcessLauncher,
         StubSignatureVerifier agentSignatureVerifier,
         FakeWuaApi agentWuaApi,
@@ -1136,11 +1142,9 @@ internal sealed class LiveAgentPipeFixture : IAsyncDisposable
         string? allowlistedDcuCliPath,
         CapturingLoggerFactory agentLoggerFactory)
     {
-        PipeName = pipeName;
-        Server = server;
+        EndPoint = endPoint;
+        Host = host;
         Client = client;
-        _serverCts = serverCts;
-        _serverTask = serverTask;
         AgentProcessLauncher = agentProcessLauncher;
         AgentSignatureVerifier = agentSignatureVerifier;
         AgentWuaApi = agentWuaApi;
@@ -1159,7 +1163,14 @@ internal sealed class LiveAgentPipeFixture : IAsyncDisposable
         bool includeWindowsSystemProgramFilesToolRoots = false,
         CancellationToken ct = default)
     {
-        var pipeName = $"rpd-bios-e2e-{Guid.NewGuid():N}";
+        var id = Guid.NewGuid().ToString("N");
+        var endPoint = OperatingSystem.IsWindows()
+            ? new IpcEndPoint($"rpd-bios-e2e-{id}", isNamedPipe: true)
+            : new IpcEndPoint(
+                Path.Combine(Path.GetTempPath(), $"rpd-bios-e2e-{id}.sock"),
+                isNamedPipe: false,
+                UnixFileMode.UserRead | UnixFileMode.UserWrite);
+
         var agentLauncher = new RecordingProcessLauncher("Agent");
         var agentSigVerifier = new StubSignatureVerifier(agentSignatureResult);
         var agentWuaApi = new FakeWuaApi();
@@ -1206,39 +1217,30 @@ internal sealed class LiveAgentPipeFixture : IAsyncDisposable
                 allowedToolRoots: allowedToolRoots,
                 log: agentLoggerFactory.CreateLogger<AgentBiosOperations>());
 
-        var server = new AdminPipeServer(
-            new AdminPipeServerOptions
-            {
-                PipeName = pipeName,
-                ExpectedClientPid = Environment.ProcessId,
-                ConnectTimeout = TimeSpan.FromSeconds(15)
-            },
-            launcher: agentLauncher,
-            log: agentLoggerFactory.CreateLogger<AdminPipeServer>(),
-            biosOperations: biosOps);
+        var handlers = AgentControlHandlerFactory.Create(new AgentControlHandlerDependencies
+        {
+            ProcessLauncher = agentLauncher,
+            BiosOperations = biosOps,
+            Log = agentLoggerFactory.CreateLogger<AgentControlGrpcHost>(),
+        });
 
-        var serverCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        serverCts.CancelAfter(TimeSpan.FromSeconds(25));
-        var serverTask = server.RunSingleSessionAsync(serverCts.Token);
+        var host = new AgentControlGrpcHost(
+            endPoint,
+            handlers,
+            interceptor: new ReadOnlyOpsInterceptor(_ => false),
+            callerIdentityResolver: _ => OperationCallerIdentity.Elevated("bios-e2e-caller"));
+        await host.StartAsync(ct).ConfigureAwait(false);
 
-        AdminPipeClient? client = null;
+        GrpcElevatedCommandBridge? client = null;
         try
         {
             if (connectClient)
-            {
-                client = await AdminPipeClient.ConnectAsync(
-                    pipeName,
-                    TimeSpan.FromSeconds(10),
-                    serverCts.Token,
-                    log: agentLoggerFactory.CreateLogger<AdminPipeClient>()).ConfigureAwait(false);
-            }
+                client = GrpcElevatedCommandBridge.Create(endPoint.Address);
 
             return new LiveAgentPipeFixture(
-                pipeName,
-                server,
+                endPoint,
+                host,
                 client,
-                serverCts,
-                serverTask,
                 agentLauncher,
                 agentSigVerifier,
                 agentWuaApi,
@@ -1250,48 +1252,19 @@ internal sealed class LiveAgentPipeFixture : IAsyncDisposable
         }
         catch
         {
-            if (client is not null)
-                await client.DisposeAsync().ConfigureAwait(false);
-            await serverCts.CancelAsync().ConfigureAwait(false);
-            try { await serverTask.WaitAsync(TimeSpan.FromSeconds(3)).ConfigureAwait(false); } catch { }
-            server.Dispose();
-            serverCts.Dispose();
+            client?.Dispose();
+            await host.DisposeAsync().ConfigureAwait(false);
             agentStaging.Dispose();
             toolRootDir?.Dispose();
             throw;
         }
     }
 
-    public async Task<AdminPipeResponse> SendRawFrameAsync(AdminPipeRequest request, CancellationToken ct = default)
-    {
-        using var pipe = new NamedPipeClientStream(".", PipeName, PipeDirection.InOut, PipeOptions.Asynchronous);
-        await pipe.ConnectAsync(TimeSpan.FromSeconds(10), ct).ConfigureAwait(false);
-        await AdminPipeFraming.WriteFrameAsync(pipe, request, ct).ConfigureAwait(false);
-        var response = await AdminPipeFraming.ReadFrameAsync<AdminPipeResponse>(pipe, ct).ConfigureAwait(false);
-        return response ?? throw new InvalidOperationException("Pipe server closed without returning a response.");
-    }
-
     public async ValueTask DisposeAsync()
     {
-        // Always dispose client BEFORE awaiting serverTask so server observes EOF cleanly.
-        if (Client is not null)
-        {
-            await Client.DisposeAsync().ConfigureAwait(false);
-            Client = null;
-        }
-
-        try
-        {
-            await _serverTask.WaitAsync(TimeSpan.FromSeconds(3)).ConfigureAwait(false);
-        }
-        catch
-        {
-            await _serverCts.CancelAsync().ConfigureAwait(false);
-            try { await _serverTask.WaitAsync(TimeSpan.FromSeconds(2)).ConfigureAwait(false); } catch { }
-        }
-
-        Server.Dispose();
-        _serverCts.Dispose();
+        Client?.Dispose();
+        Client = null;
+        await Host.DisposeAsync().ConfigureAwait(false);
         AgentStagingDir.Dispose();
         _toolRootDir?.Dispose();
     }

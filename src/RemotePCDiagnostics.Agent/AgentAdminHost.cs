@@ -11,6 +11,7 @@ using RemotePCDiagnostics.Core.Workflow;
 using RemotePCDiagnostics.Core;
 using RemotePCDiagnostics.Core.Changes;
 using RemotePCDiagnostics.Core.Sensors;
+using RemotePCDiagnostics.Agent.Grpc;
 using RemotePCDiagnostics.Core.Session;
 
 namespace RemotePCDiagnostics.Agent;
@@ -91,7 +92,7 @@ internal static class AgentAdminHost
         var pipeName = $"rpd-admin-{Guid.NewGuid():N}";
         var log = CreateFileLogger("RemotePCDiagnostics.Agent.Launcher.log");
 
-        // 4. Start elevated background worker hosting AdminPipeServer
+        // 4. Start elevated background worker hosting AgentControlGrpcRunner
         using var workerCts = new CancellationTokenSource();
         IDisposable? sensorProvider = null;
         Func<CancellationToken, Task<SensorSnapshot?>>? sensorReader = null;
@@ -163,53 +164,72 @@ internal static class AgentAdminHost
 
             using (hostProcess)
             {
-                var serverOptions = new AdminPipeServerOptions
-                {
-                    PipeName = pipeName,
-                    ExpectedClientPid = hostProcess.Id,
-                    ExpectedClientExePath = useDotnet ? null : hostExe,
-                    ConnectTimeout = TimeSpan.FromSeconds(60),
-                };
-
                 var machineTweaks = OperatingSystem.IsWindows() ? new WindowsMachineTweaks(log) : null;
                 StartDevBenchmarkSweep(machineTweaks, log);
                 RemotePCDiagnostics.Core.Battery.AgentBatteryDrainPower.RecoverAtStart(log);
                 using var awake = OperatingSystem.IsWindows() ? new AwakeCoordinator(log: m => log.Info(m)) : null;
                 using var powerEvents = awake is not null ? new AgentPowerEvents(slept => awake.NotifyPowerResume(slept), m => log.Info(m)) : null;
-                serverOptions.AwakeCoordinator = awake;
                 using var updater = NewUpdater(log, awake);
 
                 var launcher = new SystemProcessLauncher();
-                var server = new AdminPipeServer(
-                    serverOptions,
-                    launcher,
-                    sensorReader: sensorReader,
-                    log: log,
-                    selfUpdater: (channel, relaunchArgs, token) => AgentSelfUpdater.RunAsync(channel, relaunchArgs, log, token),
-                    securityAuditor: SecurityAuditModule.ElevatedRunner(AppContext.BaseDirectory, log),
-                    moduleHost: new AgentModuleHost(AppContext.BaseDirectory, log),
-                    adminSettings: OperatingSystem.IsWindows() ? new WindowsAdminSettings(log) : null,
-                    machineTweaks: machineTweaks,
-                    changeJournal: () => new FileChangeJournal(FileChangeJournal.DefaultPath(), log),
-                    stateFolder: ProtectedState.Folder(),
-                    machineSetup: new AgentMachineSetup(log),
-                    biosOperations: new AgentBiosOperations(launcher, log: log));
-                updater.Bind(serverOptions);
+                var handlers = AgentControlHandlerFactory.Create(new AgentControlHandlerDependencies
+                {
+                    StateFolder = ProtectedState.Folder(),
+                    AppFolder = AppContext.BaseDirectory,
+                    ChangeJournalFactory = () => new FileChangeJournal(FileChangeJournal.DefaultPath(), log),
+                    EnrollmentReader = AgentControlGrpcRunner.TryReadEnrollment,
+                    UpdateStatusReader = (requestId, _) => Task.FromResult(updater.Current(requestId)),
+                    RpcdUpdater = AgentControlGrpcRunner.CreateRpcdUpdater(updater),
+                    ModuleHostStarter = AgentControlGrpcRunner.CreateModuleHostStarter(pipeName, new AgentModuleHost(AppContext.BaseDirectory, log)),
+                    SensorReader = sensorReader,
+                    AwakeCoordinator = awake,
+                    MachineSetup = new AgentMachineSetup(log),
+                    ProcessLauncher = launcher,
+                    AdminSettings = OperatingSystem.IsWindows() ? new WindowsAdminSettings(log) : null,
+                    MachineTweaks = machineTweaks,
+                    BiosOperations = new AgentBiosOperations(launcher, log: log, gate: BiosInstallGate.Shared),
+                    SecurityAuditorWithTimeout = async (onlyIds, timeout, report, token) =>
+                    {
+                        var runner = SecurityAuditModule.ElevatedRunner(AppContext.BaseDirectory, log);
+                        var run = await runner(timeout ?? TimeSpan.FromMinutes(30), onlyIds, token).ConfigureAwait(false);
+                        if (!string.IsNullOrWhiteSpace(run.Process.StdOut))
+                            report(100, run.Process.StdOut);
+                        var ok = !run.Process.TimedOut && run.Process.ExitCode == 0;
+                        return (ok, run.ReportCsv ?? string.Empty, ok ? null : (run.Process.StdErr ?? $"Exited with code {run.Process.ExitCode}."));
+                    },
+                    SelfUpdater = async (channel, relaunchArgs, token) =>
+                    {
+                        var r = await AgentSelfUpdater.RunAsync(channel, relaunchArgs?.ToArray(), log, token).ConfigureAwait(false);
+                        return (r.Ok, r.Restarting, r.Error);
+                    },
+                    Log = log,
+                });
 
+                var perSessionInterceptor = AgentControlGrpcRunner.CreateWindowsPolicyInterceptor(
+                    new RemotePCDiagnostics.Agent.Grpc.Security.WindowsPipeCallerPolicyOptions
+                    {
+                        ExpectedClientPid = hostProcess.Id,
+                        ExpectedClientExePath = useDotnet ? null : hostExe,
+                        RestrictStandardUsers = false,
+                    });
                 var serverTask = Task.Run(async () =>
                 {
                     try
                     {
-                        await server.RunSingleSessionAsync(workerCts.Token).ConfigureAwait(false);
+                        await AgentControlGrpcRunner.RunUntilCancelledAsync(
+                            pipeName,
+                            handlers,
+                            workerCts.Token,
+                            interceptor: perSessionInterceptor,
+                            pipeSecurityFactory: OperatingSystem.IsWindows()
+                                ? () => RemotePCDiagnostics.Agent.Grpc.Security.WindowsPipeSecurity.CreatePipeSecurity()
+                                : null,
+                            log: line => log.Warn(line)).ConfigureAwait(false);
                     }
                     catch (OperationCanceledException) { }
                     catch (Exception ex)
                     {
-                        log.Warn($"[agent-launcher] Admin pipe server ended: {ex.Message}");
-                    }
-                    finally
-                    {
-                        await server.DisposeAsync().ConfigureAwait(false);
+                        log.Warn($"[agent-launcher] gRPC IPC server ended: {ex.Message}");
                     }
                 });
 
@@ -283,7 +303,7 @@ internal static class AgentAdminHost
                 "1",
                 StringComparison.OrdinalIgnoreCase);
             var expectedClientExe = allowTestParent
-                ? AdminPipeServer.TryQueryProcessImagePath((uint)parentPid)
+                ? RemotePCDiagnostics.Agent.Grpc.Transport.PeerIdentity.TryGetProcessExePath((uint)parentPid)
                 : Path.Combine(AppContext.BaseDirectory, "RemotePCDiagnostics.Host.exe");
 #else
             var expectedClientExe = Path.Combine(AppContext.BaseDirectory, "RemotePCDiagnostics.Host.exe");
@@ -307,36 +327,60 @@ internal static class AgentAdminHost
                     using var awake = OperatingSystem.IsWindows() ? new AwakeCoordinator(log: m => log.Info(m)) : null;
                     using var powerEvents = awake is not null ? new AgentPowerEvents(slept => awake.NotifyPowerResume(slept), m => log.Info(m)) : null;
                     using var updater = NewUpdater(log, awake);
-                    var serverOptions = new AdminPipeServerOptions
-                    {
-                        PipeName = pipeName,
-                        ExpectedClientPid = parentPid,
-                        ExpectedClientExePath = expectedClientExe,
-                        AllowedClientSid = clientSid,
-                        ConnectTimeout = TimeSpan.FromSeconds(30),
-                        AwakeCoordinator = awake,
-                    };
-                    updater.Bind(serverOptions);
-
                     var launcher = new SystemProcessLauncher();
-                    using var server = new AdminPipeServer(
-                        serverOptions,
-                        launcher,
-                        sensorReader: sensorReader,
-                        log: log,
-                        selfUpdater: (channel, relaunchArgs, token) => AgentSelfUpdater.RunAsync(channel, relaunchArgs, log, token),
-                        // The helper sits in the app's folder, next to the HardeningKitty the app ships.
-                        securityAuditor: SecurityAuditModule.ElevatedRunner(AppContext.BaseDirectory, log),
-                        // The modules that ship with the app and need administrator run in a module host from the app's folder.
-                        moduleHost: new AgentModuleHost(AppContext.BaseDirectory, log),
-                        adminSettings: OperatingSystem.IsWindows() ? new WindowsAdminSettings(log) : null,
-                        machineTweaks: machineTweaks,
-                        changeJournal: () => new FileChangeJournal(FileChangeJournal.DefaultPath(), log),
-                        stateFolder: ProtectedState.Folder(),
-                        machineSetup: new AgentMachineSetup(log),
-                        biosOperations: new AgentBiosOperations(launcher, log: log));
+                    var handlers = AgentControlHandlerFactory.Create(new AgentControlHandlerDependencies
+                    {
+                        StateFolder = ProtectedState.Folder(),
+                        AppFolder = AppContext.BaseDirectory,
+                        ChangeJournalFactory = () => new FileChangeJournal(FileChangeJournal.DefaultPath(), log),
+                        EnrollmentReader = AgentControlGrpcRunner.TryReadEnrollment,
+                        UpdateStatusReader = (requestId, _) => Task.FromResult(updater.Current(requestId)),
+                        RpcdUpdater = AgentControlGrpcRunner.CreateRpcdUpdater(updater),
+                        ModuleHostStarter = AgentControlGrpcRunner.CreateModuleHostStarter(pipeName, new AgentModuleHost(AppContext.BaseDirectory, log), clientSid),
+                        SensorReader = sensorReader,
+                        AwakeCoordinator = awake,
+                        MachineSetup = new AgentMachineSetup(log),
+                        ProcessLauncher = launcher,
+                        AdminSettings = OperatingSystem.IsWindows() ? new WindowsAdminSettings(log) : null,
+                        MachineTweaks = machineTweaks,
+                        BiosOperations = new AgentBiosOperations(launcher, log: log, gate: BiosInstallGate.Shared),
+                        SecurityAuditorWithTimeout = async (onlyIds, timeout, report, token) =>
+                    {
+                        var runner = SecurityAuditModule.ElevatedRunner(AppContext.BaseDirectory, log);
+                        var run = await runner(timeout ?? TimeSpan.FromMinutes(30), onlyIds, token).ConfigureAwait(false);
+                        if (!string.IsNullOrWhiteSpace(run.Process.StdOut))
+                            report(100, run.Process.StdOut);
+                        var ok = !run.Process.TimedOut && run.Process.ExitCode == 0;
+                        return (ok, run.ReportCsv ?? string.Empty, ok ? null : (run.Process.StdErr ?? $"Exited with code {run.Process.ExitCode}."));
+                    },
+                        SelfUpdater = async (channel, relaunchArgs, token) =>
+                        {
+                        var r = await AgentSelfUpdater.RunAsync(channel, relaunchArgs?.ToArray(), log, token).ConfigureAwait(false);
+                            return (r.Ok, r.Restarting, r.Error);
+                        },
+                        Log = log,
+                    });
 
-                    await server.RunSingleSessionAsync(cts.Token).ConfigureAwait(false);
+                    var helperInterceptor = AgentControlGrpcRunner.CreateWindowsPolicyInterceptor(
+                        new RemotePCDiagnostics.Agent.Grpc.Security.WindowsPipeCallerPolicyOptions
+                        {
+                            ExpectedClientPid = parentPid,
+                            ExpectedClientExePath = expectedClientExe,
+                            RestrictStandardUsers = false,
+                        });
+                    await AgentControlGrpcRunner.RunUntilCancelledAsync(
+                        pipeName,
+                        handlers,
+                        cts.Token,
+                        interceptor: helperInterceptor,
+                        pipeSecurityFactory: OperatingSystem.IsWindows()
+                            ? () => RemotePCDiagnostics.Agent.Grpc.Security.WindowsPipeSecurity.CreatePipeSecurity(allowedClientSid: clientSid)
+                            : null,
+                        onClientDisconnected: () => _ = Task.Run(() =>
+                        {
+                            try { cts.Cancel(); } catch (ObjectDisposedException) { }
+                        }),
+                        log: line => log.Warn(line)).ConfigureAwait(false);
                     return ExitOk;
                 }
                 catch (OperationCanceledException)

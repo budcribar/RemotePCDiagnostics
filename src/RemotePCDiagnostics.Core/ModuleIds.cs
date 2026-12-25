@@ -79,6 +79,8 @@ public static class ModuleIds
     public static readonly Guid AudioDevices = new("0541d464-e4d7-4efe-8d0a-3b8357e4110e");
     /// <summary>Slug <c>WindowsMaintenance</c>.</summary>
     public static readonly Guid WindowsMaintenance = new("f2a4c718-9d3e-4b65-a108-7c5e3f9b2d41");
+    /// <summary>Slug <c>OfficeAddins</c>.</summary>
+    public static readonly Guid OfficeAddins = new("0f8d6c1e-3b7a-4e52-9c04-d1a65b7e2f98");
     /// <summary>Slug <c>DiskSurfaceScan</c>.</summary>
     public static readonly Guid DiskSurfaceScan = new("46272fdc-6e61-4e3b-bf6f-bec95e0be7eb");
     /// <summary>Slug <c>DriveSelfTest</c>.</summary>
@@ -143,6 +145,7 @@ public static class ModuleIds
         [BiosFirmware] = ModuleSlugs.BiosFirmware,
         [Sound] = ModuleSlugs.Sound,
         [WindowsMaintenance] = ModuleSlugs.WindowsMaintenance,
+        [OfficeAddins] = ModuleSlugs.OfficeAddins,
         [SoundCheck] = ModuleSlugs.SoundCheck,
         [DeviceSensors] = ModuleSlugs.DeviceSensors,
         [WifiConnect] = ModuleSlugs.WifiConnect,
@@ -215,6 +218,8 @@ public static class ModuleSlugs
     public const string BiosFirmware = "BiosFirmware";
     public const string Sound = "Sound";
     public const string WindowsMaintenance = "WindowsMaintenance";
+    /// <summary>Slow Outlook, Word, Excel and PowerPoint add-ins, Outlook's data files and its offline settings.</summary>
+    public const string OfficeAddins = "OfficeAddins";
     /// <summary>The interactive left/right test sound and the "Can't hear sound" helper (Interactive tests page).</summary>
     public const string SoundCheck = "SoundCheck";
     /// <summary>Motion, light &amp; presence sensors: accelerometer, gyroscope, compass, light, proximity/presence, hinge; states and drivers.</summary>

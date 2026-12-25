@@ -14,6 +14,7 @@ public sealed class FaultingSources(FaultPlan plan)
     public IWmiSource Wmi(IWmiSource inner) => new FaultingWmi(inner, plan);
     public IRegistrySource Registry(IRegistrySource inner) => new FaultingRegistry(inner, plan);
     public IPackageSource Packages(IPackageSource inner) => new FaultingPackages(inner, plan);
+    public IBrowserSource Browsers(IBrowserSource inner) => new FaultingBrowsers(inner, plan);
     public Security.IAntivirusProductSource Antivirus(Security.IAntivirusProductSource inner) => new FaultingAntivirus(inner, plan);
     public Core.Audio.IAudioStateSource Audio(Core.Audio.IAudioStateSource inner) => new FaultingAudio(inner, plan);
     public Core.Usb.IUsbTreeSource Usb(Core.Usb.IUsbTreeSource inner) => new FaultingUsb(inner, plan);
@@ -39,6 +40,8 @@ public sealed class FaultingSources(FaultPlan plan)
             await FaultPlan.WaitAsync(rule, ct).ConfigureAwait(false);
             return FaultPlan.Apply(rule, await inner.QueryAsync(wmiNamespace, wql, ct).ConfigureAwait(false), plan.ErrorFor(rule));
         }
+
+        public void Invalidate() => inner.Invalidate();
     }
 
     private sealed class FaultingAlerts(Alerts.IAlertReadings inner, FaultPlan plan) : Alerts.IAlertReadings
@@ -100,6 +103,24 @@ public sealed class FaultingSources(FaultPlan plan)
             {
                 Faults.Empty => answer with { Outputs = [] },
                 Faults.Garbage => Core.Display.DisplaySnapshot.FromJson(Faults.GarbageText),
+                _ => answer,
+            };
+        }
+    }
+
+    private sealed class FaultingBrowsers(IBrowserSource inner, FaultPlan plan) : IBrowserSource
+    {
+        public async Task<BrowserSnapshot> ReadAsync(CancellationToken ct = default)
+        {
+            if (plan.For(RecordedCall.BrowsersKind, RecordingReplay.BrowsersKey) is not { } rule)
+                return await inner.ReadAsync(ct).ConfigureAwait(false);
+            await FaultPlan.WaitAsync(rule, ct).ConfigureAwait(false);
+            var answer = await inner.ReadAsync(ct).ConfigureAwait(false);
+            if (plan.ErrorFor(rule) is { } error) return BrowserSnapshot.Unavailable(error);
+            return rule.Fault switch
+            {
+                Faults.Empty => answer with { Browsers = [] },
+                Faults.Garbage => BrowserSnapshot.FromJson(Faults.GarbageText),
                 _ => answer,
             };
         }

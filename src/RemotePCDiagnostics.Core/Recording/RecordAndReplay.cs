@@ -65,6 +65,8 @@ public sealed class RecordingWmiSource(IWmiSource inner, CallRecorder recorder) 
         recorder.Add(RecordedCall.FromWmi(r));
         return r;
     }
+
+    public void Invalidate() => inner.Invalidate();
 }
 
 /// <summary>Passes each registry read to the real source and records the answer.</summary>
@@ -122,6 +124,17 @@ public sealed class RecordingLargeFileScanSource(Areas.ILargeFileScanSource inne
         var scan = inner.Scan(root, minSizeBytes, ignoredPaths, progress, ct);
         recorder.Add(RecordedCall.FromLargeFileScan(scan));
         return scan;
+    }
+}
+
+/// <summary>Lists Outlook's data files and records the list (names are scrubbed with the rest).</summary>
+public sealed class RecordingOutlookDataFileSource(Office.IOutlookDataFileSource inner, CallRecorder recorder) : Office.IOutlookDataFileSource
+{
+    public Office.OutlookDataFiles Read(CancellationToken ct = default)
+    {
+        var r = inner.Read(ct);
+        recorder.Add(RecordedCall.FromOutlookFiles(r));
+        return r;
     }
 }
 
@@ -193,6 +206,17 @@ public sealed class RecordingDisplaySource(Display.IDisplaySource inner, CallRec
     {
         var r = await inner.ReadAsync(ct).ConfigureAwait(false);
         recorder.Add(RecordedCall.FromDisplay(r));
+        return r;
+    }
+}
+
+/// <summary>Passes each read of the browsers' settings to the real source and records the answer.</summary>
+public sealed class RecordingBrowserSource(IBrowserSource inner, CallRecorder recorder) : IBrowserSource
+{
+    public async Task<BrowserSnapshot> ReadAsync(CancellationToken ct = default)
+    {
+        var r = await inner.ReadAsync(ct).ConfigureAwait(false);
+        recorder.Add(RecordedCall.FromBrowsers(r));
         return r;
     }
 }
@@ -382,6 +406,8 @@ public sealed class RecordingReplay
     public IWmiSource Wmi => new ReplayWmi(this);
     public IRegistrySource Registry => new ReplayRegistry(this);
     public IPackageSource Packages => new ReplayPackages(this);
+    /// <summary>The browsers' recorded settings; a recording made before they were kept has no browsers, which isn't a miss.</summary>
+    public IBrowserSource Browsers => new ReplayBrowsers(this);
     public Security.IAntivirusProductSource AntivirusProducts => new ReplayAntivirusProducts(this);
     public Audio.IAudioStateSource Audio => new ReplayAudio(this);
     public DeviceSensors.IDeviceSensorSource DeviceSensors => new ReplayDeviceSensors(this);
@@ -397,6 +423,7 @@ public sealed class RecordingReplay
     public Areas.ILargeFileScanSource LargeFiles => new ReplayLargeFiles(this);
     /// <summary>Whether the recording has a scan of the PC's files (recorder v11 on).</summary>
     public bool HasLargeFileScan => Peek(LargeFilesKey) is not null;
+    public Office.IOutlookDataFileSource OutlookFiles => new ReplayOutlookFiles(this);
     public Storage.IDriveSelfTestSource SelfTest => new ReplaySelfTest(this);
     public GpuMemory.IGpuMemorySource GpuMemorySource => new ReplayGpuMemory(this);
     /// <summary>The cooling test's recorded samples, in order (then the last again), and its thermal mode answers.</summary>
@@ -467,6 +494,7 @@ public sealed class RecordingReplay
         RecordedCall.WifiKind => WifiKey,
         RecordedCall.UsbKind => UsbKey,
         RecordedCall.DisplayKind => DisplayKey,
+        RecordedCall.BrowsersKind => BrowsersKey,
         RecordedCall.FileKind => FileKey(c.File ?? ""),
         RecordedCall.AlertsKind => AlertsKey(c.Query ?? ""),
         RecordedCall.MemoryDiagnosticKind => MemoryDiagnosticKey(c.Query ?? ""),
@@ -476,17 +504,20 @@ public sealed class RecordingReplay
         RecordedCall.CoolingKind => CoolingKey(c.Query ?? ""),
         RecordedCall.VideoKind => VideoKey(c.Query ?? ""),
         RecordedCall.LargeFilesKind => LargeFilesKey,
+        RecordedCall.OutlookFilesKind => OutlookFilesKey,
         _ => ProcessKey(c.File ?? "", c.Args ?? []),
     };
 
     public const string PackagesKey = "packages";
     public const string LargeFilesKey = "largefiles";
+    public const string OutlookFilesKey = "outlookfiles";
     public const string AntivirusKey = "antivirus";
     public const string AudioKey = "audio";
     public const string DeviceSensorsKey = "devicesensors";
     public const string WifiKey = "wifi";
     public const string UsbKey = "usb";
     public const string DisplayKey = "display";
+    public const string BrowsersKey = "browsers";
     public static string FileKey(string name) => "file\n" + name;
     public static string AlertsKey(string reading) => "alerts\n" + reading;
     public static string MemoryDiagnosticKey(string request) => "memdiag\n" + request;
@@ -523,6 +554,13 @@ public sealed class RecordingReplay
     {
         public Task<WmiQueryResult> ReadPackagesAsync(CancellationToken ct = default) =>
             Task.FromResult(replay.Answer(PackagesKey, "packages")?.ToWmiResult() ?? PackageList.Failed("Not in the recording."));
+    }
+
+    private sealed class ReplayBrowsers(RecordingReplay replay) : IBrowserSource
+    {
+        public Task<BrowserSnapshot> ReadAsync(CancellationToken ct = default) =>
+            Task.FromResult(replay.PeekFor(BrowsersKey) is null ? new BrowserSnapshot([])
+                : replay.Answer(BrowsersKey, "browsers") is { StdOut: { } json } ? BrowserSnapshot.FromJson(json) : BrowserSnapshot.Unavailable("Not in the recording."));
     }
 
     private sealed class ReplayAntivirusProducts(RecordingReplay replay) : Security.IAntivirusProductSource
@@ -599,6 +637,14 @@ public sealed class RecordingReplay
             return Task.FromResult(replay.Answer(SelfTestKey(request), $"selftest {request}")?.ToSelfTestReply()
                                    ?? Storage.SelfTestReply.Failed("Not in the recording."));
         }
+    }
+
+    private sealed class ReplayOutlookFiles(RecordingReplay replay) : Office.IOutlookDataFileSource
+    {
+        public Office.OutlookDataFiles Read(CancellationToken ct = default) =>
+            replay.Answer(OutlookFilesKey, "outlookfiles") is { } c
+                ? Office.OutlookDataFiles.FromJson(c.StdOut) is var f && c.Error is { } e ? f with { Error = e } : f
+                : new([], "Not in the recording.");
     }
 
     private sealed class ReplayLargeFiles(RecordingReplay replay) : Areas.ILargeFileScanSource

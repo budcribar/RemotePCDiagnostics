@@ -190,4 +190,19 @@ public class EventLoggingTests
 
     [Fact]
     public void OtherLines_AreFileOnly() => Assert.Null(LogText.Route("ReadyToConnect url=https://x/app/123 id=abc"));
+
+    [Fact]
+    public void AwaitingUser_IsNotLogged()
+    {
+        var sink = new RecordingSink();
+        var store = new ResultStore();
+        _ = new ResultEventLogger(store, sink);
+
+        store.Set(new DiagnosticResult(ModuleSlugs.UsbPortCheck, DiagnosticStatus.Warning, "3 ports tested. Did every device work? Choose Yes or No.", DateTimeOffset.Now) { AwaitingUser = true });
+        Assert.Empty(sink.Entries);
+
+        store.Set(new DiagnosticResult(ModuleSlugs.UsbPortCheck, DiagnosticStatus.Ok, "Passed: 3 ports tested, every device worked.", DateTimeOffset.Now.AddSeconds(5)));
+        Assert.Single(sink.Entries);
+        Assert.Equal(LogLevel.Information, sink.Entries[0].Level);
+    }
 }

@@ -7,7 +7,7 @@ using RemotePCDiagnostics.Core.Workflow;
 namespace RemotePCDiagnostics.Core.Session;
 
 /// <summary>
-/// One <see cref="AdminPipeFraming.OpAgentScript"/> request: which change (<see cref="Name"/>) and its arguments. The app never sends
+/// One <c>RunAgentScript</c> request sent over <c>GrpcElevatedCommandBridge</c>: which change (<see cref="Name"/>) and its arguments. The app never sends
 /// PowerShell to the Agent: the Agent builds the script itself from <see cref="AgentScripts"/>, after checking the arguments.
 /// </summary>
 public sealed record AdminPipeScript(
@@ -48,6 +48,8 @@ public static class AgentScripts
     public const string ResumeTaskRemove = "resume_task_remove";
     /// <summary>Args: full Task Scheduler path (e.g. <c>\Folder\Task</c>) and <c>"false"</c> or <c>"true"</c>.</summary>
     public const string TaskWakeToRun = "task_wake_to_run";
+    /// <summary>Args: "set_aside" (Windows' sign-in notice off for one restart) or "restore" (<see cref="AgentSignInNotice"/>).</summary>
+    public const string SignInNotice = "sign_in_notice";
     /// <summary>Args: allowlisted system dump path under <c>%SystemRoot%\Minidump</c>, <c>LiveKernelReports</c>, or <c>MEMORY.DMP</c>.</summary>
     public const string AnalyzeCrashDump = "analyze_crash_dump";
     /// <summary>Args: "microphone" or "webcam", then "Allow", "Deny" or "" (delete). The device-wide (HKLM) ConsentStore switch only.</summary>
@@ -87,7 +89,7 @@ public static class AgentScripts
     /// was most active while a Modern Standby PC slept on battery (<see cref="Areas.AgentSleepStudy"/>).</summary>
     public const string SleepStudy = "sleep_study";
 
-    /// <summary>Args: "true" or "false" (includeFrameworks). Read-only elevated <c>Get-AppxPackage -AllUsers</c> JSON for <c>packages.list@1</c>.</summary>
+    /// <summary>Args: "true" or "false" (includeFrameworks). Read-only elevated native WinRT <c>PackageManager.FindPackages()</c> JSON for <c>packages.list@1</c>.</summary>
     public const string ListAllUsersPackages = "list_all_users_packages";
     /// <summary>Args: ("stage", vendor, packageId, downloadUrl) or ("install", vendor, packageId, sha256[, deviceInstanceId]). Downloads/verifies/installs an allowlisted OEM driver package.</summary>
     public const string InstallVendorDriver = "install_vendor_driver";
@@ -193,6 +195,11 @@ public static class AgentScripts
             case ResumeTaskRemove:
                 return a.Count == 1 && TaskName(Arg(0)) is { } remove ? Native(new RemoveTaskAction(remove)) : Refuse("That isn't a sign-in task this app creates.");
 
+            case SignInNotice:
+                return a.Count == 1 && SignInNoticeAction.IsVerb(Arg(0))
+                    ? Native(new SignInNoticeAction(Arg(0)!))
+                    : Refuse("That isn't something this app does to the sign-in notice.");
+
             case TaskWakeToRun:
                 if (a.Count != 2 || !Areas.DeviceWake.IsSafeTaskPath(Arg(0)) || Arg(1) is not ("true" or "false"))
                     return Refuse("That isn't a valid scheduled task wake setting.");
@@ -249,27 +256,7 @@ public static class AgentScripts
             case ListAllUsersPackages:
                 if (a.Count != 1 || Arg(0) is not ("true" or "false"))
                     return Refuse("Pass 'true' or 'false' for includeFrameworks.");
-                var includeFwPs = Arg(0) == "true" ? "$true" : "$false";
-                return new($$"""
-                    $ErrorActionPreference = 'SilentlyContinue'
-                    $includeFw = {{includeFwPs}}
-                    $pkgs = New-Object System.Collections.Generic.List[object]
-                    foreach ($p in @(Get-AppxPackage -AllUsers -ErrorAction SilentlyContinue)) {
-                        if (-not $includeFw -and $p.IsFramework) { continue }
-                        $pkgs.Add([pscustomobject]@{
-                            name = [string]$p.Name
-                            displayName = [string]$p.Name
-                            packageFullName = [string]$p.PackageFullName
-                            version = [string]$p.Version
-                            publisher = [string]$p.Publisher
-                            architecture = [string]$p.Architecture
-                            isFramework = [bool]$p.IsFramework
-                            installLocation = [string]$p.InstallLocation
-                            installedForUsers = if ($p.PackageUserInformation) { @($p.PackageUserInformation).Count } else { 1 }
-                        })
-                    }
-                    [pscustomobject]@{ packages = $pkgs } | ConvertTo-Json -Depth 4 -Compress
-                    """, null);
+                return Native(new ListAllUsersPackagesAction(Arg(0) == "true"));
 
             case InstallVendorDriver:
                 if (a.Count is not (4 or 5)) return Refuse("Invalid vendor driver install request.");

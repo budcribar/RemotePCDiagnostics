@@ -63,7 +63,11 @@ public partial class MainWindow : Window
         _group = launch.Group;
         // --no-window: a remote session that runs with its window hidden (copies started again under the session inherit it).
         StartsHidden = NoWindowStart.Applies(Environment.GetCommandLineArgs().Skip(1), Environment.GetEnvironmentVariable, mode);
-        if (StartsHidden) Environment.SetEnvironmentVariable(NoWindowStart.Variable, "1");
+        if (StartsHidden)
+        {
+            Environment.SetEnvironmentVariable(NoWindowStart.Variable, "1");
+            StartupProfiler.EndUiStartup(); // the Dashboard may first show hours later, when a technician joins
+        }
         else if (NoWindowStart.Requested(Environment.GetCommandLineArgs().Skip(1), Environment.GetEnvironmentVariable))
         {
             Logger.Info("No-window start ignored: only a remote session can run without a window.");
@@ -98,6 +102,7 @@ public partial class MainWindow : Window
         var provider = _provider = services.BuildServiceProvider();
         StartupProfiler.Mark("BuildServiceProvider:Done");
         var diag = provider.GetRequiredService<DiagnosticsService>();
+        StartupProfiler.Mark("DiagnosticsService:Done");
         provider.GetService<DesktopSessionRelauncher>()?.BindWindowClose(() => Dispatcher.BeginInvoke(Close));
         var elevation = provider.GetService<ElevationService>();
         if (elevation is not null)
@@ -168,6 +173,7 @@ public partial class MainWindow : Window
             elevation.Changed += OnElevationChanged;
             if (elevation.IsAdminHelperConnected) OnElevationChanged(); // connected before this subscribed
         }
+        StartupProfiler.Mark("ElevationService:Done");
         Resources.Add("services", provider);
         var fullscreenService = provider.GetService<IFullscreenService>();
         if (fullscreenService is not null)
@@ -199,6 +205,7 @@ public partial class MainWindow : Window
             _ = Task.Run(() => App.Event(RemotePCDiagnostics.Core.Logging.LogEventIds.TestResult, rec.Success ? RemotePCDiagnostics.Core.Logging.LogLevel.Information : RemotePCDiagnostics.Core.Logging.LogLevel.Warning, RemotePCDiagnostics.Core.History.HistorySummary.FormatRemediationEvent(rec, _machine.Value, eventContext.AppVersion)));
             if (rec.Actor == ServiceActor.Remote && !RebootResumeCoordinator.IsPostRebootComparison(rec)) App.Log($"Remote user ran an automated fix: {rec.Message.TrimEnd('.')}.");
         };
+        StartupProfiler.Mark("ServicesResolved:Done");
 
         // The hardware inventory is the exception: the Dashboard header (model, processor, memory) shows it, so read it right away
         // instead of leaving the header on "Querying hardware…" until someone runs the checks.
@@ -211,6 +218,7 @@ public partial class MainWindow : Window
 #endif
         _ = AutoRun.ReadHardwareInventoryAsync(diag, provider.GetRequiredService<ResultStore>(), App.Loggers.CreateLogger(typeof(AutoRun).FullName!),
             elevation is null ? null : () => elevation.IsAdminHelperConnected, noAgent, TimeSpan.FromSeconds(30));
+        StartupProfiler.Mark("HardwareInventoryDispatched");
 
         // Checks don't run by themselves on launch: they run when the person, a remote user or an AI agent asks. REMOTEPC_AUTORUN=1
         // brings back the old launch-time run (development and demos); StartEnabledChecksAsync returns at once when it is off.
@@ -256,6 +264,7 @@ public partial class MainWindow : Window
         }
 
         InitializeComponent();
+        StartupProfiler.Mark("InitializeComponent:Done");
         if (!StartsHidden)
             RestoreWindowPlacement(provider.GetService<PreferencesService>());
         Closing += (_, _) => SaveWindowPlacement(provider.GetService<PreferencesService>());
@@ -335,6 +344,23 @@ public partial class MainWindow : Window
         if (remote) WatchRemoteSession(launch.ServerUri!, sessionCtx.SessionId, launch.Unattended);
         // Typed app messages from Admin over the relay (checks.run, checks.status, ...), answered by the same services the pages use.
         RemotePCDiagnostics.Commands.RpcdAppMessages.MapRpcdCommands(RemoteBlazorWebView.AppMessages, _provider);
+        // Allow browsers to cache static assets (CSS, JS, WASM, images, fonts) instead of MAUI's default no-store.
+        RemoteBlazorWebView.StaticContentCacheControlProvider = static req =>
+            StaticAssetCachePolicy.CacheControlFor(req.Uri, req.ContentType);
+        // Headless --no-window remote start: connect to the relay and answer typed AppMessages without launching Edge WebView2.
+        // If the person later opens the window (tray icon or second launch), Show() makes the control visible and WebView2 initializes automatically.
+        // A technician's browser gets in only after this window's own page has loaded, so when one is waiting the page is started
+        // off-screen; the person at the PC still sees nothing.
+        if (StartsHidden && remote)
+        {
+            RemoteBlazorWebView.LocalPageNeeded += (_, _) =>
+            {
+                if (!StartsHidden || IsVisible) return;
+                App.Log("No-window start: a remote browser is waiting, so the session's page is started.");
+                ShowOffScreenUntilReady();
+            };
+            RemoteBlazorWebView.DeferLocalWebView = true;
+        }
         // Last: setting HostPage starts the control, and the server, group and id must be set before it (which is why it is not in the XAML).
         RemoteBlazorWebView.HostPage = HostPage;
         StartupProfiler.Mark("HostPageAssigned");
@@ -379,6 +405,8 @@ public partial class MainWindow : Window
             // handed control from the session bar.
             _remoteUserUrl = RemoteLinkInfo.BuildMirrorUrl(e.Url ?? serverUri, e.Id != Guid.Empty ? e.Id : id);
             Logger.Info($"ReadyToConnect server={ServerOnly(e.Url)} id={ShortId(e.Id)}"); // the link and full id open the session: kept out of the log
+            StartupProfiler.Mark("ReadyToConnect");
+            StartupProfiler.EmitCompactSummaryOnce("ReadyToConnect", mode: SessionMode.Remote.ToString(), hidden: StartsHidden);
             _provider.GetService<RemoteSessionHealth>()?.ReportReady();
             SetRemoteState(RemoteSessionState.Ready);
             _audit.Started(unattended);
@@ -925,23 +953,32 @@ public partial class MainWindow : Window
     private static readonly TimeSpan NoWindowHideDeadline = TimeSpan.FromSeconds(30);
 
     /// <summary>
-    /// Starts the window without showing it to the person: off-screen, without focus or a taskbar button, then hidden once the
-    /// WebView has started. WPF builds the BlazorWebView (which opens the remote session) only for a window that has been shown,
-    /// so a window that is never shown would never connect. The remote user's page doesn't need this window to be visible.
+    /// Starts the window without showing it to the person: when <see cref="PeakSWC.RemoteBlazorWebView.Wpf.BlazorWebView.DeferLocalWebView"/>
+    /// is active, skips showing an off-screen window and launching Edge WebView2 altogether until the person opens the app from the tray icon
+    /// or a second launch, or a remote browser asks to see the session. Otherwise falls back to an off-screen show until WebView2 initializes.
     /// </summary>
     public void ShowHidden()
     {
         App.Log("No-window start: the session runs with its window hidden.");
-        _hideWhenReady = true;
         ShowInTaskbar = false;
         ShowActivated = false;
+        if (RemoteBlazorWebView.DeferLocalWebView)
+            App.Log("No-window start: local WebView2 deferred until the window is opened or a remote browser is waiting.");
+        else
+            ShowOffScreenUntilReady();
+        try { _tray = new NoWindowTrayIcon(BringToFront); }
+        catch (Exception ex) { App.Log($"No-window start: the tray icon could not be shown ({ex.Message})."); }
+    }
+
+    /// <summary>WebView2 starts only in a window that is shown: shows this one off-screen, and hides it once WebView2 has started.</summary>
+    private void ShowOffScreenUntilReady()
+    {
+        _hideWhenReady = true;
         WindowStartupLocation = WindowStartupLocation.Manual;
         WindowState = WindowState.Normal;
         Left = -32000;
         Top = -32000;
         Show();
-        try { _tray = new NoWindowTrayIcon(BringToFront); }
-        catch (Exception ex) { App.Log($"No-window start: the tray icon could not be shown ({ex.Message})."); }
         var deadline = new DispatcherTimer { Interval = NoWindowHideDeadline };
         deadline.Tick += (_, _) => { deadline.Stop(); HideForNoWindow(); };
         deadline.Start();
@@ -1039,6 +1076,7 @@ public partial class MainWindow : Window
         if (enable == _isFullscreen && (!enable || string.Equals(screenId, _fullscreenScreen, StringComparison.OrdinalIgnoreCase))) return;
         if (enable)
         {
+            if (StartsHidden) BringToFront();
             RemotePCDiagnostics.Core.Display.ScreenInfo? screen = null;
             if (screenId is not null)
             {

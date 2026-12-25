@@ -35,6 +35,7 @@ public static class LinuxChecks
         ModuleIds.SfcVerifyOnly,
         ModuleIds.WindowsIntegrity,
         ModuleIds.WindowsMaintenance,
+        ModuleIds.OfficeAddins,
         ModuleIds.WindowsMemoryTest,
     };
 

@@ -293,4 +293,70 @@ public sealed class ResultStorePersistenceTests : IDisposable
             alc.Unload();
         }
     }
+
+    [Fact]
+    public async Task AttachInBackground_restores_saved_entries_without_overwriting_live_results()
+    {
+        var store1 = new ResultStore();
+        new ResultStorePersistence(FilePath).Attach(store1);
+        store1.Set(new DiagnosticResult("CheckA", DiagnosticStatus.Ok, "Saved A", DateTimeOffset.UtcNow));
+        store1.Set(new DiagnosticResult("CheckB", DiagnosticStatus.Warning, "Saved B", DateTimeOffset.UtcNow));
+
+        var store2 = new ResultStore();
+        // A live result already stored before the background load runs must win over stale disk state.
+        store2.Set(new DiagnosticResult("CheckA", DiagnosticStatus.Error, "Live A", DateTimeOffset.UtcNow));
+
+        var restored = await new ResultStorePersistence(FilePath).AttachInBackground(store2);
+
+        Assert.Equal(1, restored);
+        Assert.Equal("Live A", store2.Get("CheckA").Message);
+        Assert.False(store2.IsRestored("CheckA"));
+        Assert.Equal("Saved B", store2.Get("CheckB").Message);
+        Assert.True(store2.IsRestored("CheckB"));
+    }
+
+    private sealed class ListSink : RemotePCDiagnostics.Core.Logging.ILogSink
+    {
+        public List<string> Messages { get; } = [];
+        public void Write(RemotePCDiagnostics.Core.Logging.LogEntry entry) { lock (Messages) Messages.Add(entry.Message); }
+    }
+
+    [Fact]
+    public void Results_restored_after_the_event_logger_subscribed_are_not_logged_again()
+    {
+        var store = new ResultStore();
+        var sink = new ListSink();
+        _ = new RemotePCDiagnostics.Core.Logging.ResultEventLogger(store, sink);
+        var earlier = DateTimeOffset.UtcNow.AddHours(-5);
+
+        Assert.True(store.RestoreIfNotRun(new DiagnosticResult("CheckA", DiagnosticStatus.Ok, "Saved A", earlier)));
+        Assert.True(store.RestoreIfNotRun(new DiagnosticResult("CheckB", DiagnosticStatus.Ok, "Saved disk", earlier) { InstanceKey = "disk0" }));
+        store.Restore(new DiagnosticResult("CheckC", DiagnosticStatus.Ok, "Saved C", earlier));
+        store.Touch("CheckA"); // pages draw again: still the old result
+        Assert.Empty(sink.Messages);
+
+        store.Set(new DiagnosticResult("CheckA", DiagnosticStatus.Warning, "Live A", DateTimeOffset.UtcNow));
+        store.Set(new DiagnosticResult("CheckB", DiagnosticStatus.Ok, "Live disk", DateTimeOffset.UtcNow) { InstanceKey = "disk0" });
+        Assert.Equal(2, sink.Messages.Count);
+        Assert.Contains("Live A", sink.Messages[0]);
+        Assert.Contains("Live disk", sink.Messages[1]);
+    }
+
+    [Fact]
+    public async Task Registering_a_module_while_its_saved_result_loads_keeps_the_saved_result()
+    {
+        var saved = new DiagnosticResult("CheckA", DiagnosticStatus.Ok, "Saved A", DateTimeOffset.UtcNow);
+        for (var i = 0; i < 5000; i++)
+        {
+            var store = new ResultStore();
+            using var together = new Barrier(2);
+            var load = Task.Run(() => { together.SignalAndWait(); store.RestoreIfNotRun(saved); });
+            together.SignalAndWait();
+            store.SetIfMissing(DiagnosticResult.NotRun("CheckA")); // what DiagnosticsService.Register does
+            await load;
+            Assert.Equal("Saved A", store.Get("CheckA").Message);
+            Assert.Equal("Saved A", store.Snapshot["CheckA"].Message);
+            Assert.True(store.IsRestored("CheckA"));
+        }
+    }
 }

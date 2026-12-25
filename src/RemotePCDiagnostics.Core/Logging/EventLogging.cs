@@ -94,8 +94,9 @@ public sealed class ResultEventLogger
     public ResultEventLogger(ResultStore store, ILogSink sink, Func<string, string?>? suiteLabel = null, Action<DiagnosticResult, TimeSpan?, string?>? recorded = null, ResultEventContext? context = null)
     {
         _sink = sink; _suiteLabel = suiteLabel; _recorded = recorded; _ctx = context;
-        store.Changed += (_, r) => OnChanged(r);
-        store.InstanceChanged += (_, r) => OnChanged(r);
+        // Results saved by an earlier app session load in the background, possibly after this subscribed: they were logged back then.
+        store.Changed += (_, r) => { if (!store.IsFromEarlierSession(r)) OnChanged(r); };
+        store.InstanceChanged += (_, r) => { if (!store.IsFromEarlierSession(r)) OnChanged(r); };
     }
 
     public void OnChanged(DiagnosticResult r)
@@ -105,6 +106,7 @@ public sealed class ResultEventLogger
             if (r.Status == DiagnosticStatus.NotRun) return;
             var key = r.InstanceKey is { } ik ? r.ModuleName + "#" + ik : r.ModuleName;
             if (r.Status == DiagnosticStatus.Running) { _started[key] = r.Timestamp; return; }
+            if (r.AwaitingUser) return; // intermediate interactive prompt, not a finished verdict
             if (r.Payload is InstanceResults) { _started.TryRemove(key, out _); return; } // each instance was logged on its own
             if (_last.TryGetValue(key, out var x))
             {

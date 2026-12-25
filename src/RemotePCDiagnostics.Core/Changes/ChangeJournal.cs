@@ -142,12 +142,40 @@ public sealed class FileChangeJournal : MemoryChangeJournal
             {
                 var bootCutoff = CurrentBootUtc().AddMinutes(-1);
                 var kept = loaded.Where(x => !(x.Kind == ChangeKind.ServiceRunning && x.TimeUtc < bootCutoff)).ToList();
-                Items.AddRange(kept);
+                var upgraded = UpgradeLegacyStoreRemovals(kept);
+                Items.AddRange(upgraded.Records);
                 RefreshSnapshot();
-                if (kept.Count != loaded.Count) Persist();
+                if (kept.Count != loaded.Count || upgraded.Changed) Persist();
             }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException) { log.Warn($"Change journal read failed: {ex.Message}"); }
+    }
+
+    // Temporary pre-release migration: upgrades legacy NotUndoable "appx|<family>|<guid>" records
+    // for apps that now have verified Store IDs (e.g. Get Help, Game Bar, Xbox Identity Provider) into
+    // ChangeKind.StoreReinstall. Safe to revert once all test systems have launched once.
+    private static (List<ChangeRecord> Records, bool Changed) UpgradeLegacyStoreRemovals(List<ChangeRecord> records)
+    {
+        const string oldSuffix = "reinstall from the Microsoft Store to get it back";
+        const string newSuffix = "undo reinstalls it from the Microsoft Store for the signed-in account; its settings and data aren't restored";
+        var changed = false;
+        var result = new List<ChangeRecord>(records.Count);
+        foreach (var r in records)
+        {
+            if (r.Kind == ChangeKind.NotUndoable && r.Target.StartsWith("appx|", StringComparison.OrdinalIgnoreCase))
+            {
+                var parts = r.Target.Split('|');
+                if (parts.Length >= 2 && Optimizations.StoreReinstall.FindByFamily(parts[1]) is { } app)
+                {
+                    var label = r.Label.Replace(oldSuffix, newSuffix, StringComparison.Ordinal);
+                    result.Add(r with { Kind = ChangeKind.StoreReinstall, Target = app.FamilyName, Previous = app.StoreId, Label = label });
+                    changed = true;
+                    continue;
+                }
+            }
+            result.Add(r);
+        }
+        return (result, changed);
     }
 
     protected override void Persist()

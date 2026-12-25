@@ -47,6 +47,7 @@
   <ItemGroup>
     <ProjectReference Include="..\RemotePCDiagnostics.Core\RemotePCDiagnostics.Core.csproj" />
     <ProjectReference Include="..\RemotePCDiagnostics.Agent.Core\RemotePCDiagnostics.Agent.Core.csproj" />
+    <ProjectReference Include="..\RemotePCDiagnostics.Agent.Grpc.Client\RemotePCDiagnostics.Agent.Grpc.Client.csproj" />
     <ProjectReference Include="..\RemotePCDiagnostics.UI\RemotePCDiagnostics.UI.csproj" />
     <!-- The platform-neutral composition root (AddRpcdApp); HostServices adds the Windows platform. -->
     <ProjectReference Include="..\RemotePCDiagnostics.Composition\RemotePCDiagnostics.Composition.csproj" />

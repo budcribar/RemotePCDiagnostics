@@ -213,6 +213,12 @@ internal static class AgentRunLoop
         var linuxResume = linux is not null && OperatingSystem.IsLinux()
             ? linux.WatchPendingRelaunchAsync(Path.Combine(AgentLayout.LinuxDataDirectory, "state"), config.Server, linked.Token)
             : Task.CompletedTask;
+        // Puts back a sign-in notice taken off for a restart. Only the installed service takes one off: a one-session
+        // Agent, or one run in a console, may be gone after the restart.
+        var signInNotice = OperatingSystem.IsWindows() && !Environment.UserInteractive && simulation is null && config.AgentLifetime != AgentLifetime.Session
+            ? RemotePCDiagnostics.Core.Session.AgentSignInNotice.WatchAsync(() => Win32Session.TryGetActiveUserSessionId(out _),
+                RemotePCDiagnostics.Core.Logging.AppLoggerFactory.From(log).CreateLogger("SignInNotice"), linked.Token)
+            : Task.CompletedTask;
         var trayMonitor = trayLauncher.RunMonitorAsync(linked.Token);
         // Linux: removing the package removes the Agent (prerm), so there is nothing to watch.
         var watch = simulation is not null || !OperatingSystem.IsWindows() ? Task.CompletedTask : DesktopInstallWatch.RunAsync(linked.Token, log, () =>
@@ -243,6 +249,8 @@ internal static class AgentRunLoop
             try { await localPipe.ConfigureAwait(false); }
             catch (OperationCanceledException) { }
             try { await linuxResume.ConfigureAwait(false); }
+            catch (OperationCanceledException) { }
+            try { await signInNotice.ConfigureAwait(false); }
             catch (OperationCanceledException) { }
             try { await trayMonitor.ConfigureAwait(false); }
             catch (OperationCanceledException) { }

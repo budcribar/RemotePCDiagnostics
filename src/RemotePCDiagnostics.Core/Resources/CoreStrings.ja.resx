@@ -168,6 +168,7 @@
   <data name="Module.WindowsMaintenance" xml:space="preserve">
     <value>Windows メンテナンス</value>
   </data>
+  <data name="Module.OfficeAddins" xml:space="preserve"><value>Outlook と Office のアドイン</value></data>
   <data name="Module.Programs" xml:space="preserve">
     <value>プログラムと更新プログラム</value>
   </data>
@@ -490,6 +491,9 @@
   <data name="Failure.DiskSpace" xml:space="preserve"><value>この PC のディスク領域をスキャンできませんでした。</value></data>
   <data name="Failure.DriveHealth" xml:space="preserve"><value>この PC ではドライブの健全性をチェックできませんでした。</value></data>
   <data name="Failure.WindowsMaintenance" xml:space="preserve"><value>この PC では Windows メンテナンスの詳細を読み取ることができませんでした。</value></data>
+  <data name="Failure.OfficeAddins" xml:space="preserve"><value>この PC の Office アドインを読み取ることができませんでした。</value></data>
+  <data name="Progress.OfficeAddins.Addins" xml:space="preserve"><value>Office アドインと読み込み時間を確認しています…</value></data>
+  <data name="Progress.OfficeAddins.Files" xml:space="preserve"><value>Outlook データ ファイルのサイズを確認しています…</value></data>
   <data name="Failure.DuplicateFiles" xml:space="preserve"><value>この PC では重複ファイルをスキャンできませんでした。</value></data>
   <data name="Failure.DeviceDrivers" xml:space="preserve"><value>この PC のデバイス マネージャーとドライバーを確認できませんでした。</value></data>
   <data name="Failure.UsbPorts" xml:space="preserve"><value>この PC の USB ポートとデバイスを確認できませんでした。</value></data>
@@ -579,6 +583,7 @@
   <data name="WinMaint.SummaryOneHostEntry" xml:space="preserve"><value>{0} カスタム ホスト エントリ</value></data>
   <data name="WinMaint.SummaryManyHostEntries" xml:space="preserve"><value>{0} 個のカスタム ホスト エントリ</value></data>
   <data name="WinMaint.SummaryProtectionOff" xml:space="preserve"><value>システム保護オフ</value></data>
+  <data name="WinMaint.SummaryRestoreStorageSmall" xml:space="preserve"><value>復元ポイントの保存容量の上限が小さい</value></data>
   <data name="WinMaint.ClockOfflineShort" xml:space="preserve"><value>オフライン - ネットワークが利用できません</value></data>
   <data name="WinMaint.HttpsClockCheck" xml:space="preserve"><value>HTTPS クロック チェック</value></data>
   <data name="WinMaint.LastTimeSync" xml:space="preserve"><value>前回の同期</value></data>

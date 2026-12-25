@@ -13,13 +13,16 @@ namespace RemotePCDiagnostics.Core.Drivers;
 /// and a file on this PC with a lower version means HP has a newer package. A SoftPaq none of whose files is on the PC doesn't apply.
 /// BIOS (the BIOS check covers it), docks, software and driver packs are left out.
 /// </summary>
-public sealed class HpDriverCatalog(HttpClient? http = null, SystemCommandRunner? commands = null, string? catalogUrlTemplate = null) : IVendorDriverCatalog
+public sealed class HpDriverCatalog(HttpClient? http = null, SystemCommandRunner? commands = null, string? catalogUrlTemplate = null, VendorDriverCatalogCache? cache = null) : IVendorDriverCatalog
 {
     public const string DefaultCatalogUrlTemplate = "https://hpia.hpcloud.hp.com/ref/{id}/{id}_{arch}_{os}.cab";
     private const long MaxCatalogBytes = 64L * 1024 * 1024;
 
     private readonly HttpClient _http = http ?? BiosProviderHttp.SharedClient;
     private readonly string _template = string.IsNullOrWhiteSpace(catalogUrlTemplate) ? DefaultCatalogUrlTemplate : catalogUrlTemplate;
+    private readonly VendorDriverCatalogCache? _cache = cache ?? (http is null && string.IsNullOrWhiteSpace(catalogUrlTemplate) ? VendorDriverCatalogCache.Default : null);
+
+    private sealed record CachedCatalog(string UsedRelease, XDocument Doc, string RawXml);
 
     public string Vendor => "HP";
 
@@ -33,6 +36,33 @@ public sealed class HpDriverCatalog(HttpClient? http = null, SystemCommandRunner
         var arm64 = system.Architecture.Contains("arm64", StringComparison.OrdinalIgnoreCase);
         var win11 = BiosVendorIdentity.IsWindows11(system.OsVersion);
 
+        string? failureReason = null;
+        var cacheKey = $"hp|{_template}|{systemId.ToLowerInvariant()}|{release}|{arm64}|{win11}";
+        CachedCatalog? catalog;
+        try
+        {
+            catalog = _cache is not null
+                ? await _cache.GetOrFetchAsync(
+                    cacheKey,
+                    token => FetchCatalogAsync(systemId, release, arm64, win11, reason => failureReason = reason, token),
+                    serialize: c => $"{c.UsedRelease}\n{c.RawXml}",
+                    deserialize: DeserializeCatalog,
+                    ct: ct).ConfigureAwait(false)
+                : await FetchCatalogAsync(systemId, release, arm64, win11, reason => failureReason = reason, ct).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+        catch (Exception) { return VendorDriverScan.Failed(Vendor, "Couldn't reach HP's driver catalog."); }
+
+        if (catalog is null)
+            return VendorDriverScan.Failed(Vendor, failureReason ?? $"HP has no driver catalog for this model (system ID {systemId}).");
+
+        var drivers = await pc.ReadDriversAsync(ct).ConfigureAwait(false);
+        var (updates, allPackages, compared) = EvaluateCatalog(catalog.Doc, OsTags(release, catalog.UsedRelease, arm64, win11), pc.ReadFileVersion, DriverVersions(drivers), drivers);
+        return new(Vendor, updates, compared, AllPackages: allPackages);
+    }
+
+    private async Task<CachedCatalog?> FetchCatalogAsync(string systemId, string release, bool arm64, bool win11, Action<string> onError, CancellationToken ct)
+    {
         string? xml = null;
         var usedRelease = "";
         try
@@ -42,7 +72,11 @@ public sealed class HpDriverCatalog(HttpClient? http = null, SystemCommandRunner
                 using var response = await BiosProviderHttp.GetFollowingAllowedRedirectsAsync(_http, url, HpBiosUpdateProvider.AllowedHostSuffixes,
                     HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
                 if (response.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.Forbidden) continue;
-                if (!response.IsSuccessStatusCode) return VendorDriverScan.Failed(Vendor, $"HP's catalog answered {(int)response.StatusCode}.");
+                if (!response.IsSuccessStatusCode)
+                {
+                    onError($"HP's catalog answered {(int)response.StatusCode}.");
+                    return null;
+                }
                 var payload = await BiosProviderHttp.ReadBoundedBytesAsync(response.Content, MaxCatalogBytes, "HP driver catalog", ct).ConfigureAwait(false);
                 xml = await BiosArchiveAndXml.ExtractXmlFromCabOrPlainAsync(payload, $"hp-drivers-{systemId}", commands, ct, MaxCatalogBytes).ConfigureAwait(false);
                 usedRelease = rel;
@@ -50,15 +84,34 @@ public sealed class HpDriverCatalog(HttpClient? http = null, SystemCommandRunner
             }
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
-        catch (Exception) { return VendorDriverScan.Failed(Vendor, "Couldn't reach HP's driver catalog."); }
+        catch (Exception)
+        {
+            onError("Couldn't reach HP's driver catalog.");
+            return null;
+        }
 
-        if (usedRelease.Length == 0) return VendorDriverScan.Failed(Vendor, $"HP has no driver catalog for this model (system ID {systemId}).");
-        if (string.IsNullOrWhiteSpace(xml)) return VendorDriverScan.Failed(Vendor, "HP's driver catalog couldn't be read.");
+        if (usedRelease.Length == 0)
+        {
+            onError($"HP has no driver catalog for this model (system ID {systemId}).");
+            return null;
+        }
+        if (string.IsNullOrWhiteSpace(xml))
+        {
+            onError("HP's driver catalog couldn't be read.");
+            return null;
+        }
 
-        var doc = BiosArchiveAndXml.ParseXmlSafe(xml);
-        var drivers = await pc.ReadDriversAsync(ct).ConfigureAwait(false);
-        var (updates, allPackages, compared) = EvaluateCatalog(doc, OsTags(release, usedRelease, arm64, win11), pc.ReadFileVersion, DriverVersions(drivers), drivers);
-        return new(Vendor, updates, compared, AllPackages: allPackages);
+        return new CachedCatalog(usedRelease, BiosArchiveAndXml.ParseXmlSafe(xml), xml);
+    }
+
+    private static CachedCatalog? DeserializeCatalog(string text)
+    {
+        var nl = text.IndexOf('\n');
+        if (nl <= 0 || nl + 1 >= text.Length) return null;
+        var usedRelease = text[..nl].Trim();
+        var xml = text[(nl + 1)..];
+        if (usedRelease.Length == 0 || string.IsNullOrWhiteSpace(xml)) return null;
+        return new CachedCatalog(usedRelease, BiosArchiveAndXml.ParseXmlSafe(xml), xml);
     }
 
     /// <summary>

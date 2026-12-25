@@ -4466,7 +4466,7 @@
   <data name="Plans.Current" xml:space="preserve"><value>現在</value></data>
   <data name="Plans.StartTrial" xml:space="preserve"><value>14日間の無料トライアルを開始</value></data>
   <data name="Chart.InternetDelay" xml:space="preserve"><value>インターネット遅延</value></data>
-  <data name="Plans.WatchOverview" xml:space="preserve"><value>90秒の概要を見る</value></data>
+  <data name="Plans.WatchOverview" xml:space="preserve"><value>2分の概要を見る</value></data>
   <data name="Chart.NoReply" xml:space="preserve"><value>応答なし</value></data>
   <data name="Chart.RouterDelay" xml:space="preserve"><value>ルーター遅延</value></data>
   <data name="SecurityAudit.ProfileUser" xml:space="preserve"><value>このPCは{0}のため、組織のみが使用する{1}件の設定は非表示です。</value></data>
@@ -4629,8 +4629,9 @@
   <data name="Plans.Home.PaidInstallAgent" xml:space="preserve"><value>支払い済みです。完了するには Agent をインストールしてください。プランのチェックと修復は Agent で実行されます。Windows がインストーラーの許可を一度求めます。</value></data>
   <data name="Plans.Home.StoreOnly" xml:space="preserve"><value>Microsoft Store 版アプリで販売中</value></data>
   <data name="Promo.PlansOverview.Title" xml:space="preserve"><value>どのプランが最適ですか？</value></data>
-  <data name="Promo.PlansOverview.Subtitle" xml:space="preserve"><value>無料・Bench・Shop・Pro・MSP + AI の違いを 90 秒でわかりやすく解説します。</value></data>
+  <data name="Promo.PlansOverview.Subtitle" xml:space="preserve"><value>無料・One PC・Bench・Shop・Pro・MSP + AI の違いを 2 分でわかりやすく解説します。</value></data>
   <data name="Promo.PlansOverview.Highlight1" xml:space="preserve"><value>無料 ($0): バッテリー、ストレージ、速度、画面、キーボード、スピーカー、Web カメラを数分で診断。</value></data>
+  <data name="Promo.PlansOverview.HighlightOnePc" xml:space="preserve"><value>One PC ($9 買い切り): 1 台の PC でエージェントを有効化し、クラッシュやイベント ログなどのエージェント チェックと安全なワンクリック Windows 修復を利用。Windows アプリで購入、サブスクリプション不要。</value></data>
   <data name="Promo.PlansOverview.Highlight2" xml:space="preserve"><value>Bench ($19/月): バックグラウンド エージェントでワンクリック Windows 修復、温度・ファン監視、完全な元に戻す履歴、ポータルでの PC 管理を利用。</value></data>
   <data name="Promo.PlansOverview.Highlight3" xml:space="preserve"><value>Shop ($29/月): ロゴと保証情報入りのブランド QR ヘルスレポートを共有し、顧客がスマホでスキャン検証できます。</value></data>
   <data name="Promo.PlansOverview.Highlight4" xml:space="preserve"><value>Pro ($49/月): 顧客の許可のもと、Web ブラウザからリアルタイムに診断とサポートを行い、操作権も簡単に受け渡し可能。</value></data>
@@ -4668,6 +4669,8 @@
   <data name="AreaCard.LikelyBenign" xml:space="preserve"><value>無害の可能性が高い</value></data>
   <data name="AreaCard.RecentNetworkEvents" xml:space="preserve"><value>最近のネットワークイベント</value></data>
   <data name="AreaCard.InstalledPrograms" xml:space="preserve"><value>インストール済みプログラム</value></data>
+  <data name="AreaCard.BrowserAcceleration" xml:space="preserve"><value>ブラウザーのグラフィック アクセラレーション</value></data>
+  <data name="AreaCard.FirefoxAddOns" xml:space="preserve"><value>Firefox のアドオン</value></data>
   <data name="AreaCard.MostCpuDiskActivity" xml:space="preserve"><value>CPU・ディスク使用率が高い項目</value></data>
   <data name="AreaCard.SecurityChipTpm" xml:space="preserve"><value>セキュリティチップ (TPM)</value></data>
   <data name="AreaCard.WindowsFirewall" xml:space="preserve"><value>Windows ファイアウォール</value></data>

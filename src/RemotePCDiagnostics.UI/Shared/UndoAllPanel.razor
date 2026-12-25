@@ -139,15 +139,18 @@
                         @(_busy && _busySelected ? L("Undo.Undoing") : selectedIds.Count == 0 ? L("Undo.UndoSelected") : L("Undo.UndoSelectedCount", selectedIds.Count))
                     </button>
                 }
-                @if (_confirm)
+                @if (pending.Count == 0)
                 {
-                    <span>@(pending.Count == 0 ? L("Undo.ConfirmClear") : L("Undo.ConfirmAll", pending.Count))@(permanent.Count > 0 ? " " + L("Undo.PermanentLeft", permanent.Count) : "")</span>
-                    <button class="btn btn-stop" data-testid="undo-confirm" disabled="@anyBusy" @onclick="UndoAll">@(_busy && !_busySelected ? L("Undo.Undoing") : L("Undo.ConfirmAllButton"))</button>
-                    <button class="btn-small" disabled="@anyBusy" @onclick="() => _confirm = false">@L("Common.Cancel")</button>
-                }
-                else
-                {
-                    <button class="btn btn-outline" data-testid="undo-all" disabled="@anyBusy" @onclick="() => _confirm = true">@(pending.Count == 0 ? L("Undo.ClearList") : L("Undo.UndoAllButton"))</button>
+                    @if (_confirm)
+                    {
+                        <span>@L("Undo.ConfirmClear")@(permanent.Count > 0 ? " " + L("Undo.PermanentLeft", permanent.Count) : "")</span>
+                        <button class="btn btn-stop" data-testid="undo-confirm" disabled="@anyBusy" @onclick="UndoAll">@(_busy && !_busySelected ? L("Undo.Undoing") : L("Undo.ConfirmAllButton"))</button>
+                        <button class="btn-small" disabled="@anyBusy" @onclick="() => _confirm = false">@L("Common.Cancel")</button>
+                    }
+                    else
+                    {
+                        <button class="btn btn-outline" data-testid="undo-all" disabled="@anyBusy" @onclick="() => _confirm = true">@L("Undo.ClearList")</button>
+                    }
                 }
             </div>
         }
@@ -161,7 +164,6 @@
             @if (r.Failed > 0) { <ul class="undo-list">@foreach (var i in r.Items.Where(x => !x.Success && !x.Skipped)) { <li>@i.Change.Label: @i.Message</li> }</ul> }
             @if (r.Skipped > 0) { <p class="meta">@L("Undo.LeftAsIsPermanent")</p><ul class="undo-list" data-testid="undo-skipped">@foreach (var i in r.Permanent) { <li>@i.Change.Label</li> }</ul> }
         }
-        <p class="meta">@UndoService.NotUndoableNote@if (!App.NoAgent) { <text> @L("Undo.CommandLineLabel") <code>@(OperatingSystem.IsWindows() ? "RemotePCDiagnostics.Host.exe" : "RemotePCDiagnostics.Host") --undo-all [--restart]</code></text> }</p>
     </div>
 </details>
 

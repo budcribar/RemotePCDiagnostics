@@ -1,6 +1,8 @@
 using RemotePCDiagnostics.Core;
 using RemotePCDiagnostics.Core.Areas;
 using RemotePCDiagnostics.Core.Benchmarks;
+using RemotePCDiagnostics.Agent.Grpc;
+using RemotePCDiagnostics.Agent.Grpc.Client;
 using RemotePCDiagnostics.Core.Changes;
 using RemotePCDiagnostics.Core.Osquery;
 using RemotePCDiagnostics.Core.Sensors;
@@ -28,7 +30,7 @@ public sealed class AgentStateTests : IDisposable
         var (server, task, client) = await StartAsync(_folder, cts.Token);
         using (server)
         {
-            await using (client)
+            using (client)
             {
                 var workflow = new AgentWorkflowStore(new AgentStateFile(client, ProtectedState.WorkflowFile));
                 Assert.Null(workflow.Load());
@@ -55,7 +57,7 @@ public sealed class AgentStateTests : IDisposable
         var (server, task, client) = await StartAsync(_folder, cts.Token);
         using (server)
         {
-            await using (client)
+            using (client)
             {
                 var path = Path.Combine(_folder, ProtectedState.PendingRebootFile);
                 RebootResumeCoordinator App() => new(new SystemCommandRunner(new ScriptedLauncher((_, _) => ScriptedLauncher.Ok(""))),
@@ -96,7 +98,7 @@ public sealed class AgentStateTests : IDisposable
         var (server, task, client) = await StartAsync(_folder, cts.Token);
         using (server)
         {
-            await using (client)
+            using (client)
             {
                 Assert.False((await client.ReadStateFileAsync(name, cts.Token)).Ok);
                 Assert.False(await client.WriteStateFileAsync(name, "[]", cts.Token));
@@ -114,7 +116,7 @@ public sealed class AgentStateTests : IDisposable
         var (server, task, client) = await StartAsync(_folder, cts.Token);
         using (server)
         {
-            await using (client)
+            using (client)
             {
                 Assert.False(await client.WriteStateFileAsync(ProtectedState.WorkflowFile, "not json", cts.Token));
                 Assert.False(File.Exists(Path.Combine(_folder, ProtectedState.WorkflowFile)));
@@ -125,7 +127,7 @@ public sealed class AgentStateTests : IDisposable
         var (server2, task2, client2) = await StartAsync(missing, cts.Token);
         using (server2)
         {
-            await using (client2)
+            using (client2)
                 Assert.False(await client2.WriteStateFileAsync(ProtectedState.WorkflowFile, new WorkflowState().ToJson(), cts.Token));
             await task2;
         }
@@ -187,15 +189,12 @@ public sealed class AgentStateTests : IDisposable
         Assert.False(new AgentStateFile(agent, ProtectedState.WorkflowFile, Path.Combine(_folder, "missing", ProtectedState.WorkflowFile)).Write("{}"));
     }
 
-    private static async Task<(AdminPipeServer, Task, AdminPipeClient)> StartAsync(string stateFolder, CancellationToken ct)
-    {
-        var pipeName = $"rpd-test-{Guid.NewGuid():N}";
-        var server = new AdminPipeServer(new AdminPipeServerOptions { PipeName = pipeName, ExpectedClientPid = Environment.ProcessId },
-            new ScriptedLauncher((_, _) => ScriptedLauncher.Ok("")), stateFolder: stateFolder);
-        var task = server.RunSingleSessionAsync(ct);
-        var client = await AdminPipeClient.ConnectAsync(pipeName, TimeSpan.FromSeconds(10), ct);
-        return (server, task, client);
-    }
+    private static Task<(IDisposable, Task, GrpcElevatedCommandBridge)> StartAsync(string stateFolder, CancellationToken ct) =>
+        GrpcTestHarness.StartLegacyTupleAsync(new AgentControlHandlerDependencies
+        {
+            ProcessLauncher = new ScriptedLauncher((_, _) => ScriptedLauncher.Ok("")),
+            StateFolder = stateFolder,
+        }, ct);
 
     /// <summary>An Agent that connects when the test says so, keeping the journal in memory.</summary>
     private sealed class FakeAgent : IElevatedCommandBridge, IElevationContext

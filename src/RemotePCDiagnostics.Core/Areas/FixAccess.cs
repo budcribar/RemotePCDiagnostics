@@ -30,6 +30,7 @@ public static class FixAccess
         or RemediationKind.SyncSystemClock
         // HKCU registry / user-environment writers: virtualized in MSIX without an unvirtualized Agent, so gated in Store no-Agent mode.
         or RemediationKind.DisableSystemProxy or RemediationKind.EnableStorageSense
+        or RemediationKind.DisableOfficeAddin
         or RemediationKind.MovePackageCacheToDevDrive or RemediationKind.AllowCapturePrivacy;
 
     /// <summary>True when <paramref name="type"/> needs the Agent (admin rights or HKCU/HKLM registry writes virtualized under MSIX).</summary>

@@ -43,6 +43,9 @@ public interface IResourceHogsSource
     Task<MemoryRead> ReadMemoryAsync(CancellationToken ct);
     /// <summary>The PC's logical processors, which CPU % is a share of.</summary>
     Task<int> ReadLogicalProcessorsAsync(CancellationToken ct);
+    /// <summary>Whether Microsoft Defender is scanning, or null where there is no Defender to ask (Linux).</summary>
+    /// <param name="lastStart">When Windows last started, or null when that isn't known.</param>
+    Task<DefenderScanRead?> ReadDefenderScanAsync(DateTimeOffset? lastStart, CancellationToken ct) => Task.FromResult<DefenderScanRead?>(null);
     /// <summary>Whether the check can run (the legacy reader needs osqueryi.exe).</summary>
     Task<ModuleAvailability> CheckAvailabilityAsync(CancellationToken ct) => Task.FromResult(ModuleAvailability.Available);
 }
@@ -85,7 +88,8 @@ public class SampleTimer
 public sealed class WmiResourceHogsSource(
     IWmiSource wmi,
     IRegistrySource registry,
-    Func<long?>? monotonicUptimeSeconds = null) : IResourceHogsSource
+    Func<long?>? monotonicUptimeSeconds = null,
+    WindowsEventLog? events = null) : IResourceHogsSource
 {
     public const string Cimv2 = @"root\cimv2";
     public const string UptimeSql = "SELECT LastBootUpTime, LocalDateTime FROM Win32_OperatingSystem";
@@ -135,10 +139,12 @@ public sealed class WmiResourceHogsSource(
     {
         static long NonNegative(long? v) => v is > 0 ? v.Value : 0;
         var cpuMs = (NonNegative(r.Long("UserModeTime")) + NonNegative(r.Long("KernelModeTime"))) / 10_000;
-        var disk = NonNegative(r.Long("ReadTransferCount")) + NonNegative(r.Long("WriteTransferCount"));
+        var writes = NonNegative(r.Long("WriteTransferCount"));
+        var disk = NonNegative(r.Long("ReadTransferCount")) + writes;
         var start = CimDateTime.Parse(r.Str("CreationDate"))?.ToUnixTimeSeconds() ?? 0;
         return new(r.Str("Name"), Int(r.Long("ProcessId")), NonNegative(r.Long("WorkingSetSize")), cpuMs, disk,
-            ParentPid: Int(r.Long("ParentProcessId")), StartTime: Math.Max(0, start), PrivateBytes: NonNegative(r.Long("PrivatePageCount")));
+            ParentPid: Int(r.Long("ParentProcessId")), StartTime: Math.Max(0, start), PrivateBytes: NonNegative(r.Long("PrivatePageCount")),
+            WriteBytes: writes);
     }
 
     private static int Int(long? v) => v is > 0 and <= int.MaxValue ? (int)v.Value : 0;
@@ -186,6 +192,14 @@ public sealed class WmiResourceHogsSource(
         return row?.Long("HiberbootEnabled") switch { 1 => true, 0 => false, _ => null };
     }
 
+    /// <summary>Defender's log is read in the app: it needs neither WMI nor administrator rights.</summary>
+    public async Task<DefenderScanRead?> ReadDefenderScanAsync(DateTimeOffset? lastStart, CancellationToken ct)
+    {
+        if (events is null) return null;
+        var found = await events.QueryAsync(DefenderScans.Channel, DefenderScans.Query, DefenderScans.MaxEvents, ct).ConfigureAwait(false);
+        return found is null ? new(false, null) : new(true, DefenderScans.Running(found, lastStart));
+    }
+
     public async Task<int> ReadLogicalProcessorsAsync(CancellationToken ct) =>
         (await Q(ProcessorsSql, ct).ConfigureAwait(false)).Rows?.FirstOrDefault()?.Long("NumberOfLogicalProcessors") is > 0 and <= 4096 and var n
             ? (int)n : Environment.ProcessorCount;
@@ -203,6 +217,16 @@ public static class CimDateTime
         var offset = TimeSpan.FromMinutes(s[21] == '-' ? -minutes : minutes);
         return new DateTimeOffset(local.AddTicks(micros * 10L), offset);
     }
+
+    /// <summary>The instant as WMI writes it, in this PC's time zone; null for null.</summary>
+    public static string? Format(DateTimeOffset? value)
+    {
+        if (value is not { } v) return null;
+        var local = v.ToLocalTime();
+        var minutes = (int)local.Offset.TotalMinutes;
+        return local.ToString("yyyyMMddHHmmss.ffffff", CultureInfo.InvariantCulture) + (minutes < 0 ? '-' : '+')
+            + Math.Abs(minutes).ToString("000", CultureInfo.InvariantCulture);
+    }
 }
 
 /// <inheritdoc cref="AgentOrFallbackBatteryPowerSource"/>
@@ -213,5 +237,7 @@ public sealed class AgentOrFallbackResourceHogsSource(Session.IElevatedCommandBr
     public Task<IReadOnlyList<ProcessResourceRow>?> ReadProcessesAsync(CancellationToken ct) => Current.ReadProcessesAsync(ct);
     public Task<MemoryRead> ReadMemoryAsync(CancellationToken ct) => Current.ReadMemoryAsync(ct);
     public Task<int> ReadLogicalProcessorsAsync(CancellationToken ct) => Current.ReadLogicalProcessorsAsync(ct);
+    /// <summary>The app reads Defender's log itself, with or without the Agent.</summary>
+    public Task<DefenderScanRead?> ReadDefenderScanAsync(DateTimeOffset? lastStart, CancellationToken ct) => withAgent.ReadDefenderScanAsync(lastStart, ct);
     public Task<ModuleAvailability> CheckAvailabilityAsync(CancellationToken ct) => Current.CheckAvailabilityAsync(ct);
 }

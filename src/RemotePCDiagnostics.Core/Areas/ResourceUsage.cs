@@ -6,7 +6,8 @@ namespace RemotePCDiagnostics.Core.Areas;
 /// One process row from osquery <c>processes</c>. <see cref="ResidentBytes"/> is the working set, <see cref="PrivateBytes"/> the
 /// private (committed) memory, and <see cref="StartTime"/> the start time in Unix seconds (0 when not reported).
 /// </summary>
-public sealed record ProcessResourceRow(string Name, int Pid, long ResidentBytes, long CpuTimeMs, long DiskBytes, int ParentPid = 0, long StartTime = 0, long PrivateBytes = 0)
+public sealed record ProcessResourceRow(string Name, int Pid, long ResidentBytes, long CpuTimeMs, long DiskBytes, int ParentPid = 0, long StartTime = 0, long PrivateBytes = 0,
+    long WriteBytes = 0)
 {
     public static ProcessResourceRow FromRow(IReadOnlyDictionary<string, string> r)
     {
@@ -15,7 +16,7 @@ public sealed record ProcessResourceRow(string Name, int Pid, long ResidentBytes
         var read = Math.Max(0, r.Long("disk_bytes_read") ?? 0);
         var write = Math.Max(0, r.Long("disk_bytes_written") ?? 0);
         return new(r.Str("name"), r.Int("pid") ?? 0, Math.Max(0, r.Long("resident_size") ?? 0), user + sys, read + write,
-            ParentPid: r.Int("parent") ?? 0, StartTime: Math.Max(0, r.Long("start_time") ?? 0), PrivateBytes: Math.Max(0, r.Long("total_size") ?? 0));
+            ParentPid: r.Int("parent") ?? 0, StartTime: Math.Max(0, r.Long("start_time") ?? 0), PrivateBytes: Math.Max(0, r.Long("total_size") ?? 0), WriteBytes: write);
     }
 }
 

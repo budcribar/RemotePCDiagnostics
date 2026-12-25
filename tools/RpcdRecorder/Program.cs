@@ -43,6 +43,8 @@ var liveWmi = new SystemWmiSource();
 var wmi = new RecordingWmiSource(liveWmi, recorder);
 var registry = new RecordingRegistrySource(new SystemRegistrySource(), recorder);
 var packages = new RecordingPackageSource(new RemotePCDiagnostics.Host.Platform.SystemPackageSource(), recorder);
+// The browsers' settings files (graphics acceleration, Firefox's add-ons), read as the app does; the policy reads aren't kept apart.
+var browsers = new RecordingBrowserSource(new WindowsBrowserSource(new SystemRegistrySource()), recorder);
 var launcher = new RecordingProcessLauncher(new SystemProcessLauncher(), recorder);
 var osquery = new OsqueryRunner(options: new OsqueryOptions { ExecutablePath = osqueryPath }, launcher: launcher);
 var commands = new SystemCommandRunner(launcher);
@@ -80,7 +82,7 @@ var checks = new (string Label, IDiagnosticModule Module)[]
     ("Services (legacy: osquery)", new ServicesModule(new OsqueryServiceSource(osquery))),
     ("Device Manager & drivers (WMI)", new DeviceDriversModule(new WmiDeviceDriverSource(wmi))),
     ("Device Manager & drivers (legacy: PowerShell + osquery)", new DeviceDriversModule(new OsqueryDeviceDriverSource(osquery, commands))),
-    ("Programs & updates (WMI + registry)", new ProgramsModule(new WmiProgramsSource(wmi, registry, packages))),
+    ("Programs & updates (WMI + registry)", new ProgramsModule(new WmiProgramsSource(wmi, registry, packages), browsers: browsers)),
     ("Programs & updates (legacy: osquery)", new ProgramsModule(new OsqueryProgramsSource(osquery))),
     // Without netsh and the event logs (Wi-Fi and event names hold the network's name and its router's address) and offline (no probes or DNS timing).
     // The Wi-Fi radio and scan are recorded scrubbed (see RecordingWifiRadioSource); the adapter hardware card's WMI answers are recorded offline.
@@ -105,6 +107,8 @@ var checks = new (string Label, IDiagnosticModule Module)[]
     // One tree read (no second read to watch for drops), the System log's USB errors, and the PC maker's BIOS port settings.
     ("USB ports & devices (configuration manager + wevtutil + WMI)", new RemotePCDiagnostics.Modules.UsbPorts.UsbPortsModule(usb, commands, wmi, registry,
         dropWatch: TimeSpan.Zero)),
+    ("Outlook & Office add-ins (registry + file sizes)", new RemotePCDiagnostics.Modules.OfficeAddins.OfficeAddinsModule(registry,
+        new RecordingOutlookDataFileSource(new RemotePCDiagnostics.Core.Office.LocalOutlookDataFileSource(), recorder))),
     ("Displays & video outputs (display configuration + wevtutil + WMI)", new RemotePCDiagnostics.Modules.Displays.DisplaysModule(displays, commands, wmi, registry)),
     ("Motion, light & presence sensors (Sensor API + WMI)", new RemotePCDiagnostics.Modules.DeviceSensors.DeviceSensorsModule(deviceSensors, wmi)),
     // The Windows drive's largest files and folders (a few minutes on a full drive); a simulated PC replays them, and its deletes only

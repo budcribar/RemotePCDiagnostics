@@ -175,6 +175,8 @@ benchmark unless that step asks for one:
 - **Programs & updates** and **Device Manager & drivers**: a **Pending Windows updates** / **Pending driver updates** card lists what
   Windows has waiting (from its last check with Windows Update, read without going online), with an **Install** button per update.
   "Check & install" still checks online and installs everything.
+- **Programs & updates** also shows whether graphics acceleration is on in Chrome, Edge and Firefox (off means video plays on the
+  processor) and lists Firefox's add-ons. Both are read from the browsers' own settings files; nothing is changed.
 
 Every fix result says whether Windows asked for a restart. The restart is its own fix (**Restart Windows in 60s**) on the same card and
 brings the app back into the same session after sign-in. After a fix that changed something, only its own check runs again.

@@ -504,6 +504,12 @@
         EnsureWorkflowRestartTimer();
     }
 
+    protected override void OnAfterRender(bool firstRender)
+    {
+        base.OnAfterRender(firstRender);
+        if (firstRender) StartupProfiler.DashboardRendered(Session.Mode.ToString());
+    }
+
     private System.Threading.Timer? _wfRestartTimer;
 
     private void EnsureWorkflowRestartTimer()

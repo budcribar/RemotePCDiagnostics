@@ -54,7 +54,10 @@ public static class UsbPortCheck
     public static DiagnosticResult ToResult(UsbPortCheckReport r)
     {
         var (status, msg) = Outcome(r);
-        return new DiagnosticResult<UsbPortCheckReport>(ModuleSlugs.UsbPortCheck, status, msg, DateTimeOffset.Now, r);
+        return new DiagnosticResult<UsbPortCheckReport>(ModuleSlugs.UsbPortCheck, status, msg, DateTimeOffset.Now, r)
+        {
+            AwaitingUser = !r.Watching && r.EveryDeviceWorked is null,
+        };
     }
 
     /// <summary>The latest result with the person's answer; null when there's no finished watch to answer for.</summary>

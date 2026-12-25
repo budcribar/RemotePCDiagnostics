@@ -3,6 +3,12 @@ using System.Collections.Concurrent;
 using System.Net;
 using System.Text;
 using Microsoft.Extensions.DependencyInjection;
+using RemotePCDiagnostics.Agent.Grpc;
+using RemotePCDiagnostics.Agent.Grpc.Client;
+using RemotePCDiagnostics.Agent.Grpc.Operations;
+using RemotePCDiagnostics.Agent.Grpc.Security;
+using RemotePCDiagnostics.Agent.Grpc.Server;
+using RemotePCDiagnostics.Agent.Grpc.Transport;
 using RemotePCDiagnostics.Core.Areas;
 using RemotePCDiagnostics.Core.Bios;
 using RemotePCDiagnostics.Core.Osquery;
@@ -13,7 +19,7 @@ namespace RemotePCDiagnostics.Tests.Bios.E2E;
 /// <summary>
 /// Tier 5 E2E Adversarial Hardening &amp; Concurrency Suite (T5-SEC-01..06, T5-COR-01..06,
 /// T5-CON-01..02, T5-ELV-01, T5-DI-01). Strictly opaque-box over <see cref="IBiosUpdateService"/>,
-/// <see cref="BiosE2eTestHost"/>, <see cref="ElevationService"/>, and live <see cref="AdminPipeServer"/>/<see cref="AdminPipeClient"/>.
+/// <see cref="BiosE2eTestHost"/>, <see cref="ElevationService"/>, and live <see cref="AgentControlGrpcHost"/>/<see cref="GrpcElevatedCommandBridge"/>.
 /// </summary>
 [Trait("Tier", "5")]
 public sealed class BiosE2eTier5AdversarialHardeningTests
@@ -403,7 +409,7 @@ public sealed class BiosE2eTier5AdversarialHardeningTests
                 Assert.Equal(BiosInstallStatus.StagedForReboot, r.Status);
             });
             Assert.Empty(Directory.GetFiles(sharedStage, "*.part", SearchOption.AllDirectories));
-            Assert.Equal(4, host.HostProcessLauncher.Calls.Count(c => c.ToolName.Equals("sp151234.exe", StringComparison.OrdinalIgnoreCase)));
+            Assert.Equal(2, host.HostProcessLauncher.Calls.Count(c => c.ToolName.Equals("HpFirmwareUpdRec64.exe", StringComparison.OrdinalIgnoreCase)));
 
             // 5b. Microsoft Surface concurrent identical-URL installs into a shared staging directory
             var surfaceStage = Path.Combine(attackRoot, "concurrent-surface");
@@ -1351,10 +1357,8 @@ public sealed class BiosE2eTier5AdversarialHardeningTests
         }
 
         // Verify all 5 file-based providers used distinct auto-staging directories and cleaned every single one up
-        var autoStagingDirs = host.HostProcessLauncher.Calls
-            .Select(ExtractStagedDirectoryFromCall)
-            .Where(static d => !string.IsNullOrWhiteSpace(d))
-            .Select(static d => d!)
+        var autoStagingDirs = ((InProcessAgentBridge)host.RegisteredBridge!).InstallRequests
+            .Select(static r => Path.GetDirectoryName(r.PackagePath)!)
             .ToArray();
         Assert.Equal(5, autoStagingDirs.Length);
         Assert.Equal(5, autoStagingDirs.Distinct(StringComparer.OrdinalIgnoreCase).Count());
@@ -1371,7 +1375,8 @@ public sealed class BiosE2eTier5AdversarialHardeningTests
     [Fact]
     public async Task T5_CON_02_LiveAdminPipeConcurrentRequestsSerializeCleanlyAndMidFlightCancelRecovers()
     {
-        // Part A: Concurrent BitLocker + Installer + WUA requests serialize cleanly without frame interleaving
+        // Part A: Concurrent BitLocker + Installer requests serialize cleanly without frame interleaving. Only one firmware install runs
+        // at a time, so the WUA one follows.
         await using (var fixture = await LiveAgentPipeFixture.StartAsync())
         {
             fixture.AgentProcessLauncher.OnMatch(
@@ -1398,10 +1403,9 @@ public sealed class BiosE2eTier5AdversarialHardeningTests
 
             var blTask = client.SuspendBitLockerAsync("C:");
             var instTask = client.RunBiosInstallerAsync(installReq);
-            var wuaTask = client.InstallBiosWindowsUpdateAsync(Guid.NewGuid());
             var blTask2 = client.SuspendBitLockerAsync("C:");
 
-            await Task.WhenAll(blTask, instTask, wuaTask, blTask2);
+            await Task.WhenAll(blTask, instTask, blTask2);
 
             Assert.True((await blTask).Suspended);
             Assert.True((await blTask2).Suspended);
@@ -1409,7 +1413,7 @@ public sealed class BiosE2eTier5AdversarialHardeningTests
             Assert.True(instRes.Executed, instRes.Error);
             Assert.True(instRes.Allowed);
             Assert.Equal(0, instRes.ExitCode);
-            var wuaRes = await wuaTask;
+            var wuaRes = await client.InstallBiosWindowsUpdateAsync(Guid.NewGuid());
             Assert.True(wuaRes.Succeeded, wuaRes.Message);
         }
 
@@ -1440,26 +1444,34 @@ public sealed class BiosE2eTier5AdversarialHardeningTests
             stagingRoot: agentStaging.Path,
             log: agentLogs.CreateLogger<AgentBiosOperations>());
 
-        await using var server = new AdminPipeServer(
-            new AdminPipeServerOptions
-            {
-                PipeName = pipeName,
-                ExpectedClientPid = Environment.ProcessId,
-                ConnectTimeout = TimeSpan.FromSeconds(10),
-            },
-            launcher: agentLauncher,
-            log: agentLogs.CreateLogger<AdminPipeServer>(),
-            biosOperations: biosOps);
+        var endPoint = OperatingSystem.IsWindows()
+            ? new IpcEndPoint(pipeName, isNamedPipe: true)
+            : new IpcEndPoint(
+                Path.Combine(Path.GetTempPath(), $"{pipeName}.sock"),
+                isNamedPipe: false,
+                UnixFileMode.UserRead | UnixFileMode.UserWrite);
 
-        var serverTask = server.RunUntilCancelledAsync(serverCts.Token);
+        var handlers = AgentControlHandlerFactory.Create(new AgentControlHandlerDependencies
+        {
+            ProcessLauncher = agentLauncher,
+            BiosOperations = biosOps,
+            Log = agentLogs.CreateLogger<AgentControlGrpcHost>(),
+        });
+
+        await using var host = new AgentControlGrpcHost(
+            endPoint,
+            handlers,
+            interceptor: new ReadOnlyOpsInterceptor(_ => false),
+            callerIdentityResolver: _ => OperationCallerIdentity.Elevated("t5-con02-caller"));
+        await host.StartAsync(serverCts.Token);
         try
         {
             var (slowBytes, slowSha) = E2ePayloads.BuildDummyBinary("t5-con02-slow");
             var slowPkg = Path.Combine(agentStaging.Path, "hp-slow.exe");
             await File.WriteAllBytesAsync(slowPkg, slowBytes);
 
-            // Session 1: Cancel mid-flight while installer request is in progress
-            await using (var client1 = await AdminPipeClient.ConnectAsync(pipeName, TimeSpan.FromSeconds(10), serverCts.Token))
+            // Session 1: Cancel mid-flight while installer stream is in progress
+            using (var client1 = GrpcElevatedCommandBridge.Create(endPoint.Address))
             {
                 using var callCts = new CancellationTokenSource();
                 var inFlight = client1.RunBiosInstallerAsync(
@@ -1473,30 +1485,8 @@ public sealed class BiosE2eTier5AdversarialHardeningTests
                 releaseSlowInstall.TrySetResult();
             }
 
-            // Wait for server to finish unwinding the cancelled session and re-open the listening pipe
-            var sessionEndedDeadline = DateTime.UtcNow + TimeSpan.FromSeconds(8);
-            while (DateTime.UtcNow < sessionEndedDeadline
-                   && !agentLogs.Entries.Any(e => e.Message.Contains("Listening again", StringComparison.Ordinal)))
-            {
-                await Task.Delay(50, serverCts.Token);
-            }
-
-            // Session 2: Fresh client connects to the SAME server and completes BIOS requests cleanly
-            AdminPipeClient? client2 = null;
-            var reconnectDeadline = DateTime.UtcNow + TimeSpan.FromSeconds(10);
-            while (client2 is null)
-            {
-                try
-                {
-                    client2 = await AdminPipeClient.ConnectAsync(pipeName, TimeSpan.FromSeconds(5), serverCts.Token);
-                }
-                catch (Exception) when (DateTime.UtcNow < reconnectDeadline)
-                {
-                    await Task.Delay(100, serverCts.Token);
-                }
-            }
-
-            await using (client2)
+            // Session 2: Fresh client connects to the SAME host and completes BIOS requests cleanly
+            using (var client2 = GrpcElevatedCommandBridge.Create(endPoint.Address))
             {
                 var bl = await client2.SuspendBitLockerAsync("C:", serverCts.Token);
                 Assert.True(bl.Suspended, bl.Error);
@@ -1508,8 +1498,7 @@ public sealed class BiosE2eTier5AdversarialHardeningTests
         finally
         {
             releaseSlowInstall.TrySetResult();
-            await serverCts.CancelAsync();
-            try { await serverTask.WaitAsync(TimeSpan.FromSeconds(5)); } catch { }
+            await host.StopAsync();
         }
     }
 
@@ -1538,12 +1527,12 @@ public sealed class BiosE2eTier5AdversarialHardeningTests
             await Assert.ThrowsAsync<AdminRequiredException>(() => bridge.InstallBiosWindowsUpdateAsync(Guid.NewGuid()));
         }
 
-        // Part B: Connected ElevationService forwards all 3 BIOS bridge ops to live AdminPipeServer AND routes full E2E install
+        // Part B: Connected ElevationService forwards all 3 BIOS bridge ops to live gRPC host AND routes full E2E install
         await using var pipeFixture = await LiveAgentPipeFixture.StartAsync(connectClient: false);
         using var elevation = new ElevationService(
             new SessionContext(SessionMode.Local),
             isProcessElevated: () => false,
-            customConnector: (_, ct) => AdminPipeClient.ConnectAsync(pipeFixture.PipeName, TimeSpan.FromSeconds(10), ct));
+            bridgeConnector: (_, _, _) => Task.FromResult<IElevatedCommandBridge>(GrpcElevatedCommandBridge.Create(pipeFixture.PipeName)));
 
         var enabled = await elevation.EnableAdminModeAsync();
         Assert.True(enabled.Success, enabled.Message);
@@ -1628,7 +1617,8 @@ public sealed class BiosE2eTier5AdversarialHardeningTests
             services.AddSingleton<IBiosInstallSafetyProbe>(new StubSafetyProbe(StubSafetyProbe.SafeLaptop()));
             services.AddSingleton<HttpMessageHandler>(trackingHandler);
             services.AddSingleton<IBiosSignatureVerifier>(new StubSignatureVerifier(true));
-            services.AddSingleton(new SystemCommandRunner(launcher: launcher, isProcessElevated: () => true));
+            var agent = new InProcessAgentBridge(launcher);
+            services.AddSingleton(new SystemCommandRunner(launcher: launcher, elevatedBridge: agent, isProcessElevated: () => true));
             services.AddBiosUpdates();
             services.AddBuiltInBiosUpdateProviders();
 
@@ -1646,7 +1636,8 @@ public sealed class BiosE2eTier5AdversarialHardeningTests
             }
 
             Assert.Equal(0, trackingHandler.DisposeCount);
-            var autoDir = ExtractStagedDirectoryFromCall(Assert.Single(launcher.Calls));
+            Assert.Single(launcher.Calls);
+            var autoDir = Path.GetDirectoryName(Assert.Single(agent.InstallRequests).PackagePath);
             Assert.False(string.IsNullOrWhiteSpace(autoDir));
             observedAutoDirs.Add(autoDir!);
         }
@@ -1807,21 +1798,6 @@ public sealed class BiosE2eTier5AdversarialHardeningTests
         public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
         public override void SetLength(long value) => throw new NotSupportedException();
         public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
-    }
-
-    private static string? ExtractStagedDirectoryFromCall(RecordedProcessCall call)
-    {
-        // msiexec.exe /i <path-to-msi> /qn /norestart
-        if (call.ToolName.Equals("msiexec.exe", StringComparison.OrdinalIgnoreCase))
-        {
-            for (var i = 0; i < call.Arguments.Count - 1; i++)
-            {
-                if (call.Arguments[i].Equals("/i", StringComparison.OrdinalIgnoreCase))
-                    return Path.GetDirectoryName(call.Arguments[i + 1]);
-            }
-        }
-
-        return Path.GetDirectoryName(call.FileName);
     }
 
     private sealed class AsyncLocalSystemProbe : IBiosSystemProbe

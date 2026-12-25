@@ -9,6 +9,9 @@ public sealed record DriveHealth(
     long? SizeBytes, int? TemperatureC, int? Wear, long? ReadErrors, long? WriteErrors, long? PowerOnHours,
     string Letters = "", string UniqueId = "", int? SpindleSpeedRpm = null)
 {
+    /// <summary>N in <c>\\.\PhysicalDriveN</c>; null when Windows gives none.</summary>
+    public int? DiskNumber { get; init; }
+
     public static DriveHealth FromRow(IReadOnlyDictionary<string, string> r) => new(
         r.Str("Name"), r.Str("Serial"), r.Str("MediaType"), r.Str("BusType"), r.Str("Health"), r.Str("Operational"),
         r.Long("Size") is > 0 and var size ? size : null, Range(r.Int("Temperature"), 1, 150), Range(r.Int("Wear"), 0, 100),

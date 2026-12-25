@@ -18,26 +18,21 @@ public sealed class BiosAgentJobTests
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
         var wua = new BlockingWuaApi();
         var ops = new AgentBiosOperations(new NoProcessLauncher(), wuaApiFactory: () => wua);
-        var (server, serverTask, client) = await StartPipeAsync(ops, cts.Token);
-        using (server)
-        {
-            await using (client)
-            {
-                var install = client.InstallBiosWindowsUpdateAsync(UpdateId, TimeSpan.FromMinutes(5), cts.Token);
-                await wua.InstallStarted.Task.WaitAsync(cts.Token);
+        await using var pipe = await StartPipeAsync(ops, cts.Token);
+        var client = pipe.Bridge;
 
-                // The firmware install is still running, yet a ping gets through.
-                var ping = await client.PingAsync(cts.Token);
-                Assert.True(ping.Ok);
-                Assert.False(install.IsCompleted);
+        var install = client.InstallBiosWindowsUpdateAsync(UpdateId, TimeSpan.FromMinutes(5), cts.Token);
+        await wua.InstallStarted.Task.WaitAsync(cts.Token);
 
-                wua.Release.TrySetResult();
-                var outcome = await install;
-                Assert.True(outcome.Succeeded, outcome.Message);
-                Assert.Equal(1, wua.InstallCalls);
-            }
-            await serverTask;
-        }
+        // The firmware install is still running, yet GetStatus gets through.
+        var status = await client.CheckCompatibilityAsync(ct: cts.Token);
+        Assert.True(status.IsCompatible, status.Message);
+        Assert.False(install.IsCompleted);
+
+        wua.Release.TrySetResult();
+        var outcome = await install;
+        Assert.True(outcome.Succeeded, outcome.Message);
+        Assert.Equal(1, wua.InstallCalls);
     }
 
     [Fact]
@@ -60,18 +55,9 @@ public sealed class BiosAgentJobTests
         Assert.Equal(1, wua.InstallCalls);
     }
 
-    private static async Task<(AdminPipeServer Server, Task ServerTask, AdminPipeClient Client)> StartPipeAsync(
-        IAgentBiosOperations ops, CancellationToken ct)
-    {
-        var pipeName = $"rpd-bios-job-{Guid.NewGuid():N}";
-        var server = new AdminPipeServer(
-            new AdminPipeServerOptions { PipeName = pipeName, ExpectedClientPid = Environment.ProcessId },
-            launcher: new NoProcessLauncher(),
-            biosOperations: ops);
-        var serverTask = server.RunSingleSessionAsync(ct);
-        var client = await AdminPipeClient.ConnectAsync(pipeName, TimeSpan.FromSeconds(10), ct);
-        return (server, serverTask, client);
-    }
+    private static async Task<BiosGrpcTestPipe> StartPipeAsync(
+        IAgentBiosOperations ops, CancellationToken ct) =>
+        await BiosGrpcTestPipe.StartAsync("rpd-bios-job", new NoProcessLauncher(), ops, ct);
 
     private sealed class NoProcessLauncher : IProcessLauncher
     {

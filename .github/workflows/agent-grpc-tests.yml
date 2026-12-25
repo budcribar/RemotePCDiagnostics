@@ -1,0 +1,50 @@
+name: Agent gRPC Tests
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'src/RemotePCDiagnostics.Agent.Grpc*/**'
+      - 'tests/RemotePCDiagnostics.Agent.Grpc*/**'
+      - '.github/workflows/agent-grpc-tests.yml'
+  pull_request:
+    paths:
+      - 'src/RemotePCDiagnostics.Agent.Grpc*/**'
+      - 'tests/RemotePCDiagnostics.Agent.Grpc*/**'
+      - '.github/workflows/agent-grpc-tests.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  grpc-tests:
+    name: Agent gRPC Tests (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 11
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 11.0.x
+
+      - name: Test RemotePCDiagnostics.Agent.Grpc.Tests
+        run: dotnet test --project tests/RemotePCDiagnostics.Agent.Grpc.Tests/RemotePCDiagnostics.Agent.Grpc.Tests.csproj -c Release
+
+      - name: Test RemotePCDiagnostics.Agent.Grpc.Reads.Tests
+        run: dotnet test --project tests/RemotePCDiagnostics.Agent.Grpc.Reads.Tests/RemotePCDiagnostics.Agent.Grpc.Reads.Tests.csproj -c Release
+
+      - name: Test RemotePCDiagnostics.Agent.Grpc.Operations.Tests
+        run: dotnet test --project tests/RemotePCDiagnostics.Agent.Grpc.Operations.Tests/RemotePCDiagnostics.Agent.Grpc.Operations.Tests.csproj -c Release
+
+      - name: Test RemotePCDiagnostics.Agent.Grpc.Client.Tests
+        run: dotnet test --project tests/RemotePCDiagnostics.Agent.Grpc.Client.Tests/RemotePCDiagnostics.Agent.Grpc.Client.Tests.csproj -c Release
+
+      - name: Test RemotePCDiagnostics.Agent.Grpc.Server.Tests
+        run: dotnet test --project tests/RemotePCDiagnostics.Agent.Grpc.Server.Tests/RemotePCDiagnostics.Agent.Grpc.Server.Tests.csproj -c Release

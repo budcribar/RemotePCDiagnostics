@@ -24,6 +24,8 @@ public static class AreaDisplayText
         ["Likely benign"] = "AreaCard.LikelyBenign",
         ["Recent network events"] = "AreaCard.RecentNetworkEvents",
         ["Installed programs"] = "AreaCard.InstalledPrograms",
+        ["Browser graphics acceleration"] = "AreaCard.BrowserAcceleration",
+        ["Firefox add-ons"] = "AreaCard.FirefoxAddOns",
         ["Most CPU & disk activity"] = "AreaCard.MostCpuDiskActivity",
         ["Security chip (TPM)"] = "AreaCard.SecurityChipTpm",
         ["Windows Firewall"] = "AreaCard.WindowsFirewall",

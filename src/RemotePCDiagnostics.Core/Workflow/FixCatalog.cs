@@ -30,7 +30,9 @@ public static class FixCatalog
     private static bool OptIn(RemediationKind k) => k is RemediationKind.CleanUpComponentStore or RemediationKind.RepairComponentStoreFromImage
         or RemediationKind.DisableDeviceWake or RemediationKind.DisableWakeTimer or RemediationKind.InstallBiosUpdate or RemediationKind.InstallLinuxFirmware
         // Audio enhancements change how everything sounds: listed for the technician to tick.
-        or RemediationKind.ToggleAudioEnhancements;
+        or RemediationKind.ToggleAudioEnhancements
+        // The add-in may be one the customer works with every day: the technician asks first.
+        or RemediationKind.DisableOfficeAddin;
 
     /// <summary>Memory actions that persist across a restart and need nobody at the keyboard.</summary>
     public static readonly IReadOnlySet<MemoryActionType> UnattendedMemoryActions = new HashSet<MemoryActionType>
@@ -57,7 +59,7 @@ public static class FixCatalog
         [ModuleSlugs.BatteryPower] = "Performance & power", [ModuleSlugs.SleepWake] = "Performance & power", [ModuleSlugs.Network] = "Network", [ModuleSlugs.DriveHealth] = "Storage", [ModuleSlugs.Services] = "Services",
         [ModuleSlugs.SecurityEssentials] = "Security",
         [ModuleSlugs.DismScanHealth] = RepairArea, [ModuleSlugs.SfcVerifyOnly] = RepairArea,
-        [ModuleSlugs.Sound] = "Sound",
+        [ModuleSlugs.Sound] = "Sound", [ModuleSlugs.OfficeAddins] = "Performance & power",
     };
 
     public static string LocalizedArea(string areaKey) => areaKey switch
@@ -80,7 +82,8 @@ public static class FixCatalog
     {
         RemediationKind.SetBalancedPowerPlan or RemediationKind.ResetMaxProcessorState or RemediationKind.DisableFastStartup or RemediationKind.DisableSystemProxy
             or RemediationKind.DisableDeviceWake or RemediationKind.DisableWakeTimer or RemediationKind.SetHpBatteryChargeLimit
-            or RemediationKind.EnableSystemProtection or RemediationKind.EnlargeRestorePointStorage => 10,
+            or RemediationKind.EnableSystemProtection or RemediationKind.EnlargeRestorePointStorage
+            or RemediationKind.DisableOfficeAddin => 10,
         // Sound, in the order that makes a silent device play: Windows Audio, turn the device on, unmute, volume, format, enhancements.
         RemediationKind.SetAudioServicesAutomatic => 23,
         RemediationKind.EnableAudioEndpoint => 24,
@@ -167,7 +170,7 @@ public static class FixCatalog
                         why += $" {a.ButtonText}. {card.Note} Measured during the network scan at {r.Timestamp:O}.";
                     list.Add(new(id, title, why, area, RiskOf(a.Kind), FixSource.Remediation, OrderOf(a.Kind), Remediation: a,
                         NeedsAdmin: RequiresAdmin(a.Kind) || plan?.Warning?.Contains("administrator", StringComparison.OrdinalIgnoreCase) == true,
-                        Slow: a.Kind is RemediationKind.CheckAndInstallDriverUpdates or RemediationKind.CheckAndInstallWindowsUpdates || (OptIn(a.Kind) && a.Kind is not (RemediationKind.DisableDeviceWake or RemediationKind.DisableWakeTimer)),
+                        Slow: a.Kind is RemediationKind.CheckAndInstallDriverUpdates or RemediationKind.CheckAndInstallWindowsUpdates || (OptIn(a.Kind) && a.Kind is not (RemediationKind.DisableDeviceWake or RemediationKind.DisableWakeTimer or RemediationKind.DisableOfficeAddin)),
                         Undo: Changes.Undoability.Of(a.Kind), AreaKey: areaKey,
                         DefaultOn: !OptIn(a.Kind) && (a.Kind != RemediationKind.ApplySecuritySetting || Security.SecurityFixes.Find(a.Target)?.DefaultOn != false), Module: r.ModuleName));
                 }
@@ -235,6 +238,8 @@ public static class FixCatalog
                 RemediationKind.DisableDeviceWake => Has(Changes.ChangeKind.DeviceWake, a.Target),
                 RemediationKind.DisableWakeTimer => Has(Changes.ChangeKind.WakeTimer, a.Target),
                 RemediationKind.EnableStorageSense => Has(Changes.ChangeKind.RegistryValue, Changes.RegistryAllowlist.StorageSenseEnabled.Target),
+                RemediationKind.DisableOfficeAddin => Office.OfficeAddins.TryParseTarget(a.Target, out var officeApp, out var progId)
+                    && Has(Changes.ChangeKind.RegistryValue, Office.OfficeAddins.Setting(officeApp, progId).Target),
                 RemediationKind.ResetMaxProcessorState => HasKind(Changes.ChangeKind.PowerSetting),
                 RemediationKind.SetHpBatteryChargeLimit => HasKind(Changes.ChangeKind.HpBiosSetting),
                 RemediationKind.EnableSystemProtection => Has(Changes.ChangeKind.SystemProtection, RemediationService.DriveLetters(a.Target)),

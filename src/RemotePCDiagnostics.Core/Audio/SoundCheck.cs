@@ -46,7 +46,8 @@ public static class SoundCheck
     public static DiagnosticResult ToResult(SoundCheckReport r)
     {
         var (status, msg) = Outcome(r);
-        return new DiagnosticResult<SoundCheckReport>(ModuleSlugs.SoundCheck, status, msg, DateTimeOffset.Now, r);
+        var awaiting = r.Answer is not (SoundCheckAnswer.Both or SoundCheckAnswer.OnlyLeft or SoundCheckAnswer.OnlyRight or SoundCheckAnswer.Nothing);
+        return new DiagnosticResult<SoundCheckReport>(ModuleSlugs.SoundCheck, status, msg, DateTimeOffset.Now, r) { AwaitingUser = awaiting };
     }
 
     /// <summary>The latest result with the person's answer; null when there's no played sound to answer for.</summary>

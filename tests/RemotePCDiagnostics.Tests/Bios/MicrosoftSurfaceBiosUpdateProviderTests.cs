@@ -40,27 +40,12 @@ public sealed class MicrosoftSurfaceBiosUpdateProviderTests
             return inner is not null ? inner(call, ct) : Task.FromResult(new ProcessResult(0, "", ""));
         });
 
-    private static async Task<(AdminPipeServer Server, Task ServerTask, AdminPipeClient Client)> StartPipeAsync(
+    private static Task<BiosGrpcTestPipe> StartPipeAsync(
         IProcessLauncher agentLauncher,
         IAgentBiosOperations? biosOps,
         CancellationToken ct,
-        ILogger? log = null)
-    {
-        var pipeName = $"rpd-bios-surface-{Guid.NewGuid():N}";
-        var server = new AdminPipeServer(
-            new AdminPipeServerOptions
-            {
-                PipeName = pipeName,
-                ExpectedClientPid = Environment.ProcessId,
-            },
-            launcher: agentLauncher,
-            log: log,
-            biosOperations: biosOps);
-
-        var serverTask = server.RunSingleSessionAsync(ct);
-        var client = await AdminPipeClient.ConnectAsync(pipeName, TimeSpan.FromSeconds(10), ct);
-        return (server, serverTask, client);
-    }
+        ILogger? log = null) =>
+        BiosGrpcTestPipe.StartAsync("rpd-bios-surface", agentLauncher, biosOps, ct, log);
 
     private static BiosInstallRequest CreateSurfaceInstallRequest(
         BiosSystemIdentity? system = null,
@@ -631,7 +616,6 @@ public sealed class MicrosoftSurfaceBiosUpdateProviderTests
             handler,
             commands: commands,
             signatureVerifier: new FakeSignatureVerifier(true),
-            isProcessElevated: () => true,
             log: log.Logger);
 
         var req = CreateSurfaceInstallRequest(
@@ -677,7 +661,7 @@ public sealed class MicrosoftSurfaceBiosUpdateProviderTests
         var handler = new FakeBiosHttpHandler();
         var launcher = CreateGuardedLauncher();
         var commands = RecordingProcessLauncher.CreateCommandRunner(launcher, isProcessElevated: true);
-        var provider = MicrosoftSurfaceBiosUpdateProvider.CreateWithHandler(handler, commands: commands, isProcessElevated: () => true);
+        var provider = MicrosoftSurfaceBiosUpdateProvider.CreateWithHandler(handler, commands: commands);
 
         string[] badUrls =
         [
@@ -710,7 +694,7 @@ public sealed class MicrosoftSurfaceBiosUpdateProviderTests
 
         // 1. SHA-256 mismatch
         var provider1 = MicrosoftSurfaceBiosUpdateProvider.CreateWithHandler(
-            handler, commands: commands, signatureVerifier: new FakeSignatureVerifier(true), isProcessElevated: () => true);
+            handler, commands: commands, signatureVerifier: new FakeSignatureVerifier(true));
         var mismatchRes = await provider1.InstallAsync(CreateSurfaceInstallRequest(
             sha256: new string('a', 64), stagingDirectory: staging.Path));
         Assert.False(mismatchRes.Succeeded);
@@ -718,7 +702,7 @@ public sealed class MicrosoftSurfaceBiosUpdateProviderTests
 
         // 2. Missing SHA-256 + Authenticode fails
         var provider2 = MicrosoftSurfaceBiosUpdateProvider.CreateWithHandler(
-            handler, commands: commands, signatureVerifier: new FakeSignatureVerifier(false), isProcessElevated: () => true);
+            handler, commands: commands, signatureVerifier: new FakeSignatureVerifier(false));
         var unsignedRes = await provider2.InstallAsync(CreateSurfaceInstallRequest(
             sha256: null, stagingDirectory: staging.Path));
         Assert.False(unsignedRes.Succeeded);
@@ -741,7 +725,7 @@ public sealed class MicrosoftSurfaceBiosUpdateProviderTests
         var log = new CapturedLog();
         var commands = RecordingProcessLauncher.CreateCommandRunner(launcher, log: log.Logger, isProcessElevated: true);
         var provider = MicrosoftSurfaceBiosUpdateProvider.CreateWithHandler(
-            handler, commands: commands, signatureVerifier: new FakeSignatureVerifier(true), isProcessElevated: () => true, log: log.Logger);
+            handler, commands: commands, signatureVerifier: new FakeSignatureVerifier(true), log: log.Logger);
 
         var res = await provider.InstallAsync(CreateSurfaceInstallRequest(sha256: payload.Sha256) with { BitLockerKnownOff = true });
 
@@ -773,10 +757,9 @@ public sealed class MicrosoftSurfaceBiosUpdateProviderTests
             signatureVerifier: new FakeSignatureVerifier(true),
             stagingRoot: adminRoot.Path);
 
-        var (server, serverTask, client) = await StartPipeAsync(agentLauncher, ops, cts.Token);
-        using (server)
+        await using var server = await StartPipeAsync(agentLauncher, ops, cts.Token);
+        var client = server.Bridge;
         {
-            await using (client)
             {
                 var log = new CapturedLog();
                 var provider = MicrosoftSurfaceBiosUpdateProvider.CreateWithHandler(
@@ -784,7 +767,6 @@ public sealed class MicrosoftSurfaceBiosUpdateProviderTests
                     commands: null, // Verify no short-circuit when _commands == null and bridge is connected!
                     signatureVerifier: new FakeSignatureVerifier(true),
                     elevatedBridge: client,
-                    isProcessElevated: () => false,
                     log: log.Logger);
 
                 // Omit SHA-256 to also verify Host pins computed 64-hex SHA-256 on Agent request!
@@ -815,7 +797,7 @@ public sealed class MicrosoftSurfaceBiosUpdateProviderTests
                 log.AssertDoesNotContainSecret();
             }
 
-            await serverTask;
+
         }
 
         // Agent cleaned its admin staging directory unconditionally.
@@ -835,8 +817,7 @@ public sealed class MicrosoftSurfaceBiosUpdateProviderTests
             handler,
             commands: commands,
             signatureVerifier: new FakeSignatureVerifier(true),
-            elevatedBridge: null,
-            isProcessElevated: () => false);
+            elevatedBridge: null);
 
         var noBridgeRes = await noBridgeProvider.InstallAsync(CreateSurfaceInstallRequest(sha256: payload.Sha256, suspendBitLocker: true));
         Assert.False(noBridgeRes.Succeeded);
@@ -846,17 +827,15 @@ public sealed class MicrosoftSurfaceBiosUpdateProviderTests
         // 2. Legacy Agent (biosOperations: null) -> fails closed, zero local fallback
         var agentLauncher = CreateGuardedLauncher();
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(20));
-        var (server, serverTask, client) = await StartPipeAsync(agentLauncher, biosOps: null, cts.Token);
-        using (server)
+        await using var server = await StartPipeAsync(agentLauncher, biosOps: null, cts.Token);
+        var client = server.Bridge;
         {
-            await using (client)
             {
                 var legacyProvider = MicrosoftSurfaceBiosUpdateProvider.CreateWithHandler(
                     handler,
                     commands: commands,
                     signatureVerifier: new FakeSignatureVerifier(true),
-                    elevatedBridge: client,
-                    isProcessElevated: () => false);
+                    elevatedBridge: client);
 
                 var legacyRes = await legacyProvider.InstallAsync(
                     CreateSurfaceInstallRequest(sha256: payload.Sha256, suspendBitLocker: false),
@@ -868,7 +847,7 @@ public sealed class MicrosoftSurfaceBiosUpdateProviderTests
                 Assert.Empty(agentLauncher.Calls);
             }
 
-            await serverTask;
+
         }
     }
 
@@ -888,16 +867,14 @@ public sealed class MicrosoftSurfaceBiosUpdateProviderTests
             signatureVerifier: new FakeSignatureVerifier(false),
             stagingRoot: adminRoot.Path);
 
-        var (server, serverTask, client) = await StartPipeAsync(agentLauncher, ops, cts.Token);
-        using (server)
+        await using var server = await StartPipeAsync(agentLauncher, ops, cts.Token);
+        var client = server.Bridge;
         {
-            await using (client)
             {
                 var provider = MicrosoftSurfaceBiosUpdateProvider.CreateWithHandler(
                     handler,
                     signatureVerifier: new FakeSignatureVerifier(true),
-                    elevatedBridge: client,
-                    isProcessElevated: () => false);
+                    elevatedBridge: client);
 
                 var res = await provider.InstallAsync(
                     CreateSurfaceInstallRequest(sha256: payload.Sha256, suspendBitLocker: false),
@@ -908,7 +885,7 @@ public sealed class MicrosoftSurfaceBiosUpdateProviderTests
                 Assert.Empty(agentLauncher.Calls);
             }
 
-            await serverTask;
+
         }
 
         Assert.Empty(Directory.GetFileSystemEntries(adminRoot.Path));
@@ -1011,7 +988,7 @@ public sealed class MicrosoftSurfaceBiosUpdateProviderTests
 
         var commands = RecordingProcessLauncher.CreateCommandRunner(launcher, isProcessElevated: true);
         var provider = MicrosoftSurfaceBiosUpdateProvider.CreateWithHandler(
-            handler, commands: commands, signatureVerifier: new FakeSignatureVerifier(true), isProcessElevated: () => true);
+            handler, commands: commands, signatureVerifier: new FakeSignatureVerifier(true));
 
         var res = await provider.InstallAsync(CreateSurfaceInstallRequest(
             downloadUrl: extlessUrl,
@@ -1265,7 +1242,7 @@ public sealed class MicrosoftSurfaceBiosUpdateProviderTests
             var launcher = CreateGuardedLauncher();
             var commands = RecordingProcessLauncher.CreateCommandRunner(launcher, isProcessElevated: true);
             var provider = MicrosoftSurfaceBiosUpdateProvider.CreateWithHandler(
-                handler, commands: commands, signatureVerifier: new FakeSignatureVerifier(true), isProcessElevated: () => true);
+                handler, commands: commands, signatureVerifier: new FakeSignatureVerifier(true));
 
             var res = await provider.InstallAsync(CreateSurfaceInstallRequest(
                 downloadUrl: SampleMsiUrl, sha256: payload.Sha256, suspendBitLocker: true));
@@ -1290,7 +1267,7 @@ public sealed class MicrosoftSurfaceBiosUpdateProviderTests
             var launcher = CreateGuardedLauncher();
             var commands = RecordingProcessLauncher.CreateCommandRunner(launcher, isProcessElevated: true);
             var provider = MicrosoftSurfaceBiosUpdateProvider.CreateWithHandler(
-                handler, commands: commands, signatureVerifier: new FakeSignatureVerifier(true), isProcessElevated: () => true);
+                handler, commands: commands, signatureVerifier: new FakeSignatureVerifier(true));
 
             var res = await provider.InstallAsync(CreateSurfaceInstallRequest(
                 downloadUrl: SampleMsiUrl, sha256: payload.Sha256, suspendBitLocker: true));
@@ -1324,7 +1301,7 @@ public sealed class MicrosoftSurfaceBiosUpdateProviderTests
 
         var commands = RecordingProcessLauncher.CreateCommandRunner(launcher, isProcessElevated: true);
         var provider = MicrosoftSurfaceBiosUpdateProvider.CreateWithHandler(
-            handler, commands: commands, signatureVerifier: new FakeSignatureVerifier(true), isProcessElevated: () => true);
+            handler, commands: commands, signatureVerifier: new FakeSignatureVerifier(true));
 
         var res = await provider.InstallAsync(CreateSurfaceInstallRequest(
             downloadUrl: longUrl, sha256: payload.Sha256, suspendBitLocker: false));
@@ -1375,7 +1352,7 @@ public sealed class MicrosoftSurfaceBiosUpdateProviderTests
                 var launcher = CreateGuardedLauncher();
                 var commands = RecordingProcessLauncher.CreateCommandRunner(launcher, isProcessElevated: true);
                 var provider = MicrosoftSurfaceBiosUpdateProvider.CreateWithHandler(
-                    handler, commands: commands, signatureVerifier: new FakeSignatureVerifier(true), isProcessElevated: () => true);
+                    handler, commands: commands, signatureVerifier: new FakeSignatureVerifier(true));
 
                 var res = await provider.InstallAsync(CreateSurfaceInstallRequest(
                     downloadUrl: SampleMsiUrl, sha256: payload.Sha256, suspendBitLocker: true, stagingDirectory: dir));
@@ -1456,7 +1433,7 @@ public sealed class MicrosoftSurfaceBiosUpdateProviderTests
 
         var secretUrl = $"https://download.microsoft.com/dl/{serial}.msi";
         var hErr = new FakeBiosHttpHandler().MapException(secretUrl, () => new HttpRequestException($"Connection failed for {secretUrl}"));
-        var pErr = MicrosoftSurfaceBiosUpdateProvider.CreateWithHandler(hErr, log: log.Logger, isProcessElevated: () => true);
+        var pErr = MicrosoftSurfaceBiosUpdateProvider.CreateWithHandler(hErr, log: log.Logger);
         var rErr = await pErr.InstallAsync(
             CreateSurfaceInstallRequest(downloadUrl: secretUrl, targetVersion: $"18.101-{serial}", suspendBitLocker: false),
             progress: progress);
@@ -1469,7 +1446,7 @@ public sealed class MicrosoftSurfaceBiosUpdateProviderTests
         var launcher = CreateGuardedLauncher();
         var commands = RecordingProcessLauncher.CreateCommandRunner(launcher, log: log.Logger, isProcessElevated: true);
         var pOk = MicrosoftSurfaceBiosUpdateProvider.CreateWithHandler(
-            hOk, commands: commands, signatureVerifier: new FakeSignatureVerifier(true), isProcessElevated: () => true, log: log.Logger);
+            hOk, commands: commands, signatureVerifier: new FakeSignatureVerifier(true), log: log.Logger);
         var rOk = await pOk.InstallAsync(
             CreateSurfaceInstallRequest(downloadUrl: secretUrl, sha256: payload.Sha256, targetVersion: $"18.101-{serial}", suspendBitLocker: false),
             progress: progress);

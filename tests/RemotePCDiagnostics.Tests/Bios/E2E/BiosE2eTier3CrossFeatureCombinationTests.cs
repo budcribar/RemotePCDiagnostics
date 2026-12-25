@@ -201,8 +201,8 @@ public sealed class BiosE2eTier3CrossFeatureCombinationTests
                     BiosLatestInfo.UpdateAvailable("dell", "1.18.0", downloadUrl: url, sha256: validSha),
                     Approved: true, SuspendBitLocker: false, AllowReboot: false, VerifyHash: true, StagingDirectory: successDir.Path));
             Assert.True(res.Succeeded);
-            var call = Assert.Single(hostOk.HostProcessLauncher.Calls);
-            Assert.StartsWith(successDir.Path, call.FileName, StringComparison.OrdinalIgnoreCase);
+            Assert.Single(hostOk.HostProcessLauncher.Calls);
+            Assert.StartsWith(successDir.Path, Assert.Single(((InProcessAgentBridge)hostOk.RegisteredBridge!).InstallRequests).PackagePath, StringComparison.OrdinalIgnoreCase);
             successDir.AssertNoPartFilesRemain();
         }
 

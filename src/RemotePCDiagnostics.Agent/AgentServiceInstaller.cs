@@ -189,6 +189,10 @@ internal static class AgentServiceInstaller
             }
         }
 
+        // A sign-in notice taken off for a restart: put it back now, no Agent is left to do it later.
+        if (OperatingSystem.IsWindows() && !RemotePCDiagnostics.Core.Session.AgentSignInNotice.RestoreBeforeRemoval())
+            lines.Add("Couldn't put the Windows sign-in notice back.");
+
         var installDir = AgentPaths.DefaultInstallDir();
         var scheduleInstallDir = AgentRemoval.ShouldScheduleInstallDirectoryDelete(Environment.ProcessPath, installDir);
         var deleted = AgentRemoval.DeleteOwnedFiles(

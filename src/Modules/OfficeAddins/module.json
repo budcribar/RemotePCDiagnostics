@@ -1,0 +1,12 @@
+{
+  "id": "0f8d6c1e-3b7a-4e52-9c04-d1a65b7e2f98",
+  "slug": "OfficeAddins",
+  "displayName": "Outlook & Office add-ins",
+  "contract": "2.0",
+  "entryType": "RemotePCDiagnostics.Modules.OfficeAddins.OfficeAddinsPlugin",
+  "needsAdmin": false,
+  "hasUi": false,
+  "outOfProcess": false,
+  "portableUi": false,
+  "detailsReplaceReport": false
+}

@@ -268,7 +268,7 @@ public sealed class BiosE2eTier1SecurityAndElevationTests
         Assert.Equal(BiosInstallStatus.StagedForReboot, result.Status);
         var call = Assert.Single(host.HostProcessLauncher.Calls);
         Assert.Equal("Latitude_1.18.0.exe", call.ToolName);
-        Assert.True(File.Exists(call.FileName) || call.FileName.StartsWith(host.StagingDir.Path, StringComparison.OrdinalIgnoreCase));
+        Assert.StartsWith(host.StagingDir.Path, Assert.Single(((InProcessAgentBridge)host.RegisteredBridge!).InstallRequests).PackagePath, StringComparison.OrdinalIgnoreCase);
         host.AssertNoSerialNumberLeaked(result: result);
     }
 
@@ -456,34 +456,36 @@ public sealed class BiosE2eTier1SecurityAndElevationTests
                 violations.Add($"{Path.GetFileName(file)}: '{m.Value}'");
         }
 
-        // Also scan the BIOS dispatch and AdminPipeClient BIOS sections of AdminPipeProtocol.cs
-        var pipePath = Path.Combine(repoRoot, "src", "RemotePCDiagnostics.Core", "Session", "AdminPipeProtocol.cs");
-        var pipeSource = File.ReadAllText(pipePath);
-
-        var biosHandlerIdx = pipeSource.IndexOf("HandleBiosOperationAsync", StringComparison.Ordinal);
-        Assert.True(biosHandlerIdx > 0, "HandleBiosOperationAsync not found in AdminPipeProtocol.cs.");
-        var biosHandlerEnd = pipeSource.IndexOf("private AdminPipeResponse PrepareMachine", biosHandlerIdx, StringComparison.Ordinal);
-        Assert.True(biosHandlerEnd > biosHandlerIdx, "Could not locate end of HandleBiosOperationAsync.");
-        var biosHandlerCode = StripCSharpComments(pipeSource[biosHandlerIdx..biosHandlerEnd]);
+        // Also scan the gRPC BIOS server dispatch and client bridge sections
+        var handlerPath = Path.Combine(repoRoot, "src", "RemotePCDiagnostics.Agent", "Grpc", "AgentControlHandlerFactory.cs");
+        var handlerSource = File.ReadAllText(handlerPath);
+        var biosHandlerIdx = handlerSource.IndexOf("SuspendBitLockerAsync =", StringComparison.Ordinal);
+        Assert.True(biosHandlerIdx > 0, "SuspendBitLockerAsync handler not found in AgentControlHandlerFactory.cs.");
+        var biosHandlerEnd = handlerSource.IndexOf("RunSystemFileRepairAsync =", biosHandlerIdx, StringComparison.Ordinal);
+        Assert.True(biosHandlerEnd > biosHandlerIdx, "Could not locate end of BIOS handlers in AgentControlHandlerFactory.cs.");
+        var biosHandlerCode = StripCSharpComments(handlerSource[biosHandlerIdx..biosHandlerEnd]);
+        Assert.Contains("InstallFirmwareAsync", biosHandlerCode, StringComparison.Ordinal);
         foreach (Match m in forbiddenRegex.Matches(biosHandlerCode))
-            violations.Add($"AdminPipeProtocol.cs(HandleBiosOperationAsync): '{m.Value}'");
+            violations.Add($"AgentControlHandlerFactory.cs(BIOS): '{m.Value}'");
 
-        var pipeClientBiosStart = pipeSource.IndexOf("public async Task<BiosAgentBitLockerResult> SuspendBitLockerAsync", StringComparison.Ordinal);
-        Assert.True(pipeClientBiosStart > 0, "AdminPipeClient BIOS methods not found in AdminPipeProtocol.cs.");
-        var pipeClientBiosEnd = pipeSource.IndexOf("private static void ThrowIfRefused", pipeClientBiosStart, StringComparison.Ordinal);
-        Assert.True(pipeClientBiosEnd > pipeClientBiosStart, "Could not locate end of AdminPipeClient BIOS methods.");
-        var pipeClientBiosSlice = pipeSource[pipeClientBiosStart..pipeClientBiosEnd];
-        Assert.Contains("RunBiosInstallerAsync", pipeClientBiosSlice, StringComparison.Ordinal);
-        Assert.Contains("InstallBiosWindowsUpdateAsync", pipeClientBiosSlice, StringComparison.Ordinal);
-        foreach (Match m in forbiddenRegex.Matches(StripCSharpComments(pipeClientBiosSlice)))
-            violations.Add($"AdminPipeProtocol.cs(AdminPipeClient BIOS): '{m.Value}'");
+        var grpcBridgePath = Path.Combine(repoRoot, "src", "RemotePCDiagnostics.Agent.Grpc.Client", "GrpcElevatedCommandBridge.cs");
+        var grpcBridgeSource = File.ReadAllText(grpcBridgePath);
+        var grpcBiosStart = grpcBridgeSource.IndexOf("public async Task<BiosAgentBitLockerResult> SuspendBitLockerAsync", StringComparison.Ordinal);
+        Assert.True(grpcBiosStart > 0, "GrpcElevatedCommandBridge BIOS methods not found.");
+        var grpcBiosEnd = grpcBridgeSource.IndexOf("public void Dispose()", grpcBiosStart, StringComparison.Ordinal);
+        Assert.True(grpcBiosEnd > grpcBiosStart, "Could not locate end of GrpcElevatedCommandBridge BIOS methods.");
+        var grpcBiosSlice = grpcBridgeSource[grpcBiosStart..grpcBiosEnd];
+        Assert.Contains("RunBiosInstallerAsync", grpcBiosSlice, StringComparison.Ordinal);
+        Assert.Contains("InstallBiosWindowsUpdateAsync", grpcBiosSlice, StringComparison.Ordinal);
+        foreach (Match m in forbiddenRegex.Matches(StripCSharpComments(grpcBiosSlice)))
+            violations.Add($"GrpcElevatedCommandBridge.cs(BIOS): '{m.Value}'");
 
         // Also scan ElevationContext.cs BIOS bridge forwarding methods
         var elevPath = Path.Combine(repoRoot, "src", "RemotePCDiagnostics.Core", "Session", "ElevationContext.cs");
         var elevSource = File.ReadAllText(elevPath);
         var elevBiosStart = elevSource.IndexOf("public Task<BiosAgentBitLockerResult> SuspendBitLockerAsync", StringComparison.Ordinal);
         Assert.True(elevBiosStart > 0, "ElevationContext BIOS methods not found in ElevationContext.cs.");
-        var elevBiosEnd = elevSource.IndexOf("private AdminPipeClient? ConnectedOrNull", elevBiosStart, StringComparison.Ordinal);
+        var elevBiosEnd = elevSource.IndexOf("private IElevatedCommandBridge? ConnectedOrNull", elevBiosStart, StringComparison.Ordinal);
         Assert.True(elevBiosEnd > elevBiosStart, "Could not locate end of ElevationContext BIOS methods.");
         var elevBiosSlice = elevSource[elevBiosStart..elevBiosEnd];
         Assert.Contains("RunBiosInstallerAsync", elevBiosSlice, StringComparison.Ordinal);
@@ -762,7 +764,7 @@ public sealed class BiosE2eTier1SecurityAndElevationTests
     }
 
     [Fact]
-    public async Task E2E_T1_ELV_04_ElevatedHostRunsDirectlyWithoutRequiringAgentPipe()
+    public async Task E2E_T1_ELV_04_ElevatedHostNeverRunsOemInstallersWithoutTheAgent()
     {
         var (pkgBytes, sha256) = E2ePayloads.BuildDummyBinary("elv04-direct");
         var (cabBytes, cabSha) = E2ePayloads.FrameworkCabCapsule();
@@ -797,10 +799,25 @@ public sealed class BiosE2eTier1SecurityAndElevationTests
             host.SystemProbe.Identity = id;
             var res = await host.Service.InstallUpdateAsync(
                 new BiosInstallRequest(id, id.CurrentBios, target, Approved: true, SuspendBitLocker: true, AllowReboot: false, VerifyHash: true, StagingDirectory: host.StagingDir.Path));
-            Assert.True(res.Succeeded, $"Elevated direct install failed for {target.ProviderId}: {res.Message}");
+
+            if (target.ProviderId == "windows-update")
+            {
+                Assert.True(res.Succeeded, res.Message);
+                continue;
+            }
+
+            Assert.False(res.Succeeded, $"{target.ProviderId} installed without the Agent.");
+            Assert.False(res.BitLockerSuspended);
+            Assert.Equal(RemotePCDiagnostics.Core.Areas.SystemCommandRunner.AgentFailedExitCode, res.ExitCode);
+
+            var withoutBitLocker = await host.Service.InstallUpdateAsync(
+                new BiosInstallRequest(id, id.CurrentBios, target, Approved: true, SuspendBitLocker: false, AllowReboot: false, VerifyHash: true, StagingDirectory: host.StagingDir.Path));
+            Assert.False(withoutBitLocker.Succeeded, $"{target.ProviderId} installed without the Agent.");
+            Assert.Empty(host.HostProcessLauncher.Calls);
         }
 
-        Assert.True(host.HostProcessLauncher.Calls.Count >= 11); // 6 manage-bde + 5 OEM installers
+        // Only the Windows Update install, which Windows runs itself, suspended BitLocker.
+        Assert.Equal("manage-bde.exe", Assert.Single(host.HostProcessLauncher.Calls).ToolName, ignoreCase: true);
         Assert.Equal([wuaGuid], host.WindowsUpdateClient.InstalledUpdateIds);
         host.AssertZeroShellInvocations();
     }

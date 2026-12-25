@@ -1536,7 +1536,6 @@ public static class BiosProviderHttp
         IBiosSignatureVerifier signatureVerifier,
         SystemCommandRunner? commands,
         IElevatedCommandBridge? elevatedBridge,
-        Func<bool>? isProcessElevated,
         ILogger? log,
         IProgress<BiosInstallProgress>? progress,
         Func<string, BiosLatestInfo, string> resolveInstallMode,
@@ -1547,6 +1546,7 @@ public static class BiosProviderHttp
     {
         var prev = request.Current?.Version;
         var target = request.Target?.LatestVersion;
+        var agentBridge = elevatedBridge ?? commands?.ElevatedBridge;
 
         string? autoStagingDir = null;
         var effectiveRequest = request;
@@ -1584,14 +1584,12 @@ public static class BiosProviderHttp
                 return BiosInstallResult.Failed(safeExtError, prev, target);
             }
 
-            var bitLocker = await BiosBitLockerSuspender.SuspendForOneRebootWithResultAsync(
+            var bitLocker = await BiosBitLockerSuspender.SuspendViaAgentAsync(
                 effectiveRequest,
-                commands,
+                agentBridge,
                 progress,
                 log,
-                ct,
-                bridge: elevatedBridge,
-                isProcessElevated: isProcessElevated).ConfigureAwait(false);
+                ct).ConfigureAwait(false);
 
             if (bitLocker.BlocksInstall)
             {
@@ -1602,7 +1600,6 @@ public static class BiosProviderHttp
             }
 
             var installMode = resolveInstallMode(packagePath, request.Target!);
-            var arguments = BiosAgentInstallModes.BuildArguments(installMode, request.AllowReboot);
 
             var expectedSha256 = !string.IsNullOrWhiteSpace(verified.ActualSha256)
                 ? verified.ActualSha256
@@ -1630,20 +1627,16 @@ public static class BiosProviderHttp
             }
 
             var result = await BiosInstallerRunner.RunInstallerAsync(
-                commands: commands,
-                executablePath: packagePath,
-                arguments: arguments,
+                bridge: agentBridge,
+                agentRequest: agentRequest,
+                toolName: Path.GetFileName(packagePath),
                 request: effectiveRequest,
                 bitLockerSuspended: bitLocker.Suspended,
                 rebootSuccessExitCodes: rebootSuccessExitCodes,
                 completedSuccessExitCodes: null,
                 timeout: installerTimeout,
                 log: log,
-                ct: ct,
-                workingDirectory: Path.GetDirectoryName(packagePath),
-                agentRequest: agentRequest,
-                bridge: elevatedBridge,
-                isProcessElevated: isProcessElevated).ConfigureAwait(false);
+                ct: ct).ConfigureAwait(false);
 
             if (result.Succeeded && result.RequiresReboot)
                 progress?.Report(new BiosInstallProgress(BiosInstallStage.RebootRequired, 100, result.Message));

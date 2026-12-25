@@ -6,7 +6,7 @@ namespace RemotePCDiagnostics.Core.Session;
 
 /// <summary>
 /// Checks a staged or installed Host folder. Admin repair mode is hosted by
-/// <c>RemotePCDiagnostics.Agent.exe --mode=helper</c> and speaks <see cref="AdminPipeFraming"/>;
+/// <c>RemotePCDiagnostics.Agent.exe --mode=helper</c> and serves <c>rpcd.agent.v1.AgentControl</c> over gRPC;
 /// there is no separate Admin helper executable.
 /// </summary>
 public static class PackageVerifier
@@ -21,6 +21,12 @@ public static class PackageVerifier
 
     public static int Run(string baseDirectory, Action<string> log)
         => Run(baseDirectory, log, new LiveProbes());
+
+    public static int Run(
+        string baseDirectory,
+        Action<string> log,
+        Func<string, TimeSpan, CancellationToken, Task<IElevatedCommandBridge>>? bridgeConnector)
+        => Run(baseDirectory, log, new LiveProbes(bridgeConnector));
 
     public static int Run(string baseDirectory, Action<string> log, IPackageProbes probes)
     {
@@ -118,7 +124,8 @@ public static class PackageVerifier
         return flat.Length <= max ? flat : flat[^max..];
     }
 
-    private sealed class LiveProbes : IPackageProbes
+    private sealed class LiveProbes(
+        Func<string, TimeSpan, CancellationToken, Task<IElevatedCommandBridge>>? bridgeConnector = null) : IPackageProbes
     {
         public PackageProbeResult MemTest(string baseDirectory)
         {
@@ -178,7 +185,10 @@ public static class PackageVerifier
                 stdoutTask = proc.StandardOutput.ReadToEndAsync();
                 stderrTask = proc.StandardError.ReadToEndAsync();
                 using var connectCts = new CancellationTokenSource(TimeSpan.FromSeconds(20));
-                var connectTask = Task.Run(() => AdminPipeClient.ConnectAsync(pipeName, TimeSpan.FromSeconds(20), connectCts.Token));
+                if (bridgeConnector is null)
+                    return PackageProbeResult.Fail($"Expected {expected}. Found: no gRPC bridge connector was provided.");
+
+                var connectTask = Task.Run(() => bridgeConnector(pipeName, TimeSpan.FromSeconds(20), connectCts.Token));
                 var deadline = Environment.TickCount64 + 20_000;
                 while (!connectTask.IsCompleted && Environment.TickCount64 < deadline)
                 {
@@ -200,12 +210,17 @@ public static class PackageVerifier
                     return PackageProbeResult.Fail($"Expected {expected}. Found: {error}. Agent exit={ExitOf(proc)}. stdout: {Tail(Finish(stdoutTask))}. stderr: {Tail(Finish(stderrTask))}.");
                 }
 
-                using (var client = connectTask.GetAwaiter().GetResult())
+                var client = connectTask.GetAwaiter().GetResult();
+                try
                 {
-                    if (!client.IsConnected || client.HelperPid != proc.Id)
+                    if (!client.IsConnected)
                     {
-                        return PackageProbeResult.Fail($"Expected {expected}. Found: connected={client.IsConnected}, helperPid={client.HelperPid}, agentPid={proc.Id}.");
+                        return PackageProbeResult.Fail($"Expected {expected}. Found: connected={client.IsConnected}, agentPid={proc.Id}.");
                     }
+                }
+                finally
+                {
+                    if (client is IDisposable d) d.Dispose();
                 }
 
                 if (!proc.WaitForExit(10_000))

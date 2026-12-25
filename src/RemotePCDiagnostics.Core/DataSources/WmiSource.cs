@@ -12,6 +12,12 @@ public interface IWmiSource
 {
     /// <summary>Runs <paramref name="wql"/> in <paramref name="wmiNamespace"/> (for example <c>root\cimv2</c>). Never throws except on cancellation.</summary>
     Task<WmiQueryResult> QueryAsync(string wmiNamespace, string wql, CancellationToken ct = default);
+
+    /// <summary>
+    /// Forgets answers kept for reuse, so the next query reads the PC again. Called after every change the app makes. A source that keeps
+    /// nothing does nothing; one that wraps another passes it on.
+    /// </summary>
+    void Invalidate() { }
 }
 
 /// <summary>The answer to one WMI query. <see cref="Rows"/> is null when the query failed (<see cref="Error"/> says why).</summary>

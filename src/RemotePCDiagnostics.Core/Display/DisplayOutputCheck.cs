@@ -70,7 +70,12 @@ public static class DisplayOutputCheck
     public static DiagnosticResult ToResult(DisplayOutputCheckReport r)
     {
         var (status, msg) = Outcome(r);
-        return new DiagnosticResult<DisplayOutputCheckReport>(ModuleSlugs.DisplayOutputCheck, status, msg, DateTimeOffset.Now, r);
+        var awaiting = !r.Watching
+            && r.Arrivals.Count > 0
+            && r.NoSignal.Count == 0
+            && r.Arrivals.All(a => a.PictureAppeared != false)
+            && r.Unanswered > 0;
+        return new DiagnosticResult<DisplayOutputCheckReport>(ModuleSlugs.DisplayOutputCheck, status, msg, DateTimeOffset.Now, r) { AwaitingUser = awaiting };
     }
 
     /// <summary>The report with the person's answer for one port.</summary>

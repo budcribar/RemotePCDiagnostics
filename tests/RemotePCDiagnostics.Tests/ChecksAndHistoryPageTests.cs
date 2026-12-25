@@ -937,6 +937,71 @@ public class ChecksAndHistoryPageTests : BunitContext
     }
 
     [Fact]
+    public async Task HistoryPage_OutcomeChips_FilterAndToggle()
+    {
+        var now = new DateTimeOffset(DateTimeOffset.Now.Date.AddDays(-1).AddHours(12), DateTimeOffset.Now.Offset).ToUniversalTime();
+        var older = now.AddDays(-2);
+        var history = new FakeHistoryStore(_ => new HistoryReadResult(
+        [
+            MakeEntry(now.AddHours(-1), ModuleSlugs.DriveHealth, "Drive health & free space", "OK", "C: healthy"),
+            MakeEntry(now.AddHours(-2), ModuleSlugs.Crashes, "Crashes & unexpected restarts", "Warning", "1 crash"),
+            MakeEntry(now.AddHours(-3), ModuleSlugs.EventLog, "Windows error log", "Critical", "5 errors"),
+            MakeEntry(older.AddHours(-1), ModuleSlugs.CpuStress, "CPU stress test", "OK", "Passed 1 min"),
+            MakeEntry(older.AddHours(-2), ModuleSlugs.Network, "Network & Wi-Fi", "Warning", "Weak signal"),
+        ], true));
+        RegisterHistoryServices(history);
+
+        var cut = Render<HistoryPage>();
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll("[data-testid='history-row']").Count), TimeSpan.FromSeconds(5));
+
+        // Click Warning chip on the latest day -> filters only that day, leaves global dropdown empty, marks chip active.
+        await cut.InvokeAsync(() => cut.FindAll("[data-testid='history-chip-warning']")[0].Click());
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("", cut.Find("[data-testid='history-filter-outcome']").GetAttribute("value"));
+            var warnChip = cut.FindAll("[data-testid='history-chip-warning']")[0];
+            Assert.Equal("true", warnChip.GetAttribute("aria-pressed"));
+            Assert.Contains("is-active", warnChip.GetAttribute("class"));
+            var rows = cut.FindAll("[data-testid='history-row']");
+            Assert.Single(rows);
+            Assert.Contains("1 crash", rows[0].TextContent);
+            // Older day stays in the list and its Warning chip is NOT active.
+            Assert.Equal(2, cut.FindAll("[data-testid='history-day']").Count);
+            Assert.Equal("false", cut.FindAll("[data-testid='history-chip-warning']")[1].GetAttribute("aria-pressed"));
+        }, TimeSpan.FromSeconds(5));
+
+        // Click OK chip on the older (collapsed) day -> expands and filters ONLY the older day; latest day stays Warning-filtered.
+        await cut.InvokeAsync(() => cut.FindAll("[data-testid='history-chip-ok']")[1].Click());
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("", cut.Find("[data-testid='history-filter-outcome']").GetAttribute("value"));
+            var rows = cut.FindAll("[data-testid='history-row']");
+            Assert.Equal(2, rows.Count);
+            Assert.Contains("1 crash", rows[0].TextContent);
+            Assert.Contains("Passed 1 min", rows[1].TextContent);
+            Assert.DoesNotContain("Weak signal", cut.Find("[data-testid='history-table']").TextContent);
+        }, TimeSpan.FromSeconds(5));
+
+        // Click Critical chip on the latest day -> switches that day directly from Warning to Critical without affecting the older day.
+        await cut.InvokeAsync(() => cut.Find("[data-testid='history-chip-critical']").Click());
+        cut.WaitForAssertion(() =>
+        {
+            var rows = cut.FindAll("[data-testid='history-row']");
+            Assert.Equal(2, rows.Count);
+            Assert.Contains("5 errors", rows[0].TextContent);
+            Assert.Contains("Passed 1 min", rows[1].TextContent);
+        }, TimeSpan.FromSeconds(5));
+
+        // Click Critical chip again -> clears only the latest day's filter (all 3 rows back), older day stays OK-filtered (1 row).
+        await cut.InvokeAsync(() => cut.Find("[data-testid='history-chip-critical']").Click());
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal(4, cut.FindAll("[data-testid='history-row']").Count);
+            Assert.DoesNotContain("Weak signal", cut.Find("[data-testid='history-table']").TextContent);
+        }, TimeSpan.FromSeconds(5));
+    }
+
+    [Fact]
     public void HistoryPage_LinkedQueryParameters_PreselectsModuleAndOpensRun()
     {
         var now = DateTimeOffset.UtcNow;

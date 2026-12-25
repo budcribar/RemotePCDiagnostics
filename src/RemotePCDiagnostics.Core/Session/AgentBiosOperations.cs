@@ -225,7 +225,7 @@ public sealed record BiosAgentInstallRequest(
     [property: JsonPropertyName("expectedSha256")] string? ExpectedSha256 = null,
     [property: JsonPropertyName("allowReboot")] bool AllowReboot = false,
     [property: JsonPropertyName("infRelativePath")] string? InfRelativePath = null,
-    [property: JsonPropertyName("timeoutMs")] int TimeoutMs = 600_000);
+    [property: JsonPropertyName("timeoutMs")] int TimeoutMs = 600_000); // how long the caller waits; it never stops an installer
 
 /// <summary>Typed outcome of an elevated BitLocker 1-reboot suspension request.</summary>
 public sealed record BiosAgentBitLockerResult(
@@ -243,12 +243,27 @@ public sealed record BiosAgentInstallResult(
     [property: JsonPropertyName("logTail")] string? LogTail = null,
     [property: JsonPropertyName("error")] string? Error = null);
 
-/// <summary>Agent-side handler for privileged BIOS update operations received over <see cref="AdminPipeServer"/>.</summary>
+/// <summary>Agent-side handler for privileged BIOS update operations received over <c>AgentControlGrpcRunner</c> / <c>GrpcElevatedCommandBridge</c>.</summary>
 public interface IAgentBiosOperations
 {
     Task<BiosAgentBitLockerResult> SuspendBitLockerAsync(string systemDrive, CancellationToken ct = default);
     Task<BiosAgentInstallResult> RunBiosInstallerAsync(BiosAgentInstallRequest request, CancellationToken ct = default);
     Task<BiosWuaInstallOutcome> InstallWindowsUpdateAsync(Guid updateId, TimeSpan timeout, CancellationToken ct = default);
+}
+
+/// <summary>Lets one BIOS install run at a time. The Agent shares one instance between everything it serves.</summary>
+public sealed class BiosInstallGate
+{
+    internal const string Busy =
+        "Another BIOS update is still running on this computer. Keep it on and plugged in, and try again when that update has finished.";
+
+    private int _held;
+
+    /// <summary>The gate for this process. An install outlives the connection it was started from, so its gate must too.</summary>
+    public static BiosInstallGate Shared { get; } = new();
+
+    internal bool TryEnter() => Interlocked.CompareExchange(ref _held, 1, 0) == 0;
+    internal void Exit() => Volatile.Write(ref _held, 0);
 }
 
 /// <summary>
@@ -279,6 +294,7 @@ public sealed partial class AgentBiosOperations : IAgentBiosOperations
     private readonly IReadOnlyList<string> _allowedToolRoots;
     private readonly long _maxPackageBytes;
     private readonly ILogger? _log;
+    private readonly BiosInstallGate _gate;
     private readonly Dictionary<Guid, Task<SingleUpdateInstallResult>> _wuaInstalls = [];
     private readonly Lock _wuaInstallsLock = new();
 
@@ -292,10 +308,12 @@ public sealed partial class AgentBiosOperations : IAgentBiosOperations
         string? stagingRoot = null,
         IReadOnlyList<string>? allowedToolRoots = null,
         long maxPackageBytes = BiosProviderHttp.DefaultMaxDownloadBytes,
-        ILogger? log = null)
+        ILogger? log = null,
+        BiosInstallGate? gate = null)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxPackageBytes);
 
+        _gate = gate ?? new BiosInstallGate();
         _launcher = launcher ?? new SystemProcessLauncher();
         _signatureVerifier = signatureVerifier ?? WinVerifyTrustSignatureVerifier.Instance;
         _wuaApiFactory = wuaApiFactory;
@@ -377,10 +395,23 @@ public sealed partial class AgentBiosOperations : IAgentBiosOperations
             Error: detail);
     }
 
+    /// <summary>
+    /// Installs a vendor's BIOS package. <paramref name="ct"/> stops the preparation only: an installer that has started runs until it
+    /// exits, because stopping it could interrupt a flash. So this can take longer than the caller waits.
+    /// </summary>
     public async Task<BiosAgentInstallResult> RunBiosInstallerAsync(BiosAgentInstallRequest request, CancellationToken ct = default)
     {
         if (request is null)
             return Reject("No BIOS install request was provided.");
+
+        if (!_gate.TryEnter())
+            return Reject(BiosInstallGate.Busy);
+        try { return await RunOnlyBiosInstallerAsync(request, ct).ConfigureAwait(false); }
+        finally { _gate.Exit(); }
+    }
+
+    private async Task<BiosAgentInstallResult> RunOnlyBiosInstallerAsync(BiosAgentInstallRequest request, CancellationToken ct)
+    {
 
         if (!BiosAgentInstallModes.TryValidateVendorAndMode(request.VendorId, request.InstallMode, out _, out var mode))
             return Reject("Unsupported or mismatched BIOS vendor and install mode.");
@@ -399,7 +430,7 @@ public sealed partial class AgentBiosOperations : IAgentBiosOperations
         var timeout = TimeSpan.FromMilliseconds(Math.Clamp(request.TimeoutMs, MinTimeoutMs, MaxTimeoutMs));
 
         if (mode == BiosAgentInstallModes.DellDcuCli)
-            return await RunAllowlistedDcuCliAsync(request, normalizedSha256, timeout, ct).ConfigureAwait(false);
+            return await RunAllowlistedDcuCliAsync(request, normalizedSha256, ct).ConfigureAwait(false);
 
         if (!BiosAgentInstallModes.TryGetRequiredExtension(mode, out var requiredExt) || string.IsNullOrEmpty(requiredExt))
             return Reject("Unsupported BIOS install mode.");
@@ -487,7 +518,8 @@ public sealed partial class AgentBiosOperations : IAgentBiosOperations
 
                     if (innerFlasher is null)
                     {
-                        var extractResult = await ExecuteInstallerAsync(
+                        // -e only unpacks, so this run may be stopped.
+                        var extractResult = await RunAsync(
                             stagedPath,
                             BuildHpSoftPaqExtractArguments(extractDir),
                             timeout,
@@ -538,10 +570,10 @@ public sealed partial class AgentBiosOperations : IAgentBiosOperations
                 {
                     var extractDir = Path.Combine(runStagingDir, "extracted");
                     Directory.CreateDirectory(extractDir);
+                    // Never stopped: a package that ignores /EXTRACT=YES flashes during this run.
                     var extractResult = await ExecuteInstallerAsync(
                         stagedPath,
                         BuildLenovoSfxExtractArguments(extractDir),
-                        timeout,
                         runStagingDir,
                         ct).ConfigureAwait(false);
 
@@ -574,7 +606,7 @@ public sealed partial class AgentBiosOperations : IAgentBiosOperations
                 }
             }
 
-            return await ExecuteInstallerAsync(executablePath, arguments, timeout, workingDirectory, ct).ConfigureAwait(false);
+            return await ExecuteInstallerAsync(executablePath, arguments, workingDirectory, ct).ConfigureAwait(false);
         }
         finally
         {
@@ -681,7 +713,9 @@ public sealed partial class AgentBiosOperations : IAgentBiosOperations
                 Message: "Windows Update Agent is only available on Windows.");
         }
 
-        var clampedTimeout = TimeSpan.FromMilliseconds(Math.Clamp(timeout.TotalMilliseconds, MinTimeoutMs, MaxTimeoutMs));
+        var clampedTimeout = timeout == Timeout.InfiniteTimeSpan
+            ? timeout
+            : TimeSpan.FromMilliseconds(Math.Clamp(timeout.TotalMilliseconds, MinTimeoutMs, MaxTimeoutMs));
 
         // The COM install can't be stopped once started, so a timed-out one keeps running. Remember it: a retry for the same update
         // waits on that install instead of starting a second one.
@@ -690,13 +724,23 @@ public sealed partial class AgentBiosOperations : IAgentBiosOperations
         {
             if (!_wuaInstalls.TryGetValue(updateId, out install!) || install.IsCompleted)
             {
+                if (!_gate.TryEnter())
+                {
+                    return new BiosWuaInstallOutcome(
+                        Succeeded: false,
+                        ResultCode: AgentWindowsUpdate.FailedCode,
+                        RebootRequired: false,
+                        Message: BiosInstallGate.Busy);
+                }
+
                 install = Task.Run(() =>
                 {
-                    var api = _wuaApiFactory is not null
-                        ? _wuaApiFactory()
-                        : CreateWindowsWuaApi();
+                    IWindowsUpdateApi? api = null;
                     try
                     {
+                        api = _wuaApiFactory is not null
+                            ? _wuaApiFactory()
+                            : CreateWindowsWuaApi();
                         return AgentWindowsUpdate.InstallOneDetailed(api, updateId);
                     }
                     finally
@@ -705,6 +749,7 @@ public sealed partial class AgentBiosOperations : IAgentBiosOperations
                         {
                             try { disposable.Dispose(); } catch { }
                         }
+                        _gate.Exit();
                     }
                 }, CancellationToken.None);
                 _wuaInstalls[updateId] = install;
@@ -785,7 +830,6 @@ public sealed partial class AgentBiosOperations : IAgentBiosOperations
     private async Task<BiosAgentInstallResult> RunAllowlistedDcuCliAsync(
         BiosAgentInstallRequest request,
         string? normalizedSha256,
-        TimeSpan timeout,
         CancellationToken ct)
     {
         if (_allowedToolRoots.Count == 0)
@@ -845,12 +889,26 @@ public sealed partial class AgentBiosOperations : IAgentBiosOperations
         return await ExecuteInstallerAsync(
             resolvedTool,
             arguments,
-            timeout,
             Path.GetDirectoryName(resolvedTool),
             ct).ConfigureAwait(false);
     }
 
-    private async Task<BiosAgentInstallResult> ExecuteInstallerAsync(
+    /// <summary>
+    /// Runs a program that may flash the BIOS and waits until it exits, however long that takes. The launcher ends a process at its
+    /// time limit or when it is cancelled, so it gets neither.
+    /// </summary>
+    private Task<BiosAgentInstallResult> ExecuteInstallerAsync(
+        string executablePath,
+        IReadOnlyList<string> arguments,
+        string? workingDirectory,
+        CancellationToken ct)
+    {
+        // Last chance to stop: the caller may have given up while the package was being prepared.
+        ct.ThrowIfCancellationRequested();
+        return RunAsync(executablePath, arguments, Timeout.InfiniteTimeSpan, workingDirectory, CancellationToken.None);
+    }
+
+    private async Task<BiosAgentInstallResult> RunAsync(
         string executablePath,
         IReadOnlyList<string> arguments,
         TimeSpan timeout,

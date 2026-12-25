@@ -496,10 +496,7 @@ public static class HistoryQuery
     /// <summary>Key measurement per stress test for the trend list: (measurement, friendly label, unit).</summary>
     public static (string Name, string Label, string Unit)? TrendKey(string module) =>
         string.Equals(module, ModuleSlugs.CpuStress, StringComparison.OrdinalIgnoreCase) ? ("MaxCpuTemperatureC", "Peak CPU temperature", "°C")
-        : string.Equals(module, ModuleSlugs.MemoryTest, StringComparison.OrdinalIgnoreCase) ? ("MaxCpuTemperatureC", "Peak CPU temperature", "°C")
         : string.Equals(module, ModuleSlugs.GpuStress, StringComparison.OrdinalIgnoreCase) ? ("MaxGpuTemperatureC", "Peak GPU temperature", "°C")
-        : string.Equals(module, ModuleSlugs.DiskSpeed, StringComparison.OrdinalIgnoreCase) ? ("SequentialReadMBps", "Read speed", "MB/s")
-        : string.Equals(module, ModuleSlugs.NetworkTest, StringComparison.OrdinalIgnoreCase) ? ("DownloadMbps", "Download speed", "Mbps")
         : null;
 
     /// <summary>Last <paramref name="max"/> values of the module's key measurement, oldest first (runs without it are skipped).</summary>

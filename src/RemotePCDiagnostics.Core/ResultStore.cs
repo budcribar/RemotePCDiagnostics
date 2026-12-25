@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Collections.Immutable;
+using System.Runtime.CompilerServices;
 
 namespace RemotePCDiagnostics.Core;
 
@@ -38,18 +39,80 @@ public sealed class ResultStore
     /// nothing in this session has stored a newer one. Reads that refresh what the app shows at start (the hardware inventory) still run.</summary>
     public bool IsRestored(string moduleName) => _restored.ContainsKey(moduleName);
 
+    /// <summary>Every result object that was loaded from an earlier app session, modules' and instances' alike.</summary>
+    private readonly ConditionalWeakTable<DiagnosticResult, object> _fromEarlierSession = new();
+
+    /// <summary>True when <paramref name="result"/> itself was loaded from an earlier app session: it was logged when it was made, so it
+    /// isn't news. Unlike <see cref="IsRestored"/> this covers instance results, and stays true for that result after a newer one replaced it.</summary>
+    public bool IsFromEarlierSession(DiagnosticResult result) => _fromEarlierSession.TryGetValue(result, out _);
+
+    private readonly object _writeGate = new();
+
     /// <summary>Stores a result saved by an earlier app session (see <see cref="IsRestored"/>).</summary>
     public void Restore(DiagnosticResult result)
     {
-        Set(result);
-        if (result.InstanceKey is null) _restored[result.ModuleName] = 0;
+        _fromEarlierSession.AddOrUpdate(result, result.ModuleName);
+        if (result.InstanceKey is { } instance)
+        {
+            _instances[Key(result.ModuleName, instance)] = result;
+            InstanceChanged?.Invoke(this, result);
+            return;
+        }
+        lock (_writeGate)
+        {
+            _results[result.ModuleName] = result;
+            _restored[result.ModuleName] = 0;
+            ImmutableInterlocked.Update(ref _snapshot, static (d, r) => d.SetItem(r.ModuleName, r), result);
+        }
+        Changed?.Invoke(this, result);
+    }
+
+    /// <summary>
+    /// Stores a result saved by an earlier app session only if no live (non-<see cref="DiagnosticStatus.NotRun"/>) result has already
+    /// been recorded for the same module or instance. Used by background startup loading so stale disk state never overwrites a live run.
+    /// </summary>
+    public bool RestoreIfNotRun(DiagnosticResult result)
+    {
+        _fromEarlierSession.AddOrUpdate(result, result.ModuleName);
+        if (result.InstanceKey is { } instance)
+        {
+            if (!_instances.TryAdd(Key(result.ModuleName, instance), result)) return false;
+            InstanceChanged?.Invoke(this, result);
+            return true;
+        }
+        lock (_writeGate)
+        {
+            if (_results.TryGetValue(result.ModuleName, out var existing) && existing.Status != DiagnosticStatus.NotRun)
+                return false;
+            _results[result.ModuleName] = result;
+            _restored[result.ModuleName] = 0;
+            ImmutableInterlocked.Update(ref _snapshot, static (d, r) => d.SetItem(r.ModuleName, r), result);
+        }
+        Changed?.Invoke(this, result);
+        return true;
     }
 
     /// <summary>Stores <paramref name="result"/> unless the module already has one (a result restored from an earlier session).</summary>
     public void SetIfMissing(DiagnosticResult result)
     {
-        if (result.InstanceKey is null && _results.ContainsKey(result.ModuleName)) return;
-        Set(result);
+        if (result.InstanceKey is not null)
+        {
+            Set(result);
+            return;
+        }
+        lock (_writeGate) // the check too: saved results load in the background, and "Not run" must not replace one stored meanwhile
+        {
+            if (_results.ContainsKey(result.ModuleName)) return;
+            StoreLocked(result);
+        }
+        Changed?.Invoke(this, result);
+    }
+
+    private void StoreLocked(DiagnosticResult result)
+    {
+        _results[result.ModuleName] = result;
+        _restored.TryRemove(result.ModuleName, out _);
+        ImmutableInterlocked.Update(ref _snapshot, static (d, r) => d.SetItem(r.ModuleName, r), result);
     }
 
     public void Set(DiagnosticResult result)
@@ -60,9 +123,7 @@ public sealed class ResultStore
             InstanceChanged?.Invoke(this, result);
             return;
         }
-        _results[result.ModuleName] = result;
-        _restored.TryRemove(result.ModuleName, out _);
-        ImmutableInterlocked.Update(ref _snapshot, static (d, r) => d.SetItem(r.ModuleName, r), result);
+        lock (_writeGate) StoreLocked(result);
         Changed?.Invoke(this, result);
     }
 }

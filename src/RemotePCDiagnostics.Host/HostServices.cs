@@ -25,6 +25,18 @@ namespace RemotePCDiagnostics.Host;
 /// </summary>
 public static class HostServices
 {
+    /// <summary>Connects to the Agent over local gRPC IPC and verifies <c>contract_version</c>.</summary>
+    internal static async Task<IElevatedCommandBridge> ConnectGrpcBridgeAsync(
+        string endpoint,
+        TimeSpan timeout,
+        CancellationToken ct)
+    {
+        var session = await RemotePCDiagnostics.Agent.Grpc.Client.GrpcBridgeFactory.ConnectAndVerifyAsync(
+            endpoint,
+            new RemotePCDiagnostics.Agent.Grpc.Client.IpcChannelOptions { ConnectTimeout = timeout },
+            ct: ct).ConfigureAwait(false);
+        return session.Bridge;
+    }
     /// <summary>Registers RemoteBlazorWebView and everything the app needs. <paramref name="log"/> is the file log line writer, used for ILogger lines only when <paramref name="loggers"/> is null
     /// (<see cref="App.Log"/>); <paramref name="logEvent"/> writes a Windows Event Log entry (<see cref="App.Event"/>).
     /// <paramref name="modulesFolder"/> overrides where module DLLs are loaded from (tests pass an empty folder so the PC's installed modules don't matter).
@@ -107,12 +119,20 @@ public sealed class WindowsPlatform : IRpcdPlatform
         ILogger L<T>() => context.For<T>();
 #if RPCD_STORE
         // The Store package never runs anything as administrator (no allowElevation): it only connects to a separately installed Agent.
-        services.AddSingleton<ElevationService>(sp => new ElevationService(sp.GetRequiredService<ISessionContext>(), L<ElevationService>(), canStartHelper: false));
+        services.AddSingleton<ElevationService>(sp => new ElevationService(
+            sp.GetRequiredService<ISessionContext>(),
+            L<ElevationService>(),
+            canStartHelper: false,
+            bridgeConnector: HostServices.ConnectGrpcBridgeAsync));
 #else
-        services.AddSingleton<ElevationService>(sp => new ElevationService(sp.GetRequiredService<ISessionContext>(), L<ElevationService>()));
+        services.AddSingleton<ElevationService>(sp => new ElevationService(
+            sp.GetRequiredService<ISessionContext>(),
+            L<ElevationService>(),
+            bridgeConnector: HostServices.ConnectGrpcBridgeAsync));
 #endif
         services.AddSingleton<IElevationContext>(sp => sp.GetRequiredService<ElevationService>());
         services.AddSingleton<IElevatedCommandBridge>(sp => sp.GetRequiredService<ElevationService>());
+        services.AddSingleton<IAgentDomainReadSource>(sp => sp.GetRequiredService<ElevationService>());
         // Startup apps, services, hibernation, Fast Startup and DNS changes that need administrator rights: made by the Agent.
         services.AddSingleton<IAdminSettingsBackend>(sp => new AgentAdminSettings(sp.GetRequiredService<IElevatedCommandBridge>()));
         // HKLM policy values, extension blocklists, the page file and Defender exclusions: made by the Agent too.
@@ -122,19 +142,24 @@ public sealed class WindowsPlatform : IRpcdPlatform
         // Save As on this PC's screen (the QA certificate). A remote technician's browser downloads instead.
         services.AddSingleton<IFileSaveDialog, WpfFileSaveDialog>();
 #if RPCD_STORE
-        // The Store edition may have no Agent: WMI goes to the Agent when it is connected, else the app reads it as the signed-in user, so
-        // checks without a legacy reader (Sound, Sleep & wake, Windows maintenance) still read what a standard user can.
+        // The Store edition may have no Agent: domain snapshots go to the Agent over gRPC while connected (zero WQL on the wire),
+        // else standard-user local WMI so checks without a legacy reader still read what a standard user can.
         services.AddSingleton<RemotePCDiagnostics.Core.DataSources.IWmiSource>(sp => new RemotePCDiagnostics.Core.DataSources.NotingWmiSource(
-            new RemotePCDiagnostics.Core.DataSources.AgentOrLocalWmiSource(sp.GetRequiredService<IElevatedCommandBridge>(),
-                new RemotePCDiagnostics.Core.DataSources.SystemWmiSource(L<RemotePCDiagnostics.Core.DataSources.SystemWmiSource>()))));
+            new RemotePCDiagnostics.Core.DataSources.AgentOrLocalWmiSource(
+                sp.GetRequiredService<IElevatedCommandBridge>(),
+                new RemotePCDiagnostics.Core.DataSources.SystemWmiSource(L<RemotePCDiagnostics.Core.DataSources.SystemWmiSource>()),
+                new RemotePCDiagnostics.Core.DataSources.DomainSnapshotWmiAdapter(sp.GetRequiredService<IAgentDomainReadSource>()))));
 #else
-        // WMI is read by the Agent, never by the app (it has the rights some classes need).
+        // WMI-based checks read through the Agent's OS-neutral domain snapshot RPCs (zero WQL on the wire), failing fast when disconnected.
         services.AddSingleton<RemotePCDiagnostics.Core.DataSources.IWmiSource>(sp => new RemotePCDiagnostics.Core.DataSources.NotingWmiSource(
-            new RemotePCDiagnostics.Core.DataSources.AgentWmiSource(sp.GetRequiredService<IElevatedCommandBridge>())));
+            new RemotePCDiagnostics.Core.DataSources.DomainSnapshotWmiAdapter(sp.GetRequiredService<IAgentDomainReadSource>())));
 #endif
         // The registry keys checks read need no administrator rights, so the app reads them itself.
         services.AddSingleton<RemotePCDiagnostics.Core.DataSources.IRegistrySource>(_ => new RemotePCDiagnostics.Core.DataSources.SystemRegistrySource(L<RemotePCDiagnostics.Core.DataSources.SystemRegistrySource>()));
         services.AddSingleton<RemotePCDiagnostics.Core.DataSources.IPackageSource>(_ => new RemotePCDiagnostics.Host.Platform.SystemPackageSource(L<RemotePCDiagnostics.Host.Platform.SystemPackageSource>()));
+        // The browsers' own settings files, in the signed-in user's profile: no administrator rights needed.
+        services.AddSingleton<RemotePCDiagnostics.Core.DataSources.IBrowserSource>(_ => new RemotePCDiagnostics.Core.DataSources.WindowsBrowserSource(
+            new RemotePCDiagnostics.Core.DataSources.SystemRegistrySource(L<RemotePCDiagnostics.Core.DataSources.SystemRegistrySource>()), log: L<RemotePCDiagnostics.Core.DataSources.WindowsBrowserSource>()));
         services.AddSingleton<RemotePCDiagnostics.Core.Security.IAntivirusProductSource>(_ => new WindowsAntivirusProductSource(L<WindowsAntivirusProductSource>()));
         services.AddReaders();
 #if RPCD_STORE

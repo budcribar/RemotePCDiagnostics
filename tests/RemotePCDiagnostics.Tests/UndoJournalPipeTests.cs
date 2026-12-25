@@ -1,5 +1,8 @@
 using RemotePCDiagnostics.Core.Areas;
+using RemotePCDiagnostics.Agent.Grpc;
+using RemotePCDiagnostics.Agent.Grpc.Client;
 using RemotePCDiagnostics.Core.Changes;
+using RemotePCDiagnostics.Core.Osquery;
 using RemotePCDiagnostics.Core.Session;
 using Xunit;
 
@@ -26,7 +29,7 @@ public sealed class UndoJournalPipeTests
             var (server, task, client) = await StartAsync(() => new FileChangeJournal(path), cts.Token);
             using (server)
             {
-                await using (client)
+                using (client)
                 {
                     var journal = await AgentChangeJournal.LoadAsync(client, ct: cts.Token);
                     Assert.NotNull(journal);
@@ -68,7 +71,7 @@ public sealed class UndoJournalPipeTests
             var (server, task, client) = await StartAsync(() => new FileChangeJournal(path), cts.Token, launcher);
             using (server)
             {
-                await using (client)
+                using (client)
                 {
                     var journal = await AgentChangeJournal.LoadAsync(client, ct: cts.Token);
                     Assert.NotNull(journal);
@@ -94,7 +97,7 @@ public sealed class UndoJournalPipeTests
         var (server, task, client) = await StartAsync(null, cts.Token);
         using (server)
         {
-            await using (client)
+            using (client)
             {
                 Assert.Null(await AgentChangeJournal.LoadAsync(client, ct: cts.Token));
                 Assert.False(await client.RemoveJournalChangeAsync(Guid.NewGuid(), cts.Token));
@@ -104,14 +107,27 @@ public sealed class UndoJournalPipeTests
         }
     }
 
-    private static async Task<(AdminPipeServer, Task, AdminPipeClient)> StartAsync(Func<IChangeJournal>? journal, CancellationToken ct,
-        ScriptedLauncher? launcher = null)
+    private static Task<(IDisposable, Task, GrpcElevatedCommandBridge)> StartAsync(Func<IChangeJournal>? journal, CancellationToken ct,
+        ScriptedLauncher? launcher = null) =>
+        GrpcTestHarness.StartLegacyTupleAsync(new AgentControlHandlerDependencies
+        {
+            ProcessLauncher = launcher ?? new ScriptedLauncher((_, _) => ScriptedLauncher.Ok("")),
+            ChangeJournalFactory = journal,
+            AdminSettings = launcher is null ? null : new HibernateForwardingSettings(launcher),
+        }, ct);
+
+    private sealed class HibernateForwardingSettings(IProcessLauncher launcher) : IAdminSettingsBackend
     {
-        var pipeName = $"rpd-test-{Guid.NewGuid():N}";
-        var server = new AdminPipeServer(new AdminPipeServerOptions { PipeName = pipeName, ExpectedClientPid = Environment.ProcessId },
-            launcher ?? new ScriptedLauncher((_, _) => ScriptedLauncher.Ok("")), changeJournal: journal);
-        var task = server.RunSingleSessionAsync(ct);
-        var client = await AdminPipeClient.ConnectAsync(pipeName, TimeSpan.FromSeconds(10), ct);
-        return (server, task, client);
+        public void SetStartupApproved(string name, byte[]? value) { }
+        public void SetServiceStartType(string service, string startType) { }
+        public void RestoreServiceValue(string service, string name, int? value) { }
+        public void StartService(string service) { }
+        public void StopService(string service) { }
+        public void SetHibernateType(bool reduced) =>
+            launcher.RunAsync("powercfg.exe", ["/h", "/type", reduced ? "reduced" : "full"], TimeSpan.FromSeconds(10), CancellationToken.None).GetAwaiter().GetResult();
+        public void DeleteHibernateValue(string name) { }
+        public void SetFastStartup(int value) { }
+        public void SetAdapterDns(string alias, IReadOnlyList<string> servers) { }
+        public bool IsDriver(string service) => false;
     }
 }

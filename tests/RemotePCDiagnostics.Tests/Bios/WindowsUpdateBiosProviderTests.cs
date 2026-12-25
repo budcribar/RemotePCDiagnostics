@@ -39,27 +39,12 @@ public sealed class WindowsUpdateBiosProviderTests
             return inner is not null ? inner(call, ct) : Task.FromResult(new ProcessResult(0, "", ""));
         });
 
-    private static async Task<(AdminPipeServer Server, Task ServerTask, AdminPipeClient Client)> StartPipeAsync(
+    private static Task<BiosGrpcTestPipe> StartPipeAsync(
         IProcessLauncher agentLauncher,
         IAgentBiosOperations? biosOps,
         CancellationToken ct,
-        ILogger? log = null)
-    {
-        var pipeName = $"rpd-bios-wua-{Guid.NewGuid():N}";
-        var server = new AdminPipeServer(
-            new AdminPipeServerOptions
-            {
-                PipeName = pipeName,
-                ExpectedClientPid = Environment.ProcessId,
-            },
-            launcher: agentLauncher,
-            log: log,
-            biosOperations: biosOps);
-
-        var serverTask = server.RunSingleSessionAsync(ct);
-        var client = await AdminPipeClient.ConnectAsync(pipeName, TimeSpan.FromSeconds(10), ct);
-        return (server, serverTask, client);
-    }
+        ILogger? log = null) =>
+        BiosGrpcTestPipe.StartAsync("rpd-bios-wua", agentLauncher, biosOps, ct, log);
 
     private static BiosInstallRequest CreateWuaInstallRequest(
         BiosSystemIdentity? system = null,
@@ -434,10 +419,9 @@ public sealed class WindowsUpdateBiosProviderTests
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(20));
         var ops = new AgentBiosOperations(agentLauncher, wuaApiFactory: () => fakeWuaApi);
 
-        var (server, serverTask, client) = await StartPipeAsync(agentLauncher, ops, cts.Token);
-        using (server)
+        await using var server = await StartPipeAsync(agentLauncher, ops, cts.Token);
+        var client = server.Bridge;
         {
-            await using (client)
             {
                 var log = new CapturedLog();
                 var provider = new WindowsUpdateBiosProvider(
@@ -467,7 +451,7 @@ public sealed class WindowsUpdateBiosProviderTests
                 log.AssertDoesNotContainSecret();
             }
 
-            await serverTask;
+
         }
     }
 
@@ -482,10 +466,9 @@ public sealed class WindowsUpdateBiosProviderTests
             var notFoundApi = new FakeWuaApi { FoundUpdates = [] };
             using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(20));
             var ops = new AgentBiosOperations(agentLauncher, wuaApiFactory: () => notFoundApi);
-            var (server, serverTask, client) = await StartPipeAsync(agentLauncher, ops, cts.Token);
-            using (server)
+            await using (var server = await StartPipeAsync(agentLauncher, ops, cts.Token))
             {
-                await using (client)
+                var client = server.Bridge;
                 {
                     var provider = new WindowsUpdateBiosProvider(
                         wuaClient: localWua,
@@ -502,7 +485,7 @@ public sealed class WindowsUpdateBiosProviderTests
                     Assert.Empty(localWua.InstalledUpdateIds);
                 }
 
-                await serverTask;
+    
             }
         }
 
@@ -514,10 +497,9 @@ public sealed class WindowsUpdateBiosProviderTests
             };
             using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(20));
             var ops = new AgentBiosOperations(agentLauncher, wuaApiFactory: () => comFailApi);
-            var (server, serverTask, client) = await StartPipeAsync(agentLauncher, ops, cts.Token);
-            using (server)
+            await using (var server = await StartPipeAsync(agentLauncher, ops, cts.Token))
             {
-                await using (client)
+                var client = server.Bridge;
                 {
                     var log = new CapturedLog();
                     var provider = new WindowsUpdateBiosProvider(
@@ -538,7 +520,7 @@ public sealed class WindowsUpdateBiosProviderTests
                     log.AssertDoesNotContainSecret();
                 }
 
-                await serverTask;
+    
             }
         }
     }
@@ -572,10 +554,9 @@ public sealed class WindowsUpdateBiosProviderTests
         // 2. Legacy Agent (biosOperations: null) -> throws AdminRequiredException -> fails closed, ZERO local WUA fallback!
         var agentLauncher = CreateGuardedLauncher();
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(20));
-        var (server, serverTask, client) = await StartPipeAsync(agentLauncher, biosOps: null, cts.Token);
-        using (server)
+        await using var server = await StartPipeAsync(agentLauncher, biosOps: null, cts.Token);
+        var client = server.Bridge;
         {
-            await using (client)
             {
                 var legacyProvider = new WindowsUpdateBiosProvider(
                     wuaClient: localWua,
@@ -593,7 +574,7 @@ public sealed class WindowsUpdateBiosProviderTests
                 Assert.Empty(localLauncher.Calls);
             }
 
-            await serverTask;
+
         }
     }
 
@@ -684,7 +665,7 @@ public sealed class WindowsUpdateBiosProviderTests
     }
 
     // -------------------------------------------------------------------------
-    // Lightweight Fake IWindowsUpdateApi for live AdminPipeServer round-trips
+    // Lightweight Fake IWindowsUpdateApi for live gRPC IPC round-trips
     // -------------------------------------------------------------------------
 
     private sealed class FakeWuaUpdate(string title, bool eulaAccepted, bool isDownloaded) : IFoundUpdate
@@ -862,10 +843,9 @@ public sealed class WindowsUpdateBiosProviderTests
         var agentLauncher = CreateGuardedLauncher();
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(20));
         var refusingOps = new RefusingBitLockerBiosOps($"Refused for {encodedSerial} and {spaceSlashSerial}");
-        var (server, serverTask, client) = await StartPipeAsync(agentLauncher, refusingOps, cts.Token);
-        using (server)
+        await using var server = await StartPipeAsync(agentLauncher, refusingOps, cts.Token);
+        var client = server.Bridge;
         {
-            await using (client)
             {
                 var provider = new WindowsUpdateBiosProvider(
                     wuaClient: new FakeWindowsUpdateClient(),
@@ -891,7 +871,7 @@ public sealed class WindowsUpdateBiosProviderTests
                 });
             }
 
-            await serverTask;
+
         }
     }
 
