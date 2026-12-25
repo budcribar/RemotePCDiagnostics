@@ -170,6 +170,6 @@ When a phase exists, the connector exposes it like this:
 1. The exact JavaScript hook, the result object, and the automation query option (`startAutomatically`, or whatever the pinned release uses) for the Speedometer 3 version we ship. They have changed between releases. Confirm them before the first pinned zip.
 2. The CPU-class rules, and the 10th and 25th percentile cuts. Those cuts are a starting point.
 3. The fixed page list, and the wording when a captive portal or a blocked network stops the run ("could not run").
-4. Firefox in the health check, or Chrome and Edge only until a Firefox reader exists. `BrowserKind` today is Chrome and Edge. Speedometer hides Firefox until RPCD can drive it, which is separate from that reader.
+4. Firefox in the health check, or Chrome and Edge only. `WindowsBrowserSource` in Core reads Firefox's acceleration setting and add-ons for the Programs check today; `BrowserKind` is still Chrome and Edge. Speedometer hides Firefox until RPCD can drive it, which is separate from that reader.
 5. Whether a shop-wide baseline is in scope after local samples exist, and who may upload them.
-6. Which preference key each browser uses for hardware acceleration, and reporting only when a policy forces it.
+6. Answered: `hardware_acceleration_mode.enabled` in Local State (Chrome, Edge) and `layers.acceleration.disabled` in prefs.js (Firefox), overridden by the `HardwareAccelerationModeEnabled` and `HardwareAcceleration` policies. The Programs check reports them (`BrowserCards`); if `BrowserHealth` is built, those two cards move there.

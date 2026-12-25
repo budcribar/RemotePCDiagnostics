@@ -61,6 +61,7 @@ public sealed class HostQueryBackendSlot
         Drives = sp.GetService<IDriveSource>(),
         Wmi = sp.GetService<RemotePCDiagnostics.Core.DataSources.IWmiSource>(),
         Packages = sp.GetService<RemotePCDiagnostics.Core.DataSources.IPackageSource>(),
+        Browsers = sp.GetService<RemotePCDiagnostics.Core.DataSources.IBrowserSource>(),
         Audio = sp.GetService<RemotePCDiagnostics.Core.Audio.IAudioStateSource>(),
         Usb = sp.GetService<RemotePCDiagnostics.Core.Usb.IUsbTreeSource>(),
         Display = sp.GetService<RemotePCDiagnostics.Core.Display.IDisplaySource>(),

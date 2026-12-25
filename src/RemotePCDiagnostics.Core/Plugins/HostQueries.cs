@@ -23,7 +23,7 @@ public interface IHostQueries
     Task<Areas.DriveList?> ReadDrivesAsync(CancellationToken ct = default);
     /// <summary><c>storage.retrims</c>: the last retrim per drive letter.</summary>
     Task<IReadOnlyDictionary<char, RetrimRecord>> ReadRetrimsAsync(CancellationToken ct = default);
-    /// <summary><c>eventlog.query</c>: events from the System or Application log matching an XPath filter, newest first (null when the
+    /// <summary><c>eventlog.query</c>: events from an allowed log (System, Application, Microsoft Defender) matching an XPath filter, newest first (null when the
     /// log couldn't be read).</summary>
     Task<IReadOnlyList<WinEvent>?> QueryEventsAsync(string log, string xpath, int max, CancellationToken ct = default);
     /// <summary><c>events.reviewed</c>: the events the person marked as reviewed.</summary>
@@ -34,6 +34,9 @@ public interface IHostQueries
     /// <summary><c>packages.list</c>: the signed-in user's Store packages (<see cref="DataSources.IPackageSource"/>).</summary>
     Task<DataSources.WmiQueryResult> ListPackagesAsync(CancellationToken ct = default) =>
         Task.FromResult(DataSources.PackageList.Failed("This host can't list Store apps."));
+    /// <summary><c>browsers.state</c>: the browsers' graphics acceleration settings and Firefox's add-ons (<see cref="DataSources.IBrowserSource"/>).</summary>
+    Task<DataSources.BrowserSnapshot> ReadBrowsersAsync(CancellationToken ct = default) =>
+        Task.FromResult(DataSources.BrowserSnapshot.Unavailable("This host can't read browser settings."));
     /// <summary><c>audio.state</c>: the audio endpoints, defaults, mute, volume and app sessions, read with Core Audio in the app (the
     /// signed-in user's session; no administrator rights needed).</summary>
     Task<Audio.AudioState> ReadAudioStateAsync(CancellationToken ct = default) =>
@@ -62,16 +65,17 @@ public static class HostCapabilities
     public const string EventReviews = "events.reviewed";
     public const string WmiQuery = "wmi.query";
     public const string PackagesList = "packages.list";
+    public const string BrowsersState = "browsers.state";
     public const string AudioState = "audio.state";
     public const string UsbTree = "usb.tree";
     public const string DisplayState = "display.state";
     public const string DeviceSensorsState = "devicesensors.state";
 
     public static readonly IReadOnlySet<string> All = new HashSet<string>(StringComparer.Ordinal)
-        { SensorsRead, StorageDrives, StorageRetrims, EventLogQuery, EventReviews, WmiQuery, PackagesList, AudioState, UsbTree, DisplayState, DeviceSensorsState };
+        { SensorsRead, StorageDrives, StorageRetrims, EventLogQuery, EventReviews, WmiQuery, PackagesList, BrowsersState, AudioState, UsbTree, DisplayState, DeviceSensorsState };
 
     /// <summary>The logs <c>eventlog.query</c> reads (never Security).</summary>
-    public static readonly IReadOnlySet<string> AllowedLogs = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "System", "Application" };
+    public static readonly IReadOnlySet<string> AllowedLogs = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "System", "Application", DefenderScans.Channel };
 
     public const int MaxEvents = 1000;
     public const int MaxXPathLength = 2000;
@@ -100,6 +104,8 @@ public sealed record HostQueryBackend
     public DataSources.IWmiSource? Wmi { get; init; }
     /// <summary>The signed-in user's Store packages (read in the app; no administrator rights needed).</summary>
     public DataSources.IPackageSource? Packages { get; init; }
+    /// <summary>The browsers' settings files, read in the app (the signed-in user's).</summary>
+    public DataSources.IBrowserSource? Browsers { get; init; }
     /// <summary>Core Audio, read in the app (the signed-in user's session).</summary>
     public Audio.IAudioStateSource? Audio { get; init; }
     /// <summary>The USB tree, read in the app.</summary>
@@ -202,6 +208,9 @@ public sealed class HostQueryServer(Func<HostQueryBackend?> backend, ILogger? lo
             case HostCapabilities.PackagesList:
                 var pk = await Need(backend.Packages).ReadPackagesAsync(ct).ConfigureAwait(false);
                 value = new WmiAnswer(pk.Error, pk.Rows?.Select(row => row.Values.ToDictionary(p => p.Key, p => p.Value)).ToList());
+                break;
+            case HostCapabilities.BrowsersState:
+                value = await Need(backend.Browsers).ReadAsync(ct).ConfigureAwait(false);
                 break;
             case HostCapabilities.AudioState:
                 value = await Need(backend.Audio).ReadAsync(ct).ConfigureAwait(false);
@@ -314,6 +323,10 @@ public sealed class HostQueriesClient(Action<ModuleHostMessage> send) : IHostQue
 
     public async Task<IReadOnlyCollection<string>> ReadEventReviewsAsync(CancellationToken ct = default) =>
         await QueryAsync<List<string>?>(HostCapabilities.EventReviews, null, ct).ConfigureAwait(false) ?? [];
+
+    public async Task<DataSources.BrowserSnapshot> ReadBrowsersAsync(CancellationToken ct = default) =>
+        await QueryAsync<DataSources.BrowserSnapshot?>(HostCapabilities.BrowsersState, null, ct).ConfigureAwait(false)
+        ?? DataSources.BrowserSnapshot.Unavailable("The app didn't return the browsers.");
 
     public async Task<Audio.AudioState> ReadAudioStateAsync(CancellationToken ct = default) =>
         await QueryAsync<Audio.AudioState?>(HostCapabilities.AudioState, null, ct).ConfigureAwait(false)
