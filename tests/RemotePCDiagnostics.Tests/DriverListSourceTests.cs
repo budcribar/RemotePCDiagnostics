@@ -21,6 +21,21 @@ public sealed class DriverListSourceTests(ITestOutputHelper output)
         }
     }
 
+    private sealed class Lines(ITestOutputHelper output) : Microsoft.Extensions.Logging.ILogger
+    {
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+        public bool IsEnabled(Microsoft.Extensions.Logging.LogLevel level) => true;
+        public void Log<TState>(Microsoft.Extensions.Logging.LogLevel level, Microsoft.Extensions.Logging.EventId id, TState state, Exception? error,
+            Func<TState, Exception?, string> text) => Say(text(state, error));
+
+        // To the console too, so a passing CI run shows the times.
+        public void Say(string line)
+        {
+            output.WriteLine(line);
+            Console.WriteLine(line);
+        }
+    }
+
     private static InstalledDriver Driver(string id, string? inf) =>
         new(id, "Audio", "Audio device", @"PCI\VEN_1", "MEDIA", inf, "Maker", "Provider", "1.2.3.4", new DateOnly(2026, 3, 9));
 
@@ -76,23 +91,60 @@ public sealed class DriverListSourceTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void A_signed_file_is_checked_again_only_after_it_changes()
+    {
+        var path = Path.GetTempFileName();
+        try
+        {
+            var files = new SignedFiles();
+            var checks = 0;
+            bool? answer = false;
+            bool? Ask() => files.Ask(path, _ => { checks++; return answer; });
+
+            Assert.False(Ask());
+            answer = true;
+            Assert.True(Ask());
+            Assert.True(Ask());
+            Assert.Equal(2, checks);
+
+            File.WriteAllText(path, "changed");
+            answer = false;
+            Assert.False(Ask());
+        }
+        finally { File.Delete(path); }
+    }
+
+    [Fact]
     public async Task On_Windows_both_ways_list_the_same_drivers()
     {
         Assert.SkipUnless(OperatingSystem.IsWindows(), "Reads this PC's drivers.");
-        var sw = Stopwatch.StartNew();
-        var direct = InstalledDriverReader.Read(null, Ct);
-        var directMs = sw.ElapsedMilliseconds;
-        sw.Restart();
-        var wmi = await new SystemWmiSource(timeout: SystemWmiSource.DriverListTimeout).QueryAsync(WmiHardwareInventorySource.Cimv2, Sql, Ct);
-        output.WriteLine($"direct: {direct.Count} rows in {directMs} ms; WMI: {wmi.Rows?.Count} rows in {sw.ElapsedMilliseconds} ms");
-        Assert.Null(wmi.Error);
+        var log = new Lines(output);
+        var source = new SystemWmiSource(timeout: SystemWmiSource.DriverListTimeout);
+        IReadOnlyList<WmiRow> direct = [];
+        WmiQueryResult? wmi = null;
+        // Twice each: Windows answers the first signature checks slower than the next ones.
+        for (var pass = 1; pass <= 2; pass++)
+        {
+            var sw = Stopwatch.StartNew();
+            direct = InstalledDriverReader.Read(log, Ct);
+            var directMs = sw.ElapsedMilliseconds;
+            sw.Restart();
+            wmi = await source.QueryAsync(WmiHardwareInventorySource.Cimv2, Sql, Ct);
+            log.Say($"driver list pass {pass}: direct {direct.Count} rows in {directMs} ms; WMI {wmi.Rows?.Count} rows in {sw.ElapsedMilliseconds} ms");
+        }
+        Assert.Null(wmi!.Error);
 
-        Assert.Equal(Lines(wmi.Rows!), Lines(direct));
+        var expected = Rows(wmi.Rows!);
+        var actual = Rows(direct);
+        Assert.NotEmpty(expected);
+        var differences = expected.Except(actual).Select(l => "WMI:    " + l).Concat(actual.Except(expected).Select(l => "direct: " + l)).ToList();
+        Assert.True(differences.Count == 0, string.Join('\n', differences));
 
-        // Devices without a driver aren't reported, so only the ones with a version count.
-        static string[] Lines(IEnumerable<WmiRow> rows) => [.. rows.Where(r => r.Str("DriverVersion").Length > 0)
-            .Select(r => string.Join(" | ", new[] { "DeviceID", "DeviceName", "Description", "HardWareID", "DeviceClass", "InfName", "Manufacturer", "DriverProviderName", "DriverVersion", "IsSigned" }
-                .Select(r.Str).Append(CimDates.Parse(r.Str("DriverDate"))?.ToString("O"))))
-            .Order(StringComparer.OrdinalIgnoreCase)];
+        // Devices without a driver aren't reported, so only the ones with a version count. WMI also lists printers, without a
+        // driver file or device name; the Drivers check never showed those.
+        // Manufacturer can differ (WMI: "(Standard system devices)", the device: "Microsoft") and only shows when there is no provider.
+        static string[] Rows(IEnumerable<WmiRow> rows) => [.. rows.Where(r => r.Str("InfName").Length > 0 && r.Str("DriverVersion").Length > 0)
+            .Select(r => string.Join(" | ", new[] { "DeviceID", "DeviceName", "Description", "HardWareID", "DeviceClass", "InfName", "DriverProviderName", "DriverVersion", "IsSigned" }
+                .Select(r.Str).Append(CimDates.Parse(r.Str("DriverDate"))?.ToString("O"))))];
     }
 }

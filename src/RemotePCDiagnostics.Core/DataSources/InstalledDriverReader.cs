@@ -13,15 +13,18 @@ public sealed record InstalledDriver(
     string DeviceId, string? DeviceName, string? Description, string? HardwareId, string? DeviceClass, string? InfName,
     string? Manufacturer, string? Provider, string? Version, DateOnly? Date)
 {
+    // The first check of a file is the slow part: on a build machine 5.3 s for all of them, and 0.1 s for listing the devices.
+    private const int ChecksAtOnce = 8;
+
     /// <summary>
-    /// The drivers as Win32_PnPSignedDriver rows. Many devices share a driver, so each INF's signature is checked once, a few at a time.
+    /// The drivers as Win32_PnPSignedDriver rows. Many devices share a driver, so each INF's signature is checked once, several at a time.
     /// Throws when <paramref name="isSigned"/> can't tell (null): a driver must not pass as signed because the check didn't work.
     /// </summary>
     public static IReadOnlyList<WmiRow> ToRows(IReadOnlyList<InstalledDriver> drivers, Func<string, bool?> isSigned, CancellationToken ct = default)
     {
         var signed = new ConcurrentDictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
         var infs = drivers.Select(d => d.InfName).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase);
-        foreach (var (inf, answer) in infs.AsParallel().WithDegreeOfParallelism(4).WithCancellation(ct).Select(inf => (inf, isSigned(inf))))
+        foreach (var (inf, answer) in infs.AsParallel().WithDegreeOfParallelism(ChecksAtOnce).WithCancellation(ct).Select(inf => (inf, isSigned(inf))))
             signed[inf] = answer ?? throw new InvalidOperationException($"The signature of {inf} couldn't be checked.");
         return [.. drivers.Select(d => WmiRow.From(
         [
@@ -42,12 +45,35 @@ public sealed record InstalledDriver(
 }
 
 /// <summary>
+/// Remembers which driver files are signed, so an unchanged file isn't checked again. A read that ran out of time keeps the answers it got.
+/// Only signed files are remembered: an unsigned or unreadable one may have been fixed since.
+/// </summary>
+public sealed class SignedFiles
+{
+    private readonly ConcurrentDictionary<(string Path, DateTime Written, long Size), bool> _signed = new();
+
+    public bool? Ask(string path, Func<string, bool?> isSigned)
+    {
+        var file = new FileInfo(path);
+        if (!file.Exists) return isSigned(path);
+        var key = (path.ToUpperInvariant(), file.LastWriteTimeUtc, file.Length);
+        if (_signed.ContainsKey(key)) return true;
+        var answer = isSigned(path);
+        if (answer == true) _signed[key] = true;
+        return answer;
+    }
+}
+
+/// <summary>
 /// Reads the installed drivers from the device manager (<c>cfgmgr32.dll</c>) and checks their signatures with <c>setupapi.dll</c>: the
-/// values of Win32_PnPSignedDriver without WMI. Only reads.
+/// values of Win32_PnPSignedDriver without WMI, for its rows that are a device (it also has printers, without a device name). Only reads.
 /// </summary>
 [Simulation.HardwareAccess]
 public static class InstalledDriverReader
 {
+    // For the life of the Agent, so only the first list after it starts waits for the signatures.
+    private static readonly SignedFiles Signed = new();
+
     private const uint CrSuccess = 0;
     private const uint CrBufferSmall = 0x1A;
     private const uint GetIdListPresent = 0x100;
@@ -67,7 +93,7 @@ public static class InstalledDriverReader
         var drivers = List(ct);
         var listed = sw.ElapsedMilliseconds;
         var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "INF");
-        var rows = InstalledDriver.ToRows(drivers, inf => OperatingSystem.IsWindows() ? IsSigned(Path.Combine(folder, inf), log) : null, ct);
+        var rows = InstalledDriver.ToRows(drivers, inf => OperatingSystem.IsWindows() ? Signed.Ask(Path.Combine(folder, inf), path => OperatingSystem.IsWindows() ? IsSigned(path, log) : null) : null, ct);
         log.Line($"driver list: rows={rows.Count} list ms={listed} signatures ms={sw.ElapsedMilliseconds - listed}");
         return rows;
     }
@@ -86,7 +112,9 @@ public static class InstalledDriverReader
             ct.ThrowIfCancellationRequested();
             // Unplugged since it was listed.
             if (CM_Locate_DevNodeW(out var node, id, 0) != CrSuccess) continue;
-            drivers.Add(new(id, Text(node, DriverDesc), Text(node, DeviceDesc), Text(node, HardwareIds), Text(node, Class)?.ToUpperInvariant(),
+            // As in WMI, the name is the device's and the description is the driver's: a volume's differ (its label, "WPD FileSystem Volume Driver").
+            // WMI writes the ID and the class in capitals; the checks compare them with other WMI answers.
+            drivers.Add(new(id.ToUpperInvariant(), Text(node, DeviceDesc), Text(node, DriverDesc), Text(node, HardwareIds), Text(node, Class)?.ToUpperInvariant(),
                 Text(node, DriverInfPath), Text(node, Manufacturer), Text(node, DriverProvider), Text(node, DriverVersion), Date(node, DriverDate)));
         }
         return drivers;
@@ -104,7 +132,8 @@ public static class InstalledDriverReader
         if (Property(node, key) is not { } bytes) return null;
         var text = Encoding.Unicode.GetString(bytes);
         var end = text.IndexOf('\0');
-        text = (end < 0 ? text : text[..end]).Trim();
+        // Not trimmed: a name of only spaces still counts as a name, as in WMI's answer.
+        text = end < 0 ? text : text[..end];
         return text.Length > 0 ? text : null;
     }
 

@@ -8,7 +8,7 @@ namespace RemotePCDiagnostics.Core.DataSources;
 public sealed class DriverListSource(Func<CancellationToken, IReadOnlyList<WmiRow>> read, IWmiSource wmi, ILogger? log = null, TimeSpan? limit = null) : IWmiSource
 {
     /// <summary>How long the direct read may take. With <see cref="WmiLimit"/> it adds up to <see cref="SystemWmiSource.DriverListTimeout"/>.</summary>
-    public static readonly TimeSpan ReadLimit = TimeSpan.FromSeconds(15);
+    public static readonly TimeSpan ReadLimit = TimeSpan.FromSeconds(25);
 
     /// <summary>What is left for WMI when the direct read used all its time.</summary>
     public static readonly TimeSpan WmiLimit = SystemWmiSource.DriverListTimeout - ReadLimit;
