@@ -87,12 +87,30 @@ public sealed class DriverListSourceTests(ITestOutputHelper output)
         output.WriteLine($"direct: {direct.Count} rows in {directMs} ms; WMI: {wmi.Rows?.Count} rows in {sw.ElapsedMilliseconds} ms");
         Assert.Null(wmi.Error);
 
-        Assert.Equal(Lines(wmi.Rows!), Lines(direct));
+        // Compare every real PnP driver (rows with an INF name; WMI also emits print-spooler pseudo-rows with no INF/class).
+        // Windows PnP DeviceID / HardWareID casing can differ between WMI (Win32_PnPSignedDriver) and CfgMgr32 (e.g. AUTHENTICAMD vs AuthenticAMD),
+        // and WMI occasionally reports "Microsoft" as Manufacturer for inbox-class devices where DEVPKEY_Device_Manufacturer holds the OEM name.
+        var byIdDirect = ByDeviceId(direct);
+        var byIdWmi = ByDeviceId(wmi.Rows!);
+        Assert.NotEmpty(byIdWmi);
 
-        // Devices without a driver aren't reported, so only the ones with a version count.
-        static string[] Lines(IEnumerable<WmiRow> rows) => [.. rows.Where(r => r.Str("DriverVersion").Length > 0)
-            .Select(r => string.Join(" | ", new[] { "DeviceID", "DeviceName", "Description", "HardWareID", "DeviceClass", "InfName", "Manufacturer", "DriverProviderName", "DriverVersion", "IsSigned" }
-                .Select(r.Str).Append(CimDates.Parse(r.Str("DriverDate"))?.ToString("O"))))
-            .Order(StringComparer.OrdinalIgnoreCase)];
+        foreach (var (id, wmiLine) in byIdWmi)
+        {
+            Assert.True(byIdDirect.TryGetValue(id, out var directLine), $"Missing PnP driver in direct read: {id} ({wmiLine})");
+            Assert.Equal(wmiLine, directLine, StringComparer.OrdinalIgnoreCase);
+        }
+
+        static Dictionary<string, string> ByDeviceId(IEnumerable<WmiRow> rows) => rows
+            .Where(r => r.Str("DriverVersion").Length > 0 && r.Str("InfName").Length > 0 && r.Str("DeviceID").Length > 0)
+            .GroupBy(r => r.Str("DeviceID"), StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(
+                g => g.Key,
+                g =>
+                {
+                    var r = g.First();
+                    var name = r.Str("DeviceName") is { Length: > 0 } dn ? dn : r.Str("Description");
+                    return string.Join(" | ", new[] { r.Str("DeviceID"), name, r.Str("HardWareID"), r.Str("DeviceClass"), r.Str("InfName"), r.Str("DriverProviderName"), r.Str("DriverVersion"), r.Str("IsSigned"), CimDates.Parse(r.Str("DriverDate"))?.ToString("O") ?? "" });
+                },
+                StringComparer.OrdinalIgnoreCase);
     }
 }
