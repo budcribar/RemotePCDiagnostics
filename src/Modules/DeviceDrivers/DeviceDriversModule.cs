@@ -9,8 +9,10 @@ namespace RemotePCDiagnostics.Core.Areas;
 /// <paramref name="source"/> (WMI in the app, osquery and PowerShell in the Store edition without an Agent), plus the driver updates
 /// Windows Update offers (asked online) and the newer packages in the PC maker's catalog (<paramref name="vendor"/>).
 /// </summary>
+/// <param name="driverUpdates">Asks for the waiting driver updates; Windows Update when null.</param>
 public sealed class DeviceDriversModule(IDeviceDriverSource source, SystemCommandRunner? commands = null, ILogger? log = null,
-    VendorDriverUpdates? vendor = null, VendorDriverInstallLog? vendorInstalls = null) : AreaModuleBase(log)
+    VendorDriverUpdates? vendor = null, VendorDriverInstallLog? vendorInstalls = null,
+    Func<CancellationToken, Task<PendingUpdateList?>>? driverUpdates = null) : AreaModuleBase(log)
 {
     public const string ModuleName = ModuleSlugs.DeviceDrivers;
 
@@ -23,19 +25,21 @@ public sealed class DeviceDriversModule(IDeviceDriverSource source, SystemComman
 
     protected override async Task<AreaReport> CollectAsync(IProgress<string>? progress, CancellationToken ct)
     {
-        // Asked alongside the other reads; scripted test runners (recordings) aren't asked, since both go online.
-        var pendingRead = commands is { IsScripted: false } ? ReadDriverUpdatesAsync(commands, ct) : null;
+        // Scripted test runners (recordings) aren't asked, since both go online.
+        var readUpdates = driverUpdates ?? (commands is { IsScripted: false } ? token => ReadDriverUpdatesAsync(commands, token) : null);
         var vendorRead = commands is { IsScripted: false } && vendor is not null ? vendor.ScanAsync(ct) : null;
-        var steps = pendingRead is null ? 2 : 3;
+        var steps = readUpdates is null ? 2 : 3;
         progress.ReportStep(1, steps, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.Drivers.Problems"));
         var problems = await source.ReadProblemDevicesAsync(ct).ConfigureAwait(false);
         progress.ReportStep(2, steps, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.Drivers.List"));
         var drivers = await source.ReadDriversAsync(ct).ConfigureAwait(false);
         var report = Build(problems, drivers);
-        if (pendingRead is null) return report;
+        if (readUpdates is null) return report;
         progress.ReportStep(3, steps, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.Drivers.Updates"));
+        // Asked only once the drivers are read: Windows Update's driver search goes through every device too, and run side by side
+        // it slowed the driver list past its 30-second limit on some PCs.
         PendingUpdateList? pending = null;
-        try { pending = await pendingRead.ConfigureAwait(false); }
+        try { pending = await readUpdates(ct).ConfigureAwait(false); }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
         catch (Exception ex) { LogWarn($"{Name}: pending driver updates unreadable: {ex.Message}"); }
         // Asked now, not after the maker's catalog: the answer may come meanwhile, but this check didn't get it.
