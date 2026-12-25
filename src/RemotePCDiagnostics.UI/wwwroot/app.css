@@ -1375,6 +1375,12 @@ a.btn { display: inline-flex; align-items: center; justify-content: center; gap:
 .kb-cap-held path, .kb-cap[data-held] path { fill: url(#kb-cap-held-grad); stroke: #7dd3fc; stroke-width: 1.4; filter: url(#kb-cap-glow-held); }
 .kb-cap-held .kb-cap-label, .kb-cap[data-held] .kb-cap-label { color: #ffffff; font-weight: 700; text-shadow: 0 0 8px rgba(255, 255, 255, 0.85); }
 .kb-cap-held .kb-homing-bar, .kb-cap[data-held] .kb-homing-bar { fill: #ffffff; }
+/* On a phone the frame gives its room to the keys. */
+@media (max-width: 600px) {
+    .kb-chassis { padding: 6px 4px 4px; border-radius: 10px; }
+    .kb-bezel-top { padding: 0 4px 5px; }
+    .kb-well { padding: 3px 2px 2px; border-radius: 6px; }
+}
 .kb-stats { margin-top: var(--space-4); margin-bottom: 0; }
 .phys-qa-note { display: flex; flex-direction: column; gap: var(--space-2); margin-top: var(--space-2); }
 .phys-qa-note input { width: 100%; box-sizing: border-box; }

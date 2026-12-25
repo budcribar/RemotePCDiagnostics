@@ -3435,6 +3435,15 @@
   <data name="Pane.KeyboardLayout" xml:space="preserve">
     <value>Distribución del teclado</value>
   </data>
+  <data name="Pane.KeyboardLedCapture" xml:space="preserve">
+    <value>Capturando teclas</value>
+  </data>
+  <data name="Pane.KeyboardLedCapsLock" xml:space="preserve">
+    <value>Bloq Mayús</value>
+  </data>
+  <data name="Pane.KeyboardLedNumLock" xml:space="preserve">
+    <value>Bloq Num</value>
+  </data>
   <data name="Pane.KeyboardNotesLabel" xml:space="preserve">
     <value>Nota opcional del teclado (p. ej. tecla flecha derecha pegajosa, distribución US ANSI)</value>
   </data>

@@ -76,11 +76,11 @@
                         <div class="kb-bezel-top" aria-hidden="true">
                             <span class="kb-bezel-brand">@Layout.Name</span>
                             <span class="kb-leds">
-                                <span class="kb-led @(_capturingKeys ? "kb-led-on" : "")" title="Capture"></span>
-                                <span class="kb-led @(_heldKeys.Contains("CapsLock") || _pressedKeys.Contains("CapsLock") ? "kb-led-ok" : "")" title="Caps Lock"></span>
+                                <span class="kb-led @(_capturingKeys ? "kb-led-on" : "")" title="@L("Pane.KeyboardLedCapture")"></span>
+                                <span class="kb-led @(_capturingKeys && _capsLockOn ? "kb-led-ok" : "")" title="@L("Pane.KeyboardLedCapsLock")" data-testid="keyboard-led-caps"></span>
                                 @if (Layout.Id.EndsWith("-numpad", StringComparison.Ordinal))
                                 {
-                                    <span class="kb-led @(_heldKeys.Contains("NumLock") || _pressedKeys.Contains("NumLock") ? "kb-led-ok" : "")" title="Num Lock"></span>
+                                    <span class="kb-led @(_capturingKeys && _numLockOn ? "kb-led-ok" : "")" title="@L("Pane.KeyboardLedNumLock")" data-testid="keyboard-led-num"></span>
                                 }
                             </span>
                         </div>
@@ -412,6 +412,9 @@ else
     private bool _autoPassed;
     private readonly HashSet<string> _pressedKeys = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _heldKeys = new(StringComparer.OrdinalIgnoreCase);
+    // Whether the locks are really on, as the page last saw them; not whether their keys were pressed.
+    private bool _capsLockOn;
+    private bool _numLockOn;
     private int _peakRollover;
     private string? _lastKeyDisplay;
     private string _keyboardNotes = "";
@@ -640,6 +643,9 @@ else
         public string[]? Held { get; set; }
         public int Peak { get; set; }
         public string? Last { get; set; }
+        /// <summary>Whether Caps Lock and Num Lock are on; null until the page has seen a key or a click to read them from.</summary>
+        public bool? CapsLock { get; set; }
+        public bool? NumLock { get; set; }
     }
 
     [JSInvokable]
@@ -650,6 +656,8 @@ else
         foreach (var code in batch.Held ?? [])
             if (!string.IsNullOrWhiteSpace(code)) _heldKeys.Add(code.Trim());
         if (!string.IsNullOrWhiteSpace(batch.Last)) _lastKeyDisplay = batch.Last;
+        _capsLockOn = batch.CapsLock ?? _capsLockOn;
+        _numLockOn = batch.NumLock ?? _numLockOn;
         RecordKeys(batch.Pressed ?? [], Math.Max(batch.Peak, _heldKeys.Count));
         StateHasChanged();
     }

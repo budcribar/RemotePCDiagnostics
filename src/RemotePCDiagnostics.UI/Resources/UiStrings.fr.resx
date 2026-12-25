@@ -3435,6 +3435,15 @@
   <data name="Pane.KeyboardLayout" xml:space="preserve">
     <value>Disposition du clavier</value>
   </data>
+  <data name="Pane.KeyboardLedCapture" xml:space="preserve">
+    <value>Capture des touches</value>
+  </data>
+  <data name="Pane.KeyboardLedCapsLock" xml:space="preserve">
+    <value>Verr. Maj</value>
+  </data>
+  <data name="Pane.KeyboardLedNumLock" xml:space="preserve">
+    <value>Verr. Num</value>
+  </data>
   <data name="Pane.KeyboardNotesLabel" xml:space="preserve">
     <value>Note facultative sur le clavier (ex. flèche droite qui accroche, disposition US ANSI)</value>
   </data>
