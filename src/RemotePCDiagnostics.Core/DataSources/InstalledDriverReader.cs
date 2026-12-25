@@ -86,7 +86,8 @@ public static class InstalledDriverReader
             ct.ThrowIfCancellationRequested();
             // Unplugged since it was listed.
             if (CM_Locate_DevNodeW(out var node, id, 0) != CrSuccess) continue;
-            drivers.Add(new(id, Text(node, DriverDesc), Text(node, DeviceDesc), Text(node, HardwareIds), Text(node, Class)?.ToUpperInvariant(),
+            // WMI writes the ID and the class in capitals; the checks compare them with other WMI answers.
+            drivers.Add(new(id.ToUpperInvariant(), Text(node, DriverDesc), Text(node, DeviceDesc), Text(node, HardwareIds), Text(node, Class)?.ToUpperInvariant(),
                 Text(node, DriverInfPath), Text(node, Manufacturer), Text(node, DriverProvider), Text(node, DriverVersion), Date(node, DriverDate)));
         }
         return drivers;
