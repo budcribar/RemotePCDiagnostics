@@ -123,6 +123,7 @@ public static class AreaReportExport
             Text(c.Detail, MaxValueLength), Text(c.DisabledReason, MaxValueLength)) { Selected = c.Selected ? true : null }).ToList();
 
     public const int MaxReviewedRows = 50;
+    public const int MaxFacts = 40;
 
     /// <summary>
     /// The id of a row a technician can mark as reviewed (crash and event rows), from its first review key; null for any other row.
@@ -166,6 +167,9 @@ public static class AreaReportExport
             RunCheck = card.RunCheck is { } link ? new ExportedCheckLink(link.CheckId, link.ButtonText) : null,
             OpenPage = card.OpenPage is { } page ? new ExportedPageLink(page.Path, page.ButtonText) : null,
             ListedRowCount = attention.Count,
+            Facts = card.Facts is { Count: > 0 } facts
+                ? facts.Take(MaxFacts).ToDictionary(f => Text(f.Key, MaxValueLength) ?? "", f => Text(f.Value, MaxValueLength) ?? "", StringComparer.Ordinal)
+                : null,
             ReviewedRows = reviewed?.Rows.Where(row => ReviewId(row) is not null).Take(MaxReviewedRows).Select(Row).ToList() is { Count: > 0 } done
                 ? done : null,
         };
@@ -243,6 +247,9 @@ public static class AreaReportExport
 
         /// <summary>How many rows qualify for <c>Rows</c> (every row that is not ok, and any row with a fix) before the cap.</summary>
         public int ListedRowCount { get; init; }
+
+        /// <summary>The card's named values for programs, such as <c>network_hash</c> on the Wi-Fi cards.</summary>
+        public IReadOnlyDictionary<string, string>? Facts { get; init; }
 
         /// <summary>Rows a technician marked as reviewed, which the card no longer counts (the drawer's Show reviewed).</summary>
         public IReadOnlyList<ExportedRow>? ReviewedRows { get; init; }

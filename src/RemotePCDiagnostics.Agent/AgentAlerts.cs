@@ -373,7 +373,8 @@ public sealed class AgentAlerts : IDisposable
 
         bool? gatewayReachable = null;
         var gateway = NetworkMetricsProbe.ReadDefaultGateway();
-        if (!string.IsNullOrWhiteSpace(gateway) && IPAddress.TryParse(gateway, out var gwIp))
+        // With a cable plugged in, the ping goes over the cable and says nothing about the Wi-Fi's router.
+        if (gateway is { Wired: false } && IPAddress.TryParse(gateway.Address, out var gwIp))
         {
             var burst = await NetworkMetricsProbe.SendPingBurstAsync(gwIp, count: 2, TimeSpan.FromSeconds(2), ct).ConfigureAwait(false);
             if (burst is { Sent: > 0 })

@@ -189,7 +189,7 @@ public sealed class WifiComparisonMetricsAlertsTests : IDisposable
         var probe = new NetworkMetricsProbe(
             internetTarget: "1.1.1.1",
             pingCount: 4,
-            getGateway: () => "192.168.1.1",
+            getGateway: () => new DefaultGateway("192.168.1.1", Wired: false),
             isMetered: () => false,
             pingBurst: (ip, count, _, _) =>
             {
@@ -208,6 +208,9 @@ public sealed class WifiComparisonMetricsAlertsTests : IDisposable
         Assert.Equal(ModuleSlugs.Network, res.ModuleName);
         Assert.Equal(DiagnosticStatus.Ok, res.Status);
         Assert.DoesNotContain("PrivateSsid", res.Message, StringComparison.OrdinalIgnoreCase);
+        // Admin groups PCs by this hash; without it every comparison ends in "insufficient data".
+        Assert.Equal(WifiNetworkHash.ComputeNetworkHash("PrivateSsid"), res.InstanceKey);
+        Assert.Equal("Wi-Fi network", res.InstanceLabel);
 
         var metrics = ((IKeyMetrics)res.Payload!).KeyMetrics!.ToDictionary(m => m.Id, m => m.Value);
         Assert.Equal(2.5, metrics["gateway_ping_ms"]);
@@ -220,12 +223,39 @@ public sealed class WifiComparisonMetricsAlertsTests : IDisposable
     }
 
     [Fact]
+    public async Task NetworkMetricsProbe_PingsOverACable_AreNotFiledUnderTheWifiNetwork()
+    {
+        var probe = new NetworkMetricsProbe(
+            getGateway: () => new DefaultGateway("192.168.1.1", Wired: true),
+            isMetered: () => false,
+            pingBurst: (_, count, _, _) => Task.FromResult<PingBurstResult?>(new PingBurstResult(count, count, 1)),
+            readWifi: () => new WifiCurrentConnection(true, -62, 866.7, WifiNetworkHash.ComputeNetworkHash("PrivateSsid"), null));
+
+        Assert.Null(Assert.Single(await probe.MeasureAsync(CancellationToken.None)).InstanceKey);
+    }
+
+    [Fact]
+    public void Exported_report_carries_the_Wifi_cards_facts()
+    {
+        var hash = WifiNetworkHash.ComputeNetworkHash("PrivateSsid")!;
+        var card = new AreaCard("wifi-radio", "Wi-Fi", AreaLevel.Ok, "", "", [], []) { Facts = new Dictionary<string, string> { ["network_hash"] = hash, ["signal_dbm"] = "-62" } };
+        var plain = new AreaCard("adapters", "Adapters", AreaLevel.Ok, "", "", [], []);
+
+        using var doc = System.Text.Json.JsonDocument.Parse(AreaReportExport.ToJson(new AreaReport([card, plain], "", DiagnosticStatus.Ok)));
+        var cards = doc.RootElement.GetProperty("cards");
+
+        Assert.Equal(hash, cards[0].GetProperty("facts").GetProperty("network_hash").GetString());
+        Assert.Equal("-62", cards[0].GetProperty("facts").GetProperty("signal_dbm").GetString());
+        Assert.False(cards[1].TryGetProperty("facts", out _));
+    }
+
+    [Fact]
     public async Task NetworkMetricsProbe_SkipsInternetPingOnMeteredConnections()
     {
         var pingedTargets = new List<string>();
         var probe = new NetworkMetricsProbe(
             internetTarget: "8.8.8.8",
-            getGateway: () => "192.168.43.1",
+            getGateway: () => new DefaultGateway("192.168.43.1", Wired: false),
             isMetered: () => true,
             pingBurst: (ip, count, _, _) =>
             {
@@ -250,7 +280,7 @@ public sealed class WifiComparisonMetricsAlertsTests : IDisposable
     public async Task NetworkMetricsProbe_GracefullyOmitsWifiMetrics_WhenNotOnWifiOrApiFails()
     {
         var probe = new NetworkMetricsProbe(
-            getGateway: () => "10.0.0.1",
+            getGateway: () => new DefaultGateway("10.0.0.1", Wired: true),
             isMetered: () => false,
             pingBurst: (_, count, _, _) => Task.FromResult<PingBurstResult?>(new PingBurstResult(count, count, 1.2)),
             readWifi: () => throw new InvalidOperationException("wlanapi unavailable"));
@@ -290,10 +320,63 @@ public sealed class WifiComparisonMetricsAlertsTests : IDisposable
         Assert.Equal((4, 30, -78, 5), (loaded.WifiDropsThreshold, loaded.WifiDropsWindowMinutes, loaded.WifiWeakSignalDbm, loaded.WifiConsecutiveReads));
     }
 
-    private static AlertEvent WlanEvent(int id, DateTimeOffset time, string ssid, string reason = "The network is disconnected by the driver.", string? bssid = "aa:bb:cc:dd:ee:01") =>
-        new(WifiDropTracker.WlanChannel, "Microsoft-Windows-WLAN-AutoConfig", id, id * 100L + time.Minute, time,
-            bssid is null ? [$"SSID={ssid}", $"Reason={reason}"] : [$"SSID={ssid}", $"BSSID={bssid}", $"Reason={reason}"],
-            $"SSID: {ssid}\r\nReason: {reason}");
+    /// <summary>An event with its data in the order Windows 11 writes it (Get-WinEvent -ListProvider Microsoft-Windows-WLAN-AutoConfig).</summary>
+    private static AlertEvent WlanEvent(int id, DateTimeOffset time, string ssid, string reason = "The network is disconnected by the driver.")
+    {
+        const string adapter = "Intel(R) Wi-Fi 6E AX211 160MHz", guid = "{11111111-2222-3333-4444-555555555555}", mode = "Automatic connection with a profile";
+        IReadOnlyList<string> data = id switch
+        {
+            8001 => [guid, adapter, mode, ssid, ssid, "Infrastructure", "802.11ax", "WPA2-Personal", "AES-CCMP", "No", "0x1"],
+            8002 => [guid, adapter, mode, ssid, ssid, "Infrastructure", reason, "229378", "0x1", "-80"],
+            8003 => [guid, adapter, mode, ssid, ssid, "Infrastructure", reason, "0x1", "0"],
+            12013 => [adapter, guid, "aa:bb:cc:dd:ee:01", ssid, "Infrastructure", "peer", "id", "user", "0x50005", reason],
+            _ => [adapter, guid, "aa:bb:cc:dd:ee:01", ssid, "Infrastructure", "0x1"],
+        };
+        return new(WifiDropTracker.WlanChannel, "Microsoft-Windows-WLAN-AutoConfig", id, id * 100L + time.Minute, time, data, null);
+    }
+
+    [Fact]
+    public void WifiDrops_TurningWifiOffTwice_IsNotADrop()
+    {
+        var tracker = new WifiDropTracker();
+        for (var round = 0; round < 4; round++)
+        {
+            var at = T0 + TimeSpan.FromMinutes(round * 6);
+            Assert.Null(tracker.Record(WlanEvent(11004, at, "Home"), AlertSettings.Default));
+            Assert.Null(tracker.Record(WlanEvent(8003, at, "Home", "The network is disconnected by the user."), AlertSettings.Default));
+            Assert.Null(tracker.Record(WlanEvent(11005, at + TimeSpan.FromMinutes(5), "Home"), AlertSettings.Default));
+            Assert.Null(tracker.Record(WlanEvent(8001, at + TimeSpan.FromMinutes(5), "Home"), AlertSettings.Default));
+        }
+        Assert.DoesNotContain(11004, WifiDropTracker.WlanEventIds);
+        Assert.DoesNotContain(11005, WifiDropTracker.WlanEventIds);
+    }
+
+    [Fact]
+    public void WifiDrops_FailedRetriesOfOneOutage_CountAsOneDrop()
+    {
+        var tracker = new WifiDropTracker();
+        Assert.Null(tracker.Record(WlanEvent(8003, T0, "Home"), AlertSettings.Default));
+        for (var minute = 1; minute < 10; minute++)
+            Assert.Null(tracker.Record(WlanEvent(minute % 2 == 0 ? 8002 : 11006, T0 + TimeSpan.FromMinutes(minute), "Home", "The specific network is not available."), AlertSettings.Default));
+    }
+
+    [Fact]
+    public void WifiDrops_NetworkNamedLikeAReason_StillCounts()
+    {
+        var tracker = new WifiDropTracker();
+        AlertSignal? signal = null;
+        for (var i = 0; i < 3; i++) signal = tracker.Record(WlanEvent(8003, T0 + TimeSpan.FromMinutes(i * 10), "Sleepy Hollow"), AlertSettings.Default);
+        Assert.Equal(WifiNetworkHash.ComputeNetworkHash("Sleepy Hollow"), signal?.InstanceId);
+    }
+
+    [Fact]
+    public void RouterUnreachable_RouterThatNeverAnswersPings_IsNotAFault()
+    {
+        var tracker = new WifiLevelTracker();
+        var silent = new WifiLevelReading(true, "abc", null, -60, false);
+        for (var i = 0; i < 6; i++)
+            Assert.Equal(LevelDecision.None, tracker.EvaluateRouterUnreachable(silent, AlertSettings.Default, open: false).Decision);
+    }
 
     [Fact]
     public void WifiDrops_IgnoresSingleAndDoubleDrops_FiresOnThirdWithinOneHour_AndNeverExposesRawSsid()
@@ -303,7 +386,9 @@ public sealed class WifiComparisonMetricsAlertsTests : IDisposable
         var expectedHash = WifiNetworkHash.ComputeNetworkHash("FamilySecretWifi")!;
 
         Assert.Null(tracker.Record(WlanEvent(8003, T0, "FamilySecretWifi"), settings));
+        Assert.Null(tracker.Record(WlanEvent(8001, T0 + TimeSpan.FromMinutes(1), "FamilySecretWifi"), settings));
         Assert.Null(tracker.Record(WlanEvent(8002, T0 + TimeSpan.FromMinutes(15), "FamilySecretWifi"), settings));
+        Assert.Null(tracker.Record(WlanEvent(8001, T0 + TimeSpan.FromMinutes(16), "FamilySecretWifi"), settings));
 
         var signal = tracker.Record(WlanEvent(8003, T0 + TimeSpan.FromMinutes(30), "FamilySecretWifi"), settings);
 
@@ -340,7 +425,9 @@ public sealed class WifiComparisonMetricsAlertsTests : IDisposable
 
         // After all the filtered events, two real drops on Home still do not reach threshold 3.
         Assert.Null(tracker.Record(WlanEvent(8003, T0 + TimeSpan.FromMinutes(40), "Home"), settings));
-        Assert.Null(tracker.Record(WlanEvent(11004, T0 + TimeSpan.FromMinutes(45), "Home"), settings));
+        Assert.Null(tracker.Record(WlanEvent(8001, T0 + TimeSpan.FromMinutes(41), "Home"), settings));
+        Assert.Null(tracker.Record(WlanEvent(8003, T0 + TimeSpan.FromMinutes(45), "Home"), settings));
+        Assert.Null(tracker.Record(WlanEvent(8001, T0 + TimeSpan.FromMinutes(46), "Home"), settings));
 
         // Third real drop fires.
         var fired = tracker.Record(WlanEvent(12013, T0 + TimeSpan.FromMinutes(50), "Home"), settings);
@@ -391,6 +478,9 @@ public sealed class WifiComparisonMetricsAlertsTests : IDisposable
         for (var i = 0; i < 4; i++)
             Assert.Equal(LevelDecision.None, tracker.EvaluateRouterUnreachable(disconnected, settings, open: false).Decision);
 
+        // The router answers once, so its later silence means something.
+        Assert.Equal(LevelDecision.None, tracker.EvaluateRouterUnreachable(reachable, settings, open: false).Decision);
+
         // Connected + gateway unreachable: fires on 3rd consecutive read.
         Assert.Equal(LevelDecision.None, tracker.EvaluateRouterUnreachable(unreachable, settings, open: false).Decision);
         Assert.Equal(LevelDecision.None, tracker.EvaluateRouterUnreachable(unreachable, settings, open: false).Decision);
@@ -410,6 +500,7 @@ public sealed class WifiComparisonMetricsAlertsTests : IDisposable
         Directory.CreateDirectory(_dir);
         var hash = WifiNetworkHash.ComputeNetworkHash("HouseholdNet")!;
         var readings = new Queue<WifiLevelReading>([
+            new(true, hash, null, -60, true),
             new(true, hash, null, -82, false),
             new(true, hash, null, -81, false),
             new(true, hash, null, -83, false),
@@ -421,7 +512,8 @@ public sealed class WifiComparisonMetricsAlertsTests : IDisposable
             pendingRestart: () => [],
             wifiLevel: _ => Task.FromResult<WifiLevelReading?>(readings.Dequeue()));
 
-        // Reads 1 & 2: nothing open yet.
+        // The healthy read, then bad reads 1 & 2: nothing open yet.
+        await alerts.ScanAsync(CancellationToken.None);
         await alerts.ScanAsync(CancellationToken.None);
         await alerts.ScanAsync(CancellationToken.None);
         Assert.Empty(alerts.Book.Open);
