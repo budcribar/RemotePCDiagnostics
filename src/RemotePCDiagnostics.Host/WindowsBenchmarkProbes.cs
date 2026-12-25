@@ -17,6 +17,11 @@ public sealed class WindowsBenchmarkProbes(SystemCommandRunner commands, ISensor
 {
     private void Log(string m) => log.Info("[benchmark] " + m);
 
+    public Task<IReadOnlyList<AiAcceleratorKind>> DetectAiAcceleratorsAsync(CancellationToken ct) =>
+        aiTokens is null
+            ? Task.FromResult<IReadOnlyList<AiAcceleratorKind>>([])
+            : aiTokens.DetectAsync(ct);
+
     public Task<AiTokensBenchmarkResult?> RunAiTokensAsync(AiAcceleratorKind target, TimeSpan phaseBudget, CancellationToken ct) =>
         aiTokens is null
             ? Task.FromResult<AiTokensBenchmarkResult?>(null)

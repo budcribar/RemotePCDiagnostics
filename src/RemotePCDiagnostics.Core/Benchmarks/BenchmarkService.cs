@@ -171,6 +171,8 @@ public sealed class BenchmarkService(BenchmarkRunner runner, IBenchmarkStore sto
 
     // ---- Developer benchmarks (Phase 1 & 2) ----
     public IReadOnlyList<DetectedToolchain> DetectedToolchains { get; private set; } = [];
+    /// <summary>The AI tokens/sec tests this PC can run (none until <see cref="RefreshDeveloperEnvironmentAsync"/> has looked).</summary>
+    public IReadOnlyList<AiAcceleratorKind> AiAccelerators { get; private set; } = [];
     public DevDrivePrecheckResult? DevDrivePrecheck { get; private set; }
     public DeveloperBuildResult? LastAntivirusComparison { get; private set; }
     public DevDriveComparisonResult? LastDevDriveComparison { get; private set; }
@@ -184,6 +186,8 @@ public sealed class BenchmarkService(BenchmarkRunner runner, IBenchmarkStore sto
     public bool IsKindAvailable(BenchmarkKind kind)
     {
         if (kind == BenchmarkKind.BootTime) return !NoAgent;
+        if (kind == BenchmarkKind.AiGpuTokens) return AiAccelerators.Contains(AiAcceleratorKind.Gpu);
+        if (kind == BenchmarkKind.AiNpuTokens) return AiAccelerators.Contains(AiAcceleratorKind.Npu);
         if (!Benchmarks.IsDeveloperKind(kind)) return true;
         var lang = Benchmarks.LanguageFor(kind);
         if (lang is null) return false;
@@ -535,8 +539,27 @@ public sealed class BenchmarkService(BenchmarkRunner runner, IBenchmarkStore sto
     public string? ExistingDevDriveRoot { get; private set; }
     public IReadOnlyList<int> InstalledDotNetSdkMajors { get; private set; } = [];
 
-    /// <summary>Read-only probe of installed toolchains and Dev Drive comparison eligibility. Never builds anything.</summary>
-    public async Task RefreshDeveloperEnvironmentAsync(CancellationToken ct = default)
+    /// <summary>Read-only probe of what the optional tests need: installed toolchains, Dev Drive comparison eligibility, and a GPU or NPU
+    /// for the AI tests. Never builds, runs or downloads anything.</summary>
+    public Task RefreshDeveloperEnvironmentAsync(CancellationToken ct = default) =>
+        Task.WhenAll(RefreshAiAcceleratorsAsync(ct), RefreshToolchainsAsync(ct));
+
+    private async Task RefreshAiAcceleratorsAsync(CancellationToken ct)
+    {
+        try
+        {
+            var found = await runner.DetectAiAcceleratorsAsync(ct).ConfigureAwait(false);
+            if (found.SequenceEqual(AiAccelerators)) return;
+            AiAccelerators = found;
+            Raise();
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            LogWarn("AI accelerator detection failed: " + ex.Message);
+        }
+    }
+
+    private async Task RefreshToolchainsAsync(CancellationToken ct)
     {
         if (devEnv is null) return;
         try

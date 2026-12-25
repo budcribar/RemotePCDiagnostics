@@ -266,7 +266,8 @@ public sealed class WindowsPlatform : IRpcdPlatform
                 probesForCond.ReadConditions,
                 L<WindowsDeveloperEnvironmentProbe>());
         });
-        services.AddSingleton<RemotePCDiagnostics.Core.Benchmarks.IAiTokensBenchmarkRunner>(_ => new WindowsMlAiTokensRunner(L<WindowsMlAiTokensRunner>()));
+        services.AddSingleton<RemotePCDiagnostics.Core.Benchmarks.IAiTokensBenchmarkRunner>(sp => new WindowsMlAiTokensRunner(
+            sp.GetRequiredService<RemotePCDiagnostics.Core.Npu.INpuIo>(), L<WindowsMlAiTokensRunner>()));
         // The before/after benchmark's probes (the developer build, Speedometer, and AI tokens/sec passes included).
         services.AddSingleton<RemotePCDiagnostics.Core.Benchmarks.IBenchmarkProbes>(sp => new WindowsBenchmarkProbes(sp.GetRequiredService<SystemCommandRunner>(),
             sp.GetRequiredService<ISensorProvider>(), L<WindowsBenchmarkProbes>(), sp.GetRequiredService<RemotePCDiagnostics.Core.Benchmarks.DeveloperBuildRunner>(),

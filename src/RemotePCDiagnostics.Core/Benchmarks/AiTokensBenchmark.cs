@@ -26,8 +26,15 @@ public sealed record AiTokensBenchmarkResult(
     string? Precision = null,
     string? ProviderName = null,
     string? DeviceVendor = null,
-    string? Note = null)
+    string? Note = null,
+    string? DeviceId = null)
 {
+    /// <summary>What produced the number, or null when nothing was measured.</summary>
+    public AiTokensRunIdentity? ToIdentity() =>
+        Succeeded && !string.IsNullOrWhiteSpace(ProviderName) && !string.IsNullOrWhiteSpace(Precision)
+            ? new(Accelerator, ProviderName, Precision, DeviceId)
+            : null;
+
     public string? FormatDetail()
     {
         if (!Succeeded || DecodeTokensPerSec is not { } decode)
@@ -45,9 +52,40 @@ public sealed record AiTokensBenchmarkResult(
     }
 }
 
+/// <summary>
+/// What an AI tokens/sec number was measured with, saved with the result: the runner falls back to FP32 or another execution provider
+/// when the first choice fails, and those numbers don't compare.
+/// </summary>
+/// <param name="DeviceId">The chip's vendor and device id ("vendor:device" in hex), or null when unknown.</param>
+public sealed record AiTokensRunIdentity(AiAcceleratorKind Accelerator, string Provider, string Precision, string? DeviceId = null)
+{
+    /// <summary>
+    /// Admin ranks a result only against uploads with the same key. Each NPU vendor has its own provider, so the provider is left out for
+    /// NPUs (they could never be compared otherwise). GPUs normally all use DirectML, so another provider there means a fallback.
+    /// </summary>
+    public string ComparableKey => (Accelerator == AiAcceleratorKind.Npu
+        ? string.Join('|', Accelerator, Precision)
+        : string.Join('|', Accelerator, Provider, Precision)).ToLowerInvariant();
+
+    /// <summary>Why a before and an after on one PC can't be compared, or null when they can.</summary>
+    public static string? MismatchReason(AiTokensRunIdentity before, AiTokensRunIdentity after)
+    {
+        static bool Same(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
+        if (!Same(before.Precision, after.Precision))
+            return $"Different precision ({before.Precision} before vs {after.Precision} after), so the two can't be compared.";
+        if (!Same(before.Provider, after.Provider))
+            return $"Different Windows ML provider ({before.Provider} before vs {after.Provider} after), so the two can't be compared.";
+        if (before.DeviceId is { } b && after.DeviceId is { } a && !Same(b, a))
+            return "Measured on a different chip before and after, so the two can't be compared.";
+        return null;
+    }
+}
+
 /// <summary>Runs the synthetic LLM tokens/sec workload on a Windows ML GPU or NPU execution provider.</summary>
 public interface IAiTokensBenchmarkRunner
 {
+    /// <summary>Which of the two tests this PC can run. Only looks at the PC: runs no model and downloads nothing.</summary>
+    Task<IReadOnlyList<AiAcceleratorKind>> DetectAsync(CancellationToken ct);
     Task<AiTokensBenchmarkResult?> RunAsync(AiAcceleratorKind target, TimeSpan phaseBudget, CancellationToken ct);
 }
 
