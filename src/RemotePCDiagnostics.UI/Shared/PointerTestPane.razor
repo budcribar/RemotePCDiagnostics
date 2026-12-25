@@ -480,42 +480,30 @@
         return _dragStartTask;
     }
 
-    private async Task OnOverlayUp(PointerEventArgs e)
+    private Task OnOverlayUp(PointerEventArgs e) => FinishDragAsync(null, e);
+
+    private Task OnDrop(PointerButton target, PointerEventArgs e) => FinishDragAsync(target, e);
+
+    /// <summary>
+    /// The button came up, over drop target <paramref name="under"/> or outside both. The box counts as dropped when the pointer is on its own
+    /// target or dialogs.js found the box over it: the pointer can be beside that target, or already on the other one, while the box is on it.
+    /// </summary>
+    private async Task FinishDragAsync(PointerButton? under, PointerEventArgs e)
     {
         if (_dragBox is not { } box) return;
         var startTask = _dragStartTask;
         _dragBox = null;
         _dragStartTask = null;
-        if (ButtonOf(e.Button) is { } b && b == box)
-        {
-            string? hitKey = null;
-            try { hitKey = await JS.InvokeAsync<string?>("rpdConsumeDragHit"); }
-            catch { }
-            var expectedKey = box == PointerButton.Left ? "left" : "right";
-            if (string.Equals(hitKey, expectedKey, StringComparison.Ordinal))
-            {
-                if (startTask is not null) await startTask;
-                await Service.DropAsync(box, b);
-                return;
-            }
-        }
+        var dropped = ButtonOf(e.Button) == box && (under == box || await BoxWasOverItsTargetAsync(box));
         if (startTask is not null) await startTask;
-        Service.CancelDrag();
+        if (dropped) await Service.DropAsync(box, box);
+        else Service.CancelDrag();
     }
 
-    private async Task OnDrop(PointerButton target, PointerEventArgs e)
+    private async Task<bool> BoxWasOverItsTargetAsync(PointerButton box)
     {
-        var box = _dragBox;
-        var startTask = _dragStartTask;
-        _dragBox = null;
-        _dragStartTask = null;
-        if (startTask is not null) await startTask;
-        if (box != target || ButtonOf(e.Button) is not { } b)
-        {
-            Service.CancelDrag();
-            return;
-        }
-        await Service.DropAsync(target, b);
+        try { return await JS.InvokeAsync<string?>("rpdConsumeDragHit") == (box == PointerButton.Left ? "left" : "right"); }
+        catch { return false; }
     }
 
     private static bool IsTouch(PointerEventArgs e) => e.PointerType is "touch" or "pen";
