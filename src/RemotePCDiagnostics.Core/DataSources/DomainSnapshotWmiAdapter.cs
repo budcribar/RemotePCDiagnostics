@@ -161,13 +161,8 @@ public sealed class DomainSnapshotWmiAdapter(
             ("Status", dd.Status),
             ("Index", dd.Index))), ct),
 
-        "win32_logicaldisk" => From(_hardware, "logical_disks", d => d.LogicalDisks.Select(ld => Row(
-            ("DeviceID", ld.DeviceId),
-            ("VolumeName", ld.VolumeName),
-            ("FileSystem", ld.FileSystem),
-            ("Size", ld.SizeBytes),
-            ("FreeSpace", ld.FreeSpaceBytes),
-            ("DriveType", ld.DriveType))), ct),
+        "win32_logicaldisk" => SecurityOrInventoryAsync("logical_disks",
+            d => d.LogicalDisks.Select(LogicalDiskRow), d => d.LogicalDisks.Select(LogicalDiskRow), ct),
 
         "win32_videocontroller" => From(_hardware, "gpus", d => d.Gpus.Select(g => Row(
             ("Name", g.Name),
@@ -424,6 +419,21 @@ public sealed class DomainSnapshotWmiAdapter(
         return new(map(data).ToList(), null);
     }
 
+    /// <summary>
+    /// Facts that both the security snapshot and the hardware inventory have. The inventory also lists installed updates and services, which
+    /// takes about 10 seconds on some PCs, so it answers only when it's already read (or being read), or when the security snapshot has no answer.
+    /// </summary>
+    private async Task<Answer> SecurityOrInventoryAsync(string field, Func<SecurityPostureData, IEnumerable<WmiRow>> fromSecurity,
+        Func<HardwareInventoryData, IEnumerable<WmiRow>> fromInventory, CancellationToken ct)
+    {
+        if (!_hardware.IsAtHand)
+        {
+            var answer = await From(_security, field, fromSecurity, ct).ConfigureAwait(false);
+            if (answer.Rows is { Count: > 0 }) return answer;
+        }
+        return await From(_hardware, field, fromInventory, ct).ConfigureAwait(false);
+    }
+
     /// <summary>The batteries the battery driver lists (Win32_Battery alone has no instance name).</summary>
     private Task<Answer> FromDriverBatteries(string field, Func<BatteryUnitFact, bool> has, Func<BatteryUnitFact, WmiRow> map, CancellationToken ct) =>
         From(_battery, field, d => d.Batteries.Where(b => b.InstanceName.Length > 0 && has(b)).Select(map), ct);
@@ -462,6 +472,12 @@ public sealed class DomainSnapshotWmiAdapter(
 
     private async Task<Answer> OperatingSystemAsync(WqlQuery query, CancellationToken ct)
     {
+        // Security essentials asks only for the system drive, which its own snapshot has.
+        if (query.Properties.Count > 0 && query.NamedProperties.All(p => p.Equals("SystemDrive", StringComparison.OrdinalIgnoreCase)))
+            return await SecurityOrInventoryAsync("os",
+                d => d.SystemDrive.Length == 0 ? [] : [Row(("SystemDrive", d.SystemDrive))],
+                d => d.Os is not { } os ? [] : [Row(("SystemDrive", os.SystemDrive))], ct).ConfigureAwait(false);
+
         // The clock and the memory counters are live values, in the resource usage snapshot.
         if (!query.NamedProperties.Any(p => LiveOsProperties.Contains(p, StringComparer.OrdinalIgnoreCase)))
             return await From(_hardware, "os", d => d.Os is not { } os ? [] : [Row(
@@ -592,6 +608,14 @@ public sealed class DomainSnapshotWmiAdapter(
         ("CurrentValue", a.CurrentValue),
         ("PossibleValues", a.PossibleValues.ToArray()));
 
+    private static WmiRow LogicalDiskRow(LogicalDiskFact d) => Row(
+        ("DeviceID", d.DeviceId),
+        ("VolumeName", d.VolumeName),
+        ("FileSystem", d.FileSystem),
+        ("Size", d.SizeBytes),
+        ("FreeSpace", d.FreeSpaceBytes),
+        ("DriveType", d.DriveType));
+
     private static WmiRow DeviceRow(DeviceDriverFact d) => Row(
         ("Name", d.DeviceName),
         ("DeviceID", d.DeviceId),
@@ -629,6 +653,16 @@ public sealed class DomainSnapshotWmiAdapter(
         private DomainReadSnapshot<T>? _last;
         private long _completedAt;
         private Task<DomainReadSnapshot<T>>? _inFlight;
+
+        /// <summary>A read that can still be reused, or one already under way.</summary>
+        public bool IsAtHand
+        {
+            get
+            {
+                lock (_gate)
+                    return _last is { } last && _clock.GetElapsedTime(_completedAt) < KeepFor(last) || _inFlight is { IsCompleted: false };
+            }
+        }
 
         public void Invalidate()
         {

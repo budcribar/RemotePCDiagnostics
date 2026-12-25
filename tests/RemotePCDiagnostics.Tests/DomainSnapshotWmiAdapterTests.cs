@@ -116,11 +116,46 @@ public sealed class DomainSnapshotWmiAdapterTests
         Assert.Equal(2, calls);
     }
 
-    private sealed class FakeDomainReadSource(string? servicesError = null, Func<CancellationToken, Task>? onDriversRead = null,
-        IReadOnlyList<SystemServiceFact>? services = null, IReadOnlyList<StartupTaskFact>? startupTasks = null) : IAgentDomainReadSource
+    [Fact]
+    public async Task SecurityEssentialsQueries_DontReadTheSlowHardwareInventory()
     {
+        const string cimv2 = Core.Security.WmiSecurityEssentialsSource.Cimv2;
+        var source = new FakeDomainReadSource(securityDisks: [new("C:", "Windows", "NTFS", 500, 100, 3)]);
+        var adapter = new DomainSnapshotWmiAdapter(source);
+
+        var os = await adapter.QueryAsync(cimv2, Core.Security.WmiSecurityEssentialsSource.OsSql);
+        Assert.Equal("C:", Assert.Single(os.Rows!).Str("SystemDrive"));
+        var drives = await adapter.QueryAsync(cimv2, Core.Security.WmiSecurityEssentialsSource.DrivesSql);
+        Assert.Equal(3, Assert.Single(drives.Rows!).Long("DriveType"));
+        Assert.Equal(0, source.HardwareReads);
+        Assert.Equal(1, source.SecurityReads);
+    }
+
+    [Fact]
+    public async Task DriveQuery_UsesTheInventory_WhenItIsAlreadyRead_OrTheSecuritySnapshotListsNone()
+    {
+        const string sql = Core.Areas.WmiHardwareInventorySource.LogicalDrivesSql;
+        var inventoryRead = new FakeDomainReadSource(securityDisks: [new("C:", "", "NTFS", 500, 100, 3)], hardwareDisks: [new("D:", "", "NTFS", 500, 100, 3)]);
+        var adapter = new DomainSnapshotWmiAdapter(inventoryRead);
+        Assert.True((await adapter.QueryAsync(@"root\cimv2", "SELECT Manufacturer FROM Win32_BIOS")).Success);
+        Assert.Equal("D:", Assert.Single((await adapter.QueryAsync(@"root\cimv2", sql)).Rows!).Str("DeviceID"));
+        Assert.Equal((1, 0), (inventoryRead.HardwareReads, inventoryRead.SecurityReads));
+
+        var noSecurityDisks = new FakeDomainReadSource(hardwareDisks: [new("D:", "", "NTFS", 500, 100, 3)]);
+        Assert.Equal("D:", Assert.Single((await new DomainSnapshotWmiAdapter(noSecurityDisks).QueryAsync(@"root\cimv2", sql)).Rows!).Str("DeviceID"));
+        Assert.Equal((1, 1), (noSecurityDisks.HardwareReads, noSecurityDisks.SecurityReads));
+    }
+
+    private sealed class FakeDomainReadSource(string? servicesError = null, Func<CancellationToken, Task>? onDriversRead = null,
+        IReadOnlyList<SystemServiceFact>? services = null, IReadOnlyList<StartupTaskFact>? startupTasks = null,
+        IReadOnlyList<LogicalDiskFact>? securityDisks = null, IReadOnlyList<LogicalDiskFact>? hardwareDisks = null) : IAgentDomainReadSource
+    {
+        public int HardwareReads { get; private set; }
+        public int SecurityReads { get; private set; }
+
         public Task<DomainReadSnapshot<HardwareInventoryData>> ReadHardwareInventoryAsync(CancellationToken ct = default)
         {
+            HardwareReads++;
             var data = new HardwareInventoryData(
                 Computer: new ComputerSystemFact("Dell", "XPS 15", 16_000_000_000, "WORKGROUP", "XPS"),
                 Product: null,
@@ -130,7 +165,7 @@ public sealed class DomainSnapshotWmiAdapterTests
                 Cpus: [],
                 MemoryModules: [],
                 DiskDrives: [],
-                LogicalDisks: [],
+                LogicalDisks: hardwareDisks ?? [],
                 Gpus: [],
                 NetworkAdapters: [],
                 Os: null,
@@ -165,9 +200,12 @@ public sealed class DomainSnapshotWmiAdapterTests
             Task.FromResult(new DomainReadSnapshot<BatteryInfoData>(true,
                 new BatteryInfoData([new BatteryUnitFact("b0", "BAT0", "OEM", "SN", "Li-Ion", 90, null, null, null, null, null, null, null, null, null, null, null, null)], true, null, null, null, null, [], [], []), []));
 
-        public Task<DomainReadSnapshot<SecurityPostureData>> ReadSecurityPostureAsync(CancellationToken ct = default) =>
-            Task.FromResult(new DomainReadSnapshot<SecurityPostureData>(true,
-                new SecurityPostureData("C:", null, null, [new AntivirusProductFact("Defender", 397568)], [], [], []), []));
+        public Task<DomainReadSnapshot<SecurityPostureData>> ReadSecurityPostureAsync(CancellationToken ct = default)
+        {
+            SecurityReads++;
+            return Task.FromResult(new DomainReadSnapshot<SecurityPostureData>(true,
+                new SecurityPostureData("C:", null, null, [new AntivirusProductFact("Defender", 397568)], [], [], securityDisks ?? []), []));
+        }
 
         public Task<DomainReadSnapshot<BiosSettingsData>> ReadBiosSettingsAsync(CancellationToken ct = default) =>
             Task.FromResult(new DomainReadSnapshot<BiosSettingsData>(true, new BiosSettingsData("Dell", []), []));
