@@ -194,7 +194,7 @@
                     {
                         @* The PC's tests: the shop preset it follows and its ticks. The checks keep check-enable-{id} (Admin's set_enabled_checks). *@
                         <PcTestPicker Settings="tests.Settings" OnChange="SaveTests" StatusText="@TestPlanStatus(tests)" Disabled="ChecksLocked"
-                                      TitleFor="@(t => TestNames.ForTest(t, Diagnostics.Catalog))" Availability="TestAvailability"
+                                      TitleFor="@(t => TestNames.ForTest(t, Diagnostics.Catalog))" Visible="IsTestValidOnThisPc" Availability="TestAvailability"
                                       BenchmarkTitleFor="Core.Benchmarks.ShopBenchmarkTests.Title" TestIdFor="TestCheckboxId"
                                       Localize="UiText.L"
                                       ShowStressLength="false"
@@ -478,6 +478,9 @@
 
     /// <summary>"Shop version 4 · from Acme PC Repair" or "Built-in presets (no shop)": where the presets came from.</summary>
     private string TestPlanStatus(TestSettingsService tests) => TestPlanText.Status(tests.Settings, App.Preferences?.Current.Branding?.ShopName);
+
+    /// <summary>Only show tests that are valid on this PC (matching how unavailable hardware checks are hidden).</summary>
+    private bool IsTestValidOnThisPc(RemotePCDiagnostics.TestPlan.TestInfo t) => TestAvailability(t) is null;
 
     /// <summary>Why a test can't run on this PC (the check's own reason, or the module isn't here), or null.</summary>
     private string? TestAvailability(RemotePCDiagnostics.TestPlan.TestInfo t)
