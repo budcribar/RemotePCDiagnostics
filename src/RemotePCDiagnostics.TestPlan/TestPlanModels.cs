@@ -58,6 +58,24 @@ public sealed record TestPreset
         };
     }
 
+    /// <summary>
+    /// Ticks the tests in <paramref name="added"/> (new since this preset was saved) that belong in it, so a new test isn't off just
+    /// because the saved list couldn't name it. A built-in preset takes the ones its template ticks. A shop's own preset takes the new
+    /// checks when it ticks most of the older ones: a preset made for a few checks stays as it is.
+    /// </summary>
+    internal TestPreset WithAdded(IReadOnlyList<TestInfo> added)
+    {
+        if (added.Count == 0) return this;
+        var template = BuiltInPresets.All.FirstOrDefault(b => string.Equals(b.Id, Id?.Trim(), StringComparison.OrdinalIgnoreCase));
+        var take = added.Where(t => !Has(t.Id) && (template?.Has(t.Id) ?? TestPlanRules.TakesNewCheck(Tests, t, added))).ToList();
+        if (take.Count == 0) return this;
+        return this with
+        {
+            Tests = [.. Tests, .. take.Select(t => t.Id)],
+            CertificateTests = CertificateTests is null ? null : [.. CertificateTests, .. take.Where(t => t.CertItem is not null).Select(t => t.Id)],
+        };
+    }
+
     /// <summary>True when the two presets tick the same tests, certificate selections, and stress length, and are used for the same PCs (names aside).</summary>
     public bool SameTests(TestPreset other) =>
         StressLength == other.StressLength && AutoFor == other.AutoFor && MakeCertificate == other.MakeCertificate
@@ -94,6 +112,12 @@ public sealed record ShopTestPlan
 
     public string SkipPassing { get; init; } = SkipPassingModes.Interactive;
 
+    /// <summary>
+    /// Every test that existed when this list was saved, ticked or not. A test that isn't here is newer than the list, not turned off:
+    /// <see cref="Normalized"/> adds it to the presets it belongs in. Null: saved before lists recorded this.
+    /// </summary>
+    public IReadOnlyList<string>? KnownTests { get; init; }
+
     /// <summary>The plan a PC uses when it belongs to no shop (Store edition on its own), and a new shop's starting plan.</summary>
     public static ShopTestPlan BuiltIn { get; } = new();
 
@@ -113,17 +137,19 @@ public sealed record ShopTestPlan
 
     /// <summary>
     /// Cleans up what a client sent: known tests only, trimmed unique names and ids, at least one preset, a default that exists.
+    /// Tests added to the app since the list was saved are ticked in the presets they belong in (<see cref="KnownTests"/>).
     /// Revision and the updated stamp are left as they are (the server sets them).
     /// </summary>
     public ShopTestPlan Normalized()
     {
         var presets = new List<TestPreset>();
+        var added = TestCatalog.AddedSince(KnownTests);
         var kinds = new HashSet<string>();
         var ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var raw in Presets ?? [])
         {
             if (raw is null || presets.Count >= TestPlanRules.MaxPresets) continue;
-            var p = raw.Normalized();
+            var p = raw.WithAdded(added).Normalized();
             if (p.Name.Length == 0) continue;
             var id = p.Id.Length > 0 && TestPlanRules.IsValidId(p.Id) ? p.Id : TestPlanRules.IdFromName(p.Name);
             var unique = id;
@@ -139,6 +165,7 @@ public sealed record ShopTestPlan
             Presets = presets,
             DefaultPresetId = def.Id,
             SkipPassing = SkipPassingModes.Normalize(SkipPassing),
+            KnownTests = TestCatalog.AllIds,
             UpdatedBy = string.IsNullOrWhiteSpace(UpdatedBy) ? null : UpdatedBy.Trim(),
         };
     }
@@ -167,6 +194,11 @@ public sealed record PcTestSettings
     /// <summary>This PC's own certificate selections after a technician changed one, or null while it follows the preset.</summary>
     public IReadOnlyList<string>? ChangedCertificateTests { get; init; }
     public StressLength? ChangedStressLength { get; init; }
+    /// <summary>
+    /// Every test that existed when this PC's own ticks were saved, so a newer test follows the preset instead of counting as turned
+    /// off here. Null while the PC follows its preset, and in a file saved before this was recorded.
+    /// </summary>
+    public IReadOnlyList<string>? KnownTests { get; init; }
     /// <summary>Preferred display order of check ids (Dashboard cards and Checks list). Empty uses the catalog order.</summary>
     public IReadOnlyList<string> Order { get; init; } = [];
 
@@ -273,14 +305,14 @@ public sealed record PcTestSettings
     private PcTestSettings WithChangedTests(List<string> tests)
     {
         var same = Preset is { } p && TestCatalog.Normalize(p.Tests).SequenceEqual(tests, StringComparer.OrdinalIgnoreCase);
-        return this with { ChangedTests = same ? null : tests };
+        return this with { ChangedTests = same ? null : tests, KnownTests = TestCatalog.AllIds };
     }
 
     private PcTestSettings WithChangedCertificateTests(List<string> certTests)
     {
         var baseline = BaselineCertificateTestsFor(Tests);
         var same = baseline.SequenceEqual(certTests, StringComparer.OrdinalIgnoreCase);
-        return this with { ChangedCertificateTests = same ? null : certTests };
+        return this with { ChangedCertificateTests = same ? null : certTests, KnownTests = TestCatalog.AllIds };
     }
 
     private IReadOnlyList<string> ResolveCertificateTests()
@@ -306,16 +338,43 @@ public sealed record PcTestSettings
         return TestCatalog.Normalize(result);
     }
 
-    public PcTestSettings Normalized() => this with
+    public PcTestSettings Normalized()
     {
-        SchemaVersion = 1,
-        Shop = Shop?.Normalized(),
-        PresetId = string.IsNullOrWhiteSpace(PresetId) ? null : PresetId.Trim(),
-        PcKind = PcKinds.Normalize(PcKind),
-        ChangedTests = ChangedTests is null ? null : TestCatalog.Normalize(ChangedTests),
-        ChangedCertificateTests = ChangedCertificateTests is null ? null : TestCatalog.Normalize(ChangedCertificateTests),
-        Order = TestPlanRules.NormalizeOrder(Order),
-    };
+        var next = (this with
+        {
+            SchemaVersion = 1,
+            Shop = Shop?.Normalized(),
+            PresetId = string.IsNullOrWhiteSpace(PresetId) ? null : PresetId.Trim(),
+            PcKind = PcKinds.Normalize(PcKind),
+            Order = TestPlanRules.NormalizeOrder(Order),
+        }).WithAdded();
+        return next with
+        {
+            ChangedTests = next.ChangedTests is null ? null : TestCatalog.Normalize(next.ChangedTests),
+            ChangedCertificateTests = next.ChangedCertificateTests is null ? null : TestCatalog.Normalize(next.ChangedCertificateTests),
+            KnownTests = next.ChangedTests is null && next.ChangedCertificateTests is null ? null : TestCatalog.AllIds,
+        };
+    }
+
+    /// <summary>
+    /// Adds the tests that are newer than this PC's own ticks, when its preset ticks them (a PC whose preset is gone follows the rule for
+    /// a shop's own preset). The preset must already have its new tests.
+    /// </summary>
+    private PcTestSettings WithAdded()
+    {
+        if (ChangedTests is null && ChangedCertificateTests is null) return this;
+        var added = TestCatalog.AddedSince(KnownTests);
+        if (added.Count == 0) return this;
+        var next = this;
+        if (ChangedTests is { } own)
+            next = next with
+            {
+                ChangedTests = [.. own, .. added.Where(t => !IsOn(t.Id) && (Preset?.Has(t.Id) ?? TestPlanRules.TakesNewCheck(own, t, added))).Select(t => t.Id)],
+            };
+        if (ChangedCertificateTests is { } cert)
+            next = next with { ChangedCertificateTests = [.. cert, .. added.Where(t => t.CertItem is not null && next.IsOn(t.Id)).Select(t => t.Id)] };
+        return next;
+    }
 }
 
 /// <summary>The built-in presets: the starting templates a new shop gets, and what "Restore built-in presets" adds back.</summary>
@@ -351,6 +410,18 @@ public static class BuiltInPresets
 public static class TestPlanRules
 {
     public const int MaxPresets = 20, MaxNameLength = 40;
+
+    /// <summary>
+    /// True when a list that isn't a built-in preset gets the new test <paramref name="test"/>: a Run all check, and
+    /// <paramref name="tests"/> ticks more than half of the checks that aren't in <paramref name="added"/>. Longer scans, stress tests and
+    /// hands-on tests take time or a person, so they stay off until someone ticks them.
+    /// </summary>
+    internal static bool TakesNewCheck(IReadOnlyList<string> tests, TestInfo test, IReadOnlyList<TestInfo> added)
+    {
+        if (test.Place != TestPlace.Checks) return false;
+        var older = TestCatalog.All.Where(t => t.Place == TestPlace.Checks && !added.Contains(t)).ToList();
+        return older.Count(t => tests.Contains(t.Id, StringComparer.OrdinalIgnoreCase)) * 2 > older.Count;
+    }
 
     public static string CleanName(string? name)
     {
