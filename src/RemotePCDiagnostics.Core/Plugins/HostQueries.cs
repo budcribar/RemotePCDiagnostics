@@ -23,7 +23,7 @@ public interface IHostQueries
     Task<Areas.DriveList?> ReadDrivesAsync(CancellationToken ct = default);
     /// <summary><c>storage.retrims</c>: the last retrim per drive letter.</summary>
     Task<IReadOnlyDictionary<char, RetrimRecord>> ReadRetrimsAsync(CancellationToken ct = default);
-    /// <summary><c>eventlog.query</c>: events from the System or Application log matching an XPath filter, newest first (null when the
+    /// <summary><c>eventlog.query</c>: events from an allowed log (System, Application, Microsoft Defender) matching an XPath filter, newest first (null when the
     /// log couldn't be read).</summary>
     Task<IReadOnlyList<WinEvent>?> QueryEventsAsync(string log, string xpath, int max, CancellationToken ct = default);
     /// <summary><c>events.reviewed</c>: the events the person marked as reviewed.</summary>
@@ -75,7 +75,7 @@ public static class HostCapabilities
         { SensorsRead, StorageDrives, StorageRetrims, EventLogQuery, EventReviews, WmiQuery, PackagesList, BrowsersState, AudioState, UsbTree, DisplayState, DeviceSensorsState };
 
     /// <summary>The logs <c>eventlog.query</c> reads (never Security).</summary>
-    public static readonly IReadOnlySet<string> AllowedLogs = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "System", "Application" };
+    public static readonly IReadOnlySet<string> AllowedLogs = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "System", "Application", DefenderScans.Channel };
 
     public const int MaxEvents = 1000;
     public const int MaxXPathLength = 2000;

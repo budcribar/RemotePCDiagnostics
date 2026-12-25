@@ -129,7 +129,9 @@ internal sealed class ReplayedPc(MachineRecording recording, FaultPlan? faults =
     private DateOnly Today() => DateOnly.FromDateTime(recording.CapturedAt.DateTime);
 
     /// <summary>Resource hogs on WMI (the Agent's) and the registry. The 2 s wait between process snapshots takes no time; no restart is pending.</summary>
-    public ResourceHogsModule ResourceHogs() => new(new WmiResourceHogsSource(Wmi, Registry), timer: SampleTimer.Instant(), restartPending: () => false);
+    public ResourceHogsModule ResourceHogs() => new(new WmiResourceHogsSource(Wmi, Registry, events: HasDefenderLog ? new WindowsEventLog(Commands) : null), timer: SampleTimer.Instant(), restartPending: () => false);
+    /// <summary>Recordings made before the check read Defender's log don't hold it; replaying one, the check has no scan card.</summary>
+    private bool HasDefenderLog => Has(c => c.Kind == RecordedCall.ProcessKind && c.Args?.Contains(DefenderScans.Channel) == true);
     /// <summary>The Store edition without an Agent: osquery and the FastStartupState script, with CPU % a share of the recorded PC's processors.</summary>
     public ResourceHogsModule ResourceHogsOld() => new(new OsqueryResourceHogsSource(Osquery, Commands, LogicalProcessors), timer: SampleTimer.Instant(),
         restartPending: () => false);

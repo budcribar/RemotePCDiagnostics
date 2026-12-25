@@ -5,7 +5,8 @@
   "contract": "2.0",
   "entryType": "RemotePCDiagnostics.Modules.ResourceHogs.ResourceHogsPlugin",
   "needsAdmin": false,
-  // Run out of process (user mode, restricted token), its WMI queries go through the app to the Agent, as in process.
-  "capabilities": [ "wmi.query" ],
+  // Run out of process (user mode, restricted token), its WMI queries go through the app to the Agent, as in process, and
+  // Microsoft Defender's event log (is a scan running) is read by the app.
+  "capabilities": [ "wmi.query", "eventlog.query" ],
   "hasUi": false
 }

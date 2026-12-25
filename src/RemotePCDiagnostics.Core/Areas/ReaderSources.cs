@@ -158,7 +158,8 @@ public static class ReaderRegistration
         .AddSingleton<IResourceHogsSource>(sp => new WmiResourceHogsSource(
             sp.GetRequiredService<IWmiSource>(),
             sp.GetRequiredService<IRegistrySource>(),
-            monotonicUptimeSeconds: OperatingSystem.IsWindows() ? () => Environment.TickCount64 / 1000 : null))
+            monotonicUptimeSeconds: OperatingSystem.IsWindows() ? () => Environment.TickCount64 / 1000 : null,
+            events: new WindowsEventLog(sp.GetRequiredService<SystemCommandRunner>(), sp.GetService<Plugins.IHostQueries>(), ModuleSlugs.ResourceHogs)))
         .AddSingleton<ICrashDumpSource>(sp => new WmiCrashDumpSource(sp.GetRequiredService<IWmiSource>()));
 
     private static IServiceCollection TryAddPackages(this IServiceCollection services)
