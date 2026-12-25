@@ -394,6 +394,13 @@ public sealed class Batch4WindowsMaintenanceTests
         Assert.Equal(0, cpCreated.ExitCode);
         Assert.Contains("\"Created\":true", cpCreated.StdOut);
 
+        // Storage cap eviction: count stays the same, but SequenceNumber advances -> still Created=true.
+        host.EvictOldestOnCheckpoint = true;
+        var cpEvicted = AgentSystemProtection.Run(new SystemProtectionAction("checkpoint", "C"), host);
+        Assert.Equal(0, cpEvicted.ExitCode);
+        Assert.Contains("\"Created\":true", cpEvicted.StdOut);
+
+        host.EvictOldestOnCheckpoint = false;
         host.IncrementOnCheckpoint = false;
         var cpThrottled = AgentSystemProtection.Run(new SystemProtectionAction("checkpoint", "C"), host);
         Assert.Equal(0, cpThrottled.ExitCode);
@@ -432,17 +439,23 @@ public sealed class Batch4WindowsMaintenanceTests
         public string? LastEnabledDrive { get; private set; }
         public string? LastDisabledDrive { get; private set; }
         public bool IncrementOnCheckpoint { get; set; } = true;
+        public bool EvictOldestOnCheckpoint { get; set; }
         public uint ReturnCode { get; set; }
         private int _count;
+        private uint _seq;
 
         public uint Enable(string driveRoot) { LastEnabledDrive = driveRoot; return ReturnCode; }
         public uint Disable(string driveRoot) { LastDisabledDrive = driveRoot; return ReturnCode; }
         public uint CreateRestorePoint(string description, uint restorePointType, uint eventType)
         {
-            if (ReturnCode == 0 && IncrementOnCheckpoint) _count++;
+            if (ReturnCode == 0 && IncrementOnCheckpoint)
+            {
+                _seq++;
+                if (!EvictOldestOnCheckpoint) _count++;
+            }
             return ReturnCode;
         }
-        public int CountRestorePoints() => _count;
+        public AgentSystemProtection.RestorePointSummary ReadRestorePoints() => new(_count, _seq);
     }
 
     private sealed class FakeLauncher : IProcessLauncher

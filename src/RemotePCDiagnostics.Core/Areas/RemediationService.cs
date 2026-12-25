@@ -966,7 +966,7 @@ public sealed class RemediationService(
             {
                 using var doc = System.Text.Json.JsonDocument.Parse(pr.StdOut);
                 if (doc.RootElement.TryGetProperty("Created", out var createdProp) && createdProp.ValueKind == System.Text.Json.JsonValueKind.False)
-                    return new(true, "Windows already created a restore point within the last 24 hours, so it skipped creating another one.");
+                    return new(true, "Windows skipped creating a new restore point (a point may already have been created within the last 24 hours, or the restore storage cap may be full).");
             }
             catch { /* plain success */ }
         }
