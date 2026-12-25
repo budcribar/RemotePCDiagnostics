@@ -88,6 +88,7 @@ public class HardwareCallScannerTests
             services.AddSingleton<IProcessLauncher>(_ => new SystemProcessLauncher());
             services.AddSingleton<Core.Benchmarks.ISpeedometerRunner>(_ => new Core.Benchmarks.SystemSpeedometerRunner());
             services.AddSingleton<Core.Benchmarks.IAiTokensBenchmarkRunner>(_ => throw new InvalidOperationException("The real AI benchmark runner was resolved."));
+            services.AddSingleton<Core.Areas.IFingerprintSensorSource>(_ => new Core.Areas.WindowsFingerprintSensorSource());
             var sample = RecordingLibrary.All()["sample/sample-laptop"];
             SimulationSetup.Apply(services, new SimulationOptions("TEST-PC (simulated)", sample, folder, []));
             using var sp = services.BuildServiceProvider();
@@ -99,6 +100,7 @@ public class HardwareCallScannerTests
                 sp.GetRequiredService<Core.Stress.IMemTestHelperLauncher>(), sp.GetRequiredService<Core.Stress.IWindowsMemoryDiagnosticLauncher>(),
                 sp.GetRequiredService<SystemCommandRunner>().Launcher, sp.GetRequiredService<IProcessLauncher>(),
                 sp.GetRequiredService<Core.Benchmarks.ISpeedometerRunner>(), sp.GetRequiredService<Core.Benchmarks.IAiTokensBenchmarkRunner>(),
+                sp.GetRequiredService<Core.Areas.IFingerprintSensorSource>(),
             ];
             foreach (var service in resolved)
                 Assert.False(service.GetType().IsDefined(typeof(HardwareAccessAttribute), inherit: false), $"{service.GetType().Name} reaches the real PC");
@@ -127,6 +129,11 @@ public class HardwareCallScannerTests
             var aiRun = await ai.RunAsync(Core.Benchmarks.AiAcceleratorKind.Gpu, TimeSpan.FromSeconds(1), default);
             Assert.False(aiRun!.Succeeded);
             Assert.StartsWith("Not simulated", aiRun.Note);
+
+            // This computer's own fingerprint reader is never opened: a simulated PC has none.
+            var fingerprint = sp.GetRequiredService<Core.Areas.IFingerprintSensorSource>();
+            Assert.Empty(fingerprint.ListSensors());
+            Assert.False((await fingerprint.WaitForTouchAsync(TimeSpan.FromSeconds(1), default)).Succeeded);
         }
         finally
         {

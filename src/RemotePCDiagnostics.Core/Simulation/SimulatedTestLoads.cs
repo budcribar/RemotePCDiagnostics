@@ -224,3 +224,14 @@ public sealed class SimulatedAiTokensRunner : Benchmarks.IAiTokensBenchmarkRunne
     public Task<Benchmarks.AiTokensBenchmarkResult?> RunAsync(Benchmarks.AiAcceleratorKind target, TimeSpan phaseBudget, CancellationToken ct) =>
         Task.FromResult<Benchmarks.AiTokensBenchmarkResult?>(new(target, Succeeded: false, Note: Note));
 }
+
+/// <summary>The fingerprint reader on a simulated PC: this computer's own reader is never opened, so the touch test is not offered.</summary>
+public sealed class SimulatedFingerprintSensorSource : Areas.IFingerprintSensorSource
+{
+    public const string Note = "Not simulated on this PC: the fingerprint reader test doesn't run on a simulated PC.";
+
+    public IReadOnlyList<Areas.FingerprintSensorInfo> ListSensors() => [];
+    public Areas.BiometricServiceState ReadServiceState() => new("Not simulated");
+    public Task<Areas.FingerprintTouchAttempt> WaitForTouchAsync(TimeSpan timeout, CancellationToken ct) =>
+        Task.FromResult(new Areas.FingerprintTouchAttempt(false, null, 0, Note));
+}

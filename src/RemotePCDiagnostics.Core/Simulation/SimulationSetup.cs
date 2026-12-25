@@ -83,6 +83,7 @@ public static class SimulationSetup
         RecordReplaySwitches.Replace<Osquery.IProcessLauncher>(services, _ => launcher);
         RecordReplaySwitches.Replace<Benchmarks.ISpeedometerRunner>(services, _ => new SimulatedSpeedometerRunner());
         RecordReplaySwitches.Replace<Benchmarks.IAiTokensBenchmarkRunner>(services, _ => new SimulatedAiTokensRunner());
+        RecordReplaySwitches.Replace<IFingerprintSensorSource>(services, _ => new SimulatedFingerprintSensorSource());
         // Reports, the QA certificate and the top bar show the simulated PC, stamped Simulated.
         RecordReplaySwitches.Replace<Platform.IMachineEnvironment>(services, _ => new SimulatedMachineEnvironment(options.ComputerName,
             SimulatedMachineEnvironment.OperatingSystemOf(recording.Machine)));
