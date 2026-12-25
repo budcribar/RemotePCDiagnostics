@@ -3456,6 +3456,15 @@
   <data name="Pane.KeyboardLayout" xml:space="preserve">
     <value>Keyboard layout</value>
   </data>
+  <data name="Pane.KeyboardLedCapture" xml:space="preserve">
+    <value>Capturing keys</value>
+  </data>
+  <data name="Pane.KeyboardLedCapsLock" xml:space="preserve">
+    <value>Caps Lock</value>
+  </data>
+  <data name="Pane.KeyboardLedNumLock" xml:space="preserve">
+    <value>Num Lock</value>
+  </data>
   <data name="Pane.KeyboardNotesLabel" xml:space="preserve">
     <value>Optional keyboard note (e.g. sticky right-arrow cap, US ANSI layout)</value>
   </data>

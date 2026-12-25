@@ -3435,6 +3435,15 @@
   <data name="Pane.KeyboardLayout" xml:space="preserve">
     <value>Tastaturlayout</value>
   </data>
+  <data name="Pane.KeyboardLedCapture" xml:space="preserve">
+    <value>Tastenerfassung aktiv</value>
+  </data>
+  <data name="Pane.KeyboardLedCapsLock" xml:space="preserve">
+    <value>Feststelltaste</value>
+  </data>
+  <data name="Pane.KeyboardLedNumLock" xml:space="preserve">
+    <value>Num-Taste</value>
+  </data>
   <data name="Pane.KeyboardNotesLabel" xml:space="preserve">
     <value>Optionale Tastaturnotiz (z. B. klemmende Pfeiltaste rechts, US-ANSI-Layout)</value>
   </data>
