@@ -14,8 +14,6 @@ public sealed record ModuleLoaderOptions
     public string ModulesFolder { get; init; } = DefaultModulesFolder();
     /// <summary>%ProgramData%\RemotePCDiagnostics\catalog: each plugin's module.json and strings, kept after the DLL is removed.</summary>
     public string CatalogFolder { get; init; } = DefaultCatalogFolder();
-    /// <summary>%ProgramFiles%\RemotePCDiagnostics\checks: custom JSON checks. Null uses the default folder.</summary>
-    public string? ChecksFolder { get; init; }
     /// <summary>The project's module signing public key (PEM, ECDSA P-256). Empty: no module counts as signed.</summary>
     public string? PublicKeyPem { get; init; } = ModuleSigningKey.PublicKeyPem;
     public Version HostVersion { get; init; } = new(0, 0);

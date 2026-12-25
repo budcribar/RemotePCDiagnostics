@@ -60,32 +60,26 @@ public sealed class OsqueryRunner
     /// Arguments for one query. <c>--disable_extensions</c> stops osqueryi from creating the extension-manager
     /// named pipe (\\.\pipe\shell.em), which can collide/fail when another osquery shell or daemon is running.
     /// osqueryi already uses an ephemeral in-memory database, so no database_path is needed.
-    /// With <paramref name="tables"/>, osquery itself offers only those tables to the query.
     /// </summary>
-    public static IReadOnlyList<string> BuildArguments(string sql, IReadOnlySet<string>? tables = null) => tables is null
-        ? ["--disable_extensions", "--json", sql]
-        : ["--disable_extensions", "--enable_tables=" + string.Join(',', tables), "--json", sql];
+    public static IReadOnlyList<string> BuildArguments(string sql) => ["--disable_extensions", "--json", sql];
 
     /// <summary>Runs one query. Never throws for process/JSON failures (returns Error); throws only on cancellation.</summary>
-    public Task<OsqueryQueryResult> RunQueryAsync(string sql, CancellationToken cancellationToken = default) => RunQueryAsync(sql, null, cancellationToken);
-
-    /// <summary>The same, with only <paramref name="tables"/> available to the query (null: every table).</summary>
-    public async Task<OsqueryQueryResult> RunQueryAsync(string sql, IReadOnlySet<string>? tables, CancellationToken cancellationToken)
+    public async Task<OsqueryQueryResult> RunQueryAsync(string sql, CancellationToken cancellationToken = default)
     {
         var sw = System.Diagnostics.Stopwatch.StartNew();
-        var result = await RunQueryCoreAsync(sql, tables, cancellationToken).ConfigureAwait(false);
+        var result = await RunQueryCoreAsync(sql, cancellationToken).ConfigureAwait(false);
         result = result with { ElapsedMs = sw.ElapsedMilliseconds };
         try { Options.Log.Line(result.ToLogLine()); } catch { /* logging must never break a query */ }
         return result;
     }
 
-    private async Task<OsqueryQueryResult> RunQueryCoreAsync(string sql, IReadOnlySet<string>? tables, CancellationToken cancellationToken)
+    private async Task<OsqueryQueryResult> RunQueryCoreAsync(string sql, CancellationToken cancellationToken)
     {
         if (!Exists) return new(sql, null, NotFoundMessage);
         ProcessResult pr;
         try
         {
-            pr = await _launcher.RunAsync(ResolvedPath, BuildArguments(sql, tables), Options.QueryTimeout, cancellationToken).ConfigureAwait(false);
+            pr = await _launcher.RunAsync(ResolvedPath, BuildArguments(sql), Options.QueryTimeout, cancellationToken).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
         catch (Exception ex)

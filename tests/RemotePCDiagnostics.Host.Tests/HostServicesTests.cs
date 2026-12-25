@@ -249,40 +249,6 @@ public class HostServicesTests
         }
     }
 
-    [Fact]
-    public void Custom_checks_folder_and_unsigned_marker_honor_overridden_folders()
-    {
-        var tempRoot = System.IO.Directory.CreateDirectory(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "rpcd-host-isolation-" + Guid.NewGuid().ToString("N"))).FullName;
-        try
-        {
-            var modulesDir = System.IO.Path.Combine(tempRoot, "modules");
-            var checksDir = System.IO.Path.Combine(tempRoot, "checks");
-            System.IO.Directory.CreateDirectory(modulesDir);
-            System.IO.Directory.CreateDirectory(checksDir);
-            RemotePCDiagnostics.Core.Plugins.UnsignedModulesSetting.Set(true, modulesDir);
-            var checkId = Guid.NewGuid();
-            System.IO.File.WriteAllText(System.IO.Path.Combine(checksDir, "custom.json"),
-                $$"""{"id":"{{checkId}}","slug":"custom.check","displayName":"Custom check","query":"SELECT 1 AS n;","columns":[{"name":"n","title":"N"}]}""");
-
-            using var local = new ServiceCollection()
-                .AddRemotePCDiagnosticsHost(new SessionContext(SessionMode.Local), _ => { }, (_, _, _) => { }, modulesDir, checksFolder: checksDir)
-                .BuildServiceProvider();
-            // Checks written as data load only in the Store edition (they need osquery); the Setup edition ignores the folder.
-            if (HostServices.LoadsJsonChecks) Assert.Contains(local.GetServices<IDiagnosticModule>(), m => m.Id == checkId);
-            else Assert.DoesNotContain(local.GetServices<IDiagnosticModule>(), m => m.Id == checkId);
-
-            // Remote sessions never enable unsigned modules even when the marker is present in modulesDir.
-            using var remote = new ServiceCollection()
-                .AddRemotePCDiagnosticsHost(new SessionContext(SessionMode.Remote, new Uri("https://relay.invalid")), _ => { }, (_, _, _) => { }, modulesDir, checksFolder: System.IO.Path.Combine(tempRoot, "empty-checks"))
-                .BuildServiceProvider();
-            Assert.DoesNotContain(remote.GetServices<IDiagnosticModule>(), m => m.Id == checkId);
-        }
-        finally
-        {
-            try { System.IO.Directory.Delete(tempRoot, true); } catch { }
-        }
-    }
-
     [Theory]
     [InlineData("retrim", "Windows (C:)", new[] { 'C' })]
     [InlineData("TRIM", "(D:)", new[] { 'D' })]

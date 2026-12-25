@@ -128,16 +128,6 @@ needs no code or page changes. A module that needs administrator runs out of pro
 - The host gets only its own three pipe ends from the app (`PROC_THREAD_ATTRIBUTE_HANDLE_LIST`), never another host's.
 - Without a module host (tests and tools that pass no user-mode factory) it loads in process like the others.
 
-## Checks written as data
-
-A check that only reads can be a JSON file in `%ProgramFiles%\RemotePCDiagnostics\checks` instead of a DLL (see
-`samples/checks/windows-update-service.json`): an `id`, `slug`, `displayName`, `group`, `order`, `dependsOn`/`runAfter`, one read-only
-osquery `query` (a single SELECT on the hardware, Windows, program, service, driver and network tables listed in
-`OsqueryTables.Allowed`; a check that names any other table is skipped, and the Settings page says which one), the `columns` to show
-and `rules` on them (`eq`, `ne`, `lt`, `le`, `gt`, `ge`, `contains`, `notContains`, `empty`, `notEmpty`, each with a `level` and a plain-text `message`). It carries no code, so it runs
-in the app unsigned and shows in the standard report view. A check that would run a script is code: it must be a signed module, or it
-runs in user mode.
-
 ## Host queries
 
 What a module that ships with the app can ask the host for. The design for unsigned, third-party modules is not built; it is in

@@ -156,15 +156,16 @@ CopyrightFontName=Segoe UI
 CopyrightFontSize=8
 
 [Dirs]
-; Plugin and declarative-check drop folders discovered by ModuleLoader and JsonCheck under %ProgramFiles%\RemotePCDiagnostics.
+; Plugin drop folder discovered by ModuleLoader under %ProgramFiles%\RemotePCDiagnostics.
 Name: "{app}\modules"
-Name: "{app}\checks"
 ; %ProgramData%\RemotePCDiagnostics and its sessions folder are created and permissioned by the Agent (install step below), which
 ; removes links someone may have put there first. Setup doesn't create them: Inno would apply permissions through a planted junction.
 
 [InstallDelete]
 ; Older versions kept the module UI host, with a second copy of the .NET runtime, in moduleui\. It now sits next to the app's exe.
 Type: filesandordirs; Name: "{app}\moduleui"
+; Older versions made a folder for JSON checks, which the app no longer reads. A file someone put there is left alone.
+Type: dirifempty; Name: "{app}\checks"
 
 [Files]
 Source: "{#PublishDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs

@@ -75,12 +75,6 @@ public sealed class RpcdAppOptions
     /// <summary>Overrides where the modules that ship with the app are loaded from (default builtin-modules next to the exe).</summary>
     public string? BundledModulesFolder { get; init; }
 
-    /// <summary>Overrides where custom JSON checks are loaded from.</summary>
-    public string? ChecksFolder { get; init; }
-
-    /// <summary>Whether this edition loads checks written as data (they run osquery SQL; only an edition that ships osquery does).</summary>
-    public bool LoadJsonChecks { get; init; }
-
     /// <summary>Whether RPCD_REPLAY / RPCD_LOG may switch the readers (Debug builds).</summary>
     public bool AllowReplay { get; init; }
 

@@ -135,14 +135,13 @@ public static class RpcdComposition
             HostVersion = HostVersion(),
             ModulesFolder = modulesFolder ?? ModuleLoaderOptions.DefaultModulesFolder(),
             BundledFolder = options.BundledModulesFolder ?? ModuleLoaderOptions.DefaultBundledFolder(),
-            ChecksFolder = options.ChecksFolder ?? (modulesFolder is not null ? Path.Combine(modulesFolder, "checks") : null),
             // Only the person at the PC can turn unsigned modules on (a marker in the admin-only modules folder); never in a remote session.
             AllowUnsigned = session.Mode == SessionMode.Local && UnsignedModulesSetting.IsOn(modulesFolder),
             // All test modules run in-process in user mode (privileged actions run via Agent helper).
             ProcessModes = new ModuleProcessModeSetting { All = ModuleProcessMode.InProcess },
             DisabledModules = disabledModules,
             SkipBundledModuleIds = notOnThisOs,
-        }, options.LoadJsonChecks));
+        }));
         services.AddSingleton(sp =>
         {
             var tests = new TestSettingsService(
@@ -363,8 +362,7 @@ public static class RpcdComposition
         return services;
     }
 
-    /// <summary>Discovers, verifies and registers module plugins. Never throws: a broken modules folder leaves only the built-ins.
-    /// <paramref name="loadJsonChecks"/> also loads checks written as data (an edition that ships osquery).</summary>
+    /// <summary>Discovers, verifies and registers module plugins. Never throws: a broken modules folder leaves only the built-ins.</summary>
     /// <summary>
     /// Debug builds only: <c>RPCD_PLAN=free|home|bench|shop|pro|msp</c> puts the app on that plan, to try each plan's pages without a
     /// license. Release builds ignore it, so it can't unlock anything for a customer.
@@ -380,7 +378,7 @@ public static class RpcdComposition
 
     public static ModuleLoader LoadModulePlugins(IServiceCollection services, PluginRegistrar plugins,
         Action<int, RemotePCDiagnostics.Core.Logging.LogLevel, string> logEvent, Microsoft.Extensions.Logging.ILoggerFactory loggers,
-        IRpcdPlatform platform, ModuleLoaderOptions? options = null, bool loadJsonChecks = false)
+        IRpcdPlatform platform, ModuleLoaderOptions? options = null)
     {
         var log = For<ModuleLoader>(loggers);
         // Host queries: what a module in user mode asks the app for. The answers come from the app's own services, so they bind when the
@@ -397,8 +395,6 @@ public static class RpcdComposition
         catch (Exception ex) { log.Error($"Modules: loading the built-in module DLLs failed: {ex.GetType().Name}: {ex.Message}"); }
         try { loader.LoadAll(services); }
         catch (Exception ex) { log.Error($"Modules: loading plugins failed: {ex.GetType().Name}: {ex.Message}"); }
-        // Checks written as data run osquery SQL: only an edition that ships osquery loads them.
-        if (loadJsonChecks) LoadJsonChecks(services, plugins, For<JsonCheckModule>(loggers), options?.ChecksFolder);
         foreach (var r in plugins.Records.Skip(before))
         {
             if (r.Source == ModuleSource.BuiltIn && r.State == PluginState.Loaded) continue; // shipped with the app: only a failure is news
@@ -409,34 +405,6 @@ public static class RpcdComposition
             catch { }
         }
         return loader;
-    }
-
-    /// <summary>Checks written as data (%ProgramFiles%\RemotePCDiagnostics\checks\*.json): read-only osquery, no code, so they run unsigned.</summary>
-    public static void LoadJsonChecks(IServiceCollection services, PluginRegistrar plugins, ILogger? log, string? folder = null)
-    {
-        try
-        {
-            var ids = BuiltInModules.Descriptors.ToDictionary(d => d.Id, d => d.Slug);
-            var slugs = new HashSet<string>(BuiltInModules.Descriptors.Select(d => d.Slug), StringComparer.OrdinalIgnoreCase);
-            foreach (var r in plugins.Records)
-            {
-                if (r.ModuleId is { } id)
-                {
-                    ids[id] = r.PluginId;
-                }
-                slugs.Add(r.PluginId);
-            }
-            var problems = new List<(string File, string Problem)>();
-            foreach (var c in JsonCheckModule.LoadFolder(folder ?? JsonCheckModule.DefaultFolder(), ids, slugs, problems))
-            {
-                var record = new PluginRecord(c.Slug, ModuleSource.Plugin, PluginState.Loaded)
-                    { ModuleId = c.Id, DisplayName = c.DisplayName, Signature = "Check (no code)", Version = "check" };
-                plugins.Register(services, new JsonCheckPlugin(c, log), c.Slug, ModuleSource.Plugin, c.Id, record, c.ToDescriptor());
-            }
-            foreach (var (file, problem) in problems)
-                plugins.RecordDisabled(new PluginRecord(Path.GetFileNameWithoutExtension(file), ModuleSource.Plugin, PluginState.Disabled, problem) { Path = file, Signature = "Check (no code)" });
-        }
-        catch (Exception ex) { log.Warn($"Checks: loading JSON checks failed: {ex.Message}"); }
     }
 
     /// <summary>A logger whose category is the type's full name (shown as its short name on each line).</summary>
