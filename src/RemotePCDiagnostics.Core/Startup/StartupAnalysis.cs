@@ -60,7 +60,8 @@ public static class StartupAnalysis
         return new("startup-bloatware", "Bloatware & trial software", trials > 0 ? AreaLevel.Warning : AreaLevel.Ok, headline,
             "Trials, promotions and PC makers' extras that often come preinstalled", Columns, Rows(items),
             EmptyText: "No known trial or PC maker extra starts with this PC.",
-            Note: items.Count == 0 ? null : "Turning one off only stops it from starting by itself. Nothing is uninstalled or deleted, and Undo turns it back on. " + ImpactNote,
+            Note: items.Count == 0 ? null : "Turning one off only stops it from starting by itself. Undo turns it back on. "
+                + (items.Any(i => i.Uninstall is not null) ? "Uninstall removes the program, and Undo can't bring it back. " : "") + ImpactNote,
             PreserveRowOrder: true);
     }
 
@@ -83,17 +84,21 @@ public static class StartupAnalysis
         if (i.Bloat is { } b)
         {
             detail.Add($"{b.Name}: {(b.Kind == BloatKind.Trial ? "trial or promotion" : "PC maker extra")}. {b.Why}");
-            if (b.Security) detail.Add("It isn't turned off here, because half-stopped protection can leave the PC unprotected. Uninstall it in Settings > Apps instead.");
+            if (b.Security) detail.Add("It isn't turned off here, because half-stopped protection can leave the PC unprotected. "
+                + (i.Uninstall is null ? "Uninstall it in Settings > Apps instead: its uninstaller asks questions, so someone has to be at the PC." : "Uninstall it instead."));
         }
         if (i.Place is StartupPlace.Task) detail.Add("Task: " + i.Where);
         if (i.Place is StartupPlace.Service) detail.Add("Service name: " + i.Where);
         if (i.Place is StartupPlace.RunOnce) detail.Add("Runs once at the next sign-in, then Windows removes it.");
         if (i.Publisher.Class == PublisherClass.Unsigned) detail.Add("The program has no digital signature, so who made it can't be confirmed.");
         if (i.Command.Length > 0) detail.Add("Runs: " + i.Command);
-        AreaAction[]? actions = i.FixTarget is { } target ? [new(RemediationKind.DisableStartupItem, i.Place == StartupPlace.Service ? "Start only when needed" : "Turn off at startup", target, i.Name)] : null;
+        var actions = new List<AreaAction>();
+        if (i.FixTarget is { } target) actions.Add(new(RemediationKind.DisableStartupItem, i.Place == StartupPlace.Service ? "Start only when needed" : "Turn off at startup", target, i.Name));
+        if (i.Uninstall is { } program) actions.Add(new(RemediationKind.UninstallProgram, "Uninstall", program.Id, program.Label));
+        else if (i.Bloat?.Kind == BloatKind.Trial) actions.Add(new(RemediationKind.OpenSettings, "Open Installed apps", StartupUninstall.InstalledAppsUri, "Settings (Installed apps)"));
         return new(i is { Enabled: true, Bloat.Kind: BloatKind.Trial } ? AreaLevel.Warning : AreaLevel.Neutral,
             [i.Name, i.Publisher.Label, from, i.Enabled ? "On" : "Off", i.Impact.Text],
             [null, null, null, null, ((int)i.Impact.Level).ToString(System.Globalization.CultureInfo.InvariantCulture) + (i.Impact.Bytes ?? 0).ToString("D15", System.Globalization.CultureInfo.InvariantCulture)],
-            Key: $"{i.Place}:{(i.AllUsers ? "pc" : "me")}:{i.Name}", Actions: actions, Detail: string.Join("\n", detail));
+            Key: $"{i.Place}:{(i.AllUsers ? "pc" : "me")}:{i.Name}", Actions: actions.Count > 0 ? actions : null, Detail: string.Join("\n", detail));
     }
 }

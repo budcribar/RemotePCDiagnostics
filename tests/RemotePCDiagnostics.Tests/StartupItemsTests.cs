@@ -52,13 +52,17 @@ public class StartupItemsTests
         ["HKLM|" + Approved + "StartupFolder"] = [("Shared.lnk", On)],
     };
 
-    private sealed class FakeRegistry(Dictionary<string, (string Name, object Value)[]> keys, bool fail = false) : IRegistrySource
+    private sealed class FakeRegistry(Dictionary<string, (string Name, object Value)[]> keys, bool fail = false, params UninstallEntry[] installed) : IRegistrySource
     {
         public Task<WmiQueryResult> ReadAsync(RegistryRead read, CancellationToken ct = default)
         {
-            Assert.True(read.AllValues);
+            Assert.True(read.AllValues || read.Path == Cv + "Uninstall");
             if (fail) return Task.FromResult(WmiQueryResult.Failed(read.Location, read.Describe(), "Access is denied."));
             var root = (read.Root == Core.DataSources.RegistryRoot.CurrentUser ? "HKCU" : "HKLM") + (read.View32 ? "32" : "");
+            if (read.SubKeys)
+                return Task.FromResult(new WmiQueryResult(read.Location, read.Describe(), installed.Where(e => e.Hive == (read.View32 ? "HKLM32" : "HKLM64")).Select(e => WmiRow.From(
+                    [new(RegistryRead.KeyColumn, e.KeyName), new("DisplayName", e.DisplayName), new("Publisher", e.Publisher ?? ""), new("UninstallString", e.UninstallString ?? ""),
+                     new("WindowsInstaller", e.WindowsInstaller ? 1 : 0)])).ToList()));
             var rows = keys.GetValueOrDefault(root + "|" + read.Path, []).Select(v => WmiRow.From(v.Value is byte[] b
                 ? [new(RegistryRead.NameColumn, v.Name), new(RegistryRead.BinaryColumn, Convert.ToBase64String(b))]
                 : [new(RegistryRead.NameColumn, v.Name), new(RegistryRead.ValueColumn, v.Value)])).ToList();
@@ -262,6 +266,11 @@ public class StartupItemsTests
     {
         public Dictionary<string, byte[]?> Switches = [];
         public Dictionary<string, string> Start = [];
+        public List<UninstallEntry> Installed = [];
+        public Func<UninstallCommand, ActionOutcome> Uninstaller = _ => new(true, "Uninstalled.");
+        public List<UninstallCommand> Ran = [];
+        public AppRemovalInfo? ReadRemovableApps() => AppRemovalInfo.Empty with { Programs = [.. Installed] };
+        public Task<ActionOutcome> RunUninstallerAsync(UninstallCommand c, CancellationToken ct) { Ran.Add(c); return System.Threading.Tasks.Task.FromResult(Uninstaller(c)); }
         public string Task = "Ready";
         public Exception? Fail;
         public byte[]? GetStartupApproved(string n) => Switches.GetValueOrDefault(n);
@@ -360,6 +369,118 @@ public class StartupItemsTests
         var done = ChangeRecord.New(ChangeKind.StartupApp, "Teams", null, "x", "test");
         Assert.True(FixCatalog.IsAlreadyApplied(fixes.Single(f => f.Remediation!.Target == "app:Teams"), [done]));
     }
+
+    // ---- uninstall ----
+
+    private const string WebAdvisorExe = @"C:\Program Files\McAfee\WebAdvisor\Uninstaller.exe";
+    private const string WebAdvisor = @"""C:\Program Files\McAfee\WebAdvisor\ServiceHost.exe""";
+    private const string TouchpointCode = "{E5FB98E0-0784-44F0-8CEC-95CD4690C43F}";
+
+    // As Windows lists it on an HP laptop.
+    private static UninstallEntry WebAdvisorEntry(string exe = WebAdvisorExe, string publisher = "McAfee, LLC") =>
+        new("HKLM64", "{35ED3F83-4BDC-4c44-8EC6-6A8301C7413A}", "WebAdvisor by McAfee", publisher, null, exe, false, 30 * Mb);
+    private static UninstallEntry TouchpointEntry(bool msi = true) =>
+        new("HKLM32", TouchpointCode, "HP Touchpoint Analytics Client", "HP Inc.", null, "MsiExec.exe /X" + TouchpointCode, msi);
+
+    private static async Task<AreaReport> Report(params UninstallEntry[] installed)
+    {
+        var keys = Registry();
+        keys["HKLM|" + Cv + "Run"] = [.. keys["HKLM|" + Cv + "Run"], ("WebAdvisor", WebAdvisor)];
+        return StartupAnalysis.Build(await Read(registry: new FakeRegistry(keys, installed: installed)));
+    }
+
+    private static AreaRow RowOf(AreaReport report, string name) => report.Cards[0].Rows.Single(r => r.Values[0] == name);
+    private static AreaAction Uninstall(string id) => new(RemediationKind.UninstallProgram, "Uninstall", id);
+
+    [Fact]
+    public async Task Uninstall_is_offered_for_programs_with_a_silent_uninstaller()
+    {
+        var report = await Report(WebAdvisorEntry(), TouchpointEntry());
+        var web = RowOf(report, "WebAdvisor");
+        Assert.Equal([(RemediationKind.DisableStartupItem, "app:hklm:WebAdvisor"), (RemediationKind.UninstallProgram, "mcafee-webadvisor")], web.Actions!.Select(a => (a.Kind, a.Target)));
+        Assert.DoesNotContain("unprotected", web.Detail); // it isn't an antivirus
+        Assert.Equal([RemediationKind.DisableStartupItem, RemediationKind.UninstallProgram], RowOf(report, "HP Insights Analytics").Actions!.Select(a => a.Kind));
+        Assert.Contains("Undo can't bring it back", report.Cards[0].Note);
+        // The antivirus asks questions on the PC's screen: only the way to Windows' own list.
+        var antivirus = RowOf(report, "McUICnt");
+        Assert.Equal((RemediationKind.OpenSettings, StartupUninstall.InstalledAppsUri), antivirus.Actions!.Select(a => (a.Kind, a.Target)).Single());
+        Assert.Contains("someone has to be at the PC", antivirus.Detail);
+        // Entries that aren't extras never get it.
+        Assert.DoesNotContain(report.Cards.Skip(1).SelectMany(c => c.Rows).SelectMany(r => r.Actions ?? []), a => a.Kind == RemediationKind.UninstallProgram);
+    }
+
+    [Fact]
+    public async Task Uninstall_is_not_offered_without_a_known_safe_uninstaller()
+    {
+        foreach (var installed in new UninstallEntry[][]
+                 {
+                     [], [WebAdvisorEntry(@"C:\Users\a\McAfee\WebAdvisor\Uninstaller.exe")], [WebAdvisorEntry(@"C:\Program Files\McAfee\WebAdvisor\other.exe")],
+                     [WebAdvisorEntry(publisher: "Someone else")], [TouchpointEntry(msi: false)],
+                 })
+        {
+            var report = await Report(installed);
+            Assert.DoesNotContain(report.Cards.SelectMany(c => c.Rows).SelectMany(r => r.Actions ?? []), a => a.Kind == RemediationKind.UninstallProgram);
+        }
+    }
+
+    [Fact]
+    public async Task Uninstall_runs_the_vendors_uninstaller_silently_and_is_journaled_as_permanent()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var sys = new Sys { Installed = [WebAdvisorEntry(), TouchpointEntry()] };
+        sys.Uninstaller = c => { sys.Installed.RemoveAll(e => c.Msi ? e.KeyName == c.Path : e.UninstallString == c.Path); return new(true, ""); };
+        var journal = new MemoryChangeJournal();
+        var service = new RemediationService(new SystemCommandRunner(new NoLauncher()), journal: journal, memory: sys);
+
+        var r = await service.ExecuteAsync(Uninstall("mcafee-webadvisor"), ct);
+        Assert.True(r.Success, r.Message);
+        Assert.Equal(30 * Mb, r.FreedDiskBytes);
+        Assert.Equal((WebAdvisorExe, "/s"), (sys.Ran.Single().Path, string.Join(' ', sys.Ran[0].Arguments)));
+        Assert.True(AppRemoval.IsAllowedCommand(sys.Ran[0]));
+        Assert.Equal(ChangeKind.NotUndoable, Assert.Single(journal.All).Kind);
+
+        Assert.True((await service.ExecuteAsync(Uninstall("hp-touchpoint"), ct)).Success);
+        Assert.Equal(["/x", TouchpointCode, "/qn", "/norestart"], sys.Ran[1].Arguments);
+        Assert.Empty(sys.Installed);
+
+        var again = await service.ExecuteAsync(Uninstall("mcafee-webadvisor"), ct);
+        Assert.Equal((false, "McAfee WebAdvisor is no longer installed."), (again.Success, again.Message));
+        Assert.Equal(2, sys.Ran.Count);
+    }
+
+    [Fact]
+    public async Task Uninstall_that_leaves_the_program_says_so_and_journals_nothing()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var sys = new Sys { Installed = [WebAdvisorEntry()] };
+        var journal = new MemoryChangeJournal();
+        var service = new RemediationService(new SystemCommandRunner(new NoLauncher()), journal: journal, memory: sys);
+        var r = await service.ExecuteAsync(Uninstall("mcafee-webadvisor"), ct);
+        Assert.False(r.Success);
+        Assert.StartsWith("McAfee WebAdvisor is still installed. Its uninstaller ran but didn't remove it.", r.Message);
+        sys.Uninstaller = _ => new(false, "The Agent isn't connected.");
+        Assert.Contains("The Agent isn't connected.", (await service.ExecuteAsync(Uninstall("mcafee-webadvisor"), ct)).Message);
+        var ran = sys.Ran.Count;
+        Assert.False((await service.ExecuteAsync(Uninstall("notepad"), ct)).Success);
+        Assert.Equal(ran, sys.Ran.Count);
+        Assert.Empty(journal.All);
+    }
+
+    [Fact]
+    public async Task Workflow_lists_uninstall_unticked_and_the_ticked_suggestions_never_include_it()
+    {
+        var result = await new StartupItemsModule(new FakeRegistry(Registry(), installed: [TouchpointEntry(), PowerEngageEntry]), new FakeWmi(), new FakeFiles(Files()))
+            .RefreshAsync(null, TestContext.Current.CancellationToken);
+        // PowerENGAGE is on the "Remove apps" suggestions already, so it isn't listed twice.
+        var fix = FixCatalog.Build([result], []).Single(f => f.Remediation?.Kind == RemediationKind.UninstallProgram);
+        Assert.Equal(("hp-touchpoint", false, true, UndoSupport.None), (fix.Remediation!.Target, fix.DefaultOn, fix.NeedsAdmin, fix.Undo));
+        Assert.True(FixAccess.NeedsAgent(RemediationKind.UninstallProgram));
+
+        var snapshot = new MemorySnapshot(new(16L << 30, 4L << 30), [], RemovableApps: AppRemovalInfo.Empty with { Programs = [WebAdvisorEntry(), TouchpointEntry(), PowerEngageEntry] });
+        Assert.Equal(["powerengage"], AppRemoval.FoundPrograms(snapshot).Select(f => f.App.Id));
+    }
+
+    private static UninstallEntry PowerEngageEntry => new("HKLM32", "{3CE8B8E8-B33B-453C-BB7A-821ED6E18A24}", "Brother PowerENGAGE", "Brother Industries, Ltd.", null, null, true);
 
     // ---- recording ----
 

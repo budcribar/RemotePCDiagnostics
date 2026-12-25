@@ -44,8 +44,10 @@ public sealed record TaskRule(string Folder, string Name, bool NamePrefix = fals
 /// <param name="UninstallerFolder">A folder fragment the uninstaller path must contain ("\Lenovo\").</param>
 /// <param name="SilentArgs">The arguments passed to it (ours, not the registry's).</param>
 /// <param name="AllowMsi">Windows Installer entries may be removed with msiexec /x {key name} /qn /norestart.</param>
+/// <param name="StartupCheckOnly">Offered only on the Startup apps &amp; bloatware check, for a person to pick; never among the ticked "Remove apps" suggestions.</param>
 public sealed record RemovableProgram(string Id, string Label, IReadOnlyList<string> DisplayNames, IReadOnlyList<string> Publishers,
-    string? UninstallerExe, string? UninstallerFolder, IReadOnlyList<string> SilentArgs, bool AllowMsi, IReadOnlyList<TaskRule> Tasks, string What, string Lose, string ReinstallFrom)
+    string? UninstallerExe, string? UninstallerFolder, IReadOnlyList<string> SilentArgs, bool AllowMsi, IReadOnlyList<TaskRule> Tasks, string What, string Lose, string ReinstallFrom,
+    bool StartupCheckOnly = false)
 {
     public bool Matches(UninstallEntry p) =>
         DisplayNames.Any(d => d.Equals(p.DisplayName.Trim(), StringComparison.OrdinalIgnoreCase))
@@ -252,7 +254,24 @@ public static class AppRemoval
             [ScheduledTaskAllowlist.PowerEngage],
             "Brother PowerENGAGE is a printer marketing and survey helper. Every 6 hours its task re-runs a Windows Installer repair and then the helper.",
             "Brother's PowerENGAGE offers and surveys. Printing, scanning and the Brother driver keep working.", "Brother"),
+        // Only WebAdvisor: McAfee's antivirus has no silent uninstaller, it asks questions on the PC's screen.
+        new("mcafee-webadvisor", "McAfee WebAdvisor", ["WebAdvisor by McAfee", "McAfee WebAdvisor"], ["McAfee"], "Uninstaller.exe", @"\McAfee\WebAdvisor\", ["/s"], AllowMsi: false, [],
+            "McAfee WebAdvisor is a browser add-on with a background service that warns about risky websites. It isn't an antivirus.",
+            "McAfee's website warnings. Edge and Chrome have their own, and any antivirus on the PC stays.", "McAfee", StartupCheckOnly: true),
+        Msi("dell-supportassist", "Dell SupportAssist", ["Dell SupportAssist"], "Dell", "Dell SupportAssist scans the PC and suggests Dell updates and support plans.",
+            "Dell's automatic scans, driver suggestions and support requests. Windows Update and dell.com still have the drivers."),
+        Msi("dell-digital-delivery", "Dell Digital Delivery", ["Dell Digital Delivery", "Dell Digital Delivery Services"], "Dell", "Dell Digital Delivery downloads software bought with the PC.",
+            "Downloading software that was bought with this PC. What it already installed stays."),
+        Msi("dell-customer-connect", "Dell Customer Connect", ["Dell Customer Connect"], "Dell", "Dell Customer Connect shows Dell surveys and offers.", "Dell's surveys and offers."),
+        Msi("hp-touchpoint", "HP Touchpoint Analytics", ["HP Touchpoint Analytics Client"], "HP", "HP Touchpoint Analytics sends usage and hardware data to HP.", "Nothing you use: the PC works the same without it."),
+        Msi("hp-support-assistant", "HP Support Assistant", ["HP Support Assistant", "HP Support Solutions Framework"], "HP", "HP Support Assistant looks for HP updates and shows support messages.",
+            "HP's update checks and support messages. Windows Update and hp.com still have the drivers."),
+        Msi("hp-jumpstart", "HP JumpStart", ["HP JumpStart Bridge", "HP JumpStart Launch"], "HP", "HP JumpStart is HP's welcome app: setup tips, offers and registration.", "HP's setup tips and offers."),
     ];
+
+    /// <summary>A PC maker's extra that is removed only when Windows Installer installed it, since msiexec always has a silent mode.</summary>
+    private static RemovableProgram Msi(string id, string label, IReadOnlyList<string> displayNames, string maker, string what, string lose) =>
+        new(id, label, displayNames, [maker], null, null, [], AllowMsi: true, [], what, lose, maker, StartupCheckOnly: true);
 
     /// <summary>Package names that are never removed, even if someone adds them to <see cref="Packages"/> by mistake (tests check it).</summary>
     public static readonly IReadOnlySet<string> NeverRemove = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
@@ -325,7 +344,7 @@ public static class AppRemoval
     {
         if (s.RemovableApps is not { } info) return [];
         var list = new List<FoundProgram>();
-        foreach (var app in Programs)
+        foreach (var app in Programs.Where(p => !p.StartupCheckOnly))
         {
             // Only entries with a safe uninstaller (the vendor's own under Program Files, or msiexec /x for its own product code).
             var entries = info.Programs.Where(e => CommandFor(app, e) is not null).ToList();

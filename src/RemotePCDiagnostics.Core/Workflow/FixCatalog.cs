@@ -22,8 +22,10 @@ public static class FixCatalog
     /// Offered on a check's own card but listed differently here: the repairs come from <see cref="RepairFixes"/> (with the scan's
     /// reason and their order), and single updates are covered by the workflow's "install all updates" fixes.
     /// </summary>
-    private static bool ListedElsewhere(RemediationKind k) =>
-        k is RemediationKind.RepairComponentStore or RemediationKind.RepairSystemFiles or RemediationKind.RepairWindowsSystemFiles or RemediationKind.InstallUpdate;
+    private static bool ListedElsewhere(AreaAction a) =>
+        // Programs on the "Remove apps" suggestions too are listed from there.
+        (a.Kind == RemediationKind.UninstallProgram && AppRemoval.ProgramById(a.Target) is { StartupCheckOnly: false })
+        || a.Kind is RemediationKind.RepairComponentStore or RemediationKind.RepairSystemFiles or RemediationKind.RepairWindowsSystemFiles or RemediationKind.InstallUpdate;
 
     /// <summary>Single repair steps a technician picks on purpose: listed, but not ticked to start with.
     /// Stopping a device from waking the PC changes how the customer wakes it, so it is listed but left for the technician to tick.</summary>
@@ -34,7 +36,9 @@ public static class FixCatalog
         // Someone may use the app at every sign-in: the technician ticks what to turn off.
         or RemediationKind.DisableStartupItem
         // The add-in may be one the customer works with every day: the technician asks first.
-        or RemediationKind.DisableOfficeAddin;
+        or RemediationKind.DisableOfficeAddin
+        // Undo can't bring an uninstalled program back: the technician picks it.
+        or RemediationKind.UninstallProgram;
 
     /// <summary>Memory actions that persist across a restart and need nobody at the keyboard.</summary>
     public static readonly IReadOnlySet<MemoryActionType> UnattendedMemoryActions = new HashSet<MemoryActionType>
@@ -112,7 +116,7 @@ public static class FixCatalog
             or RemediationKind.SetPublicDns
             or RemediationKind.ResetDhcpDns or RemediationKind.DisableSystemProxy or RemediationKind.RestartDevice or RemediationKind.EnableDevice
             or RemediationKind.CleanUpComponentStore or RemediationKind.RepairComponentStoreFromImage or RemediationKind.InstallBiosUpdate or RemediationKind.InstallLinuxFirmware
-            or RemediationKind.RestartAudioServices or RemediationKind.ReinstallVendorDriver or RemediationKind.InstallAllVendorDrivers => SuggestionRisk.Medium,
+            or RemediationKind.RestartAudioServices or RemediationKind.ReinstallVendorDriver or RemediationKind.InstallAllVendorDrivers or RemediationKind.UninstallProgram => SuggestionRisk.Medium,
         _ => SuggestionRisk.Low,
     };
 
@@ -125,7 +129,7 @@ public static class FixCatalog
         or RemediationKind.DisableDeviceWake or RemediationKind.DisableWakeTimer or RemediationKind.InstallBiosUpdate or RemediationKind.InstallLinuxFirmware
         or RemediationKind.StartAudioServices or RemediationKind.RestartAudioServices or RemediationKind.SetAudioServicesAutomatic
         or RemediationKind.ReinstallVendorDriver or RemediationKind.InstallAllVendorDrivers or RemediationKind.EnableSystemProtection or RemediationKind.CreateRestorePoint
-        or RemediationKind.EnlargeRestorePointStorage;
+        or RemediationKind.EnlargeRestorePointStorage or RemediationKind.UninstallProgram;
 
     /// <summary>Stable fix ids (remembered ticks use them): fixed type keys from <see cref="FixKeys"/>, never display text.</summary>
     public static string RemediationId(AreaAction a) => $"rem:{FixKeys.Of(a.Kind)}:{a.Target}".ToLowerInvariant();
@@ -161,7 +165,7 @@ public static class FixCatalog
                 var actions = (card.Actions ?? []).Concat(card.Rows.SelectMany(row => row.Actions ?? []));
                 foreach (var a in actions)
                 {
-                    if (SkippedRemediation.Contains(a.Kind) || ListedElsewhere(a.Kind)) continue;
+                    if (SkippedRemediation.Contains(a.Kind) || ListedElsewhere(a)) continue;
                     var id = RemediationId(a);
                     if (!seen.Add(id)) continue;
                     var plan = plans?.Plan(a);

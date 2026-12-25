@@ -153,6 +153,9 @@ public enum RemediationKind
     /// maker extra's service set to Manual, or an allowlisted task turned off. Target = app:, service: or task: and its name
     /// (StartupFixTarget). Machine-wide ones go through the elevated Agent. Undo turns it back on.</summary>
     DisableStartupItem,
+    /// <summary>Runs an allowlisted preinstalled program's own uninstaller silently through the elevated Agent, then checks it's gone.
+    /// Target = the program's id (AppRemoval.Programs). Not undoable: it's reinstalled from its maker.</summary>
+    UninstallProgram,
 }
 
 /// <summary>A one-click remediation button attached to an <see cref="AreaCard"/> or <see cref="AreaRow"/>.</summary>

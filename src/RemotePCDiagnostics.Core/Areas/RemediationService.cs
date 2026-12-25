@@ -458,6 +458,7 @@ public sealed class RemediationService(
                 AdminNote("Windows allocates a small percentage of drive space for restore points automatically."), true)
             : new(action, action.ButtonText, "", "That isn't a valid drive letter.", "That isn't a valid drive letter.", Allowed: false),
         RemediationKind.DisableStartupItem => Startup.StartupFix.Plan(action, label, AdminNote()),
+        RemediationKind.UninstallProgram => Startup.StartupUninstall.Plan(action, AdminNote()),
         RemediationKind.EnlargeRestorePointStorage => DriveLetters(action.Target) is { Length: 1 } ssDrive
             ? new(action, $"Give restore points more room on {ssDrive}:?",
                 $"Windows deleted or skipped restore points on {ssDrive}: because the space set aside for them was full. More room keeps them from being thrown away.",
@@ -918,6 +919,7 @@ public sealed class RemediationService(
         RemediationKind.CreateRestorePoint => await RunCreateRestorePointAsync(action, ct).ConfigureAwait(false),
 
         RemediationKind.DisableStartupItem => await Startup.StartupFix.RunAsync(memory, action.Target, StartupLabel(action), ct).ConfigureAwait(false),
+        RemediationKind.UninstallProgram => await Startup.StartupUninstall.RunAsync(memory, action.Target, Log, ct).ConfigureAwait(false),
 
         RemediationKind.EnlargeRestorePointStorage => await RunEnlargeRestorePointStorageAsync(action, ct).ConfigureAwait(false),
 
