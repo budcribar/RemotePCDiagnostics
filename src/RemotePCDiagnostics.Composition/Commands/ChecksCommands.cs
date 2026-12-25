@@ -191,16 +191,19 @@ public sealed class ChecksCommands(
             return new RunCheckReply(ChecksOutcomes.UnknownCheck, id, Message: HiddenChecks.Why(diagnostics, id));
         if (screen.GroupOf(module.Name) is null)
             return new RunCheckReply(ChecksOutcomes.Unavailable, module.Name, Message: "This check is on neither the Checks nor the Stress tests page.");
-        if (diagnostics.IsRunning(module.Name))
+        // The app's own background read (the hardware inventory at launch): nobody asked for that run, so this request takes it over and
+        // waits for its result. Refusing it made a hardware check fail when it came right after a session started.
+        var joinsBackgroundRun = diagnostics.IsBackgroundAutoRun(module.Name);
+        if (diagnostics.IsRunning(module.Name) && !joinsBackgroundRun)
             return new RunCheckReply(ChecksOutcomes.Running, module.Name, RunIdOf(module.Name), Message: "This check is already running.");
-        var canRunBesideScan = !screen.CanRunSingle(module) && CanRunQuickBesideLongScan(module);
-        if (!screen.CanRunSingle(module) && !canRunBesideScan)
+        var canRunBesideScan = !joinsBackgroundRun && !screen.CanRunSingle(module) && CanRunQuickBesideLongScan(module);
+        if (!joinsBackgroundRun && !canRunBesideScan && !screen.CanRunSingle(module))
             return new RunCheckReply(ChecksOutcomes.Busy, module.Name, BlockedBy: screen.BlockingIntegrityScan(module)?.Name,
                 Message: "A run or a stress test is going; nothing was started.");
 
         // DiagnosticsService marks the run (and its run id) before RunSingleAsync's first await, so the id is there on return.
         var sw = System.Diagnostics.Stopwatch.StartNew();
-        var task = canRunBesideScan ? diagnostics.RunAsync(module.Name, null, CancellationToken.None) : screen.RunSingleAsync(module);
+        var task = joinsBackgroundRun || canRunBesideScan ? diagnostics.RunAsync(module.Name, null, CancellationToken.None) : screen.RunSingleAsync(module);
         _ = task.ContinueWith(t => _ = t.Exception, TaskContinuationOptions.OnlyOnFaulted);
         var runId = RunIdOf(module.Name) ?? store.Get(module.Name).RunId;
 
