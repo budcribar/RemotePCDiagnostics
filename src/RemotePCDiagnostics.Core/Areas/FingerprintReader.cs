@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using System.ServiceProcess;
+using RemotePCDiagnostics.Core.Localization;
 
 namespace RemotePCDiagnostics.Core.Areas;
 
@@ -22,7 +23,7 @@ public sealed record FingerprintSensorInfo(
     public string DisplayName =>
         !string.IsNullOrWhiteSpace(Description) ? Description.Trim()
         : !string.IsNullOrWhiteSpace(Model) ? Model.Trim()
-        : $"Fingerprint sensor #{UnitId}";
+        : CoreText.L("Fingerprint.SensorNumber", UnitId);
 
     /// <summary>Friendly Device Manager error text when <see cref="ProblemCode"/> is non-zero, or null.</summary>
     public string? ProblemDescription =>
@@ -162,25 +163,25 @@ public static class FingerprintReader
     /// <summary>Human-readable explanation for common WinBio and service HRESULTs.</summary>
     public static string DescribeHResult(int hr) => hr switch
     {
-        WinBioECanceled => "The fingerprint touch test was cancelled.",
-        WinBioENoCaptureData => "No fingerprint data was captured by the sensor.",
-        WinBioEUnsupportedFactor => "Fingerprint biometrics are not supported by the Windows Biometric Framework on this PC.",
-        WinBioEInvalidUnit => "The fingerprint sensor unit is not valid.",
-        WinBioECaptureAborted => "Fingerprint capture was aborted before a touch could complete.",
-        WinBioEBadCapture => "The sensor could not get a clear reading of the finger. Try touching the sensor again.",
-        WinBioEInvalidDeviceState => "The fingerprint sensor is not ready or is in an invalid state.",
-        WinBioEDeviceBusy => "The fingerprint reader is busy with another app or Windows Hello.",
-        WinBioESessionBusy => "The fingerprint reader is busy with another app or Windows Hello.",
-        WinBioEConfigurationFailure => "Windows Biometric Framework configuration error.",
-        WinBioESensorUnavailable => "The fingerprint sensor is unavailable.",
-        WinBioEDeviceFailure => "The fingerprint sensor reported a hardware failure.",
-        WinBioENotActiveConsole => "Fingerprint input only works in the active local console session (not over Remote Desktop or while the screen is locked).",
-        WinBioEDisabled => "Biometrics are disabled by Windows policy.",
-        HResultServiceDisabled => "The Windows Biometric Service (WbioSrvc) is disabled.",
-        HResultServiceNotActive => "The Windows Biometric Service (WbioSrvc) is not running.",
-        HResultRpcServerUnavailable => "Could not reach the Windows Biometric Service (WbioSrvc).",
-        HResultAccessDenied => "Access to the Windows Biometric Service was denied.",
-        _ => $"Windows Biometric Framework error (0x{hr:X8}).",
+        WinBioECanceled => CoreText.L("Fingerprint.Hr.Canceled"),
+        WinBioENoCaptureData => CoreText.L("Fingerprint.Hr.NoCaptureData"),
+        WinBioEUnsupportedFactor => CoreText.L("Fingerprint.Hr.UnsupportedFactor"),
+        WinBioEInvalidUnit => CoreText.L("Fingerprint.Hr.InvalidUnit"),
+        WinBioECaptureAborted => CoreText.L("Fingerprint.Hr.CaptureAborted"),
+        WinBioEBadCapture => CoreText.L("Fingerprint.Hr.BadCapture"),
+        WinBioEInvalidDeviceState => CoreText.L("Fingerprint.Hr.InvalidDeviceState"),
+        WinBioEDeviceBusy => CoreText.L("Fingerprint.Hr.DeviceBusy"),
+        WinBioESessionBusy => CoreText.L("Fingerprint.Hr.DeviceBusy"),
+        WinBioEConfigurationFailure => CoreText.L("Fingerprint.Hr.ConfigurationFailure"),
+        WinBioESensorUnavailable => CoreText.L("Fingerprint.Hr.SensorUnavailable"),
+        WinBioEDeviceFailure => CoreText.L("Fingerprint.Hr.DeviceFailure"),
+        WinBioENotActiveConsole => CoreText.L("Fingerprint.Hr.NotActiveConsole"),
+        WinBioEDisabled => CoreText.L("Fingerprint.Hr.Disabled"),
+        HResultServiceDisabled => CoreText.L("Fingerprint.Hr.ServiceDisabled"),
+        HResultServiceNotActive => CoreText.L("Fingerprint.Hr.ServiceNotActive"),
+        HResultRpcServerUnavailable => CoreText.L("Fingerprint.Hr.RpcUnavailable"),
+        HResultAccessDenied => CoreText.L("Fingerprint.Hr.AccessDenied"),
+        _ => CoreText.L("Fingerprint.Hr.Generic", $"0x{hr:X8}"),
     };
 
     /// <summary>
@@ -190,49 +191,48 @@ public static class FingerprintReader
     {
         var hasProblem = sensors.Any(s => s.ProblemCode != 0);
         if (hasProblem || service.IsDisabled || service.IsStopped)
-            return new AreaCheckLink(ModuleSlugs.DeviceDrivers, "Check Device Manager & drivers");
+            return new AreaCheckLink(ModuleSlugs.DeviceDrivers, CoreText.L("Fingerprint.CheckDeviceDrivers"));
         return null;
     }
 
     public static (DiagnosticStatus Status, string Message) Outcome(FingerprintReaderReport r)
     {
-        var sensorName = r.PrimarySensor?.DisplayName ?? "the fingerprint reader";
+        var sensorName = r.PrimarySensor?.DisplayName ?? CoreText.L("Fingerprint.DefaultSensor");
         var problemSensor = r.Sensors.FirstOrDefault(s => s.ProblemCode != 0);
         var problemNote = problemSensor is not null
-            ? $" Device Manager reports {problemSensor.ProblemDescription} — check Device Manager & drivers."
+            ? " " + CoreText.L("Fingerprint.Note.DeviceManagerProblem", problemSensor.ProblemDescription)
             : r.Service.IsDisabled
-                ? " The Windows Biometric Service (WbioSrvc) is disabled — check Device Manager & drivers and Services."
+                ? " " + CoreText.L("Fingerprint.Note.ServiceDisabled")
                 : r.Service.IsStopped
-                    ? " The Windows Biometric Service (WbioSrvc) is stopped — check Device Manager & drivers and Services."
+                    ? " " + CoreText.L("Fingerprint.Note.ServiceStopped")
                     : "";
 
         return r.Outcome switch
         {
             FingerprintOutcome.Passed => (DiagnosticStatus.Ok,
                 (r.TouchSeenAfter is { } t
-                    ? $"Passed: fingerprint touch registered on {sensorName} after {t.TotalSeconds:0.0} s."
-                    : $"Passed: fingerprint touch registered on {sensorName}.")
+                    ? CoreText.L("Fingerprint.Outcome.PassedTimed", sensorName, t.TotalSeconds.ToString("0.0"))
+                    : CoreText.L("Fingerprint.Outcome.Passed", sensorName))
                 + (problemSensor is not null ? problemNote : "")),
 
             FingerprintOutcome.TimedOut => (DiagnosticStatus.Error,
-                $"No finger touch registered on {sensorName} within {TouchWindow.TotalSeconds:0} seconds. "
-                + "If you touched the sensor, it may not be reading input cleanly." + problemNote),
+                CoreText.L("Fingerprint.Outcome.TimedOut", sensorName, TouchWindow.TotalSeconds.ToString("0")) + problemNote),
 
             FingerprintOutcome.Error => (DiagnosticStatus.Error,
-                $"Fingerprint reader test failed on {sensorName}: "
-                + (!string.IsNullOrWhiteSpace(r.ErrorMessage) ? r.ErrorMessage : r.HResult is { } hr ? DescribeHResult(hr) : "Unknown WinBio error.")
+                CoreText.L("Fingerprint.Outcome.Failed", sensorName,
+                    !string.IsNullOrWhiteSpace(r.ErrorMessage) ? r.ErrorMessage : r.HResult is { } hr ? DescribeHResult(hr) : CoreText.L("Fingerprint.UnknownError"))
                 + problemNote),
 
             FingerprintOutcome.Blocked => (DiagnosticStatus.Warning,
-                $"Could not test {sensorName}: "
-                + (!string.IsNullOrWhiteSpace(r.ErrorMessage) ? r.ErrorMessage : DescribeHResult(r.HResult ?? 0))
+                CoreText.L("Fingerprint.Outcome.Blocked", sensorName,
+                    !string.IsNullOrWhiteSpace(r.ErrorMessage) ? r.ErrorMessage : DescribeHResult(r.HResult ?? 0))
                 + problemNote),
 
             FingerprintOutcome.NotSupported => (DiagnosticStatus.Warning,
-                "Not supported: the fingerprint reader test uses the Windows Biometric Framework, which is only available on Windows."),
+                CoreText.L("Fingerprint.Outcome.NotSupported")),
 
             _ => (DiagnosticStatus.Warning,
-                "Not applicable: no fingerprint reader was found on this PC."),
+                CoreText.L("Fingerprint.Outcome.NoSensor")),
         };
     }
 

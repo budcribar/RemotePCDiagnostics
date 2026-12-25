@@ -34,6 +34,7 @@
         <TestChecklist @key="Current.Id" Ticked="Ticked" Baseline="Current.Tests" Visible="Flow.CanTest" TitleFor="@(t => TestNames.ForTest(t, Diagnostics.Catalog))"
                        BenchmarkTicked="BenchmarkTicked" BenchmarkBaseline="Current.EffectiveBenchmarkTests"
                        BenchmarkTitleFor="Core.Benchmarks.ShopBenchmarkTests.Title" BenchmarkVisible="Bench.CanRunTest"
+                       Localize="UiText.L"
                        Collapsible="true" InitiallyOpen="Array.Empty<string>()" ShowCertificateChip="false" Disabled="Disabled" OnChange="Change" />
         <label class="sp-check">
             <input type="checkbox" data-testid="service-make-certificate" checked="@MakeCertificate" disabled="@Disabled" @onchange="e => _certificate = e.Value is true" />

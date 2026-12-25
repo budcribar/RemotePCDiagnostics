@@ -1,4 +1,4 @@
-<?xml version='1.0' encoding='utf-8'?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <resheader name="resmimetype">
     <value>text/microsoft-resx</value>
@@ -1001,4 +1001,172 @@ Zum Rückgängigmachen ist der Agent erforderlich, der beim Start eine Administr
   <data name="Bench.Kind.AiGpuTokens.Meaning" xml:space="preserve"><value>Synthetische 1B-LLM-Token-Geschwindigkeit auf der GPU über Windows ML (höher ist besser)</value></data>
   <data name="Bench.Kind.AiNpuTokens.Title" xml:space="preserve"><value>KI-Tokens/Sek. (NPU)</value></data>
   <data name="Bench.Kind.AiNpuTokens.Meaning" xml:space="preserve"><value>Synthetische 1B-LLM-Token-Geschwindigkeit auf der NPU über Windows ML (höher ist besser)</value></data>
+  <data name="Module.FingerprintReader" xml:space="preserve">
+    <value>Fingerabdruckleser-Test</value>
+  </data>
+  <data name="Module.BsodHistory" xml:space="preserve">
+    <value>Absturzverlauf</value>
+  </data>
+  <data name="Pointer.DefaultDevice" xml:space="preserve">
+    <value>Maus oder Touchpad</value>
+  </data>
+  <data name="Pointer.Step.Move" xml:space="preserve">
+    <value>In die Ecken bewegen</value>
+  </data>
+  <data name="Pointer.Step.Buttons" xml:space="preserve">
+    <value>Jede Taste doppelklicken</value>
+  </data>
+  <data name="Pointer.Step.Scroll" xml:space="preserve">
+    <value>Nach oben und unten scrollen</value>
+  </data>
+  <data name="Pointer.Step.Drag" xml:space="preserve">
+    <value>Mit jeder Taste ziehen</value>
+  </data>
+  <data name="Pointer.Step.TouchpadGestures" xml:space="preserve">
+    <value>Touchpad-Tippen und Finger</value>
+  </data>
+  <data name="Pointer.Step.TouchGrid" xml:space="preserve">
+    <value>Jedes Feld berühren</value>
+  </data>
+  <data name="Pointer.Instr.ScrollTouchpadSideways" xml:space="preserve">
+    <value>Scrollen Sie mit zwei Fingern jeweils mindestens {0}-mal nach oben, unten, links und rechts.</value>
+  </data>
+  <data name="Pointer.Instr.ScrollMouseSideways" xml:space="preserve">
+    <value>Scrollen Sie mit dem Mausrad jeweils mindestens {0}-mal nach oben und unten, dann durch Kippen des Rads oder mit dem Seitenrad jeweils {0}-mal nach links und rechts.</value>
+  </data>
+  <data name="Pointer.Instr.ScrollMouseWheel" xml:space="preserve">
+    <value>Scrollen Sie mit dem Mausrad jeweils mindestens {0}-mal nach oben und unten.</value>
+  </data>
+  <data name="Pointer.Instr.Move" xml:space="preserve">
+    <value>Bewegen Sie den Zeiger auf jedes der vier Eckziele.</value>
+  </data>
+  <data name="Pointer.Instr.ButtonsTwoButton" xml:space="preserve">
+    <value>Doppelklicken Sie mit der linken, mittleren und rechten Taste im Feld. Kein Mausrad oder keine mittlere Taste? Wählen Sie unten 2-Tasten.</value>
+  </data>
+  <data name="Pointer.Instr.ButtonsGeneric" xml:space="preserve">
+    <value>Doppelklicken Sie mit der linken, mittleren und rechten Taste im Feld. Keine mittlere Taste? Aktivieren Sie „Mein Gerät hat keine mittlere Taste“.</value>
+  </data>
+  <data name="Pointer.Instr.ScrollGeneric" xml:space="preserve">
+    <value>Scrollen Sie mit dem Mausrad oder zwei Fingern jeweils mindestens {0}-mal nach oben und unten.</value>
+  </data>
+  <data name="Pointer.Instr.Drag" xml:space="preserve">
+    <value>Halten Sie die linke Taste gedrückt und ziehen Sie das linke Feld auf sein Ziel, dann halten Sie die rechte Taste gedrückt und ziehen das rechte Feld auf sein Ziel.</value>
+  </data>
+  <data name="Pointer.Instr.TouchpadGestures" xml:space="preserve">
+    <value>Tippen Sie einmal auf das Touchpad, ohne es herunterzudrücken, tippen oder klicken Sie mit zwei Fingern für einen Rechtsklick und legen Sie dann drei oder vier Finger auf.</value>
+  </data>
+  <data name="Pointer.Instr.TouchGrid" xml:space="preserve">
+    <value>Berühren Sie jedes Feld, bis alle grün sind; streichen Sie mit dem Finger über mehrere Felder. Legen Sie dann so viele Finger wie möglich gleichzeitig auf.</value>
+  </data>
+  <data name="Pointer.TouchpadNeedsWindows" xml:space="preserve">
+    <value>Erfordert, dass Windows die Finger auf dem Touchpad meldet, was hier nicht möglich ist.</value>
+  </data>
+  <data name="Fingerprint.SensorNumber" xml:space="preserve">
+    <value>Fingerabdrucksensor Nr. {0}</value>
+  </data>
+  <data name="Fingerprint.TouchPrompt" xml:space="preserve">
+    <value>Berühren Sie jetzt den Fingerabdruckleser.</value>
+  </data>
+  <data name="Fingerprint.CheckDeviceDrivers" xml:space="preserve">
+    <value>Geräte-Manager &amp; Treiber prüfen</value>
+  </data>
+  <data name="Fingerprint.DefaultSensor" xml:space="preserve">
+    <value>dem Fingerabdruckleser</value>
+  </data>
+  <data name="Fingerprint.UnknownError" xml:space="preserve">
+    <value>Unbekannter WinBio-Fehler.</value>
+  </data>
+  <data name="Fingerprint.Detect.WindowsOnly" xml:space="preserve">
+    <value>Der Fingerabdruckleser-Test ist nur unter Windows verfügbar.</value>
+  </data>
+  <data name="Fingerprint.Detect.NoSensor" xml:space="preserve">
+    <value>Auf diesem PC wurde kein Fingerabdruckleser gefunden.</value>
+  </data>
+  <data name="Fingerprint.Detect.QueryFailed" xml:space="preserve">
+    <value>Biometrische Sensoren konnten nicht abgefragt werden.</value>
+  </data>
+  <data name="Fingerprint.Hr.Canceled" xml:space="preserve">
+    <value>Der Fingerabdruck-Berührungstest wurde abgebrochen.</value>
+  </data>
+  <data name="Fingerprint.Hr.NoCaptureData" xml:space="preserve">
+    <value>Vom Sensor wurden keine Fingerabdruckdaten erfasst.</value>
+  </data>
+  <data name="Fingerprint.Hr.UnsupportedFactor" xml:space="preserve">
+    <value>Fingerabdruck-Biometrie wird vom Windows Biometric Framework auf diesem PC nicht unterstützt.</value>
+  </data>
+  <data name="Fingerprint.Hr.InvalidUnit" xml:space="preserve">
+    <value>Die Fingerabdrucksensor-Einheit ist ungültig.</value>
+  </data>
+  <data name="Fingerprint.Hr.CaptureAborted" xml:space="preserve">
+    <value>Die Fingerabdruckerfassung wurde abgebrochen, bevor eine Berührung abgeschlossen werden konnte.</value>
+  </data>
+  <data name="Fingerprint.Hr.BadCapture" xml:space="preserve">
+    <value>Der Sensor konnte den Finger nicht eindeutig erfassen. Berühren Sie den Sensor erneut.</value>
+  </data>
+  <data name="Fingerprint.Hr.InvalidDeviceState" xml:space="preserve">
+    <value>Der Fingerabdrucksensor ist nicht bereit oder befindet sich in einem ungültigen Zustand.</value>
+  </data>
+  <data name="Fingerprint.Hr.DeviceBusy" xml:space="preserve">
+    <value>Der Fingerabdruckleser wird gerade von einer anderen App oder Windows Hello verwendet.</value>
+  </data>
+  <data name="Fingerprint.Hr.ConfigurationFailure" xml:space="preserve">
+    <value>Konfigurationsfehler im Windows Biometric Framework.</value>
+  </data>
+  <data name="Fingerprint.Hr.SensorUnavailable" xml:space="preserve">
+    <value>Der Fingerabdrucksensor ist nicht verfügbar.</value>
+  </data>
+  <data name="Fingerprint.Hr.DeviceFailure" xml:space="preserve">
+    <value>Der Fingerabdrucksensor hat einen Hardwarefehler gemeldet.</value>
+  </data>
+  <data name="Fingerprint.Hr.NotActiveConsole" xml:space="preserve">
+    <value>Die Fingerabdruckeingabe funktioniert nur in der aktiven lokalen Konsolensitzung (nicht über Remotedesktop oder bei gesperrtem Bildschirm).</value>
+  </data>
+  <data name="Fingerprint.Hr.Disabled" xml:space="preserve">
+    <value>Biometrie ist durch eine Windows-Richtlinie deaktiviert.</value>
+  </data>
+  <data name="Fingerprint.Hr.ServiceDisabled" xml:space="preserve">
+    <value>Der Windows-Biometriedienst (WbioSrvc) ist deaktiviert.</value>
+  </data>
+  <data name="Fingerprint.Hr.ServiceNotActive" xml:space="preserve">
+    <value>Der Windows-Biometriedienst (WbioSrvc) wird nicht ausgeführt.</value>
+  </data>
+  <data name="Fingerprint.Hr.RpcUnavailable" xml:space="preserve">
+    <value>Der Windows-Biometriedienst (WbioSrvc) konnte nicht erreicht werden.</value>
+  </data>
+  <data name="Fingerprint.Hr.AccessDenied" xml:space="preserve">
+    <value>Der Zugriff auf den Windows-Biometriedienst wurde verweigert.</value>
+  </data>
+  <data name="Fingerprint.Hr.Generic" xml:space="preserve">
+    <value>Windows Biometric Framework-Fehler ({0}).</value>
+  </data>
+  <data name="Fingerprint.Note.DeviceManagerProblem" xml:space="preserve">
+    <value>Der Geräte-Manager meldet: {0} — prüfen Sie Geräte-Manager &amp; Treiber.</value>
+  </data>
+  <data name="Fingerprint.Note.ServiceDisabled" xml:space="preserve">
+    <value>Der Windows-Biometriedienst (WbioSrvc) ist deaktiviert — prüfen Sie Geräte-Manager &amp; Treiber sowie Dienste.</value>
+  </data>
+  <data name="Fingerprint.Note.ServiceStopped" xml:space="preserve">
+    <value>Der Windows-Biometriedienst (WbioSrvc) ist beendet — prüfen Sie Geräte-Manager &amp; Treiber sowie Dienste.</value>
+  </data>
+  <data name="Fingerprint.Outcome.PassedTimed" xml:space="preserve">
+    <value>Bestanden: Fingerabdruckberührung auf {0} nach {1} s erkannt.</value>
+  </data>
+  <data name="Fingerprint.Outcome.Passed" xml:space="preserve">
+    <value>Bestanden: Fingerabdruckberührung auf {0} erkannt.</value>
+  </data>
+  <data name="Fingerprint.Outcome.TimedOut" xml:space="preserve">
+    <value>Auf {0} wurde innerhalb von {1} Sekunden keine Fingerberührung erkannt. Wenn Sie den Sensor berührt haben, liest er Eingaben möglicherweise nicht zuverlässig.</value>
+  </data>
+  <data name="Fingerprint.Outcome.Failed" xml:space="preserve">
+    <value>Fingerabdruckleser-Test auf {0} fehlgeschlagen: {1}</value>
+  </data>
+  <data name="Fingerprint.Outcome.Blocked" xml:space="preserve">
+    <value>{0} konnte nicht getestet werden: {1}</value>
+  </data>
+  <data name="Fingerprint.Outcome.NotSupported" xml:space="preserve">
+    <value>Nicht unterstützt: Der Fingerabdruckleser-Test nutzt das Windows Biometric Framework, das nur unter Windows verfügbar ist.</value>
+  </data>
+  <data name="Fingerprint.Outcome.NoSensor" xml:space="preserve">
+    <value>Nicht zutreffend: Auf diesem PC wurde kein Fingerabdruckleser gefunden.</value>
+  </data>
 </root>

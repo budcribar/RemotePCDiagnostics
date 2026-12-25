@@ -1,4 +1,4 @@
-<?xml version='1.0' encoding='utf-8'?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <resheader name="resmimetype">
     <value>text/microsoft-resx</value>
@@ -543,7 +543,7 @@
   <data name="Bench.RunningComparisonBenchmark" xml:space="preserve"><value>Executando benchmark de comparação...</value></data>
   <data name="Bench.Cancelled" xml:space="preserve"><value>Cancelado.</value></data>
   <data name="Bench.Step1RunningBefore" xml:space="preserve"><value>Etapa 1/3: Executando antes do benchmark…</value></data>
-  <data name="Bench.StoppedDuringBefore" xml:space="preserve"><value>Interrompido durante o benchmark &quot;Antes&quot;.</value></data>
+  <data name="Bench.StoppedDuringBefore" xml:space="preserve"><value>Interrompido durante o benchmark "Antes".</value></data>
   <data name="Bench.Step2Apply" xml:space="preserve"><value>Etapa 2/3: aplicando {0} {1}.</value></data>
   <data name="Bench.Step3RunningAfterOn" xml:space="preserve"><value>Etapa 3/3: Executando após o benchmark em {0}...</value></data>
   <data name="Bench.Step3RunningAfter" xml:space="preserve"><value>Etapa 3/3: Executando após o benchmark…</value></data>
@@ -1001,4 +1001,172 @@ Desfazer alterações requer o Agente, que solicita aprovação de administrador
   <data name="Bench.Kind.AiGpuTokens.Meaning" xml:space="preserve"><value>Velocidade sintética de geração de tokens LLM classe 1B na GPU via Windows ML (maior é melhor)</value></data>
   <data name="Bench.Kind.AiNpuTokens.Title" xml:space="preserve"><value>Tokens de IA/s (NPU)</value></data>
   <data name="Bench.Kind.AiNpuTokens.Meaning" xml:space="preserve"><value>Velocidade sintética de geração de tokens LLM classe 1B na NPU via Windows ML (maior é melhor)</value></data>
+  <data name="Module.FingerprintReader" xml:space="preserve">
+    <value>Teste do leitor de impressão digital</value>
+  </data>
+  <data name="Module.BsodHistory" xml:space="preserve">
+    <value>Histórico de travamentos</value>
+  </data>
+  <data name="Pointer.DefaultDevice" xml:space="preserve">
+    <value>Mouse ou touchpad</value>
+  </data>
+  <data name="Pointer.Step.Move" xml:space="preserve">
+    <value>Mover para os cantos</value>
+  </data>
+  <data name="Pointer.Step.Buttons" xml:space="preserve">
+    <value>Clicar duas vezes em cada botão</value>
+  </data>
+  <data name="Pointer.Step.Scroll" xml:space="preserve">
+    <value>Rolar para cima e para baixo</value>
+  </data>
+  <data name="Pointer.Step.Drag" xml:space="preserve">
+    <value>Arrastar com cada botão</value>
+  </data>
+  <data name="Pointer.Step.TouchpadGestures" xml:space="preserve">
+    <value>Toques e dedos no touchpad</value>
+  </data>
+  <data name="Pointer.Step.TouchGrid" xml:space="preserve">
+    <value>Tocar cada quadrado</value>
+  </data>
+  <data name="Pointer.Instr.ScrollTouchpadSideways" xml:space="preserve">
+    <value>Role para cima, para baixo, para a esquerda e para a direita pelo menos {0} vezes cada com dois dedos.</value>
+  </data>
+  <data name="Pointer.Instr.ScrollMouseSideways" xml:space="preserve">
+    <value>Role para cima e para baixo pelo menos {0} vezes com a roda, depois {0} vezes para a esquerda e direita inclinando a roda ou usando a roda lateral.</value>
+  </data>
+  <data name="Pointer.Instr.ScrollMouseWheel" xml:space="preserve">
+    <value>Role para cima e para baixo pelo menos {0} vezes cada com a roda.</value>
+  </data>
+  <data name="Pointer.Instr.Move" xml:space="preserve">
+    <value>Mova o ponteiro para cada um dos quatro alvos nos cantos.</value>
+  </data>
+  <data name="Pointer.Instr.ButtonsTwoButton" xml:space="preserve">
+    <value>Clique duas vezes com os botões esquerdo, do meio e direito dentro da caixa. Sem roda ou botão do meio? Escolha 2 botões abaixo.</value>
+  </data>
+  <data name="Pointer.Instr.ButtonsGeneric" xml:space="preserve">
+    <value>Clique duas vezes com os botões esquerdo, do meio e direito dentro da caixa. Sem botão do meio? Marque "Meu dispositivo não tem botão do meio".</value>
+  </data>
+  <data name="Pointer.Instr.ScrollGeneric" xml:space="preserve">
+    <value>Role para cima e para baixo pelo menos {0} vezes cada, com a roda ou dois dedos.</value>
+  </data>
+  <data name="Pointer.Instr.Drag" xml:space="preserve">
+    <value>Segure o botão esquerdo e arraste a caixa Esquerda até o alvo; depois segure o botão direito e arraste a caixa Direita até o alvo.</value>
+  </data>
+  <data name="Pointer.Instr.TouchpadGestures" xml:space="preserve">
+    <value>Toque o touchpad uma vez sem pressionar, toque ou clique com dois dedos para clique direito e depois apoie três ou quatro dedos nele.</value>
+  </data>
+  <data name="Pointer.Instr.TouchGrid" xml:space="preserve">
+    <value>Toque cada quadrado até todos ficarem verdes; deslize o dedo para cobrir vários. Depois coloque o máximo de dedos ao mesmo tempo que conseguir.</value>
+  </data>
+  <data name="Pointer.TouchpadNeedsWindows" xml:space="preserve">
+    <value>Exige que o Windows informe os dedos no touchpad, o que não é possível aqui.</value>
+  </data>
+  <data name="Fingerprint.SensorNumber" xml:space="preserve">
+    <value>Sensor de impressão digital #{0}</value>
+  </data>
+  <data name="Fingerprint.TouchPrompt" xml:space="preserve">
+    <value>Toque o leitor de impressão digital agora.</value>
+  </data>
+  <data name="Fingerprint.CheckDeviceDrivers" xml:space="preserve">
+    <value>Verificar Gerenciador de Dispositivos e drivers</value>
+  </data>
+  <data name="Fingerprint.DefaultSensor" xml:space="preserve">
+    <value>o leitor de impressão digital</value>
+  </data>
+  <data name="Fingerprint.UnknownError" xml:space="preserve">
+    <value>Erro desconhecido do WinBio.</value>
+  </data>
+  <data name="Fingerprint.Detect.WindowsOnly" xml:space="preserve">
+    <value>O teste do leitor de impressão digital está disponível apenas no Windows.</value>
+  </data>
+  <data name="Fingerprint.Detect.NoSensor" xml:space="preserve">
+    <value>Nenhum leitor de impressão digital encontrado neste PC.</value>
+  </data>
+  <data name="Fingerprint.Detect.QueryFailed" xml:space="preserve">
+    <value>Não foi possível consultar os sensores biométricos.</value>
+  </data>
+  <data name="Fingerprint.Hr.Canceled" xml:space="preserve">
+    <value>O teste de toque da impressão digital foi cancelado.</value>
+  </data>
+  <data name="Fingerprint.Hr.NoCaptureData" xml:space="preserve">
+    <value>Nenhum dado de impressão digital foi capturado pelo sensor.</value>
+  </data>
+  <data name="Fingerprint.Hr.UnsupportedFactor" xml:space="preserve">
+    <value>A biometria de impressão digital não é suportada pelo Windows Biometric Framework neste PC.</value>
+  </data>
+  <data name="Fingerprint.Hr.InvalidUnit" xml:space="preserve">
+    <value>A unidade do sensor de impressão digital não é válida.</value>
+  </data>
+  <data name="Fingerprint.Hr.CaptureAborted" xml:space="preserve">
+    <value>A captura da impressão digital foi interrompida antes de o toque ser concluído.</value>
+  </data>
+  <data name="Fingerprint.Hr.BadCapture" xml:space="preserve">
+    <value>O sensor não conseguiu uma leitura nítida do dedo. Tente tocar o sensor novamente.</value>
+  </data>
+  <data name="Fingerprint.Hr.InvalidDeviceState" xml:space="preserve">
+    <value>O sensor de impressão digital não está pronto ou está em um estado inválido.</value>
+  </data>
+  <data name="Fingerprint.Hr.DeviceBusy" xml:space="preserve">
+    <value>O leitor de impressão digital está ocupado por outro aplicativo ou pelo Windows Hello.</value>
+  </data>
+  <data name="Fingerprint.Hr.ConfigurationFailure" xml:space="preserve">
+    <value>Erro de configuração do Windows Biometric Framework.</value>
+  </data>
+  <data name="Fingerprint.Hr.SensorUnavailable" xml:space="preserve">
+    <value>O sensor de impressão digital não está disponível.</value>
+  </data>
+  <data name="Fingerprint.Hr.DeviceFailure" xml:space="preserve">
+    <value>O sensor de impressão digital relatou uma falha de hardware.</value>
+  </data>
+  <data name="Fingerprint.Hr.NotActiveConsole" xml:space="preserve">
+    <value>A entrada de impressão digital só funciona na sessão local ativa do console (não via Área de Trabalho Remota ou com a tela bloqueada).</value>
+  </data>
+  <data name="Fingerprint.Hr.Disabled" xml:space="preserve">
+    <value>A biometria está desativada por uma política do Windows.</value>
+  </data>
+  <data name="Fingerprint.Hr.ServiceDisabled" xml:space="preserve">
+    <value>O Serviço de Biometria do Windows (WbioSrvc) está desativado.</value>
+  </data>
+  <data name="Fingerprint.Hr.ServiceNotActive" xml:space="preserve">
+    <value>O Serviço de Biometria do Windows (WbioSrvc) não está em execução.</value>
+  </data>
+  <data name="Fingerprint.Hr.RpcUnavailable" xml:space="preserve">
+    <value>Não foi possível contatar o Serviço de Biometria do Windows (WbioSrvc).</value>
+  </data>
+  <data name="Fingerprint.Hr.AccessDenied" xml:space="preserve">
+    <value>O acesso ao Serviço de Biometria do Windows foi negado.</value>
+  </data>
+  <data name="Fingerprint.Hr.Generic" xml:space="preserve">
+    <value>Erro do Windows Biometric Framework ({0}).</value>
+  </data>
+  <data name="Fingerprint.Note.DeviceManagerProblem" xml:space="preserve">
+    <value>O Gerenciador de Dispositivos relata: {0} — verifique o Gerenciador de Dispositivos e os drivers.</value>
+  </data>
+  <data name="Fingerprint.Note.ServiceDisabled" xml:space="preserve">
+    <value>O Serviço de Biometria do Windows (WbioSrvc) está desativado — verifique o Gerenciador de Dispositivos e Serviços.</value>
+  </data>
+  <data name="Fingerprint.Note.ServiceStopped" xml:space="preserve">
+    <value>O Serviço de Biometria do Windows (WbioSrvc) está parado — verifique o Gerenciador de Dispositivos e Serviços.</value>
+  </data>
+  <data name="Fingerprint.Outcome.PassedTimed" xml:space="preserve">
+    <value>Aprovado: toque de impressão digital registrado em {0} após {1} s.</value>
+  </data>
+  <data name="Fingerprint.Outcome.Passed" xml:space="preserve">
+    <value>Aprovado: toque de impressão digital registrado em {0}.</value>
+  </data>
+  <data name="Fingerprint.Outcome.TimedOut" xml:space="preserve">
+    <value>Nenhum toque registrado em {0} em {1} segundos. Se você tocou o sensor, ele pode não estar lendo a entrada corretamente.</value>
+  </data>
+  <data name="Fingerprint.Outcome.Failed" xml:space="preserve">
+    <value>Falha no teste do leitor de impressão digital em {0}: {1}</value>
+  </data>
+  <data name="Fingerprint.Outcome.Blocked" xml:space="preserve">
+    <value>Não foi possível testar {0}: {1}</value>
+  </data>
+  <data name="Fingerprint.Outcome.NotSupported" xml:space="preserve">
+    <value>Não suportado: o teste do leitor de impressão digital usa o Windows Biometric Framework, disponível apenas no Windows.</value>
+  </data>
+  <data name="Fingerprint.Outcome.NoSensor" xml:space="preserve">
+    <value>Não aplicável: nenhum leitor de impressão digital foi encontrado neste PC.</value>
+  </data>
 </root>

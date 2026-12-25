@@ -1,4 +1,4 @@
-<?xml version='1.0' encoding='utf-8'?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <resheader name="resmimetype">
     <value>text/microsoft-resx</value>
@@ -462,7 +462,7 @@
   <data name="Workflow.RunningProgress" xml:space="preserve"><value>Running checks ({0} of {1} done)</value></data>
   <data name="Workflow.ChecksFinished" xml:space="preserve"><value>Checks finished: {0} fixes to review.</value></data>
   <data name="Workflow.CleanupItems" xml:space="preserve"><value>{0} cleanup items found.</value></data>
-  <data name="Workflow.ChecksFailed" xml:space="preserve"><value>The checks couldn&apos;t finish. Try again.</value></data>
+  <data name="Workflow.ChecksFailed" xml:space="preserve"><value>The checks couldn't finish. Try again.</value></data>
   <data name="Workflow.NeedsAgent" xml:space="preserve"><value>Nothing was changed. Turn on Admin Repair Mode so the Agent can set up the restarts, then try again.</value></data>
   <data name="Workflow.MeasuringStorage" xml:space="preserve"><value>Measuring caches and leftovers that can be deleted…</value></data>
   <data name="Workflow.Waiting" xml:space="preserve"><value>Waiting…</value></data>
@@ -482,45 +482,45 @@
   <data name="Bench.RestartBeforeMessage" xml:space="preserve"><value>Restarting in 60 seconds. The before benchmark runs by itself a few minutes after the PC is back.</value></data>
   <data name="Bench.ExperimentCancelled" xml:space="preserve"><value>Benchmark experiment cancelled.</value></data>
   <data name="Bench.StopBeforeComparison" xml:space="preserve"><value>Stopped before comparison: none of the selected modifications succeeded.</value></data>
-  <data name="Failure.StartupItems" xml:space="preserve"><value>Couldn&apos;t check what starts with Windows on this PC.</value></data>
-  <data name="Failure.Displays" xml:space="preserve"><value>Couldn&apos;t check the displays on this PC.</value></data>
-  <data name="Failure.DeviceSensors" xml:space="preserve"><value>Couldn&apos;t check the sensors on this PC.</value></data>
-  <data name="Failure.BsodHistory" xml:space="preserve"><value>Couldn&apos;t read blue screen and shutdown history on this PC.</value></data>
-  <data name="Failure.BiosFirmware" xml:space="preserve"><value>Couldn&apos;t read BIOS / UEFI firmware details on this PC.</value></data>
-  <data name="Failure.Network" xml:space="preserve"><value>Couldn&apos;t read network adapter details on this PC.</value></data>
-  <data name="Failure.Crashes" xml:space="preserve"><value>Couldn&apos;t read app crash reports on this PC.</value></data>
-  <data name="Failure.BatteryPower" xml:space="preserve"><value>Couldn&apos;t read battery and power settings on this PC.</value></data>
-  <data name="Failure.DiskSpace" xml:space="preserve"><value>Couldn&apos;t scan disk space on this PC.</value></data>
-  <data name="Failure.DriveHealth" xml:space="preserve"><value>Couldn&apos;t check drive health on this PC.</value></data>
-  <data name="Failure.WindowsMaintenance" xml:space="preserve"><value>Couldn&apos;t read Windows maintenance details on this PC.</value></data>
+  <data name="Failure.StartupItems" xml:space="preserve"><value>Couldn't check what starts with Windows on this PC.</value></data>
+  <data name="Failure.Displays" xml:space="preserve"><value>Couldn't check the displays on this PC.</value></data>
+  <data name="Failure.DeviceSensors" xml:space="preserve"><value>Couldn't check the sensors on this PC.</value></data>
+  <data name="Failure.BsodHistory" xml:space="preserve"><value>Couldn't read blue screen and shutdown history on this PC.</value></data>
+  <data name="Failure.BiosFirmware" xml:space="preserve"><value>Couldn't read BIOS / UEFI firmware details on this PC.</value></data>
+  <data name="Failure.Network" xml:space="preserve"><value>Couldn't read network adapter details on this PC.</value></data>
+  <data name="Failure.Crashes" xml:space="preserve"><value>Couldn't read app crash reports on this PC.</value></data>
+  <data name="Failure.BatteryPower" xml:space="preserve"><value>Couldn't read battery and power settings on this PC.</value></data>
+  <data name="Failure.DiskSpace" xml:space="preserve"><value>Couldn't scan disk space on this PC.</value></data>
+  <data name="Failure.DriveHealth" xml:space="preserve"><value>Couldn't check drive health on this PC.</value></data>
+  <data name="Failure.WindowsMaintenance" xml:space="preserve"><value>Couldn't read Windows maintenance details on this PC.</value></data>
   <data name="Failure.OfficeAddins" xml:space="preserve"><value>Couldn't read the Office add-ins on this PC.</value></data>
   <data name="Progress.OfficeAddins.Addins" xml:space="preserve"><value>Reading Office add-ins and their load times…</value></data>
   <data name="Progress.OfficeAddins.Files" xml:space="preserve"><value>Checking the size of Outlook's data files…</value></data>
-  <data name="Failure.DuplicateFiles" xml:space="preserve"><value>Couldn&apos;t scan for duplicate files on this PC.</value></data>
-  <data name="Failure.DeviceDrivers" xml:space="preserve"><value>Couldn&apos;t check Device Manager and drivers on this PC.</value></data>
-  <data name="Failure.UsbPorts" xml:space="preserve"><value>Couldn&apos;t check the USB ports and devices on this PC.</value></data>
-  <data name="Failure.SleepWake" xml:space="preserve"><value>Couldn&apos;t read this PC&apos;s sleep and wake settings.</value></data>
-  <data name="Failure.Sound" xml:space="preserve"><value>Couldn&apos;t check sound on this PC.</value></data>
-  <data name="Failure.DeveloperSetup" xml:space="preserve"><value>Couldn&apos;t read developer setup details on this PC.</value></data>
-  <data name="Failure.CoolingTest" xml:space="preserve"><value>The cooling test couldn&apos;t run.</value></data>
-  <data name="Failure.EventLog" xml:space="preserve"><value>Couldn&apos;t read the Windows error log on this PC.</value></data>
-  <data name="Failure.Programs" xml:space="preserve"><value>Couldn&apos;t read installed programs and updates on this PC.</value></data>
-  <data name="Failure.BatteryDrain" xml:space="preserve"><value>Couldn&apos;t run the battery drain test on this PC.</value></data>
-  <data name="Failure.ResourceHogs" xml:space="preserve"><value>Couldn&apos;t read running processes and uptime on this PC.</value></data>
-  <data name="Failure.SecurityEssentials" xml:space="preserve"><value>Couldn&apos;t read this PC&apos;s security settings.</value></data>
-  <data name="Failure.Services" xml:space="preserve"><value>Couldn&apos;t read the list of services on this PC.</value></data>
-  <data name="Failure.WifiConfig" xml:space="preserve"><value>Couldn&apos;t read Wi-Fi and IP network configuration on this PC.</value></data>
-  <data name="Failure.GpuMemory" xml:space="preserve"><value>The graphics memory test couldn&apos;t run.</value></data>
-  <data name="Failure.VideoPlayback" xml:space="preserve"><value>The video playback test couldn&apos;t run.</value></data>
-  <data name="Failure.DiskSurfaceScan" xml:space="preserve"><value>Couldn&apos;t scan the disk surface on this PC.</value></data>
-  <data name="Failure.DriveSelfTest" xml:space="preserve"><value>The drive self-test couldn&apos;t run.</value></data>
+  <data name="Failure.DuplicateFiles" xml:space="preserve"><value>Couldn't scan for duplicate files on this PC.</value></data>
+  <data name="Failure.DeviceDrivers" xml:space="preserve"><value>Couldn't check Device Manager and drivers on this PC.</value></data>
+  <data name="Failure.UsbPorts" xml:space="preserve"><value>Couldn't check the USB ports and devices on this PC.</value></data>
+  <data name="Failure.SleepWake" xml:space="preserve"><value>Couldn't read this PC's sleep and wake settings.</value></data>
+  <data name="Failure.Sound" xml:space="preserve"><value>Couldn't check sound on this PC.</value></data>
+  <data name="Failure.DeveloperSetup" xml:space="preserve"><value>Couldn't read developer setup details on this PC.</value></data>
+  <data name="Failure.CoolingTest" xml:space="preserve"><value>The cooling test couldn't run.</value></data>
+  <data name="Failure.EventLog" xml:space="preserve"><value>Couldn't read the Windows error log on this PC.</value></data>
+  <data name="Failure.Programs" xml:space="preserve"><value>Couldn't read installed programs and updates on this PC.</value></data>
+  <data name="Failure.BatteryDrain" xml:space="preserve"><value>Couldn't run the battery drain test on this PC.</value></data>
+  <data name="Failure.ResourceHogs" xml:space="preserve"><value>Couldn't read running processes and uptime on this PC.</value></data>
+  <data name="Failure.SecurityEssentials" xml:space="preserve"><value>Couldn't read this PC's security settings.</value></data>
+  <data name="Failure.Services" xml:space="preserve"><value>Couldn't read the list of services on this PC.</value></data>
+  <data name="Failure.WifiConfig" xml:space="preserve"><value>Couldn't read Wi-Fi and IP network configuration on this PC.</value></data>
+  <data name="Failure.GpuMemory" xml:space="preserve"><value>The graphics memory test couldn't run.</value></data>
+  <data name="Failure.VideoPlayback" xml:space="preserve"><value>The video playback test couldn't run.</value></data>
+  <data name="Failure.DiskSurfaceScan" xml:space="preserve"><value>Couldn't scan the disk surface on this PC.</value></data>
+  <data name="Failure.DriveSelfTest" xml:space="preserve"><value>The drive self-test couldn't run.</value></data>
   <data name="Failure.WindowsIntegrity" xml:space="preserve"><value>The integrity scan could not complete. {0}</value></data>
-  <data name="Checks.ModuleFailed" xml:space="preserve"><value>{0} couldn&apos;t run: {1}</value></data>
-  <data name="Checks.MemoryStorageFailed" xml:space="preserve"><value>Memory and storage scans couldn&apos;t run: {0}</value></data>
+  <data name="Checks.ModuleFailed" xml:space="preserve"><value>{0} couldn't run: {1}</value></data>
+  <data name="Checks.MemoryStorageFailed" xml:space="preserve"><value>Memory and storage scans couldn't run: {0}</value></data>
   <data name="Checks.StorageCachesLeftovers" xml:space="preserve"><value>Storage caches and leftovers</value></data>
   <data name="Checks.UnavailableTooltip" xml:space="preserve"><value>Unavailable while other checks are running</value></data>
   <data name="Checks.MemoryStartupApps" xml:space="preserve"><value>Memory, startup and apps</value></data>
-  <data name="Checks.StressFailed" xml:space="preserve"><value>Stress tests couldn&apos;t run: {0}</value></data>
+  <data name="Checks.StressFailed" xml:space="preserve"><value>Stress tests couldn't run: {0}</value></data>
   <data name="Workflow.MemoryCheckSummary" xml:space="preserve"><value>Memory, startup and apps: {0} ({1} of {2} done)</value></data>
   <data name="Workflow.StorageCheckSummary" xml:space="preserve"><value>Storage caches and leftovers: {0} ({1} of {2} done)</value></data>
   <data name="Bench.AlreadyRunning" xml:space="preserve"><value>A benchmark is already running.</value></data>
@@ -528,10 +528,10 @@
   <data name="Bench.RunBeforeFirst" xml:space="preserve"><value>Run the before benchmark first.</value></data>
   <data name="Bench.RestartImminent" xml:space="preserve"><value>Windows is about to restart to run a benchmark.</value></data>
   <data name="Bench.RestartPending" xml:space="preserve"><value>A restart is already waiting to run a benchmark.</value></data>
-  <data name="Bench.RestartUnavailable" xml:space="preserve"><value>Restarting isn&apos;t available from here.</value></data>
+  <data name="Bench.RestartUnavailable" xml:space="preserve"><value>Restarting isn't available from here.</value></data>
   <data name="Bench.StoppedPartial" xml:space="preserve"><value>Stopped before every benchmark finished; the finished ones are kept.</value></data>
   <data name="Bench.StoppedNone" xml:space="preserve"><value>Stopped before anything was measured; the earlier results are kept.</value></data>
-  <data name="Bench.UnavailableReason" xml:space="preserve"><value>This PC doesn&apos;t have the hardware or software this test needs.</value></data>
+  <data name="Bench.UnavailableReason" xml:space="preserve"><value>This PC doesn't have the hardware or software this test needs.</value></data>
   <data name="Bench.CaptureBaselineFirst" xml:space="preserve"><value>Capture or load a baseline first.</value></data>
   <data name="Bench.NoBenchmarksSelected" xml:space="preserve"><value>No benchmarks are selected.</value></data>
   <data name="Bench.RemediationUnavailable" xml:space="preserve"><value>Remediation service is not available.</value></data>
@@ -837,7 +837,7 @@ Undoing changes needs the Agent, which asks for administrator approval when it s
   <data name="Sim.Stamp" xml:space="preserve">
     <value>SIMULATED PC: not a real computer. These results come from a recording.</value>
   </data>
-  <data name="RecordChecks.NotHere" xml:space="preserve"><value>Recording isn&apos;t available here (a simulated PC or a replay).</value></data>
+  <data name="RecordChecks.NotHere" xml:space="preserve"><value>Recording isn't available here (a simulated PC or a replay).</value></data>
   <data name="RecordChecks.AlreadyRunning" xml:space="preserve"><value>A recording is already running.</value></data>
   <data name="RecordChecks.Busy" xml:space="preserve"><value>Checks are running. Try again when they finish.</value></data>
   <data name="RecordChecks.BadLink" xml:space="preserve"><value>The upload link from Admin is missing or not valid.</value></data>
@@ -846,11 +846,11 @@ Undoing changes needs the Agent, which asks for administrator approval when it s
   <data name="RecordChecks.TooBig" xml:space="preserve"><value>The recording is too large to send ({0} MB).</value></data>
   <data name="RecordChecks.Uploading" xml:space="preserve"><value>Sending the recording to Admin…</value></data>
   <data name="RecordChecks.Uploaded" xml:space="preserve"><value>Recorded {0} checks and sent the recording to Admin.</value></data>
-  <data name="RecordChecks.UploadFailed" xml:space="preserve"><value>Couldn&apos;t send the recording to Admin: {0}</value></data>
+  <data name="RecordChecks.UploadFailed" xml:space="preserve"><value>Couldn't send the recording to Admin: {0}</value></data>
   <data name="RecordChecks.Failed" xml:space="preserve"><value>Recording failed: {0}</value></data>
   <data name="RecordChecks.LinkRefused" xml:space="preserve"><value>Admin refused the upload link (used or expired). Start Record the checks again from Admin.</value></data>
   <data name="RecordChecks.TimedOut" xml:space="preserve"><value>the upload timed out</value></data>
-  <data name="RecordChecks.Retrying" xml:space="preserve"><value>Couldn&apos;t reach Admin ({0}). Trying again…</value></data>
+  <data name="RecordChecks.Retrying" xml:space="preserve"><value>Couldn't reach Admin ({0}). Trying again…</value></data>
   <data name="Progress.Startup.Keys" xml:space="preserve"><value>Reading the Run keys and scheduled tasks…</value></data>
   <data name="Progress.Startup.Programs" xml:space="preserve"><value>Checking who made each startup program…</value></data>
   <data name="Progress.Startup.Memory" xml:space="preserve"><value>Reading how much memory they use…</value></data>
@@ -1001,4 +1001,172 @@ Undoing changes needs the Agent, which asks for administrator approval when it s
   <data name="Bench.Kind.AiGpuTokens.Meaning" xml:space="preserve"><value>Synthetic 1B-class LLM token generation speed on the GPU via Windows ML (higher is better)</value></data>
   <data name="Bench.Kind.AiNpuTokens.Title" xml:space="preserve"><value>AI tokens/sec (NPU)</value></data>
   <data name="Bench.Kind.AiNpuTokens.Meaning" xml:space="preserve"><value>Synthetic 1B-class LLM token generation speed on the NPU via Windows ML (higher is better)</value></data>
+  <data name="Module.FingerprintReader" xml:space="preserve">
+    <value>Fingerprint reader test</value>
+  </data>
+  <data name="Module.BsodHistory" xml:space="preserve">
+    <value>Crash history</value>
+  </data>
+  <data name="Pointer.DefaultDevice" xml:space="preserve">
+    <value>Mouse or touchpad</value>
+  </data>
+  <data name="Pointer.Step.Move" xml:space="preserve">
+    <value>Move to the corners</value>
+  </data>
+  <data name="Pointer.Step.Buttons" xml:space="preserve">
+    <value>Double-click each button</value>
+  </data>
+  <data name="Pointer.Step.Scroll" xml:space="preserve">
+    <value>Scroll up and down</value>
+  </data>
+  <data name="Pointer.Step.Drag" xml:space="preserve">
+    <value>Drag with each button</value>
+  </data>
+  <data name="Pointer.Step.TouchpadGestures" xml:space="preserve">
+    <value>Touchpad taps and fingers</value>
+  </data>
+  <data name="Pointer.Step.TouchGrid" xml:space="preserve">
+    <value>Touch every square</value>
+  </data>
+  <data name="Pointer.Instr.ScrollTouchpadSideways" xml:space="preserve">
+    <value>Scroll up, down, left and right at least {0} times each with two fingers.</value>
+  </data>
+  <data name="Pointer.Instr.ScrollMouseSideways" xml:space="preserve">
+    <value>Scroll up and down at least {0} times each with the wheel, then left and right {0} times each by tilting the wheel or with the side wheel.</value>
+  </data>
+  <data name="Pointer.Instr.ScrollMouseWheel" xml:space="preserve">
+    <value>Scroll up and down at least {0} times each with the wheel.</value>
+  </data>
+  <data name="Pointer.Instr.Move" xml:space="preserve">
+    <value>Move the pointer onto each of the four corner targets.</value>
+  </data>
+  <data name="Pointer.Instr.ButtonsTwoButton" xml:space="preserve">
+    <value>Double-click the left, middle and right buttons inside the box. No wheel or middle button? Choose 2-button below.</value>
+  </data>
+  <data name="Pointer.Instr.ButtonsGeneric" xml:space="preserve">
+    <value>Double-click the left, middle and right buttons inside the box. No middle button? Tick "My device has no middle button".</value>
+  </data>
+  <data name="Pointer.Instr.ScrollGeneric" xml:space="preserve">
+    <value>Scroll up and down at least {0} times each, with the wheel or two fingers.</value>
+  </data>
+  <data name="Pointer.Instr.Drag" xml:space="preserve">
+    <value>Hold the left button and drag the Left box onto its target, then hold the right button and drag the Right box onto its target.</value>
+  </data>
+  <data name="Pointer.Instr.TouchpadGestures" xml:space="preserve">
+    <value>Tap the touchpad once without pressing it down, tap or click with two fingers for a right click, then rest three or four fingers on it.</value>
+  </data>
+  <data name="Pointer.Instr.TouchGrid" xml:space="preserve">
+    <value>Touch every square until all of them turn green; slide a finger to cover several. Then put as many fingers down at once as you can.</value>
+  </data>
+  <data name="Pointer.TouchpadNeedsWindows" xml:space="preserve">
+    <value>Needs Windows to report the touchpad's fingers, which it can't here.</value>
+  </data>
+  <data name="Fingerprint.SensorNumber" xml:space="preserve">
+    <value>Fingerprint sensor #{0}</value>
+  </data>
+  <data name="Fingerprint.TouchPrompt" xml:space="preserve">
+    <value>Touch the fingerprint reader now.</value>
+  </data>
+  <data name="Fingerprint.CheckDeviceDrivers" xml:space="preserve">
+    <value>Check Device Manager &amp; drivers</value>
+  </data>
+  <data name="Fingerprint.DefaultSensor" xml:space="preserve">
+    <value>the fingerprint reader</value>
+  </data>
+  <data name="Fingerprint.UnknownError" xml:space="preserve">
+    <value>Unknown WinBio error.</value>
+  </data>
+  <data name="Fingerprint.Detect.WindowsOnly" xml:space="preserve">
+    <value>Fingerprint reader test is only available on Windows.</value>
+  </data>
+  <data name="Fingerprint.Detect.NoSensor" xml:space="preserve">
+    <value>No fingerprint reader found on this PC.</value>
+  </data>
+  <data name="Fingerprint.Detect.QueryFailed" xml:space="preserve">
+    <value>Could not query biometric sensors.</value>
+  </data>
+  <data name="Fingerprint.Hr.Canceled" xml:space="preserve">
+    <value>The fingerprint touch test was cancelled.</value>
+  </data>
+  <data name="Fingerprint.Hr.NoCaptureData" xml:space="preserve">
+    <value>No fingerprint data was captured by the sensor.</value>
+  </data>
+  <data name="Fingerprint.Hr.UnsupportedFactor" xml:space="preserve">
+    <value>Fingerprint biometrics are not supported by the Windows Biometric Framework on this PC.</value>
+  </data>
+  <data name="Fingerprint.Hr.InvalidUnit" xml:space="preserve">
+    <value>The fingerprint sensor unit is not valid.</value>
+  </data>
+  <data name="Fingerprint.Hr.CaptureAborted" xml:space="preserve">
+    <value>Fingerprint capture was aborted before a touch could complete.</value>
+  </data>
+  <data name="Fingerprint.Hr.BadCapture" xml:space="preserve">
+    <value>The sensor could not get a clear reading of the finger. Try touching the sensor again.</value>
+  </data>
+  <data name="Fingerprint.Hr.InvalidDeviceState" xml:space="preserve">
+    <value>The fingerprint sensor is not ready or is in an invalid state.</value>
+  </data>
+  <data name="Fingerprint.Hr.DeviceBusy" xml:space="preserve">
+    <value>The fingerprint reader is busy with another app or Windows Hello.</value>
+  </data>
+  <data name="Fingerprint.Hr.ConfigurationFailure" xml:space="preserve">
+    <value>Windows Biometric Framework configuration error.</value>
+  </data>
+  <data name="Fingerprint.Hr.SensorUnavailable" xml:space="preserve">
+    <value>The fingerprint sensor is unavailable.</value>
+  </data>
+  <data name="Fingerprint.Hr.DeviceFailure" xml:space="preserve">
+    <value>The fingerprint sensor reported a hardware failure.</value>
+  </data>
+  <data name="Fingerprint.Hr.NotActiveConsole" xml:space="preserve">
+    <value>Fingerprint input only works in the active local console session (not over Remote Desktop or while the screen is locked).</value>
+  </data>
+  <data name="Fingerprint.Hr.Disabled" xml:space="preserve">
+    <value>Biometrics are disabled by Windows policy.</value>
+  </data>
+  <data name="Fingerprint.Hr.ServiceDisabled" xml:space="preserve">
+    <value>The Windows Biometric Service (WbioSrvc) is disabled.</value>
+  </data>
+  <data name="Fingerprint.Hr.ServiceNotActive" xml:space="preserve">
+    <value>The Windows Biometric Service (WbioSrvc) is not running.</value>
+  </data>
+  <data name="Fingerprint.Hr.RpcUnavailable" xml:space="preserve">
+    <value>Could not reach the Windows Biometric Service (WbioSrvc).</value>
+  </data>
+  <data name="Fingerprint.Hr.AccessDenied" xml:space="preserve">
+    <value>Access to the Windows Biometric Service was denied.</value>
+  </data>
+  <data name="Fingerprint.Hr.Generic" xml:space="preserve">
+    <value>Windows Biometric Framework error ({0}).</value>
+  </data>
+  <data name="Fingerprint.Note.DeviceManagerProblem" xml:space="preserve">
+    <value>Device Manager reports {0} — check Device Manager &amp; drivers.</value>
+  </data>
+  <data name="Fingerprint.Note.ServiceDisabled" xml:space="preserve">
+    <value>The Windows Biometric Service (WbioSrvc) is disabled — check Device Manager &amp; drivers and Services.</value>
+  </data>
+  <data name="Fingerprint.Note.ServiceStopped" xml:space="preserve">
+    <value>The Windows Biometric Service (WbioSrvc) is stopped — check Device Manager &amp; drivers and Services.</value>
+  </data>
+  <data name="Fingerprint.Outcome.PassedTimed" xml:space="preserve">
+    <value>Passed: fingerprint touch registered on {0} after {1} s.</value>
+  </data>
+  <data name="Fingerprint.Outcome.Passed" xml:space="preserve">
+    <value>Passed: fingerprint touch registered on {0}.</value>
+  </data>
+  <data name="Fingerprint.Outcome.TimedOut" xml:space="preserve">
+    <value>No finger touch registered on {0} within {1} seconds. If you touched the sensor, it may not be reading input cleanly.</value>
+  </data>
+  <data name="Fingerprint.Outcome.Failed" xml:space="preserve">
+    <value>Fingerprint reader test failed on {0}: {1}</value>
+  </data>
+  <data name="Fingerprint.Outcome.Blocked" xml:space="preserve">
+    <value>Could not test {0}: {1}</value>
+  </data>
+  <data name="Fingerprint.Outcome.NotSupported" xml:space="preserve">
+    <value>Not supported: the fingerprint reader test uses the Windows Biometric Framework, which is only available on Windows.</value>
+  </data>
+  <data name="Fingerprint.Outcome.NoSensor" xml:space="preserve">
+    <value>Not applicable: no fingerprint reader was found on this PC.</value>
+  </data>
 </root>

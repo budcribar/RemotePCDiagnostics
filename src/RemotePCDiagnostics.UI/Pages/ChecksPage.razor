@@ -196,6 +196,7 @@
                         <PcTestPicker Settings="tests.Settings" OnChange="SaveTests" StatusText="@TestPlanStatus(tests)" Disabled="ChecksLocked"
                                       TitleFor="@(t => TestNames.ForTest(t, Diagnostics.Catalog))" Availability="TestAvailability"
                                       BenchmarkTitleFor="Core.Benchmarks.ShopBenchmarkTests.Title" TestIdFor="TestCheckboxId"
+                                      Localize="UiText.L"
                                       ShowStressLength="false"
                                       InitiallyOpen="@(_group == CheckGroup.Checks ? CheckPickerGroups : StressPickerGroups)" />
                     }
@@ -674,8 +675,8 @@
                          @ondrop="() => { if (g == CheckGroup.Checks && activeFilter is null) OnCheckDrop(mod.Name, allRowIds); }"
                          @ondragend="OnCheckDragEnd"
                          data-testid="checks-row-@m.Name.ToLowerInvariant()" @onclick="() => SelectAndShowAsync(mod)" @onkeydown="e => RowKey(e, mod)" @onkeydown:preventDefault="false">
-                        <button class="ct-check" role="checkbox" aria-checked="@(Screen.IsSelected(m.Name) ? "true" : "false")" aria-label="Include @CoreText.ModuleName(m.Name, m.DisplayName)"
-                                disabled="@running" title="@(running ? "Stop running checks to change selection" : null)"
+                        <button class="ct-check" role="checkbox" aria-checked="@(Screen.IsSelected(m.Name) ? "true" : "false")" aria-label="@L("Interactive.IncludeAria", CoreText.ModuleName(m.Name, m.DisplayName))"
+                                disabled="@running" title="@(running ? L("Checks.StopToChangeSelection") : null)"
                                 data-testid="checks-select-@m.Name.ToLowerInvariant()" @onclick="() => Screen.SetSelected(mod.Name, !Screen.IsSelected(mod.Name))" @onclick:stopPropagation="true" @onkeydown:stopPropagation="true">@(Screen.IsSelected(m.Name) ? "✓" : "")</button>
                         <span class="dot dot-@CheckRows.DotKind(kind)"></span>
                         <div class="ct-row-text">

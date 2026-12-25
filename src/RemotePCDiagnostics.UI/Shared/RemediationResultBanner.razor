@@ -90,7 +90,7 @@
     {
         if (Actions is null || Actions.Running is not null) return;
         _ = Actions.RunTrackedAsync(
-            new AreaAction(RemediationKind.ScheduleCleanRestart, "Reboot PC", "", "PC reboot"),
+            new AreaAction(RemediationKind.ScheduleCleanRestart, L("AreaAct.RebootPc"), "", "PC reboot"),
             Result.Origin);
     }
 

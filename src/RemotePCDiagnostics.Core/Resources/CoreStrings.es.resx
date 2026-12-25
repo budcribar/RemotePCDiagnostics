@@ -1,4 +1,4 @@
-<?xml version='1.0' encoding='utf-8'?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <resheader name="resmimetype">
     <value>text/microsoft-resx</value>
@@ -1001,4 +1001,172 @@ Deshacer cambios requiere el Agente, que solicita aprobación de administrador a
   <data name="Bench.Kind.AiGpuTokens.Meaning" xml:space="preserve"><value>Velocidad sintética de generación de tokens LLM de clase 1B en GPU mediante Windows ML (más alto es mejor)</value></data>
   <data name="Bench.Kind.AiNpuTokens.Title" xml:space="preserve"><value>Tokens de IA/s (NPU)</value></data>
   <data name="Bench.Kind.AiNpuTokens.Meaning" xml:space="preserve"><value>Velocidad sintética de generación de tokens LLM de clase 1B en NPU mediante Windows ML (más alto es mejor)</value></data>
+  <data name="Module.FingerprintReader" xml:space="preserve">
+    <value>Prueba del lector de huellas</value>
+  </data>
+  <data name="Module.BsodHistory" xml:space="preserve">
+    <value>Historial de bloqueos</value>
+  </data>
+  <data name="Pointer.DefaultDevice" xml:space="preserve">
+    <value>Ratón o panel táctil</value>
+  </data>
+  <data name="Pointer.Step.Move" xml:space="preserve">
+    <value>Mover a las esquinas</value>
+  </data>
+  <data name="Pointer.Step.Buttons" xml:space="preserve">
+    <value>Hacer doble clic en cada botón</value>
+  </data>
+  <data name="Pointer.Step.Scroll" xml:space="preserve">
+    <value>Desplazar hacia arriba y abajo</value>
+  </data>
+  <data name="Pointer.Step.Drag" xml:space="preserve">
+    <value>Arrastrar con cada botón</value>
+  </data>
+  <data name="Pointer.Step.TouchpadGestures" xml:space="preserve">
+    <value>Toques y gestos del panel táctil</value>
+  </data>
+  <data name="Pointer.Step.TouchGrid" xml:space="preserve">
+    <value>Tocar cada cuadro</value>
+  </data>
+  <data name="Pointer.Instr.ScrollTouchpadSideways" xml:space="preserve">
+    <value>Desplázate hacia arriba, abajo, izquierda y derecha al menos {0} veces en cada dirección con dos dedos.</value>
+  </data>
+  <data name="Pointer.Instr.ScrollMouseSideways" xml:space="preserve">
+    <value>Desplázate hacia arriba y abajo al menos {0} veces con la rueda, y luego {0} veces a la izquierda y derecha inclinándola o usando la rueda lateral.</value>
+  </data>
+  <data name="Pointer.Instr.ScrollMouseWheel" xml:space="preserve">
+    <value>Desplázate hacia arriba y hacia abajo al menos {0} veces cada uno con la rueda.</value>
+  </data>
+  <data name="Pointer.Instr.Move" xml:space="preserve">
+    <value>Mueve el puntero sobre cada uno de los cuatro objetivos de las esquinas.</value>
+  </data>
+  <data name="Pointer.Instr.ButtonsTwoButton" xml:space="preserve">
+    <value>Haz doble clic con los botones izquierdo, central y derecho dentro del recuadro. ¿Sin rueda ni botón central? Elige 2 botones abajo.</value>
+  </data>
+  <data name="Pointer.Instr.ButtonsGeneric" xml:space="preserve">
+    <value>Haz doble clic con los botones izquierdo, central y derecho dentro del recuadro. ¿Sin botón central? Marca «Mi dispositivo no tiene botón central».</value>
+  </data>
+  <data name="Pointer.Instr.ScrollGeneric" xml:space="preserve">
+    <value>Desplázate hacia arriba y hacia abajo al menos {0} veces cada uno, con la rueda o con dos dedos.</value>
+  </data>
+  <data name="Pointer.Instr.Drag" xml:space="preserve">
+    <value>Mantén pulsado el botón izquierdo y arrastra el cuadro Izquierdo a su objetivo; luego mantén el botón derecho y arrastra el cuadro Derecho a su objetivo.</value>
+  </data>
+  <data name="Pointer.Instr.TouchpadGestures" xml:space="preserve">
+    <value>Toca el panel táctil una vez sin presionarlo, toca o haz clic con dos dedos para clic derecho y luego apoya tres o cuatro dedos sobre él.</value>
+  </data>
+  <data name="Pointer.Instr.TouchGrid" xml:space="preserve">
+    <value>Toca cada cuadro hasta que todos se pongan verdes; desliza un dedo para cubrir varios. Luego coloca tantos dedos a la vez como puedas.</value>
+  </data>
+  <data name="Pointer.TouchpadNeedsWindows" xml:space="preserve">
+    <value>Requiere que Windows informe los dedos del panel táctil, lo cual no es posible aquí.</value>
+  </data>
+  <data name="Fingerprint.SensorNumber" xml:space="preserve">
+    <value>Sensor de huellas n.º {0}</value>
+  </data>
+  <data name="Fingerprint.TouchPrompt" xml:space="preserve">
+    <value>Toca el lector de huellas ahora.</value>
+  </data>
+  <data name="Fingerprint.CheckDeviceDrivers" xml:space="preserve">
+    <value>Comprobar Administrador de dispositivos y controladores</value>
+  </data>
+  <data name="Fingerprint.DefaultSensor" xml:space="preserve">
+    <value>el lector de huellas</value>
+  </data>
+  <data name="Fingerprint.UnknownError" xml:space="preserve">
+    <value>Error de WinBio desconocido.</value>
+  </data>
+  <data name="Fingerprint.Detect.WindowsOnly" xml:space="preserve">
+    <value>La prueba del lector de huellas solo está disponible en Windows.</value>
+  </data>
+  <data name="Fingerprint.Detect.NoSensor" xml:space="preserve">
+    <value>No se encontró ningún lector de huellas en este PC.</value>
+  </data>
+  <data name="Fingerprint.Detect.QueryFailed" xml:space="preserve">
+    <value>No se pudieron consultar los sensores biométricos.</value>
+  </data>
+  <data name="Fingerprint.Hr.Canceled" xml:space="preserve">
+    <value>Se canceló la prueba táctil de huellas.</value>
+  </data>
+  <data name="Fingerprint.Hr.NoCaptureData" xml:space="preserve">
+    <value>El sensor no capturó ningún dato de huella.</value>
+  </data>
+  <data name="Fingerprint.Hr.UnsupportedFactor" xml:space="preserve">
+    <value>La biometría por huellas no es compatible con Windows Biometric Framework en este PC.</value>
+  </data>
+  <data name="Fingerprint.Hr.InvalidUnit" xml:space="preserve">
+    <value>La unidad del sensor de huellas no es válida.</value>
+  </data>
+  <data name="Fingerprint.Hr.CaptureAborted" xml:space="preserve">
+    <value>La captura de la huella se interrumpió antes de completar el toque.</value>
+  </data>
+  <data name="Fingerprint.Hr.BadCapture" xml:space="preserve">
+    <value>El sensor no pudo obtener una lectura clara del dedo. Intenta tocar el sensor de nuevo.</value>
+  </data>
+  <data name="Fingerprint.Hr.InvalidDeviceState" xml:space="preserve">
+    <value>El sensor de huellas no está listo o se encuentra en un estado no válido.</value>
+  </data>
+  <data name="Fingerprint.Hr.DeviceBusy" xml:space="preserve">
+    <value>El lector de huellas está ocupado por otra aplicación o Windows Hello.</value>
+  </data>
+  <data name="Fingerprint.Hr.ConfigurationFailure" xml:space="preserve">
+    <value>Error de configuración de Windows Biometric Framework.</value>
+  </data>
+  <data name="Fingerprint.Hr.SensorUnavailable" xml:space="preserve">
+    <value>El sensor de huellas no está disponible.</value>
+  </data>
+  <data name="Fingerprint.Hr.DeviceFailure" xml:space="preserve">
+    <value>El sensor de huellas informó un fallo de hardware.</value>
+  </data>
+  <data name="Fingerprint.Hr.NotActiveConsole" xml:space="preserve">
+    <value>La entrada de huellas solo funciona en la sesión de consola local activa (no por Escritorio remoto ni con la pantalla bloqueada).</value>
+  </data>
+  <data name="Fingerprint.Hr.Disabled" xml:space="preserve">
+    <value>La biometría está desactivada por una directiva de Windows.</value>
+  </data>
+  <data name="Fingerprint.Hr.ServiceDisabled" xml:space="preserve">
+    <value>El Servicio biométrico de Windows (WbioSrvc) está deshabilitado.</value>
+  </data>
+  <data name="Fingerprint.Hr.ServiceNotActive" xml:space="preserve">
+    <value>El Servicio biométrico de Windows (WbioSrvc) no se está ejecutando.</value>
+  </data>
+  <data name="Fingerprint.Hr.RpcUnavailable" xml:space="preserve">
+    <value>No se pudo contactar con el Servicio biométrico de Windows (WbioSrvc).</value>
+  </data>
+  <data name="Fingerprint.Hr.AccessDenied" xml:space="preserve">
+    <value>Se denegó el acceso al Servicio biométrico de Windows.</value>
+  </data>
+  <data name="Fingerprint.Hr.Generic" xml:space="preserve">
+    <value>Error de Windows Biometric Framework ({0}).</value>
+  </data>
+  <data name="Fingerprint.Note.DeviceManagerProblem" xml:space="preserve">
+    <value>El Administrador de dispositivos informa: {0} — comprueba el Administrador de dispositivos y los controladores.</value>
+  </data>
+  <data name="Fingerprint.Note.ServiceDisabled" xml:space="preserve">
+    <value>El Servicio biométrico de Windows (WbioSrvc) está deshabilitado — comprueba el Administrador de dispositivos y Servicios.</value>
+  </data>
+  <data name="Fingerprint.Note.ServiceStopped" xml:space="preserve">
+    <value>El Servicio biométrico de Windows (WbioSrvc) está detenido — comprueba el Administrador de dispositivos y Servicios.</value>
+  </data>
+  <data name="Fingerprint.Outcome.PassedTimed" xml:space="preserve">
+    <value>Aprobado: toque de huella registrado en {0} tras {1} s.</value>
+  </data>
+  <data name="Fingerprint.Outcome.Passed" xml:space="preserve">
+    <value>Aprobado: toque de huella registrado en {0}.</value>
+  </data>
+  <data name="Fingerprint.Outcome.TimedOut" xml:space="preserve">
+    <value>No se registró ningún toque en {0} en {1} segundos. Si tocaste el sensor, puede que no esté leyendo la entrada correctamente.</value>
+  </data>
+  <data name="Fingerprint.Outcome.Failed" xml:space="preserve">
+    <value>Error en la prueba del lector de huellas en {0}: {1}</value>
+  </data>
+  <data name="Fingerprint.Outcome.Blocked" xml:space="preserve">
+    <value>No se pudo probar {0}: {1}</value>
+  </data>
+  <data name="Fingerprint.Outcome.NotSupported" xml:space="preserve">
+    <value>No compatible: la prueba del lector de huellas utiliza Windows Biometric Framework, disponible solo en Windows.</value>
+  </data>
+  <data name="Fingerprint.Outcome.NoSensor" xml:space="preserve">
+    <value>No aplicable: no se encontró ningún lector de huellas en este PC.</value>
+  </data>
 </root>
