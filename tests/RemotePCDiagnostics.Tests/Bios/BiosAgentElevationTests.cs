@@ -1193,7 +1193,7 @@ public sealed class BiosAgentElevationTests
     }
 
     [Fact]
-    public async Task BiosInstallerRunner_ElevationMatrix_RoutesElevatedBridgeDisconnectedNullAndLegacyCleanly()
+    public async Task BiosInstallerRunner_RunsOnlyThroughTheAgent_AndFailsCleanlyWhenItIsMissingOrOld()
     {
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(20));
         using var userDir = new TempStagingDir();
@@ -1206,21 +1206,8 @@ public sealed class BiosAgentElevationTests
         var installReq = CreateSampleInstallRequest();
         var agentReq = new BiosAgentInstallRequest("dell", BiosAgentInstallModes.DellBiosExe, pkgPath, payload.Sha256, AllowReboot: false);
 
-        // 1. Elevated -> runs locally via Host launcher, 0 pipe calls.
-        var hostLauncher1 = CreateGuardedLauncher((_, _) => Task.FromResult(new ProcessResult(3010, "Local staged", "")));
-        var commands1 = RecordingProcessLauncher.CreateCommandRunner(hostLauncher1, isProcessElevated: true);
-        var elevatedRes = await BiosInstallerRunner.RunInstallerAsync(
-            commands1, pkgPath, ["/s"], installReq, bitLockerSuspended: true, RebootCodes, CompletedCodes,
-            TimeSpan.FromMinutes(5), null, cts.Token, agentRequest: agentReq, bridge: new DisconnectedBridge(), isProcessElevated: () => true);
-
-        Assert.True(elevatedRes.Succeeded);
-        Assert.Equal(BiosInstallStatus.StagedForReboot, elevatedRes.Status);
-        Assert.True(elevatedRes.BitLockerSuspended);
-        Assert.Single(hostLauncher1.Calls);
-
-        // 2. Un-elevated + Connected live pipe (via commands.ElevatedBridge!) -> 0 Host calls, exit code mapping 3010 / 2 / 1603.
+        // 1. Connected live pipe -> the Agent runs it, exit code mapping 3010 / 2 / 1603.
         var nextExitCode = 3010;
-        var hostLauncher2 = CreateGuardedLauncher();
         var agentLauncher2 = CreateGuardedLauncher((_, _) => Task.FromResult(new ProcessResult(nextExitCode, $"exit-{nextExitCode}", "")));
         var ops2 = new AgentBiosOperations(agentLauncher2, new FakeSignatureVerifier(true), stagingRoot: adminRoot.Path);
 
@@ -1228,12 +1215,10 @@ public sealed class BiosAgentElevationTests
         var client2 = server2.Bridge;
         {
             {
-                var commands2 = RecordingProcessLauncher.CreateCommandRunner(hostLauncher2, isProcessElevated: false, elevatedBridge: client2);
-
                 nextExitCode = 3010;
                 var stagedRes = await BiosInstallerRunner.RunInstallerAsync(
-                    commands2, pkgPath, ["/s"], installReq, bitLockerSuspended: true, RebootCodes, CompletedCodes,
-                    TimeSpan.FromMinutes(5), null, cts.Token, agentRequest: agentReq);
+                    client2, agentReq, "bios-installer.exe", installReq, bitLockerSuspended: true, RebootCodes, CompletedCodes,
+                    TimeSpan.FromMinutes(5), null, cts.Token);
                 Assert.True(stagedRes.Succeeded);
                 Assert.Equal(BiosInstallStatus.StagedForReboot, stagedRes.Status);
                 Assert.True(stagedRes.RequiresReboot);
@@ -1242,8 +1227,8 @@ public sealed class BiosAgentElevationTests
 
                 nextExitCode = 2;
                 var completedRes = await BiosInstallerRunner.RunInstallerAsync(
-                    commands2, pkgPath, ["/s"], installReq, bitLockerSuspended: false, RebootCodes, CompletedCodes,
-                    TimeSpan.FromMinutes(5), null, cts.Token, agentRequest: agentReq);
+                    client2, agentReq, "bios-installer.exe", installReq, bitLockerSuspended: false, RebootCodes, CompletedCodes,
+                    TimeSpan.FromMinutes(5), null, cts.Token);
                 Assert.True(completedRes.Succeeded);
                 Assert.Equal(BiosInstallStatus.Completed, completedRes.Status);
                 Assert.False(completedRes.RequiresReboot);
@@ -1251,55 +1236,43 @@ public sealed class BiosAgentElevationTests
 
                 nextExitCode = 1603;
                 var failedRes = await BiosInstallerRunner.RunInstallerAsync(
-                    commands2, pkgPath, ["/s"], installReq, bitLockerSuspended: true, RebootCodes, CompletedCodes,
-                    TimeSpan.FromMinutes(5), null, cts.Token, agentRequest: agentReq);
+                    client2, agentReq, "bios-installer.exe", installReq, bitLockerSuspended: true, RebootCodes, CompletedCodes,
+                    TimeSpan.FromMinutes(5), null, cts.Token);
                 Assert.False(failedRes.Succeeded);
                 Assert.Equal(BiosInstallStatus.Failed, failedRes.Status);
                 Assert.True(failedRes.BitLockerSuspended);
                 Assert.Equal(1603, failedRes.ExitCode);
-
-                // Un-elevated + connected bridge + null agentRequest -> fails closed, 0 local/agent executions!
-                var nullReqRes = await BiosInstallerRunner.RunInstallerAsync(
-                    commands2, pkgPath, ["/s"], installReq, bitLockerSuspended: true, RebootCodes, CompletedCodes,
-                    TimeSpan.FromMinutes(5), null, cts.Token, agentRequest: null);
-                Assert.False(nullReqRes.Succeeded);
-                Assert.Equal(BiosInstallStatus.Failed, nullReqRes.Status);
-                Assert.True(nullReqRes.BitLockerSuspended);
-                Assert.Equal(SystemCommandRunner.AgentFailedExitCode, nullReqRes.ExitCode);
             }
 
 
         }
 
-        Assert.Empty(hostLauncher2.Calls);
         Assert.Equal(3, agentLauncher2.Calls.Count);
 
-        // 3. Un-elevated + Disconnected / null bridge -> 0 Host calls, clear elevation error with Admin Repair Mode hint.
-        var hostLauncher3 = CreateGuardedLauncher();
-        var commands3 = RecordingProcessLauncher.CreateCommandRunner(hostLauncher3, isProcessElevated: false, elevatedBridge: new DisconnectedBridge());
-        var discRes = await BiosInstallerRunner.RunInstallerAsync(
-            commands3, pkgPath, ["/s"], installReq, bitLockerSuspended: true, RebootCodes, CompletedCodes,
-            TimeSpan.FromMinutes(5), null, cts.Token, agentRequest: agentReq);
+        // 2. No Agent, or a disconnected one -> clear elevation error with Admin Repair Mode hint.
+        foreach (var bridge in new IElevatedCommandBridge?[] { null, new DisconnectedBridge() })
+        {
+            var discRes = await BiosInstallerRunner.RunInstallerAsync(
+                bridge, agentReq, "bios-installer.exe", installReq, bitLockerSuspended: true, RebootCodes, CompletedCodes,
+                TimeSpan.FromMinutes(5), null, cts.Token);
 
-        Assert.False(discRes.Succeeded);
-        Assert.Equal(BiosInstallStatus.Failed, discRes.Status);
-        Assert.True(discRes.BitLockerSuspended);
-        Assert.Equal(SystemCommandRunner.AgentFailedExitCode, discRes.ExitCode);
-        Assert.Contains("Administrator", discRes.Message, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("Admin Repair Mode", discRes.Message, StringComparison.OrdinalIgnoreCase);
-        Assert.Empty(hostLauncher3.Calls);
+            Assert.False(discRes.Succeeded);
+            Assert.Equal(BiosInstallStatus.Failed, discRes.Status);
+            Assert.True(discRes.BitLockerSuspended);
+            Assert.Equal(SystemCommandRunner.AgentFailedExitCode, discRes.ExitCode);
+            Assert.Contains("Administrator", discRes.Message, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("Admin Repair Mode", discRes.Message, StringComparison.OrdinalIgnoreCase);
+        }
 
-        // 4. Un-elevated + Legacy Agent (biosOperations: null) -> 0 Host fallback, clear update message.
-        var hostLauncher4 = CreateGuardedLauncher();
+        // 3. Legacy Agent (biosOperations: null) -> nothing runs, clear update message.
         var agentLauncher4 = CreateGuardedLauncher();
         await using var server4 = await StartPipeAsync(agentLauncher4, biosOps: null, cts.Token);
         var client4 = server4.Bridge;
         {
             {
-                var commands4 = RecordingProcessLauncher.CreateCommandRunner(hostLauncher4, isProcessElevated: false, elevatedBridge: client4);
                 var legacyRes = await BiosInstallerRunner.RunInstallerAsync(
-                    commands4, pkgPath, ["/s"], installReq, bitLockerSuspended: true, RebootCodes, CompletedCodes,
-                    TimeSpan.FromMinutes(5), null, cts.Token, agentRequest: agentReq);
+                    client4, agentReq, "bios-installer.exe", installReq, bitLockerSuspended: true, RebootCodes, CompletedCodes,
+                    TimeSpan.FromMinutes(5), null, cts.Token);
 
                 Assert.False(legacyRes.Succeeded);
                 Assert.Equal(BiosInstallStatus.Failed, legacyRes.Status);
@@ -1311,7 +1284,6 @@ public sealed class BiosAgentElevationTests
 
         }
 
-        Assert.Empty(hostLauncher4.Calls);
         Assert.Empty(agentLauncher4.Calls);
     }
 
@@ -1329,10 +1301,8 @@ public sealed class BiosAgentElevationTests
         await File.WriteAllBytesAsync(pkgPath, payload.Bytes, cts.Token);
 
         var hostLog = new CapturedLog();
-        var commandsLog = new CapturedLog();
         var agentLog = new CapturedLog();
 
-        var hostLauncher = CreateGuardedLauncher();
         var exitCode = 3010;
         var agentLauncher = CreateGuardedLauncher((_, _) =>
             Task.FromResult(new ProcessResult(
@@ -1348,16 +1318,10 @@ public sealed class BiosAgentElevationTests
         var client = server.Bridge;
         {
             {
-                var commands = RecordingProcessLauncher.CreateCommandRunner(
-                    hostLauncher,
-                    log: commandsLog.Logger,
-                    isProcessElevated: false,
-                    elevatedBridge: client);
-
                 // Success path
                 var okRes = await BiosInstallerRunner.RunInstallerAsync(
-                    commands, pkgPath, ["-s", "-r"], installReq, true, RebootCodes, CompletedCodes,
-                    TimeSpan.FromMinutes(5), hostLog.Logger, cts.Token, agentRequest: agentReq);
+                    client, agentReq, "bios.exe", installReq, true, RebootCodes, CompletedCodes,
+                    TimeSpan.FromMinutes(5), hostLog.Logger, cts.Token);
                 Assert.True(okRes.Succeeded);
                 Assert.NotNull(okRes.LogTail);
                 Assert.Contains("[REDACTED]", okRes.LogTail);
@@ -1367,8 +1331,8 @@ public sealed class BiosAgentElevationTests
                 // Failure path
                 exitCode = 5;
                 var failRes = await BiosInstallerRunner.RunInstallerAsync(
-                    commands, pkgPath, ["-s", "-r"], installReq, true, RebootCodes, CompletedCodes,
-                    TimeSpan.FromMinutes(5), hostLog.Logger, cts.Token, agentRequest: agentReq);
+                    client, agentReq, "bios.exe", installReq, true, RebootCodes, CompletedCodes,
+                    TimeSpan.FromMinutes(5), hostLog.Logger, cts.Token);
                 Assert.False(failRes.Succeeded);
                 Assert.NotNull(failRes.LogTail);
                 Assert.Contains("[REDACTED]", failRes.LogTail);
@@ -1381,14 +1345,13 @@ public sealed class BiosAgentElevationTests
         // Refusal/exception containing secret
         var throwingBridge = new ThrowingBridge(new AdminRequiredException($"Agent error for {secret}"));
         var refusedRes = await BiosInstallerRunner.RunInstallerAsync(
-            commands: null, pkgPath, ["-s", "-r"], installReq, true, RebootCodes, CompletedCodes,
-            TimeSpan.FromMinutes(5), hostLog.Logger, cts.Token, agentRequest: agentReq, bridge: throwingBridge, isProcessElevated: () => false);
+            throwingBridge, agentReq, "bios.exe", installReq, true, RebootCodes, CompletedCodes,
+            TimeSpan.FromMinutes(5), hostLog.Logger, cts.Token);
         Assert.False(refusedRes.Succeeded);
         Assert.Contains("[REDACTED]", refusedRes.Message);
         Assert.DoesNotContain(secret, refusedRes.Message, StringComparison.OrdinalIgnoreCase);
 
         hostLog.AssertDoesNotContainSecret(secret);
-        commandsLog.AssertDoesNotContainSecret(secret);
         agentLog.AssertDoesNotContainSecret(secret);
     }
 
@@ -1970,9 +1933,7 @@ public sealed class BiosAgentElevationTests
 
         var highLog = new CapturedLog();
         var highRes = await BiosInstallerRunner.RunInstallerAsync(
-            commands: null,
-            executablePath: "/tmp/bios.exe",
-            arguments: ["/s"],
+            toolName: "bios.exe",
             request: req,
             bitLockerSuspended: true,
             rebootSuccessExitCodes: RebootCodes,
@@ -1981,17 +1942,14 @@ public sealed class BiosAgentElevationTests
             log: highLog.Logger,
             ct: cts.Token,
             agentRequest: new BiosAgentInstallRequest("dell", BiosAgentInstallModes.DellBiosExe, "/tmp/bios.exe", TimeoutMs: 9_999_999),
-            bridge: capturingBridge,
-            isProcessElevated: () => false);
+            bridge: capturingBridge);
 
         Assert.True(highRes.Succeeded);
         Assert.Contains("timeout=1800s", highLog.AllText, StringComparison.OrdinalIgnoreCase);
 
         var lowLog = new CapturedLog();
         var lowRes = await BiosInstallerRunner.RunInstallerAsync(
-            commands: null,
-            executablePath: "/tmp/bios.exe",
-            arguments: ["/s"],
+            toolName: "bios.exe",
             request: req,
             bitLockerSuspended: true,
             rebootSuccessExitCodes: RebootCodes,
@@ -2000,8 +1958,7 @@ public sealed class BiosAgentElevationTests
             log: lowLog.Logger,
             ct: cts.Token,
             agentRequest: new BiosAgentInstallRequest("dell", BiosAgentInstallModes.DellBiosExe, "/tmp/bios.exe", TimeoutMs: 50),
-            bridge: capturingBridge,
-            isProcessElevated: () => false);
+            bridge: capturingBridge);
 
         Assert.True(lowRes.Succeeded);
         Assert.Contains("timeout=1s", lowLog.AllText, StringComparison.OrdinalIgnoreCase);
@@ -2150,7 +2107,7 @@ public sealed class BiosAgentElevationTests
             handler(systemDrive);
     }
 
-    private sealed class CapturingInstallBridge(Func<BiosAgentInstallRequest, Task<BiosAgentInstallResult>> handler) : IElevatedCommandBridge
+    internal sealed class CapturingInstallBridge(Func<BiosAgentInstallRequest, Task<BiosAgentInstallResult>> handler) : IElevatedCommandBridge
     {
         public bool IsConnected => true;
         public Task<ProcessResult?> RunElevatedAsync(string fileName, IReadOnlyList<string> arguments, TimeSpan timeout, CancellationToken ct, Action<string>? outputLine = null) =>

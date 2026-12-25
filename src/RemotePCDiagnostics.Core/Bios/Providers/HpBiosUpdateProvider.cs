@@ -16,7 +16,7 @@ namespace RemotePCDiagnostics.Core.Bios;
 /// Queries HP HPIA / SoftPaq HTTPS XML/CAB catalogs using the 4-hex HP SystemId
 /// (<c>BoardProduct</c>, falling back to <c>SystemSku</c>) and stages signed/verified
 /// SoftPaq or <c>HPBIOSUPDREC</c> executables silently via <see cref="BiosInstallerRunner"/>
-/// (routing privileged operations through <see cref="IElevatedCommandBridge"/> when un-elevated).
+/// (always run by the Agent through <see cref="IElevatedCommandBridge"/>).
 /// </summary>
 public sealed partial class HpBiosUpdateProvider : IBiosUpdateProvider
 {
@@ -70,7 +70,6 @@ public sealed partial class HpBiosUpdateProvider : IBiosUpdateProvider
     private readonly SystemCommandRunner? _commands;
     private readonly IBiosSignatureVerifier _signatureVerifier;
     private readonly IElevatedCommandBridge? _elevatedBridge;
-    private readonly Func<bool>? _isProcessElevated;
     private readonly ILogger? _log;
     private readonly string _catalogUrlTemplate;
 
@@ -79,7 +78,6 @@ public sealed partial class HpBiosUpdateProvider : IBiosUpdateProvider
         SystemCommandRunner? commands = null,
         IBiosSignatureVerifier? signatureVerifier = null,
         IElevatedCommandBridge? elevatedBridge = null,
-        Func<bool>? isProcessElevated = null,
         ILogger? log = null,
         string? catalogUrlTemplate = null)
     {
@@ -87,7 +85,6 @@ public sealed partial class HpBiosUpdateProvider : IBiosUpdateProvider
         _commands = commands;
         _signatureVerifier = signatureVerifier ?? WinVerifyTrustSignatureVerifier.Instance;
         _elevatedBridge = elevatedBridge;
-        _isProcessElevated = isProcessElevated;
         _log = log;
         _catalogUrlTemplate = string.IsNullOrWhiteSpace(catalogUrlTemplate)
             ? DefaultCatalogUrlTemplate
@@ -99,7 +96,6 @@ public sealed partial class HpBiosUpdateProvider : IBiosUpdateProvider
         SystemCommandRunner? commands = null,
         IBiosSignatureVerifier? signatureVerifier = null,
         IElevatedCommandBridge? elevatedBridge = null,
-        Func<bool>? isProcessElevated = null,
         ILogger? log = null,
         string? catalogUrlTemplate = null) =>
         new(
@@ -107,7 +103,6 @@ public sealed partial class HpBiosUpdateProvider : IBiosUpdateProvider
             commands,
             signatureVerifier,
             elevatedBridge,
-            isProcessElevated,
             log,
             catalogUrlTemplate);
 
@@ -268,7 +263,6 @@ public sealed partial class HpBiosUpdateProvider : IBiosUpdateProvider
             signatureVerifier: _signatureVerifier,
             commands: _commands,
             elevatedBridge: _elevatedBridge,
-            isProcessElevated: _isProcessElevated,
             log: _log,
             progress: progress,
             resolveInstallMode: static (packagePath, targetInfo) => SelectInstallMode(packagePath, targetInfo.Metadata),

@@ -14,8 +14,8 @@ namespace RemotePCDiagnostics.Core.Bios;
 /// Built-in Microsoft Surface UEFI/BIOS update provider (<c>VendorId = "microsoft"</c>).
 /// Queries Microsoft Surface firmware/driver MSI metadata over HTTPS (100% pure C#, JSON and XML),
 /// verifies integrity (SHA-256 / Authenticode), suspends BitLocker for one reboot when requested,
-/// and stages updates silently via <c>msiexec.exe</c> (routing through <see cref="IElevatedCommandBridge"/>
-/// when running un-elevated). Explicitly excludes Hyper-V virtual machines.
+/// and stages updates silently via <c>msiexec.exe</c> (always run by the Agent
+/// through <see cref="IElevatedCommandBridge"/>). Explicitly excludes Hyper-V virtual machines.
 /// </summary>
 public sealed partial class MicrosoftSurfaceBiosUpdateProvider : IBiosUpdateProvider
 {
@@ -108,7 +108,6 @@ public sealed partial class MicrosoftSurfaceBiosUpdateProvider : IBiosUpdateProv
     private readonly SystemCommandRunner? _commands;
     private readonly IBiosSignatureVerifier _signatureVerifier;
     private readonly IElevatedCommandBridge? _elevatedBridge;
-    private readonly Func<bool>? _isProcessElevated;
     private readonly ILogger? _log;
     private readonly string _catalogUrlTemplate;
 
@@ -121,7 +120,6 @@ public sealed partial class MicrosoftSurfaceBiosUpdateProvider : IBiosUpdateProv
         SystemCommandRunner? commands = null,
         IBiosSignatureVerifier? signatureVerifier = null,
         IElevatedCommandBridge? elevatedBridge = null,
-        Func<bool>? isProcessElevated = null,
         ILogger? log = null,
         string? catalogUrlTemplate = null)
     {
@@ -129,7 +127,6 @@ public sealed partial class MicrosoftSurfaceBiosUpdateProvider : IBiosUpdateProv
         _commands = commands;
         _signatureVerifier = signatureVerifier ?? WinVerifyTrustSignatureVerifier.Instance;
         _elevatedBridge = elevatedBridge;
-        _isProcessElevated = isProcessElevated;
         _log = log;
         _catalogUrlTemplate = string.IsNullOrWhiteSpace(catalogUrlTemplate)
             ? DefaultCatalogUrlTemplate
@@ -142,7 +139,6 @@ public sealed partial class MicrosoftSurfaceBiosUpdateProvider : IBiosUpdateProv
         SystemCommandRunner? commands = null,
         IBiosSignatureVerifier? signatureVerifier = null,
         IElevatedCommandBridge? elevatedBridge = null,
-        Func<bool>? isProcessElevated = null,
         ILogger? log = null,
         string? catalogUrlTemplate = null) =>
         new(
@@ -150,7 +146,6 @@ public sealed partial class MicrosoftSurfaceBiosUpdateProvider : IBiosUpdateProv
             commands,
             signatureVerifier,
             elevatedBridge,
-            isProcessElevated,
             log,
             catalogUrlTemplate);
 
@@ -525,14 +520,13 @@ public sealed partial class MicrosoftSurfaceBiosUpdateProvider : IBiosUpdateProv
                 ? verified.ActualSha256.Trim().ToLowerInvariant()
                 : (await BiosPackageVerifier.ComputeSha256HexAsync(packagePath, ct).ConfigureAwait(false)).Trim().ToLowerInvariant();
 
-            var bitLocker = await BiosBitLockerSuspender.SuspendForOneRebootWithResultAsync(
+            var agentBridge = _elevatedBridge ?? _commands?.ElevatedBridge;
+            var bitLocker = await BiosBitLockerSuspender.SuspendViaAgentAsync(
                 effectiveRequest,
-                _commands,
+                agentBridge,
                 redactingProgress,
                 redactingLog,
-                ct,
-                bridge: _elevatedBridge,
-                isProcessElevated: _isProcessElevated).ConfigureAwait(false);
+                ct).ConfigureAwait(false);
 
             if (bitLocker.BlocksInstall)
             {
@@ -543,12 +537,6 @@ public sealed partial class MicrosoftSurfaceBiosUpdateProvider : IBiosUpdateProv
                 redactingProgress?.Report(new BiosInstallProgress(BiosInstallStage.Failed, 0, msg));
                 return BiosInstallResult.Failed(msg, prev, target, exitCode: SystemCommandRunner.AgentFailedExitCode);
             }
-
-            var executablePath = SystemCommandRunner.SystemTool("msiexec.exe");
-            var arguments = BiosAgentInstallModes.BuildArguments(
-                BiosAgentInstallModes.MicrosoftSurfaceMsi,
-                request.AllowReboot,
-                packagePath);
 
             var agentRequest = new BiosAgentInstallRequest(
                 VendorId: VendorId,
@@ -575,20 +563,16 @@ public sealed partial class MicrosoftSurfaceBiosUpdateProvider : IBiosUpdateProv
                 "Running Microsoft Surface firmware MSI installer..."));
 
             var result = await BiosInstallerRunner.RunInstallerAsync(
-                commands: _commands,
-                executablePath: executablePath,
-                arguments: arguments,
+                bridge: agentBridge,
+                agentRequest: agentRequest,
+                toolName: "msiexec.exe",
                 request: runnerRequest,
                 bitLockerSuspended: bitLocker.Suspended,
                 rebootSuccessExitCodes: RebootSuccessExitCodes,
                 completedSuccessExitCodes: null,
                 timeout: DefaultInstallerTimeout,
                 log: redactingLog,
-                ct: ct,
-                workingDirectory: Path.GetDirectoryName(packagePath),
-                agentRequest: agentRequest,
-                bridge: _elevatedBridge,
-                isProcessElevated: _isProcessElevated).ConfigureAwait(false);
+                ct: ct).ConfigureAwait(false);
 
             result = RedactInstallResult(result, serial);
 

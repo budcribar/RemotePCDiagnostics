@@ -501,15 +501,15 @@ public sealed class LenovoBiosUpdateProviderTests
     }
 
     // -------------------------------------------------------------------------
-    // L9 — InstallAsync Elevated Local Happy Path (LenovoWinUptp & LenovoPackageSilent)
+    // L9 — InstallAsync Happy Path (LenovoWinUptp & LenovoPackageSilent)
     // -------------------------------------------------------------------------
 
     [Theory]
     [InlineData(BiosAgentInstallModes.LenovoWinUptp, false, 0, new[] { "-s" })]
     [InlineData(BiosAgentInstallModes.LenovoWinUptp, false, 1, new[] { "-s" })]
     [InlineData(BiosAgentInstallModes.LenovoWinUptp, true, 3010, new[] { "-s", "-r" })]
-    [InlineData(BiosAgentInstallModes.LenovoPackageSilent, false, 0, new[] { "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART" })]
-    [InlineData(BiosAgentInstallModes.LenovoPackageSilent, true, 3010, new[] { "/VERYSILENT", "/SUPPRESSMSGBOXES" })]
+    [InlineData(BiosAgentInstallModes.LenovoPackageSilent, false, 0, new[] { "-s" })]
+    [InlineData(BiosAgentInstallModes.LenovoPackageSilent, true, 3010, new[] { "-s", "-r" })]
     public async Task InstallAsync_ElevatedHappyPath_EnforcesStandardPolarityAndCleansAutoStaging(
         string installMode,
         bool allowReboot,
@@ -520,13 +520,11 @@ public sealed class LenovoBiosUpdateProviderTests
         var payload = TestPayload.FromString($"lenovo-bios-{installMode}-{allowReboot}");
         var handler = new FakeBiosHttpHandler().MapBytes(url, payload.Bytes);
 
-        string? observedAutoDir = null;
         var launcher = CreateGuardedLauncher((call, _) =>
         {
             if (call.BaseName.Equals("manage-bde.exe", StringComparison.OrdinalIgnoreCase))
                 return Task.FromResult(new ProcessResult(0, "Suspended", ""));
 
-            observedAutoDir = Path.GetDirectoryName(call.FileName);
             return Task.FromResult(new ProcessResult(exitCode, "Lenovo staged OK", ""));
         });
 
@@ -547,13 +545,11 @@ public sealed class LenovoBiosUpdateProviderTests
         Assert.Equal(3, launcher.Calls.Count);
         Assert.Equal("manage-bde.exe", launcher.Calls[0].BaseName, ignoreCase: true);
         Assert.Contains("/EXTRACT=YES", launcher.Calls[1].Arguments);
-        var expectedFallbackArgs = installMode == BiosAgentInstallModes.LenovoPackageSilent
-            ? expectedArgs
-            : BiosAgentInstallModes.BuildArguments(BiosAgentInstallModes.LenovoPackageSilent, allowReboot);
-        Assert.Equal(expectedFallbackArgs, launcher.Calls[2].Arguments);
+        Assert.Equal("WINUPTP64.exe", launcher.Calls[2].BaseName, ignoreCase: true);
+        Assert.Equal(expectedArgs, launcher.Calls[2].Arguments);
 
-        Assert.NotNull(observedAutoDir);
-        Assert.False(Directory.Exists(observedAutoDir!));
+        var packagePath = Assert.Single(((InProcessAgentBridge)commands.ElevatedBridge!).InstallRequests).PackagePath;
+        Assert.False(Directory.Exists(Path.GetDirectoryName(packagePath)));
         Assert.Equal(BiosInstallStage.RebootRequired, progress.Reports[^1].Stage);
         log.AssertDoesNotContainSecret();
     }
@@ -622,7 +618,7 @@ public sealed class LenovoBiosUpdateProviderTests
         var log = new CapturedLog();
         var failProvider = LenovoBiosUpdateProvider.CreateWithHandler(
             handler,
-            commands: RecordingProcessLauncher.CreateCommandRunner(failLauncher, isProcessElevated: true),
+            commands: RecordingProcessLauncher.CreateCommandRunner(failLauncher),
             log: log.Logger);
 
         var failRes = await failProvider.InstallAsync(
@@ -657,7 +653,7 @@ public sealed class LenovoBiosUpdateProviderTests
 
         var provider = LenovoBiosUpdateProvider.CreateWithHandler(
             handler,
-            commands: RecordingProcessLauncher.CreateCommandRunner(localLauncher, isProcessElevated: false, elevatedBridge: bridge),
+            commands: RecordingProcessLauncher.CreateCommandRunner(localLauncher, elevatedBridge: bridge),
             signatureVerifier: new FakeSignatureVerifier(true));
 
         var request = CreateLenovoInstallRequest(url, sha256: null, installMode: installMode, allowReboot: allowReboot);
@@ -702,9 +698,8 @@ public sealed class LenovoBiosUpdateProviderTests
             {
                 var provider = LenovoBiosUpdateProvider.CreateWithHandler(
                     handler,
-                    commands: RecordingProcessLauncher.CreateCommandRunner(localLauncher, isProcessElevated: false),
-                    elevatedBridge: client,
-                    isProcessElevated: () => false);
+                    commands: RecordingProcessLauncher.CreateCommandRunner(localLauncher),
+                    elevatedBridge: client);
 
                 var result = await provider.InstallAsync(
                     CreateLenovoInstallRequest(url, payload.Sha256, allowReboot: false),
@@ -737,7 +732,7 @@ public sealed class LenovoBiosUpdateProviderTests
 
         var provider = LenovoBiosUpdateProvider.CreateWithHandler(
             handler,
-            commands: RecordingProcessLauncher.CreateCommandRunner(localLauncher, isProcessElevated: false, elevatedBridge: disconnected));
+            commands: RecordingProcessLauncher.CreateCommandRunner(localLauncher, elevatedBridge: disconnected));
 
         var result = await provider.InstallAsync(CreateLenovoInstallRequest(url, payload.Sha256, suspendBitLocker: suspendBitLocker));
 

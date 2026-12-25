@@ -27,6 +27,7 @@ public sealed class ResourceHogsReplayTests
     {
         var pc = new ReplayedPc(RecordingLibrary.Load(name));
         Assert.SkipUnless(HasNew(pc), "This recording has no WMI process answers.");
+        using var _ = ReportClock.Use(pc.Clock); // a sync app's average is over the time since it started
         var result = await pc.ResourceHogs().RefreshAsync(null, TestContext.Current.CancellationToken);
         Assert.Empty(pc.Replay.Misses);
         Snapshot.Match(RecordingLibrary.Folder(name), "ResourceHogs", result);
@@ -225,7 +226,7 @@ public sealed class WmiResourceHogsSourceTests
         }));
         var p = Assert.Single((await new WmiResourceHogsSource(wmi, new NoRegistry()).ReadProcessesAsync(TestContext.Current.CancellationToken))!);
         Assert.Equal(new ProcessResourceRow("chrome.exe", 7010, 650_117_120, 382_000, 1024, ParentPid: 7000,
-            StartTime: new DateTimeOffset(2026, 11, 19, 13, 30, 0, TimeSpan.Zero).ToUnixTimeSeconds(), PrivateBytes: 566_231_040), p);
+            StartTime: new DateTimeOffset(2026, 11, 19, 13, 30, 0, TimeSpan.Zero).ToUnixTimeSeconds(), PrivateBytes: 566_231_040, WriteBytes: 24), p);
     }
 
     [Fact]

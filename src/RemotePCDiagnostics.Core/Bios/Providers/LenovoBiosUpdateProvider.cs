@@ -15,7 +15,7 @@ namespace RemotePCDiagnostics.Core.Bios;
 /// Built-in pure-C# BIOS update provider for Lenovo systems (ThinkPad, ThinkCentre, ThinkStation, IdeaPad, Yoga).
 /// Queries Lenovo Commercial Vantage / Update Retriever XML catalogs on <c>download.lenovo.com</c> using the
 /// validated 4-character MTM prefix and stages signed/verified <c>winuptp.exe</c> or silent Lenovo BIOS packages
-/// (routing privileged operations through <see cref="IElevatedCommandBridge"/> when un-elevated).
+/// (always run by the Agent through <see cref="IElevatedCommandBridge"/>).
 /// </summary>
 public sealed partial class LenovoBiosUpdateProvider : IBiosUpdateProvider
 {
@@ -54,7 +54,6 @@ public sealed partial class LenovoBiosUpdateProvider : IBiosUpdateProvider
     private readonly SystemCommandRunner? _commands;
     private readonly IBiosSignatureVerifier _signatureVerifier;
     private readonly IElevatedCommandBridge? _elevatedBridge;
-    private readonly Func<bool>? _isProcessElevated;
     private readonly ILogger? _log;
     private readonly string _catalogBaseUrl;
 
@@ -63,7 +62,6 @@ public sealed partial class LenovoBiosUpdateProvider : IBiosUpdateProvider
         SystemCommandRunner? commands = null,
         IBiosSignatureVerifier? signatureVerifier = null,
         IElevatedCommandBridge? elevatedBridge = null,
-        Func<bool>? isProcessElevated = null,
         ILogger? log = null,
         string? catalogBaseUrl = null)
     {
@@ -71,7 +69,6 @@ public sealed partial class LenovoBiosUpdateProvider : IBiosUpdateProvider
         _commands = commands;
         _signatureVerifier = signatureVerifier ?? WinVerifyTrustSignatureVerifier.Instance;
         _elevatedBridge = elevatedBridge;
-        _isProcessElevated = isProcessElevated;
         _log = log;
         _catalogBaseUrl = string.IsNullOrWhiteSpace(catalogBaseUrl)
             ? DefaultCatalogBaseUrl
@@ -83,7 +80,6 @@ public sealed partial class LenovoBiosUpdateProvider : IBiosUpdateProvider
         SystemCommandRunner? commands = null,
         IBiosSignatureVerifier? signatureVerifier = null,
         IElevatedCommandBridge? elevatedBridge = null,
-        Func<bool>? isProcessElevated = null,
         ILogger? log = null,
         string? catalogBaseUrl = null) =>
         new(
@@ -91,7 +87,6 @@ public sealed partial class LenovoBiosUpdateProvider : IBiosUpdateProvider
             commands,
             signatureVerifier,
             elevatedBridge,
-            isProcessElevated,
             log,
             catalogBaseUrl);
 
@@ -417,7 +412,6 @@ public sealed partial class LenovoBiosUpdateProvider : IBiosUpdateProvider
             signatureVerifier: _signatureVerifier,
             commands: _commands,
             elevatedBridge: _elevatedBridge,
-            isProcessElevated: _isProcessElevated,
             log: _log,
             progress: progress,
             resolveInstallMode: static (_, targetInfo) => ResolveInstallMode(targetInfo),

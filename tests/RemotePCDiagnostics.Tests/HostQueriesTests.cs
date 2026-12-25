@@ -187,7 +187,7 @@ public sealed class HostQueriesTests : IDisposable
     [InlineData("RemotePCDiagnostics.Modules.Services.dll", new[] { HostCapabilities.WmiQuery })]
     [InlineData("RemotePCDiagnostics.Modules.Osquery.dll", new[] { HostCapabilities.WmiQuery })]
     [InlineData("RemotePCDiagnostics.Modules.DeviceDrivers.dll", new[] { HostCapabilities.WmiQuery })]
-    [InlineData("RemotePCDiagnostics.Modules.Programs.dll", new[] { HostCapabilities.WmiQuery, HostCapabilities.PackagesList })]
+    [InlineData("RemotePCDiagnostics.Modules.Programs.dll", new[] { HostCapabilities.WmiQuery, HostCapabilities.PackagesList, HostCapabilities.BrowsersState })]
     [InlineData("RemotePCDiagnostics.Modules.BatteryPower.dll", new[] { HostCapabilities.WmiQuery })]
     [InlineData("RemotePCDiagnostics.Modules.Crashes.dll", new[] { HostCapabilities.EventLogQuery, HostCapabilities.EventReviews, HostCapabilities.WmiQuery })]
     [InlineData("RemotePCDiagnostics.Modules.EventLog.dll", new[] { HostCapabilities.EventLogQuery, HostCapabilities.EventReviews })]
@@ -639,6 +639,60 @@ public sealed class HostQueryDispatchTests
         Assert.True((await run).Cancelled);
         Assert.Equal("cancelled", host.AnswerTo(1)?.Error);
         Assert.Contains(host.Written, w => w.Type == "stop");
+    }
+
+    [Fact]
+    public void HostQueryBackendSlot_resolves_services_lazily()
+    {
+        var resolved = 0;
+        var services = new Microsoft.Extensions.DependencyInjection.ServiceCollection();
+        Microsoft.Extensions.DependencyInjection.ServiceCollectionServiceExtensions.AddSingleton<IDriveSource>(
+            services, _ => { resolved++; return new RowsDriveSource("[]"); });
+        using var sp = Microsoft.Extensions.DependencyInjection.ServiceCollectionContainerBuilderExtensions.BuildServiceProvider(services);
+
+        var slot = new RemotePCDiagnostics.Composition.HostQueryBackendSlot();
+        slot.Bind(sp);
+        Assert.Equal(0, resolved);
+
+        var backend = slot.Value;
+        Assert.NotNull(backend?.Drives);
+        Assert.Equal(1, resolved);
+    }
+
+    [Fact]
+    public async Task TestSettingsService_background_load_does_not_overwrite_concurrent_update()
+    {
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource<RemotePCDiagnostics.TestPlan.PcTestSettings?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var store = new DeferredTestSettingsStore(entered, release);
+
+        var service = new RemotePCDiagnostics.Core.Checks.TestSettingsService(store, loadInBackground: true);
+        await entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
+
+        // Update runs while initial background load is still in flight.
+        service.Update(s => s with { PresetId = "custom" });
+        release.SetResult(new RemotePCDiagnostics.TestPlan.PcTestSettings { PresetId = "stale" });
+        var applied = await service.InitialLoad;
+
+        Assert.False(applied);
+        Assert.Equal("custom", service.Settings.PresetId);
+    }
+
+    private sealed class DeferredTestSettingsStore(
+        TaskCompletionSource entered,
+        TaskCompletionSource<RemotePCDiagnostics.TestPlan.PcTestSettings?> release) : RemotePCDiagnostics.Core.Checks.ITestSettingsStore
+    {
+        private int _loads;
+        public RemotePCDiagnostics.TestPlan.PcTestSettings? Load()
+        {
+            if (Interlocked.Increment(ref _loads) == 1)
+            {
+                entered.TrySetResult();
+                return release.Task.GetAwaiter().GetResult();
+            }
+            return null;
+        }
+        public void Save(RemotePCDiagnostics.TestPlan.PcTestSettings settings) { }
     }
 }
 
