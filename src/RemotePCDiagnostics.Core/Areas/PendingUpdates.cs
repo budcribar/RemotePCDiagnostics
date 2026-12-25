@@ -731,6 +731,12 @@ public static class PendingUpdates
         if (actionableMaker.Count > 0) parts.Add($"{actionableMaker.Count} newer from {vendor.Vendor}");
         if (settledMaker.Count > 0) parts.Add($"{settledMaker.Count} checked with {vendor.Vendor} (no action needed)");
         if (vendorRestartNeeded && list?.RebootRequired != true) parts.Add("Restart Windows to finish applying installed drivers");
+        if (vendor.Problem is not null)
+        {
+            // Only Windows Update answered: don't say the maker was checked too.
+            if (parts.Count == 0) parts.Add(list!.CheckedOnline ? $"Checked online with Windows Update {list.CheckedAgo()}" : "Checked with Windows Update");
+            parts.Add($"{vendor.Vendor} couldn't be checked");
+        }
         if (parts.Count == 0) parts.Add(list!.CheckedOnline ? $"Checked online with Windows Update and {vendor.Vendor} {list.CheckedAgo()}" : $"Checked with Windows Update and {vendor.Vendor}");
 
         var notes = new List<string>
@@ -761,7 +767,10 @@ public static class PendingUpdates
 
         return new(DriverCardId, "Pending driver updates", total == 0 && list is { RebootRequired: false } && !vendorRestartNeeded ? AreaLevel.Ok : AreaLevel.Neutral,
             headline, string.Join(" · ", parts), columns, rows,
-            EmptyText: total == 0 && rows.Count == 0 ? $"Neither Windows Update nor {vendor.Vendor} lists a newer driver. \"Check & install\" asks Windows Update again." : null,
+            EmptyText: total > 0 || rows.Count > 0 ? null
+                : vendor.Problem is null ? $"Neither Windows Update nor {vendor.Vendor} lists a newer driver. \"Check & install\" asks Windows Update again."
+                : list is null ? $"No answer about newer drivers from Windows Update or {vendor.Vendor}. \"Check & install\" asks Windows Update again."
+                : $"Windows Update lists no newer driver, but {vendor.Vendor} couldn't be checked. \"Check & install\" asks Windows Update again.",
             Note: string.Join(" ", notes),
             Actions: actions.Count > 0 ? actions : null,
             PreserveRowOrder: false);
