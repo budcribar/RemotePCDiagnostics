@@ -74,8 +74,8 @@ public sealed class WmiRow(IReadOnlyDictionary<string, JsonElement> values)
 public sealed class SystemWmiSource(ILogger? log = null, TimeSpan? timeout = null) : IWmiSource
 {
     /// <summary>
-    /// The limit for listing the installed drivers (Win32_PnPSignedDriver). Windows checks every driver's signature to answer, which takes
-    /// about 10 seconds on some PCs, and more than the usual 30 the first time after an update or while Windows Update is searching.
+    /// The limit for listing the installed drivers. The Agent normally reads them without WMI (<see cref="DriverListSource"/>); when that fails
+    /// it asks Win32_PnPSignedDriver, which has taken almost a minute on a real PC.
     /// </summary>
     public static readonly TimeSpan DriverListTimeout = TimeSpan.FromSeconds(90);
 
