@@ -123,6 +123,11 @@ internal sealed class BiosE2eTestHost : IAsyncDisposable
             {
                 bridge = new DisconnectedBridgeStub();
             }
+            else if (options.IsProcessElevated)
+            {
+                // BIOS installers only run through the Agent, so give the elevated host one that runs its commands on hostLauncher.
+                bridge = new InProcessAgentBridge(hostLauncher);
+            }
 
             HermeticElevationSafetyProbe? hermeticProbe = null;
             var services = new ServiceCollection();
@@ -954,9 +959,7 @@ internal sealed class RecordingProcessLauncher(string role = "Host") : IProcessL
 
         var call = new RecordedProcessCall(fileName ?? "", toolName, argsCopy, workingDirectory, timeout);
         _calls.Enqueue(call);
-        // Only the Agent unpacks SoftPaq/Lenovo packages and then runs the inner flasher; the Host's local path is unchanged.
-        if (string.Equals(role, "Agent", StringComparison.Ordinal))
-            FakeVendorUnpack.Apply(argsCopy);
+        FakeVendorUnpack.Apply(argsCopy);
 
         Func<RecordedProcessCall, CancellationToken, Task<ProcessResult>>? matched = null;
         lock (_gate)

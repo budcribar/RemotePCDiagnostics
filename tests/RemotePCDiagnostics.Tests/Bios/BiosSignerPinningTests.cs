@@ -236,8 +236,7 @@ public sealed class BiosSignerPinningTests
         var surfaceProvider = MicrosoftSurfaceBiosUpdateProvider.CreateWithHandler(
             surfaceHandler,
             commands: surfaceCommands,
-            signatureVerifier: surfaceVerifier,
-            isProcessElevated: () => true);
+            signatureVerifier: surfaceVerifier);
 
         var surfaceId = BiosIdentityFactory.MicrosoftSurface();
         var surfaceReq = new BiosInstallRequest(
@@ -269,8 +268,7 @@ public sealed class BiosSignerPinningTests
         var fwProvider = FrameworkBiosUpdateProvider.CreateWithHandler(
             fwHandler,
             commands: fwCommands,
-            signatureVerifier: fwVerifier,
-            isProcessElevated: () => true);
+            signatureVerifier: fwVerifier);
 
         var fwId = BiosIdentityFactory.Framework();
         var fwReq = new BiosInstallRequest(
