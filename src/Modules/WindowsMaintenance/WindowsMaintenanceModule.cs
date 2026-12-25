@@ -267,20 +267,24 @@ public sealed class WindowsMaintenanceModule(
             BuildDeliveryOptimizationCard(deliveryOpt),
         };
 
-        var summaryParts = new List<string>();
-        if (clock.CertificateTimeInvalid) summaryParts.Add(global::RemotePCDiagnostics.Core.Localization.CoreText.L("WinMaint.SummaryCertTimeFailed"));
-        else if (clock.OffsetWarning) summaryParts.Add(global::RemotePCDiagnostics.Core.Localization.CoreText.L("WinMaint.SummaryClockWarning"));
-        else if (clock.StaleSyncWarning) summaryParts.Add(global::RemotePCDiagnostics.Core.Localization.CoreText.L("WinMaint.SummaryStaleSync"));
-        else if (clock.Offline) summaryParts.Add(global::RemotePCDiagnostics.Core.Localization.CoreText.L("WinMaint.SummaryOffline"));
-        else summaryParts.Add(global::RemotePCDiagnostics.Core.Localization.CoreText.L("WinMaint.SummaryClockChecked"));
-
-        if (hosts.Readable && hosts.NonLocalhostEntries.Count > 0)
-            summaryParts.Add(global::RemotePCDiagnostics.Core.Localization.CoreText.L(hosts.NonLocalhostEntries.Count == 1 ? "WinMaint.SummaryOneHostEntry" : "WinMaint.SummaryManyHostEntries", hosts.NonLocalhostEntries.Count));
+        var warningParts = new List<string>();
+        var infoParts = new List<string>();
+        if (clock.CertificateTimeInvalid) warningParts.Add(global::RemotePCDiagnostics.Core.Localization.CoreText.L("WinMaint.SummaryCertTimeFailed"));
+        else if (clock.OffsetWarning) warningParts.Add(global::RemotePCDiagnostics.Core.Localization.CoreText.L("WinMaint.SummaryClockWarning"));
+        else if (clock.StaleSyncWarning) warningParts.Add(global::RemotePCDiagnostics.Core.Localization.CoreText.L("WinMaint.SummaryStaleSync"));
+        else if (clock.Offline) infoParts.Add(global::RemotePCDiagnostics.Core.Localization.CoreText.L("WinMaint.SummaryOffline"));
+        else infoParts.Add(global::RemotePCDiagnostics.Core.Localization.CoreText.L("WinMaint.SummaryClockChecked"));
 
         if (restore.SystemProtectionEnabled == false)
-            summaryParts.Add(global::RemotePCDiagnostics.Core.Localization.CoreText.L("WinMaint.SummaryProtectionOff"));
+            warningParts.Add(global::RemotePCDiagnostics.Core.Localization.CoreText.L("WinMaint.SummaryProtectionOff"));
         else if (restore.SystemProtectionEnabled == true && restore.ShadowStorage is { } ssSummary && ShadowStorageSize.IsTight(ssSummary))
-            summaryParts.Add(global::RemotePCDiagnostics.Core.Localization.CoreText.L("WinMaint.SummaryRestoreStorageSmall"));
+            warningParts.Add(global::RemotePCDiagnostics.Core.Localization.CoreText.L("WinMaint.SummaryRestoreStorageSmall"));
+
+        if (hosts.Readable && hosts.NonLocalhostEntries.Count > 0)
+            infoParts.Add(global::RemotePCDiagnostics.Core.Localization.CoreText.L(hosts.NonLocalhostEntries.Count == 1 ? "WinMaint.SummaryOneHostEntry" : "WinMaint.SummaryManyHostEntries", hosts.NonLocalhostEntries.Count));
+
+        // Put warnings first so narrow check-list rows lead with the actual warning instead of "Clock checked".
+        var summaryParts = warningParts.Concat(infoParts);
 
         var status = AreaReport.Worst(cards.Select(c => c.ErrorText is not null ? AreaLevel.Warning : c.Level));
         return new AreaReport(cards, string.Join(" · ", summaryParts), status);
