@@ -508,7 +508,7 @@ public class TestPlanTests : BunitContext
                 Assert.Equal(builtIn.Tests, preset.Tests);
                 Assert.Equal(builtIn.IsOnCertificate(test.Id), preset.IsOnCertificate(test.Id));
             }
-            Assert.Equal(TestCatalog.AllIds, list.KnownTests);
+            Assert.Equal(TestCatalog.KnownIds, list.KnownTests);
         }
     }
 

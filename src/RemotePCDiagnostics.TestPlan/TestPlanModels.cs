@@ -18,6 +18,8 @@ public sealed record TestPreset
     /// (<see cref="TestCatalog.DefaultCertificateTestsFor"/>).
     /// </summary>
     public IReadOnlyList<string>? CertificateTests { get; init; }
+    /// <summary>The benchmark's own tests (<see cref="BenchmarkTestList"/>), used while <see cref="TestCatalog.Benchmark"/> is ticked. Null: the default ones.</summary>
+    public IReadOnlyList<string>? BenchmarkTests { get; init; }
     public StressLength StressLength { get; init; } = StressLength.Short;
     /// <summary>The kind of PC (<see cref="PcKinds"/>) this preset is picked for by itself; null: only when someone picks it, or as the default.</summary>
     public string? AutoFor { get; init; }
@@ -32,6 +34,14 @@ public sealed record TestPreset
         CertificateTests is null
             ? TestCatalog.DefaultCertificateTestsFor(Tests)
             : TestCatalog.Normalize(CertificateTests.Where(Has));
+
+    /// <summary>The benchmark tests the benchmark runs when it is ticked.</summary>
+    [JsonIgnore]
+    public IReadOnlyList<string> BenchmarkChoice => BenchmarkTests ?? BenchmarkTestList.DefaultIds;
+
+    /// <summary>The ticked benchmark tests: none while the benchmark itself is off.</summary>
+    [JsonIgnore]
+    public IReadOnlyList<string> EffectiveBenchmarkTests => Has(TestCatalog.Benchmark) ? BenchmarkChoice : [];
 
     public bool IsOnCertificate(string testId) =>
         Has(testId) && EffectiveCertificateTests.Contains(testId, StringComparer.OrdinalIgnoreCase);
@@ -53,6 +63,7 @@ public sealed record TestPreset
             Name = TestPlanRules.CleanName(Name),
             Tests = tests,
             CertificateTests = cert,
+            BenchmarkTests = BenchmarkTestList.NormalizeChoice(BenchmarkTests),
             StressLength = Enum.IsDefined(StressLength) ? StressLength : StressLength.Short,
             AutoFor = PcKinds.Normalize(AutoFor),
         };
@@ -80,7 +91,8 @@ public sealed record TestPreset
     public bool SameTests(TestPreset other) =>
         StressLength == other.StressLength && AutoFor == other.AutoFor && MakeCertificate == other.MakeCertificate
         && TestCatalog.Normalize(Tests).SequenceEqual(TestCatalog.Normalize(other.Tests), StringComparer.OrdinalIgnoreCase)
-        && EffectiveCertificateTests.SequenceEqual(other.EffectiveCertificateTests, StringComparer.OrdinalIgnoreCase);
+        && EffectiveCertificateTests.SequenceEqual(other.EffectiveCertificateTests, StringComparer.OrdinalIgnoreCase)
+        && EffectiveBenchmarkTests.SequenceEqual(other.EffectiveBenchmarkTests, StringComparer.OrdinalIgnoreCase);
 }
 
 /// <summary>Which tests that already passed a service doesn't run again when it checks the PC after the fixes. Failed ones always run again.</summary>
@@ -149,7 +161,7 @@ public sealed record ShopTestPlan
         foreach (var raw in Presets ?? [])
         {
             if (raw is null || presets.Count >= TestPlanRules.MaxPresets) continue;
-            var p = raw.WithAdded(added).Normalized();
+            var p = (raw.WithAdded(added) with { BenchmarkTests = BenchmarkTestList.WithAdded(raw.BenchmarkTests, KnownTests) }).Normalized();
             if (p.Name.Length == 0) continue;
             var id = p.Id.Length > 0 && TestPlanRules.IsValidId(p.Id) ? p.Id : TestPlanRules.IdFromName(p.Name);
             var unique = id;
@@ -165,7 +177,7 @@ public sealed record ShopTestPlan
             Presets = presets,
             DefaultPresetId = def.Id,
             SkipPassing = SkipPassingModes.Normalize(SkipPassing),
-            KnownTests = TestCatalog.AllIds,
+            KnownTests = TestCatalog.KnownIds,
             UpdatedBy = string.IsNullOrWhiteSpace(UpdatedBy) ? null : UpdatedBy.Trim(),
         };
     }
@@ -193,6 +205,8 @@ public sealed record PcTestSettings
     public IReadOnlyList<string>? ChangedTests { get; init; }
     /// <summary>This PC's own certificate selections after a technician changed one, or null while it follows the preset.</summary>
     public IReadOnlyList<string>? ChangedCertificateTests { get; init; }
+    /// <summary>This PC's own benchmark tests after a technician changed one, or null while it follows the preset.</summary>
+    public IReadOnlyList<string>? ChangedBenchmarkTests { get; init; }
     public StressLength? ChangedStressLength { get; init; }
     /// <summary>
     /// Every test that existed when this PC's own ticks were saved, so a newer test follows the preset instead of counting as turned
@@ -207,13 +221,21 @@ public sealed record PcTestSettings
     /// <summary>The preset this PC follows, or null when it was deleted from the shop's plan after this PC changed a tick.</summary>
     public TestPreset? Preset => PresetId is null ? Plan.PresetFor(PcKind) : Plan.Find(PresetId);
 
-    public bool IsChanged => ChangedTests is not null || ChangedCertificateTests is not null || ChangedStressLength is not null;
+    public bool IsChanged => ChangedTests is not null || ChangedCertificateTests is not null || ChangedBenchmarkTests is not null || ChangedStressLength is not null;
 
     public IReadOnlyList<string> Tests => ChangedTests ?? Preset?.Tests ?? Plan.DefaultPreset.Tests;
 
     /// <summary>The ticked test ids that print on the QA certificate for this PC.</summary>
     [JsonIgnore]
     public IReadOnlyList<string> CertificateTests => ResolveCertificateTests();
+
+    /// <summary>The benchmark tests this PC's benchmark runs, whether or not the benchmark is ticked.</summary>
+    [JsonIgnore]
+    public IReadOnlyList<string> BenchmarkChoice => ChangedBenchmarkTests ?? (Preset ?? Plan.DefaultPreset).BenchmarkChoice;
+
+    /// <summary>The ticked benchmark tests: none while the benchmark itself is off.</summary>
+    [JsonIgnore]
+    public IReadOnlyList<string> BenchmarkTests => IsOn(TestCatalog.Benchmark) ? BenchmarkChoice : [];
 
     public StressLength StressLength => ChangedStressLength ?? Preset?.StressLength ?? Plan.DefaultPreset.StressLength;
 
@@ -238,8 +260,9 @@ public sealed record PcTestSettings
         if (next.Preset is { } p
             && TestCatalog.Normalize(next.Tests).SequenceEqual(p.Tests, StringComparer.OrdinalIgnoreCase)
             && next.CertificateTests.SequenceEqual(p.EffectiveCertificateTests, StringComparer.OrdinalIgnoreCase)
+            && next.BenchmarkChoice.SequenceEqual(p.BenchmarkChoice, StringComparer.OrdinalIgnoreCase)
             && (next.ChangedStressLength ?? p.StressLength) == p.StressLength)
-            next = next with { ChangedTests = null, ChangedCertificateTests = null, ChangedStressLength = null };
+            next = next.WithoutChanges();
         return next;
     }
 
@@ -249,17 +272,24 @@ public sealed record PcTestSettings
         var id = presetId is not null && Plan.Find(presetId) is { } p
             ? (string.Equals(p.Id, Plan.PresetFor(PcKind).Id, StringComparison.OrdinalIgnoreCase) ? null : p.Id)
             : null;
-        return this with { PresetId = id, ChangedTests = null, ChangedCertificateTests = null, ChangedStressLength = null };
+        return WithoutChanges() with { PresetId = id };
     }
 
     /// <summary>Back to the preset's own ticks (the shop default when the preset was deleted).</summary>
-    public PcTestSettings Reset() => this with { PresetId = Preset is null ? null : PresetId, ChangedTests = null, ChangedCertificateTests = null, ChangedStressLength = null };
+    public PcTestSettings Reset() => WithoutChanges() with { PresetId = Preset is null ? null : PresetId };
+
+    private PcTestSettings WithoutChanges() =>
+        this with { ChangedTests = null, ChangedCertificateTests = null, ChangedBenchmarkTests = null, ChangedStressLength = null };
 
     public PcTestSettings WithTest(string testId, bool on) => WithTests(new Dictionary<string, bool> { [testId] = on });
 
-    /// <summary>Turns several tests on or off for this PC. Matching the preset again clears the change.</summary>
-    public PcTestSettings WithTests(IReadOnlyDictionary<string, bool> changes)
+    /// <summary>
+    /// Turns several tests on or off for this PC, the benchmark's own ones too (<see cref="BenchmarkTestList.TickId"/>). Matching the
+    /// preset again clears the change.
+    /// </summary>
+    public PcTestSettings WithTests(IReadOnlyDictionary<string, bool> ticks)
     {
+        var (changes, benchmark) = BenchmarkTestList.Split(ticks, BenchmarkTests);
         var set = new HashSet<string>(Tests, StringComparer.OrdinalIgnoreCase);
         var certSet = ChangedCertificateTests is not null ? new HashSet<string>(CertificateTests, StringComparer.OrdinalIgnoreCase) : null;
         foreach (var (id, on) in changes)
@@ -277,6 +307,8 @@ public sealed record PcTestSettings
             }
         }
         var next = WithChangedTests(TestCatalog.Normalize(set));
+        if (benchmark is not null)
+            next = next with { ChangedBenchmarkTests = Preset is { } p && p.BenchmarkChoice.SequenceEqual(benchmark) ? null : benchmark };
         return certSet is null ? next : next.WithChangedCertificateTests(TestCatalog.Normalize(certSet.Where(next.IsOn)));
     }
 
@@ -305,14 +337,14 @@ public sealed record PcTestSettings
     private PcTestSettings WithChangedTests(List<string> tests)
     {
         var same = Preset is { } p && TestCatalog.Normalize(p.Tests).SequenceEqual(tests, StringComparer.OrdinalIgnoreCase);
-        return this with { ChangedTests = same ? null : tests, KnownTests = TestCatalog.AllIds };
+        return this with { ChangedTests = same ? null : tests, KnownTests = TestCatalog.KnownIds };
     }
 
     private PcTestSettings WithChangedCertificateTests(List<string> certTests)
     {
         var baseline = BaselineCertificateTestsFor(Tests);
         var same = baseline.SequenceEqual(certTests, StringComparer.OrdinalIgnoreCase);
-        return this with { ChangedCertificateTests = same ? null : certTests, KnownTests = TestCatalog.AllIds };
+        return this with { ChangedCertificateTests = same ? null : certTests, KnownTests = TestCatalog.KnownIds };
     }
 
     private IReadOnlyList<string> ResolveCertificateTests()
@@ -352,7 +384,9 @@ public sealed record PcTestSettings
         {
             ChangedTests = next.ChangedTests is null ? null : TestCatalog.Normalize(next.ChangedTests),
             ChangedCertificateTests = next.ChangedCertificateTests is null ? null : TestCatalog.Normalize(next.ChangedCertificateTests),
-            KnownTests = next.ChangedTests is null && next.ChangedCertificateTests is null ? null : TestCatalog.AllIds,
+            // An empty choice is no choice: the benchmark's own tick turns it off.
+            ChangedBenchmarkTests = BenchmarkTestList.Normalize(BenchmarkTestList.WithAdded(next.ChangedBenchmarkTests, KnownTests)) is { Count: > 0 } own ? own : null,
+            KnownTests = next.ChangedTests is null && next.ChangedCertificateTests is null && next.ChangedBenchmarkTests is null ? null : TestCatalog.KnownIds,
         };
     }
 

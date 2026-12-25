@@ -24,7 +24,11 @@ public sealed partial class WorkflowService
 
     /// <summary>True when this PC has what the test needs, so a service can offer it.</summary>
     public bool CanTest(TestInfo test) =>
-        test.Id == TestCatalog.Benchmark ? bench.Settings.Enabled.Count > 0 : test.Modules.Any(diag.CanRun);
+        test.Id == TestCatalog.Benchmark ? Tests is not null || bench.Settings.Enabled.Count > 0 : test.Modules.Any(diag.CanRun);
+
+    /// <summary>Both passes of a service measure the service's benchmark tests, whatever was ticked on the Benchmark page since.</summary>
+    private Task UseServiceBenchmarkTestsAsync(CancellationToken ct) =>
+        State.Service?.BenchmarkTests is { } tests ? bench.UseTestsAsync(tests, ct) : Task.CompletedTask;
 
     /// <summary>Review with nothing ticked: a service goes straight to its reports.</summary>
     private bool NothingToFix => State is { Service: not null, Approved.Count: 0 };

@@ -421,6 +421,7 @@ public sealed partial class WorkflowService(
                 Save(s => s with { Stage = WorkflowStage.BeforeBenchmark });
                 Note(Localization.CoreText.L("Workflow.RunningBeforeBenchmark"));
                 bench.Clear();
+                await UseServiceBenchmarkTestsAsync(token).ConfigureAwait(false);
                 // Only the start-up after the workflow's own restart, so before and after are both a restart the app asked for.
                 var bootedBefore = State.Restarts.LastOrDefault(r => r.BootedUtc is not null)?.BootedUtc;
                 if (await bench.RunAsync(BenchmarkPhase.Before, token, bootedBefore?.AddSeconds(-30)).ConfigureAwait(false) is null) throw new InvalidOperationException("before benchmark didn't start");
@@ -441,6 +442,7 @@ public sealed partial class WorkflowService(
                     await SettleAsync(token).ConfigureAwait(false);
                     Save(s => s with { Stage = WorkflowStage.AfterBenchmark });
                     Note(Localization.CoreText.L("Workflow.RunningAfterBenchmark"));
+                    await UseServiceBenchmarkTestsAsync(token).ConfigureAwait(false);
                     await RunAfterBenchmarkAsync(token).ConfigureAwait(false);
                 }
                 // After the benchmark (so the scans don't load the PC while it's measured): confirm the repairs on the fresh boot.

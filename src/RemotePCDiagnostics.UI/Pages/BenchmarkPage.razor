@@ -811,6 +811,10 @@ else if (stage == "results" && before is not null && after is not null)
         if (!BenchmarkGoals.IsGoalAvailable(goal, avail)) return;
         var norm = BenchmarkGoals.Normalize(goal);
         var kinds = BenchmarkGoals.KindsFor(goal, avail);
+        // A tune-up starts with the benchmark tests of the shop's test list, the same ones a service and the QA certificate run.
+        if (norm == BenchmarkGoals.TuneUp && App.TestSettings is { } tests
+            && ShopBenchmarkTests.Kinds(tests.Settings.BenchmarkChoice).Intersect(avail).ToList() is { Count: > 0 } shop)
+            kinds = shop;
         _setupCategory = norm;
         ResetModificationSelections();
         Bench.UpdateSettings(Bench.Settings with { Goal = norm, Enabled = [.. kinds] });

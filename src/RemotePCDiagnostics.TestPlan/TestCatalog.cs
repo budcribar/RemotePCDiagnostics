@@ -11,7 +11,7 @@ public enum TestPlace
     Stress,
     /// <summary>A test someone at the PC takes part in (keyboard, ports, charger, speakers, camera).</summary>
     HandsOn,
-    /// <summary>Only on the QA certificate (the benchmark).</summary>
+    /// <summary>The benchmark: part of a service and the QA certificate, not of Run all.</summary>
     CertificateOnly,
 }
 
@@ -106,7 +106,7 @@ public static class TestCatalog
             new("EthernetPort", "Ethernet port test", "hands-on", TestPlace.HandsOn, "ethernet"),
             new("FingerprintReader", "Fingerprint reader test", "hands-on", TestPlace.HandsOn, "fingerprint"),
         ]),
-        new("certificate", "Benchmark", "Run for the QA certificate.",
+        new("certificate", "Benchmark", "Run for the QA certificate, and before and after the fixes of a service. The app's Full tune-up starts with these. A PC leaves out the ones it can't run.",
         [
             new(Benchmark, "Performance & responsiveness benchmark", "certificate", TestPlace.CertificateOnly, "benchmark", [Benchmark]),
         ]),
@@ -154,8 +154,11 @@ public static class TestCatalog
         return All.Where(t => wanted.Contains(t.Id)).Select(t => t.Id).ToList();
     }
 
-    /// <summary>Every test id, in list order: what a saved list records as the tests it was made with.</summary>
+    /// <summary>Every test id, in list order.</summary>
     public static IReadOnlyList<string> AllIds { get; } = All.Select(t => t.Id).ToList();
+
+    /// <summary>What a saved list records as the tests it was made with: every test, and the benchmark's own tests.</summary>
+    public static IReadOnlyList<string> KnownIds { get; } = [.. AllIds, .. BenchmarkTestList.TickIds];
 
     /// <summary>
     /// The tests that existed when lists didn't record <see cref="ShopTestPlan.KnownTests"/> yet. A list without that record was made with

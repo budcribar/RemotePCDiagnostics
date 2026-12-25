@@ -87,6 +87,7 @@
             <span class="tp-count" data-testid="tp-total">@sel.Tests.Count of @TestCatalog.All.Count tests</span>
         </div>
         <TestChecklist Ticked="sel.Tests" CertificateTicked="sel.EffectiveCertificateTests" Baseline="@SavedPreset(sel.Id)?.Tests"
+                       BenchmarkTicked="sel.EffectiveBenchmarkTests" BenchmarkBaseline="@SavedPreset(sel.Id)?.EffectiveBenchmarkTests"
                        Disabled="ReadOnly" OnChange="TicksChanged" OnCertificateChange="CertificateTicksChanged" />
     }
 
@@ -158,8 +159,9 @@
     private Task ChangeSelected(Func<TestPreset, TestPreset> change) =>
         Selected is { } sel ? Change(p => p with { Presets = p.Presets.Select(x => x.Id == sel.Id ? change(x) : x).ToList() }) : Task.CompletedTask;
 
-    private Task TicksChanged(IReadOnlyDictionary<string, bool> changes) => ChangeSelected(p =>
+    private Task TicksChanged(IReadOnlyDictionary<string, bool> ticks) => ChangeSelected(p =>
     {
+        var (changes, benchmark) = BenchmarkTestList.Split(ticks, p.EffectiveBenchmarkTests);
         var set = new HashSet<string>(p.Tests, StringComparer.OrdinalIgnoreCase);
         var certSet = p.CertificateTests is not null ? new HashSet<string>(p.EffectiveCertificateTests, StringComparer.OrdinalIgnoreCase) : null;
         foreach (var (id, on) in changes)
@@ -179,6 +181,7 @@
         {
             Tests = TestCatalog.Normalize(set),
             CertificateTests = certSet is null ? null : TestCatalog.Normalize(certSet),
+            BenchmarkTests = benchmark ?? p.BenchmarkTests,
         };
     });
 
