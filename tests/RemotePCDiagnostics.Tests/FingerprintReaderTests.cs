@@ -134,14 +134,8 @@ public sealed class FingerprintReaderTests
     }
 
     [Theory]
-    [InlineData(FingerprintReader.WinBioECanceled, "cancelled")]
     [InlineData(FingerprintReader.WinBioENoCaptureData, "No fingerprint data")]
-    [InlineData(FingerprintReader.WinBioEUnsupportedFactor, "not supported")]
-    [InlineData(FingerprintReader.WinBioENotActiveConsole, "active local console")]
-    [InlineData(FingerprintReader.WinBioEDeviceBusy, "busy")]
     [InlineData(FingerprintReader.WinBioEDeviceFailure, "hardware failure")]
-    [InlineData(FingerprintReader.HResultServiceDisabled, "WbioSrvc")]
-    [InlineData(FingerprintReader.HResultServiceNotActive, "WbioSrvc")]
     [InlineData(unchecked((int)0x800980FF), "0x800980FF")]
     public async Task WinBio_error_fails_with_human_readable_message(int hresult, string expectedFragment)
     {
@@ -159,6 +153,64 @@ public sealed class FingerprintReaderTests
         var report = Assert.IsType<FingerprintReaderReport>(result.Payload);
         Assert.Equal(FingerprintOutcome.Error, report.Outcome);
         Assert.Equal(hresult, report.HResult);
+    }
+
+    /// <summary>The numbers are from winbio_err.h in the Windows SDK, written out so a wrong constant fails here.</summary>
+    [Theory]
+    [InlineData(0x80098001u, "not supported")]
+    [InlineData(0x80098004u, "cancelled")]
+    [InlineData(0x80098010u, "busy")]
+    [InlineData(0x8009802Du, "busy")]
+    [InlineData(0x80098032u, "policy")]
+    [InlineData(0x80098038u, "active local console")]
+    [InlineData(0x80070005u, "denied")]
+    [InlineData(0x80070422u, "WbioSrvc")]
+    [InlineData(0x80070426u, "WbioSrvc")]
+    [InlineData(0x800706BAu, "WbioSrvc")]
+    public async Task Windows_not_letting_the_test_run_is_not_a_failed_reader(uint hresult, string expectedFragment)
+    {
+        var source = new FakeFingerprintSource([HealthySensor], RunningService)
+        {
+            WaitHandler = (_, _) => Task.FromResult(new FingerprintTouchAttempt(false, null, unchecked((int)hresult), null)),
+        };
+
+        var result = await new FingerprintReaderModule(source, isWindows: () => true).RefreshAsync(null, TestContext.Current.CancellationToken);
+
+        Assert.Equal(DiagnosticStatus.Warning, result.Status);
+        Assert.Contains(expectedFragment, result.Message, StringComparison.OrdinalIgnoreCase);
+        var report = Assert.IsType<FingerprintReaderReport>(result.Payload);
+        Assert.Equal(FingerprintOutcome.Blocked, report.Outcome);
+        Assert.Equal(RunEnd.CouldNotRun, report.RunEnd);
+
+        var store = new ResultStore();
+        store.Set(result);
+        var item = HardwareQaCertificate.Capture(store, "BENCH-01", DateTimeOffset.Now).Items.Single(i => i.Id == "fingerprint");
+        Assert.Equal(DiagnosticStatus.NotRun, item.Status);
+    }
+
+    [Theory]
+    [InlineData(0x80098006u, "aborted")]
+    [InlineData(0x80098008u, "clear reading")]
+    [InlineData(0x8009800Fu, "invalid state")]
+    [InlineData(0x80098026u, "No fingerprint data")]
+    [InlineData(0x80098033u, "configuration")]
+    [InlineData(0x80098034u, "unavailable")]
+    [InlineData(0x80098036u, "hardware failure")]
+    public void Sensor_errors_match_the_Windows_SDK_numbers(uint hresult, string expectedFragment)
+    {
+        Assert.Contains(expectedFragment, FingerprintReader.DescribeHResult(unchecked((int)hresult)), StringComparison.OrdinalIgnoreCase);
+        Assert.False(FingerprintReader.IsBlocked(unchecked((int)hresult)));
+    }
+
+    [Fact]
+    public async Task A_sensor_with_a_Device_Manager_problem_fails_even_when_WinBio_is_blocked()
+    {
+        var source = new FakeFingerprintSource([HealthySensor with { ProblemCode = 43 }], RunningService)
+        {
+            WaitHandler = (_, _) => Task.FromResult(new FingerprintTouchAttempt(false, null, FingerprintReader.WinBioEDeviceBusy, null)),
+        };
+        var result = await new FingerprintReaderModule(source, isWindows: () => true).RefreshAsync(null, TestContext.Current.CancellationToken);
+        Assert.Equal(DiagnosticStatus.Error, result.Status);
     }
 
     [Fact]

@@ -1368,6 +1368,9 @@
   <data name="Qa.GuidedHelpCharger" xml:space="preserve">
     <value>Desconecte o carregador quando solicitado e conecte-o novamente. O Windows deve detectar cada alteração e a bateria deve começar a carregar.</value>
   </data>
+  <data name="Qa.GuidedHelpFingerprint" xml:space="preserve">
+    <value>Toque no leitor de impressões digitais em até {0} segundos. O dedo não precisa estar cadastrado no Windows Hello. Esta etapa termina quando o teste obtiver um resultado.</value>
+  </data>
   <data name="Qa.GuidedHelpEthernet" xml:space="preserve">
     <value>Abra a verificação, escolha a porta, conecte um cabo de rede ou conector de loopback e pressione Iniciar. Esta etapa termina quando a verificação obtiver um resultado.</value>
   </data>

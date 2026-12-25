@@ -1368,6 +1368,9 @@
   <data name="Qa.GuidedHelpCharger" xml:space="preserve">
     <value>当要求时拔下充电器，然后重新插入。Windows 必须看到每个更改，并且电池必须开始充电。</value>
   </data>
+  <data name="Qa.GuidedHelpFingerprint" xml:space="preserve">
+    <value>请在 {0} 秒内触摸指纹读取器。手指无需在 Windows Hello 中注册。当测试有结果时此步骤结束。</value>
+  </data>
   <data name="Qa.GuidedHelpEthernet" xml:space="preserve">
     <value>打开检查，选择端口，插入网络电缆或环回插头，然后按“开始”。当检查有结果时此步骤结束。</value>
   </data>

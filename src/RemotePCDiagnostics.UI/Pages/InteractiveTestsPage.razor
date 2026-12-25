@@ -14,6 +14,8 @@
 @inject ISessionContext Session
 @inject IJSRuntime JS
 @inject AppServices App
+@inject IServiceProvider Services
+@inject NavigationManager Nav
 
 @{
     var camResult = CamShown(Store.Get(ModuleSlugs.Webcam));
@@ -452,7 +454,7 @@
                         var fpIsSel = _selectedTestId == "fingerprint";
                         var fpNa = fpRep?.RunEnd == RunEnd.CouldNotRun;
                         var fpChip = fpNa ? "na" : OutcomeChip(fpResult.Status);
-                        var fpLabel = fpNa ? L("Interactive.Status.NotApplicable") : OutcomeLabel(fpResult.Status);
+                        var fpLabel = fpNa ? FingerprintNotRunLabel(fpRep) : OutcomeLabel(fpResult.Status);
                         var fpSummary = fpResult.Status == DiagnosticStatus.NotRun ? L("Interactive.Fingerprint.SummaryDefault") : fpResult.Message;
                     <div class="ct-row @(fpIsSel ? "selected" : "") @(fpRunning ? "is-running" : "")" role="button" tabindex="0" aria-pressed="@(fpIsSel ? "true" : "false")"
                          data-testid="interactive-row-fingerprint" @onclick='() => SelectTest("fingerprint")'>
@@ -1119,7 +1121,7 @@
                     <InteractiveTestHeader IconName="sec"
                                            Title="@TestNames.ForModule(ModuleSlugs.FingerprintReader, Diagnostics.Catalog)"
                                            Description="@L("Interactive.Fingerprint.Description", FingerprintReader.TouchWindow.TotalSeconds.ToString("0"))"
-                                           StatusText="@(fpNaPane ? L("Interactive.Status.NotApplicable") : OutcomeLabel(fpResult.Status))"
+                                           StatusText="@(fpNaPane ? FingerprintNotRunLabel(fpRep) : OutcomeLabel(fpResult.Status))"
                                            StatusChip="@(fpNaPane ? "na" : OutcomeChip(fpResult.Status))"
                                            StatusTestId="fingerprint-status-chip"
                                            Running="@fpRunning"
@@ -1164,7 +1166,7 @@
                         @if (fp.DeviceDriversLink is { } link)
                         {
                             <p style="margin-top: var(--space-3)">
-                                <a class="btn-small" href="checks" data-testid="fingerprint-device-drivers-link">@link.ButtonText</a>
+                                <button type="button" class="btn-small" data-testid="fingerprint-device-drivers-link" @onclick="() => OpenCheck(link.CheckId)">@link.ButtonText</button>
                             </p>
                         }
                     }
@@ -2574,6 +2576,17 @@
     {
         if (_disposed) return;
         try { _ = InvokeAsync(() => { if (!_disposed) StateHasChanged(); }); } catch (ObjectDisposedException) { }
+    }
+
+    /// <summary>A reader that couldn't be tested (in use, turned off by policy, service off) is "Not run"; no reader at all is "Not applicable".</summary>
+    private static string FingerprintNotRunLabel(FingerprintReaderReport? report) =>
+        report?.Outcome == FingerprintOutcome.Blocked ? CoreText.L("Status.NotRun") : L("Interactive.Status.NotApplicable");
+
+    /// <summary>Opens a check on the Checks page with its details showing and the list tucked, as the Dashboard's links do.</summary>
+    private void OpenCheck(string checkId)
+    {
+        (Services.GetService(typeof(ChecksScreenState)) as ChecksScreenState)?.OpenFocused(checkId);
+        Nav.NavigateTo("checks");
     }
 
     private OnDemandModuleBase? GetFingerprintModule() =>

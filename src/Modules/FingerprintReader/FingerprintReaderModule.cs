@@ -93,9 +93,11 @@ public sealed class FingerprintReaderModule(
         }
 
         var errText = !string.IsNullOrWhiteSpace(attempt.ErrorMessage) ? attempt.ErrorMessage : DescribeHResult(attempt.HResult);
+        // A sensor Device Manager reports a problem for is a real failure, whatever WinBio says.
+        var blocked = IsBlocked(attempt.HResult) && sensors.All(s => s.ProblemCode == 0);
         LogWarn($"{Name}: WinBio error 0x{attempt.HResult:X8} ({errText}, WbioSrvc={service.Summary})");
         return ToResult(new FingerprintReaderReport(
-            FingerprintOutcome.Error,
+            blocked ? FingerprintOutcome.Blocked : FingerprintOutcome.Error,
             sensors,
             service,
             HResult: attempt.HResult,

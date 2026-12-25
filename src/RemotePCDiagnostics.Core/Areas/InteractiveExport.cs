@@ -914,6 +914,7 @@ public static class InteractiveExport
             result = r.Status == DiagnosticStatus.Running ? null
                 : r.Cancelled ? "cancelled"
                 : rep is null ? null
+                : rep.Outcome == FingerprintOutcome.Blocked ? "could-not-run"
                 : rep.RunEnd == RunEnd.CouldNotRun ? "not-applicable"
                 : r.Status switch { DiagnosticStatus.Ok => "passed", DiagnosticStatus.Error => "failed", _ => "warning" },
             message = T(r.Message),
