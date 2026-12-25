@@ -120,11 +120,12 @@ else
                         }
                         @if (remActions is not null && c.Actions is { Count: > 0 })
                         {
+                            var remBusy = remActions.Running is not null;
                             <div class="svc-actions" style="margin-top:0.5rem" @onclick:stopPropagation="true" @onkeydown:stopPropagation="true">
                                 @foreach (var act in c.Actions)
                                 {
                                     var a = act;
-                                    <button class="btn-small" data-testid="remediation-card-@c.Id-@a.Kind" data-action="remediate" data-card-id="@c.Id" data-action-kind="@a.Kind" data-action-target="@a.Target" @onclick="() => _remUi?.Ask(a, cardId)">@AreaDisplayText.ActionLabel(a.ButtonText)</button>
+                                    <button class="btn-small" disabled="@remBusy" data-testid="remediation-card-@c.Id-@a.Kind" data-action="remediate" data-card-id="@c.Id" data-action-kind="@a.Kind" data-action-target="@a.Target" @onclick="() => _remUi?.Ask(a, cardId)">@AreaDisplayText.ActionLabel(a.ButtonText)</button>
                                 }
                             </div>
                         }
@@ -231,7 +232,7 @@ else
                                 @foreach (var act in open.Actions)
                                 {
                                     var a = act;
-                                    <button class="btn-small" data-testid="remediation-drawer-@open.Id-@a.Kind" data-action="remediate" data-card-id="@open.Id" data-action-kind="@a.Kind" data-action-target="@a.Target" @onclick="() => _remUi?.Ask(a, cardId)">@AreaDisplayText.ActionLabel(a.ButtonText)</button>
+                                    <button class="btn-small" disabled="@(remActions.Running is not null)" data-testid="remediation-drawer-@open.Id-@a.Kind" data-action="remediate" data-card-id="@open.Id" data-action-kind="@a.Kind" data-action-target="@a.Target" @onclick="() => _remUi?.Ask(a, cardId)">@AreaDisplayText.ActionLabel(a.ButtonText)</button>
                                 }
                             </div>
                         }
@@ -324,7 +325,7 @@ else
                                                         @foreach (var act in row.Actions)
                                                         {
                                                             var a = act;
-                                                            <button data-testid="remediation-row-@a.Kind" data-action="remediate" data-card-id="@open.Id" data-row-key="@row.Key" data-action-kind="@a.Kind" data-action-target="@a.Target" @onclick="() => _remUi?.Ask(a, cardId)">@AreaDisplayText.ActionLabel(a.ButtonText)</button>
+                                                            <button disabled="@(remActions.Running is not null)" data-testid="remediation-row-@a.Kind" data-action="remediate" data-card-id="@open.Id" data-row-key="@row.Key" data-action-kind="@a.Kind" data-action-target="@a.Target" @onclick="() => _remUi?.Ask(a, cardId)">@AreaDisplayText.ActionLabel(a.ButtonText)</button>
                                                         }
                                                     }
                                                     @if (isLargeFilesCard && row.FilePath is { } lfp)
