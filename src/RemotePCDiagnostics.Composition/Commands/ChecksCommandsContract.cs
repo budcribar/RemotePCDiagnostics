@@ -52,7 +52,8 @@ public interface IChecksCommands
 
     /// <summary>
     /// Starts one check, as its "Run just this" button does (the person's ticks stay as they are), and returns once it has started; follow
-    /// it with checks.result. Outcome: check_started (RunId: the new run), running (this check is already running: RunId), busy (a group run,
+    /// it with checks.result. Outcome: check_started (RunId: the new run), running (this check is already running: RunId;
+    /// the app's own background read at launch is joined instead and answers as a new run would), busy (a group run,
     /// the stress suite or a stress test holds it; BlockedBy names the other Windows integrity scan when that is what holds it), unknown_check,
     /// unavailable (the check is on neither the Checks nor the Stress tests page, so it can't be run this way).
     /// </summary>

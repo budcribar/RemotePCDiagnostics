@@ -328,6 +328,31 @@ public class ChecksCommandsTests
         Assert.Equal("warning", done.State);
     }
 
+    /// <summary>The app reads the hardware by itself at launch; a request that comes meanwhile gets that run's result, not a refusal.</summary>
+    [Fact]
+    public async Task Run_one_joins_the_apps_own_background_run_instead_of_refusing()
+    {
+        var rig = await BuildAsync();
+        var background = rig.Diag.RunAsync(ModuleSlugs.Network, isBackgroundAutoRun: true);
+        var runId = Assert.Single(rig.Diag.RunningModules).RunId;
+
+        var asked = rig.Commands.RunOneAsync(new RunCheckRequest(ModuleSlugs.Network, 20_000), CancellationToken.None);
+
+        Assert.False(asked.IsCompleted);
+        // Someone waits for it now, so an update no longer treats it as background work, and a second request is told it is running.
+        Assert.False(rig.Diag.IsBackgroundAutoRun(ModuleSlugs.Network));
+        var second = await rig.Commands.RunOneAsync(new RunCheckRequest(ModuleSlugs.Network, 5_000), CancellationToken.None);
+        Assert.Equal(ChecksOutcomes.Running, second.Outcome);
+
+        rig.Network.Release();
+        var done = await asked;
+        await background;
+        Assert.Equal(ChecksOutcomes.Ok, done.Outcome);
+        Assert.Equal(runId, done.RunId);
+        Assert.Equal(runId, done.Result!.RunId);
+        Assert.Equal("warning", done.Result.State);
+    }
+
     [Fact]
     public async Task Cancel_one_cancels_only_that_running_test_and_checks_the_run_id()
     {
