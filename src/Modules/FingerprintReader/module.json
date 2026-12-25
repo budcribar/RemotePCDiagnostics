@@ -1,0 +1,10 @@
+{
+  "id": "42df99a4-0690-4df1-b76e-f464804a733a",
+  "slug": "FingerprintReader",
+  "displayName": "Fingerprint reader test",
+  "contract": "2.0",
+  "entryType": "RemotePCDiagnostics.Modules.FingerprintReader.FingerprintReaderPlugin",
+  "needsAdmin": false,
+  // Its controls live on the Interactive tests page.
+  "hasUi": false
+}

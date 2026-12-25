@@ -246,6 +246,7 @@ public static class HardwareQaCertificate
             new("usb-port", TestNames.ForCertItem("usb-port"), DefaultSelected: false),
             new("video-output", TestNames.ForCertItem("video-output"), DefaultSelected: false),
             new("ethernet", TestNames.ForCertItem("ethernet"), DefaultSelected: false),
+            new("fingerprint", TestNames.ForCertItem("fingerprint"), DefaultSelected: false),
         ]),
         new("windows-security", Localization.CoreText.L("Cert.GroupWindowsSecurity"),
         [
@@ -309,7 +310,7 @@ public static class HardwareQaCertificate
         "benchmark" => "Performance",
         "cpu-stress" or "ram-test" or "disk-speed" or "gpu-stress" or "gpu-memory" or "npu" => Localization.CoreText.L("Cert.GroupStress"),
         "audio" or "webcam" => Localization.CoreText.L("Cert.GroupPeripherals"),
-        "keyboard" or "display" or "pointer" or "charger" or "usb-port" or "video-output" or "ethernet" => Localization.CoreText.L("Cert.GroupInteractive"),
+        "keyboard" or "display" or "pointer" or "charger" or "usb-port" or "video-output" or "ethernet" or "fingerprint" => Localization.CoreText.L("Cert.GroupInteractive"),
         "drivers" or "integrity" or "security" => Localization.CoreText.L("Cert.GroupWindowsSecurity"),
         _ => GenericGroupLabelFor(itemId),
     };
@@ -472,7 +473,8 @@ public static class HardwareQaCertificate
             BuildAddedItem("charger", TestNames.ForCertItem("charger"), store.Get(ModuleSlugs.ChargerReplug)),
             BuildAddedItem("usb-port", TestNames.ForCertItem("usb-port"), store.Get(ModuleSlugs.UsbPortCheck)),
             BuildAddedItem("video-output", TestNames.ForCertItem("video-output"), store.Get(ModuleSlugs.DisplayOutputCheck)),
-            BuildAddedItem("ethernet", TestNames.ForCertItem("ethernet"), store.Get(ModuleSlugs.EthernetPort))));
+            BuildAddedItem("ethernet", TestNames.ForCertItem("ethernet"), store.Get(ModuleSlugs.EthernetPort)),
+            BuildAddedItem("fingerprint", TestNames.ForCertItem("fingerprint"), store.Get(ModuleSlugs.FingerprintReader))));
 
         items.Add(BuildAreaItem("drivers", TestNames.ForCertItem("drivers"), store.Get(ModuleSlugs.DeviceDrivers)));
         items.Add(BuildIntegrityItem(store.Get(ModuleSlugs.WindowsIntegrity)));

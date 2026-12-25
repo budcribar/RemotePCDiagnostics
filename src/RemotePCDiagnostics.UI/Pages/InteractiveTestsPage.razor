@@ -34,6 +34,10 @@
     var chResult = Store.Get(ModuleSlugs.ChargerReplug);
     var chRep = chResult.Payload as ChargerReplugReport;
     var chRunning = chResult.Status == DiagnosticStatus.Running;
+    var fpResult = Store.Get(ModuleSlugs.FingerprintReader);
+    var fpRep = fpResult.Payload as FingerprintReaderReport;
+    var fpRunning = fpResult.Status == DiagnosticStatus.Running;
+    var hasFingerprint = HasFingerprintReader;
     var bdResult = Store.Get(ModuleSlugs.BatteryDrain);
     var bdRunning = bdResult.Status == DiagnosticStatus.Running;
     var bdModule = GetBatteryDrainModule();
@@ -78,7 +82,7 @@
         : new PointerTestSnapshot();
     var ptrSnap = pointerSnap;
     var senSnap = ActiveSensorTest.Current;
-    var anyRunning = _isBatchRunning || ptrSnap.Verdict == PointerTestVerdict.Running || senSnap.Verdict == SensorTestVerdict.Running || camRunning || s2mRunning || m2sRunning || scRunning || wfRunning || ethRunning || chRunning || usbRunning || adRunning || dvRunning;
+    var anyRunning = _isBatchRunning || ptrSnap.Verdict == PointerTestVerdict.Running || senSnap.Verdict == SensorTestVerdict.Running || camRunning || s2mRunning || m2sRunning || scRunning || wfRunning || ethRunning || chRunning || fpRunning || usbRunning || adRunning || dvRunning;
     if (anyRunning && !_wasRunning) { _wasRunning = true; _listTucked = true; }
     else if (!anyRunning && _wasRunning) { _wasRunning = false; _listTucked = false; _openedFocused = false; }
     // Opened from a Dashboard link (focus=1): the list starts tucked so the flagged test's pane gets the width, until it's shown again.
@@ -92,7 +96,7 @@
 }
 
 <div class="ct-page">
-    <AgentData TestId="interactive-data" Json="@InteractiveJson(kbSnap, camResult, s2mResult, m2sResult, scResult, new InteractiveExport.SoundCheckHelp(_soundHelp, soundReading, scSteps, scServicesOk), wfResult, ethResult, chResult, usbResult, usbModule?.Live, adResult, adBusyId, dvResult, dvModule?.Live, senSnap, bdResult, bdModule, pointerSnap)" />
+    <AgentData TestId="interactive-data" Json="@InteractiveJson(kbSnap, camResult, s2mResult, m2sResult, scResult, new InteractiveExport.SoundCheckHelp(_soundHelp, soundReading, scSteps, scServicesOk), wfResult, ethResult, chResult, usbResult, usbModule?.Live, adResult, adBusyId, dvResult, dvModule?.Live, senSnap, bdResult, bdModule, pointerSnap, fpResult)" />
     <div class="toolbar">
         <span class="icon-badge page-icon"><Icon Name="eye" Size="20" /></span>
         <h1 data-rpcd-page="interactive" data-rpcd-contract="@BrowserContract.Interactive" data-testid="interactive-title">@L("Nav.Interactive")</h1>
@@ -441,6 +445,33 @@
                         </div>
                     </div>
                     }
+
+                    @* Fingerprint reader touch test (hidden when this PC has no fingerprint sensor) *@
+                    @if (hasFingerprint)
+                    {
+                        var fpIsSel = _selectedTestId == "fingerprint";
+                        var fpNa = fpRep?.RunEnd == RunEnd.CouldNotRun;
+                        var fpChip = fpNa ? "na" : OutcomeChip(fpResult.Status);
+                        var fpLabel = fpNa ? L("Interactive.Status.NotApplicable") : OutcomeLabel(fpResult.Status);
+                        var fpSummary = fpResult.Status == DiagnosticStatus.NotRun ? L("Interactive.Fingerprint.SummaryDefault") : fpResult.Message;
+                    <div class="ct-row @(fpIsSel ? "selected" : "") @(fpRunning ? "is-running" : "")" role="button" tabindex="0" aria-pressed="@(fpIsSel ? "true" : "false")"
+                         data-testid="interactive-row-fingerprint" @onclick='() => SelectTest("fingerprint")'>
+                        <button class="ct-check" role="checkbox" aria-checked="@(_selected.Contains("fingerprint") ? "true" : "false")"
+                                aria-label="@L("Interactive.IncludeAria", TestNames.ForModule(ModuleSlugs.FingerprintReader, Diagnostics.Catalog))"
+                                data-testid="interactive-check-fingerprint"
+                                @onclick='() => ToggleItem("fingerprint")' @onclick:stopPropagation="true">
+                            @(_selected.Contains("fingerprint") ? "✓" : "")
+                        </button>
+                        <span class="dot dot-@(fpNa ? "na" : DotKind(fpResult.Status))"></span>
+                        <div class="ct-row-text">
+                            <div class="ct-row-name">@TestNames.ForModule(ModuleSlugs.FingerprintReader, Diagnostics.Catalog)</div>
+                            <div class="ct-row-summary meta" title="@fpSummary">@fpSummary</div>
+                        </div>
+                        <div class="ct-row-side">
+                            <span class="chip chip-@fpChip" data-testid="interactive-status-fingerprint">@fpLabel</span>
+                        </div>
+                    </div>
+                    }
                     @* 8. Wi-Fi connect: join a network, ping, go back *@
                     @{
                         var wfIsSel = _selectedTestId == "wifi";
@@ -590,6 +621,7 @@
                     "mictospeaker" when m2sRunning => ModuleSlugs.MicToSpeaker,
                     "soundcheck" when scRunning => ModuleSlugs.SoundCheck,
                     "charger" when chRunning => ModuleSlugs.ChargerReplug,
+                    "fingerprint" when fpRunning => ModuleSlugs.FingerprintReader,
                     "batterydrain" when bdRunning => ModuleSlugs.BatteryDrain,
                     "wifi" when wfRunning => ModuleSlugs.WifiConnect,
                     "ethernet" when ethRunning => ModuleSlugs.EthernetPort,
@@ -1080,6 +1112,64 @@
                     }
                 </div>
             }
+            else if (_selectedTestId == "fingerprint")
+            {
+                var fpNaPane = fpRep?.RunEnd == RunEnd.CouldNotRun;
+                <div class="phys-qa-pane" data-testid="interactive-fingerprint-pane">
+                    <InteractiveTestHeader IconName="sec"
+                                           Title="@TestNames.ForModule(ModuleSlugs.FingerprintReader, Diagnostics.Catalog)"
+                                           Description="@L("Interactive.Fingerprint.Description", FingerprintReader.TouchWindow.TotalSeconds.ToString("0"))"
+                                           StatusText="@(fpNaPane ? L("Interactive.Status.NotApplicable") : OutcomeLabel(fpResult.Status))"
+                                           StatusChip="@(fpNaPane ? "na" : OutcomeChip(fpResult.Status))"
+                                           StatusTestId="fingerprint-status-chip"
+                                           Running="@fpRunning"
+                                           HasResult="@(fpResult.Status != DiagnosticStatus.NotRun)"
+                                           StartTestId="fingerprint-start-btn"
+                                           StartDisabled="@Diagnostics.IsStressSuiteRunning"
+                                           StartTitle="@(_isRemoteDisplay ? HandOffTitle : null)"
+                                           OnStart="StartFingerprintAsync"
+                                           StopTestId="fingerprint-cancel-btn"
+                                           OnStop="CancelFingerprint" />
+                    @if (fpRunning)
+                    {
+                        <p class="notice" data-testid="fingerprint-step" aria-live="assertive">
+                            <b>@fpResult.Message</b>
+                        </p>
+                    }
+                    else
+                    {
+                        <p data-testid="fingerprint-status" class="status-line"><span class="@(fpNaPane ? "dot dot-na" : DotClass(fpResult.Status))"></span><span>@(fpResult.Status == DiagnosticStatus.NotRun ? L("Interactive.Status.NotRunStart") : fpResult.Message)</span></p>
+                    }
+                    @if (!fpRunning && fpRep is { } fp)
+                    {
+                        <ul class="meta" data-testid="fingerprint-measured">
+                            @if (fp.PrimarySensor is { } sensor)
+                            {
+                                <li data-testid="fingerprint-sensor-name">@L("Interactive.Fingerprint.SensorLabel") @sensor.DisplayName</li>
+                                @if (!string.IsNullOrWhiteSpace(sensor.Manufacturer))
+                                {
+                                    <li data-testid="fingerprint-sensor-maker">@L("Interactive.Fingerprint.MakerLabel") @sensor.Manufacturer</li>
+                                }
+                                @if (sensor.ProblemDescription is { } problem)
+                                {
+                                    <li data-testid="fingerprint-sensor-problem">@L("Interactive.Fingerprint.ProblemLabel") @problem</li>
+                                }
+                            }
+                            <li data-testid="fingerprint-service-state">@L("Interactive.Fingerprint.ServiceLabel") @fp.Service.Summary</li>
+                            @if (fp.TouchSeenAfter is { } seenAfter)
+                            {
+                                <li data-testid="fingerprint-touch-time">@L("Interactive.Fingerprint.TouchLabel") @L("Interactive.Charger.SeenAfter", seenAfter.TotalSeconds.ToString("0.0"))</li>
+                            }
+                        </ul>
+                        @if (fp.DeviceDriversLink is { } link)
+                        {
+                            <p style="margin-top: var(--space-3)">
+                                <a class="btn-small" href="checks" data-testid="fingerprint-device-drivers-link">@link.ButtonText</a>
+                            </p>
+                        }
+                    }
+                </div>
+            }
             else if (_selectedTestId == "batterydrain")
             {
                 <div class="phys-qa-pane" data-testid="interactive-batterydrain-pane">
@@ -1544,12 +1634,14 @@
     private PointerTestService ActivePointerTest => App.PointerTest ?? (_fallbackPointerTest ??= new PointerTestService(App.PhysicalInput));
     private bool RemoteSessionActive => Session.Mode == SessionMode.Remote || _hasRemoteSession;
 
-    private static readonly string[] AllTestIds = ["keyboard", "display", "pointer", "webcam", "speakertomic", "mictospeaker", "soundcheck", "charger", "wifi", "ethernet", "usbports", "audiodevices", "displayoutputs", "devicesensors"];
-    private static readonly string[] TestIdsWithoutSensors = AllTestIds.Where(id => id != "devicesensors").ToArray();
+    private static readonly string[] AllTestIds = ["keyboard", "display", "pointer", "webcam", "speakertomic", "mictospeaker", "soundcheck", "charger", "wifi", "ethernet", "usbports", "audiodevices", "displayoutputs", "devicesensors", "fingerprint"];
     /// <summary>Tests with a pane but never part of Run selected: the battery drain takes hours.</summary>
     private static readonly string[] PaneOnlyTestIds = ["batterydrain"];
     private bool _hasDeviceSensors = true;
-    private IReadOnlyList<string> VisibleTestIds => _hasDeviceSensors ? AllTestIds : TestIdsWithoutSensors;
+    private bool HasFingerprintReader => Diagnostics.Catalog.StateOf(ModuleIds.FingerprintReader) == ModuleState.Available;
+    private IReadOnlyList<string> VisibleTestIds => AllTestIds.Where(id =>
+        (_hasDeviceSensors || id != "devicesensors") &&
+        (HasFingerprintReader || id != "fingerprint")).ToArray();
     private IReadOnlyList<string> SelectedVisibleTestIds => VisibleTestIds.Where(_selected.Contains).ToArray();
     private readonly HashSet<string> _selected = new(AllTestIds, StringComparer.OrdinalIgnoreCase);
 
@@ -1594,6 +1686,7 @@
         if (string.Equals(query, ModuleSlugs.EthernetPort, StringComparison.OrdinalIgnoreCase)) return "ethernet";
         if (string.Equals(query, ModuleSlugs.UsbPortCheck, StringComparison.OrdinalIgnoreCase)) return "usbports";
         if (string.Equals(query, ModuleSlugs.DisplayOutputCheck, StringComparison.OrdinalIgnoreCase)) return "displayoutputs";
+        if (string.Equals(query, ModuleSlugs.FingerprintReader, StringComparison.OrdinalIgnoreCase)) return "fingerprint";
         return null;
     }
 
@@ -1630,7 +1723,7 @@
     /// <summary>The page's state for browser agents (interactive-data): measured evidence and person-entered verdicts kept apart.</summary>
     private string InteractiveJson(RemotePCDiagnostics.Core.Workflow.PhysicalBenchQaSnapshot kb, DiagnosticResult cam, DiagnosticResult s2m, DiagnosticResult m2s,
         DiagnosticResult sc, InteractiveExport.SoundCheckHelp help, DiagnosticResult wifi, DiagnosticResult ethernet, DiagnosticResult charger, DiagnosticResult usb, UsbPortCheckReport? usbLive, DiagnosticResult ad, string? adBusyId, DiagnosticResult dv, DisplayOutputCheckReport? dvLive, SensorTestSnapshot sensors,
-        DiagnosticResult drain, BatteryDrainModule? drainModule, PointerTestSnapshot pointer) =>
+        DiagnosticResult drain, BatteryDrainModule? drainModule, PointerTestSnapshot pointer, DiagnosticResult fingerprint) =>
         InteractiveExport.ToJson(
             new InteractiveExport.PageState(_selectedTestId ?? "", _selected, _isBatchRunning, _isRemoteDisplay, Session.Mode == SessionMode.Remote || _hasRemoteSession, _technicianHasControl),
             kb, PersonState(cam), PersonState(s2m), PersonState(m2s), PersonState(sc), help, wifi,
@@ -1638,7 +1731,8 @@
             ethernet, new InteractiveExport.EthernetPane(_ethPorts, EthernetPicked?.Name, _ethMode, _ethDropsSession, _ethLoading), charger,
             new InteractiveExport.UsbPortCheckState(PersonState(usb), usbLive ?? UsbPortCheckReport.Empty), PersonState(ad), adBusyId, pointer,
             new InteractiveExport.DisplayOutputCheckState(PersonState(dv), dvLive ?? DisplayOutputCheckReport.Empty), sensors,
-            new InteractiveExport.BatteryDrainState(drain, drainModule?.Mode ?? BatteryDrainMode.MaxLoad, drainModule?.ShutdownConfirmed ?? false, drainModule?.Live));
+            new InteractiveExport.BatteryDrainState(drain, drainModule?.Mode ?? BatteryDrainMode.MaxLoad, drainModule?.ShutdownConfirmed ?? false, drainModule?.Live),
+            fingerprint);
 
     private IReadOnlyList<AudioDevice> _outputs = [];
     private IReadOnlyList<AudioDevice> _inputs = [];
@@ -1675,6 +1769,7 @@
         if (GetDisplayOutputCheckModule() is { } dvCheck) dvCheck.Changed += OnDisplayOutputCheckChanged;
         // The row's chip and interactive-data follow the Sensor test as it runs.
         ActiveSensorTest.Changed += OnSensorTestChanged;
+        Diagnostics.Catalog.Changed += OnCatalogChanged;
         if (ActiveSensorTest.HasTestableSensors == false)
             HideDeviceSensors();
         else
@@ -1807,6 +1902,7 @@
             try { _ = JS.InvokeVoidAsync("rpdSession.giveControlTo", handOffTech); } catch { }
         }
         _disposed = true;
+        Diagnostics.Catalog.Changed -= OnCatalogChanged;
         base.Dispose();
         if (_usbPortCheckModule is not null)
         {
@@ -1902,6 +1998,7 @@
             case "mictospeaker": CancelMicToSpeaker(); break;
             case "soundcheck": CancelSoundCheck(); break;
             case "charger": CancelCharger(); break;
+            case "fingerprint": CancelFingerprint(); break;
             case "devicesensors": ActiveSensorTest.Cancel(); break;
             case "wifi": CancelWifi(); break;
             case "ethernet": CancelEthernet(); break;
@@ -2170,6 +2267,9 @@
                         break;
                     case "charger":
                         await StartChargerAsync();
+                        break;
+                    case "fingerprint":
+                        await StartFingerprintAsync();
                         break;
                     case "devicesensors":
                         await WaitForSensorTestAsync(ct);
@@ -2469,6 +2569,26 @@
     }
 
     private void CancelCharger() => GetChargerModule()?.Cancel();
+
+    private void OnCatalogChanged(object? sender, EventArgs e)
+    {
+        if (_disposed) return;
+        try { _ = InvokeAsync(() => { if (!_disposed) StateHasChanged(); }); } catch (ObjectDisposedException) { }
+    }
+
+    private OnDemandModuleBase? GetFingerprintModule() =>
+        Diagnostics.Modules.FirstOrDefault(m => string.Equals(m.Name, ModuleSlugs.FingerprintReader, StringComparison.OrdinalIgnoreCase)) as OnDemandModuleBase
+        ?? (Diagnostics.Catalog.Find(ModuleSlugs.FingerprintReader) is { } d ? Diagnostics.Catalog.ModuleFor(d.Id) as OnDemandModuleBase : null);
+
+    private async Task StartFingerprintAsync()
+    {
+        if (Diagnostics.IsStressSuiteRunning) return;
+        if (!await HandToPersonAsync("fingerprint")) return;
+        await Diagnostics.RunAsync(ModuleSlugs.FingerprintReader);
+        await ReturnControlAsync("fingerprint");
+    }
+
+    private void CancelFingerprint() => GetFingerprintModule()?.Cancel();
 
     private BatteryDrainModule? GetBatteryDrainModule() =>
         Diagnostics.Modules.OfType<BatteryDrainModule>().FirstOrDefault()

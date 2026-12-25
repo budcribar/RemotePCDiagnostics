@@ -5015,4 +5015,25 @@
   <data name="Plans.Locked.Row" xml:space="preserve"><value>包含在此电脑的 {0} 一次性方案中</value></data>
   <data name="Plans.Locked.Chip" xml:space="preserve"><value>已锁定</value></data>
   <data name="Plans.Locked.Repairs" xml:space="preserve"><value>一键修复包含在 {0} 方案中</value></data>
+  <data name="Interactive.Fingerprint.SummaryDefault" xml:space="preserve">
+    <value>轻触指纹识别器；Windows 必须检测到触碰</value>
+  </data>
+  <data name="Interactive.Fingerprint.Description" xml:space="preserve">
+    <value>点击“开始”，然后在 {0} 秒内轻触指纹识别器。无需录入指纹，也无需管理员权限。不会更改电脑上的任何设置。</value>
+  </data>
+  <data name="Interactive.Fingerprint.SensorLabel" xml:space="preserve">
+    <value>传感器：</value>
+  </data>
+  <data name="Interactive.Fingerprint.MakerLabel" xml:space="preserve">
+    <value>制造商：</value>
+  </data>
+  <data name="Interactive.Fingerprint.ProblemLabel" xml:space="preserve">
+    <value>设备管理器：</value>
+  </data>
+  <data name="Interactive.Fingerprint.ServiceLabel" xml:space="preserve">
+    <value>Windows 生物识别服务 (WbioSrvc)：</value>
+  </data>
+  <data name="Interactive.Fingerprint.TouchLabel" xml:space="preserve">
+    <value>触碰：</value>
+  </data>
 </root>

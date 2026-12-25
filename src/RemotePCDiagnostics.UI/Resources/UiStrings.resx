@@ -2064,6 +2064,27 @@
   <data name="Interactive.Charger.DidntStart" xml:space="preserve">
     <value>didn't start</value>
   </data>
+  <data name="Interactive.Fingerprint.SummaryDefault" xml:space="preserve">
+    <value>Touch the fingerprint reader; Windows must register the touch</value>
+  </data>
+  <data name="Interactive.Fingerprint.Description" xml:space="preserve">
+    <value>Press Start, then touch the fingerprint reader within {0} seconds. No enrolled fingerprint or administrator rights are needed. Nothing on the PC is changed.</value>
+  </data>
+  <data name="Interactive.Fingerprint.SensorLabel" xml:space="preserve">
+    <value>Sensor:</value>
+  </data>
+  <data name="Interactive.Fingerprint.MakerLabel" xml:space="preserve">
+    <value>Manufacturer:</value>
+  </data>
+  <data name="Interactive.Fingerprint.ProblemLabel" xml:space="preserve">
+    <value>Device Manager:</value>
+  </data>
+  <data name="Interactive.Fingerprint.ServiceLabel" xml:space="preserve">
+    <value>Windows Biometric Service (WbioSrvc):</value>
+  </data>
+  <data name="Interactive.Fingerprint.TouchLabel" xml:space="preserve">
+    <value>Touch:</value>
+  </data>
   <data name="Interactive.BatteryDrain.SummaryDefault" xml:space="preserve">
     <value>Unplug the charger; measures what the battery really delivers (1 to 4 hours)</value>
   </data>

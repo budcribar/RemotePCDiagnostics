@@ -114,7 +114,7 @@ public sealed class BenchQaRunner
     /// the charger test runs here and the page shows its prompts; the USB port, video output and Ethernet checks are done on the
     /// Interactive tests page (<see cref="InteractivePageFor"/>), and the run waits for their result.
     /// </summary>
-    public static readonly IReadOnlyList<string> GuidedItemIds = ["keyboard", "display", "pointer", "charger", "usb-port", "video-output", "ethernet"];
+    public static readonly IReadOnlyList<string> GuidedItemIds = ["keyboard", "display", "pointer", "charger", "usb-port", "video-output", "ethernet", "fingerprint"];
 
     private static readonly IReadOnlyDictionary<string, string> GuidedItemToSlug = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
     {
@@ -122,6 +122,7 @@ public sealed class BenchQaRunner
         ["usb-port"] = ModuleSlugs.UsbPortCheck,
         ["video-output"] = ModuleSlugs.DisplayOutputCheck,
         ["ethernet"] = ModuleSlugs.EthernetPort,
+        ["fingerprint"] = ModuleSlugs.FingerprintReader,
     };
 
     /// <summary>The Interactive tests pane of a guided step done there, or of the pointer and charger tests; null for the others.</summary>
@@ -132,6 +133,7 @@ public sealed class BenchQaRunner
         "usb-port" => "interactive?test=usbports",
         "video-output" => "interactive?test=displayoutputs",
         "ethernet" => "interactive?test=ethernet",
+        "fingerprint" => "interactive?test=fingerprint",
         _ => null,
     };
 
@@ -757,6 +759,14 @@ public sealed class BenchQaRunner
                     Raise();
                 })).ConfigureAwait(false);
             }
+            else if (section == "fingerprint")
+            {
+                await RunModuleSafeAsync(ModuleSlugs.FingerprintReader, t, new Progress<string>(prompt =>
+                {
+                    Status = $"Fingerprint reader test: {prompt}";
+                    Raise();
+                })).ConfigureAwait(false);
+            }
             else if (GuidedItemToSlug.TryGetValue(section, out var slug))
             {
                 await WaitForResultAsync(slug, t).ConfigureAwait(false);
@@ -780,6 +790,7 @@ public sealed class BenchQaRunner
         "usb-port" => $"{TestNames.ForCertItem(itemId)}: open it, then plug a USB stick into each port…",
         "video-output" => $"{TestNames.ForCertItem(itemId)}: open it, then plug a monitor into each video port…",
         "ethernet" => $"{TestNames.ForCertItem(itemId)}: open it, then plug in a network cable or a loopback plug…",
+        "fingerprint" => $"{TestNames.ForCertItem(itemId)}: touch the fingerprint reader…",
         _ => $"Waiting on the {itemId} check…",
     };
 

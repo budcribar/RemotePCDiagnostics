@@ -1,0 +1,105 @@
+using System.Diagnostics;
+using static RemotePCDiagnostics.Core.Areas.FingerprintReader;
+
+namespace RemotePCDiagnostics.Core.Areas;
+
+/// <summary>
+/// Interactive fingerprint reader touch test (<see cref="FingerprintReader"/> has its rules).
+/// Implements <see cref="IDetectableModule"/> so the test is shown only on PCs that have a fingerprint sensor.
+/// Calls <c>WinBioLocateSensor</c> through <see cref="IFingerprintSensorSource"/> (no enrolled fingerprint or admin required).
+/// </summary>
+public sealed class FingerprintReaderModule(
+    IFingerprintSensorSource source,
+    ILogger? log = null,
+    TimeSpan? touchWindow = null,
+    Func<bool>? isWindows = null) : OnDemandModuleBase(log), IDetectableModule
+{
+    private readonly TimeSpan _touchWindow = touchWindow ?? TouchWindow;
+    private readonly Func<bool> _isWindows = isWindows ?? OperatingSystem.IsWindows;
+
+    public override string Name => ModuleSlugs.FingerprintReader;
+    public override Guid Id => ModuleIds.FingerprintReader;
+    public override string DisplayName => "Fingerprint reader test";
+
+    public Task<ModuleDetection> DetectAsync(CancellationToken ct = default)
+    {
+        if (!_isWindows())
+            return Task.FromResult(ModuleDetection.NotApplicable("Fingerprint reader test is only available on Windows."));
+
+        try
+        {
+            var sensors = source.ListSensors();
+            if (sensors.Count == 0)
+                return Task.FromResult(ModuleDetection.NotApplicable("No fingerprint reader found on this PC."));
+
+            var instances = sensors.Select(s => new ModuleInstance(
+                InstanceKeys.From(!string.IsNullOrWhiteSpace(s.DeviceInstanceId) ? s.DeviceInstanceId : $"winbio-unit-{s.UnitId}"),
+                s.DisplayName,
+                string.IsNullOrWhiteSpace(s.Manufacturer) ? null : s.Manufacturer));
+            return Task.FromResult(ModuleDetection.For(instances));
+        }
+        catch
+        {
+            return Task.FromResult(ModuleDetection.NotApplicable("Could not query biometric sensors."));
+        }
+    }
+
+    protected override async Task<DiagnosticResult> RunCoreAsync(IProgress<string>? progress, CancellationToken ct)
+    {
+        var service = source.ReadServiceState();
+        if (!_isWindows())
+            return ToResult(new FingerprintReaderReport(FingerprintOutcome.NotSupported, [], service));
+
+        var sensors = source.ListSensors();
+        var link = DeviceDriversLinkFor(sensors, service);
+        if (sensors.Count == 0)
+            return ToResult(new FingerprintReaderReport(FingerprintOutcome.NoSensor, [], service, DeviceDriversLink: link));
+
+        progress?.Report(TouchPrompt);
+        var started = Stopwatch.GetTimestamp();
+        var attempt = await source.WaitForTouchAsync(_touchWindow, ct).ConfigureAwait(false);
+        var elapsed = Stopwatch.GetElapsedTime(started);
+
+        // Re-read service state after the touch attempt (WbioSrvc is manual-start and may have started during the call).
+        service = source.ReadServiceState();
+        link = DeviceDriversLinkFor(sensors, service);
+
+        if (attempt.Cancelled)
+            throw new OperationCanceledException(ct);
+
+        if (attempt.Succeeded)
+        {
+            Log($"{Name}: touch registered on unit {attempt.UnitId} after {elapsed.TotalSeconds:0.0} s (WbioSrvc={service.Summary})");
+            return ToResult(new FingerprintReaderReport(
+                FingerprintOutcome.Passed,
+                sensors,
+                service,
+                TouchedUnitId: attempt.UnitId,
+                TouchSeenAfter: elapsed,
+                HResult: attempt.HResult,
+                DeviceDriversLink: link));
+        }
+
+        if (attempt.TimedOut)
+        {
+            Log($"{Name}: no touch registered within {_touchWindow.TotalSeconds:0} s (WbioSrvc={service.Summary})");
+            return ToResult(new FingerprintReaderReport(
+                FingerprintOutcome.TimedOut,
+                sensors,
+                service,
+                HResult: attempt.HResult,
+                ErrorMessage: attempt.ErrorMessage,
+                DeviceDriversLink: link));
+        }
+
+        var errText = !string.IsNullOrWhiteSpace(attempt.ErrorMessage) ? attempt.ErrorMessage : DescribeHResult(attempt.HResult);
+        LogWarn($"{Name}: WinBio error 0x{attempt.HResult:X8} ({errText}, WbioSrvc={service.Summary})");
+        return ToResult(new FingerprintReaderReport(
+            FingerprintOutcome.Error,
+            sensors,
+            service,
+            HResult: attempt.HResult,
+            ErrorMessage: errText,
+            DeviceDriversLink: link));
+    }
+}

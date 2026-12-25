@@ -5019,4 +5019,25 @@
   <data name="Plans.Locked.Row" xml:space="preserve"><value>Incluido en el plan de pago único de {0} para este PC</value></data>
   <data name="Plans.Locked.Chip" xml:space="preserve"><value>Bloqueado</value></data>
   <data name="Plans.Locked.Repairs" xml:space="preserve"><value>Las reparaciones con un clic vienen con el plan de {0}</value></data>
+  <data name="Interactive.Fingerprint.SummaryDefault" xml:space="preserve">
+    <value>Toca el lector de huellas; Windows debe detectar el toque</value>
+  </data>
+  <data name="Interactive.Fingerprint.Description" xml:space="preserve">
+    <value>Pulsa Iniciar y toca el lector de huellas en un plazo de {0} segundos. No se requiere una huella registrada ni permisos de administrador. No se modifica nada en el PC.</value>
+  </data>
+  <data name="Interactive.Fingerprint.SensorLabel" xml:space="preserve">
+    <value>Sensor:</value>
+  </data>
+  <data name="Interactive.Fingerprint.MakerLabel" xml:space="preserve">
+    <value>Fabricante:</value>
+  </data>
+  <data name="Interactive.Fingerprint.ProblemLabel" xml:space="preserve">
+    <value>Administrador de dispositivos:</value>
+  </data>
+  <data name="Interactive.Fingerprint.ServiceLabel" xml:space="preserve">
+    <value>Servicio biométrico de Windows (WbioSrvc):</value>
+  </data>
+  <data name="Interactive.Fingerprint.TouchLabel" xml:space="preserve">
+    <value>Toque:</value>
+  </data>
 </root>

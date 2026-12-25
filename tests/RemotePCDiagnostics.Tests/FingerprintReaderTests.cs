@@ -1,0 +1,306 @@
+using System.Text.Json;
+using RemotePCDiagnostics.Core;
+using RemotePCDiagnostics.Core.Areas;
+using RemotePCDiagnostics.Core.Workflow;
+
+namespace RemotePCDiagnostics.Tests;
+
+public sealed class FingerprintReaderTests
+{
+    private static readonly FingerprintSensorInfo HealthySensor = new(
+        UnitId: 1,
+        Description: "Synaptics WBDI",
+        Manufacturer: "Synaptics Incorporated",
+        Model: "SYNA8008",
+        DeviceInstanceId: @"USB\VID_06CB&PID_00BD\5&12345678&0&4",
+        ProblemCode: 0);
+
+    private static readonly BiometricServiceState RunningService = new("Running", "Manual");
+
+    [Fact]
+    public async Task DetectAsync_returns_applicable_with_stable_instance_keys_when_sensor_present()
+    {
+        var source = new FakeFingerprintSource([HealthySensor], RunningService);
+        var module = new FingerprintReaderModule(source, isWindows: () => true);
+
+        var detection = await module.DetectAsync(TestContext.Current.CancellationToken);
+
+        Assert.True(detection.Applies);
+        Assert.Null(detection.NotApplicableReason);
+        var instance = Assert.Single(detection.Instances);
+        Assert.Equal("Synaptics WBDI", instance.Label);
+        Assert.Equal("Synaptics Incorporated", instance.Details);
+        Assert.Equal(InstanceKeys.From(HealthySensor.DeviceInstanceId), instance.Key);
+    }
+
+    [Fact]
+    public async Task DetectAsync_returns_not_applicable_when_no_sensor_present()
+    {
+        var source = new FakeFingerprintSource([], RunningService);
+        var module = new FingerprintReaderModule(source, isWindows: () => true);
+
+        var detection = await module.DetectAsync(TestContext.Current.CancellationToken);
+
+        Assert.False(detection.Applies);
+        Assert.Empty(detection.Instances);
+        Assert.NotNull(detection.NotApplicableReason);
+    }
+
+    [Fact]
+    public async Task DetectAsync_returns_not_applicable_on_non_windows()
+    {
+        var source = new FakeFingerprintSource([HealthySensor], RunningService);
+        var module = new FingerprintReaderModule(source, isWindows: () => false);
+
+        var detection = await module.DetectAsync(TestContext.Current.CancellationToken);
+
+        Assert.False(detection.Applies);
+        Assert.Contains("Windows", detection.NotApplicableReason);
+    }
+
+    [Fact]
+    public async Task DetectAsync_never_throws_when_source_fails()
+    {
+        var source = new FakeFingerprintSource([], RunningService) { ThrowOnList = true };
+        var module = new FingerprintReaderModule(source, isWindows: () => true);
+
+        var detection = await module.DetectAsync(TestContext.Current.CancellationToken);
+
+        Assert.False(detection.Applies);
+    }
+
+    [Fact]
+    public async Task Hardware_gating_hides_module_when_absent_and_shows_when_present()
+    {
+        var absentStore = new ResultStore();
+        var absentDiag = new DiagnosticsService(absentStore, [new FingerprintReaderModule(new FakeFingerprintSource([], RunningService), isWindows: () => true)]);
+        await absentDiag.RedetectAsync();
+        Assert.Equal(ModuleState.NotPresent, absentDiag.Catalog.StateOf(ModuleIds.FingerprintReader));
+
+        var presentStore = new ResultStore();
+        var presentDiag = new DiagnosticsService(presentStore, [new FingerprintReaderModule(new FakeFingerprintSource([HealthySensor], RunningService), isWindows: () => true)]);
+        await presentDiag.RedetectAsync();
+        Assert.Equal(ModuleState.Available, presentDiag.Catalog.StateOf(ModuleIds.FingerprintReader));
+    }
+
+    [Fact]
+    public async Task Touch_pass_reports_sensor_maker_service_state_and_no_driver_link_when_healthy()
+    {
+        var source = new FakeFingerprintSource([HealthySensor], RunningService)
+        {
+            WaitHandler = (_, _) => Task.FromResult(new FingerprintTouchAttempt(true, 1, 0, null)),
+        };
+        var module = new FingerprintReaderModule(source, touchWindow: TimeSpan.FromSeconds(5), isWindows: () => true);
+        var prompts = new List<string>();
+        var progress = new SyncProgress(prompts.Add);
+
+        var result = await module.RefreshAsync(progress, TestContext.Current.CancellationToken);
+
+        Assert.Equal(DiagnosticStatus.Ok, result.Status);
+        Assert.Contains(FingerprintReader.TouchPrompt, prompts);
+        Assert.Contains("Passed", result.Message);
+        Assert.Contains("Synaptics WBDI", result.Message);
+
+        var report = Assert.IsType<FingerprintReaderReport>(result.Payload);
+        Assert.Equal(FingerprintOutcome.Passed, report.Outcome);
+        Assert.Equal(RunEnd.Finished, report.RunEnd);
+        Assert.Equal(1u, report.TouchedUnitId);
+        Assert.NotNull(report.TouchSeenAfter);
+        Assert.Equal("Synaptics WBDI", report.PrimarySensor?.DisplayName);
+        Assert.Equal("Synaptics Incorporated", report.PrimarySensor?.Manufacturer);
+        Assert.Equal("Running (Manual)", report.Service.Summary);
+        Assert.Null(report.DeviceDriversLink);
+    }
+
+    [Fact]
+    public async Task Timeout_fails_with_clear_message()
+    {
+        var source = new FakeFingerprintSource([HealthySensor], RunningService)
+        {
+            WaitHandler = (_, _) => Task.FromResult(new FingerprintTouchAttempt(false, null, FingerprintReader.WinBioECanceled, null, TimedOut: true)),
+        };
+        var module = new FingerprintReaderModule(source, touchWindow: TimeSpan.FromSeconds(5), isWindows: () => true);
+
+        var result = await module.RefreshAsync(null, TestContext.Current.CancellationToken);
+
+        Assert.Equal(DiagnosticStatus.Error, result.Status);
+        Assert.False(result.Cancelled);
+        Assert.Contains("No finger touch registered", result.Message);
+        Assert.Contains("Synaptics WBDI", result.Message);
+
+        var report = Assert.IsType<FingerprintReaderReport>(result.Payload);
+        Assert.Equal(FingerprintOutcome.TimedOut, report.Outcome);
+        Assert.Equal(RunEnd.Finished, report.RunEnd);
+    }
+
+    [Theory]
+    [InlineData(FingerprintReader.WinBioECanceled, "cancelled")]
+    [InlineData(FingerprintReader.WinBioENoCaptureData, "No fingerprint data")]
+    [InlineData(FingerprintReader.WinBioEUnsupportedFactor, "not supported")]
+    [InlineData(FingerprintReader.WinBioENotActiveConsole, "active local console")]
+    [InlineData(FingerprintReader.WinBioEDeviceBusy, "busy")]
+    [InlineData(FingerprintReader.WinBioEDeviceFailure, "hardware failure")]
+    [InlineData(FingerprintReader.HResultServiceDisabled, "WbioSrvc")]
+    [InlineData(FingerprintReader.HResultServiceNotActive, "WbioSrvc")]
+    [InlineData(unchecked((int)0x800980FF), "0x800980FF")]
+    public async Task WinBio_error_fails_with_human_readable_message(int hresult, string expectedFragment)
+    {
+        var source = new FakeFingerprintSource([HealthySensor], RunningService)
+        {
+            WaitHandler = (_, _) => Task.FromResult(new FingerprintTouchAttempt(false, null, hresult, null)),
+        };
+        var module = new FingerprintReaderModule(source, isWindows: () => true);
+
+        var result = await module.RefreshAsync(null, TestContext.Current.CancellationToken);
+
+        Assert.Equal(DiagnosticStatus.Error, result.Status);
+        Assert.Contains(expectedFragment, result.Message, StringComparison.OrdinalIgnoreCase);
+
+        var report = Assert.IsType<FingerprintReaderReport>(result.Payload);
+        Assert.Equal(FingerprintOutcome.Error, report.Outcome);
+        Assert.Equal(hresult, report.HResult);
+    }
+
+    [Fact]
+    public async Task Cancellation_via_token_or_Cancel_returns_cancelled_result()
+    {
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var source = new FakeFingerprintSource([HealthySensor], RunningService)
+        {
+            WaitHandler = async (_, ct) =>
+            {
+                started.TrySetResult();
+                await Task.Delay(TimeSpan.FromSeconds(30), ct);
+                return new FingerprintTouchAttempt(true, 1, 0, null);
+            },
+        };
+        var module = new FingerprintReaderModule(source, isWindows: () => true);
+
+        var runTask = module.RefreshAsync(null, TestContext.Current.CancellationToken);
+        await started.Task;
+        module.Cancel();
+
+        var result = await runTask;
+        Assert.True(result.Cancelled);
+        Assert.Equal(DiagnosticStatus.Warning, result.Status);
+        Assert.Contains("cancelled", result.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task Problem_code_on_biometric_device_links_to_DeviceDrivers()
+    {
+        var brokenSensor = HealthySensor with { ProblemCode = 43 };
+        var source = new FakeFingerprintSource([brokenSensor], RunningService)
+        {
+            WaitHandler = (_, _) => Task.FromResult(new FingerprintTouchAttempt(false, null, FingerprintReader.WinBioEDeviceFailure, null)),
+        };
+        var module = new FingerprintReaderModule(source, isWindows: () => true);
+
+        var result = await module.RefreshAsync(null, TestContext.Current.CancellationToken);
+
+        Assert.Equal(DiagnosticStatus.Error, result.Status);
+        Assert.Contains("Code 43", result.Message);
+        Assert.Contains("Device Manager", result.Message);
+
+        var report = Assert.IsType<FingerprintReaderReport>(result.Payload);
+        Assert.True(report.HasProblemCode);
+        Assert.NotNull(report.DeviceDriversLink);
+        Assert.Equal(ModuleSlugs.DeviceDrivers, report.DeviceDriversLink!.CheckId);
+    }
+
+    [Theory]
+    [InlineData("Stopped", "Manual")]
+    [InlineData("Stopped", "Disabled")]
+    public async Task Stopped_or_disabled_WbioSrvc_links_to_DeviceDrivers(string status, string startType)
+    {
+        var service = new BiometricServiceState(status, startType);
+        var source = new FakeFingerprintSource([HealthySensor], service)
+        {
+            WaitHandler = (_, _) => Task.FromResult(new FingerprintTouchAttempt(false, null, FingerprintReader.HResultServiceNotActive, null)),
+        };
+        var module = new FingerprintReaderModule(source, isWindows: () => true);
+
+        var result = await module.RefreshAsync(null, TestContext.Current.CancellationToken);
+
+        var report = Assert.IsType<FingerprintReaderReport>(result.Payload);
+        Assert.Equal($"{status} ({startType})", report.Service.Summary);
+        Assert.NotNull(report.DeviceDriversLink);
+        Assert.Equal(ModuleSlugs.DeviceDrivers, report.DeviceDriversLink!.CheckId);
+        Assert.Contains("Device Manager", result.Message);
+    }
+
+    [Fact]
+    public async Task NoSensor_and_NotSupported_report_CouldNotRun()
+    {
+        var noSensor = new FingerprintReaderModule(new FakeFingerprintSource([], RunningService), isWindows: () => true);
+        var noSensorResult = await noSensor.RefreshAsync(null, TestContext.Current.CancellationToken);
+        var noSensorReport = Assert.IsType<FingerprintReaderReport>(noSensorResult.Payload);
+        Assert.Equal(FingerprintOutcome.NoSensor, noSensorReport.Outcome);
+        Assert.Equal(RunEnd.CouldNotRun, noSensorReport.RunEnd);
+
+        var nonWindows = new FingerprintReaderModule(new FakeFingerprintSource([HealthySensor], RunningService), isWindows: () => false);
+        var nonWinResult = await nonWindows.RefreshAsync(null, TestContext.Current.CancellationToken);
+        var nonWinReport = Assert.IsType<FingerprintReaderReport>(nonWinResult.Payload);
+        Assert.Equal(FingerprintOutcome.NotSupported, nonWinReport.Outcome);
+        Assert.Equal(RunEnd.CouldNotRun, nonWinReport.RunEnd);
+    }
+
+    [Fact]
+    public void InteractiveExport_serializes_fingerprint_report_fields()
+    {
+        var report = new FingerprintReaderReport(
+            FingerprintOutcome.Passed,
+            [HealthySensor],
+            RunningService,
+            TouchedUnitId: 1,
+            TouchSeenAfter: TimeSpan.FromSeconds(1.4));
+        var result = FingerprintReader.ToResult(report);
+        var page = new InteractiveExport.PageState("fingerprint", ["fingerprint"], false, false, false, false);
+        static InteractiveExport.ModuleState NotRun(string slug) => new(DiagnosticResult.NotRun(slug), false);
+
+        using var doc = JsonDocument.Parse(InteractiveExport.ToJson(
+            page,
+            new PhysicalBenchQaSnapshot(),
+            NotRun(ModuleSlugs.Webcam),
+            NotRun(ModuleSlugs.SpeakerToMic),
+            NotRun(ModuleSlugs.MicToSpeaker),
+            fingerprint: result));
+
+        var fp = doc.RootElement.GetProperty("tests").EnumerateArray().Single(t => t.GetProperty("id").GetString() == "fingerprint");
+        Assert.Equal("done", fp.GetProperty("state").GetString());
+        Assert.Equal("passed", fp.GetProperty("result").GetString());
+        Assert.True(fp.GetProperty("open").GetBoolean());
+        var measured = fp.GetProperty("measured");
+        Assert.Equal("Passed", measured.GetProperty("outcome").GetString());
+        Assert.Equal("Running", measured.GetProperty("serviceStatus").GetString());
+        Assert.Equal("Manual", measured.GetProperty("serviceStartType").GetString());
+        Assert.Equal(1.4, measured.GetProperty("touchSeenAfterSeconds").GetDouble());
+        var sensor = Assert.Single(measured.GetProperty("sensors").EnumerateArray());
+        Assert.Equal("Synaptics WBDI", sensor.GetProperty("name").GetString());
+        Assert.Equal("Synaptics Incorporated", sensor.GetProperty("manufacturer").GetString());
+    }
+
+    private sealed class SyncProgress(Action<string> onReport) : IProgress<string>
+    {
+        public void Report(string value) => onReport(value);
+    }
+
+    private sealed class FakeFingerprintSource(IReadOnlyList<FingerprintSensorInfo> sensors, BiometricServiceState service) : IFingerprintSensorSource
+    {
+        public bool ThrowOnList { get; init; }
+        public Func<TimeSpan, CancellationToken, Task<FingerprintTouchAttempt>>? WaitHandler { get; init; }
+
+        public IReadOnlyList<FingerprintSensorInfo> ListSensors()
+        {
+            if (ThrowOnList) throw new InvalidOperationException("WinBio failed");
+            return sensors;
+        }
+
+        public BiometricServiceState ReadServiceState() => service;
+
+        public Task<FingerprintTouchAttempt> WaitForTouchAsync(TimeSpan timeout, CancellationToken ct) =>
+            WaitHandler is not null
+                ? WaitHandler(timeout, ct)
+                : Task.FromResult(new FingerprintTouchAttempt(true, sensors.FirstOrDefault()?.UnitId ?? 1, 0, null));
+    }
+}

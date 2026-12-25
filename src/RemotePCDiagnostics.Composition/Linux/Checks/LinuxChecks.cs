@@ -38,6 +38,7 @@ public static class LinuxChecks
         ModuleIds.WindowsMaintenance,
         ModuleIds.OfficeAddins,
         ModuleIds.WindowsMemoryTest,
+        ModuleIds.FingerprintReader,
     };
 
     /// <summary>The checks Linux has its own version of, by module id.</summary>

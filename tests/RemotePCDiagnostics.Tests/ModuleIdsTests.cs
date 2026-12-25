@@ -61,6 +61,7 @@ public class ModuleIdsTests
         ["AudioDevices"] = "0541d464-e4d7-4efe-8d0a-3b8357e4110e",
         ["Displays"] = "5d0f3b6e-8a41-4c2e-9f7d-2b6a1e9c4d83",
         ["DisplayOutputCheck"] = "a3e7c912-4f6b-4d58-b0a1-7e2d9c5f8b64",
+        ["FingerprintReader"] = "42df99a4-0690-4df1-b76e-f464804a733a",
         ["WindowsMemoryTest"] = "b8a7d6c5-4e3f-4120-9a8b-7c6d5e4f3a21",
         ["KeyboardTest"] = "6d70a7e1-81a6-4f0b-a1ef-61c5f2c4a101",
         ["DisplayTest"] = "6d70a7e1-81a6-4f0b-a1ef-61c5f2c4a102",

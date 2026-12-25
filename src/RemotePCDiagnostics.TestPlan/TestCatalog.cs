@@ -104,6 +104,7 @@ public static class TestCatalog
             new("UsbPortCheck", "USB port check (a stick in each port)", "hands-on", TestPlace.HandsOn, "usb-port"),
             new("DisplayOutputCheck", "Video output check (a monitor on each port)", "hands-on", TestPlace.HandsOn, "video-output"),
             new("EthernetPort", "Ethernet port test", "hands-on", TestPlace.HandsOn, "ethernet"),
+            new("FingerprintReader", "Fingerprint reader test", "hands-on", TestPlace.HandsOn, "fingerprint"),
         ]),
         new("certificate", "Benchmark", "Run for the QA certificate.",
         [

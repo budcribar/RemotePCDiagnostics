@@ -40,8 +40,8 @@ public static class InteractiveExport
         ModuleState? soundCheck = null, SoundCheckHelp? help = null, DiagnosticResult? wifi = null, WifiPane? wifiPane = null,
         DiagnosticResult? ethernet = null, EthernetPane? ethernetPane = null, DiagnosticResult? charger = null, UsbPortCheckState? usbPortCheck = null,
         ModuleState? audioDevices = null, string? audioDevicesBusyId = null, PointerTestSnapshot? pointer = null, DisplayOutputCheckState? displayOutputs = null,
-        SensorTestSnapshot? sensors = null, BatteryDrainState? batteryDrain = null) =>
-        JsonSerializer.Serialize(Build(page, bench, webcam, speakerToMic, micToSpeaker, soundCheck, help, wifi, wifiPane, ethernet, ethernetPane, charger, usbPortCheck, audioDevices, audioDevicesBusyId, pointer, displayOutputs, sensors, batteryDrain), Json);
+        SensorTestSnapshot? sensors = null, BatteryDrainState? batteryDrain = null, DiagnosticResult? fingerprint = null) =>
+        JsonSerializer.Serialize(Build(page, bench, webcam, speakerToMic, micToSpeaker, soundCheck, help, wifi, wifiPane, ethernet, ethernetPane, charger, usbPortCheck, audioDevices, audioDevicesBusyId, pointer, displayOutputs, sensors, batteryDrain, fingerprint), Json);
 
     /// <summary>The battery drain test's result, the pane's choices, and the run that is going on (null when none is).</summary>
     public sealed record BatteryDrainState(DiagnosticResult Result, Battery.BatteryDrainMode Mode, bool ShutdownConfirmed, Battery.BatteryDrainLive? Live);
@@ -68,7 +68,7 @@ public static class InteractiveExport
         ModuleState? soundCheck = null, SoundCheckHelp? help = null, DiagnosticResult? wifi = null, WifiPane? wifiPane = null,
         DiagnosticResult? ethernet = null, EthernetPane? ethernetPane = null, DiagnosticResult? charger = null, UsbPortCheckState? usbPortCheck = null,
         ModuleState? audioDevices = null, string? audioDevicesBusyId = null, PointerTestSnapshot? pointer = null, DisplayOutputCheckState? displayOutputs = null,
-        SensorTestSnapshot? sensors = null, BatteryDrainState? batteryDrain = null) => new
+        SensorTestSnapshot? sensors = null, BatteryDrainState? batteryDrain = null, DiagnosticResult? fingerprint = null) => new
     {
         schema = SchemaVersion,
         selectedTestId = page.SelectedTestId,
@@ -96,6 +96,7 @@ public static class InteractiveExport
             AudioDevicesExport(page, audioDevices ?? new ModuleState(DiagnosticResult.NotRun(ModuleSlugs.AudioDevices), false), audioDevicesBusyId),
             DisplayOutputCheckTest(page, displayOutputs ?? new(new ModuleState(DiagnosticResult.NotRun(ModuleSlugs.DisplayOutputCheck), false),
                 Display.DisplayOutputCheckReport.Empty)),
+            FingerprintTest(page, fingerprint ?? DiagnosticResult.NotRun(ModuleSlugs.FingerprintReader)),
         },
     };
 
@@ -874,8 +875,58 @@ public static class InteractiveExport
         };
     }
 
+    /// <summary>The fingerprint reader touch test: measured only (WinBioLocateSensor saw a finger touch or not).</summary>
+    private static object FingerprintTest(PageState page, DiagnosticResult r)
+    {
+        var rep = r.Payload as FingerprintReaderReport;
+        return new
+        {
+            id = "fingerprint",
+            name = "Fingerprint reader",
+            @checked = page.CheckedTestIds.Contains("fingerprint"),
+            open = page.SelectedTestId == "fingerprint",
+            state = r.Status == DiagnosticStatus.Running ? "running"
+                : r.Cancelled ? "cancelled"
+                : rep is not null ? "done"
+                : "waiting-for-person",
+            runId = r.RunId,
+            step = r.Status == DiagnosticStatus.Running ? T(r.Message) : null,
+            measured = rep is null ? null : new
+            {
+                outcome = rep.Outcome.ToString(),
+                sensors = rep.Sensors.Select(s => new
+                {
+                    unitId = s.UnitId,
+                    name = V(s.DisplayName),
+                    manufacturer = V(s.Manufacturer),
+                    model = V(s.Model),
+                    problemCode = s.ProblemCode,
+                    problem = V(s.ProblemDescription),
+                }).ToList(),
+                serviceStatus = V(rep.Service.Status),
+                serviceStartType = V(rep.Service.StartType),
+                touchedUnitId = rep.TouchedUnitId,
+                touchSeenAfterSeconds = rep.TouchSeenAfter is { } t ? Math.Round(t.TotalSeconds, 1) : (double?)null,
+                hresult = rep.HResult is { } hr ? $"0x{hr:X8}" : null,
+                error = T(rep.ErrorMessage),
+                deviceDriversLink = rep.DeviceDriversLink is not null,
+            },
+            result = r.Status == DiagnosticStatus.Running ? null
+                : r.Cancelled ? "cancelled"
+                : rep is null ? null
+                : rep.RunEnd == RunEnd.CouldNotRun ? "not-applicable"
+                : r.Status switch { DiagnosticStatus.Ok => "passed", DiagnosticStatus.Error => "failed", _ => "warning" },
+            message = T(r.Message),
+            instructions = $"Press Start test, then touch the fingerprint reader within {FingerprintReader.TouchWindow.TotalSeconds:0} seconds. "
+                + "No enrolled fingerprint or administrator rights are needed. RPCD decides the result; the person only touches the sensor.",
+            reportIf = ReportIf.Fingerprint,
+        };
+    }
+
     public static class ReportIf
     {
+        public const string Fingerprint = "The PC has a fingerprint reader but the test is hidden, touching the sensor doesn't register even though "
+            + "Windows Hello sign-in works, or the test reports an error on a working sensor.";
         public const string BatteryDrain = "The test says the PC is plugged in although the charger is out, the charge or discharge rate never changes "
             + "while the battery drains, or the PC slept, dimmed or turned the screen off during the run.";
         public const string Wifi = "The person's network is not listed, the test says it couldn't connect although the password is right and "
