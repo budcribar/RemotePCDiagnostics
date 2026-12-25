@@ -157,6 +157,9 @@ public sealed class WindowsPlatform : IRpcdPlatform
         // The registry keys checks read need no administrator rights, so the app reads them itself.
         services.AddSingleton<RemotePCDiagnostics.Core.DataSources.IRegistrySource>(_ => new RemotePCDiagnostics.Core.DataSources.SystemRegistrySource(L<RemotePCDiagnostics.Core.DataSources.SystemRegistrySource>()));
         services.AddSingleton<RemotePCDiagnostics.Core.DataSources.IPackageSource>(_ => new RemotePCDiagnostics.Host.Platform.SystemPackageSource(L<RemotePCDiagnostics.Host.Platform.SystemPackageSource>()));
+        // The browsers' own settings files, in the signed-in user's profile: no administrator rights needed.
+        services.AddSingleton<RemotePCDiagnostics.Core.DataSources.IBrowserSource>(_ => new RemotePCDiagnostics.Core.DataSources.WindowsBrowserSource(
+            new RemotePCDiagnostics.Core.DataSources.SystemRegistrySource(L<RemotePCDiagnostics.Core.DataSources.SystemRegistrySource>()), log: L<RemotePCDiagnostics.Core.DataSources.WindowsBrowserSource>()));
         services.AddSingleton<RemotePCDiagnostics.Core.Security.IAntivirusProductSource>(_ => new WindowsAntivirusProductSource(L<WindowsAntivirusProductSource>()));
         services.AddReaders();
 #if RPCD_STORE

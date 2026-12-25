@@ -33,6 +33,7 @@ internal sealed class ReplayedPc(MachineRecording recording, FaultPlan? faults =
     public IWmiSource Wmi => new NotingWmiSource(_faults?.Wmi(Replay.Wmi) ?? Replay.Wmi);
     public IRegistrySource Registry => _faults?.Registry(Replay.Registry) ?? Replay.Registry;
     public IPackageSource Packages => _faults?.Packages(Replay.Packages) ?? Replay.Packages;
+    public IBrowserSource Browsers => _faults?.Browsers(Replay.Browsers) ?? Replay.Browsers;
     public Core.Security.IAntivirusProductSource AntivirusProducts => _faults?.Antivirus(Replay.AntivirusProducts) ?? Replay.AntivirusProducts;
     public Core.Audio.IAudioStateSource Audio => _faults?.Audio(Replay.Audio) ?? Replay.Audio;
     public Core.Usb.IUsbTreeSource Usb => _faults?.Usb(Replay.Usb) ?? Replay.Usb;
@@ -124,14 +125,16 @@ internal sealed class ReplayedPc(MachineRecording recording, FaultPlan? faults =
     public DeviceDriversModule DeviceDriversOld() => new(new OsqueryDeviceDriverSource(Osquery, Commands));
 
     /// <summary>Programs and updates on WMI and the registry; "today" is the day the PC was recorded.</summary>
-    public ProgramsModule Programs() => new(new WmiProgramsSource(Wmi, Registry, HasPackages ? Packages : null), today: Today);
+    public ProgramsModule Programs() => new(new WmiProgramsSource(Wmi, Registry, HasPackages ? Packages : null), today: Today, browsers: Browsers);
     /// <summary>Recordings before v5 have no Store-app list; replaying one, Programs lists the Uninstall keys only.</summary>
     private bool HasPackages => Has(c => c.Kind == RecordedCall.PackagesKind);
     public ProgramsModule ProgramsOld() => new(new OsqueryProgramsSource(Osquery), today: Today);
     private DateOnly Today() => DateOnly.FromDateTime(recording.CapturedAt.DateTime);
 
     /// <summary>Resource hogs on WMI (the Agent's) and the registry. The 2 s wait between process snapshots takes no time; no restart is pending.</summary>
-    public ResourceHogsModule ResourceHogs() => new(new WmiResourceHogsSource(Wmi, Registry), timer: SampleTimer.Instant(), restartPending: () => false);
+    public ResourceHogsModule ResourceHogs() => new(new WmiResourceHogsSource(Wmi, Registry, events: HasDefenderLog ? new WindowsEventLog(Commands) : null), timer: SampleTimer.Instant(), restartPending: () => false);
+    /// <summary>Recordings made before the check read Defender's log don't hold it; replaying one, the check has no scan card.</summary>
+    private bool HasDefenderLog => Has(c => c.Kind == RecordedCall.ProcessKind && c.Args?.Contains(DefenderScans.Channel) == true);
     /// <summary>The Store edition without an Agent: osquery and the FastStartupState script, with CPU % a share of the recorded PC's processors.</summary>
     public ResourceHogsModule ResourceHogsOld() => new(new OsqueryResourceHogsSource(Osquery, Commands, LogicalProcessors), timer: SampleTimer.Instant(),
         restartPending: () => false);

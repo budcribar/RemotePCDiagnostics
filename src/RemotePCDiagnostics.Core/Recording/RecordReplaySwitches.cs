@@ -54,6 +54,7 @@ public static class RecordReplaySwitches
         Replace<IWmiSource>(services, _ => new NotingWmiSource(replay.Wmi));
         Replace(services, _ => replay.Registry);
         Replace(services, _ => replay.Packages);
+        Replace(services, _ => replay.Browsers);
         Replace(services, _ => replay.AntivirusProducts);
         Replace(services, _ => replay.Audio);
         Replace(services, _ => replay.MemoryDiagnostic);
@@ -87,6 +88,7 @@ public static class RecordReplaySwitches
         Decorate<IWmiSource>(services, (_, w) => { describeWith(w); return new RecordingWmiSource(w, calls); });
         Decorate<IRegistrySource>(services, (_, r) => new RecordingRegistrySource(r, calls));
         Decorate<IPackageSource>(services, (_, p) => new RecordingPackageSource(p, calls));
+        Decorate<IBrowserSource>(services, (_, b) => new RecordingBrowserSource(b, calls));
         Decorate<Security.IAntivirusProductSource>(services, (_, a) => new RecordingAntivirusProductSource(a, calls));
         Decorate<Audio.IAudioStateSource>(services, (_, a) => new RecordingAudioStateSource(a, calls));
         Decorate<Stress.IMemoryDiagnosticSource>(services, (_, s) => new RecordingMemoryDiagnosticSource(s, calls));

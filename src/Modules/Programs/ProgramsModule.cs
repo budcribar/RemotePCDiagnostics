@@ -1,12 +1,15 @@
 using System.Globalization;
+using RemotePCDiagnostics.Core.DataSources;
 using RemotePCDiagnostics.Core.Osquery;
 
 namespace RemotePCDiagnostics.Core.Areas;
 
 /// <summary>Windows version, installed updates and installed programs, read from <paramref name="source"/> (WMI and the registry in the app,
 /// osquery in the Store edition without an Agent).</summary>
-/// <remarks>With a command runner it also lists the updates Windows has waiting, each with its own Install button.</remarks>
-public sealed class ProgramsModule(IProgramsSource source, Func<DateOnly>? today = null, SystemCommandRunner? commands = null, ILogger? log = null) : AreaModuleBase(log)
+/// <remarks>With a command runner it also lists the updates Windows has waiting, each with its own Install button. With <paramref name="browsers"/>
+/// it also shows each browser's graphics acceleration setting and Firefox's add-ons (<see cref="BrowserCards"/>).</remarks>
+public sealed class ProgramsModule(IProgramsSource source, Func<DateOnly>? today = null, SystemCommandRunner? commands = null, ILogger? log = null,
+    IBrowserSource? browsers = null) : AreaModuleBase(log)
 {
     public const string ModuleName = ModuleSlugs.Programs;
     /// <summary>Monthly Windows updates; older than this is flagged.</summary>
@@ -31,6 +34,7 @@ public sealed class ProgramsModule(IProgramsSource source, Func<DateOnly>? today
         progress.ReportStep(3, 3, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.Programs.List"));
         var programs = await source.ReadProgramsAsync(ct).ConfigureAwait(false);
         var report = Build(os.Values, os.Ok, updates, programs, _today());
+        if (browsers is not null) report = BrowserCards.AddTo(report, await browsers.ReadAsync(ct).ConfigureAwait(false));
         return pendingRead is null ? report : WithPendingUpdates(report, await PendingOrNullAsync(pendingRead, ct).ConfigureAwait(false));
     }
 

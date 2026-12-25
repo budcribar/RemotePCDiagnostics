@@ -43,6 +43,8 @@ var liveWmi = new SystemWmiSource();
 var wmi = new RecordingWmiSource(liveWmi, recorder);
 var registry = new RecordingRegistrySource(new SystemRegistrySource(), recorder);
 var packages = new RecordingPackageSource(new RemotePCDiagnostics.Host.Platform.SystemPackageSource(), recorder);
+// The browsers' settings files (graphics acceleration, Firefox's add-ons), read as the app does; the policy reads aren't kept apart.
+var browsers = new RecordingBrowserSource(new WindowsBrowserSource(new SystemRegistrySource()), recorder);
 var launcher = new RecordingProcessLauncher(new SystemProcessLauncher(), recorder);
 var osquery = new OsqueryRunner(options: new OsqueryOptions { ExecutablePath = osqueryPath }, launcher: launcher);
 var commands = new SystemCommandRunner(launcher);
@@ -80,7 +82,7 @@ var checks = new (string Label, IDiagnosticModule Module)[]
     ("Services (legacy: osquery)", new ServicesModule(new OsqueryServiceSource(osquery))),
     ("Device Manager & drivers (WMI)", new DeviceDriversModule(new WmiDeviceDriverSource(wmi))),
     ("Device Manager & drivers (legacy: PowerShell + osquery)", new DeviceDriversModule(new OsqueryDeviceDriverSource(osquery, commands))),
-    ("Programs & updates (WMI + registry)", new ProgramsModule(new WmiProgramsSource(wmi, registry, packages))),
+    ("Programs & updates (WMI + registry)", new ProgramsModule(new WmiProgramsSource(wmi, registry, packages), browsers: browsers)),
     ("Programs & updates (legacy: osquery)", new ProgramsModule(new OsqueryProgramsSource(osquery))),
     ("Startup apps & bloatware (registry + Startup folders + WMI)", new RemotePCDiagnostics.Modules.StartupItems.StartupItemsModule(registry, wmi,
         new RecordingStartupFilesSource(new RemotePCDiagnostics.Core.Startup.WindowsStartupFilesSource(), recorder))),

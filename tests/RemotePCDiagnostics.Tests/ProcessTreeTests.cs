@@ -196,7 +196,7 @@ public class ProcessTreeTests
             ["pid"] = "42", ["parent"] = "7", ["name"] = "app.exe", ["start_time"] = "1763500000", ["resident_size"] = "1000", ["total_size"] = "2000",
             ["user_time"] = "10", ["system_time"] = "5", ["disk_bytes_read"] = "1", ["disk_bytes_written"] = "2",
         });
-        Assert.Equal(new ProcessResourceRow("app.exe", 42, 1000, 15, 3, 7, 1763500000, 2000), row);
+        Assert.Equal(new ProcessResourceRow("app.exe", 42, 1000, 15, 3, 7, 1763500000, 2000, WriteBytes: 2), row);
         Assert.Contains("parent", ResourceUsage.ProcessesSql);
         Assert.Contains("total_size", ResourceUsage.ProcessesSql);
         Assert.Contains("Win32_PageFileUsage", RemotePCDiagnostics.Legacy.OsqueryResourceHogsSource.FastStartupScript);
