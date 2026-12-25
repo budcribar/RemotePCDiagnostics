@@ -8,6 +8,11 @@ namespace RemotePCDiagnostics.Agent.Grpc.Security;
 public sealed class WindowsPipeCallerPolicyOptions
 {
     public int? ExpectedClientPid { get; init; }
+    /// <summary>
+    /// The expected PID, asked for on every call, when it can change: an app that restarts itself is still the same session under a new
+    /// PID. Used instead of <see cref="ExpectedClientPid"/>. No PID (null) refuses every caller.
+    /// </summary>
+    public Func<int?>? ExpectedClientPidProvider { get; init; }
     public string? ExpectedClientExePath { get; init; }
     public string? StorePackageFamilyName { get; init; }
     public string? StoreAppsRoot { get; init; }
@@ -60,12 +65,14 @@ public static class WindowsPipeCallerPolicy
                 return new CallerPolicyDecision(false, true, sessionReason);
         }
 
-        if (options.ExpectedClientPid is { } expectedPid && peer.ClientPid != expectedPid)
+        var pidRequired = options.ExpectedClientPidProvider is not null || options.ExpectedClientPid is not null;
+        var expectedPid = options.ExpectedClientPidProvider is { } currentPid ? currentPid() : options.ExpectedClientPid;
+        if (pidRequired && (expectedPid is null || peer.ClientPid != expectedPid))
         {
             return new CallerPolicyDecision(
                 false,
                 true,
-                $"Client PID {peer.ClientPid?.ToString() ?? "?"} did not match expected parent PID {expectedPid}.");
+                $"Client PID {peer.ClientPid?.ToString() ?? "?"} did not match expected parent PID {expectedPid?.ToString() ?? "?"}.");
         }
 
         var storeFamily = string.IsNullOrWhiteSpace(options.StorePackageFamilyName)

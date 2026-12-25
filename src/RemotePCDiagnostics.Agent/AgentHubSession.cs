@@ -300,7 +300,8 @@ internal sealed class WindowsAgentPlatform(
                 var sessionInterceptor = RemotePCDiagnostics.Agent.Grpc.AgentControlGrpcRunner.CreateWindowsPolicyInterceptor(
                     new RemotePCDiagnostics.Agent.Grpc.Security.WindowsPipeCallerPolicyOptions
                     {
-                        ExpectedClientPid = proc.Id,
+                        // The app restarts itself to reconnect, and that copy keeps this pipe: accept the current copy, and only it.
+                        ExpectedClientPidProvider = () => launched.CurrentPid,
                         ExpectedClientExePath = hostExePath,
                         RestrictStandardUsers = false,
                     });
@@ -558,6 +559,20 @@ internal sealed class WindowsAgentPlatform(
                     if (!Exited(_current)) return false;
                     // Checked without waiting: the pipe loop and the launch loop look often.
                     return !TryFollowSuccessorNoLock();
+                }
+            }
+        }
+
+        /// <summary>The PID of the copy that is running now, following a restart first. Null once the app has ended.</summary>
+        public int? CurrentPid
+        {
+            get
+            {
+                lock (_gate)
+                {
+                    if (HasExited) return null;
+                    try { return _current.Id; }
+                    catch { return null; }
                 }
             }
         }
