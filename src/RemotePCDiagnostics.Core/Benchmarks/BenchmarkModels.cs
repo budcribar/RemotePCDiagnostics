@@ -53,7 +53,7 @@ public static class Benchmarks
         new(BenchmarkKind.InstalledBloatwareApps, Localization.CoreText.L("Bench.Kind.InstalledBloatwareApps.Title"), Localization.CoreText.L("Bench.Kind.InstalledBloatwareApps.Meaning"), "apps", true, 0.01, 1, 0.0, "0", "fewer", "more"),
         // Developer clean-build benchmarks: off by default, zero weight in the overall before/after score, hidden when the toolchain is absent.
         new(BenchmarkKind.DeveloperCSharp, Localization.CoreText.L("Bench.Kind.DeveloperCSharp.Title"), Localization.CoreText.L("Bench.Kind.DeveloperCSharp.Meaning"), "s", true, 0.08, 0.5, 0.0, "0.0"),
-        // Synthetic LLM tokens/sec benchmarks (GPU & NPU via Windows ML): opt-in, zero weight in before/after TuneUp score, ranked in cross-PC comparisons.
+        // Synthetic LLM tokens/sec benchmarks (GPU & NPU via Windows ML): opt-in, zero weight in the before/after score and in Admin's overall score (not every PC has an NPU), ranked on their own.
         new(BenchmarkKind.AiGpuTokens, Localization.CoreText.L("Bench.Kind.AiGpuTokens.Title"), Localization.CoreText.L("Bench.Kind.AiGpuTokens.Meaning"), "tok/s", false, 0.05, 1.0, 0.0, "0.0"),
         new(BenchmarkKind.AiNpuTokens, Localization.CoreText.L("Bench.Kind.AiNpuTokens.Title"), Localization.CoreText.L("Bench.Kind.AiNpuTokens.Meaning"), "tok/s", false, 0.05, 1.0, 0.0, "0.0"),
     ];
@@ -72,7 +72,7 @@ public static class Benchmarks
 
     public static bool IsDeveloperKind(BenchmarkKind k) => DeveloperKinds.Contains(k);
 
-    /// <summary>Optional AI LLM tokens/sec benchmarks (GPU and NPU via Windows ML; off by default in TuneUp, ranked in cross-PC comparisons).</summary>
+    /// <summary>Optional AI LLM tokens/sec benchmarks (GPU and NPU via Windows ML; off by default, also in a tune-up).</summary>
     public static readonly IReadOnlyList<BenchmarkKind> AiKinds = [BenchmarkKind.AiGpuTokens, BenchmarkKind.AiNpuTokens];
 
     public static bool IsAiKind(BenchmarkKind k) => AiKinds.Contains(k);
@@ -195,7 +195,8 @@ public static class BenchmarkGoals
             Build => avail.Contains(BenchmarkKind.DeveloperCSharp)
                 ? avail.Where(k => k is BenchmarkKind.DeveloperCSharp or BenchmarkKind.DiskLatency).ToList()
                 : [],
-            TuneUp => avail,
+            // The AI tests are opt-in: a tune-up runs them only when someone ticks them.
+            TuneUp => avail.Where(k => !Benchmarks.IsAiKind(k)).ToList(),
             _ => avail,
         };
     }
@@ -219,8 +220,10 @@ public static class BuiltInPrograms
 /// <param name="Detail">Extra breakdown shown with the comparison (start-up: time until the desktop + settling after sign-in).</param>
 /// <param name="RunIdentity">Structured browser/version/launch-mode identity for Speedometer 3 comparisons.</param>
 /// <param name="DeveloperBuild">Structured developer clean-build telemetry (cold/warm medians, restore, AV cost, band).</param>
+/// <param name="AiIdentity">Provider, precision and chip of an AI tokens/sec result, so unlike runs aren't compared.</param>
 public sealed record BenchmarkMeasurement(BenchmarkKind Kind, IReadOnlyList<double> Samples, string? Note = null, string? Detail = null,
-    SpeedometerRunIdentity? RunIdentity = null, DeveloperBuildResult? DeveloperBuild = null)
+    SpeedometerRunIdentity? RunIdentity = null, DeveloperBuildResult? DeveloperBuild = null,
+    AiTokensRunIdentity? AiIdentity = null)
 {
     public double? Median
     {
@@ -391,7 +394,8 @@ public sealed record BenchmarkDelta(BenchmarkInfo Info, double? Before, double? 
             string.Create(CultureInfo.InvariantCulture, $"{(Verdict == BenchmarkVerdict.Better ? "+" : "-")}{Math.Abs(gb):0.0} GB {(Verdict == BenchmarkVerdict.Better ? "freed" : "used")}"),
         _ when Info.Kind == BenchmarkKind.MemoryUsedMb && AbsoluteChange is { } mb =>
             string.Create(CultureInfo.InvariantCulture, $"{Math.Abs(mb):0} MB {(Verdict == BenchmarkVerdict.Better ? "freed" : "more")} ({Math.Abs(ImprovementPercent!.Value):0}% {(Verdict == BenchmarkVerdict.Better ? Info.BetterWord : Info.WorseWord)})"),
-        _ when Info.Weight == 0 && AbsoluteChange is { } n =>
+        // Inventory counts read "9 fewer". The other tests without a weight (C# build, AI tokens/sec) are speeds, so they read as a percent.
+        _ when Info.Weight == 0 && !Benchmarks.IsDeveloperKind(Info.Kind) && !Benchmarks.IsAiKind(Info.Kind) && AbsoluteChange is { } n =>
             string.Create(CultureInfo.InvariantCulture, $"{Math.Abs(n):0} {(Verdict == BenchmarkVerdict.Better ? Info.BetterWord : Info.WorseWord)}"),
         _ => string.Create(CultureInfo.InvariantCulture, $"{Math.Abs(ImprovementPercent!.Value):0}% {(Verdict == BenchmarkVerdict.Better ? Info.BetterWord : Info.WorseWord)}"),
     };
@@ -447,6 +451,11 @@ public sealed record BenchmarkComparison(IReadOnlyList<BenchmarkDelta> Deltas, d
             if (b.RunIdentity is { } bi && a.RunIdentity is { } ai && !bi.IsComparableTo(ai))
             {
                 deltas.Add(new(info, bv, av, BenchmarkVerdict.NotMeasured, null, SpeedometerRunIdentity.MismatchReason(bi, ai)));
+                continue;
+            }
+            if (b.AiIdentity is { } bAi && a.AiIdentity is { } aAi && AiTokensRunIdentity.MismatchReason(bAi, aAi) is { } aiMismatch)
+            {
+                deltas.Add(new(info, bv, av, BenchmarkVerdict.NotMeasured, null, aiMismatch));
                 continue;
             }
             var diff = info.LowerIsBetter ? bv - av : av - bv;           // > 0 means better

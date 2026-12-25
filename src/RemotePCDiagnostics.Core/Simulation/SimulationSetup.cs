@@ -82,6 +82,7 @@ public static class SimulationSetup
         // Every process the app starts goes to the simulated launcher (fixes, osquery, the security audit, toolchain probes).
         RecordReplaySwitches.Replace<Osquery.IProcessLauncher>(services, _ => launcher);
         RecordReplaySwitches.Replace<Benchmarks.ISpeedometerRunner>(services, _ => new SimulatedSpeedometerRunner());
+        RecordReplaySwitches.Replace<Benchmarks.IAiTokensBenchmarkRunner>(services, _ => new SimulatedAiTokensRunner());
         // Reports, the QA certificate and the top bar show the simulated PC, stamped Simulated.
         RecordReplaySwitches.Replace<Platform.IMachineEnvironment>(services, _ => new SimulatedMachineEnvironment(options.ComputerName,
             SimulatedMachineEnvironment.OperatingSystemOf(recording.Machine)));

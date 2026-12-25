@@ -23,7 +23,7 @@ public sealed class AiTokensBenchmarkTests
     }
 
     [Fact]
-    public async Task BenchmarkRunner_records_gpu_and_npu_tokens_and_upload_ranks_them()
+    public async Task BenchmarkRunner_records_gpu_and_npu_tokens_and_upload_lists_them_without_weight()
     {
         var probes = new FakeAiProbes(
             gpu: new AiTokensBenchmarkResult(
@@ -71,10 +71,12 @@ public sealed class AiTokensBenchmarkTests
         var upNpu = Assert.Single(upload.Results, r => r.Kind == "AiNpuTokens");
         Assert.Equal("tok/s", upGpu.Unit);
         Assert.False(upGpu.LowerIsBetter);
-        Assert.Equal(1.0, upGpu.Weight);
+        Assert.Equal(0.0, upGpu.Weight);
+        Assert.Equal("gpu|dmlexecutionprovider|fp16", upGpu.Comparable);
         Assert.Equal(55.7, upGpu.Value);
         Assert.Equal("tok/s", upNpu.Unit);
-        Assert.Equal(1.0, upNpu.Weight);
+        Assert.Equal(0.0, upNpu.Weight);
+        Assert.Equal("npu|fp16", upNpu.Comparable);
         Assert.Equal(60.1, upNpu.Value);
     }
 
@@ -94,8 +96,64 @@ public sealed class AiTokensBenchmarkTests
         Assert.Contains("No Windows ML NPU", npu.Note);
     }
 
-    private sealed class FakeAiProbes(AiTokensBenchmarkResult? gpu, AiTokensBenchmarkResult? npu) : IBenchmarkProbes
+    [Fact]
+    public async Task Ai_tests_are_offered_only_where_they_can_run_and_a_tune_up_leaves_them_off()
     {
+        var svc = new BenchmarkService(new BenchmarkRunner(new FakeAiProbes(null, null, AiAcceleratorKind.Gpu)), new MemoryStore());
+        Assert.False(svc.IsKindAvailable(BenchmarkKind.AiGpuTokens));
+
+        await svc.RefreshDeveloperEnvironmentAsync(TestContext.Current.CancellationToken);
+
+        Assert.True(svc.IsKindAvailable(BenchmarkKind.AiGpuTokens));
+        Assert.False(svc.IsKindAvailable(BenchmarkKind.AiNpuTokens));
+        var npu = svc.TestChoices().Single(c => c.Id == nameof(BenchmarkKind.AiNpuTokens));
+        Assert.False(npu.Available);
+        Assert.Equal(BenchmarkTestRules.UnavailableReason, npu.Reason);
+        var tuneUp = BenchmarkGoals.KindsFor(BenchmarkGoals.TuneUp, svc.AvailableBenchmarks.Select(b => b.Kind));
+        Assert.DoesNotContain(tuneUp, Benchmarks.IsAiKind);
+        Assert.Contains(BenchmarkKind.CpuMulti, tuneUp);
+    }
+
+    private static readonly AiTokensRunIdentity Dml16 = new(AiAcceleratorKind.Gpu, "DmlExecutionProvider", "FP16", "10DE:2684");
+
+    private static BenchmarkDelta Compare(BenchmarkKind kind, double before, double after, AiTokensRunIdentity? b = null, AiTokensRunIdentity? a = null)
+    {
+        BenchmarkState saved = new(new BenchmarkSettings(),
+            new(BenchmarkPhase.Before, DateTimeOffset.UtcNow, new(false, 45), [new(kind, [before], AiIdentity: b)]),
+            new(BenchmarkPhase.After, DateTimeOffset.UtcNow, new(false, 45), [new(kind, [after], AiIdentity: a)]));
+        var state = BenchmarkState.FromJson(saved.ToJson())!; // the identity survives a restart
+        return Assert.Single(BenchmarkComparison.Build(state.Before, state.After).Deltas);
+    }
+
+    [Theory]
+    [InlineData("DmlExecutionProvider", "FP32", "10DE:2684", "Different precision")]
+    [InlineData("QNNExecutionProvider", "FP16", "10DE:2684", "Different Windows ML provider")]
+    [InlineData("DmlExecutionProvider", "FP16", "8086:7D55", "different chip")]
+    public void Runs_measured_differently_are_not_compared(string provider, string precision, string device, string reason)
+    {
+        var delta = Compare(BenchmarkKind.AiGpuTokens, 55.7, 28, Dml16, Dml16 with { Provider = provider, Precision = precision, DeviceId = device });
+        Assert.Equal(BenchmarkVerdict.NotMeasured, delta.Verdict);
+        Assert.Contains(reason, delta.Note);
+    }
+
+    [Fact]
+    public void Changes_in_speed_tests_without_a_weight_read_as_a_percent()
+    {
+        Assert.Equal("10% faster", Compare(BenchmarkKind.AiGpuTokens, 50, 55, Dml16, Dml16).ChangeSummary);
+        Assert.Equal("20% slower", Compare(BenchmarkKind.AiNpuTokens, 50, 40).ChangeSummary);
+        Assert.Equal("25% faster", Compare(BenchmarkKind.DeveloperCSharp, 20, 15).ChangeSummary);
+        Assert.Equal("9 fewer", Compare(BenchmarkKind.EnabledStartupApps, 20, 11).ChangeSummary);
+    }
+
+    private sealed class MemoryStore : IBenchmarkStore
+    {
+        public BenchmarkState? Load() => null;
+        public void Save(BenchmarkState state) { }
+    }
+
+    private sealed class FakeAiProbes(AiTokensBenchmarkResult? gpu, AiTokensBenchmarkResult? npu, params AiAcceleratorKind[] detected) : IBenchmarkProbes
+    {
+        public Task<IReadOnlyList<AiAcceleratorKind>> DetectAiAcceleratorsAsync(CancellationToken ct) => Task.FromResult<IReadOnlyList<AiAcceleratorKind>>(detected);
         public BenchmarkConditions ReadConditions() => new(false, 45);
         public Task<IdleSample?> SampleIdleAsync(TimeSpan duration, CancellationToken ct) => Task.FromResult<IdleSample?>(null);
         public Task<double?> StartProgramAsync(BuiltInProgram program, CancellationToken ct) => Task.FromResult<double?>(null);

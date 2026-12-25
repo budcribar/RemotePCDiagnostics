@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using Microsoft.ML.OnnxRuntime;
 using RemotePCDiagnostics.Core.Benchmarks;
+using RemotePCDiagnostics.Core.Npu;
 
 namespace RemotePCDiagnostics.Host;
 
@@ -8,14 +9,36 @@ namespace RemotePCDiagnostics.Host;
 /// Runs the synthetic LLM transformer-block tokens/sec benchmark on a Windows ML GPU or NPU execution provider
 /// with CPU fallback strictly disabled.
 /// </summary>
-internal sealed class WindowsMlAiTokensRunner(ILogger? log = null) : IAiTokensBenchmarkRunner
+[RemotePCDiagnostics.Core.Simulation.HardwareAccess]
+internal sealed class WindowsMlAiTokensRunner(INpuIo npu, ILogger? log = null) : IAiTokensBenchmarkRunner
 {
+    /// <summary>Longest the NPU lookup may take before the NPU test is left out.</summary>
+    private static readonly TimeSpan DetectionTimeout = TimeSpan.FromSeconds(20);
+
+    /// <summary>Windows ML needs Windows 11 24H2.</summary>
+    private static bool HasWindowsMl => OperatingSystem.IsWindowsVersionAtLeast(10, 0, 26100);
+
+    public async Task<IReadOnlyList<AiAcceleratorKind>> DetectAsync(CancellationToken ct)
+    {
+        if (!HasWindowsMl) return [];
+        try
+        {
+            var npus = await Task.Run(npu.ListDevices, ct).WaitAsync(DetectionTimeout, ct).ConfigureAwait(false);
+            if (npus.Count > 0) return [AiAcceleratorKind.Gpu, AiAcceleratorKind.Npu];
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            log?.Warn($"[benchmark] NPU lookup failed, AI NPU test left out: {ex.Message}");
+        }
+        return [AiAcceleratorKind.Gpu];
+    }
+
     public Task<AiTokensBenchmarkResult?> RunAsync(AiAcceleratorKind target, TimeSpan phaseBudget, CancellationToken ct) =>
         Task.Run(() => RunCore(target, phaseBudget, ct), ct);
 
     private AiTokensBenchmarkResult? RunCore(AiAcceleratorKind target, TimeSpan phaseBudget, CancellationToken ct)
     {
-        if (!OperatingSystem.IsWindowsVersionAtLeast(10, 0, 26100))
+        if (!HasWindowsMl)
             return new AiTokensBenchmarkResult(target, Succeeded: false, Note: "Requires Windows 11 24H2 or newer (Windows ML).");
 
         ct.ThrowIfCancellationRequested();
@@ -98,7 +121,8 @@ internal sealed class WindowsMlAiTokensRunner(ILogger? log = null) : IAiTokensBe
                             PrefillMsPerLayer: prefillMsPerLayer,
                             Precision: prec,
                             ProviderName: device.EpName,
-                            DeviceVendor: string.IsNullOrWhiteSpace(device.HardwareDevice.Vendor) ? null : device.HardwareDevice.Vendor);
+                            DeviceVendor: string.IsNullOrWhiteSpace(device.HardwareDevice.Vendor) ? null : device.HardwareDevice.Vendor,
+                            DeviceId: $"{device.HardwareDevice.VendorId:X4}:{device.HardwareDevice.DeviceId:X4}");
                     }
                     catch (OperationCanceledException) when (ct.IsCancellationRequested)
                     {

@@ -87,6 +87,7 @@ public class HardwareCallScannerTests
             services.AddSingleton<Core.Stress.IWindowsMemoryDiagnosticLauncher>(_ => new Core.Stress.MdschedLauncher());
             services.AddSingleton<IProcessLauncher>(_ => new SystemProcessLauncher());
             services.AddSingleton<Core.Benchmarks.ISpeedometerRunner>(_ => new Core.Benchmarks.SystemSpeedometerRunner());
+            services.AddSingleton<Core.Benchmarks.IAiTokensBenchmarkRunner>(_ => throw new InvalidOperationException("The real AI benchmark runner was resolved."));
             var sample = RecordingLibrary.All()["sample/sample-laptop"];
             SimulationSetup.Apply(services, new SimulationOptions("TEST-PC (simulated)", sample, folder, []));
             using var sp = services.BuildServiceProvider();
@@ -97,7 +98,7 @@ public class HardwareCallScannerTests
                 sp.GetRequiredService<Core.Areas.IUserEnvironmentStore>(), sp.GetRequiredService<Core.Audio.ICapturePrivacyStore>(),
                 sp.GetRequiredService<Core.Stress.IMemTestHelperLauncher>(), sp.GetRequiredService<Core.Stress.IWindowsMemoryDiagnosticLauncher>(),
                 sp.GetRequiredService<SystemCommandRunner>().Launcher, sp.GetRequiredService<IProcessLauncher>(),
-                sp.GetRequiredService<Core.Benchmarks.ISpeedometerRunner>(),
+                sp.GetRequiredService<Core.Benchmarks.ISpeedometerRunner>(), sp.GetRequiredService<Core.Benchmarks.IAiTokensBenchmarkRunner>(),
             ];
             foreach (var service in resolved)
                 Assert.False(service.GetType().IsDefined(typeof(HardwareAccessAttribute), inherit: false), $"{service.GetType().Name} reaches the real PC");
@@ -118,6 +119,14 @@ public class HardwareCallScannerTests
                 .RunAsync(new Core.Benchmarks.SpeedometerBrowser("chromium", "Edge", @"C:\missing\msedge.exe"), folder, TimeSpan.FromSeconds(1), null, default);
             Assert.Null(speedometer.Score);
             Assert.StartsWith("Not simulated", speedometer.Note);
+
+            // The AI benchmarks would use this computer's own GPU and NPU: a simulated PC doesn't offer or run them.
+            var ai = sp.GetRequiredService<Core.Benchmarks.IAiTokensBenchmarkRunner>();
+            Assert.IsType<SimulatedAiTokensRunner>(ai);
+            Assert.Empty(await ai.DetectAsync(default));
+            var aiRun = await ai.RunAsync(Core.Benchmarks.AiAcceleratorKind.Gpu, TimeSpan.FromSeconds(1), default);
+            Assert.False(aiRun!.Succeeded);
+            Assert.StartsWith("Not simulated", aiRun.Note);
         }
         finally
         {

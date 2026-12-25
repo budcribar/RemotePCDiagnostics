@@ -213,3 +213,14 @@ public sealed class SimulatedSpeedometerRunner : Benchmarks.ISpeedometerRunner
         Microsoft.Extensions.Logging.ILogger? log, CancellationToken ct) =>
         Task.FromResult(new Benchmarks.SpeedometerResult(null, browser.Engine, browser.DisplayName, browser.Version, Note: Note));
 }
+
+/// <summary>The AI tokens/sec benchmarks on a simulated PC: they would use this computer's own GPU and NPU, so they are not offered and never run.</summary>
+public sealed class SimulatedAiTokensRunner : Benchmarks.IAiTokensBenchmarkRunner
+{
+    public const string Note = "Not simulated on this PC: the AI benchmarks don't run on a simulated PC.";
+
+    public Task<IReadOnlyList<Benchmarks.AiAcceleratorKind>> DetectAsync(CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<Benchmarks.AiAcceleratorKind>>([]);
+    public Task<Benchmarks.AiTokensBenchmarkResult?> RunAsync(Benchmarks.AiAcceleratorKind target, TimeSpan phaseBudget, CancellationToken ct) =>
+        Task.FromResult<Benchmarks.AiTokensBenchmarkResult?>(new(target, Succeeded: false, Note: Note));
+}

@@ -41,6 +41,8 @@ public interface IBenchmarkProbes
     Task<SpeedometerResult?> RunSpeedometerAsync(TimeSpan timeout, string? preferredEngine, CancellationToken ct) => Task.FromResult<SpeedometerResult?>(null);
     /// <summary>Runs the pinned C# clean-build benchmark (cold + warm, restore timed separately).</summary>
     Task<DeveloperBuildResult?> RunDeveloperCSharpAsync(bool includeAntivirusComparison, IProgress<string>? progress, CancellationToken ct, int? targetDotNetSdkMajor = null, string? buildWorkRoot = null, string? customSolutionPath = null) => Task.FromResult<DeveloperBuildResult?>(null);
+    /// <summary>Which AI tokens/sec tests this PC can run (none by default). Runs no model and downloads nothing.</summary>
+    Task<IReadOnlyList<AiAcceleratorKind>> DetectAiAcceleratorsAsync(CancellationToken ct) => Task.FromResult<IReadOnlyList<AiAcceleratorKind>>([]);
     /// <summary>Runs the synthetic LLM tokens/sec benchmark on a Windows ML GPU or NPU execution provider.</summary>
     Task<AiTokensBenchmarkResult?> RunAiTokensAsync(AiAcceleratorKind target, TimeSpan phaseBudget, CancellationToken ct) => Task.FromResult<AiTokensBenchmarkResult?>(null);
 }
@@ -78,6 +80,9 @@ public sealed record BootRecord(DateTimeOffset Time, double BootSeconds, double?
 public sealed class BenchmarkRunner(IBenchmarkProbes probes, ILogger? log = null, Func<string, CancellationToken, Task>? resolve = null,
     Func<TimeSpan, CancellationToken, Task>? delay = null)
 {
+    /// <inheritdoc cref="IBenchmarkProbes.DetectAiAcceleratorsAsync"/>
+    public Task<IReadOnlyList<AiAcceleratorKind>> DetectAiAcceleratorsAsync(CancellationToken ct) => probes.DetectAiAcceleratorsAsync(ct);
+
     private readonly Func<TimeSpan, CancellationToken, Task> wait = delay ?? new Func<TimeSpan, CancellationToken, Task>(Task.Delay);
     public const int BootsBefore = 3;
     public static readonly string[] LookupDomains =
@@ -263,7 +268,7 @@ public sealed class BenchmarkRunner(IBenchmarkProbes probes, ILogger? log = null
                     try { res = await probes.RunAiTokensAsync(AiAcceleratorKind.Gpu, settings.AiTokensPhaseBudget, ct).ConfigureAwait(false); }
                     catch (Exception ex) when (ex is not OperationCanceledException) { Log("ai-gpu-tokens: " + ex.Message); note = "AI GPU token benchmark couldn't run"; }
                     if (res is { Succeeded: true, DecodeTokensPerSec: { } decode })
-                        list.Add(new(BenchmarkKind.AiGpuTokens, [decode], null, res.FormatDetail()));
+                        list.Add(new(BenchmarkKind.AiGpuTokens, [decode], null, res.FormatDetail(), AiIdentity: res.ToIdentity()));
                     else
                         list.Add(new(BenchmarkKind.AiGpuTokens, [], res?.Note ?? note ?? "not available"));
                 });
@@ -275,7 +280,7 @@ public sealed class BenchmarkRunner(IBenchmarkProbes probes, ILogger? log = null
                     try { res = await probes.RunAiTokensAsync(AiAcceleratorKind.Npu, settings.AiTokensPhaseBudget, ct).ConfigureAwait(false); }
                     catch (Exception ex) when (ex is not OperationCanceledException) { Log("ai-npu-tokens: " + ex.Message); note = "AI NPU token benchmark couldn't run"; }
                     if (res is { Succeeded: true, DecodeTokensPerSec: { } decode })
-                        list.Add(new(BenchmarkKind.AiNpuTokens, [decode], null, res.FormatDetail()));
+                        list.Add(new(BenchmarkKind.AiNpuTokens, [decode], null, res.FormatDetail(), AiIdentity: res.ToIdentity()));
                     else
                         list.Add(new(BenchmarkKind.AiNpuTokens, [], res?.Note ?? note ?? "not available"));
                 });
