@@ -12,12 +12,14 @@ namespace RemotePCDiagnostics.Core.Session;
 /// </summary>
 public static class AgentSystemProtection
 {
+    public readonly record struct RestorePointSummary(int Count, uint LatestSequenceNumber);
+
     public interface IHost
     {
         uint Enable(string driveRoot);
         uint Disable(string driveRoot);
         uint CreateRestorePoint(string description, uint restorePointType, uint eventType);
-        int CountRestorePoints();
+        RestorePointSummary ReadRestorePoints();
     }
 
     public static ProcessResult Run(SystemProtectionAction action, IHost host)
@@ -34,12 +36,13 @@ public static class AgentSystemProtection
 
         if (action.Verb == "checkpoint")
         {
-            var beforeCount = host.CountRestorePoints();
+            var before = host.ReadRestorePoints();
             var code = host.CreateRestorePoint("Remote PC Diagnostics", restorePointType: 12u, eventType: 100u);
             if (code == 0)
             {
-                var afterCount = host.CountRestorePoints();
-                return WindowsAgentNativeOps.Ok(new { Created = afterCount > beforeCount, Count = afterCount });
+                var after = host.ReadRestorePoints();
+                var created = after.LatestSequenceNumber > before.LatestSequenceNumber || after.Count > before.Count;
+                return WindowsAgentNativeOps.Ok(new { Created = created, Count = after.Count, LatestSequenceNumber = after.LatestSequenceNumber });
             }
             return WindowsAgentNativeOps.Failed(ErrorMessage("checkpoint", action.DriveLetter, code));
         }
@@ -88,18 +91,32 @@ public static class AgentSystemProtection
             return Convert.ToUInt32(output?["ReturnValue"] ?? 1u, CultureInfo.InvariantCulture);
         }
 
-        public int CountRestorePoints()
+        public RestorePointSummary ReadRestorePoints()
         {
             try
             {
                 var scope = ConnectScope();
                 using var searcher = new ManagementObjectSearcher(scope, new ObjectQuery("SELECT SequenceNumber FROM SystemRestore"));
                 using var results = searcher.Get();
-                return results.Count;
+                var count = 0;
+                uint latest = 0;
+                foreach (ManagementBaseObject obj in results)
+                {
+                    using (obj)
+                    {
+                        count++;
+                        if (obj["SequenceNumber"] is { } raw)
+                        {
+                            var seq = Convert.ToUInt32(raw, CultureInfo.InvariantCulture);
+                            if (seq > latest) latest = seq;
+                        }
+                    }
+                }
+                return new(count, latest);
             }
             catch
             {
-                return 0;
+                return default;
             }
         }
 
