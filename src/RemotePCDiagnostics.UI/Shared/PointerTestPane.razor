@@ -293,6 +293,7 @@
     private bool _starting;
     private bool _fullscreen;
     private PointerButton? _dragBox;
+    private Task? _dragStartTask;
     private PointerButton? _pressedButton;
     private string? _lastScrollDir;
     /// <summary>Goes up on every press and release, so a press that Windows confirms only after its release doesn't light up.</summary>
@@ -475,26 +476,46 @@
         if (ButtonOf(e.Button) is not { } b) return Task.CompletedTask;
         // dialogs.js moves the box with the pointer; only the press and the release come here.
         _dragBox = box;
-        return Service.ButtonDownAsync(b);
+        _dragStartTask = Service.ButtonDownAsync(b);
+        return _dragStartTask;
     }
 
-    private void OnOverlayUp(PointerEventArgs e)
+    private async Task OnOverlayUp(PointerEventArgs e)
     {
-        if (_dragBox is null) return;
+        if (_dragBox is not { } box) return;
+        var startTask = _dragStartTask;
         _dragBox = null;
+        _dragStartTask = null;
+        if (ButtonOf(e.Button) is { } b && b == box)
+        {
+            string? hitKey = null;
+            try { hitKey = await JS.InvokeAsync<string?>("rpdConsumeDragHit"); }
+            catch { }
+            var expectedKey = box == PointerButton.Left ? "left" : "right";
+            if (string.Equals(hitKey, expectedKey, StringComparison.Ordinal))
+            {
+                if (startTask is not null) await startTask;
+                await Service.DropAsync(box, b);
+                return;
+            }
+        }
+        if (startTask is not null) await startTask;
         Service.CancelDrag();
     }
 
-    private Task OnDrop(PointerButton target, PointerEventArgs e)
+    private async Task OnDrop(PointerButton target, PointerEventArgs e)
     {
         var box = _dragBox;
+        var startTask = _dragStartTask;
         _dragBox = null;
+        _dragStartTask = null;
+        if (startTask is not null) await startTask;
         if (box != target || ButtonOf(e.Button) is not { } b)
         {
             Service.CancelDrag();
-            return Task.CompletedTask;
+            return;
         }
-        return Service.DropAsync(target, b);
+        await Service.DropAsync(target, b);
     }
 
     private static bool IsTouch(PointerEventArgs e) => e.PointerType is "touch" or "pen";

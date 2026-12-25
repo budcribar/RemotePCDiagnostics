@@ -933,10 +933,34 @@
 // of the layout let the other target slide into its grid cell as soon as the drag started).
 (function () {
     let drag = null;
-    const end = () => {
+    let lastHit = null;
+    window.rpdConsumeDragHit = () => { const v = lastHit; lastHit = null; return v; };
+    const targetKeyFor = el => {
+        const id = el.getAttribute('data-testid') || '';
+        if (id === 'pointer-box-left') return 'left';
+        if (id === 'pointer-box-right') return 'right';
+        return null;
+    };
+    const findDrop = key => key ? document.querySelector(`[data-testid="pointer-drop-${key}"]`) : null;
+    const isOverDrop = (el, drop, x, y) => {
+        if (!drop) return false;
+        const t = drop.getBoundingClientRect();
+        if (x >= t.left && x <= t.right && y >= t.top && y <= t.bottom) return true;
+        const b = el.getBoundingClientRect();
+        const cx = (b.left + b.right) / 2, cy = (b.top + b.bottom) / 2;
+        if (cx >= t.left && cx <= t.right && cy >= t.top && cy <= t.bottom) return true;
+        const ow = Math.max(0, Math.min(b.right, t.right) - Math.max(b.left, t.left));
+        const oh = Math.max(0, Math.min(b.bottom, t.bottom) - Math.max(b.top, t.top));
+        const bArea = Math.max(1, b.width * b.height);
+        return (ow * oh) / bArea >= 0.3;
+    };
+    const clearHover = () => document.querySelectorAll('.ptr-drop-over').forEach(d => d.classList.remove('ptr-drop-over'));
+    const end = (e) => {
         if (!drag) return;
-        const el = drag.el;
+        const { el, key, drop } = drag;
+        lastHit = e && e.type === 'pointerup' && isOverDrop(el, drop, e.clientX, e.clientY) ? key : null;
         drag = null;
+        clearHover();
         // After the release has been delivered, so the target under the pointer (not the box) gets the pointerup.
         setTimeout(() => {
             el.classList.remove('ptr-dragging');
@@ -955,23 +979,26 @@
         const tx = (x - drag.dx - drag.home.left) / drag.map.sx;
         const ty = (y - drag.dy - drag.home.top) / drag.map.sy;
         drag.el.style.transform = `translate(${tx}px, ${ty}px)`;
+        if (drag.drop) drag.drop.classList.toggle('ptr-drop-over', isOverDrop(drag.el, drag.drop, x, y));
     };
     document.addEventListener('pointerdown', e => {
         const el = e.target instanceof Element ? e.target.closest('.ptr-box') : null;
         if (!el || drag) return;
+        lastHit = null;
         el.style.transform = '';
         const home = el.getBoundingClientRect();
         el.classList.add('ptr-dragging');
-        drag = { el, id: e.pointerId, dx: e.clientX - home.left, dy: e.clientY - home.top, home, map: calibrate(el, home) };
+        const key = targetKeyFor(el);
+        drag = { el, id: e.pointerId, dx: e.clientX - home.left, dy: e.clientY - home.top, home, map: calibrate(el, home), key, drop: findDrop(key) };
         place(e.clientX, e.clientY);
     }, true);
     document.addEventListener('pointermove', e => {
         if (!drag || e.pointerId !== drag.id) return;
-        if (!drag.el.isConnected) { drag = null; return; }
+        if (!drag.el.isConnected) { drag = null; clearHover(); return; }
         place(e.clientX, e.clientY);
     }, true);
-    document.addEventListener('pointerup', e => { if (drag && e.pointerId === drag.id) end(); }, true);
-    document.addEventListener('pointercancel', e => { if (drag && e.pointerId === drag.id) end(); }, true);
+    document.addEventListener('pointerup', e => { if (drag && e.pointerId === drag.id) end(e); }, true);
+    document.addEventListener('pointercancel', e => { if (drag && e.pointerId === drag.id) end(e); }, true);
 })();
 
 // A tap on a page that doesn't have control does nothing: RemoteBlazorWebView lays a transparent overlay

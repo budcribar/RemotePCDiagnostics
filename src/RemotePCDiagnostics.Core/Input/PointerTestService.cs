@@ -23,6 +23,7 @@ public sealed class PointerTestService : IDisposable
     private readonly HashSet<int> _cells = [];
     private readonly Dictionary<PointerButton, DateTimeOffset> _lastDown = [];
     private PointerButton? _dragButton;
+    private bool _dragMoved;
     private int _screenContacts;
     private DateTimeOffset _lastInput;
     private bool _stopGate;
@@ -128,6 +129,7 @@ public sealed class PointerTestService : IDisposable
             _cells.Clear();
             _lastDown.Clear();
             _dragButton = null;
+            _dragMoved = false;
             _passedAt = null;
             _screenContacts = 0;
             var now = _clock.GetUtcNow();
@@ -275,7 +277,7 @@ public sealed class PointerTestService : IDisposable
         else if (IsStep(PointerStep.Drag))
         {
             if (!await _gate.AcceptAsync(PhysicalInputKind.ButtonDown, button).ConfigureAwait(false)) { Raise(); return false; }
-            lock (_lock) _dragButton = button;
+            lock (_lock) { _dragButton = button; _dragMoved = false; }
             Touched();
         }
         else return false;
@@ -286,17 +288,17 @@ public sealed class PointerTestService : IDisposable
     public async Task DropAsync(PointerButton box, PointerButton button)
     {
         if (!IsStep(PointerStep.Drag)) return;
-        bool started;
-        lock (_lock) { started = _dragButton == button; _dragButton = null; }
+        bool started, moved;
+        lock (_lock) { started = _dragButton == button; moved = _dragMoved; _dragButton = null; _dragMoved = false; }
         if (!started || box != button) return;
-        if (!await _gate.AcceptAsync(PhysicalInputKind.Move).ConfigureAwait(false)) { Raise(); return; }
+        if (!moved && !await _gate.AcceptAsync(PhysicalInputKind.Move).ConfigureAwait(false)) { Raise(); return; }
         Apply(PointerStep.Drag, s => box == PointerButton.Left ? s with { LeftDragged = true } : s with { RightDragged = true });
     }
 
     /// <summary>The drag was released outside a drop target.</summary>
     public void CancelDrag()
     {
-        lock (_lock) _dragButton = null;
+        lock (_lock) { _dragButton = null; _dragMoved = false; }
     }
 
     /// <summary>A scroll in the test area, in the browser's deltas (negative <paramref name="deltaY"/> is up). True when it counted.</summary>
@@ -360,6 +362,10 @@ public sealed class PointerTestService : IDisposable
             else if (e.Kind == PhysicalInputKind.Contacts && e.DeviceKind is PointerDeviceKind.Touchscreen or PointerDeviceKind.Pen)
             {
                 _screenContacts = Math.Max(_screenContacts, e.Value);
+            }
+            else if (step == PointerStep.Drag && e.Kind == PhysicalInputKind.Move && _dragButton is not null)
+            {
+                _dragMoved = true;
             }
         }
         if (changed) Raise();

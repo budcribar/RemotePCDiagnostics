@@ -413,6 +413,27 @@ public class PointerTestTests
     }
 
     [Fact]
+    public async Task A_drag_still_drops_after_pausing_inside_the_target_longer_than_the_move_window()
+    {
+        var (t, hw, c) = New(Mouse);
+        t.Start(Mouse);
+        t.Skip(); // Move
+        t.Skip(); // Buttons
+        t.Skip(); // Scroll
+        Assert.Equal(PointerStep.Drag, t.Current.Current);
+
+        hw.Send(Hw(c, PhysicalInputKind.ButtonDown, Mouse, PointerButton.Left));
+        await t.ButtonDownAsync(PointerButton.Left);
+        hw.Send(Hw(c, PhysicalInputKind.Move, Mouse));
+
+        // Pause inside the target box for longer than PhysicalInputGate.Window (750 ms) before releasing.
+        c.Advance(TimeSpan.FromSeconds(2));
+        await t.DropAsync(PointerButton.Left, PointerButton.Left);
+
+        Assert.True(t.Current.LeftDragged);
+    }
+
+    [Fact]
     public async Task A_touchscreen_passes_when_every_square_is_touched_and_reports_its_touch_points()
     {
         var (t, hw, c) = New(Screen);
