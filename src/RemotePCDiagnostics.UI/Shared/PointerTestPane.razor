@@ -219,7 +219,7 @@
                         @if (!done)
                         {
                             var dragging = _dragBox == b;
-                            <div class="ptr-box @(dragging ? "ptr-dragging" : "")" data-testid="pointer-box-@testKey"
+                            <div class="ptr-box @(dragging ? "ptr-dragging" : "")" data-testid="pointer-box-@testKey" draggable="false"
                                  @onpointerdown="e => OnDragStart(b, e)" @onmousedown:preventDefault="true">@boxLabel</div>
                         }
                     }
