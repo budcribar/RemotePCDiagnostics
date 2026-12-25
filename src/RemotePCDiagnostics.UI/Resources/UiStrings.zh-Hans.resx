@@ -5039,4 +5039,7 @@
   <data name="Interactive.Fingerprint.TouchLabel" xml:space="preserve">
     <value>触碰：</value>
   </data>
+  <data name="Pane.PointerMouseButtonsLabel" xml:space="preserve"><value>鼠标按键</value></data>
+  <data name="Pane.PointerMouse2Button" xml:space="preserve"><value>2 键</value></data>
+  <data name="Pane.PointerMouse3Button" xml:space="preserve"><value>3 键</value></data>
 </root>

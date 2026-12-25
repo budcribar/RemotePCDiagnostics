@@ -10,6 +10,7 @@
     var running = snap.Verdict == PointerTestVerdict.Running;
     var devices = _devices;
     var selected = devices.FirstOrDefault(d => d.Id == _deviceId) ?? devices.FirstOrDefault();
+    var twoButton = IsTwoButton(selected);
 }
 
 <div class="phys-qa-pane" data-testid="interactive-pointer-pane">
@@ -38,12 +39,29 @@
                 }
             </select>
         </label>
+        @if (PointerTestService.CanBeTwoButton(selected))
+        {
+            <div class="ptr-seg" role="group" aria-label="@L("Pane.PointerMouseButtonsLabel")" data-testid="pointer-mouse-buttons-picker">
+                <button type="button" class="ptr-seg-btn @(!twoButton ? "ptr-seg-active" : "")" aria-pressed="@(twoButton ? "false" : "true")" data-testid="pointer-mouse-3btn" disabled="@running" @onclick="() => SetTwoButtonMouse(selected, false)">@L("Pane.PointerMouse3Button")</button>
+                <button type="button" class="ptr-seg-btn @(twoButton ? "ptr-seg-active" : "")" aria-pressed="@(twoButton ? "true" : "false")" data-testid="pointer-mouse-2btn" disabled="@running" @onclick="() => SetTwoButtonMouse(selected, true)">@L("Pane.PointerMouse2Button")</button>
+            </div>
+        }
         <button type="button" class="btn-small" data-testid="pointer-refresh" disabled="@running" @onclick="LoadDevices">@L("Pane.PointerRefreshDevices")</button>
     </div>
 
     @if (selected is not null)
     {
-        <p class="meta" data-testid="pointer-plan">@L("Pane.PointerStepsPlan", string.Join(", ", PointerTestService.StepsFor(selected).Select(PointerTestService.Title)))</p>
+        @if (selected.Kind is PointerDeviceKind.Mouse or PointerDeviceKind.Touchpad)
+        {
+            <div class="ptr-preview-row">
+                <PointerDeviceVisual DeviceKind="@selected.Kind" TwoButtonMouse="@twoButton" Compact="true" />
+                <p class="meta" data-testid="pointer-plan">@L("Pane.PointerStepsPlan", string.Join(", ", PointerTestService.StepsFor(selected, twoButton).Select(PointerTestService.Title)))</p>
+            </div>
+        }
+        else
+        {
+            <p class="meta" data-testid="pointer-plan">@L("Pane.PointerStepsPlan", string.Join(", ", PointerTestService.StepsFor(selected, twoButton).Select(PointerTestService.Title)))</p>
+        }
     }
 
     @if (!snap.InputVerified)
@@ -122,32 +140,68 @@
 
             @if (current == PointerStep.Buttons)
             {
-                <div class="ptr-pad" data-testid="pointer-button-pad" @onpointerdown="OnPadDown" @onmousedown:preventDefault="true">
-                    <span class="@(snap.LeftDoubleClick ? "ptr-ok" : "")">@L("Pane.PositionLeft") @(snap.LeftDoubleClick ? "✓" : "")</span>
-                    @if (!snap.NoMiddleButton)
+                var deviceKind = snap.Device?.Kind ?? PointerDeviceKind.Mouse;
+                <div class="ptr-pad ptr-pad-visual" data-testid="pointer-button-pad"
+                     @onpointerdown="OnPadDown" @onpointerup="OnPadUp" @onpointerleave="OnPadUp" @onmousedown:preventDefault="true">
+                    @if (deviceKind is PointerDeviceKind.Mouse or PointerDeviceKind.Touchpad)
                     {
-                        <span class="@(snap.MiddleDoubleClick ? "ptr-ok" : "")">@L("Pane.PositionMiddle") @(snap.MiddleDoubleClick ? "✓" : "")</span>
+                        <PointerDeviceVisual DeviceKind="@deviceKind"
+                                             TwoButtonMouse="@snap.NoMiddleButton"
+                                             ActiveStep="PointerStep.Buttons"
+                                             Snapshot="@snap"
+                                             PressedButton="@_pressedButton" />
                     }
-                    <span class="@(snap.RightDoubleClick ? "ptr-ok" : "")">@L("Pane.PositionRight") @(snap.RightDoubleClick ? "✓" : "")</span>
+                    <div class="ptr-pad-badges">
+                        <span class="@(snap.LeftDoubleClick ? "ptr-ok" : "")">@L("Pane.PositionLeft") @(snap.LeftDoubleClick ? "✓" : "")</span>
+                        @if (!snap.NoMiddleButton)
+                        {
+                            <span class="@(snap.MiddleDoubleClick ? "ptr-ok" : "")">@L("Pane.PositionMiddle") @(snap.MiddleDoubleClick ? "✓" : "")</span>
+                        }
+                        <span class="@(snap.RightDoubleClick ? "ptr-ok" : "")">@L("Pane.PositionRight") @(snap.RightDoubleClick ? "✓" : "")</span>
+                    </div>
                 </div>
-                <label class="meta" style="display: flex; align-items: center; gap: var(--space-3)"><input type="checkbox" data-testid="pointer-no-middle" checked="@snap.NoMiddleButton" @onchange="OnNoMiddle" /> @L("Pane.PointerNoMiddleButton")</label>
+                @if (PointerTestService.CanBeTwoButton(snap.Device))
+                {
+                    <div class="ptr-mode-bar">
+                        <div class="ptr-seg" role="group" aria-label="@L("Pane.PointerMouseButtonsLabel")">
+                            <button type="button" class="ptr-seg-btn @(!snap.NoMiddleButton ? "ptr-seg-active" : "")" aria-pressed="@(snap.NoMiddleButton ? "false" : "true")" data-testid="pointer-overlay-3btn" @onclick="() => SetTwoButtonMouse(snap.Device, false)">@L("Pane.PointerMouse3Button")</button>
+                            <button type="button" class="ptr-seg-btn @(snap.NoMiddleButton ? "ptr-seg-active" : "")" aria-pressed="@(snap.NoMiddleButton ? "true" : "false")" data-testid="pointer-overlay-2btn" @onclick="() => SetTwoButtonMouse(snap.Device, true)">@L("Pane.PointerMouse2Button")</button>
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    <label class="meta" style="display: flex; align-items: center; gap: var(--space-3)"><input type="checkbox" data-testid="pointer-no-middle" checked="@snap.NoMiddleButton" @onchange="OnNoMiddle" /> @L("Pane.PointerNoMiddleButton")</label>
+                }
             }
             else if (current == PointerStep.Scroll)
             {
-                <div class="ptr-pad" data-testid="pointer-scroll-pad" @onwheel="OnWheel" @onwheel:preventDefault="true">
-                    <span class="@(snap.ScrollUp >= PointerTestService.ScrollsNeeded ? "ptr-ok" : "")">@L("Pane.PointerScrollUp", snap.ScrollUp)</span>
-                    <span class="@(snap.ScrollDown >= PointerTestService.ScrollsNeeded ? "ptr-ok" : "")">@L("Pane.PointerScrollDown", snap.ScrollDown)</span>
-                    @if (PointerTestService.NeedsSideways(snap.Device))
+                var deviceKind = snap.Device?.Kind ?? PointerDeviceKind.Mouse;
+                var showSideways = PointerTestService.NeedsSideways(snap.Device) || snap.ScrollLeft + snap.ScrollRight > 0;
+                <div class="ptr-pad ptr-pad-visual" data-testid="pointer-scroll-pad" @onwheel="OnWheel" @onwheel:preventDefault="true">
+                    @if (deviceKind is PointerDeviceKind.Mouse or PointerDeviceKind.Touchpad)
                     {
-                        <span class="@(snap.ScrollLeft >= PointerTestService.ScrollsNeeded ? "ptr-ok" : "")" data-testid="pointer-scroll-left">@L("Pane.PointerScrollLeft", snap.ScrollLeft)</span>
-                        <span class="@(snap.ScrollRight >= PointerTestService.ScrollsNeeded ? "ptr-ok" : "")" data-testid="pointer-scroll-right">@L("Pane.PointerScrollRight", snap.ScrollRight)</span>
+                        <PointerDeviceVisual DeviceKind="@deviceKind"
+                                             ActiveStep="PointerStep.Scroll"
+                                             Snapshot="@snap"
+                                             LastScrollDir="@_lastScrollDir"
+                                             ShowSidewaysScroll="@showSideways" />
                     }
-                    else if (snap.ScrollLeft + snap.ScrollRight > 0)
-                    {
-                        @* A mouse Windows didn't report a sideways wheel for: shown once it scrolls sideways, never needed. *@
-                        <span data-testid="pointer-scroll-sideways">@L("Pane.PointerScrollSideways", snap.ScrollLeft + snap.ScrollRight)</span>
-                    }
-                    <span>@L("Pane.PointerWheelNotches", snap.WheelTicks)</span>
+                    <div class="ptr-pad-badges">
+                        <span class="@(snap.ScrollUp >= PointerTestService.ScrollsNeeded ? "ptr-ok" : "")">@L("Pane.PointerScrollUp", snap.ScrollUp)</span>
+                        <span class="@(snap.ScrollDown >= PointerTestService.ScrollsNeeded ? "ptr-ok" : "")">@L("Pane.PointerScrollDown", snap.ScrollDown)</span>
+                        @if (PointerTestService.NeedsSideways(snap.Device))
+                        {
+                            <span class="@(snap.ScrollLeft >= PointerTestService.ScrollsNeeded ? "ptr-ok" : "")" data-testid="pointer-scroll-left">@L("Pane.PointerScrollLeft", snap.ScrollLeft)</span>
+                            <span class="@(snap.ScrollRight >= PointerTestService.ScrollsNeeded ? "ptr-ok" : "")" data-testid="pointer-scroll-right">@L("Pane.PointerScrollRight", snap.ScrollRight)</span>
+                        }
+                        else if (snap.ScrollLeft + snap.ScrollRight > 0)
+                        {
+                            @* A mouse Windows didn't report a sideways wheel for: shown once it scrolls sideways, never needed. *@
+                            <span data-testid="pointer-scroll-sideways">@L("Pane.PointerScrollSideways", snap.ScrollLeft + snap.ScrollRight)</span>
+                        }
+                        <span>@L("Pane.PointerWheelNotches", snap.WheelTicks)</span>
+                    </div>
                 </div>
             }
             else if (current == PointerStep.Drag)
@@ -173,10 +227,15 @@
             }
             else if (current == PointerStep.TouchpadGestures)
             {
-                <div class="ptr-pad" data-testid="pointer-gesture-pad" @onpointerdown="OnPadDown" @onmousedown:preventDefault="true">
-                    <span class="@(snap.TapToClick ? "ptr-ok" : "")">@L("Pane.PointerTap") @(snap.TapToClick ? "✓" : "")</span>
-                    <span class="@(snap.TwoFingerClick ? "ptr-ok" : "")">@L("Pane.PointerTwoFingerClick") @(snap.TwoFingerClick ? "✓" : "")</span>
-                    <span class="@(snap.MaxTouchpadContacts >= 3 ? "ptr-ok" : "")">@L("Pane.PointerMostFingers", snap.MaxTouchpadContacts)</span>
+                <div class="ptr-pad ptr-pad-visual" data-testid="pointer-gesture-pad" @onpointerdown="OnPadDown" @onpointerup="OnPadUp" @onpointerleave="OnPadUp" @onmousedown:preventDefault="true">
+                    <PointerDeviceVisual DeviceKind="PointerDeviceKind.Touchpad"
+                                         ActiveStep="PointerStep.TouchpadGestures"
+                                         Snapshot="@snap" />
+                    <div class="ptr-pad-badges">
+                        <span class="@(snap.TapToClick ? "ptr-ok" : "")">@L("Pane.PointerTap") @(snap.TapToClick ? "✓" : "")</span>
+                        <span class="@(snap.TwoFingerClick ? "ptr-ok" : "")">@L("Pane.PointerTwoFingerClick") @(snap.TwoFingerClick ? "✓" : "")</span>
+                        <span class="@(snap.MaxTouchpadContacts >= 3 ? "ptr-ok" : "")">@L("Pane.PointerMostFingers", snap.MaxTouchpadContacts)</span>
+                    </div>
                 </div>
             }
             else if (current == PointerStep.Move)
@@ -234,6 +293,12 @@
     private bool _starting;
     private bool _fullscreen;
     private PointerButton? _dragBox;
+    private PointerButton? _pressedButton;
+    private string? _lastScrollDir;
+    /// <summary>Goes up on every press and release, so a press that Windows confirms only after its release doesn't light up.</summary>
+    private int _press;
+    /// <summary>The mice the person said have two buttons. Kept per device: the choice for one mouse must not leave out another's middle button.</summary>
+    private readonly HashSet<string> _twoButtonMice = [];
     private readonly HashSet<long> _touches = [];
     private double _gridLeft, _gridTop, _gridW, _gridH;
 
@@ -272,6 +337,17 @@
 
     private void OnNoMiddle(ChangeEventArgs e) => Service.SetNoMiddleButton(e.Value is true || string.Equals(e.Value?.ToString(), "true", StringComparison.OrdinalIgnoreCase));
 
+    private bool IsTwoButton(PointerDevice? device) => PointerTestService.CanBeTwoButton(device) && _twoButtonMice.Contains(device!.Id);
+
+    private void SetTwoButtonMouse(PointerDevice? device, bool twoButton)
+    {
+        if (device is null) return;
+        if (twoButton) _twoButtonMice.Add(device.Id);
+        else _twoButtonMice.Remove(device.Id);
+        if (Service.Current.Verdict == PointerTestVerdict.Running)
+            Service.SetNoMiddleButton(twoButton);
+    }
+
     private async Task Start()
     {
         if (_starting || Service.Current.Verdict == PointerTestVerdict.Running) return;
@@ -281,10 +357,14 @@
         try
         {
             _dragBox = null;
+            _pressedButton = null;
+            _lastScrollDir = null;
             _touches.Clear();
             (_gridLeft, _gridTop, _gridW, _gridH) = (0, 0, 0, 0);
             var moduleRun = Diagnostics.CanRun(ModuleSlugs.PointerTest) ? Diagnostics.RunAsync(ModuleSlugs.PointerTest) : null;
             Service.Start(device);
+            if (IsTwoButton(device))
+                Service.SetNoMiddleButton(true);
             StartTicker();
             _fullscreen = true;
             App.Fullscreen?.RequestFullscreen(true);
@@ -369,9 +449,26 @@
         _ => null,
     };
 
-    private Task OnPadDown(PointerEventArgs e) => ButtonOf(e.Button) is { } b ? Service.ButtonDownAsync(b) : Task.CompletedTask;
+    // Only input that counts lights up: a remote technician's click or scroll never came from this PC's hardware.
+    private async Task OnPadDown(PointerEventArgs e)
+    {
+        if (ButtonOf(e.Button) is not { } b) return;
+        var press = ++_press;
+        if (await Service.ButtonDownAsync(b) && press == _press) _pressedButton = b;
+    }
 
-    private Task OnWheel(WheelEventArgs e) => Service.ScrollAsync(e.DeltaX, e.DeltaY);
+    private void OnPadUp(PointerEventArgs _)
+    {
+        _press++;
+        _pressedButton = null;
+    }
+
+    private async Task OnWheel(WheelEventArgs e)
+    {
+        // The same rule as ScrollAsync: any up or down movement counts as that, sideways only without it.
+        var dir = e.DeltaY != 0 ? (e.DeltaY < 0 ? "up" : "down") : e.DeltaX < 0 ? "left" : "right";
+        if (await Service.ScrollAsync(e.DeltaX, e.DeltaY)) _lastScrollDir = dir;
+    }
 
     private Task OnDragStart(PointerButton box, PointerEventArgs e)
     {

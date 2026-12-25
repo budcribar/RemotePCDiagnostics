@@ -5043,4 +5043,7 @@
   <data name="Plans.Locked.Row" xml:space="preserve"><value>Included in the {0} one-time plan for this PC</value></data>
   <data name="Plans.Locked.Chip" xml:space="preserve"><value>Locked</value></data>
   <data name="Plans.Locked.Repairs" xml:space="preserve"><value>One-click repairs for this come with the {0} plan</value></data>
+  <data name="Pane.PointerMouseButtonsLabel" xml:space="preserve"><value>Mouse buttons</value></data>
+  <data name="Pane.PointerMouse2Button" xml:space="preserve"><value>2-button</value></data>
+  <data name="Pane.PointerMouse3Button" xml:space="preserve"><value>3-button</value></data>
 </root>

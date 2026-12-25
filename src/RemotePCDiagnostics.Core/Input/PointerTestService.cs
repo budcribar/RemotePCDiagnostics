@@ -60,6 +60,16 @@ public sealed class PointerTestService : IDisposable
         set => _gate.RemoteSessionActive = value;
     }
 
+    /// <summary>
+    /// Whether the person can say this is a 2-button mouse (left and right only, no wheel), which leaves out the Scroll step. Not the unnamed
+    /// entry used when Windows can't list the devices: that may be a touchpad.
+    /// </summary>
+    public static bool CanBeTwoButton(PointerDevice? device) => device is { Kind: PointerDeviceKind.Mouse } && !string.IsNullOrEmpty(device.Id);
+
+    /// <summary>The steps for a device; a 2-button mouse has no wheel, so no Scroll step.</summary>
+    public static IReadOnlyList<PointerStep> StepsFor(PointerDevice device, bool twoButton) =>
+        twoButton && CanBeTwoButton(device) ? StepsFor(device).Where(s => s != PointerStep.Scroll).ToList() : StepsFor(device);
+
     public static IReadOnlyList<PointerStep> StepsFor(PointerDevice device) => device.Kind switch
     {
         PointerDeviceKind.Touchscreen => [PointerStep.TouchGrid],
@@ -96,6 +106,8 @@ public sealed class PointerTestService : IDisposable
         PointerStep.Scroll when device?.Kind == PointerDeviceKind.Mouse && !string.IsNullOrEmpty(device.Id) =>
             $"Scroll up and down at least {ScrollsNeeded} times each with the wheel.",
         PointerStep.Move => "Move the pointer onto each of the four corner targets.",
+        PointerStep.Buttons when CanBeTwoButton(device) =>
+            "Double-click the left, middle and right buttons inside the box. No wheel or middle button? Choose 2-button below.",
         PointerStep.Buttons => "Double-click the left, middle and right buttons inside the box. No middle button? Tick \"My device has no middle button\".",
         PointerStep.Scroll => $"Scroll up and down at least {ScrollsNeeded} times each, with the wheel or two fingers.",
         PointerStep.Drag => "Hold the left button and drag the Left box onto its target, then hold the right button and drag the Right box onto its target.",
@@ -161,11 +173,27 @@ public sealed class PointerTestService : IDisposable
     /// <summary>The person says the current step doesn't work on their device.</summary>
     public void FailStep() => EndStep(PointerStepState.Failed, "The person said it doesn't work.");
 
+    private const string NoWheelReason = "A 2-button mouse has no wheel.";
+
+    /// <summary>The device has no middle button. On a mouse (<see cref="CanBeTwoButton"/>) that also means no wheel: Scroll is left out.</summary>
     public void SetNoMiddleButton(bool none)
     {
         lock (_lock)
         {
             _current = _current with { NoMiddleButton = none };
+            if (CanBeTwoButton(_current.Device))
+            {
+                // Only a Scroll step still to come changes; one that ran keeps its result.
+                _current = _current with
+                {
+                    Steps = _current.Steps.Select(s => s switch
+                    {
+                        { Step: PointerStep.Scroll, State: PointerStepState.Pending } when none => s with { State = PointerStepState.NotSupported, Reason = NoWheelReason },
+                        { Step: PointerStep.Scroll, State: PointerStepState.NotSupported, Reason: NoWheelReason } when !none => s with { State = PointerStepState.Pending, Reason = null },
+                        _ => s,
+                    }).ToList(),
+                };
+            }
             CheckStepLocked();
         }
         Raise();
@@ -209,13 +237,13 @@ public sealed class PointerTestService : IDisposable
         Apply(PointerStep.Move, s => s with { Corners = s.Corners | (1 << corner) });
     }
 
-    /// <summary>A button went down in the test area.</summary>
-    public async Task ButtonDownAsync(PointerButton button)
+    /// <summary>A button went down in the test area. True when it counted as input from the chosen device.</summary>
+    public async Task<bool> ButtonDownAsync(PointerButton button)
     {
         var at = _clock.GetUtcNow();
         if (IsStep(PointerStep.Buttons))
         {
-            if (!await _gate.AcceptAsync(PhysicalInputKind.ButtonDown, button).ConfigureAwait(false)) { Raise(); return; }
+            if (!await _gate.AcceptAsync(PhysicalInputKind.ButtonDown, button).ConfigureAwait(false)) { Raise(); return false; }
             Apply(PointerStep.Buttons, s =>
             {
                 var dbl = _lastDown.TryGetValue(button, out var prev) && at - prev <= DoubleClickTime;
@@ -233,23 +261,25 @@ public sealed class PointerTestService : IDisposable
         {
             if (button == PointerButton.Left)
             {
-                if (!await _gate.AcceptAsync(PhysicalInputKind.Contacts).ConfigureAwait(false)) { Raise(); return; }
+                if (!await _gate.AcceptAsync(PhysicalInputKind.Contacts).ConfigureAwait(false)) { Raise(); return false; }
                 // A tap is finger contact with no press of the touchpad's button.
                 if (!_gate.RecentTouchpadPress()) Apply(PointerStep.TouchpadGestures, s => s with { TapToClick = true });
                 else Touched();
             }
             else if (button == PointerButton.Right)
             {
-                if (!await _gate.AcceptAsync(PhysicalInputKind.Contacts, minContacts: 2).ConfigureAwait(false)) { Raise(); return; }
+                if (!await _gate.AcceptAsync(PhysicalInputKind.Contacts, minContacts: 2).ConfigureAwait(false)) { Raise(); return false; }
                 Apply(PointerStep.TouchpadGestures, s => s with { TwoFingerClick = true });
             }
         }
         else if (IsStep(PointerStep.Drag))
         {
-            if (!await _gate.AcceptAsync(PhysicalInputKind.ButtonDown, button).ConfigureAwait(false)) { Raise(); return; }
+            if (!await _gate.AcceptAsync(PhysicalInputKind.ButtonDown, button).ConfigureAwait(false)) { Raise(); return false; }
             lock (_lock) _dragButton = button;
             Touched();
         }
+        else return false;
+        return true;
     }
 
     /// <summary>The <paramref name="box"/> box was dropped on its target with <paramref name="button"/> held.</summary>
@@ -269,20 +299,22 @@ public sealed class PointerTestService : IDisposable
         lock (_lock) _dragButton = null;
     }
 
-    /// <summary>A scroll in the test area, in the browser's deltas (negative <paramref name="deltaY"/> is up).</summary>
-    public async Task ScrollAsync(double deltaX, double deltaY)
+    /// <summary>A scroll in the test area, in the browser's deltas (negative <paramref name="deltaY"/> is up). True when it counted.</summary>
+    public async Task<bool> ScrollAsync(double deltaX, double deltaY)
     {
-        if (!IsStep(PointerStep.Scroll)) return;
+        if (!IsStep(PointerStep.Scroll)) return false;
         if (deltaY != 0)
         {
-            if (!await _gate.AcceptAsync(PhysicalInputKind.Wheel).ConfigureAwait(false)) { Raise(); return; }
+            if (!await _gate.AcceptAsync(PhysicalInputKind.Wheel).ConfigureAwait(false)) { Raise(); return false; }
             Apply(PointerStep.Scroll, s => deltaY < 0 ? s with { ScrollUp = s.ScrollUp + 1 } : s with { ScrollDown = s.ScrollDown + 1 });
         }
         else if (deltaX != 0)
         {
-            if (!await _gate.AcceptAsync(PhysicalInputKind.HWheel).ConfigureAwait(false)) { Raise(); return; }
+            if (!await _gate.AcceptAsync(PhysicalInputKind.HWheel).ConfigureAwait(false)) { Raise(); return false; }
             Apply(PointerStep.Scroll, s => deltaX < 0 ? s with { ScrollLeft = s.ScrollLeft + 1 } : s with { ScrollRight = s.ScrollRight + 1 });
         }
+        else return false;
+        return true;
     }
 
     /// <summary>
