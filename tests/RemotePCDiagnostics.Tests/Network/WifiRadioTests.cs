@@ -295,6 +295,7 @@ public class WifiRadioTests
     public void WLAN_structure_offsets_match_wlanapi_h()
     {
         Assert.Equal(WlanApi.BssEntrySize, Marshal.SizeOf<WlanLayout.BssEntry>());
+        Assert.Equal(WlanApi.BssBssid, (int)Marshal.OffsetOf<WlanLayout.BssEntry>(nameof(WlanLayout.BssEntry.dot11Bssid)));
         Assert.Equal(WlanApi.BssRssi, (int)Marshal.OffsetOf<WlanLayout.BssEntry>(nameof(WlanLayout.BssEntry.lRssi)));
         Assert.Equal(WlanApi.BssFrequencyKhz, (int)Marshal.OffsetOf<WlanLayout.BssEntry>(nameof(WlanLayout.BssEntry.ulChCenterFrequency)));
         Assert.Equal(WlanApi.AvailableNetworkSize, Marshal.SizeOf<WlanLayout.AvailableNetwork>());
@@ -307,7 +308,10 @@ public class WifiRadioTests
         Assert.Equal(WlanApi.AnFlags, (int)Marshal.OffsetOf<WlanLayout.AvailableNetwork>(nameof(WlanLayout.AvailableNetwork.dwFlags)));
         Assert.Equal(WlanApi.CaProfile, (int)Marshal.OffsetOf<WlanLayout.ConnectionAttributes>(nameof(WlanLayout.ConnectionAttributes.strProfileName)));
         Assert.Equal(WlanApi.CaSsid, (int)Marshal.OffsetOf<WlanLayout.ConnectionAttributes>(nameof(WlanLayout.ConnectionAttributes.dot11Ssid)));
+        Assert.Equal(WlanApi.CaBssid, (int)Marshal.OffsetOf<WlanLayout.ConnectionAttributes>(nameof(WlanLayout.ConnectionAttributes.dot11Bssid)));
         Assert.Equal(WlanApi.CaSignal, (int)Marshal.OffsetOf<WlanLayout.ConnectionAttributes>(nameof(WlanLayout.ConnectionAttributes.wlanSignalQuality)));
+        Assert.Equal(WlanApi.CaRxRate, (int)Marshal.OffsetOf<WlanLayout.ConnectionAttributes>(nameof(WlanLayout.ConnectionAttributes.ulRxRate)));
+        Assert.Equal(WlanApi.CaTxRate, (int)Marshal.OffsetOf<WlanLayout.ConnectionAttributes>(nameof(WlanLayout.ConnectionAttributes.ulTxRate)));
         Assert.Equal(WlanApi.InterfaceInfoSize, Marshal.SizeOf<WlanLayout.InterfaceInfo>());
     }
 

@@ -34,12 +34,19 @@ public sealed class WindowsAlertReadings : IAlertReadings
         }
     }
 
-    private static string? Channel(string reading) => AlertRules.EventIds.Keys.FirstOrDefault(c => reading == AlertReadings.Events(c));
+    private static string? Channel(string reading)
+    {
+        if (reading == AlertReadings.Events(WifiDropTracker.WlanChannel)) return WifiDropTracker.WlanChannel;
+        return AlertRules.EventIds.Keys.FirstOrDefault(c => reading == AlertReadings.Events(c));
+    }
 
     private static List<AlertEvent> Events(string channel, long afterRecordId, TimeSpan lookBack, CancellationToken ct)
     {
         var list = new List<AlertEvent>();
-        var query = new EventLogQuery(channel, PathType.LogName, AlertRules.Query(channel, afterRecordId, lookBack));
+        var xpath = string.Equals(channel, WifiDropTracker.WlanChannel, StringComparison.OrdinalIgnoreCase)
+            ? WifiDropTracker.Query(afterRecordId, lookBack)
+            : AlertRules.Query(channel, afterRecordId, lookBack);
+        var query = new EventLogQuery(channel, PathType.LogName, xpath);
         using var reader = new EventLogReader(query);
         for (var record = reader.ReadEvent(); record is not null && list.Count < AlertReadings.MaxEvents; record = reader.ReadEvent())
             using (record)

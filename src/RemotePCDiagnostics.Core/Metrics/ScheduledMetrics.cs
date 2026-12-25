@@ -12,8 +12,8 @@ public sealed record MetricsSchedule(long Revision, bool Enabled, int IntervalMi
     public const int MaxIntervalMinutes = 7 * 24 * 60;
     public const int DefaultIntervalMinutes = 24 * 60;
 
-    /// <summary>What the pass measures unless Admin picks others: battery, each drive, temperatures, memory and uptime.</summary>
-    public static readonly IReadOnlyList<string> DefaultChecks = [ModuleSlugs.BatteryPower, ModuleSlugs.DriveHealth, ModuleSlugs.Sensors, ModuleSlugs.ResourceHogs];
+    /// <summary>What the pass measures unless Admin picks others: battery, each drive, temperatures, memory/uptime, and network/Wi-Fi.</summary>
+    public static readonly IReadOnlyList<string> DefaultChecks = [ModuleSlugs.BatteryPower, ModuleSlugs.DriveHealth, ModuleSlugs.Sensors, ModuleSlugs.ResourceHogs, ModuleSlugs.Network];
 
     /// <summary>Before Admin has sent a setting: on, once a day, the default checks.</summary>
     public static MetricsSchedule Default { get; } = new(0, true, DefaultIntervalMinutes, DefaultChecks);

@@ -26,15 +26,17 @@ internal sealed class AgentPowerEvents : IDisposable
     }
 
     private readonly Action<TimeSpan?> _onResume;
+    private readonly Action? _onSuspend;
     private readonly Action<string>? _log;
     private readonly DeviceNotifyCallbackRoutine? _callback;
     private IntPtr _registration;
     private DateTimeOffset? _suspendedAtUtc;
     private bool _disposed;
 
-    public AgentPowerEvents(Action<TimeSpan?> onResume, Action<string>? log = null)
+    public AgentPowerEvents(Action<TimeSpan?> onResume, Action<string>? log = null, Action? onSuspend = null)
     {
         _onResume = onResume;
+        _onSuspend = onSuspend;
         _log = log;
         if (!OperatingSystem.IsWindows())
             return;
@@ -62,7 +64,12 @@ internal sealed class AgentPowerEvents : IDisposable
     }
 
     /// <summary>Invoked by <see cref="AgentWindowsService.OnPowerEvent"/> when running under SCM.</summary>
-    public void HandleSuspend() => _suspendedAtUtc = DateTimeOffset.UtcNow;
+    public void HandleSuspend()
+    {
+        _suspendedAtUtc = DateTimeOffset.UtcNow;
+        try { _onSuspend?.Invoke(); }
+        catch (Exception ex) { _log?.Invoke($"[keep-awake] Suspend notification error: {ex.Message}"); }
+    }
 
     /// <summary>Invoked by <see cref="AgentWindowsService.OnPowerEvent"/> on <c>ResumeAutomatic</c> / <c>ResumeSuspend</c>.</summary>
     public void HandleResume()

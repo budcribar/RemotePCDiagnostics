@@ -1,10 +1,13 @@
 using System.Diagnostics;
 using System.Diagnostics.Eventing.Reader;
+using System.Net;
 using Google.Protobuf.WellKnownTypes;
 using PeakSWC.RemoteWebView.Agent;
 using RemotePCDiagnostics.Core;
 using RemotePCDiagnostics.Core.Alerts;
+using RemotePCDiagnostics.Core.Areas;
 using RemotePCDiagnostics.Core.Logging;
+using RemotePCDiagnostics.Core.Metrics;
 
 namespace RemotePCDiagnostics.Agent;
 
@@ -31,6 +34,7 @@ public sealed class AgentAlerts : IDisposable
     private readonly AgentAlertBook _book;
     private readonly IAlertReadings _readings;
     private readonly Func<IReadOnlyList<string>?> _pendingRestart;
+    private readonly Func<CancellationToken, Task<WifiLevelReading?>> _wifiLevel;
     private readonly Func<DateTimeOffset> _now;
     private readonly Action<string>? _log;
     private readonly object _gate = new();
@@ -39,6 +43,8 @@ public sealed class AgentAlerts : IDisposable
     private readonly Dictionary<string, long> _lastRecord = new(StringComparer.OrdinalIgnoreCase);
     private readonly List<EventLogWatcher> _watchers = [];
     private readonly StandbyDrainWatch? _standbyDrain;
+    private readonly WifiDropTracker _wifiDropTracker = new();
+    private readonly WifiLevelTracker _wifiLevelTracker = new();
     private DateTimeOffset? _standbyDrainDue;
 
     private AlertSettings _settings;
@@ -57,11 +63,13 @@ public sealed class AgentAlerts : IDisposable
     /// when <paramref name="readings"/> is the real Windows reader. Replay passes its own readings and gets no registry look, so a
     /// recording that predates the alert is not a miss.</param>
     public AgentAlerts(string stateFolder, Func<string> appVersion, Func<DateTimeOffset>? now = null, Action<string>? log = null,
-        IAlertReadings? readings = null, Func<IReadOnlyList<string>?>? pendingRestart = null, StandbyDrainWatch? standbyDrain = null)
+        IAlertReadings? readings = null, Func<IReadOnlyList<string>?>? pendingRestart = null, StandbyDrainWatch? standbyDrain = null,
+        Func<CancellationToken, Task<WifiLevelReading?>>? wifiLevel = null)
     {
         _now = now ?? (() => DateTimeOffset.UtcNow);
         _readings = readings ?? (OperatingSystem.IsLinux() ? new LinuxAlertReadings() : new WindowsAlertReadings());
         _pendingRestart = pendingRestart ?? ReadPendingRestart;
+        _wifiLevel = wifiLevel ?? ReadWifiLevelAsync;
         _log = log;
         _settingsPath = Path.Combine(stateFolder, AlertSettingsFile.FileName);
         _positionsPath = Path.Combine(stateFolder, "alert-positions.txt");
@@ -142,13 +150,24 @@ public sealed class AgentAlerts : IDisposable
     // ------------------------------------------------------------------ standby drain
 
     /// <summary>
+    /// The PC is entering sleep/standby: record the transition so Wi-Fi disconnects during sleep are filtered out.
+    /// </summary>
+    public void NotifySleep()
+    {
+        lock (_gate) _wifiDropTracker.NotifySleep(_now());
+    }
+
+    /// <summary>
     /// The PC woke from sleep: look at that sleep's battery drain in <see cref="StandbyDrainAlert.ResumeDelay"/>, once Windows has written
     /// the battery report entry and the wake event. Nothing is read while the PC sleeps.
     /// </summary>
     public void NotifyResume()
     {
-        if (_standbyDrain is null) return;
-        lock (_gate) _standbyDrainDue = _now() + StandbyDrainAlert.ResumeDelay;
+        lock (_gate)
+        {
+            _wifiDropTracker.NotifyWake(_now());
+            if (_standbyDrain is not null) _standbyDrainDue = _now() + StandbyDrainAlert.ResumeDelay;
+        }
     }
 
     /// <summary>One look at the sleeps when one is due; tests call it directly.</summary>
@@ -177,11 +196,14 @@ public sealed class AgentAlerts : IDisposable
 
     private async Task StartWatchersAsync(CancellationToken ct)
     {
-        foreach (var channel in AlertRules.EventIds.Keys)
+        foreach (var channel in AlertRules.EventIds.Keys.Append(WifiDropTracker.WlanChannel))
         {
             try
             {
-                var watcher = new EventLogWatcher(new EventLogQuery(channel, PathType.LogName, AlertRules.Query(channel)));
+                var xpath = string.Equals(channel, WifiDropTracker.WlanChannel, StringComparison.OrdinalIgnoreCase)
+                    ? WifiDropTracker.Query()
+                    : AlertRules.Query(channel);
+                var watcher = new EventLogWatcher(new EventLogQuery(channel, PathType.LogName, xpath));
                 watcher.EventRecordWritten += (sender, e) =>
                 {
                     if (e.EventRecord is { } record)
@@ -244,6 +266,14 @@ public sealed class AgentAlerts : IDisposable
                 settings = _settings;
             }
             SavePositions();
+
+            if (string.Equals(e.Channel, WifiDropTracker.WlanChannel, StringComparison.OrdinalIgnoreCase))
+            {
+                AlertSignal? wifiSignal;
+                lock (_gate) wifiSignal = _wifiDropTracker.Record(e, settings);
+                if (wifiSignal is not null) Record(_book.Raise(wifiSignal, settings), raised: true);
+                return false;
+            }
 
             var signals = AlertRules.FromEvent(e, settings, power, out var readLevels);
             foreach (var signal in signals)
@@ -311,6 +341,46 @@ public sealed class AgentAlerts : IDisposable
             Apply(AlertRules.PendingRestart(restartReasons, _now(), openRestart?.FirstSeenUtc, settings, openRestart is not null),
                 AlertKinds.PendingRestart, "", settings);
         }
+
+        // Wi-Fi level alerts (wifi-weak and router-unreachable): consecutive 15-minute reads while connected.
+        WifiLevelReading? wifiReading = null;
+        try { wifiReading = await _wifiLevel(ct).ConfigureAwait(false); }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+        catch (Exception ex) { Log($"Alerts: Wi-Fi level not read: {ex.GetType().Name}: {ex.Message}"); }
+        if (wifiReading is not null)
+        {
+            var openWeak = openKeys.LastOrDefault(a => string.Equals(a.Kind, AlertKinds.WifiWeak, StringComparison.OrdinalIgnoreCase));
+            var openRouter = openKeys.LastOrDefault(a => string.Equals(a.Kind, AlertKinds.RouterUnreachable, StringComparison.OrdinalIgnoreCase));
+            (LevelDecision Decision, AlertSignal? Signal, string InstanceId) weakEval;
+            (LevelDecision Decision, AlertSignal? Signal, string InstanceId) routerEval;
+            lock (_gate)
+            {
+                weakEval = _wifiLevelTracker.EvaluateWeakSignal(wifiReading, settings, openWeak is not null, openWeak?.InstanceId);
+                routerEval = _wifiLevelTracker.EvaluateRouterUnreachable(wifiReading, settings, openRouter is not null, openRouter?.InstanceId);
+            }
+            Apply((weakEval.Decision, weakEval.Signal), AlertKinds.WifiWeak, weakEval.InstanceId, settings);
+            Apply((routerEval.Decision, routerEval.Signal), AlertKinds.RouterUnreachable, routerEval.InstanceId, settings);
+        }
+    }
+
+    /// <summary>Reads the active Wi-Fi connection and gateway reachability on real Windows PCs (skipped for replay recordings).</summary>
+    private async Task<WifiLevelReading?> ReadWifiLevelAsync(CancellationToken ct)
+    {
+        if (_readings is not WindowsAlertReadings || !OperatingSystem.IsWindows()) return null;
+        var conn = NetworkMetricsProbe.ReadCurrentWifiConnection();
+        if (conn is not { Connected: true })
+            return new WifiLevelReading(Connected: false, NetworkHash: null, ApBssidHash: null, SignalDbm: null, GatewayReachable: null);
+
+        bool? gatewayReachable = null;
+        var gateway = NetworkMetricsProbe.ReadDefaultGateway();
+        // With a cable plugged in, the ping goes over the cable and says nothing about the Wi-Fi's router.
+        if (gateway is { Wired: false } && IPAddress.TryParse(gateway.Address, out var gwIp))
+        {
+            var burst = await NetworkMetricsProbe.SendPingBurstAsync(gwIp, count: 2, TimeSpan.FromSeconds(2), ct).ConfigureAwait(false);
+            if (burst is { Sent: > 0 })
+                gatewayReachable = burst.Received > 0;
+        }
+        return new WifiLevelReading(Connected: true, conn.NetworkHash, conn.ApBssidHash, conn.SignalDbm, gatewayReachable);
     }
 
     /// <summary>This PC's registry when the alerts are reading the real PC. Anything else (a recording) is not asked, and answers nothing pending.</summary>
