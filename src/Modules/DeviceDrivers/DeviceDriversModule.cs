@@ -36,8 +36,8 @@ public sealed class DeviceDriversModule(IDeviceDriverSource source, SystemComman
         var report = Build(problems, drivers);
         if (readUpdates is null) return report;
         progress.ReportStep(3, steps, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.Drivers.Updates"));
-        // Asked only once the drivers are read: Windows Update's driver search goes through every device too, and run side by side
-        // it slowed the driver list past its 30-second limit on some PCs.
+        // Asked only once the drivers are read: Windows Update's driver search goes through every device too, and side by side each
+        // slows the other. (The list can also be slow by itself: SystemWmiSource.DriverListTimeout.)
         PendingUpdateList? pending = null;
         try { pending = await readUpdates(ct).ConfigureAwait(false); }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }

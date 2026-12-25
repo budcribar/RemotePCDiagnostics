@@ -73,6 +73,12 @@ public sealed class WmiRow(IReadOnlyDictionary<string, JsonElement> values)
 [Simulation.HardwareAccess]
 public sealed class SystemWmiSource(ILogger? log = null, TimeSpan? timeout = null) : IWmiSource
 {
+    /// <summary>
+    /// The limit for listing the installed drivers (Win32_PnPSignedDriver). Windows checks every driver's signature to answer, which takes
+    /// about 10 seconds on some PCs, and more than the usual 30 the first time after an update or while Windows Update is searching.
+    /// </summary>
+    public static readonly TimeSpan DriverListTimeout = TimeSpan.FromSeconds(90);
+
     public TimeSpan Timeout { get; } = timeout ?? TimeSpan.FromSeconds(30);
 
     public async Task<WmiQueryResult> QueryAsync(string wmiNamespace, string wql, CancellationToken ct = default)

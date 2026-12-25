@@ -30,7 +30,9 @@ public sealed class DomainSnapshotWmiAdapter(
 
     private readonly IAgentDomainReadSource _reads = domainReads ?? throw new ArgumentNullException(nameof(domainReads));
     private readonly Snapshot<HardwareInventoryData> _hardware = new(domainReads.ReadHardwareInventoryAsync, ReuseSlow, clock);
-    private readonly Snapshot<DeviceDriversData> _drivers = new(domainReads.ReadDeviceDriversAsync, ReuseSlow, clock);
+    private readonly Snapshot<DeviceDriversData> _drivers = new(domainReads.ReadDeviceDriversAsync, ReuseSlow, clock,
+        // Longer than the Agent's own limit, so its answer (or its reason) comes first.
+        SystemWmiSource.DriverListTimeout + TimeSpan.FromSeconds(15));
     private readonly Snapshot<ResourceUsageData> _usage = new(domainReads.ReadResourceUsageAsync, ReuseLive, clock);
     private readonly Snapshot<NetworkAdaptersData> _network = new(domainReads.ReadNetworkAdaptersAsync, ReuseMedium, clock);
     private readonly Snapshot<CrashInfoData> _crashes = new(domainReads.ReadCrashInfoAsync, ReuseSlow, clock);
@@ -644,9 +646,10 @@ public sealed class DomainSnapshotWmiAdapter(
     /// and successful reads are reused for <paramref name="reuse"/> measured from completion time (<see cref="ReusePartial"/> when a field
     /// failed in a way that may work next time).
     /// </summary>
-    private sealed class Snapshot<T>(Func<CancellationToken, Task<DomainReadSnapshot<T>>> read, TimeSpan reuse, TimeProvider? clock) where T : class
+    private sealed class Snapshot<T>(Func<CancellationToken, Task<DomainReadSnapshot<T>>> read, TimeSpan reuse, TimeProvider? clock,
+        TimeSpan? readTimeout = null) where T : class
     {
-        private static readonly TimeSpan SharedReadTimeout = TimeSpan.FromSeconds(60);
+        private readonly TimeSpan _readTimeout = readTimeout ?? TimeSpan.FromSeconds(60);
 
         private readonly TimeProvider _clock = clock ?? TimeProvider.System;
         private readonly Lock _gate = new();
@@ -710,7 +713,7 @@ public sealed class DomainSnapshotWmiAdapter(
         {
             try
             {
-                using var readCts = new CancellationTokenSource(SharedReadTimeout);
+                using var readCts = new CancellationTokenSource(_readTimeout, _clock);
                 var result = await read(readCts.Token).ConfigureAwait(false);
                 lock (_gate)
                 {
