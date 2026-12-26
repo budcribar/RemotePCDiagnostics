@@ -1224,4 +1224,17 @@ public class PointerTestPageTests : BunitContext
             Assert.DoesNotContain("iso-es", opts);
         });
     }
+
+    [Theory]
+    [InlineData("RemotePCDiagnostics", "LAPTOP-VH1IN7UQ", true)]
+    [InlineData("Remote PC Diagnostics — Portal", "LAPTOP-VH1IN7UQ", true)]
+    [InlineData("LAPTOP-VH1IN7UQ - Google Chrome", "LAPTOP-VH1IN7UQ", true)]
+    [InlineData("Sand", "LAPTOP-VH1IN7UQ", false)]
+    [InlineData("Untitled - Notepad", "LAPTOP-VH1IN7UQ", false)]
+    [InlineData("", "LAPTOP-VH1IN7UQ", false)]
+    public void Rpcd_window_title_matches_app_and_local_relay_browser_tabs(string title, string machine, bool expected)
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        Assert.Equal(expected, RemotePCDiagnostics.Core.Platform.WindowsRawInputMonitor.IsRpcdWindowTitle(title, machine));
+    }
 }

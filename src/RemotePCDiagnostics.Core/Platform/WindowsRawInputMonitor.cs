@@ -280,22 +280,31 @@ public sealed unsafe class WindowsRawInputMonitor(ILogger? log = null) : IPhysic
                 var ks = (KbdLlHookStruct*)lParam;
                 if ((ks->Flags & LlkhfInjected) == 0 && MapSuppressedOsKey(ks->VkCode) is { } code)
                 {
-                    if (IsForegroundWindowOurs(out var fgPid))
+                    if (IsForegroundWindowOurs(out var fgPid, out var fgTitle))
                     {
-                        ThreadPool.QueueUserWorkItem(_ => { try { cb(code, isDown); } catch { } });
+                        var log = _log;
+                        ThreadPool.QueueUserWorkItem(_ =>
+                        {
+                            if (isDown) log?.Info($"OS key {code} suppressed (foreground PID={fgPid}, title='{fgTitle}').");
+                            try { cb(code, isDown); } catch { }
+                        });
                         return 1;
                     }
-                    if (isDown)
-                        _log?.Info($"OS key {code} not suppressed: foreground PID={fgPid}, ours={Environment.ProcessId}.");
+                    if (isDown && _log is { } logMiss)
+                    {
+                        var ours = Environment.ProcessId;
+                        ThreadPool.QueueUserWorkItem(_ => logMiss.Info($"OS key {code} not suppressed: foreground PID={fgPid} title='{fgTitle}', ours={ours}."));
+                    }
                 }
             }
         }
         return CallNextHookEx(Volatile.Read(ref _llHook), nCode, wParam, lParam);
     }
 
-    private static bool IsForegroundWindowOurs(out uint fgPid)
+    private static bool IsForegroundWindowOurs(out uint fgPid, out string? fgTitle)
     {
         fgPid = 0;
+        fgTitle = null;
         var fg = GetForegroundWindow();
         if (fg == 0) return false;
         var ours = (uint)Environment.ProcessId;
@@ -313,7 +322,26 @@ public sealed unsafe class WindowsRawInputMonitor(ILogger? log = null) : IPhysic
             _ = GetWindowThreadProcessId(owner, out var ownerPid);
             if (ownerPid == ours) return true;
         }
-        return false;
+        fgTitle = ReadWindowTitle(fg);
+        return IsRpcdWindowTitle(fgTitle, Environment.MachineName);
+    }
+
+    internal static bool IsRpcdWindowTitle(string? title, string? machineName)
+    {
+        if (string.IsNullOrWhiteSpace(title)) return false;
+        if (title.Contains("RemotePCDiagnostics", StringComparison.OrdinalIgnoreCase)
+            || title.Contains("Remote PC Diagnostics", StringComparison.OrdinalIgnoreCase))
+            return true;
+        return !string.IsNullOrWhiteSpace(machineName)
+            && machineName.Length >= 3
+            && title.Contains(machineName, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static string? ReadWindowTitle(nint hwnd)
+    {
+        var buffer = stackalloc char[256];
+        var len = GetWindowTextW(hwnd, buffer, 256);
+        return len > 0 ? new string(buffer, 0, len) : null;
     }
 
     private void OnRawInput(nint handle)
@@ -754,6 +782,7 @@ public sealed unsafe class WindowsRawInputMonitor(ILogger? log = null) : IPhysic
     [DllImport("user32.dll")] private static extern nint GetForegroundWindow();
     [DllImport("user32.dll")] private static extern nint GetAncestor(nint hWnd, uint gaFlags);
     [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(nint hWnd, out uint lpdwProcessId);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetWindowTextW(nint hWnd, char* lpString, int nMaxCount);
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] private static extern nint GetModuleHandleW(string? name);
     [DllImport("hid.dll")] private static extern int HidP_GetUsageValue(int reportType, ushort usagePage, ushort linkCollection, ushort usage, out uint value, byte* preparsed, byte* report, uint length);
     [DllImport("hid.dll")] private static extern int HidP_GetUsages(int reportType, ushort usagePage, ushort linkCollection, ushort* usages, ref uint length, byte* preparsed, byte* report, uint reportLength);
