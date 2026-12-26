@@ -1,6 +1,7 @@
 using System.Globalization;
 using Microsoft.Win32;
 using System.Text.RegularExpressions;
+using RemotePCDiagnostics.Core.Localization;
 
 namespace RemotePCDiagnostics.UI.Shared;
 
@@ -60,10 +61,56 @@ internal sealed record KeyboardLayout(string Id, string Name, int Width, IReadOn
         ("Acer", @"A315-24P", true),
     ];
 
-    internal static IReadOnlyList<KeyboardLayout> GetCandidates()
+    private static readonly (string Id, string Name)[] AllFamilies =
+    [
+        ("ansi", "ANSI US"),
+        ("iso-uk", "ISO UK"),
+        ("iso-es", "ISO Spanish (Spain)"),
+        ("iso-es-la", "ISO Spanish (Latin America)"),
+        ("iso-de", "ISO German"),
+        ("iso-de-ch", "ISO Swiss German"),
+        ("iso-fr", "ISO French (France)"),
+        ("iso-fr-ca", "ISO French (Canada)"),
+        ("iso-fr-ch", "ISO Swiss French"),
+        ("iso-fr-be", "ISO Belgian French"),
+        ("abnt2", "ABNT2 Brazilian Portuguese"),
+        ("iso-pt", "ISO Portuguese (Portugal)"),
+        ("jis", "JIS Japanese"),
+        ("ansi-zh", "ANSI Chinese (Simplified)"),
+    ];
+
+    private static readonly Lazy<(string Language, string Manufacturer, string Model, string Sku)> HostHints =
+        new(ReadHostHints);
+
+    internal static IReadOnlyList<(string Id, string Name)> FamiliesForLanguage(string? languageCode) =>
+        (SupportedLanguages.Normalize(languageCode) ?? SupportedLanguages.DefaultCode) switch
+        {
+            "es" => [("iso-es", "ISO Spanish (Spain)"), ("iso-es-la", "ISO Spanish (Latin America)")],
+            "de" => [("iso-de", "ISO German"), ("iso-de-ch", "ISO Swiss German")],
+            "fr" => [("iso-fr", "ISO French (France)"), ("iso-fr-ca", "ISO French (Canada)"), ("iso-fr-ch", "ISO Swiss French"), ("iso-fr-be", "ISO Belgian French")],
+            "pt-BR" => [("abnt2", "ABNT2 Brazilian Portuguese"), ("iso-pt", "ISO Portuguese (Portugal)")],
+            "ja" => [("jis", "JIS Japanese"), ("ansi", "ANSI US")],
+            "zh-Hans" => [("ansi-zh", "ANSI Chinese (Simplified)")],
+            _ => [("ansi", "ANSI US"), ("iso-uk", "ISO UK")],
+        };
+
+    internal static IReadOnlyList<KeyboardLayout> GetCandidates(string? selectedLanguage = null)
     {
-        var (language, manufacturer, model, sku) = ReadHostHints();
-        return GetCandidates(language, manufacturer, model, sku);
+        var (hostLanguage, manufacturer, model, sku) = HostHints.Value;
+        string effectiveLanguage;
+        if (string.IsNullOrWhiteSpace(selectedLanguage))
+        {
+            effectiveLanguage = hostLanguage;
+        }
+        else
+        {
+            var normalizedSelected = SupportedLanguages.Normalize(selectedLanguage) ?? SupportedLanguages.DefaultCode;
+            var normalizedHost = SupportedLanguages.Normalize(hostLanguage);
+            effectiveLanguage = string.Equals(normalizedHost, normalizedSelected, StringComparison.OrdinalIgnoreCase)
+                ? hostLanguage
+                : normalizedSelected;
+        }
+        return GetCandidates(effectiveLanguage, manufacturer, model, sku);
     }
 
     internal static IReadOnlyList<KeyboardLayout> GetCandidates(
@@ -82,14 +129,7 @@ internal sealed record KeyboardLayout(string Id, string Name, int Width, IReadOn
             }
         }
 
-        var preferred = language switch
-        {
-            "ja-JP" => "jis",
-            "en-GB" => "iso-uk",
-            "de-DE" => "iso-de",
-            "fr-FR" => "iso-fr",
-            _ => "ansi",
-        };
+        var preferred = PreferredFamilyFor(language);
 
         if (manufacturer.Contains("Lenovo", StringComparison.OrdinalIgnoreCase))
         {
@@ -99,13 +139,52 @@ internal sealed record KeyboardLayout(string Id, string Name, int Width, IReadOn
                 preferred = "jis";
         }
 
-        return new[] { ("ansi", "ANSI US"), ("iso-uk", "ISO UK"), ("iso-de", "ISO German"),
-                ("iso-fr", "ISO French"), ("jis", "JIS Japanese") }
+        var families = FamiliesForLanguage(language).ToList();
+        if (!families.Any(f => string.Equals(f.Id, preferred, StringComparison.OrdinalIgnoreCase)))
+        {
+            var match = AllFamilies.FirstOrDefault(f => string.Equals(f.Id, preferred, StringComparison.OrdinalIgnoreCase));
+            if (!string.IsNullOrEmpty(match.Id))
+                families.Insert(0, match);
+        }
+
+        return families
             .SelectMany(layout => new[] { false, true }.Select(numpad => (layout, numpad)))
             .OrderByDescending(candidate => candidate.numpad == withNumpad)
-            .ThenByDescending(candidate => candidate.layout.Item1 == preferred)
-            .Select(candidate => Create(candidate.layout.Item1, candidate.layout.Item2, candidate.numpad))
+            .ThenByDescending(candidate => candidate.layout.Id == preferred)
+            .Select(candidate => Create(candidate.layout.Id, candidate.layout.Name, candidate.numpad))
             .ToArray();
+    }
+
+    private static string PreferredFamilyFor(string? language)
+    {
+        var tag = (language ?? "").Trim().Replace('_', '-');
+        if (tag.Equals("en-GB", StringComparison.OrdinalIgnoreCase) || tag.Equals("en-IE", StringComparison.OrdinalIgnoreCase))
+            return "iso-uk";
+        if (tag.Equals("de-CH", StringComparison.OrdinalIgnoreCase))
+            return "iso-de-ch";
+        if (tag.Equals("de", StringComparison.OrdinalIgnoreCase) || tag.StartsWith("de-", StringComparison.OrdinalIgnoreCase))
+            return "iso-de";
+        if (tag.Equals("fr-CA", StringComparison.OrdinalIgnoreCase))
+            return "iso-fr-ca";
+        if (tag.Equals("fr-CH", StringComparison.OrdinalIgnoreCase))
+            return "iso-fr-ch";
+        if (tag.Equals("fr-BE", StringComparison.OrdinalIgnoreCase))
+            return "iso-fr-be";
+        if (tag.Equals("fr", StringComparison.OrdinalIgnoreCase) || tag.StartsWith("fr-", StringComparison.OrdinalIgnoreCase))
+            return "iso-fr";
+        if (tag.Equals("es-ES", StringComparison.OrdinalIgnoreCase) || tag.Equals("es", StringComparison.OrdinalIgnoreCase))
+            return "iso-es";
+        if (tag.StartsWith("es-", StringComparison.OrdinalIgnoreCase))
+            return "iso-es-la";
+        if (tag.Equals("pt-PT", StringComparison.OrdinalIgnoreCase))
+            return "iso-pt";
+        if (tag.Equals("pt", StringComparison.OrdinalIgnoreCase) || tag.StartsWith("pt-", StringComparison.OrdinalIgnoreCase))
+            return "abnt2";
+        if (tag.Equals("ja", StringComparison.OrdinalIgnoreCase) || tag.StartsWith("ja-", StringComparison.OrdinalIgnoreCase))
+            return "jis";
+        if (tag.Equals("zh", StringComparison.OrdinalIgnoreCase) || tag.StartsWith("zh-", StringComparison.OrdinalIgnoreCase))
+            return "ansi-zh";
+        return "ansi";
     }
 
     private static (string Language, string Manufacturer, string Model, string Sku) ReadHostHints()
@@ -135,7 +214,8 @@ internal sealed record KeyboardLayout(string Id, string Name, int Width, IReadOn
     private static KeyboardLayout Create(string id, string name, bool numpad)
     {
         var caps = new List<KeyboardCap>();
-        var iso = id.StartsWith("iso-", StringComparison.Ordinal);
+        var abnt2 = id == "abnt2";
+        var iso = id.StartsWith("iso-", StringComparison.Ordinal) || abnt2;
         var jis = id == "jis";
         for (var rowIndex = 0; rowIndex < KeyRows.Length; rowIndex++)
         {
@@ -155,8 +235,8 @@ internal sealed record KeyboardLayout(string Id, string Name, int Width, IReadOn
                 row.Insert(0, new("Backquote", "半角"));
                 row.Insert(row.Count - 1, new("IntlYen", "¥"));
             }
-            if (jis && rowIndex == 4)
-                row.Insert(row.Count - 1, new("IntlRo", "\\"));
+            if ((jis || abnt2) && rowIndex == 4)
+                row.Insert(row.Count - 1, new("IntlRo", abnt2 ? "/" : "\\"));
             if (jis && rowIndex == 5)
             {
                 row.Insert(3, new("NonConvert", "無変換"));
@@ -195,7 +275,7 @@ internal sealed record KeyboardLayout(string Id, string Name, int Width, IReadOn
             string[][] labels =
             [
                 ["Num", "/", "*", "-"], ["7", "8", "9", "+"], ["4", "5", "6"],
-                ["1", "2", "3", "Enter"], ["0", "", "."],
+                ["1", "2", "3", "Enter"], ["0", "", abnt2 ? "," : "."],
             ];
             for (var row = 0; row < codes.Length; row++)
             {
@@ -236,6 +316,20 @@ internal sealed record KeyboardLayout(string Id, string Name, int Width, IReadOn
     {
         ("iso-uk", "Backquote") => "`",
         ("iso-uk", "AltRight") => "AltGr",
+
+        // Spanish (Spain)
+        ("iso-es", "Backquote") => "º", ("iso-es", "Minus") => "'", ("iso-es", "Equal") => "¡",
+        ("iso-es", "BracketLeft") => "`", ("iso-es", "BracketRight") => "+",
+        ("iso-es", "Semicolon") => "Ñ", ("iso-es", "Quote") => "´", ("iso-es", "Backslash") => "Ç",
+        ("iso-es", "IntlBackslash") => "<", ("iso-es", "Slash") => "-", ("iso-es", "AltRight") => "AltGr",
+
+        // Spanish (Latin America)
+        ("iso-es-la", "Backquote") => "|", ("iso-es-la", "Minus") => "'", ("iso-es-la", "Equal") => "¿",
+        ("iso-es-la", "BracketLeft") => "´", ("iso-es-la", "BracketRight") => "+",
+        ("iso-es-la", "Semicolon") => "Ñ", ("iso-es-la", "Quote") => "{", ("iso-es-la", "Backslash") => "}",
+        ("iso-es-la", "IntlBackslash") => "<", ("iso-es-la", "Slash") => "-", ("iso-es-la", "AltRight") => "AltGr",
+
+        // German (Germany / Austria)
         ("iso-de", "KeyY") => "Z", ("iso-de", "KeyZ") => "Y",
         ("iso-de", "Minus") => "ß", ("iso-de", "Equal") => "´",
         ("iso-de", "BracketLeft") => "Ü", ("iso-de", "BracketRight") => "+",
@@ -243,6 +337,15 @@ internal sealed record KeyboardLayout(string Id, string Name, int Width, IReadOn
         ("iso-de", "Backquote") => "^", ("iso-de", "Backslash") => "#",
         ("iso-de", "IntlBackslash") => "<", ("iso-de", "Slash") => "-",
         ("iso-de", "AltRight") => "AltGr",
+
+        // Swiss German (QWERTZ)
+        ("iso-de-ch", "KeyY") => "Z", ("iso-de-ch", "KeyZ") => "Y",
+        ("iso-de-ch", "Backquote") => "§", ("iso-de-ch", "Minus") => "'", ("iso-de-ch", "Equal") => "^",
+        ("iso-de-ch", "BracketLeft") => "ü", ("iso-de-ch", "BracketRight") => "¨",
+        ("iso-de-ch", "Semicolon") => "ö", ("iso-de-ch", "Quote") => "ä", ("iso-de-ch", "Backslash") => "$",
+        ("iso-de-ch", "IntlBackslash") => "<", ("iso-de-ch", "Slash") => "-", ("iso-de-ch", "AltRight") => "AltGr",
+
+        // French (France AZERTY)
         ("iso-fr", "KeyQ") => "A", ("iso-fr", "KeyA") => "Q",
         ("iso-fr", "KeyW") => "Z", ("iso-fr", "KeyZ") => "W",
         ("iso-fr", "KeyM") => ",", ("iso-fr", "Semicolon") => "M",
@@ -257,9 +360,55 @@ internal sealed record KeyboardLayout(string Id, string Name, int Width, IReadOn
         ("iso-fr", "IntlBackslash") => "<", ("iso-fr", "Comma") => ";",
         ("iso-fr", "Period") => ":", ("iso-fr", "Slash") => "!",
         ("iso-fr", "AltRight") => "AltGr",
+
+        // French (Canada QWERTY)
+        ("iso-fr-ca", "Backquote") => "#",
+        ("iso-fr-ca", "BracketLeft") => "^", ("iso-fr-ca", "BracketRight") => "ç",
+        ("iso-fr-ca", "Quote") => "è", ("iso-fr-ca", "Backslash") => "<",
+        ("iso-fr-ca", "IntlBackslash") => "«", ("iso-fr-ca", "Slash") => "é",
+        ("iso-fr-ca", "AltRight") => "AltGr",
+
+        // Swiss French (QWERTZ)
+        ("iso-fr-ch", "KeyY") => "Z", ("iso-fr-ch", "KeyZ") => "Y",
+        ("iso-fr-ch", "Backquote") => "§", ("iso-fr-ch", "Minus") => "'", ("iso-fr-ch", "Equal") => "^",
+        ("iso-fr-ch", "BracketLeft") => "è", ("iso-fr-ch", "BracketRight") => "¨",
+        ("iso-fr-ch", "Semicolon") => "é", ("iso-fr-ch", "Quote") => "à", ("iso-fr-ch", "Backslash") => "$",
+        ("iso-fr-ch", "IntlBackslash") => "<", ("iso-fr-ch", "Slash") => "-", ("iso-fr-ch", "AltRight") => "AltGr",
+
+        // Belgian French (AZERTY)
+        ("iso-fr-be", "KeyQ") => "A", ("iso-fr-be", "KeyA") => "Q",
+        ("iso-fr-be", "KeyW") => "Z", ("iso-fr-be", "KeyZ") => "W",
+        ("iso-fr-be", "KeyM") => ",", ("iso-fr-be", "Semicolon") => "M",
+        ("iso-fr-be", "Digit1") => "&", ("iso-fr-be", "Digit2") => "é",
+        ("iso-fr-be", "Digit3") => "\"", ("iso-fr-be", "Digit4") => "'",
+        ("iso-fr-be", "Digit5") => "(", ("iso-fr-be", "Digit6") => "§",
+        ("iso-fr-be", "Digit7") => "è", ("iso-fr-be", "Digit8") => "!",
+        ("iso-fr-be", "Digit9") => "ç", ("iso-fr-be", "Digit0") => "à",
+        ("iso-fr-be", "Backquote") => "²", ("iso-fr-be", "Minus") => ")", ("iso-fr-be", "Equal") => "-",
+        ("iso-fr-be", "BracketLeft") => "^", ("iso-fr-be", "BracketRight") => "$",
+        ("iso-fr-be", "Quote") => "ù", ("iso-fr-be", "Backslash") => "µ",
+        ("iso-fr-be", "IntlBackslash") => "<", ("iso-fr-be", "Comma") => ";",
+        ("iso-fr-be", "Period") => ":", ("iso-fr-be", "Slash") => "=",
+        ("iso-fr-be", "AltRight") => "AltGr",
+
+        // Brazilian Portuguese (ABNT2)
+        ("abnt2", "Backquote") => "'",
+        ("abnt2", "BracketLeft") => "´", ("abnt2", "BracketRight") => "[",
+        ("abnt2", "Semicolon") => "Ç", ("abnt2", "Quote") => "~", ("abnt2", "Backslash") => "]",
+        ("abnt2", "IntlBackslash") => "\\", ("abnt2", "Slash") => ";", ("abnt2", "IntlRo") => "/",
+        ("abnt2", "AltRight") => "AltGr",
+
+        // Portuguese (Portugal)
+        ("iso-pt", "Backquote") => "\\", ("iso-pt", "Minus") => "'", ("iso-pt", "Equal") => "«",
+        ("iso-pt", "BracketLeft") => "+", ("iso-pt", "BracketRight") => "´",
+        ("iso-pt", "Semicolon") => "Ç", ("iso-pt", "Quote") => "º", ("iso-pt", "Backslash") => "~",
+        ("iso-pt", "IntlBackslash") => "<", ("iso-pt", "Slash") => "-", ("iso-pt", "AltRight") => "AltGr",
+
+        // Japanese (JIS)
         ("jis", "Equal") => "^", ("jis", "BracketLeft") => "@",
         ("jis", "BracketRight") => "[", ("jis", "Backslash") => "]",
         ("jis", "Quote") => ":",
+
         _ => key.Label,
     };
 }

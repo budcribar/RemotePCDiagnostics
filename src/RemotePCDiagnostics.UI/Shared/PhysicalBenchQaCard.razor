@@ -551,13 +551,46 @@ else
         new("Pane.DisplayPatternGray", "#808080", "#ffffff"),
     ];
 
-    private static readonly IReadOnlyList<KeyboardLayout> LayoutCandidates = KeyboardLayout.GetCandidates();
-    private string _layoutId = LayoutCandidates[0].Id;
-    private KeyboardLayout Layout => LayoutCandidates.First(layout => layout.Id == _layoutId);
+    private IReadOnlyList<KeyboardLayout> LayoutCandidates = KeyboardLayout.GetCandidates(SupportedLanguages.CurrentCode);
+    private string? _layoutsForLanguage;
+    private string _layoutId = "";
+    private KeyboardLayout Layout => LayoutCandidates.FirstOrDefault(layout => layout.Id == _layoutId) ?? LayoutCandidates[0];
     private string KeyboardViewBox => $"0 0 {Layout.Width} 252";
+
+    private string SelectedLanguage =>
+        SupportedLanguages.Normalize(App.Preferences?.Current.Language) ?? SupportedLanguages.CurrentCode;
+
+    private void RefreshLayoutsForLanguage()
+    {
+        var lang = SelectedLanguage;
+        if (string.Equals(_layoutsForLanguage, lang, StringComparison.OrdinalIgnoreCase) && !string.IsNullOrEmpty(_layoutId))
+            return;
+        _layoutsForLanguage = lang;
+        LayoutCandidates = KeyboardLayout.GetCandidates(lang);
+        if (!LayoutCandidates.Any(l => l.Id == _layoutId))
+            _layoutId = LayoutCandidates[0].Id;
+    }
+
+    protected override void OnInitialized()
+    {
+        RefreshLayoutsForLanguage();
+        if (App.Preferences is { } prefs) prefs.Changed += OnPreferencesChanged;
+    }
+
+    private void OnPreferencesChanged()
+    {
+        if (_disposed) return;
+        _ = InvokeAsync(() =>
+        {
+            if (_disposed) return;
+            RefreshLayoutsForLanguage();
+            StateHasChanged();
+        });
+    }
 
     protected override void OnParametersSet()
     {
+        RefreshLayoutsForLanguage();
         var target = ActiveService;
         if (!ReferenceEquals(_subscribedService, target))
         {
@@ -718,6 +751,7 @@ else
         _blankCts?.Cancel();
         _blankCts?.Dispose();
         _blankCts = null;
+        if (App.Preferences is { } prefs) prefs.Changed -= OnPreferencesChanged;
         if (_subscribedService is not null)
         {
             _subscribedService.Changed -= OnServiceChanged;
