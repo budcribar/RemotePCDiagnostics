@@ -11,13 +11,15 @@ namespace RemotePCDiagnostics.Core.Areas;
 /// <param name="Model">Sensor model reported by WinBio.</param>
 /// <param name="DeviceInstanceId">PnP device instance id (used to check Device Manager problem codes).</param>
 /// <param name="ProblemCode">Device Manager <c>ConfigManagerErrorCode</c> (0 when healthy).</param>
+/// <param name="Usable">False when only Device Manager lists the reader: Windows' biometric service doesn't offer it, so no touch can arrive.</param>
 public sealed record FingerprintSensorInfo(
     uint UnitId,
     string Description,
     string Manufacturer,
     string Model,
     string DeviceInstanceId,
-    int ProblemCode = 0)
+    int ProblemCode = 0,
+    bool Usable = true)
 {
     /// <summary>Best human-readable name for the sensor.</summary>
     public string DisplayName =>
@@ -29,6 +31,9 @@ public sealed record FingerprintSensorInfo(
     public string? ProblemDescription =>
         ProblemCode == 0 ? null : new ProblemDevice(DisplayName, "Biometric", DeviceInstanceId, ProblemCode, "").FriendlyError;
 }
+
+/// <summary>A present device of Device Manager's Biometric devices class.</summary>
+public sealed record BiometricDevice(string DeviceInstanceId, string? Name, string? Manufacturer, int ProblemCode);
 
 /// <summary>State of the Windows Biometric Service (<c>WbioSrvc</c>).</summary>
 /// <param name="Status">Service status (e.g., Running, Stopped, Not installed).</param>
@@ -60,7 +65,10 @@ public sealed record FingerprintTouchAttempt(
 /// </summary>
 public interface IFingerprintSensorSource
 {
-    /// <summary>Lists fingerprint biometric units present on this PC. Fast, side-effect free, never throws.</summary>
+    /// <summary>
+    /// Lists the fingerprint readers present on this PC, also those only Device Manager knows (<see cref="FingerprintSensorInfo.Usable"/> is
+    /// false). Fast, side-effect free, never throws.
+    /// </summary>
     IReadOnlyList<FingerprintSensorInfo> ListSensors();
 
     /// <summary>Reads the current status and startup type of the Windows Biometric Service (<c>WbioSrvc</c>).</summary>
@@ -160,6 +168,23 @@ public static class FingerprintReader
         or HResultServiceNotActive or HResultRpcServerUnavailable
         or 0; // winbio.dll missing: no Windows error came back
 
+    /// <summary>
+    /// The fingerprint readers among Device Manager's biometric devices, for when the biometric service lists none: it is stopped, or the
+    /// reader's driver didn't start. Windows Hello's face device is software (ROOT or SWD), so it isn't taken for a reader.
+    /// </summary>
+    public static IReadOnlyList<FingerprintSensorInfo> ReadersFrom(IEnumerable<BiometricDevice> devices) =>
+    [
+        .. devices
+            .Where(d => !IsSoftwareDevice(d.DeviceInstanceId) && !IsOtherBiometric(d.Name))
+            .Select(d => new FingerprintSensorInfo(0, d.Name ?? CoreText.L("Fingerprint.DefaultSensor"), d.Manufacturer ?? "", "", d.DeviceInstanceId, d.ProblemCode, Usable: false)),
+    ];
+
+    private static bool IsSoftwareDevice(string id) =>
+        id.StartsWith(@"ROOT\", StringComparison.OrdinalIgnoreCase) || id.StartsWith(@"SWD\", StringComparison.OrdinalIgnoreCase);
+
+    private static bool IsOtherBiometric(string? name) =>
+        name is not null && (name.Contains("facial", StringComparison.OrdinalIgnoreCase) || name.Contains("iris", StringComparison.OrdinalIgnoreCase));
+
     /// <summary>Human-readable explanation for common WinBio and service HRESULTs.</summary>
     public static string DescribeHResult(int hr) => hr switch
     {
@@ -223,10 +248,13 @@ public static class FingerprintReader
                     !string.IsNullOrWhiteSpace(r.ErrorMessage) ? r.ErrorMessage : r.HResult is { } hr ? DescribeHResult(hr) : CoreText.L("Fingerprint.UnknownError"))
                 + problemNote),
 
+            // The note says it all, and what to do about it.
+            FingerprintOutcome.Blocked when problemNote.Length > 0 => (DiagnosticStatus.Warning,
+                CoreText.L("Fingerprint.Outcome.Blocked", sensorName, problemNote.Trim())),
+
             FingerprintOutcome.Blocked => (DiagnosticStatus.Warning,
                 CoreText.L("Fingerprint.Outcome.Blocked", sensorName,
-                    !string.IsNullOrWhiteSpace(r.ErrorMessage) ? r.ErrorMessage : DescribeHResult(r.HResult ?? 0))
-                + problemNote),
+                    !string.IsNullOrWhiteSpace(r.ErrorMessage) ? r.ErrorMessage : DescribeHResult(r.HResult ?? 0))),
 
             FingerprintOutcome.NotSupported => (DiagnosticStatus.Warning,
                 CoreText.L("Fingerprint.Outcome.NotSupported")),
@@ -257,7 +285,59 @@ public sealed class WindowsFingerprintSensorSource : IFingerprintSensorSource
     private const uint CmLocateDevNodeNormal = 0x00000000;
     private const uint DnHasProblem = 0x00000400;
 
-    public IReadOnlyList<FingerprintSensorInfo> ListSensors()
+    // devguid.h: GUID_DEVCLASS_BIOMETRIC.
+    private const string BiometricClass = "{53D29EF7-377C-4D14-864B-EB3A85769359}";
+    private const uint IdListPresent = 0x100;
+    private const uint IdListClass = 0x200;
+
+    public IReadOnlyList<FingerprintSensorInfo> ListSensors() =>
+        ListUnits() is { Count: > 0 } units ? units : FingerprintReader.ReadersFrom(ListDevices());
+
+    /// <summary>Device Manager's biometric devices. It lists them whatever state the biometric service is in.</summary>
+    private static IReadOnlyList<BiometricDevice> ListDevices()
+    {
+        if (!OperatingSystem.IsWindows()) return [];
+        try
+        {
+            if (CM_Get_Device_ID_List_SizeW(out var length, BiometricClass, IdListClass | IdListPresent) != 0) return [];
+            // Room for a reader plugged in between the two calls.
+            var buffer = new char[length + 1024];
+            if (CM_Get_Device_ID_ListW(BiometricClass, buffer, (uint)buffer.Length, IdListClass | IdListPresent) != 0) return [];
+            return
+            [
+                .. new string(buffer).Split('\0', StringSplitOptions.RemoveEmptyEntries)
+                    .Select(id => new BiometricDevice(id, ReadText(id, FriendlyName) ?? ReadText(id, DeviceDesc), ReadText(id, Manufacturer), ReadPnpProblemCode(id))),
+            ];
+        }
+        catch
+        {
+            return [];
+        }
+    }
+
+    private static string? ReadText(string deviceInstanceId, DevPropKey key)
+    {
+        if (!OperatingSystem.IsWindows() || CM_Locate_DevNodeW(out var node, deviceInstanceId, CmLocateDevNodeNormal) != 0) return null;
+        var bytes = new byte[1024];
+        var size = (uint)bytes.Length;
+        if (CM_Get_DevNode_PropertyW(node, in key, out _, bytes, ref size, 0) != 0) return null;
+        var text = System.Text.Encoding.Unicode.GetString(bytes, 0, (int)size).TrimEnd('\0').Trim();
+        return text.Length > 0 ? text : null;
+    }
+
+    // devpkey.h: DEVPKEY_Device_*.
+    private static readonly Guid DeviceProperties = new("a45c254e-df1c-4efd-8020-67d146a850e0");
+    private static readonly DevPropKey DeviceDesc = new(DeviceProperties, 2), Manufacturer = new(DeviceProperties, 13), FriendlyName = new(DeviceProperties, 14);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private readonly struct DevPropKey(Guid fmtid, uint pid)
+    {
+        public readonly Guid Fmtid = fmtid;
+        public readonly uint Pid = pid;
+    }
+
+    /// <summary>The readers the biometric service offers: none when it is stopped.</summary>
+    private static IReadOnlyList<FingerprintSensorInfo> ListUnits()
     {
         if (!OperatingSystem.IsWindows()) return [];
         IntPtr arrayPtr = IntPtr.Zero;
@@ -475,6 +555,15 @@ public sealed class WindowsFingerprintSensorSource : IFingerprintSensorSource
 
     [DllImport("winbio.dll")]
     private static extern int WinBioFree(IntPtr address);
+
+    [DllImport("cfgmgr32.dll", CharSet = CharSet.Unicode)]
+    private static extern uint CM_Get_Device_ID_List_SizeW(out uint length, string? filter, uint flags);
+
+    [DllImport("cfgmgr32.dll", CharSet = CharSet.Unicode)]
+    private static extern uint CM_Get_Device_ID_ListW(string? filter, [Out] char[] buffer, uint bufferLength, uint flags);
+
+    [DllImport("cfgmgr32.dll", CharSet = CharSet.Unicode)]
+    private static extern uint CM_Get_DevNode_PropertyW(uint node, in DevPropKey key, out uint type, [Out] byte[] buffer, ref uint size, uint flags);
 
     [DllImport("cfgmgr32.dll", CharSet = CharSet.Unicode)]
     private static extern uint CM_Locate_DevNodeW(out uint devInst, string deviceId, uint flags);

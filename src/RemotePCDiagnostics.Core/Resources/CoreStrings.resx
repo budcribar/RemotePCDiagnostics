@@ -1139,6 +1139,9 @@ Undoing changes needs the Agent, which asks for administrator approval when it s
   <data name="Fingerprint.Hr.Generic" xml:space="preserve">
     <value>Windows Biometric Framework error ({0}).</value>
   </data>
+  <data name="Fingerprint.NotOffered" xml:space="preserve">
+    <value>Windows' biometric service doesn't offer this reader to apps. Restart the PC and try again. If that doesn't help, reinstall the reader's driver.</value>
+  </data>
   <data name="Fingerprint.Note.DeviceManagerProblem" xml:space="preserve">
     <value>Device Manager reports {0} — check Device Manager &amp; drivers.</value>
   </data>

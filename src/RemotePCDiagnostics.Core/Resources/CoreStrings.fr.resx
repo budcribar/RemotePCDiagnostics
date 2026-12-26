@@ -1139,6 +1139,9 @@ L'annulation nécessite l'Agent, qui demande une approbation administrateur au d
   <data name="Fingerprint.Hr.Generic" xml:space="preserve">
     <value>Erreur de Windows Biometric Framework ({0}).</value>
   </data>
+  <data name="Fingerprint.NotOffered" xml:space="preserve">
+    <value>Le Service de biométrie Windows ne propose pas ce lecteur aux applications. Redémarrez le PC et réessayez. Si cela ne suffit pas, réinstallez le pilote du lecteur.</value>
+  </data>
   <data name="Fingerprint.Note.DeviceManagerProblem" xml:space="preserve">
     <value>Le Gestionnaire de périphériques signale : {0} — vérifiez le Gestionnaire de périphériques et les pilotes.</value>
   </data>

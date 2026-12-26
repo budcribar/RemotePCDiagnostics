@@ -1139,6 +1139,9 @@ Desfazer alterações requer o Agente, que solicita aprovação de administrador
   <data name="Fingerprint.Hr.Generic" xml:space="preserve">
     <value>Erro do Windows Biometric Framework ({0}).</value>
   </data>
+  <data name="Fingerprint.NotOffered" xml:space="preserve">
+    <value>O Serviço de Biometria do Windows não oferece este leitor aos aplicativos. Reinicie o PC e tente novamente. Se não resolver, reinstale o driver do leitor.</value>
+  </data>
   <data name="Fingerprint.Note.DeviceManagerProblem" xml:space="preserve">
     <value>O Gerenciador de Dispositivos relata: {0} — verifique o Gerenciador de Dispositivos e os drivers.</value>
   </data>

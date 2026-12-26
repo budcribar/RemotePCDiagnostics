@@ -1139,6 +1139,9 @@ Zum Rückgängigmachen ist der Agent erforderlich, der beim Start eine Administr
   <data name="Fingerprint.Hr.Generic" xml:space="preserve">
     <value>Windows Biometric Framework-Fehler ({0}).</value>
   </data>
+  <data name="Fingerprint.NotOffered" xml:space="preserve">
+    <value>Der Windows-Biometriedienst stellt diesen Leser den Apps nicht bereit. Starten Sie den PC neu und versuchen Sie es erneut. Hilft das nicht, installieren Sie den Treiber des Lesers neu.</value>
+  </data>
   <data name="Fingerprint.Note.DeviceManagerProblem" xml:space="preserve">
     <value>Der Geräte-Manager meldet: {0} — prüfen Sie Geräte-Manager &amp; Treiber.</value>
   </data>
