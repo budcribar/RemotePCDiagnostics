@@ -103,8 +103,9 @@ internal static class WlanApi
     /// <summary>
     /// Reads the active WLAN connection's signal (dBm), link speed (Mbps), and scrubbed network/AP hashes via
     /// <c>WlanQueryInterface(wlan_intf_opcode_current_connection)</c> and <c>wlan_intf_opcode_rssi</c>. Does not scan or list
-    /// nearby BSSIDs, so it works from a Windows service without location privacy on Win11 24H2+. Returns null when not on Windows,
-    /// WLAN service is unavailable, or no Wi-Fi interface is connected.
+    /// nearby BSSIDs. With Windows location off, Win11 24H2+ refuses the current connection (error 5) but still gives the signal, and the
+    /// network adapter still gives the link speed: those are returned without the hashes. Returns null when not on Windows, WLAN service
+    /// is unavailable, or no Wi-Fi interface is connected.
     /// </summary>
     public static WifiCurrentConnection? ReadCurrentConnection()
     {
@@ -125,10 +126,12 @@ internal static class WlanApi
                     var rxKbps = (uint)Marshal.ReadInt32(d + CaRxRate);
                     var txKbps = (uint)Marshal.ReadInt32(d + CaTxRate);
                     return (Valid: true, Ssid: ssid, Bssid: bssid, SignalQuality: signalQuality, RxKbps: rxKbps, TxKbps: txKbps);
-                }, out _);
-                if (!conn.Valid) continue;
+                }, out var connError);
+                if (!conn.Valid && connError != AccessDenied) continue;
 
                 var rssi = Query<int?>(s, id, OpRssi, (d, size) => size >= 4 ? Marshal.ReadInt32(d) : null, out _);
+                if (!conn.Valid)
+                    return new WifiCurrentConnection(Connected: true, SignalDbm: rssi, LinkSpeedMbps: AdapterLinkSpeedMbps(id), NetworkHash: null, ApBssidHash: null);
                 // Fallback to approximate dBm from wlanSignalQuality (0..100 -> -100..-50 dBm) if driver didn't report OpRssi.
                 var signalDbm = rssi ?? (conn.SignalQuality is >= 0 and <= 100 ? (conn.SignalQuality / 2) - 100 : (int?)null);
                 var rateKbps = conn.TxKbps > 0 ? conn.TxKbps : conn.RxKbps;
@@ -145,6 +148,17 @@ internal static class WlanApi
         }
         catch (DllNotFoundException) { return null; }
         catch { return null; }
+    }
+
+    /// <summary>The adapter's link speed as the network stack reports it, which needs no location access; null when it has none.</summary>
+    public static double? AdapterLinkSpeedMbps(Guid id)
+    {
+        try
+        {
+            var nic = NetworkInterface.GetAllNetworkInterfaces().FirstOrDefault(n => Guid.TryParse(n.Id, out var nicId) && nicId == id);
+            return nic is { Speed: > 0 } ? Math.Round(nic.Speed / 1_000_000.0, 1) : null;
+        }
+        catch (NetworkInformationException) { return null; }
     }
 
     public static IReadOnlyList<(Guid Id, string Description, int State)> Interfaces(Session s, out uint error)
@@ -305,7 +319,7 @@ public sealed class WlanRadioSource(ILogger? log = null, Func<TimeSpan, Cancella
         var (networks, refused) = ReadNetworks(s, id);
         var connectedNet = networks.FirstOrDefault(n => n.Connected);
         var rateKbps = conn.TxKbps > 0 ? conn.TxKbps : conn.RxKbps;
-        double? linkSpeedMbps = rateKbps > 0 ? Math.Round(rateKbps / 1000.0, 1) : null;
+        double? linkSpeedMbps = rateKbps > 0 ? Math.Round(rateKbps / 1000.0, 1) : connected ? WlanApi.AdapterLinkSpeedMbps(id) : null;
         log.Info($"Wi-Fi {description}: state={state} sw={sw} hw={hw} networks={networks.Count} refused={refused}");
         return new(id.ToString("B"), description, WlanApi.InterfaceStateName(state), sw, hw,
             conn.Ssid is { Length: > 0 } ? conn.Ssid : null, conn.Profile is { Length: > 0 } ? conn.Profile : null, rssi ?? connectedNet?.Rssi,

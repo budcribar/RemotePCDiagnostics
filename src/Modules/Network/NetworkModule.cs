@@ -79,7 +79,7 @@ public sealed class NetworkModule(INetworkSource source, SystemCommandRunner? co
         var bandContext = !isRealLinux && !offline && commands is not null && wifi is { Connected: true } && WifiConfigModule.Is24Ghz(wifi)
             ? await WifiConfigModule.ReadBandContextAsync(commands, wifi.Ssid, ct).ConfigureAwait(false)
             : null;
-        var wifiRep = wlanOk || ipOk ? WifiConfigModule.Build(wifi, wlanOk, ipSnap, dns, connectedAdapters, bandContext) : null;
+        var wifiRep = wlanOk || ipOk ? WifiConfigModule.Build(wifi, wlanOk, ipSnap, dns, connectedAdapters, bandContext, locationOff: WifiConfigModule.IsLocationRefusal(wlanRes)) : null;
         // Without commands netsh wasn't asked, so there is no Wi-Fi card to show (rather than one saying it couldn't be read).
         var combinedCards = (wifiRep?.Cards ?? []).Where(c => commands is not null || c.Id != "wifi").Concat(radioList).Concat(baseReport.Cards)
             .Concat(new[] { await history.ConfigureAwait(false), await probes.ConfigureAwait(false) }.OfType<AreaCard>()).ToList();

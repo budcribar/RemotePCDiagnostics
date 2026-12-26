@@ -234,6 +234,54 @@ public sealed class WifiComparisonMetricsAlertsTests : IDisposable
         Assert.Null(Assert.Single(await probe.MeasureAsync(CancellationToken.None)).InstanceKey);
     }
 
+    /// <summary>Windows 11 24H2+ with location off: the signal and link speed are still read, the network isn't named (seen on a real PC, Dec 26).</summary>
+    [Fact]
+    public async Task NetworkMetricsProbe_WithLocationOff_KeepsSignalAndLinkSpeed_WithoutANetwork()
+    {
+        var probe = new NetworkMetricsProbe(
+            getGateway: () => new DefaultGateway("192.168.1.1", Wired: false),
+            isMetered: () => false,
+            pingBurst: (_, count, _, _) => Task.FromResult<PingBurstResult?>(new PingBurstResult(count, count, 2)),
+            readWifi: () => new WifiCurrentConnection(true, -60, 2401.9, null, null));
+
+        var res = Assert.Single(await probe.MeasureAsync(CancellationToken.None));
+
+        Assert.Null(res.InstanceKey);
+        var metrics = ((IKeyMetrics)res.Payload!).KeyMetrics!.ToDictionary(m => m.Id, m => m.Value);
+        Assert.Equal(-60.0, metrics["wifi_signal_dbm"]);
+        Assert.Equal(2401.9, metrics["wifi_link_mbps"]);
+    }
+
+    [Fact]
+    public void WeakSignal_WithoutANetworkHash_StillRaisesAndClears()
+    {
+        var tracker = new WifiLevelTracker();
+        var settings = AlertSettings.Default with { WifiConsecutiveReads = 1, WifiWeakSignalDbm = -75 };
+
+        var (raised, signal, id) = tracker.EvaluateWeakSignal(new WifiLevelReading(true, null, null, -80, true), settings, open: false);
+        Assert.Equal(LevelDecision.Raise, raised);
+        Assert.DoesNotContain(signal!.Facts!, f => f.Name == "network_hash");
+        Assert.Equal(LevelDecision.Clear, tracker.EvaluateWeakSignal(new WifiLevelReading(true, null, null, -60, true), settings, open: true, id).Decision);
+    }
+
+    [Fact]
+    public void LocationOff_IsNamedOnTheWifiCard_InsteadOfAReadError()
+    {
+        const string netsh = "Network shell commands need location permission to access WLAN information.\nms-settings:privacy-location";
+        Assert.True(WifiConfigModule.IsLocationRefusal(new(1, netsh, "")));
+        Assert.True(WifiConfigModule.IsLocationRefusal(new(1, "", netsh)));
+        Assert.False(WifiConfigModule.IsLocationRefusal(new(1, "The Wireless AutoConfig Service (wlansvc) is not running.", "")));
+        Assert.False(WifiConfigModule.IsLocationRefusal(new(0, netsh, "")));
+        Assert.False(WifiConfigModule.IsLocationRefusal(null));
+
+        var ip = new IpConfigSnapshot([new("Wi-Fi", "", "192.168.1.20", "192.168.1.1", "1.1.1.1")], false, "");
+        var off = WifiConfigModule.Build(null, wlanOk: false, ip, locationOff: true).Cards.Single(c => c.Id == "wifi");
+        Assert.Null(off.ErrorText);
+        Assert.Equal(AreaLevel.Warning, off.Level);
+        Assert.Equal("Windows location is off", off.Headline);
+        Assert.NotNull(WifiConfigModule.Build(null, wlanOk: false, ip).Cards.Single(c => c.Id == "wifi").ErrorText);
+    }
+
     [Fact]
     public void Exported_report_carries_the_Wifi_cards_facts()
     {
