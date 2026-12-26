@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using RemotePCDiagnostics.Core.Input;
+using RemotePCDiagnostics.Core.Simulation;
 
 namespace RemotePCDiagnostics.Core.Platform;
 
@@ -11,6 +12,7 @@ namespace RemotePCDiagnostics.Core.Platform;
 /// drivers) is reported as injected. Runs in the app un-elevated: raw input needs no admin rights. Key reports keep no key identity.
 /// </summary>
 [SupportedOSPlatform("windows")]
+[SimulationAllowed("Reads local Windows raw input and suppresses OS-reserved keys only while an interactive test is active in the foreground; does not modify PC state.")]
 public sealed unsafe class WindowsRawInputMonitor : IPhysicalInputMonitor, IDisposable
 {
     private readonly object _gate = new();
