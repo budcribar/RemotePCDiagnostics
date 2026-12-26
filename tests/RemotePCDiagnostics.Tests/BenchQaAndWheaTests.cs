@@ -761,6 +761,36 @@ public class BenchQaAndWheaTests
     }
 
     [Fact]
+    public async Task BenchQaRunner_SoundStepsWaitForThePersonsAnswer_NotForTheSound()
+    {
+        var store = new ResultStore();
+        var diag = new DiagnosticsService(store, [
+            new OnDemandFakeModule(ModuleSlugs.SoundCheck, _ => Task.FromResult(FakeModule.Ok(ModuleSlugs.SoundCheck))),
+            new OnDemandFakeModule(ModuleSlugs.AudioDevices, _ => Task.FromResult(FakeModule.Ok(ModuleSlugs.AudioDevices))),
+        ]);
+        var runner = new BenchQaRunner(diag, store);
+
+        var run = runner.StartBenchQaAsync(["audio-devices", "sound-check"]);
+        await WaitUntil(() => runner.WaitingFor == "sound-check");
+        var played = new Core.Audio.SoundCheckReport("Speakers", 2, null);
+        store.Set(Core.Audio.SoundCheck.ToResult(played));
+        Assert.Equal("sound-check", runner.WaitingFor);
+        store.Set(Core.Audio.SoundCheck.ToResult(played with { Answer = Core.Audio.SoundCheckAnswer.Both }));
+
+        await WaitUntil(() => runner.WaitingFor == "audio-devices");
+        // One speaker failed and the other isn't tested yet.
+        Core.Audio.AudioDeviceRow Speaker(string id, Core.Audio.AudioDeviceOutcome outcome) =>
+            new(id, id, Core.Audio.AudioFlow.Output, "Speakers", Core.Audio.AudioEndpointState.Active, false, false, 0.5, outcome, "");
+        var devices = Core.Audio.AudioDevicesTest.ToResult(new([Speaker("a", Core.Audio.AudioDeviceOutcome.Failed), Speaker("b", Core.Audio.AudioDeviceOutcome.NotTested)]));
+        store.Set(devices);
+        Assert.Equal("audio-devices", runner.WaitingFor);
+        // The person presses Fail without testing the rest.
+        store.Set(new DiagnosticResult(ModuleSlugs.AudioDevices, DiagnosticStatus.Error, "Failed", DateTimeOffset.Now, devices.Payload));
+        await run.WaitAsync(TimeSpan.FromSeconds(10));
+        Assert.Equal(2, runner.CompletedItems);
+    }
+
+    [Fact]
     public void HardwareQaCertificate_ListsAddedItemsOnlyOnceTheyRan_AndCouldntRunIsNotANote()
     {
         var store = new ResultStore();

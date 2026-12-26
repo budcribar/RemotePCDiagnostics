@@ -441,7 +441,7 @@ public class TestPlanTests : BunitContext
         Assert.True(plan.Find("mine")!.Has("StartupItems"));
         Assert.False(plan.Find("mine")!.Has("Sound"));
         Assert.Equal(["Network"], plan.Find("network-only")!.Tests);
-        Assert.DoesNotContain(plan.Presets, p => p.Has("FingerprintReader"));
+        Assert.Equal([BuiltInPresets.LaptopId], plan.Presets.Where(p => p.Has("FingerprintReader")).Select(p => p.Id));
     }
 
     [Fact]

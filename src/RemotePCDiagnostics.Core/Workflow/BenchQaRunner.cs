@@ -111,10 +111,11 @@ public sealed class BenchQaRunner
 
     /// <summary>
     /// Guided steps someone at the bench does, in the order the run waits on them. Keyboard, display and pointer are shown on the QA page;
-    /// the charger test runs here and the page shows its prompts; the USB port, video output and Ethernet checks are done on the
+    /// the charger test runs here and the page shows its prompts; the USB port, video output, Ethernet and sound tests are done on the
     /// Interactive tests page (<see cref="InteractivePageFor"/>), and the run waits for their result.
     /// </summary>
-    public static readonly IReadOnlyList<string> GuidedItemIds = ["keyboard", "display", "pointer", "charger", "usb-port", "video-output", "ethernet", "fingerprint"];
+    public static readonly IReadOnlyList<string> GuidedItemIds = ["keyboard", "display", "pointer", "charger", "usb-port", "video-output", "ethernet", "fingerprint",
+        "mic-to-speaker", "sound-check", "audio-devices"];
 
     private static readonly IReadOnlyDictionary<string, string> GuidedItemToSlug = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
     {
@@ -123,6 +124,9 @@ public sealed class BenchQaRunner
         ["video-output"] = ModuleSlugs.DisplayOutputCheck,
         ["ethernet"] = ModuleSlugs.EthernetPort,
         ["fingerprint"] = ModuleSlugs.FingerprintReader,
+        ["mic-to-speaker"] = ModuleSlugs.MicToSpeaker,
+        ["sound-check"] = ModuleSlugs.SoundCheck,
+        ["audio-devices"] = ModuleSlugs.AudioDevices,
     };
 
     /// <summary>The Interactive tests pane of a guided step done there, or of the pointer and charger tests; null for the others.</summary>
@@ -134,6 +138,9 @@ public sealed class BenchQaRunner
         "video-output" => "interactive?test=displayoutputs",
         "ethernet" => "interactive?test=ethernet",
         "fingerprint" => "interactive?test=fingerprint",
+        "mic-to-speaker" => "interactive?test=mictospeaker",
+        "sound-check" => "interactive?test=soundcheck",
+        "audio-devices" => "interactive?test=audiodevices",
         _ => null,
     };
 
@@ -794,6 +801,9 @@ public sealed class BenchQaRunner
         "video-output" => $"{TestNames.ForCertItem(itemId)}: open it, then plug a monitor into each video port…",
         "ethernet" => $"{TestNames.ForCertItem(itemId)}: open it, then plug in a network cable or a loopback plug…",
         "fingerprint" => $"{TestNames.ForCertItem(itemId)}: touch the fingerprint reader…",
+        "mic-to-speaker" => $"{TestNames.ForCertItem(itemId)}: open it, then talk near the microphone and say whether you heard it…",
+        "sound-check" => $"{TestNames.ForCertItem(itemId)}: open it, then play the sound and say what you heard…",
+        "audio-devices" => $"{TestNames.ForCertItem(itemId)}: open it, then test each speaker and microphone…",
         _ => $"Waiting on the {itemId} check…",
     };
 
@@ -814,6 +824,7 @@ public sealed class BenchQaRunner
         {
             if (string.Equals(r.ModuleName, slug, StringComparison.OrdinalIgnoreCase)
                 && r.Status is DiagnosticStatus.Ok or DiagnosticStatus.Warning or DiagnosticStatus.Error
+                && !WaitsForAnswer(r)
                 && r.Timestamp.ToUniversalTime() >= startUtc)
                 done.TrySetResult();
         }
@@ -828,6 +839,13 @@ public sealed class BenchQaRunner
             store.Changed -= OnChanged;
         }
     }
+
+    /// <summary>
+    /// Not a verdict yet: the test asks the person something, or speakers or microphones are left to test. The person's own Pass or Fail on
+    /// that test is a plain result with the same payload, so it ends the wait.
+    /// </summary>
+    private static bool WaitsForAnswer(DiagnosticResult r) =>
+        r.AwaitingUser || r is DiagnosticResult<Audio.AudioDevicesReport> { Data.Untested: > 0 };
 
     /// <summary>Done when a pointer test that started after the wait began finishes; its result goes onto the certificate.</summary>
     private async Task WaitForPointerAsync(PointerTestService pointer, CancellationToken token)

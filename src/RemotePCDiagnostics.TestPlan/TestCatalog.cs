@@ -105,6 +105,9 @@ public static class TestCatalog
             new("DisplayOutputCheck", "Video output check (a monitor on each port)", "hands-on", TestPlace.HandsOn, "video-output"),
             new("EthernetPort", "Ethernet port test", "hands-on", TestPlace.HandsOn, "ethernet"),
             new("FingerprintReader", "Fingerprint reader test", "hands-on", TestPlace.HandsOn, "fingerprint"),
+            new("MicToSpeaker", "Microphone to speaker test", "hands-on", TestPlace.HandsOn, "mic-to-speaker"),
+            new("SoundCheck", "Sound check (left and right)", "hands-on", TestPlace.HandsOn, "sound-check"),
+            new("AudioDevices", "Every speaker and microphone", "hands-on", TestPlace.HandsOn, "audio-devices"),
         ]),
         new("certificate", "Benchmark", "Run for the QA certificate, and before and after the fixes of a service. The app's Full tune-up starts with these. A PC leaves out the ones it can't run.",
         [

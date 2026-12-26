@@ -1368,6 +1368,15 @@
   <data name="Qa.GuidedHelpCharger" xml:space="preserve">
     <value>Unplug the charger when asked, then plug it back in. Windows must see each change and the battery must start charging.</value>
   </data>
+  <data name="Qa.GuidedHelpMicToSpeaker" xml:space="preserve">
+    <value>Open the test, press Start and talk near the microphone, then say whether you heard yourself through the speakers. This step ends when you answer.</value>
+  </data>
+  <data name="Qa.GuidedHelpSoundCheck" xml:space="preserve">
+    <value>Open the test and press Play test sound, then say what you heard. This step ends when you answer.</value>
+  </data>
+  <data name="Qa.GuidedHelpAudioDevices" xml:space="preserve">
+    <value>Open the test, play a sound on each speaker and record from each microphone. This step ends when every device is tested, or when you choose Pass or Fail.</value>
+  </data>
   <data name="Qa.GuidedHelpFingerprint" xml:space="preserve">
     <value>Touch the fingerprint reader within {0} seconds. The finger doesn't have to be enrolled in Windows Hello. This step ends when the test has a result.</value>
   </data>

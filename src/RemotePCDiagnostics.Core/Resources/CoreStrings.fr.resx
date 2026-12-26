@@ -1067,6 +1067,12 @@ L'annulation nécessite l'Agent, qui demande une approbation administrateur au d
   <data name="Fingerprint.TouchPrompt" xml:space="preserve">
     <value>Touchez le lecteur d'empreintes maintenant.</value>
   </data>
+  <data name="Fingerprint.FrontPrompt" xml:space="preserve">
+    <value>Cliquez sur la fenêtre RPCD sur ce PC, puis touchez le lecteur d'empreintes.</value>
+  </data>
+  <data name="Fingerprint.NotInFront" xml:space="preserve">
+    <value>La fenêtre RPCD n'était pas active sur ce PC, et Windows ne transmet le toucher qu'à l'application active. Cliquez sur la fenêtre RPCD sur le PC lui-même, puis relancez le test.</value>
+  </data>
   <data name="Fingerprint.CheckDeviceDrivers" xml:space="preserve">
     <value>Vérifier le Gestionnaire de périphériques et les pilotes</value>
   </data>

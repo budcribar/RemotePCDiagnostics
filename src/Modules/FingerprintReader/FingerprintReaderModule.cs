@@ -13,9 +13,11 @@ public sealed class FingerprintReaderModule(
     IFingerprintSensorSource source,
     ILogger? log = null,
     TimeSpan? touchWindow = null,
-    Func<bool>? isWindows = null) : OnDemandModuleBase(log), IDetectableModule
+    Func<bool>? isWindows = null,
+    TimeSpan? frontWindow = null) : OnDemandModuleBase(log), IDetectableModule
 {
     private readonly TimeSpan _touchWindow = touchWindow ?? TouchWindow;
+    private readonly TimeSpan _frontWindow = frontWindow ?? FrontWindow;
     private readonly Func<bool> _isWindows = isWindows ?? OperatingSystem.IsWindows;
 
     public override string Name => ModuleSlugs.FingerprintReader;
@@ -69,6 +71,13 @@ public sealed class FingerprintReaderModule(
                 DeviceDriversLink: link));
         }
 
+        // Windows gives a touch only to the app whose window is active. A technician who starts the test from another PC doesn't make it so.
+        if (!await WaitForFrontAsync(progress, ct).ConfigureAwait(false))
+        {
+            LogWarn($"{Name}: RPCD's window wasn't active on this PC, so no touch could arrive");
+            return NotInFront(null);
+        }
+
         progress?.Report(CoreText.L("Fingerprint.TouchPrompt"));
         var started = Stopwatch.GetTimestamp();
         var attempt = await source.WaitForTouchAsync(_touchWindow, ct).ConfigureAwait(false);
@@ -94,6 +103,12 @@ public sealed class FingerprintReaderModule(
                 DeviceDriversLink: link));
         }
 
+        if (attempt.TimedOut && !source.IsWindowInFront)
+        {
+            LogWarn($"{Name}: no touch registered, and RPCD's window was no longer active on this PC");
+            return NotInFront(attempt.HResult);
+        }
+
         if (attempt.TimedOut)
         {
             Log($"{Name}: no touch registered within {_touchWindow.TotalSeconds:0} s (WbioSrvc={service.Summary})");
@@ -117,5 +132,22 @@ public sealed class FingerprintReaderModule(
             HResult: attempt.HResult,
             ErrorMessage: errText,
             DeviceDriversLink: link));
+
+        DiagnosticResult NotInFront(int? hr) => ToResult(new FingerprintReaderReport(
+            FingerprintOutcome.Blocked, sensors, service, HResult: hr, ErrorMessage: CoreText.L("Fingerprint.NotInFront"), DeviceDriversLink: link));
+    }
+
+    /// <summary>Makes RPCD's window the active one, or asks the person to click it when Windows doesn't allow that.</summary>
+    private async Task<bool> WaitForFrontAsync(IProgress<string>? progress, CancellationToken ct)
+    {
+        if (source.BringWindowToFront()) return true;
+        progress?.Report(CoreText.L("Fingerprint.FrontPrompt"));
+        var started = Stopwatch.GetTimestamp();
+        while (Stopwatch.GetElapsedTime(started) < _frontWindow)
+        {
+            await Task.Delay(100, ct).ConfigureAwait(false);
+            if (source.IsWindowInFront) return true;
+        }
+        return false;
     }
 }

@@ -1368,6 +1368,15 @@
   <data name="Qa.GuidedHelpCharger" xml:space="preserve">
     <value>指示されたら充電器を抜き、もう一度差し込んでください。Windows が各変化を検出し、バッテリーの充電が開始される必要があります。</value>
   </data>
+  <data name="Qa.GuidedHelpMicToSpeaker" xml:space="preserve">
+    <value>テストを開いて「開始」を押し、マイクの近くで話してから、スピーカーから自分の声が聞こえたかどうかを答えてください。回答するとこの手順は完了します。</value>
+  </data>
+  <data name="Qa.GuidedHelpSoundCheck" xml:space="preserve">
+    <value>テストを開いてテスト音を再生し、何が聞こえたかを答えてください。回答するとこの手順は完了します。</value>
+  </data>
+  <data name="Qa.GuidedHelpAudioDevices" xml:space="preserve">
+    <value>テストを開き、各スピーカーで音を再生し、各マイクで録音してください。すべてのデバイスをテストするか、合格または不合格を選ぶとこの手順は完了します。</value>
+  </data>
   <data name="Qa.GuidedHelpFingerprint" xml:space="preserve">
     <value>{0} 秒以内に指紋リーダーに触れてください。指を Windows Hello に登録しておく必要はありません。テスト結果が出るとこの手順は完了します。</value>
   </data>

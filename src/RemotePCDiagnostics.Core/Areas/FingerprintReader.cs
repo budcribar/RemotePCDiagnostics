@@ -79,6 +79,12 @@ public interface IFingerprintSensorSource
     /// Needs no enrolled fingerprint and no administrator rights. Throws <see cref="OperationCanceledException"/> when <paramref name="ct"/> is cancelled.
     /// </summary>
     Task<FingerprintTouchAttempt> WaitForTouchAsync(TimeSpan timeout, CancellationToken ct);
+
+    /// <summary>True when RPCD's window is the active one on this PC. Windows gives a touch only to that app.</summary>
+    bool IsWindowInFront => true;
+
+    /// <summary>Asks Windows to make RPCD's window the active one. False when it isn't: Windows can refuse while the person uses another app.</summary>
+    bool BringWindowToFront() => true;
 }
 
 /// <summary>Outcome of the interactive fingerprint reader touch test.</summary>
@@ -129,6 +135,9 @@ public static class FingerprintReader
 {
     /// <summary>How long the test waits for a finger touch before failing with a timeout.</summary>
     public static readonly TimeSpan TouchWindow = TimeSpan.FromSeconds(30);
+
+    /// <summary>How long the test waits for the person to click RPCD's window when it isn't the active one.</summary>
+    public static readonly TimeSpan FrontWindow = TimeSpan.FromSeconds(30);
 
     /// <summary>Guided instruction shown while waiting for the person to touch the sensor.</summary>
     public const string TouchPrompt = "Touch the fingerprint reader now.";
@@ -377,6 +386,29 @@ public sealed class WindowsFingerprintSensorSource : IFingerprintSensorSource
         }
     }
 
+    public bool IsWindowInFront
+    {
+        get
+        {
+            if (!OperatingSystem.IsWindows()) return false;
+            _ = GetWindowThreadProcessId(GetForegroundWindow(), out var processId);
+            return processId == (uint)Environment.ProcessId;
+        }
+    }
+
+    public bool BringWindowToFront()
+    {
+        if (!OperatingSystem.IsWindows()) return false;
+        if (IsWindowInFront) return true;
+        using var process = System.Diagnostics.Process.GetCurrentProcess();
+        var window = process.MainWindowHandle;
+        if (window == IntPtr.Zero) return false;
+        if (IsIconic(window)) _ = ShowWindow(window, SwRestore);
+        // When Windows refuses, it flashes RPCD's taskbar button.
+        _ = SetForegroundWindow(window);
+        return IsWindowInFront;
+    }
+
     public BiometricServiceState ReadServiceState()
     {
         if (!OperatingSystem.IsWindows()) return new BiometricServiceState("Not available");
@@ -530,6 +562,26 @@ public sealed class WindowsFingerprintSensorSource : IFingerprintSensorSource
 
         public WinBioVersion FirmwareVersion;
     }
+
+    private const int SwRestore = 9;
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetForegroundWindow();
+
+    [DllImport("user32.dll")]
+    private static extern uint GetWindowThreadProcessId(IntPtr window, out uint processId);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool IsIconic(IntPtr window);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool ShowWindow(IntPtr window, int command);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool SetForegroundWindow(IntPtr window);
 
     [DllImport("winbio.dll")]
     private static extern int WinBioEnumBiometricUnits(uint factor, out IntPtr unitSchemaArray, out nuint unitCount);

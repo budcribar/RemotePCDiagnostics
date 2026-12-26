@@ -433,7 +433,7 @@ public static class BuiltInPresets
     [
         Standard,
         new() { Id = LaptopId, Name = "Laptop refurbisher", AutoFor = PcKinds.Laptop,
-            Tests = TestCatalog.Normalize([.. StandardTests, TestCatalog.KeyboardTest, TestCatalog.DisplayTest, TestCatalog.PointerTest, "ChargerReplug"]) },
+            Tests = TestCatalog.Normalize([.. StandardTests, TestCatalog.KeyboardTest, TestCatalog.DisplayTest, TestCatalog.PointerTest, "ChargerReplug", "FingerprintReader"]) },
         new() { Id = DesktopId, Name = "Desktop / gaming", AutoFor = PcKinds.Gaming,
             Tests = TestCatalog.Normalize([.. StandardTests.Where(id => id is not ("BatteryPower" or "Webcam" or "SleepWake")), "Cooling"]) },
         new() { Id = QuickId, Name = "Quick intake", MakeCertificate = false,

@@ -14,8 +14,8 @@
     }
     else
     {
-        @* The pointer test runs here, the charger and fingerprint tests' prompts show as the run's status, and the USB port, video output and Ethernet
-           checks are done on the Interactive tests page (the run waits for their result). *@
+        @* The pointer test runs here, the charger and fingerprint tests' prompts show as the run's status, and the USB port, video output, Ethernet
+           and sound tests are done on the Interactive tests page (the run waits for their result). *@
         var openPage = waitingFor is "pointer" or "charger" or "fingerprint" ? null : BenchQaRunner.InteractivePageFor(waitingFor);
         <section class="card wf-section qa-guided" data-testid="qa-guided" data-step="@waitingFor">
             <div class="qa-attention-top">
@@ -64,6 +64,9 @@
         "usb-port" => L("Qa.GuidedHelpUsbPort"),
         "video-output" => L("Qa.GuidedHelpVideoOutput"),
         "ethernet" => L("Qa.GuidedHelpEthernet"),
+        "mic-to-speaker" => L("Qa.GuidedHelpMicToSpeaker"),
+        "sound-check" => L("Qa.GuidedHelpSoundCheck"),
+        "audio-devices" => L("Qa.GuidedHelpAudioDevices"),
         _ => "",
     };
 

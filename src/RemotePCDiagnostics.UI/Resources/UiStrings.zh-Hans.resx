@@ -1368,6 +1368,15 @@
   <data name="Qa.GuidedHelpCharger" xml:space="preserve">
     <value>当要求时拔下充电器，然后重新插入。Windows 必须看到每个更改，并且电池必须开始充电。</value>
   </data>
+  <data name="Qa.GuidedHelpMicToSpeaker" xml:space="preserve">
+    <value>打开测试，按“开始”并在麦克风附近说话，然后回答是否从扬声器听到了自己的声音。回答后此步骤结束。</value>
+  </data>
+  <data name="Qa.GuidedHelpSoundCheck" xml:space="preserve">
+    <value>打开测试并播放测试音，然后回答听到了什么。回答后此步骤结束。</value>
+  </data>
+  <data name="Qa.GuidedHelpAudioDevices" xml:space="preserve">
+    <value>打开测试，在每个扬声器上播放声音，并用每个麦克风录音。所有设备测试完毕，或选择通过或失败后，此步骤结束。</value>
+  </data>
   <data name="Qa.GuidedHelpFingerprint" xml:space="preserve">
     <value>请在 {0} 秒内触摸指纹读取器。手指无需在 Windows Hello 中注册。当测试有结果时此步骤结束。</value>
   </data>
