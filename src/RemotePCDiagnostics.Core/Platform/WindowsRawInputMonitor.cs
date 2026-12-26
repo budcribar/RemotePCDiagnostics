@@ -10,6 +10,8 @@ namespace RemotePCDiagnostics.Core.Platform;
 /// WM_INPUT for keyboards, mice, precision touchpads, touchscreens and pens (RIDEV_INPUTSINK, so the app's WebView2 window can have focus).
 /// Input with no device handle (SendInput) or from a root-enumerated or software device (Remote Desktop's mouse and keyboard, virtual HID
 /// drivers) is reported as injected. Runs in the app un-elevated: raw input needs no admin rights. Key reports keep no key identity.
+/// While <see cref="SuppressOsKeys"/> is held, key reports come from its keyboard hook instead: Windows doesn't call a low-level keyboard
+/// hook for keys typed in a process that is registered for raw keyboard input, so the two can't be on at once.
 /// </summary>
 [SupportedOSPlatform("windows")]
 [SimulationAllowed("Reads local Windows raw input and suppresses OS-reserved keys only while an interactive test is active in the foreground; does not modify PC state.")]
@@ -37,8 +39,31 @@ public sealed unsafe class WindowsRawInputMonitor(ILogger? log = null) : IPhysic
     private uint _llHookThreadId;
     private nint _llHook;
     private Action<string, bool>? _osKeyCallback;
+    // Guards which of raw input and the hook reports the keyboard, and the registration that goes with it.
+    private readonly object _keyboardGate = new();
+    private bool _hookOwnsKeyboard;
+    // Suppressed keys that are down now. Only the hook's thread touches this.
+    private readonly HashSet<uint> _suppressedDown = [];
 
     internal bool HasActiveOsKeyHook => Volatile.Read(ref _llHook) != 0;
+
+    /// <summary>Whether Windows has this process down for raw keyboard input, which stops the hook from seeing keys typed in it.</summary>
+    internal static bool ProcessHasRawKeyboard()
+    {
+        uint count = 0;
+        var size = (uint)sizeof(RawInputDevice);
+        _ = GetRegisteredRawInputDevices(null, ref count, size);
+        if (count == 0) return false;
+        var devices = new RawInputDevice[count];
+        fixed (RawInputDevice* p = devices)
+        {
+            var got = GetRegisteredRawInputDevices(p, ref count, size);
+            if (got == uint.MaxValue) return false;
+            for (var i = 0; i < got; i++)
+                if (p[i].UsagePage == 0x01 && p[i].Usage == 0x06) return true;
+        }
+        return false;
+    }
 
     public event Action<PhysicalInputEvent>? Input;
 
@@ -180,9 +205,14 @@ public sealed unsafe class WindowsRawInputMonitor(ILogger? log = null) : IPhysic
                 hwnd = CreateWindowExW(0, cls, null, 0, 0, 0, 0, 0, HwndMessage, 0, instance, 0);
             }
             if (hwnd == 0) { Fail("Couldn't create the input window."); return; }
-            if (!Register(hwnd, RidevInputSink)) { Fail("Windows refused to report raw input."); DestroyWindow(hwnd); return; }
-            // Not under the lock: Listen holds it while it waits for this thread to be ready.
-            Interlocked.Exchange(ref _hwnd, hwnd);
+            bool registered;
+            // Not under _gate: Listen holds it while it waits for this thread to be ready.
+            lock (_keyboardGate)
+            {
+                registered = RegisterPointers(hwnd, RidevInputSink) && (_hookOwnsKeyboard || RegisterKeyboard(hwnd, RidevInputSink));
+                if (registered) Interlocked.Exchange(ref _hwnd, hwnd);
+            }
+            if (!registered) { Fail("Windows refused to report raw input."); DestroyWindow(hwnd); return; }
             ready.TrySetResult();
             Msg msg;
             while (GetMessageW(&msg, 0, 0, 0) > 0)
@@ -204,15 +234,34 @@ public sealed unsafe class WindowsRawInputMonitor(ILogger? log = null) : IPhysic
 
     private void Fail(string reason) => _failure = reason;
 
-    private static bool Register(nint hwnd, uint flags)
+    private static bool RegisterPointers(nint hwnd, uint flags)
     {
-        var devices = stackalloc RawInputDevice[5];
+        var devices = stackalloc RawInputDevice[4];
         devices[0] = new RawInputDevice(0x01, 0x02, flags, hwnd); // mouse
-        devices[1] = new RawInputDevice(0x01, 0x06, flags, hwnd); // keyboard
-        devices[2] = new RawInputDevice(0x0D, 0x05, flags, hwnd); // precision touchpad
-        devices[3] = new RawInputDevice(0x0D, 0x04, flags, hwnd); // touchscreen
-        devices[4] = new RawInputDevice(0x0D, 0x02, flags, hwnd); // pen
-        return RegisterRawInputDevices(devices, 5, (uint)sizeof(RawInputDevice));
+        devices[1] = new RawInputDevice(0x0D, 0x05, flags, hwnd); // precision touchpad
+        devices[2] = new RawInputDevice(0x0D, 0x04, flags, hwnd); // touchscreen
+        devices[3] = new RawInputDevice(0x0D, 0x02, flags, hwnd); // pen
+        return RegisterRawInputDevices(devices, 4, (uint)sizeof(RawInputDevice));
+    }
+
+    private static bool RegisterKeyboard(nint hwnd, uint flags)
+    {
+        var device = new RawInputDevice(0x01, 0x06, flags, hwnd);
+        return RegisterRawInputDevices(&device, 1, (uint)sizeof(RawInputDevice));
+    }
+
+    /// <summary>Hands the keyboard to the hook (off raw input, or Windows skips the hook while this app is in front) or back to raw input.</summary>
+    private void SetHookOwnsKeyboard(bool owns)
+    {
+        lock (_keyboardGate)
+        {
+            if (_hookOwnsKeyboard == owns) return;
+            _hookOwnsKeyboard = owns;
+            var hwnd = Volatile.Read(ref _hwnd);
+            if (hwnd == 0) return;
+            var ok = owns ? RegisterKeyboard(0, RidevRemove) : RegisterKeyboard(hwnd, RidevInputSink);
+            if (!ok) _log?.Warn($"Couldn't {(owns ? "take the keyboard off" : "put the keyboard back on")} raw input (Win32 error {Marshal.GetLastWin32Error()}).");
+        }
     }
 
     private nint WindowProc(nint hwnd, uint msg, nint wParam, nint lParam)
@@ -224,8 +273,15 @@ public sealed unsafe class WindowsRawInputMonitor(ILogger? log = null) : IPhysic
                 break;
             case WmClose:
                 // Registration is per process: leave it when a new listener has already registered its own window.
-                var current = Volatile.Read(ref _hwnd);
-                if (current == 0 || current == hwnd) Register(0, RidevRemove);
+                lock (_keyboardGate)
+                {
+                    var current = Volatile.Read(ref _hwnd);
+                    if (current == 0 || current == hwnd)
+                    {
+                        RegisterPointers(0, RidevRemove);
+                        if (!_hookOwnsKeyboard) RegisterKeyboard(0, RidevRemove);
+                    }
+                }
                 DestroyWindow(hwnd);
                 return 0;
             case WmDestroy:
@@ -279,6 +335,8 @@ public sealed unsafe class WindowsRawInputMonitor(ILogger? log = null) : IPhysic
             var tid = GetCurrentThreadId();
             lock (_osKeyGate) _llHookThreadId = tid;
 
+            SetHookOwnsKeyboard(true);
+            _suppressedDown.Clear();
             _llHookProc ??= LowLevelKeyboardHook;
             var fn = Marshal.GetFunctionPointerForDelegate(_llHookProc);
             hook = SetWindowsHookExW(WhKeyboardLl, fn, GetModuleHandleW(null), 0);
@@ -319,6 +377,8 @@ public sealed unsafe class WindowsRawInputMonitor(ILogger? log = null) : IPhysic
                     _llHookThread = null;
                     _llHookThreadId = 0;
                 }
+                // Not when a newer hook thread has already taken the keyboard over.
+                if (_llHookThread is null) SetHookOwnsKeyboard(false);
             }
             ready.TrySetResult();
         }
@@ -326,6 +386,12 @@ public sealed unsafe class WindowsRawInputMonitor(ILogger? log = null) : IPhysic
 
     private nint LowLevelKeyboardHook(int nCode, nint wParam, nint lParam)
     {
+        if (nCode >= 0 && lParam != 0 && (wParam == WmKeyDown || wParam == WmSysKeyDown))
+        {
+            // Raw input would have said this; the keyboard is off it while the hook is on. Remote Desktop's keys don't carry the injected flag.
+            var injected = (((KbdLlHookStruct*)lParam)->Flags & LlkhfInjected) != 0 || GetSystemMetrics(SmRemoteSession) != 0;
+            Raise(new PhysicalInputEvent(DateTimeOffset.UtcNow, PhysicalInputKind.Key, Injected: injected));
+        }
         if (nCode >= 0 && Volatile.Read(ref _osKeyCallback) is { } cb)
         {
             var isDown = wParam == WmKeyDown || wParam == WmSysKeyDown;
@@ -343,6 +409,9 @@ public sealed unsafe class WindowsRawInputMonitor(ILogger? log = null) : IPhysic
                             if (isDown) log?.Info($"OS key {code} suppressed (foreground PID={fgPid}, title='{fgTitle}').");
                             try { cb(code, isDown); } catch { }
                         });
+                        // Swallow a key-up only with its key-down: Windows saw a key pressed before the test started, and would think it stuck.
+                        if (isDown) _suppressedDown.Add(ks->VkCode);
+                        else if (!_suppressedDown.Remove(ks->VkCode)) return CallNextHookEx(Volatile.Read(ref _llHook), nCode, wParam, lParam);
                         return 1;
                     }
                     if (isDown && _log is { } logMiss)
@@ -715,6 +784,7 @@ public sealed unsafe class WindowsRawInputMonitor(ILogger? log = null) : IPhysic
     private const uint RidInput = 0x10000003;
     private const uint RidiDeviceName = 0x20000007, RidiDeviceInfo = 0x2000000b, RidiPreparsedData = 0x20000005;
     private const uint RimTypeMouse = 0, RimTypeKeyboard = 1, RimTypeHid = 2;
+    private const int SmRemoteSession = 0x1000;
     private const uint RidevInputSink = 0x00000100, RidevRemove = 0x00000001;
     private const ushort RiKeyBreak = 0x01;
     private const int HidPInput = 0;
@@ -838,6 +908,8 @@ public sealed unsafe class WindowsRawInputMonitor(ILogger? log = null) : IPhysic
     [DllImport("user32.dll", SetLastError = true)] private static extern bool UnhookWindowsHookEx(nint hhk);
     [DllImport("user32.dll")] private static extern nint CallNextHookEx(nint hhk, int nCode, nint wParam, nint lParam);
     [DllImport("user32.dll")] private static extern nint GetForegroundWindow();
+    [DllImport("user32.dll")] private static extern int GetSystemMetrics(int index);
+    [DllImport("user32.dll", SetLastError = true)] private static extern uint GetRegisteredRawInputDevices(RawInputDevice* devices, ref uint count, uint size);
     [DllImport("user32.dll")] private static extern nint GetAncestor(nint hWnd, uint gaFlags);
     [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(nint hWnd, out uint lpdwProcessId);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetWindowTextW(nint hWnd, char* lpString, int nMaxCount);
