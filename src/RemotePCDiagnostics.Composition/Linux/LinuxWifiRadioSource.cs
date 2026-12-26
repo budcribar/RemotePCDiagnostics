@@ -47,6 +47,8 @@ public sealed partial class LinuxWifiRadioSource(LinuxSystemFiles files, SystemC
 
             string? ssid = null;
             int? freqMhz = null;
+            string? bssid = null;
+            double? linkMbps = null;
             int? rssi = procSignals.TryGetValue(iface, out var sig) ? sig : null;
 
             if (commands is not null)
@@ -61,6 +63,9 @@ public sealed partial class LinuxWifiRadioSource(LinuxSystemFiles files, SystemC
                         ssid ??= link.Ssid;
                         freqMhz ??= link.FrequencyMhz;
                         rssi ??= link.RssiDbm;
+                        bssid = link.Bssid;
+                        if (double.TryParse(link.TxRateMbps ?? link.RxRateMbps, NumberStyles.Float, CultureInfo.InvariantCulture, out var mbps) && mbps > 0)
+                            linkMbps = mbps;
                     }
                 }
             }
@@ -98,7 +103,9 @@ public sealed partial class LinuxWifiRadioSource(LinuxSystemFiles files, SystemC
                 Networks: nmcliNetworks ?? [],
                 Supports5Ghz: null,
                 ScanRefused: false,
-                ConnectedFrequencyMhz: freqMhz));
+                ConnectedFrequencyMhz: freqMhz,
+                ConnectedBssid: state == "Connected" ? bssid : null,
+                LinkSpeedMbps: state == "Connected" ? linkMbps : null));
         }
 
         return new WifiRadioReading(list, ServiceRunning: true, AirplaneMode: softOn == false ? true : null);
@@ -141,21 +148,24 @@ public sealed partial class LinuxWifiRadioSource(LinuxSystemFiles files, SystemC
         return map;
     }
 
-    public sealed record IwLinkInfo(bool Connected, string? Ssid, int? FrequencyMhz, int? RssiDbm, string? RxRateMbps, string? TxRateMbps);
+    public sealed record IwLinkInfo(bool Connected, string? Ssid, int? FrequencyMhz, int? RssiDbm, string? RxRateMbps, string? TxRateMbps, string? Bssid = null);
 
     public static IwLinkInfo ParseIwLink(string? stdout)
     {
         if (string.IsNullOrWhiteSpace(stdout) || stdout.Contains("Not connected", StringComparison.OrdinalIgnoreCase))
             return new IwLinkInfo(false, null, null, null, null, null);
 
-        string? ssid = null, rx = null, tx = null;
+        string? ssid = null, rx = null, tx = null, bssid = null;
         int? freq = null, rssi = null;
         var connected = stdout.Contains("Connected to ", StringComparison.OrdinalIgnoreCase);
 
         foreach (var raw in stdout.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries))
         {
             var line = raw.Trim();
-            if (line.StartsWith("SSID:", StringComparison.OrdinalIgnoreCase))
+            const string connectedTo = "Connected to ";
+            if (line.StartsWith(connectedTo, StringComparison.OrdinalIgnoreCase))
+                bssid = WifiNetworkHash.NormalizeBssid(line[connectedTo.Length..].Split(' ', 2)[0]);
+            else if (line.StartsWith("SSID:", StringComparison.OrdinalIgnoreCase))
                 ssid = line[5..].Trim();
             else if (line.StartsWith("freq:", StringComparison.OrdinalIgnoreCase))
             {
@@ -180,7 +190,7 @@ public sealed partial class LinuxWifiRadioSource(LinuxSystemFiles files, SystemC
                 if (m.Success) tx = m.Value;
             }
         }
-        return new IwLinkInfo(connected || !string.IsNullOrEmpty(ssid), ssid, freq, rssi, rx, tx);
+        return new IwLinkInfo(connected || !string.IsNullOrEmpty(ssid), ssid, freq, rssi, rx, tx, bssid);
     }
 
     public static IReadOnlyList<WifiNetworkSeen> ParseNmcliWifiList(string? stdout)

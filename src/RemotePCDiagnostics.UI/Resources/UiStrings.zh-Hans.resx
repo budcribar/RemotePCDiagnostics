@@ -5414,6 +5414,9 @@
   <data name="Network.SignalMeter.Disconnected" xml:space="preserve">
     <value>Wi-Fi 未连接。</value>
   </data>
+  <data name="Network.SignalMeter.NoReading" xml:space="preserve">
+    <value>已连接，但适配器未报告信号强度。</value>
+  </data>
   <data name="Network.SignalMeter.Roamed" xml:space="preserve">
     <value>已漫游 {0} 次</value>
   </data>

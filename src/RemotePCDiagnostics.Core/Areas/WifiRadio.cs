@@ -109,6 +109,8 @@ public sealed record WifiDeviceProblem(string Name, int Code);
 public static class WifiRadio
 {
     public const int WeakRssiDbm = -75;
+    /// <summary>A signal stronger than this is good; from here down to <see cref="WeakRssiDbm"/> it is fair.</summary>
+    public const int GoodRssiDbm = -67;
     public const string Open = "Open";
     public const string Owe = "Enhanced Open";
     public const string RadioCardId = "wifi-radio";

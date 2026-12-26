@@ -5418,6 +5418,9 @@
   <data name="Network.SignalMeter.Disconnected" xml:space="preserve">
     <value>Le Wi-Fi n'est pas connecté.</value>
   </data>
+  <data name="Network.SignalMeter.NoReading" xml:space="preserve">
+    <value>Connecté, mais la carte n'indique pas la puissance du signal.</value>
+  </data>
   <data name="Network.SignalMeter.Roamed" xml:space="preserve">
     <value>Changements de PA : {0}×</value>
   </data>

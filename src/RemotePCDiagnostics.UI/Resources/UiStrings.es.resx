@@ -5418,6 +5418,9 @@
   <data name="Network.SignalMeter.Disconnected" xml:space="preserve">
     <value>El Wi-Fi no está conectado.</value>
   </data>
+  <data name="Network.SignalMeter.NoReading" xml:space="preserve">
+    <value>Conectado, pero el adaptador no informa de la intensidad de la señal.</value>
+  </data>
   <data name="Network.SignalMeter.Roamed" xml:space="preserve">
     <value>Cambios de AP: {0}×</value>
   </data>
