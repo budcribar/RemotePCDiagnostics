@@ -133,7 +133,7 @@ public class HardwareCallScannerTests
             // This computer's own fingerprint reader is never opened: a simulated PC has none.
             var fingerprint = sp.GetRequiredService<Core.Areas.IFingerprintSensorSource>();
             Assert.Empty(fingerprint.ListSensors());
-            Assert.False((await fingerprint.WaitForTouchAsync(TimeSpan.FromSeconds(1), default)).Succeeded);
+            Assert.Null(await fingerprint.OpenWindowAsync());
         }
         finally
         {

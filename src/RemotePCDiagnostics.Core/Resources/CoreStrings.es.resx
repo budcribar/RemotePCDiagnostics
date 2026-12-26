@@ -1068,10 +1068,10 @@ Deshacer cambios requiere el Agente, que solicita aprobación de administrador a
     <value>Toca el lector de huellas ahora.</value>
   </data>
   <data name="Fingerprint.FrontPrompt" xml:space="preserve">
-    <value>Haga clic en la ventana de RPCD en este PC y luego toque el lector de huellas.</value>
+    <value>Haga clic en la ventana de huellas en este PC y luego toque el lector de huellas.</value>
   </data>
   <data name="Fingerprint.NotInFront" xml:space="preserve">
-    <value>La ventana de RPCD no era la activa en este PC, y Windows solo envía el toque a la aplicación activa. Haga clic en la ventana de RPCD en el propio PC y vuelva a ejecutar la prueba.</value>
+    <value>La ventana de huellas no era la activa en este PC, y Windows solo envía el toque a la ventana activa. Vuelva a ejecutar la prueba y mantenga esa ventana en primer plano en el propio PC.</value>
   </data>
   <data name="Fingerprint.CheckDeviceDrivers" xml:space="preserve">
     <value>Comprobar Administrador de dispositivos y controladores</value>

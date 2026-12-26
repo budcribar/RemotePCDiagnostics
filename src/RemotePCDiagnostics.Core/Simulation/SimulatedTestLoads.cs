@@ -232,6 +232,7 @@ public sealed class SimulatedFingerprintSensorSource : Areas.IFingerprintSensorS
 
     public IReadOnlyList<Areas.FingerprintSensorInfo> ListSensors() => [];
     public Areas.BiometricServiceState ReadServiceState() => new("Not simulated");
-    public Task<Areas.FingerprintTouchAttempt> WaitForTouchAsync(TimeSpan timeout, CancellationToken ct) =>
+    public Task<Areas.FingerprintTouchAttempt> WaitForTouchAsync(Areas.IFingerprintTouchWindow window, TimeSpan timeout, CancellationToken ct) =>
         Task.FromResult(new Areas.FingerprintTouchAttempt(false, null, 0, Note));
+    public Task<Areas.IFingerprintTouchWindow?> OpenWindowAsync() => Task.FromResult<Areas.IFingerprintTouchWindow?>(null);
 }

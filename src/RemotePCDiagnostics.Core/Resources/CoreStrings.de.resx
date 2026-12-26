@@ -1068,10 +1068,10 @@ Zum Rückgängigmachen ist der Agent erforderlich, der beim Start eine Administr
     <value>Berühren Sie jetzt den Fingerabdruckleser.</value>
   </data>
   <data name="Fingerprint.FrontPrompt" xml:space="preserve">
-    <value>Klicken Sie auf diesem PC auf das RPCD-Fenster und berühren Sie dann den Fingerabdruckleser.</value>
+    <value>Klicken Sie auf diesem PC auf das Fingerabdruckfenster und berühren Sie dann den Fingerabdruckleser.</value>
   </data>
   <data name="Fingerprint.NotInFront" xml:space="preserve">
-    <value>Das RPCD-Fenster war auf diesem PC nicht aktiv, und Windows gibt eine Berührung nur an die aktive App weiter. Klicken Sie direkt am PC auf das RPCD-Fenster und führen Sie den Test erneut aus.</value>
+    <value>Das Fingerabdruckfenster war auf diesem PC nicht aktiv, und Windows gibt eine Berührung nur an das aktive Fenster weiter. Führen Sie den Test erneut aus und lassen Sie dieses Fenster direkt am PC im Vordergrund.</value>
   </data>
   <data name="Fingerprint.CheckDeviceDrivers" xml:space="preserve">
     <value>Geräte-Manager &amp; Treiber prüfen</value>

@@ -1068,10 +1068,10 @@ Desfazer alterações requer o Agente, que solicita aprovação de administrador
     <value>Toque o leitor de impressão digital agora.</value>
   </data>
   <data name="Fingerprint.FrontPrompt" xml:space="preserve">
-    <value>Clique na janela do RPCD neste PC e depois toque no leitor de impressão digital.</value>
+    <value>Clique na janela de impressão digital neste PC e depois toque no leitor de impressão digital.</value>
   </data>
   <data name="Fingerprint.NotInFront" xml:space="preserve">
-    <value>A janela do RPCD não estava ativa neste PC, e o Windows só envia o toque ao aplicativo ativo. Clique na janela do RPCD no próprio PC e execute o teste novamente.</value>
+    <value>A janela de impressão digital não estava ativa neste PC, e o Windows só envia o toque à janela ativa. Execute o teste novamente e mantenha essa janela em primeiro plano no próprio PC.</value>
   </data>
   <data name="Fingerprint.CheckDeviceDrivers" xml:space="preserve">
     <value>Verificar Gerenciador de Dispositivos e drivers</value>

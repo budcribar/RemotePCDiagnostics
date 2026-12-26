@@ -1068,10 +1068,10 @@
     <value>请现在触摸指纹识别器。</value>
   </data>
   <data name="Fingerprint.FrontPrompt" xml:space="preserve">
-    <value>请在这台电脑上点击 RPCD 窗口，然后触摸指纹识别器。</value>
+    <value>请在这台电脑上点击指纹窗口，然后触摸指纹识别器。</value>
   </data>
   <data name="Fingerprint.NotInFront" xml:space="preserve">
-    <value>RPCD 窗口在这台电脑上不是活动窗口，而 Windows 只把触摸传给活动应用。请在电脑本机上点击 RPCD 窗口，然后重新运行测试。</value>
+    <value>指纹窗口在这台电脑上不是活动窗口，而 Windows 只把触摸传给活动窗口。请重新运行测试，并在电脑本机上让该窗口保持在最前面。</value>
   </data>
   <data name="Fingerprint.CheckDeviceDrivers" xml:space="preserve">
     <value>检查设备管理器和驱动程序</value>

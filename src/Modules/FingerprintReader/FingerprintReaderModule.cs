@@ -71,16 +71,27 @@ public sealed class FingerprintReaderModule(
                 DeviceDriversLink: link));
         }
 
-        // Windows gives a touch only to the app whose window is active. A technician who starts the test from another PC doesn't make it so.
-        if (!await WaitForFrontAsync(progress, ct).ConfigureAwait(false))
+        // Windows gives a touch only to the app whose window is active, and RPCD's own window doesn't get it (see the Host's window).
+        // A technician who starts the test from another PC doesn't make any window active on this one.
+        using var window = await source.OpenWindowAsync().ConfigureAwait(false);
+        if (window is null || !await WaitForActiveAsync(window, progress, ct).ConfigureAwait(false))
         {
-            LogWarn($"{Name}: RPCD's window wasn't active on this PC, so no touch could arrive");
-            return NotInFront(null);
+            LogWarn($"{Name}: the touch window wasn't active on this PC, so no touch could arrive");
+            return NotActive(null);
         }
 
-        progress?.Report(CoreText.L("Fingerprint.TouchPrompt"));
+        Ask(CoreText.L("Fingerprint.TouchPrompt"));
         var started = Stopwatch.GetTimestamp();
-        var attempt = await source.WaitForTouchAsync(_touchWindow, ct).ConfigureAwait(false);
+        FingerprintTouchAttempt attempt;
+        using (var wait = CancellationTokenSource.CreateLinkedTokenSource(ct, window.Closed))
+        {
+            try { attempt = await source.WaitForTouchAsync(window, _touchWindow, wait.Token).ConfigureAwait(false); }
+            catch (OperationCanceledException) when (!ct.IsCancellationRequested && window.Closed.IsCancellationRequested)
+            {
+                LogWarn($"{Name}: the touch window was closed before a touch");
+                return NotActive(null);
+            }
+        }
         var elapsed = Stopwatch.GetElapsedTime(started);
 
         // Re-read service state after the touch attempt (WbioSrvc is manual-start and may have started during the call).
@@ -103,10 +114,10 @@ public sealed class FingerprintReaderModule(
                 DeviceDriversLink: link));
         }
 
-        if (attempt.TimedOut && !source.IsWindowInFront)
+        if (attempt.TimedOut && !window.IsActive)
         {
-            LogWarn($"{Name}: no touch registered, and RPCD's window was no longer active on this PC");
-            return NotInFront(attempt.HResult);
+            LogWarn($"{Name}: no touch registered, and the touch window was no longer active on this PC");
+            return NotActive(attempt.HResult);
         }
 
         if (attempt.TimedOut)
@@ -133,20 +144,28 @@ public sealed class FingerprintReaderModule(
             ErrorMessage: errText,
             DeviceDriversLink: link));
 
-        DiagnosticResult NotInFront(int? hr) => ToResult(new FingerprintReaderReport(
+        void Ask(string text)
+        {
+            window.Show(text);
+            progress?.Report(text);
+        }
+
+        DiagnosticResult NotActive(int? hr) => ToResult(new FingerprintReaderReport(
             FingerprintOutcome.Blocked, sensors, service, HResult: hr, ErrorMessage: CoreText.L("Fingerprint.NotInFront"), DeviceDriversLink: link));
     }
 
-    /// <summary>Makes RPCD's window the active one, or asks the person to click it when Windows doesn't allow that.</summary>
-    private async Task<bool> WaitForFrontAsync(IProgress<string>? progress, CancellationToken ct)
+    /// <summary>Makes the touch window the active one, or asks the person to click it when Windows doesn't allow that.</summary>
+    private async Task<bool> WaitForActiveAsync(IFingerprintTouchWindow window, IProgress<string>? progress, CancellationToken ct)
     {
-        if (source.BringWindowToFront()) return true;
-        progress?.Report(CoreText.L("Fingerprint.FrontPrompt"));
+        if (await window.ActivateAsync().ConfigureAwait(false)) return true;
+        var text = CoreText.L("Fingerprint.FrontPrompt");
+        window.Show(text);
+        progress?.Report(text);
         var started = Stopwatch.GetTimestamp();
-        while (Stopwatch.GetElapsedTime(started) < _frontWindow)
+        while (!window.Closed.IsCancellationRequested && Stopwatch.GetElapsedTime(started) < _frontWindow)
         {
             await Task.Delay(100, ct).ConfigureAwait(false);
-            if (source.IsWindowInFront) return true;
+            if (window.IsActive) return true;
         }
         return false;
     }

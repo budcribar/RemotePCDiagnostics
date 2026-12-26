@@ -1068,10 +1068,10 @@ Undoing changes needs the Agent, which asks for administrator approval when it s
     <value>Touch the fingerprint reader now.</value>
   </data>
   <data name="Fingerprint.FrontPrompt" xml:space="preserve">
-    <value>Click the RPCD window on this PC, then touch the fingerprint reader.</value>
+    <value>Click the fingerprint window on this PC, then touch the fingerprint reader.</value>
   </data>
   <data name="Fingerprint.NotInFront" xml:space="preserve">
-    <value>RPCD's window wasn't the active one on this PC, and Windows gives a touch only to the active app. Click the RPCD window on the PC itself, then run the test again.</value>
+    <value>The fingerprint window wasn't the active one on this PC, and Windows gives a touch only to the active window. Run the test again and keep that window in front on the PC itself.</value>
   </data>
   <data name="Fingerprint.CheckDeviceDrivers" xml:space="preserve">
     <value>Check Device Manager &amp; drivers</value>

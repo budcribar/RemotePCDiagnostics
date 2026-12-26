@@ -237,6 +237,9 @@ public sealed class WindowsPlatform : IRpcdPlatform
         // Webcam test: cameras through Windows MediaCapture. The preview is a window on the PC's own screen in both modes: the person
         // there answers "Did you see yourself?", and the picture never goes to a remote technician (it isn't part of the mirrored page).
         services.AddSingleton<RemotePCDiagnostics.Core.Webcam.IWebcamIo>(_ => new MediaCaptureWebcamIo(L<MediaCaptureWebcamIo>(), showPreview: true));
+        // Fingerprint reader test: the touch goes to a plain window of its own (FingerprintTouchWindow says why).
+        services.AddSingleton<RemotePCDiagnostics.Core.Areas.IFingerprintSensorSource>(_ =>
+            new RemotePCDiagnostics.Core.Areas.WindowsFingerprintSensorSource(FingerprintTouchWindow.OpenAsync));
         // Vendor-independent BIOS update orchestrator, probes, and all 9 built-in vendor providers (additional providers register via AddBiosUpdateProvider<T>).
         services.AddBiosUpdates();
         services.AddBuiltInBiosUpdateProviders();
