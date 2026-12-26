@@ -183,24 +183,37 @@ public static class AgentControlHandlerFactory
 
                 if (!Directory.Exists(stateFolder))
                 {
+                    var missing = $"State folder '{stateFolder}' does not exist.";
+                    deps.Log?.LogWarning("[state] WriteState('{Name}') failed: {Error}", name, missing);
                     return new OperationOutcome
                     {
                         Result = new OperationResult
                         {
                             Ok = false,
                             ErrorCode = ErrorCode.Failed,
-                            Error = $"State folder '{stateFolder}' does not exist."
+                            Error = missing
                         }
                     };
                 }
 
                 if (ProtectedStateFiles.InvalidState(name, contents) is { } invalidReason)
+                {
+                    deps.Log?.LogWarning("[state] WriteState('{Name}') refused: {Reason}", name, invalidReason);
                     return RefusedOutcome(invalidReason);
+                }
 
-                var tempPath = $"{path}.{Guid.NewGuid():N}.tmp";
-                await File.WriteAllTextAsync(tempPath, contents, ct).ConfigureAwait(false);
-                File.Move(tempPath, path, overwrite: true);
-                return OkOutcome($"Wrote {name}");
+                try
+                {
+                    var tempPath = $"{path}.{Guid.NewGuid():N}.tmp";
+                    await File.WriteAllTextAsync(tempPath, contents, ct).ConfigureAwait(false);
+                    File.Move(tempPath, path, overwrite: true);
+                    return OkOutcome($"Wrote {name}");
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    deps.Log?.LogWarning("[state] WriteState('{Name}') failed: {Error}", name, ex.Message);
+                    throw;
+                }
             },
 
             ListJournalEntriesAsync = journalFactory is null

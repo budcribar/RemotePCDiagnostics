@@ -189,6 +189,41 @@ public sealed class AgentStateTests : IDisposable
         Assert.False(new AgentStateFile(agent, ProtectedState.WorkflowFile, Path.Combine(_folder, "missing", ProtectedState.WorkflowFile)).Write("{}"));
     }
 
+    [Fact]
+    public void Connected_agent_write_failure_records_and_logs_actual_error_instead_of_admin_hint()
+    {
+        var agent = new FakeAgent { WriteError = "PermissionDenied: Client PID mismatch" };
+        agent.Connect();
+        var log = new CapturingLogger();
+        var file = new AgentStateFile(agent, ProtectedState.BenchmarksFile, fallbackPath: null, log: log);
+
+        Assert.False(file.Write("{}"));
+        Assert.Equal("PermissionDenied: Client PID mismatch", file.LastError);
+        Assert.Contains(log.Messages, m => m.Contains("PermissionDenied: Client PID mismatch", StringComparison.Ordinal));
+        Assert.DoesNotContain(log.Messages, m => m.Contains("Admin Repair Mode", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Disconnected_agent_write_failure_logs_admin_hint_and_leaves_last_error_null()
+    {
+        var agent = new FakeAgent();
+        var log = new CapturingLogger();
+        var file = new AgentStateFile(agent, ProtectedState.BenchmarksFile, fallbackPath: null, log: log);
+
+        Assert.False(file.Write("{}"));
+        Assert.Null(file.LastError);
+        Assert.Contains(log.Messages, m => m.Contains(ElevationService.AdminRepairHint, StringComparison.Ordinal));
+    }
+
+    private sealed class CapturingLogger : Microsoft.Extensions.Logging.ILogger
+    {
+        public List<string> Messages { get; } = [];
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+        public bool IsEnabled(Microsoft.Extensions.Logging.LogLevel logLevel) => true;
+        public void Log<TState>(Microsoft.Extensions.Logging.LogLevel logLevel, Microsoft.Extensions.Logging.EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+            => Messages.Add(formatter(state, exception));
+    }
+
     private static Task<(IDisposable, Task, GrpcElevatedCommandBridge)> StartAsync(string stateFolder, CancellationToken ct) =>
         GrpcTestHarness.StartLegacyTupleAsync(new AgentControlHandlerDependencies
         {
@@ -201,12 +236,17 @@ public sealed class AgentStateTests : IDisposable
     {
         public readonly MemoryChangeJournal Saved = new();
         private volatile bool _connected;
+        public string? WriteError { get; set; }
+        public string? LastCommandError => WriteError;
         public bool IsConnected => _connected;
         public bool IsProcessElevated => false;
         public bool IsAdminHelperConnected => _connected;
         public event Action? Changed;
         public void Connect() { _connected = true; Changed?.Invoke(); }
         public Task<ElevationResult> EnableAdminModeAsync(CancellationToken ct = default) => Task.FromResult(new ElevationResult(false, true, ""));
+
+        public Task<bool> WriteStateFileAsync(string name, string? json, CancellationToken ct = default) =>
+            Task.FromResult(_connected && WriteError is null);
 
         public Task<ProcessResult?> RunElevatedAsync(string fileName, IReadOnlyList<string> arguments, TimeSpan timeout, CancellationToken ct, Action<string>? outputLine = null) =>
             Task.FromResult<ProcessResult?>(null);
