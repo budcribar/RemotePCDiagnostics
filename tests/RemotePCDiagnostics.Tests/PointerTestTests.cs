@@ -1195,4 +1195,33 @@ public class PointerTestPageTests : BunitContext
             Thread.Sleep(20);
         Assert.False(monitor.HasActiveOsKeyHook);
     }
+
+    [Fact]
+    public void Keyboard_layout_dropdown_follows_selected_language_preference()
+    {
+        var prefs = new RemotePCDiagnostics.Core.Preferences.PreferencesService(new RemotePCDiagnostics.Core.Preferences.MemoryPreferencesStore());
+        prefs.Update(p => p with { Language = "es" });
+        var qa = new PhysicalBenchQaService();
+        Services.AddSingleton(new AppServices(Preferences: prefs, PhysicalQa: qa, PhysicalInput: new FakePhysicalInput(Mouse)));
+
+        var card = Render<RemotePCDiagnostics.UI.Shared.PhysicalBenchQaCard>(p => p
+            .Add(c => c.Service, qa).Add(c => c.FilterSection, "keyboard").Add(c => c.CardShell, false));
+        card.Press("[data-testid='keyboard-capture-toggle']");
+
+        string[] OptionValues() => card.FindAll("[data-testid='keyboard-layout'] option")
+            .Select(o => o.GetAttribute("value")!).ToArray();
+
+        Assert.Contains("iso-es", OptionValues());
+        Assert.Contains("iso-es-la", OptionValues());
+        Assert.DoesNotContain("iso-fr", OptionValues());
+
+        prefs.Update(p => p with { Language = "pt-BR" });
+        card.WaitForAssertion(() =>
+        {
+            var opts = OptionValues();
+            Assert.Contains("abnt2", opts);
+            Assert.Contains("iso-pt", opts);
+            Assert.DoesNotContain("iso-es", opts);
+        });
+    }
 }
