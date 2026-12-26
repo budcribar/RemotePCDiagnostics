@@ -26,6 +26,8 @@ internal sealed class FakePhysicalInput(params PointerDevice[] devices) : IPhysi
 {
     public string? UnavailableReason { get; set; }
     public int Leases { get; private set; }
+    public int OsKeyLeases { get; private set; }
+    private Action<string, bool>? _osKeyCallback;
     public IReadOnlyList<PointerDevice> PointerDevices() => devices;
     public event Action<PhysicalInputEvent>? Input;
     public IDisposable Listen()
@@ -33,10 +35,28 @@ internal sealed class FakePhysicalInput(params PointerDevice[] devices) : IPhysi
         Leases++;
         return new Lease(this);
     }
+    public IDisposable SuppressOsKeys(Action<string, bool> onKey)
+    {
+        OsKeyLeases++;
+        _osKeyCallback = onKey;
+        return new OsKeyLease(this, onKey);
+    }
+    public void SendOsKey(string code, bool isDown) => _osKeyCallback?.Invoke(code, isDown);
     public void Send(PhysicalInputEvent e) => Input?.Invoke(e);
     private sealed class Lease(FakePhysicalInput owner) : IDisposable
     {
         public void Dispose() => owner.Leases--;
+    }
+    private sealed class OsKeyLease(FakePhysicalInput owner, Action<string, bool> cb) : IDisposable
+    {
+        private bool _disposed;
+        public void Dispose()
+        {
+            if (_disposed) return;
+            _disposed = true;
+            owner.OsKeyLeases--;
+            if (owner._osKeyCallback == cb) owner._osKeyCallback = null;
+        }
     }
 }
 
@@ -1080,5 +1100,49 @@ public class PointerTestPageTests : BunitContext
         // No longer reading keys, so the state isn't known.
         card.Press("[data-testid='keyboard-capture-toggle']");
         Assert.False(Lit("num"));
+    }
+
+    [Theory]
+    [InlineData(0x5Bu, "MetaLeft")]
+    [InlineData(0x5Cu, "MetaRight")]
+    [InlineData(0x2Cu, "PrintScreen")]
+    [InlineData(0x5Du, "ContextMenu")]
+    [InlineData(0x5Fu, "Sleep")]
+    [InlineData(0x41u, null)]
+    [InlineData(0x09u, null)]
+    public void Suppressed_os_keys_map_only_reserved_windows_keys(uint vkCode, string? expected)
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        Assert.Equal(expected, RemotePCDiagnostics.Core.Platform.WindowsRawInputMonitor.MapSuppressedOsKey(vkCode));
+    }
+
+    [Fact]
+    public void Keyboard_capture_suppresses_os_keys_and_records_win_and_printscreen_hits()
+    {
+        var hw = new FakePhysicalInput(Mouse);
+        var qa = new PhysicalBenchQaService();
+        Services.AddSingleton(new AppServices(PhysicalQa: qa, PhysicalInput: hw));
+        var card = Render<RemotePCDiagnostics.UI.Shared.PhysicalBenchQaCard>(p => p
+            .Add(c => c.Service, qa).Add(c => c.FilterSection, "keyboard").Add(c => c.CardShell, false));
+
+        Assert.Equal(0, hw.OsKeyLeases);
+        card.Press("[data-testid='keyboard-capture-toggle']");
+        Assert.Equal(1, hw.OsKeyLeases);
+
+        hw.SendOsKey("MetaLeft", isDown: true);
+        card.WaitForAssertion(() =>
+        {
+            Assert.Contains("kb-cap-held", card.Find(".kb-cap[data-code='MetaLeft']").ClassList);
+            Assert.Equal(1, qa.Current.UniqueKeysPressed);
+        });
+        hw.SendOsKey("MetaLeft", isDown: false);
+        card.WaitForAssertion(() =>
+        {
+            Assert.DoesNotContain("kb-cap-held", card.Find(".kb-cap[data-code='MetaLeft']").ClassList);
+            Assert.Contains("kb-cap-hit", card.Find(".kb-cap[data-code='MetaLeft']").ClassList);
+        });
+
+        card.Press("[data-testid='keyboard-capture-toggle']");
+        Assert.Equal(0, hw.OsKeyLeases);
     }
 }

@@ -406,6 +406,8 @@ else
 
     // Keys count only when Windows saw this PC's keyboard press one (a remote viewer's keys never reach it).
     private PhysicalInputGate? _keyGate;
+    // Suppresses OS-reserved keys (Win, PrintScreen, ContextMenu, Sleep) while capturing in the foreground.
+    private IDisposable? _osKeyLease;
 
     private readonly PhysicalBenchQaService _fallbackService = new();
     private PhysicalBenchQaService? _subscribedService;
@@ -595,8 +597,17 @@ else
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (_capturingKeys) _keyGate?.Start();
-        else _keyGate?.Stop();
+        if (_capturingKeys && !IsRemoteDisplay)
+        {
+            _keyGate?.Start();
+            _osKeyLease ??= App.PhysicalInput?.SuppressOsKeys(OnOsKey);
+        }
+        else
+        {
+            _keyGate?.Stop();
+            _osKeyLease?.Dispose();
+            _osKeyLease = null;
+        }
         await SyncKeyScriptAsync();
         if (_shouldFocusKeyZone)
         {
@@ -693,6 +704,8 @@ else
         _hudTimerCts?.Dispose();
         _hudTimerCts = null;
         _keyGate?.Dispose();
+        _osKeyLease?.Dispose();
+        _osKeyLease = null;
         _selfRef?.Dispose();
         _selfRef = null;
         if (_displayOverlayOpen)
@@ -766,6 +779,27 @@ else
         var anotherWindow = false;
         try { anotherWindow = await JS.InvokeAsync<bool>("rpdRefocusOnReturn", _keyZoneRef); } catch { }
         if (!anotherWindow) _capturingKeys = false;
+    }
+
+    private void OnOsKey(string code, bool isDown)
+    {
+        if (_disposed || !_capturingKeys || IsRemoteDisplay || string.IsNullOrWhiteSpace(code)) return;
+        _ = InvokeAsync(() =>
+        {
+            if (_disposed || !_capturingKeys || IsRemoteDisplay) return;
+            if (isDown)
+            {
+                var repeat = !_heldKeys.Add(code);
+                _lastKeyDisplay = code;
+                if (!repeat || !_pressedKeys.Contains(code))
+                    RecordKeys([code], _heldKeys.Count);
+            }
+            else
+            {
+                _heldKeys.Remove(code);
+            }
+            StateHasChanged();
+        });
     }
 
     private void OnKeyDown(KeyboardEventArgs e)
