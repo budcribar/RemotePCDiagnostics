@@ -1237,4 +1237,24 @@ public class PointerTestPageTests : BunitContext
         if (!OperatingSystem.IsWindows()) return;
         Assert.Equal(expected, RemotePCDiagnostics.Core.Platform.WindowsRawInputMonitor.IsRpcdWindowTitle(title, machine));
     }
+
+    [Fact]
+    public void Keyboard_capture_notifies_host_page_so_master_list_tucks_and_restores()
+    {
+        var qa = new PhysicalBenchQaService();
+        Services.AddSingleton(new AppServices(PhysicalQa: qa, PhysicalInput: new FakePhysicalInput(Mouse)));
+        var states = new List<bool>();
+        var card = Render<RemotePCDiagnostics.UI.Shared.PhysicalBenchQaCard>(p => p
+            .Add(c => c.Service, qa)
+            .Add(c => c.FilterSection, "keyboard")
+            .Add(c => c.CardShell, false)
+            .Add(c => c.OnKeyboardCaptureChanged, s => states.Add(s)));
+
+        Assert.Empty(states);
+        card.Press("[data-testid='keyboard-capture-toggle']");
+        Assert.Equal([true], states);
+
+        card.Press("[data-testid='keyboard-capture-toggle']");
+        Assert.Equal([true, false], states);
+    }
 }
