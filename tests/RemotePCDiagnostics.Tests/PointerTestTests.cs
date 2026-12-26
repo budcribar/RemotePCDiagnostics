@@ -1145,4 +1145,54 @@ public class PointerTestPageTests : BunitContext
         card.Press("[data-testid='keyboard-capture-toggle']");
         Assert.Equal(0, hw.OsKeyLeases);
     }
+
+    [Fact]
+    public void PrintScreen_keyup_only_still_records_a_key_hit()
+    {
+        var hw = new FakePhysicalInput(Mouse);
+        var qa = new PhysicalBenchQaService();
+        Services.AddSingleton(new AppServices(PhysicalQa: qa, PhysicalInput: hw));
+        var card = Render<RemotePCDiagnostics.UI.Shared.PhysicalBenchQaCard>(p => p
+            .Add(c => c.Service, qa).Add(c => c.FilterSection, "keyboard").Add(c => c.CardShell, false));
+
+        card.Press("[data-testid='keyboard-capture-toggle']");
+        hw.SendOsKey("PrintScreen", isDown: false);
+        card.WaitForAssertion(() => Assert.Equal(1, qa.Current.UniqueKeysPressed));
+    }
+
+    [Fact]
+    public async Task Keyboard_auto_pass_plays_a_completion_chime_once()
+    {
+        var qa = new PhysicalBenchQaService();
+        Services.AddSingleton(new AppServices(PhysicalQa: qa, PhysicalInput: new FakePhysicalInput(Mouse)));
+        var card = Render<RemotePCDiagnostics.UI.Shared.PhysicalBenchQaCard>(p => p
+            .Add(c => c.Service, qa).Add(c => c.FilterSection, "keyboard").Add(c => c.CardShell, false));
+
+        card.Press("[data-testid='keyboard-capture-toggle']");
+        var codes = card.FindAll(".kb-cap[data-code]").Select(e => e.GetAttribute("data-code")!).Distinct().ToArray();
+        Assert.NotEmpty(codes);
+
+        await card.InvokeAsync(() => card.Instance.OnKeysCaptured(new() { Pressed = codes, Peak = 1 }));
+        Assert.Equal(PhysicalCheckOutcome.Passed, qa.Current.KeyboardOutcome);
+        Assert.Single(JSInterop.Invocations["rpdKeyboardTest.chime"]);
+    }
+
+    [Fact]
+    public void WindowsRawInputMonitor_installs_and_removes_low_level_os_key_hook()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        using var monitor = new RemotePCDiagnostics.Core.Platform.WindowsRawInputMonitor();
+        Assert.False(monitor.HasActiveOsKeyHook);
+        using (var lease = monitor.SuppressOsKeys((_, _) => { }))
+        {
+            var deadline = DateTime.UtcNow.AddSeconds(2);
+            while (!monitor.HasActiveOsKeyHook && DateTime.UtcNow < deadline)
+                Thread.Sleep(20);
+            Assert.True(monitor.HasActiveOsKeyHook, "Expected WH_KEYBOARD_LL hook to be installed while OS key lease is held.");
+        }
+        var offDeadline = DateTime.UtcNow.AddSeconds(2);
+        while (monitor.HasActiveOsKeyHook && DateTime.UtcNow < offDeadline)
+            Thread.Sleep(20);
+        Assert.False(monitor.HasActiveOsKeyHook);
+    }
 }

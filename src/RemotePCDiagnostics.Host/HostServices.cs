@@ -277,7 +277,7 @@ public sealed class WindowsPlatform : IRpcdPlatform
         services.AddSingleton<RemotePCDiagnostics.Core.Workflow.IWorkflowSystem>(sp => new WindowsWorkflowSystem(sp.GetRequiredService<SystemCommandRunner>(),
             sp.GetRequiredService<ISessionContext>(), L<WindowsWorkflowSystem>(), sp.GetRequiredService<IElevatedCommandBridge>()));
         // Windows' own view of keyboard, mouse and touch input: interactive tests count only input from this PC's hardware.
-        services.AddSingleton<RemotePCDiagnostics.Core.Input.IPhysicalInputMonitor, WindowsRawInputMonitor>();
+        services.AddSingleton<RemotePCDiagnostics.Core.Input.IPhysicalInputMonitor>(_ => new WindowsRawInputMonitor(L<WindowsRawInputMonitor>()));
         // The display test's screens (each monitor) and its screen off and on check: the app's own window, no administrator rights.
         services.AddSingleton<RemotePCDiagnostics.Core.Display.IScreenControl>(_ => new WindowsScreenControl(L<WindowsScreenControl>()));
         services.AddSingleton<IStoreUpdateBackend>(_ => new StoreAppUpdateBackend(L<StoreAppUpdateBackend>()));

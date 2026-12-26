@@ -1175,5 +1175,27 @@
         },
         // After a new layout drew new caps.
         repaint: function (zone) { try { if (zone && zone._rpdKb) paint(zone); } catch (_) { } },
+        // Short rising two-note chime when every key on the layout has been pressed (auto-pass).
+        chime: function () {
+            try {
+                const Ctx = window.AudioContext || window.webkitAudioContext;
+                if (!Ctx) return;
+                const ctx = window._rpdKbAudio || (window._rpdKbAudio = new Ctx());
+                if (ctx.state === 'suspended') ctx.resume();
+                const now = ctx.currentTime;
+                const notes = [[783.99, 0, 0.14], [1046.5, 0.11, 0.22]];
+                for (const [freq, start, dur] of notes) {
+                    const osc = ctx.createOscillator(), gain = ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, now + start);
+                    gain.gain.setValueAtTime(0.0001, now + start);
+                    gain.gain.exponentialRampToValueAtTime(0.18, now + start + 0.015);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, now + start + dur);
+                    osc.connect(gain).connect(ctx.destination);
+                    osc.start(now + start);
+                    osc.stop(now + start + dur + 0.02);
+                }
+            } catch (_) { }
+        },
     };
 })();
