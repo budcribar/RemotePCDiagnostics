@@ -501,11 +501,7 @@
     private void SetAllChecks(bool on)
     {
         if (ChecksLocked || App.TestSettings is null) return;
-        App.TestSettings.SetAll(
-            Diagnostics.CheckChoices().Where(c => c.Available).Select(c => c.Id)
-                .Concat(Screen.Modules(CheckGroup.Checks).Select(m => m.Name))
-                .Distinct(StringComparer.OrdinalIgnoreCase),
-            on);
+        App.TestSettings.SetAll(Diagnostics.CheckChoices().Where(c => c.Available).Select(c => c.Id), on);
     }
 
     private void OnCheckDragStart(string id) { _dragCheckId = id; _dropCheckId = null; }
