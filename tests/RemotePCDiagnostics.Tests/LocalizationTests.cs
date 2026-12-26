@@ -83,6 +83,36 @@ public sealed partial class LocalizationTests
     }
 
     [Fact]
+    public void Hands_on_module_display_names_update_when_language_switches_from_spanish_to_english()
+    {
+        var previous = CultureInfo.CurrentUICulture;
+        var previousDefault = CultureInfo.DefaultThreadCurrentUICulture;
+        try
+        {
+            SupportedLanguages.Apply("es");
+            var qa = new RemotePCDiagnostics.Core.Workflow.PhysicalBenchQaService();
+            var kb = new KeyboardTestModule(qa);
+            var disp = new DisplayTestModule(qa);
+            var ptr = new PointerTestModule(new RemotePCDiagnostics.Core.Input.PointerTestService(), qa);
+
+            Assert.Equal("Matriz del teclado y rollover (NKRO)", kb.DisplayName);
+            Assert.Equal("Comprobación de píxeles muertos y táctil", disp.DisplayName);
+            Assert.Equal("Ratón, panel táctil y pantalla táctil", ptr.DisplayName);
+
+            SupportedLanguages.Apply("en-US");
+            Assert.Equal("Keyboard test (every key)", kb.DisplayName);
+            Assert.Equal("Display test (dead pixels & touch)", disp.DisplayName);
+            Assert.Equal("Mouse, touchpad & touchscreen test", ptr.DisplayName);
+        }
+        finally
+        {
+            SupportedLanguages.ResetActiveCultureForTests();
+            CultureInfo.DefaultThreadCurrentUICulture = previousDefault;
+            CultureInfo.CurrentUICulture = previous;
+        }
+    }
+
+    [Fact]
     public void Module_names_hands_on_results_and_program_update_labels_are_translated_in_all_tier1_languages()
     {
         // English lives in the neutral resources (NeutralLanguage is en-US). A missing key makes GetString return
