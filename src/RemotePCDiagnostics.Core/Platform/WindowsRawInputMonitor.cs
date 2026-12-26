@@ -13,8 +13,9 @@ namespace RemotePCDiagnostics.Core.Platform;
 /// </summary>
 [SupportedOSPlatform("windows")]
 [SimulationAllowed("Reads local Windows raw input and suppresses OS-reserved keys only while an interactive test is active in the foreground; does not modify PC state.")]
-public sealed unsafe class WindowsRawInputMonitor : IPhysicalInputMonitor, IDisposable
+public sealed unsafe class WindowsRawInputMonitor(ILogger? log = null) : IPhysicalInputMonitor, IDisposable
 {
+    private readonly ILogger? _log = log;
     private readonly object _gate = new();
     private readonly Dictionary<nint, DeviceInfo?> _devices = [];
     private readonly Dictionary<nint, bool> _buttonDown = [];
@@ -33,6 +34,8 @@ public sealed unsafe class WindowsRawInputMonitor : IPhysicalInputMonitor, IDisp
     private LowLevelKeyboardProc? _llHookProc;
     private nint _llHook;
     private Action<string, bool>? _osKeyCallback;
+
+    internal bool HasActiveOsKeyHook => Volatile.Read(ref _llHook) != 0;
 
     public event Action<PhysicalInputEvent>? Input;
 
@@ -243,7 +246,14 @@ public sealed unsafe class WindowsRawInputMonitor : IPhysicalInputMonitor, IDisp
         if (want && _llHook == 0)
         {
             _llHookProc ??= LowLevelKeyboardHook;
-            _llHook = SetWindowsHookExW(WhKeyboardLl, Marshal.GetFunctionPointerForDelegate(_llHookProc), GetModuleHandleW(null), 0);
+            var fn = Marshal.GetFunctionPointerForDelegate(_llHookProc);
+            var h = SetWindowsHookExW(WhKeyboardLl, fn, GetModuleHandleW(null), 0);
+            if (h == 0) h = SetWindowsHookExW(WhKeyboardLl, fn, 0, 0);
+            Volatile.Write(ref _llHook, h);
+            if (h == 0)
+                _log?.Warn($"OS key suppression hook failed (Win32 error {Marshal.GetLastWin32Error()}).");
+            else
+                _log?.Info("OS key suppression hook installed.");
         }
         else if (!want && _llHook != 0)
         {
@@ -253,9 +263,10 @@ public sealed unsafe class WindowsRawInputMonitor : IPhysicalInputMonitor, IDisp
 
     private void RemoveOsKeyHook()
     {
-        if (_llHook == 0) return;
-        UnhookWindowsHookEx(_llHook);
-        _llHook = 0;
+        var h = Interlocked.Exchange(ref _llHook, 0);
+        if (h == 0) return;
+        UnhookWindowsHookEx(h);
+        _log?.Info("OS key suppression hook removed.");
     }
 
     private nint LowLevelKeyboardHook(int nCode, nint wParam, nint lParam)
@@ -267,22 +278,42 @@ public sealed unsafe class WindowsRawInputMonitor : IPhysicalInputMonitor, IDisp
             if ((isDown || isUp) && lParam != 0)
             {
                 var ks = (KbdLlHookStruct*)lParam;
-                if ((ks->Flags & LlkhfInjected) == 0 && MapSuppressedOsKey(ks->VkCode) is { } code && IsForegroundWindowOurs())
+                if ((ks->Flags & LlkhfInjected) == 0 && MapSuppressedOsKey(ks->VkCode) is { } code)
                 {
-                    ThreadPool.QueueUserWorkItem(_ => { try { cb(code, isDown); } catch { } });
-                    return 1;
+                    if (IsForegroundWindowOurs(out var fgPid))
+                    {
+                        ThreadPool.QueueUserWorkItem(_ => { try { cb(code, isDown); } catch { } });
+                        return 1;
+                    }
+                    if (isDown)
+                        _log?.Info($"OS key {code} not suppressed: foreground PID={fgPid}, ours={Environment.ProcessId}.");
                 }
             }
         }
-        return CallNextHookEx(_llHook, nCode, wParam, lParam);
+        return CallNextHookEx(Volatile.Read(ref _llHook), nCode, wParam, lParam);
     }
 
-    private static bool IsForegroundWindowOurs()
+    private static bool IsForegroundWindowOurs(out uint fgPid)
     {
+        fgPid = 0;
         var fg = GetForegroundWindow();
         if (fg == 0) return false;
-        _ = GetWindowThreadProcessId(fg, out var pid);
-        return pid == (uint)Environment.ProcessId;
+        var ours = (uint)Environment.ProcessId;
+        _ = GetWindowThreadProcessId(fg, out fgPid);
+        if (fgPid == ours) return true;
+        var root = GetAncestor(fg, GaRoot);
+        if (root != 0 && root != fg)
+        {
+            _ = GetWindowThreadProcessId(root, out var rootPid);
+            if (rootPid == ours) return true;
+        }
+        var owner = GetAncestor(fg, GaRootOwner);
+        if (owner != 0 && owner != fg)
+        {
+            _ = GetWindowThreadProcessId(owner, out var ownerPid);
+            if (ownerPid == ours) return true;
+        }
+        return false;
     }
 
     private void OnRawInput(nint handle)
@@ -594,6 +625,7 @@ public sealed unsafe class WindowsRawInputMonitor : IPhysicalInputMonitor, IDisp
 
     private const uint WmInput = 0x00FF, WmClose = 0x0010, WmDestroy = 0x0002, WmSyncOsKeyHook = 0x8001;
     private const int WhKeyboardLl = 13;
+    private const uint GaRoot = 2, GaRootOwner = 3;
     private const nint WmKeyDown = 0x0100, WmKeyUp = 0x0101, WmSysKeyDown = 0x0104, WmSysKeyUp = 0x0105;
     private const uint LlkhfInjected = 0x00000010;
     private const uint RidInput = 0x10000003;
@@ -720,6 +752,7 @@ public sealed unsafe class WindowsRawInputMonitor : IPhysicalInputMonitor, IDisp
     [DllImport("user32.dll", SetLastError = true)] private static extern bool UnhookWindowsHookEx(nint hhk);
     [DllImport("user32.dll")] private static extern nint CallNextHookEx(nint hhk, int nCode, nint wParam, nint lParam);
     [DllImport("user32.dll")] private static extern nint GetForegroundWindow();
+    [DllImport("user32.dll")] private static extern nint GetAncestor(nint hWnd, uint gaFlags);
     [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(nint hWnd, out uint lpdwProcessId);
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] private static extern nint GetModuleHandleW(string? name);
     [DllImport("hid.dll")] private static extern int HidP_GetUsageValue(int reportType, ushort usagePage, ushort linkCollection, ushort usage, out uint value, byte* preparsed, byte* report, uint length);

@@ -797,6 +797,12 @@ else
             else
             {
                 _heldKeys.Remove(code);
+                // Windows often emits PrintScreen (VK_SNAPSHOT) on key-up only; still record it as tested.
+                if (string.Equals(code, "PrintScreen", StringComparison.OrdinalIgnoreCase) && !_pressedKeys.Contains(code))
+                {
+                    _lastKeyDisplay = code;
+                    RecordKeys([code], Math.Max(1, _heldKeys.Count));
+                }
             }
             StateHasChanged();
         });
@@ -840,9 +846,15 @@ else
             if (!_autoPassed)
             {
                 _autoPassed = true;
+                _ = PlayPassChimeAsync();
                 SetKeyboardOutcome(PhysicalCheckOutcome.Passed);
             }
         }
+    }
+
+    private async Task PlayPassChimeAsync()
+    {
+        try { await JS.InvokeVoidAsync("rpdKeyboardTest.chime"); } catch { }
     }
 
     private void OnKeyUp(KeyboardEventArgs e)
