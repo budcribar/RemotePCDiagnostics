@@ -5,6 +5,7 @@ using System.Reflection;
 using System.Text;
 using RemotePCDiagnostics.Core.Security;
 using RemotePCDiagnostics.Core.Areas;
+using RemotePCDiagnostics.Core.Input;
 using RemotePCDiagnostics.Core.Sensors;
 
 namespace RemotePCDiagnostics.Core.Logging;
@@ -252,6 +253,12 @@ public sealed class ResultEventLogger
                 var fans = rep.Groups.FirstOrDefault(g => g.Id == "fans")?.Readings.Count ?? 0;
                 list.Add(("Fans", fans.ToString(CultureInfo.InvariantCulture)));
                 return list;
+            case PointerTestDiagnosticPayload ptr:
+                AppendPointerMeasurements(list, ptr.Pointer);
+                return list;
+            case PointerTestSnapshot ptrSnap:
+                AppendPointerMeasurements(list, ptrSnap);
+                return list;
         }
         foreach (var p in payload.GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance))
         {
@@ -274,5 +281,26 @@ public sealed class ResultEventLogger
             if (text is not null) list.Add((p.Name, text));
         }
         return list;
+    }
+
+    private static void AppendPointerMeasurements(List<(string Name, string Value)> list, PointerTestSnapshot p)
+    {
+        list.Add(("Verdict", p.Verdict.ToString()));
+        if (p.Device is { } dev)
+        {
+            if (!string.IsNullOrWhiteSpace(dev.Name)) list.Add(("Device", dev.Name));
+            list.Add(("DeviceKind", dev.Kind.ToString()));
+        }
+        list.Add(("InputVerified", p.InputVerified ? "yes" : "no"));
+        foreach (var step in p.Steps)
+        {
+            var val = string.IsNullOrWhiteSpace(step.Reason) ? step.State.ToString() : $"{step.State} ({step.Reason})";
+            list.Add((step.Step.ToString(), val));
+        }
+        if (p.DeviceInputs > 0) list.Add(("DeviceInputs", p.DeviceInputs.ToString(CultureInfo.InvariantCulture)));
+        if (p.IgnoredInputs > 0) list.Add(("IgnoredInputs", p.IgnoredInputs.ToString(CultureInfo.InvariantCulture)));
+        if (p.InjectedInputs > 0) list.Add(("InjectedInputs", p.InjectedInputs.ToString(CultureInfo.InvariantCulture)));
+        if (p.StartedUtc is { } start && p.FinishedUtc is { } end && end >= start)
+            list.Add(("Duration", (end - start).TotalSeconds.ToString("0.0", CultureInfo.InvariantCulture) + " s"));
     }
 }
