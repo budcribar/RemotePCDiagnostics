@@ -16,6 +16,9 @@ public sealed class AgentStateFile(IElevatedCommandBridge agent, string name, st
     public string Name => name;
     public bool AgentConnected => agent.IsConnected;
 
+    /// <summary>The error reported by the Agent on the last failed <see cref="Write"/> call, or null when the Agent wasn't connected or succeeded.</summary>
+    public string? LastError { get; private set; }
+
     private static readonly TimeSpan PipeTimeout = TimeSpan.FromSeconds(5);
 
     /// <summary>The file's JSON, or null when there is none or it couldn't be read.</summary>
@@ -39,14 +42,23 @@ public sealed class AgentStateFile(IElevatedCommandBridge agent, string name, st
     /// <summary>Saves the JSON (null deletes the file). False when it couldn't be saved.</summary>
     public bool Write(string? json)
     {
-        if (agent.IsConnected)
+        LastError = null;
+        string? agentError = null;
+        var agentAttempted = agent.IsConnected;
+        if (agentAttempted)
         {
             try
             {
                 using var cts = new CancellationTokenSource(PipeTimeout);
                 if (Task.Run(() => agent.WriteStateFileAsync(name, json, cts.Token)).GetAwaiter().GetResult()) return true;
+                agentError = agent.LastCommandError;
+                log.Warn($"[state] The Agent couldn't save {name}: {agentError ?? "no details returned"}");
             }
-            catch (Exception ex) { log.Warn($"[state] The Agent couldn't save {name}: {ex.Message}"); }
+            catch (Exception ex)
+            {
+                agentError = ex.Message;
+                log.Warn($"[state] The Agent couldn't save {name}: {ex.Message}");
+            }
         }
         if (!string.IsNullOrEmpty(fallbackPath))
         {
@@ -71,7 +83,9 @@ public sealed class AgentStateFile(IElevatedCommandBridge agent, string name, st
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
         }
-        log.Warn($"[state] {name} wasn't saved: {ElevationService.AdminRepairHint}");
+        LastError = agentError;
+        if (!agentAttempted)
+            log.Warn($"[state] {name} wasn't saved: {ElevationService.AdminRepairHint}");
         return false;
     }
 }
@@ -92,6 +106,7 @@ public sealed class AgentBenchmarkStore(AgentStateFile file) : IBenchmarkStore
     public AgentBenchmarkStore(IElevatedCommandBridge agent, ILogger? log = null)
         : this(new AgentStateFile(agent, ProtectedState.BenchmarksFile, FileBenchmarkStore.DefaultPath(), log)) { }
 
+    public string? LastError => file.LastError;
     public BenchmarkState? Load() => BenchmarkState.FromJson(file.Read());
     public void Save(BenchmarkState state) => file.Write(state.ToJson());
 }

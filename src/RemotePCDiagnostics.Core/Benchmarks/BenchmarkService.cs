@@ -482,8 +482,11 @@ public sealed class BenchmarkService(BenchmarkRunner runner, IBenchmarkStore sto
     private RemediationResult RestartNotSaved(BenchmarkState previous)
     {
         lock (_gate) _state = previous;
-        Message = Localization.CoreText.L("Bench.RestartSaveFailed", ElevationService.AdminRepairHint);
-        LogWarn("restart refused: the pending benchmark could not be saved");
+        var detail = store is Session.AgentBenchmarkStore { LastError: { Length: > 0 } err }
+            ? err
+            : ElevationService.AdminRepairHint;
+        Message = Localization.CoreText.L("Bench.RestartSaveFailed", detail);
+        LogWarn($"restart refused: the pending benchmark could not be saved ({detail})");
         Raise();
         return new(false, Message);
     }
