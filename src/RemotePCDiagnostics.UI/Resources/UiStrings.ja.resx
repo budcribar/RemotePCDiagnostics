@@ -4650,7 +4650,7 @@
   <data name="Plans.Home.PaidInstallAgent" xml:space="preserve"><value>支払い済みです。完了するには Agent をインストールしてください。プランのチェックと修復は Agent で実行されます。Windows がインストーラーの許可を一度求めます。</value></data>
   <data name="Plans.Home.StoreOnly" xml:space="preserve"><value>Microsoft Store 版アプリで販売中</value></data>
   <data name="Promo.PlansOverview.Title" xml:space="preserve"><value>どのプランが最適ですか？</value></data>
-  <data name="Promo.PlansOverview.Subtitle" xml:space="preserve"><value>無料・One PC・Bench・Shop・Pro・MSP + AI の違いを 2 分でわかりやすく解説します。</value></data>
+  <data name="Promo.PlansOverview.Subtitle" xml:space="preserve"><value>無料・Bench・Shop・Pro・MSP + AI の違いを 2 分でわかりやすく解説します。</value></data>
   <data name="Promo.PlansOverview.Highlight1" xml:space="preserve"><value>無料 ($0): バッテリー、ストレージ、速度、画面、キーボード、スピーカー、Web カメラを数分で診断。</value></data>
   <data name="Promo.PlansOverview.HighlightOnePc" xml:space="preserve"><value>One PC ($9 買い切り): 1 台の PC でエージェントを有効化し、クラッシュやイベント ログなどのエージェント チェックと安全なワンクリック Windows 修復を利用。Windows アプリで購入、サブスクリプション不要。</value></data>
   <data name="Promo.PlansOverview.Highlight2" xml:space="preserve"><value>Bench ($19/月): バックグラウンド エージェントでワンクリック Windows 修復、温度・ファン監視、完全な元に戻す履歴、ポータルでの PC 管理を利用。</value></data>
@@ -5248,7 +5248,7 @@
     <value>チェック</value>
   </data>
   <data name="TestPlan.Group.checks.Note" xml:space="preserve">
-    <value>チェックページ、ダッシュボード、サービスワークフローで一括実行されます。</value>
+    <value>チェックページとサービスワークフローで一括実行されます。</value>
   </data>
   <data name="TestPlan.Group.long-scans.Title" xml:space="preserve">
     <value>長時間スキャン</value>

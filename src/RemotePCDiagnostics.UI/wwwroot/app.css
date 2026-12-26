@@ -2200,6 +2200,8 @@ p.meta.stress-intro { max-width: none; margin: 0 0 var(--space-5); padding: var(
 .ai-picker { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); }
 .ai-picker-label { display: inline-flex; align-items: center; gap: var(--space-3); font-size: var(--fs-sm); color: var(--muted); }
 .ai-picker-label select { font-size: var(--fs-sm); padding: 4px 8px; border-radius: var(--radius-sm, 6px); border: 1px solid var(--border); background: var(--surface); color: var(--text); }
+.benign-field { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; font-size: var(--fs-sm); color: var(--muted); }
+.benign-field input, .benign-field select { width: 100%; min-width: 0; box-sizing: border-box; font-size: var(--fs-sm); padding: 6px 8px; border-radius: var(--radius-sm, 6px); border: 1px solid var(--border); background: var(--surface); color: var(--text); }
 .ai-picker-custom-url { min-width: 240px; flex: 1 1 240px; font-size: var(--fs-sm); padding: 4px 8px; border-radius: var(--radius-sm, 6px); border: 1px solid var(--border); background: var(--surface); color: var(--text); }
 .ai-picker-detected { font-size: var(--fs-xs, 12px); }
 

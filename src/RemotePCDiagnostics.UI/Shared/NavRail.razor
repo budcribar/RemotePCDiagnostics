@@ -3,7 +3,7 @@
 @inject AppServices App
 @{
     var checkResults = Diagnostics.Modules
-        .Where(m => m.IncludeInRunAll)
+        .Where(m => m.IncludeInRunAll || m is RemotePCDiagnostics.Core.Areas.IWindowsIntegrityOrchestrator)
         .Select(m => Store.Get(m.Name))
         .Where(r => !r.Cancelled && !CheckEnableRules.IsTurnedOff(r) && !CheckRows.IsCouldNotRun(r))
         .ToList();

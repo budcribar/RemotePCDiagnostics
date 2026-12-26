@@ -63,6 +63,8 @@ public static class SimulationSetup
         Directory.CreateDirectory(options.StateFolder);
         // The Agent's files the app reads (its status for the top bar, sessions) are the simulated PC's Agent's, never the real Agent's.
         Environment.SetEnvironmentVariable(Agent.Core.AgentLayout.ConfigPathEnvVar, Agent.Core.AgentSimulation.ConfigPath(options.StateFolder));
+        // Custom benign event rules live in the simulated PC's state folder, never the real user's %LOCALAPPDATA%.
+        Environment.SetEnvironmentVariable(BenignEventCatalog.CustomFileEnvVar, Path.Combine(options.StateFolder, "benign-events.shop.json"));
 
         var recording = MachineRecording.Load(options.RecordingFolder);
         var replay = new RecordingReplay(recording);
@@ -84,6 +86,8 @@ public static class SimulationSetup
         RecordReplaySwitches.Replace<Benchmarks.ISpeedometerRunner>(services, _ => new SimulatedSpeedometerRunner());
         RecordReplaySwitches.Replace<Benchmarks.IAiTokensBenchmarkRunner>(services, _ => new SimulatedAiTokensRunner());
         RecordReplaySwitches.Replace<IFingerprintSensorSource>(services, _ => new SimulatedFingerprintSensorSource());
+        RecordReplaySwitches.Replace<Input.IPhysicalInputMonitor>(services, _ => new Input.UnavailablePhysicalInputMonitor("Not simulated on this PC."));
+        RecordReplaySwitches.Replace<ICopilotHandoff>(services, _ => new SimulatedCopilotHandoff());
         // Reports, the QA certificate and the top bar show the simulated PC, stamped Simulated.
         RecordReplaySwitches.Replace<Platform.IMachineEnvironment>(services, _ => new SimulatedMachineEnvironment(options.ComputerName,
             SimulatedMachineEnvironment.OperatingSystemOf(recording.Machine)));
@@ -137,5 +141,12 @@ public static class SimulationSetup
 
         public Task<ElevationResult> EnableAdminModeAsync(CancellationToken ct = default) =>
             Task.FromResult(new ElevationResult(true, false, "Simulated PC: the simulated Agent is connected."));
+    }
+
+    /// <summary>Never probes running AI apps or launches browsers on the host PC while simulating.</summary>
+    private sealed class SimulatedCopilotHandoff : ICopilotHandoff
+    {
+        public Task<bool> TrySendAsync(string prompt) => Task.FromResult(false);
+        public IReadOnlyList<DetectedAiAssistant> DetectAvailable() => [];
     }
 }

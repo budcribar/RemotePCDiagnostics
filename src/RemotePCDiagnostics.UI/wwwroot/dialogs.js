@@ -676,15 +676,21 @@
         return true;
     }
 
-    const controlSubscribers = new Set();
+    const controlSubscribers = new Map();
+    function subscriberKey(dotNetRef) {
+        return dotNetRef && typeof dotNetRef === 'object' && dotNetRef._id !== undefined ? dotNetRef._id : dotNetRef;
+    }
     function notifyControlSubscribers() {
         if (controlSubscribers.size === 0) return;
         const info = getControlInfo();
-        for (const sub of Array.from(controlSubscribers)) {
+        for (const [key, sub] of Array.from(controlSubscribers.entries())) {
             try {
-                sub.invokeMethodAsync('OnControlStateChanged', info);
+                const p = sub.invokeMethodAsync('OnControlStateChanged', info);
+                if (p && typeof p.catch === 'function') {
+                    p.catch(() => controlSubscribers.delete(key));
+                }
             } catch (e) {
-                controlSubscribers.delete(sub);
+                controlSubscribers.delete(key);
             }
         }
     }
@@ -781,13 +787,21 @@
         handControlToLocal,
         giveControlTo,
         subscribeControl: (dotNetRef) => {
-            controlSubscribers.add(dotNetRef);
+            if (!dotNetRef) return;
+            const key = subscriberKey(dotNetRef);
+            controlSubscribers.set(key, dotNetRef);
             try {
-                dotNetRef.invokeMethodAsync('OnControlStateChanged', getControlInfo());
-            } catch (e) { }
+                const p = dotNetRef.invokeMethodAsync('OnControlStateChanged', getControlInfo());
+                if (p && typeof p.catch === 'function') {
+                    p.catch(() => controlSubscribers.delete(key));
+                }
+            } catch (e) {
+                controlSubscribers.delete(key);
+            }
         },
         unsubscribeControl: (dotNetRef) => {
-            controlSubscribers.delete(dotNetRef);
+            if (!dotNetRef) return;
+            controlSubscribers.delete(subscriberKey(dotNetRef));
         }
     };
 

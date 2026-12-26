@@ -23,7 +23,7 @@
     var osLabel = App.Machine?.OperatingSystem ?? System.Runtime.InteropServices.RuntimeInformation.OSDescription;
 
     var checkModules = CheckEnableRules.ApplyOrder(Screen.ChecksModules, m => m.Name, App.TestSettings?.Settings.Order)
-        .Where(m => App.TestSettings?.IsEnabled(m.Name) ?? true && !string.Equals(m.Name, ModuleSlugs.Osquery, StringComparison.OrdinalIgnoreCase))
+        .Where(m => (App.TestSettings?.IsEnabled(m.Name) ?? true) && !string.Equals(m.Name, ModuleSlugs.Osquery, StringComparison.OrdinalIgnoreCase))
         .ToList();
     var checksProgress = Screen.Progress is { Group: CheckGroup.Checks } cp ? cp : null;
     var checksGroup = BuildModuleSummary("checks", L("Dashboard.SystemChecks"), checkModules, groupRunning: Screen.RunningGroup == CheckGroup.Checks, runProgress: checksProgress);

@@ -4671,7 +4671,7 @@
   <data name="Plans.Home.PaidInstallAgent" xml:space="preserve"><value>Paid. Install the Agent to finish: the plan's checks and repairs run in it. Windows asks once to allow the installer.</value></data>
   <data name="Plans.Home.StoreOnly" xml:space="preserve"><value>Sold in the Microsoft Store app</value></data>
   <data name="Promo.PlansOverview.Title" xml:space="preserve"><value>Which Plan Is Right for Me?</value></data>
-  <data name="Promo.PlansOverview.Subtitle" xml:space="preserve"><value>A 2-minute plain-English walkthrough of Free, One PC, Bench, Shop, Pro, and MSP + AI.</value></data>
+  <data name="Promo.PlansOverview.Subtitle" xml:space="preserve"><value>A 2-minute plain-English walkthrough of Free, Bench, Shop, Pro, and MSP + AI.</value></data>
   <data name="Promo.PlansOverview.Highlight1" xml:space="preserve"><value>Free ($0): Check any PC's health in minutes — battery, storage, speed, screen, keyboard, speakers, and webcam.</value></data>
   <data name="Promo.PlansOverview.HighlightOnePc" xml:space="preserve"><value>One PC ($9 one-time): Unlock the Agent on one PC for Agent checks such as crashes and the event log, plus safe one-click Windows repairs. Bought in the Windows app, no subscription.</value></data>
   <data name="Promo.PlansOverview.Highlight2" xml:space="preserve"><value>Bench ($19/mo): Add the Background Agent for one-click Windows repairs, live heat and fan readings, full Undo history, and your PCs in the Portal.</value></data>
@@ -5248,7 +5248,7 @@
     <value>Checks</value>
   </data>
   <data name="TestPlan.Group.checks.Note" xml:space="preserve">
-    <value>Run all on the Checks page, the Dashboard and the Service workflow.</value>
+    <value>Run all on the Checks page and the Service workflow.</value>
   </data>
   <data name="TestPlan.Group.long-scans.Title" xml:space="preserve">
     <value>Longer scans</value>

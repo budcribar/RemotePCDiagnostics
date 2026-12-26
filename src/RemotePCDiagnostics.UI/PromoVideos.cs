@@ -30,7 +30,6 @@ public static class PromoVideos
         DefaultLearnMoreUrl,
         [
             Localization.UiText.L("Promo.PlansOverview.Highlight1"),
-            Localization.UiText.L("Promo.PlansOverview.HighlightOnePc"),
             Localization.UiText.L("Promo.PlansOverview.Highlight2"),
             Localization.UiText.L("Promo.PlansOverview.Highlight3"),
             Localization.UiText.L("Promo.PlansOverview.Highlight4"),

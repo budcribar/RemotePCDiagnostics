@@ -4650,7 +4650,7 @@
   <data name="Plans.Home.PaidInstallAgent" xml:space="preserve"><value>Pago. Instale o Agent para concluir: as verificações e os reparos do plano são executados nele. O Windows pede uma vez para permitir o instalador.</value></data>
   <data name="Plans.Home.StoreOnly" xml:space="preserve"><value>Vendido no aplicativo da Microsoft Store</value></data>
   <data name="Promo.PlansOverview.Title" xml:space="preserve"><value>Qual plano é o ideal para mim?</value></data>
-  <data name="Promo.PlansOverview.Subtitle" xml:space="preserve"><value>Uma apresentação direta de 2 minutos sobre Grátis, One PC, Bench, Shop, Pro e MSP + AI.</value></data>
+  <data name="Promo.PlansOverview.Subtitle" xml:space="preserve"><value>Uma apresentação direta de 2 minutos sobre Grátis, Bench, Shop, Pro e MSP + AI.</value></data>
   <data name="Promo.PlansOverview.Highlight1" xml:space="preserve"><value>Grátis ($0): Verifique a saúde de qualquer PC em minutos — bateria, armazenamento, velocidade, tela, teclado, alto-falantes e webcam.</value></data>
   <data name="Promo.PlansOverview.HighlightOnePc" xml:space="preserve"><value>One PC ($9 pagamento único): Desbloqueie o Agente em um PC para verificações como falhas e o log de eventos, além de reparos seguros do Windows em um clique. Comprado no app do Windows, sem assinatura.</value></data>
   <data name="Promo.PlansOverview.Highlight2" xml:space="preserve"><value>Bench ($19/mês): Adicione o Agente em segundo plano para reparos do Windows em um clique, leituras ao vivo de temperatura e ventoinhas, histórico completo de Desfazer e seus PCs no Portal.</value></data>
@@ -5248,7 +5248,7 @@
     <value>Verificações</value>
   </data>
   <data name="TestPlan.Group.checks.Note" xml:space="preserve">
-    <value>Executar tudo na página Verificações, no Painel e no fluxo de Serviço.</value>
+    <value>Executar tudo na página Verificações e no fluxo de Serviço.</value>
   </data>
   <data name="TestPlan.Group.long-scans.Title" xml:space="preserve">
     <value>Varreduras longas</value>

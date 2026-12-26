@@ -199,8 +199,8 @@
         <p class="meta">@L("Settings.BenignRulesDesc")</p>
         <p class="meta" style="overflow-wrap:anywhere">@L("Settings.BenignRulesFileLabel") <code>@BenignEventCatalog.DefaultCustomFilePath</code></p>
 
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:var(--space-3);margin:var(--space-3) 0">
-            <label class="ai-picker-label">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:var(--space-3);margin:var(--space-3) 0">
+            <label class="benign-field">
                 <span>@L("Settings.BenignOsLabel")</span>
                 <select data-testid="benign-new-os" @bind="_newBenignOs">
                     <option value="windows">Windows</option>
@@ -208,21 +208,21 @@
                     <option value="any">@L("Settings.BenignOsAny")</option>
                 </select>
             </label>
-            <label class="ai-picker-label">
+            <label class="benign-field">
                 <span>@L("Settings.BenignSourceLabel")</span>
                 <input type="text" data-testid="benign-new-source" placeholder="@L("Settings.BenignSourcePlaceholder")" @bind="_newBenignSource" />
             </label>
-            <label class="ai-picker-label">
+            <label class="benign-field">
                 <span>@L("Settings.BenignEventIdsLabel")</span>
                 <input type="text" data-testid="benign-new-eventids" placeholder="@L("Settings.BenignEventIdsPlaceholder")" @bind="_newBenignEventIds" />
             </label>
-            <label class="ai-picker-label">
+            <label class="benign-field">
                 <span>@L("Settings.BenignContainsLabel")</span>
                 <input type="text" data-testid="benign-new-contains" placeholder="@L("Settings.BenignContainsPlaceholder")" @bind="_newBenignContains" />
             </label>
         </div>
         <div style="display:flex;flex-wrap:wrap;gap:var(--space-3);align-items:flex-end;margin-bottom:var(--space-4)">
-            <label class="ai-picker-label" style="flex:1;min-width:240px">
+            <label class="benign-field" style="flex:1;min-width:240px">
                 <span>@L("Settings.BenignReasonLabel")</span>
                 <input type="text" data-testid="benign-new-reason" placeholder="@L("Settings.BenignReasonPlaceholder")" @bind="_newBenignReason" />
             </label>

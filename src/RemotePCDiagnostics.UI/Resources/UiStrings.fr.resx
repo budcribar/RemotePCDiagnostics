@@ -4650,7 +4650,7 @@
   <data name="Plans.Home.PaidInstallAgent" xml:space="preserve"><value>Payé. Installez l'Agent pour terminer : les vérifications et réparations du forfait s'y exécutent. Windows demande une fois d'autoriser le programme d'installation.</value></data>
   <data name="Plans.Home.StoreOnly" xml:space="preserve"><value>Vendu dans l'application Microsoft Store</value></data>
   <data name="Promo.PlansOverview.Title" xml:space="preserve"><value>Quel forfait est fait pour moi ?</value></data>
-  <data name="Promo.PlansOverview.Subtitle" xml:space="preserve"><value>Une présentation claire de 2 minutes de Gratuit, One PC, Bench, Shop, Pro et MSP + AI.</value></data>
+  <data name="Promo.PlansOverview.Subtitle" xml:space="preserve"><value>Une présentation claire de 2 minutes de Gratuit, Bench, Shop, Pro et MSP + AI.</value></data>
   <data name="Promo.PlansOverview.Highlight1" xml:space="preserve"><value>Gratuit (0 $) : Vérifiez la santé de tout PC en quelques minutes — batterie, stockage, vitesse, écran, clavier, haut-parleurs et webcam.</value></data>
   <data name="Promo.PlansOverview.HighlightOnePc" xml:space="preserve"><value>One PC (9 $ une fois) : Débloquez l'Agent sur un PC pour les vérifications comme les plantages et le journal d'événements, plus des réparations Windows sûres en un clic. Acheté dans l'app Windows, sans abonnement.</value></data>
   <data name="Promo.PlansOverview.Highlight2" xml:space="preserve"><value>Bench (19 $/mois) : Ajoutez l'Agent en arrière-plan pour les réparations Windows en un clic, températures et ventilateurs en direct, historique d'annulation complet et vos PC dans le Portail.</value></data>
@@ -5248,7 +5248,7 @@
     <value>Vérifications</value>
   </data>
   <data name="TestPlan.Group.checks.Note" xml:space="preserve">
-    <value>Tout exécuter sur la page Vérifications, le Tableau de bord et le flux Intervention.</value>
+    <value>Tout exécuter sur la page Vérifications et le flux Intervention.</value>
   </data>
   <data name="TestPlan.Group.long-scans.Title" xml:space="preserve">
     <value>Analyses longues</value>

@@ -2,5 +2,12 @@
     <Found Context="routeData">
         <RouteView RouteData="routeData" DefaultLayout="typeof(MainLayout)" />
     </Found>
-    <NotFound><LayoutView Layout="typeof(MainLayout)"><p>@L("Route.NotFound")</p></LayoutView></NotFound>
+    <NotFound>
+        <LayoutView Layout="typeof(MainLayout)">
+            <section class="card about-card" data-testid="route-not-found" style="max-width:520px;margin:var(--space-8) auto;text-align:center">
+                <h1 style="margin-bottom:var(--space-3)">@L("Route.NotFound")</h1>
+                <a class="btn" href="dashboard" data-testid="not-found-dashboard">@L("Nav.Dashboard")</a>
+            </section>
+        </LayoutView>
+    </NotFound>
 </Router>

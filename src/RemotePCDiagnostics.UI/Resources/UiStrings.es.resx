@@ -4650,7 +4650,7 @@
   <data name="Plans.Home.PaidInstallAgent" xml:space="preserve"><value>Pagado. Instale el Agent para terminar: las comprobaciones y reparaciones del plan se ejecutan en él. Windows pide permiso una vez para el instalador.</value></data>
   <data name="Plans.Home.StoreOnly" xml:space="preserve"><value>Disponible en la aplicación de Microsoft Store</value></data>
   <data name="Promo.PlansOverview.Title" xml:space="preserve"><value>¿Qué plan es el adecuado para mí?</value></data>
-  <data name="Promo.PlansOverview.Subtitle" xml:space="preserve"><value>Un recorrido claro de 2 minutos por Gratis, One PC, Bench, Shop, Pro y MSP + AI.</value></data>
+  <data name="Promo.PlansOverview.Subtitle" xml:space="preserve"><value>Un recorrido claro de 2 minutos por Gratis, Bench, Shop, Pro y MSP + AI.</value></data>
   <data name="Promo.PlansOverview.Highlight1" xml:space="preserve"><value>Gratis ($0): Revise el estado de cualquier PC en minutos: batería, almacenamiento, velocidad, pantalla, teclado, altavoces y cámara web.</value></data>
   <data name="Promo.PlansOverview.HighlightOnePc" xml:space="preserve"><value>One PC ($9 pago único): Desbloquee el Agente en un PC para comprobaciones como bloqueos y el registro de eventos, además de reparaciones seguras de Windows en un clic. Se compra en la app de Windows, sin suscripción.</value></data>
   <data name="Promo.PlansOverview.Highlight2" xml:space="preserve"><value>Bench ($19/mes): Agregue el Agente en segundo plano para reparaciones de Windows en un clic, temperaturas y ventiladores en vivo, historial completo de Deshacer y sus PC en el Portal.</value></data>
@@ -5248,7 +5248,7 @@
     <value>Comprobaciones</value>
   </data>
   <data name="TestPlan.Group.checks.Note" xml:space="preserve">
-    <value>Ejecutar todo en la página Comprobaciones, el Panel y el flujo de Servicio.</value>
+    <value>Ejecutar todo en la página Comprobaciones y el flujo de Servicio.</value>
   </data>
   <data name="TestPlan.Group.long-scans.Title" xml:space="preserve">
     <value>Análisis más largos</value>

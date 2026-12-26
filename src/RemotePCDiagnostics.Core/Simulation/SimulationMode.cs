@@ -42,6 +42,7 @@ public static class SimulationMode
             _isOn = false;
             _computerName = null;
             Environment.SetEnvironmentVariable(Agent.Core.AgentLayout.ConfigPathEnvVar, null); // SimulationSetup.Apply sets it
+            Environment.SetEnvironmentVariable(Areas.BenignEventCatalog.CustomFileEnvVar, null);
         }
     }
 }

@@ -93,7 +93,7 @@
                 {
                     <span class="ct-preset-name" data-testid="checks-preset-name">@ts.Settings.DisplayName@(ts.Settings.IsChanged ? " (changed)" : "")</span>
                 }
-                <span>@(_group == CheckGroup.Checks ? $"{enabledChecks}/{availableChecks.Count}" : $"{curCount}/{pageModules.Count}")</span>
+                <span>@(_group == CheckGroup.Checks ? $"{pageModules.Count(m => App.TestSettings?.IsEnabled(m.Name) ?? true)}/{pageModules.Count}" : $"{curCount}/{pageModules.Count}")</span>
                 <span class="chevron-icon @(_checksOpen ? "is-open" : "")" aria-hidden="true">▾</span>
             </button>
         }
@@ -501,7 +501,11 @@
     private void SetAllChecks(bool on)
     {
         if (ChecksLocked || App.TestSettings is null) return;
-        App.TestSettings.SetAll(Diagnostics.CheckChoices().Where(c => c.Available).Select(c => c.Id), on);
+        App.TestSettings.SetAll(
+            Diagnostics.CheckChoices().Where(c => c.Available).Select(c => c.Id)
+                .Concat(Screen.Modules(CheckGroup.Checks).Select(m => m.Name))
+                .Distinct(StringComparer.OrdinalIgnoreCase),
+            on);
     }
 
     private void OnCheckDragStart(string id) { _dragCheckId = id; _dropCheckId = null; }

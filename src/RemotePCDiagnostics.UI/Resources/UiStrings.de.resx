@@ -4650,7 +4650,7 @@
   <data name="Plans.Home.PaidInstallAgent" xml:space="preserve"><value>Bezahlt. Installieren Sie den Agent, um abzuschließen: Die Prüfungen und Reparaturen des Plans laufen darin. Windows fragt einmal, ob das Installationsprogramm ausgeführt werden darf.</value></data>
   <data name="Plans.Home.StoreOnly" xml:space="preserve"><value>Erhältlich in der Microsoft Store-App</value></data>
   <data name="Promo.PlansOverview.Title" xml:space="preserve"><value>Welcher Tarif passt zu mir?</value></data>
-  <data name="Promo.PlansOverview.Subtitle" xml:space="preserve"><value>Ein klarer 2-Minuten-Überblick über Kostenlos, One PC, Bench, Shop, Pro und MSP + AI.</value></data>
+  <data name="Promo.PlansOverview.Subtitle" xml:space="preserve"><value>Ein klarer 2-Minuten-Überblick über Kostenlos, Bench, Shop, Pro und MSP + AI.</value></data>
   <data name="Promo.PlansOverview.Highlight1" xml:space="preserve"><value>Kostenlos ($0): Prüfen Sie jeden PC in Minuten — Akku, Speicher, Geschwindigkeit, Bildschirm, Tastatur, Lautsprecher und Webcam.</value></data>
   <data name="Promo.PlansOverview.HighlightOnePc" xml:space="preserve"><value>One PC ($9 einmalig): Schalten Sie den Agent auf einem PC frei, für Agent-Prüfungen wie Abstürze und Ereignisprotokoll sowie sichere Ein-Klick-Windows-Reparaturen. Kauf in der Windows-App, kein Abo.</value></data>
   <data name="Promo.PlansOverview.Highlight2" xml:space="preserve"><value>Bench ($19/Monat): Hintergrund-Agent für Ein-Klick-Windows-Reparaturen, Live-Temperatur- und Lüfterwerte, vollständigen Rückgängig-Verlauf und Ihre PCs im Portal.</value></data>
@@ -5248,7 +5248,7 @@
     <value>Prüfungen</value>
   </data>
   <data name="TestPlan.Group.checks.Note" xml:space="preserve">
-    <value>Alle ausführen auf der Prüfungsseite, in der Übersicht und im Service-Workflow.</value>
+    <value>Alle ausführen auf der Prüfungsseite und im Service-Workflow.</value>
   </data>
   <data name="TestPlan.Group.long-scans.Title" xml:space="preserve">
     <value>Längere Scans</value>

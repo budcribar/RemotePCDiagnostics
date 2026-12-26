@@ -72,9 +72,16 @@ public sealed record HistoryImpactSummary(
     }
 
     public string RunsHeadline => AreaModuleBase.Plural(TotalRunsCount, "diagnostic run");
-    public string RunsMeta => TotalRunsCount == 0
-        ? "No checks or tests recorded"
-        : $"{PassedRunsCount} passed · {WarningRunsCount} warning · {CriticalRunsCount} critical";
+    public string RunsMeta
+    {
+        get
+        {
+            if (TotalRunsCount == 0) return "No checks or tests recorded";
+            var other = TotalRunsCount - PassedRunsCount - WarningRunsCount - CriticalRunsCount;
+            var summary = $"{PassedRunsCount} passed · {WarningRunsCount} warning · {CriticalRunsCount} critical";
+            return other > 0 ? $"{summary} · {other} other" : summary;
+        }
+    }
 }
 
 /// <summary>
