@@ -2385,3 +2385,141 @@ p.meta.stress-intro { max-width: none; margin: 0 0 var(--space-5); padding: var(
 .sp-area { display: flex; align-items: center; gap: var(--space-6); } .sp-area button { flex: 1; display: flex; align-items: center; gap: var(--space-5); min-height: 44px; padding: 0; background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; } .sp-area button strong { flex: 1; } .sp-area .meta { margin: 0; }
 .sp-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: var(--space-7); } .sp-cards .card { display: flex; flex-direction: column; gap: var(--space-4); } .sp-cards h3 { margin: 0; } .sp-cards .meta { flex: 1; }
 .sp-list { margin: 0; padding-left: var(--space-9); }
+
+/* ---- Live Wi-Fi signal meter (NetworkDetails.razor) ---- */
+.wifi-meter-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: var(--space-6) var(--space-8);
+    margin-bottom: var(--space-6);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+}
+.wifi-meter-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    flex-wrap: wrap;
+}
+.wifi-meter-title-group {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+}
+.wifi-meter-title {
+    margin: 0;
+    font-size: var(--fs-md);
+    font-weight: 600;
+    color: var(--text-strong);
+}
+.wifi-meter-live-badge {
+    font-size: var(--fs-2xs);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: var(--ok-bg);
+    color: var(--ok-fg);
+    border: 1px solid var(--ok-border);
+}
+.wifi-meter-actions {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+}
+.wifi-meter-hint { margin: 0; }
+.wifi-meter-readout {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+}
+.wifi-meter-primary {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-5);
+    flex-wrap: wrap;
+}
+.wifi-meter-dbm {
+    font-family: var(--font-num);
+    font-size: var(--fs-5xl);
+    font-weight: 700;
+    line-height: 1.1;
+}
+.wifi-meter-q-good { color: var(--dot-ok); }
+.wifi-meter-q-fair { color: var(--dot-warning); }
+.wifi-meter-q-weak { color: var(--dot-error); }
+.wifi-meter-pct {
+    font-family: var(--font-num);
+    font-size: var(--fs-lg);
+    color: var(--text-muted);
+    font-weight: 600;
+}
+.wifi-meter-bar-track {
+    height: 10px;
+    border-radius: 999px;
+    background: var(--progress-track);
+    overflow: hidden;
+}
+.wifi-meter-bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    transition: width 0.35s ease, background-color 0.25s ease;
+}
+.wifi-meter-fill-good { background: var(--dot-ok); }
+.wifi-meter-fill-fair { background: var(--dot-warning); }
+.wifi-meter-fill-weak { background: var(--dot-error); }
+.wifi-meter-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+}
+.wifi-meter-pill {
+    font-size: var(--fs-xs);
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--badge-bg);
+    color: var(--badge-fg);
+}
+.wifi-meter-mono { font-family: var(--font-num); }
+.wifi-meter-roam {
+    background: var(--warn-bg);
+    color: var(--warn-fg);
+    border: 1px solid var(--warn-border);
+}
+.wifi-meter-chart-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+}
+.wifi-meter-chart {
+    width: 100%;
+    height: 72px;
+    background: var(--chart-bg);
+    border: 1px solid var(--chart-grid);
+    border-radius: 6px;
+}
+.wifi-meter-guide {
+    stroke-width: 1;
+    stroke-dasharray: 4 4;
+    opacity: 0.45;
+}
+.wifi-meter-guide-good { stroke: var(--dot-ok); }
+.wifi-meter-guide-weak { stroke: var(--dot-error); }
+.wifi-meter-line {
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.wifi-meter-line-good { stroke: var(--dot-ok); }
+.wifi-meter-line-fair { stroke: var(--dot-warning); }
+.wifi-meter-line-weak { stroke: var(--dot-error); }
+.wifi-meter-stats {
+    display: flex;
+    gap: var(--space-6);
+    font-family: var(--font-num);
+    font-size: var(--fs-xs);
+}
