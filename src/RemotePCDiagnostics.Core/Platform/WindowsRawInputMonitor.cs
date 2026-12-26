@@ -81,11 +81,16 @@ public sealed unsafe class WindowsRawInputMonitor(ILogger? log = null) : IPhysic
             if (got == uint.MaxValue) return [];
             count = got;
         }
+        var internalDisplayDisabled = IsInternalDisplayDisabled();
         var infos = new List<DeviceInfo>();
         for (var i = 0; i < count; i++)
         {
             if (list[i].Type == RimTypeKeyboard) continue;
-            if (Describe(list[i].Device) is { Pointer: true, Virtual: false } info) infos.Add(info);
+            if (Describe(list[i].Device) is { Pointer: true, Virtual: false } info)
+            {
+                if (internalDisplayDisabled && info.Integrated) continue;
+                infos.Add(info);
+            }
         }
         return infos.GroupBy(d => d.EntryId).Select(g =>
         {
@@ -611,7 +616,7 @@ public sealed unsafe class WindowsRawInputMonitor(ILogger? log = null) : IPhysic
 
     /// <summary>What a raw input device is and which list entry its input belongs to.</summary>
     private sealed record DeviceInfo(string EntryId, string Name, PointerDeviceKind Kind, bool Pointer, bool Precision, bool Virtual, byte[]? Preparsed,
-        bool HorizontalWheel = false);
+        bool HorizontalWheel = false, bool Integrated = false);
 
     private static DeviceInfo? Describe(nint handle)
     {
@@ -654,7 +659,8 @@ public sealed unsafe class WindowsRawInputMonitor(ILogger? log = null) : IPhysic
                 if (kind is null) return null;
                 // A screen with both touch and a pen lists them separately.
                 var id = kind == PointerDeviceKind.Pen && parent is not null && DigitizerSibling(parent) == PointerDeviceKind.Touchscreen ? root + "#pen" : root;
-                return new DeviceInfo(id, friendly, kind.Value, true, kind == PointerDeviceKind.Touchpad, isVirtual, Preparsed(handle));
+                var integrated = IsIntegratedScreenDigitizer(kind.Value, instance, parent);
+                return new DeviceInfo(id, friendly, kind.Value, true, kind == PointerDeviceKind.Touchpad, isVirtual, Preparsed(handle), Integrated: integrated);
             }
             case RimTypeKeyboard:
                 return new DeviceInfo(root, friendly, PointerDeviceKind.Mouse, false, false, isVirtual, null);
@@ -669,6 +675,77 @@ public sealed unsafe class WindowsRawInputMonitor(ILogger? log = null) : IPhysic
         instanceId is not null && (instanceId.StartsWith(@"ROOT\", StringComparison.OrdinalIgnoreCase)
             || instanceId.StartsWith(@"TERMINPUT_BUS\", StringComparison.OrdinalIgnoreCase)
             || instanceId.Contains("RDP_", StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>
+    /// True when <paramref name="kind"/> is a touchscreen or pen attached to the laptop's built-in display bus (ACPI / I2C / SPI),
+    /// as opposed to an external USB or Bluetooth touchscreen monitor / drawing tablet.
+    /// </summary>
+    internal static bool IsIntegratedScreenDigitizer(PointerDeviceKind kind, string? instanceId, string? parentId)
+    {
+        if (kind is not (PointerDeviceKind.Touchscreen or PointerDeviceKind.Pen)) return false;
+        return IsInternalBus(parentId) || IsInternalBus(instanceId);
+    }
+
+    private static bool IsInternalBus(string? id) =>
+        id is not null && (id.StartsWith(@"ACPI\", StringComparison.OrdinalIgnoreCase)
+            || id.StartsWith(@"I2C\", StringComparison.OrdinalIgnoreCase)
+            || id.StartsWith(@"SPI\", StringComparison.OrdinalIgnoreCase)
+            || id.StartsWith(@"HID\VEN_", StringComparison.OrdinalIgnoreCase)
+            || id.Contains("HIDI2C", StringComparison.OrdinalIgnoreCase));
+
+    internal static bool IsInternalDisplayTechnology(uint outputTechnology) =>
+        outputTechnology is DisplayConfigTechInternal or DisplayConfigTechDisplayPortEmbedded
+            or DisplayConfigTechLvds or DisplayConfigTechUdiEmbedded;
+
+    /// <summary>
+    /// True when this PC has an internal panel (laptop screen) that is currently disabled (e.g. clamshell / "Second screen only"),
+    /// so its built-in touchscreen cannot be interacted with.
+    /// </summary>
+    internal static bool IsInternalDisplayDisabled()
+    {
+        if (!TryQueryDisplayPaths(QdcAllPaths, out var allPaths)) return false;
+        var hasInternal = false;
+        for (var i = 0; i < allPaths.Length; i++)
+        {
+            if (IsInternalDisplayTechnology(allPaths[i].TargetInfo.OutputTechnology))
+            {
+                hasInternal = true;
+                break;
+            }
+        }
+        if (!hasInternal) return false;
+        if (!TryQueryDisplayPaths(QdcOnlyActivePaths, out var activePaths)) return false;
+        for (var i = 0; i < activePaths.Length; i++)
+        {
+            if (IsInternalDisplayTechnology(activePaths[i].TargetInfo.OutputTechnology))
+                return false;
+        }
+        return true;
+    }
+
+    private static bool TryQueryDisplayPaths(uint flags, out DisplayConfigPathInfo[] paths)
+    {
+        paths = [];
+        for (var attempt = 0; attempt < 3; attempt++)
+        {
+            if (GetDisplayConfigBufferSizes(flags, out var pathCount, out var modeCount) != 0) return false;
+            if (pathCount == 0) return true;
+            var p = new DisplayConfigPathInfo[pathCount];
+            var m = new DisplayConfigModeInfo[Math.Max(1u, modeCount)];
+            fixed (DisplayConfigPathInfo* pp = p)
+            fixed (DisplayConfigModeInfo* pm = m)
+            {
+                var err = QueryDisplayConfig(flags, ref pathCount, pp, ref modeCount, pm, 0);
+                if (err == 0)
+                {
+                    paths = pathCount == p.Length ? p : p[..(int)pathCount];
+                    return true;
+                }
+                if (err != ErrorInsufficientBuffer) return false;
+            }
+        }
+        return false;
+    }
 
     /// <summary>The digitizer kind among a device's raw input collections (touchpad first), or null when it has none.</summary>
     private static PointerDeviceKind? DigitizerSibling(string parent)
@@ -787,6 +864,10 @@ public sealed unsafe class WindowsRawInputMonitor(ILogger? log = null) : IPhysic
     private const int SmRemoteSession = 0x1000;
     private const uint RidevInputSink = 0x00000100, RidevRemove = 0x00000001;
     private const ushort RiKeyBreak = 0x01;
+    private const uint QdcAllPaths = 0x00000001, QdcOnlyActivePaths = 0x00000002;
+    private const int ErrorInsufficientBuffer = 122;
+    private const uint DisplayConfigTechLvds = 0x00000006, DisplayConfigTechDisplayPortEmbedded = 0x0000000B,
+        DisplayConfigTechUdiEmbedded = 0x0000000D, DisplayConfigTechInternal = 0x80000000;
     private const int HidPInput = 0;
     private const int HidpStatusSuccess = 0x00110000;
     private static readonly nint HwndMessage = -3;
@@ -888,7 +969,56 @@ public sealed unsafe class WindowsRawInputMonitor(ILogger? log = null) : IPhysic
         public readonly uint Pid = pid;
     }
 
+    [StructLayout(LayoutKind.Sequential)]
+    private struct Luid { public uint LowPart; public int HighPart; }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct DisplayConfigRational { public uint Numerator; public uint Denominator; }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct DisplayConfigPathSourceInfo
+    {
+        public Luid AdapterId;
+        public uint Id;
+        public uint ModeInfoIdx;
+        public uint StatusFlags;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct DisplayConfigPathTargetInfo
+    {
+        public Luid AdapterId;
+        public uint Id;
+        public uint ModeInfoIdx;
+        public uint OutputTechnology;
+        public uint Rotation;
+        public uint Scaling;
+        public DisplayConfigRational RefreshRate;
+        public uint ScanLineOrdering;
+        public int TargetAvailable;
+        public uint StatusFlags;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct DisplayConfigPathInfo
+    {
+        public DisplayConfigPathSourceInfo SourceInfo;
+        public DisplayConfigPathTargetInfo TargetInfo;
+        public uint Flags;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct DisplayConfigModeInfo
+    {
+        public uint InfoType;
+        public uint Id;
+        public Luid AdapterId;
+        public fixed byte Data[48];
+    }
+
     [DllImport("user32.dll", SetLastError = true)] private static extern bool RegisterRawInputDevices(RawInputDevice* devices, uint count, uint size);
+    [DllImport("user32.dll")] private static extern int GetDisplayConfigBufferSizes(uint flags, out uint numPathArrayElements, out uint numModeInfoArrayElements);
+    [DllImport("user32.dll")] private static extern int QueryDisplayConfig(uint flags, ref uint numPathArrayElements, DisplayConfigPathInfo* pathArray, ref uint numModeInfoArrayElements, DisplayConfigModeInfo* modeInfoArray, nint currentTopologyId);
     [DllImport("user32.dll", SetLastError = true)] private static extern uint GetRawInputData(nint rawInput, uint command, void* data, ref uint size, uint headerSize);
     [DllImport("user32.dll", SetLastError = true)] private static extern uint GetRawInputDeviceList(RawInputDeviceList* list, ref uint count, uint size);
     [DllImport("user32.dll", SetLastError = true)] private static extern uint GetRawInputDeviceInfoW(nint device, uint command, void* data, ref uint size);

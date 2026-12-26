@@ -1278,4 +1278,30 @@ public class PointerTestPageTests : BunitContext
         card.Press("[data-testid='keyboard-capture-toggle']");
         Assert.Equal([true, false], states);
     }
+
+    [Theory]
+    [InlineData(PointerDeviceKind.Touchscreen, @"HID\VEN_ELAN&DEV_2513\3&259B90C&0&0000", @"ACPI\VEN_ELAN&DEV_2513\2&daba3ff&1", true)]
+    [InlineData(PointerDeviceKind.Pen, @"HID\VEN_WCOM&DEV_5200\1", @"ACPI\WCOM5200\1", true)]
+    [InlineData(PointerDeviceKind.Touchscreen, @"HID\VID_0EEF&PID_0001\1", @"USB\VID_0EEF&PID_0001\1", false)]
+    [InlineData(PointerDeviceKind.Touchpad, @"HID\ELAN010E&COL03\1", @"ACPI\ELAN010E\1", false)]
+    [InlineData(PointerDeviceKind.Mouse, @"HID\VID_03F0&PID_094A\1", @"USB\VID_03F0&PID_094A\1", false)]
+    public void Integrated_screen_digitizer_matches_internal_bus_touchscreens_and_pens_only(
+        PointerDeviceKind kind, string instanceId, string parentId, bool expected)
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        Assert.Equal(expected, RemotePCDiagnostics.Core.Platform.WindowsRawInputMonitor.IsIntegratedScreenDigitizer(kind, instanceId, parentId));
+    }
+
+    [Theory]
+    [InlineData(0x80000000u, true)]  // INTERNAL
+    [InlineData(0x0000000Bu, true)]  // DISPLAYPORT_EMBEDDED
+    [InlineData(0x00000006u, true)]  // LVDS
+    [InlineData(0x0000000Du, true)]  // UDI_EMBEDDED
+    [InlineData(0x0000000Au, false)] // DISPLAYPORT_EXTERNAL
+    [InlineData(0x00000005u, false)] // HDMI
+    public void Internal_display_technology_identifies_embedded_panels(uint outputTechnology, bool expected)
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        Assert.Equal(expected, RemotePCDiagnostics.Core.Platform.WindowsRawInputMonitor.IsInternalDisplayTechnology(outputTechnology));
+    }
 }
