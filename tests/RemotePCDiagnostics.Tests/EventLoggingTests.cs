@@ -205,4 +205,34 @@ public class EventLoggingTests
         Assert.Single(sink.Entries);
         Assert.Equal(LogLevel.Information, sink.Entries[0].Level);
     }
+
+    [Fact]
+    public void PointerTest_RecordsDetailedMeasurementsForHistory()
+    {
+        var start = new DateTimeOffset(2026, 12, 25, 17, 0, 0, TimeSpan.Zero);
+        var snap = new RemotePCDiagnostics.Core.Input.PointerTestSnapshot
+        {
+            Verdict = RemotePCDiagnostics.Core.Input.PointerTestVerdict.Failed,
+            Device = new RemotePCDiagnostics.Core.Input.PointerDevice("dev-1", "HID-compliant mouse", RemotePCDiagnostics.Core.Input.PointerDeviceKind.Mouse),
+            InputVerified = true,
+            DeviceInputs = 42,
+            IgnoredInputs = 1,
+            StartedUtc = start,
+            FinishedUtc = start.AddSeconds(12.5),
+            Steps =
+            [
+                new(RemotePCDiagnostics.Core.Input.PointerStep.Move, RemotePCDiagnostics.Core.Input.PointerStepState.Passed),
+                new(RemotePCDiagnostics.Core.Input.PointerStep.Drag, RemotePCDiagnostics.Core.Input.PointerStepState.Failed, "Left drag didn't complete"),
+            ],
+        };
+        var payload = new PointerTestDiagnosticPayload(new RemotePCDiagnostics.Core.Workflow.PhysicalBenchQaSnapshot(), snap);
+        var r = new DiagnosticResult(ModuleSlugs.PointerTest, DiagnosticStatus.Error, "Mouse, touchpad & touchscreen test found a problem.", start.AddSeconds(13), payload);
+
+        var formatted = ResultEventLogger.Format(r, TimeSpan.FromSeconds(12.5));
+        Assert.Contains("Measurements:", formatted);
+        Assert.Contains("Device=HID-compliant mouse", formatted);
+        Assert.Contains("Move=Passed", formatted);
+        Assert.Contains("Drag=Failed (Left drag didn't complete)", formatted);
+        Assert.Contains("DeviceInputs=42", formatted);
+    }
 }
