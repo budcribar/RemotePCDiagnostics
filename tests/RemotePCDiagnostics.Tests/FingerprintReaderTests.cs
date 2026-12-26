@@ -332,6 +332,41 @@ public sealed class FingerprintReaderTests
         Assert.Equal("Synaptics Incorporated", sensor.GetProperty("manufacturer").GetString());
     }
 
+    // HP ZBook, Dec 26: a reader without problems, and WbioSrvc stopped, so WinBio listed no reader and the test was hidden.
+    private static readonly BiometricDevice ZBookReader = new(@"USB\VID_06CB&PID_00F0\C339B5BD8711", "Synaptics FS7605 Touch Fingerprint Sensor with PurePrint(TM)", "Synaptics", 0);
+    private static readonly BiometricDevice FaceDevice = new(@"ROOT\WINDOWSHELLOFACESOFTWAREDRIVER\0000", "Gesichtserkennung (Windows Hello)", "Microsoft", 0);
+
+    [Fact]
+    public void Device_Manager_readers_leave_out_face_recognition()
+    {
+        var reader = Assert.Single(FingerprintReader.ReadersFrom(
+            [FaceDevice, ZBookReader, new(@"USB\VID_1234&PID_0001\1", "Iris camera", null, 0)]));
+
+        Assert.Equal(ZBookReader.DeviceInstanceId, reader.DeviceInstanceId);
+        Assert.Equal(ZBookReader.Name, reader.DisplayName);
+        Assert.False(reader.Usable);
+        Assert.Empty(FingerprintReader.ReadersFrom([FaceDevice]));
+    }
+
+    [Theory]
+    [InlineData("Stopped", 0, FingerprintOutcome.Blocked, "is stopped")]
+    [InlineData("Running", 0, FingerprintOutcome.Blocked, "Restart the PC")]
+    [InlineData("Stopped", 43, FingerprintOutcome.Error, "Device Manager reports")]
+    public async Task A_reader_only_Device_Manager_lists_shows_the_test_and_asks_for_no_touch(string status, int problem, FingerprintOutcome expected, string fragment)
+    {
+        var source = new FakeFingerprintSource(FingerprintReader.ReadersFrom([ZBookReader with { ProblemCode = problem }]), new(status, "Automatic"))
+        {
+            WaitHandler = (_, _) => throw new InvalidOperationException("Asked for a touch that can't arrive."),
+        };
+        var module = new FingerprintReaderModule(source, isWindows: () => true);
+
+        Assert.True((await module.DetectAsync(TestContext.Current.CancellationToken)).Applies);
+        var result = await module.RefreshAsync(null, TestContext.Current.CancellationToken);
+
+        Assert.Equal(expected, Assert.IsType<DiagnosticResult<FingerprintReaderReport>>(result).Data.Outcome);
+        Assert.Contains(fragment, result.Message);
+    }
+
     private sealed class SyncProgress(Action<string> onReport) : IProgress<string>
     {
         public void Report(string value) => onReport(value);

@@ -56,6 +56,19 @@ public sealed class FingerprintReaderModule(
         if (sensors.Count == 0)
             return ToResult(new FingerprintReaderReport(FingerprintOutcome.NoSensor, [], service, DeviceDriversLink: link));
 
+        // No touch can arrive, so nobody is asked for one. A reader with a Device Manager problem fails; otherwise this says nothing about it.
+        if (sensors.All(s => !s.Usable))
+        {
+            var broken = sensors.Any(s => s.ProblemCode != 0);
+            LogWarn($"{Name}: Windows' biometric service doesn't offer the reader (WbioSrvc={service.Summary}, problem codes {string.Join(", ", sensors.Select(s => s.ProblemCode))})");
+            return ToResult(new FingerprintReaderReport(
+                broken ? FingerprintOutcome.Error : FingerprintOutcome.Blocked,
+                sensors,
+                service,
+                ErrorMessage: CoreText.L(broken ? "Fingerprint.Hr.SensorUnavailable" : "Fingerprint.NotOffered"),
+                DeviceDriversLink: link));
+        }
+
         progress?.Report(CoreText.L("Fingerprint.TouchPrompt"));
         var started = Stopwatch.GetTimestamp();
         var attempt = await source.WaitForTouchAsync(_touchWindow, ct).ConfigureAwait(false);

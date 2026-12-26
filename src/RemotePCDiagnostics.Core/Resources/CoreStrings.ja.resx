@@ -1139,6 +1139,9 @@
   <data name="Fingerprint.Hr.Generic" xml:space="preserve">
     <value>Windows 生体認証フレームワークのエラー ({0})。</value>
   </data>
+  <data name="Fingerprint.NotOffered" xml:space="preserve">
+    <value>Windows Biometric Service がこのリーダーをアプリに提供していません。PC を再起動してもう一度お試しください。解決しない場合は、リーダーのドライバーを再インストールしてください。</value>
+  </data>
   <data name="Fingerprint.Note.DeviceManagerProblem" xml:space="preserve">
     <value>デバイスマネージャーの報告: {0} — デバイスマネージャーとドライバーを確認してください。</value>
   </data>

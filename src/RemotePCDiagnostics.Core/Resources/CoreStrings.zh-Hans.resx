@@ -1139,6 +1139,9 @@
   <data name="Fingerprint.Hr.Generic" xml:space="preserve">
     <value>Windows 生物识别框架错误 ({0})。</value>
   </data>
+  <data name="Fingerprint.NotOffered" xml:space="preserve">
+    <value>Windows 生物识别服务未向应用提供此读取器。请重新启动电脑后重试。如果仍无效，请重新安装读取器的驱动程序。</value>
+  </data>
   <data name="Fingerprint.Note.DeviceManagerProblem" xml:space="preserve">
     <value>设备管理器报告：{0} — 请检查设备管理器和驱动程序。</value>
   </data>
