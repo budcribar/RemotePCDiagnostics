@@ -5384,4 +5384,49 @@
   <data name="AreaAct.TurnOnFirewallUfw" xml:space="preserve">
     <value>开启防火墙 (ufw)</value>
   </data>
+  <data name="Network.SignalMeter.Title" xml:space="preserve">
+    <value>实时 Wi-Fi 信号强度计</value>
+  </data>
+  <data name="Network.SignalMeter.Live" xml:space="preserve">
+    <value>实时</value>
+  </data>
+  <data name="Network.SignalMeter.Start" xml:space="preserve">
+    <value>开始测量</value>
+  </data>
+  <data name="Network.SignalMeter.Stop" xml:space="preserve">
+    <value>停止测量</value>
+  </data>
+  <data name="Network.SignalMeter.Reset" xml:space="preserve">
+    <value>重置</value>
+  </data>
+  <data name="Network.SignalMeter.Hint" xml:space="preserve">
+    <value>携带笔记本电脑走动以实时查看 Wi-Fi 信号强度（每秒更新一次）。</value>
+  </data>
+  <data name="Network.SignalMeter.Good" xml:space="preserve">
+    <value>良好</value>
+  </data>
+  <data name="Network.SignalMeter.Fair" xml:space="preserve">
+    <value>一般</value>
+  </data>
+  <data name="Network.SignalMeter.Weak" xml:space="preserve">
+    <value>较弱</value>
+  </data>
+  <data name="Network.SignalMeter.Disconnected" xml:space="preserve">
+    <value>Wi-Fi 未连接。</value>
+  </data>
+  <data name="Network.SignalMeter.NoReading" xml:space="preserve">
+    <value>已连接，但适配器未报告信号强度。</value>
+  </data>
+  <data name="Network.SignalMeter.Roamed" xml:space="preserve">
+    <value>已漫游 {0} 次</value>
+  </data>
+  <data name="Network.SignalMeter.Min" xml:space="preserve">
+    <value>最低</value>
+  </data>
+  <data name="Network.SignalMeter.Max" xml:space="preserve">
+    <value>最高</value>
+  </data>
+  <data name="Network.SignalMeter.Samples" xml:space="preserve">
+    <value>{0} 次采样</value>
+  </data>
 </root>

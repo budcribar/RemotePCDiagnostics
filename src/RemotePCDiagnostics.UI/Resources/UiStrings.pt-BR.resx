@@ -5388,4 +5388,49 @@
   <data name="AreaAct.TurnOnFirewallUfw" xml:space="preserve">
     <value>Ativar firewall (ufw)</value>
   </data>
+  <data name="Network.SignalMeter.Title" xml:space="preserve">
+    <value>Medidor de sinal Wi-Fi ao vivo</value>
+  </data>
+  <data name="Network.SignalMeter.Live" xml:space="preserve">
+    <value>Ao vivo</value>
+  </data>
+  <data name="Network.SignalMeter.Start" xml:space="preserve">
+    <value>Iniciar medidor</value>
+  </data>
+  <data name="Network.SignalMeter.Stop" xml:space="preserve">
+    <value>Parar medidor</value>
+  </data>
+  <data name="Network.SignalMeter.Reset" xml:space="preserve">
+    <value>Redefinir</value>
+  </data>
+  <data name="Network.SignalMeter.Hint" xml:space="preserve">
+    <value>Caminhe com o notebook para verificar a força do sinal Wi-Fi em tempo real (atualiza a cada segundo).</value>
+  </data>
+  <data name="Network.SignalMeter.Good" xml:space="preserve">
+    <value>Bom</value>
+  </data>
+  <data name="Network.SignalMeter.Fair" xml:space="preserve">
+    <value>Regular</value>
+  </data>
+  <data name="Network.SignalMeter.Weak" xml:space="preserve">
+    <value>Fraco</value>
+  </data>
+  <data name="Network.SignalMeter.Disconnected" xml:space="preserve">
+    <value>O Wi-Fi não está conectado.</value>
+  </data>
+  <data name="Network.SignalMeter.NoReading" xml:space="preserve">
+    <value>Conectado, mas o adaptador não informa a força do sinal.</value>
+  </data>
+  <data name="Network.SignalMeter.Roamed" xml:space="preserve">
+    <value>Trocas de AP: {0}×</value>
+  </data>
+  <data name="Network.SignalMeter.Min" xml:space="preserve">
+    <value>Mín.</value>
+  </data>
+  <data name="Network.SignalMeter.Max" xml:space="preserve">
+    <value>Máx.</value>
+  </data>
+  <data name="Network.SignalMeter.Samples" xml:space="preserve">
+    <value>{0} amostras</value>
+  </data>
 </root>

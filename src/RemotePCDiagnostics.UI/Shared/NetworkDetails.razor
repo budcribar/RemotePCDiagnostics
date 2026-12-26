@@ -1,0 +1,315 @@
+@using System.Globalization
+@using RemotePCDiagnostics.Core
+@using RemotePCDiagnostics.Core.Areas
+@using RemotePCDiagnostics.UI.Shared
+@inherits ModuleDetailsBase
+@implements IMountedWhileScanRuns
+
+@if (_hasWifiAdapter == true)
+{
+    var q = CurrentQuality;
+    <section class="wifi-meter-card" data-testid="wifi-signal-meter">
+        <div class="wifi-meter-head">
+            <div class="wifi-meter-title-group">
+                <span class="dot @QualityDotClass(q)" aria-hidden="true"></span>
+                <h3 class="wifi-meter-title">@L("Network.SignalMeter.Title")</h3>
+                @if (_running)
+                {
+                    <span class="wifi-meter-live-badge" data-testid="wifi-meter-live">@L("Network.SignalMeter.Live")</span>
+                }
+            </div>
+            <div class="wifi-meter-actions">
+                @if (HasSamples)
+                {
+                    <button type="button" class="btn btn-sm" data-testid="wifi-meter-reset" @onclick="ResetHistory">@L("Network.SignalMeter.Reset")</button>
+                }
+                <button type="button" class="btn btn-sm @(_running ? "" : "btn-primary")" data-testid="wifi-meter-toggle" @onclick="ToggleMeterAsync">
+                    @(_running ? L("Network.SignalMeter.Stop") : L("Network.SignalMeter.Start"))
+                </button>
+            </div>
+        </div>
+
+        @if (!HasSamples)
+        {
+            <p class="meta wifi-meter-hint" data-testid="wifi-meter-hint">@L("Network.SignalMeter.Hint")</p>
+        }
+        @if (_latest is { IsConnected: true, Rssi: { } rssi } iface)
+        {
+            var pct = WifiRadio.QualityOf(rssi);
+            var band = WifiRadio.BandOf(iface.ConnectedFrequencyMhz);
+            var ch = WifiRadio.ChannelOf(iface.ConnectedFrequencyMhz);
+            <div class="wifi-meter-readout">
+                <div class="wifi-meter-primary">
+                    <span class="wifi-meter-dbm wifi-meter-q-@q" data-testid="wifi-meter-dbm">@rssi dBm</span>
+                    <span class="wifi-meter-pct" data-testid="wifi-meter-pct">@pct%</span>
+                    <span class="chip chip-@QualityChip(q)" data-testid="wifi-meter-quality">@QualityLabel(q)</span>
+                </div>
+                <div class="wifi-meter-bar-track" role="meter" aria-valuemin="-90" aria-valuemax="-30" aria-valuenow="@rssi" aria-label="@L("Network.SignalMeter.Title")">
+                    <div class="wifi-meter-bar-fill wifi-meter-fill-@q" style="width: @pct%"></div>
+                </div>
+                <div class="wifi-meter-meta">
+                    @if (!string.IsNullOrWhiteSpace(iface.ConnectedSsid))
+                    {
+                        <span class="wifi-meter-pill" data-testid="wifi-meter-ssid">@iface.ConnectedSsid</span>
+                    }
+                    @if (!string.IsNullOrEmpty(band))
+                    {
+                        <span class="wifi-meter-pill" data-testid="wifi-meter-band">@(ch is { } c ? $"{band} · Ch {c}" : band)</span>
+                    }
+                    @if (iface.LinkSpeedMbps is > 0)
+                    {
+                        <span class="wifi-meter-pill" data-testid="wifi-meter-speed">@($"{iface.LinkSpeedMbps.Value:0} Mbps")</span>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(iface.ConnectedBssid))
+                    {
+                        <span class="wifi-meter-pill wifi-meter-mono" data-testid="wifi-meter-bssid">AP @iface.ConnectedBssid</span>
+                    }
+                    @if (_roamCount > 0)
+                    {
+                        <span class="wifi-meter-pill wifi-meter-roam" data-testid="wifi-meter-roams">@L("Network.SignalMeter.Roamed", _roamCount)</span>
+                    }
+                </div>
+            </div>
+        }
+        else if (_latest is { IsConnected: true })
+        {
+            <p class="meta wifi-meter-hint" data-testid="wifi-meter-no-reading">@L("Network.SignalMeter.NoReading")</p>
+        }
+        else if (_latest is not null || (_running && HasSamples))
+        {
+            <p class="meta wifi-meter-hint" data-testid="wifi-meter-disconnected">@L("Network.SignalMeter.Disconnected")</p>
+        }
+
+        @* The chart stays up while Wi-Fi is lost: the gap it leaves is the dead spot. *@
+        @if (HasSamples && _samples.Count >= 2)
+        {
+            <div class="wifi-meter-chart-wrap" data-testid="wifi-meter-chart">
+                <svg class="wifi-meter-chart" viewBox="0 0 300 72" preserveAspectRatio="none" aria-hidden="true">
+                    <line x1="0" y1="@YForDbm(WifiRadio.GoodRssiDbm)" x2="300" y2="@YForDbm(WifiRadio.GoodRssiDbm)" class="wifi-meter-guide wifi-meter-guide-good" />
+                    <line x1="0" y1="@YForDbm(WifiRadio.WeakRssiDbm)" x2="300" y2="@YForDbm(WifiRadio.WeakRssiDbm)" class="wifi-meter-guide wifi-meter-guide-weak" />
+                    @foreach (var points in BuildSparklineSegments(_samples))
+                    {
+                        <polyline points="@points" class="wifi-meter-line wifi-meter-line-@q" fill="none" />
+                    }
+                </svg>
+                <div class="wifi-meter-stats meta" data-testid="wifi-meter-stats">
+                    <span>@L("Network.SignalMeter.Min"): @_minDbm dBm</span>
+                    <span>@L("Network.SignalMeter.Max"): @_maxDbm dBm</span>
+                    <span>@L("Network.SignalMeter.Samples", _samples.Count(v => v is not null))</span>
+                </div>
+            </div>
+        }
+    </section>
+}
+
+@code {
+    internal const int MaxSamples = 60;
+    private static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(1);
+
+    private IWifiRadioSource? _radio;
+    private bool? _hasWifiAdapter;
+    private bool _running;
+    private bool _disposed;
+    private readonly CancellationTokenSource _lifetime = new();
+    private CancellationTokenSource? _pollCts;
+    private WifiRadioInterface? _latest;
+    private readonly List<int?> _samples = [];
+    private int _minDbm = int.MaxValue;
+    private int _maxDbm = int.MinValue;
+    private string? _lastBssid;
+    private int _roamCount;
+
+    /// <summary>Set once a reading was recorded; false again after Reset.</summary>
+    private bool HasSamples => _maxDbm != int.MinValue;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _radio = Services.GetService(typeof(IWifiRadioSource)) as IWifiRadioSource
+            ?? (OperatingSystem.IsWindows() ? new WlanRadioSource() : null);
+        if (_radio is null)
+        {
+            _hasWifiAdapter = false;
+            return;
+        }
+        try
+        {
+            // No short timeout here: Windows can hold the first read back while its location prompt is open. The source has its own limit.
+            var reading = await _radio.ReadAsync(scan: false, _lifetime.Token);
+            if (_disposed) return;
+            _hasWifiAdapter = reading.Interfaces.Count > 0 || reading.NotAnswered;
+            // Started before this answer: the meter's own readings are newer.
+            _latest ??= PickInterface(reading);
+        }
+        catch
+        {
+            _hasWifiAdapter = false;
+        }
+    }
+
+    private async Task ToggleMeterAsync()
+    {
+        if (_running)
+        {
+            StopMeter();
+            return;
+        }
+        if (_radio is null) return;
+        _running = true;
+        // A pause is a gap in the chart, and moving to another access point during it isn't a roam the meter saw.
+        if (HasSamples) AddSample(null);
+        _lastBssid = null;
+        var cts = _pollCts = new CancellationTokenSource();
+        // The token, not the source: Stop disposes the source while a read may still be going.
+        var token = cts.Token;
+        await PollOnceAsync(token);
+        _ = RunPollLoopAsync(token);
+    }
+
+    private void StopMeter()
+    {
+        _running = false;
+        _pollCts?.Cancel();
+        _pollCts?.Dispose();
+        _pollCts = null;
+    }
+
+    private void ResetHistory()
+    {
+        _samples.Clear();
+        _minDbm = int.MaxValue;
+        _maxDbm = int.MinValue;
+        _roamCount = 0;
+        _lastBssid = null;
+        if (_running && _latest is { IsConnected: true, Rssi: { } rssi })
+            RecordSample(rssi, _latest.ConnectedBssid);
+    }
+
+    private async Task RunPollLoopAsync(CancellationToken ct)
+    {
+        try
+        {
+            using var timer = new PeriodicTimer(PollInterval);
+            while (await timer.WaitForNextTickAsync(ct))
+                await PollOnceAsync(ct);
+        }
+        catch (OperationCanceledException) { }
+    }
+
+    private async Task PollOnceAsync(CancellationToken ct)
+    {
+        if (_radio is null || _disposed || ct.IsCancellationRequested) return;
+        try
+        {
+            var reading = await _radio.ReadAsync(scan: false, ct);
+            if (_disposed || ct.IsCancellationRequested) return;
+            // A read that failed says nothing about the signal: keep the last reading.
+            if (reading.Error is not null && reading.Interfaces.Count == 0) return;
+            _latest = PickInterface(reading);
+            if (_latest is not { IsConnected: true })
+            {
+                if (HasSamples) AddSample(null);
+            }
+            else if (_latest.Rssi is { } rssi)
+                RecordSample(rssi, _latest.ConnectedBssid);
+            await InvokeAsync(StateHasChanged);
+        }
+        catch (OperationCanceledException) { }
+        catch { }
+    }
+
+    /// <summary>Adds a reading to the chart; null is a second without Wi-Fi.</summary>
+    private void AddSample(int? rssi)
+    {
+        _samples.Add(rssi);
+        if (_samples.Count > MaxSamples) _samples.RemoveAt(0);
+    }
+
+    private void RecordSample(int rssi, string? bssid)
+    {
+        AddSample(rssi);
+        if (rssi < _minDbm) _minDbm = rssi;
+        if (rssi > _maxDbm) _maxDbm = rssi;
+        if (!string.IsNullOrWhiteSpace(bssid))
+        {
+            if (_lastBssid is not null && !string.Equals(_lastBssid, bssid, StringComparison.OrdinalIgnoreCase))
+                _roamCount++;
+            _lastBssid = bssid;
+        }
+    }
+
+    private static WifiRadioInterface? PickInterface(WifiRadioReading reading) =>
+        reading.Interfaces.FirstOrDefault(i => i.IsConnected) ?? reading.Interfaces.FirstOrDefault();
+
+    private string CurrentQuality =>
+        _latest is { IsConnected: true, Rssi: { } rssi } ? QualityFor(rssi) : "none";
+
+    /// <summary>The same limits as the check's Wi-Fi cards below the meter.</summary>
+    internal static string QualityFor(int rssiDbm) => rssiDbm switch
+    {
+        > WifiRadio.GoodRssiDbm => "good",
+        >= WifiRadio.WeakRssiDbm => "fair",
+        _ => "weak",
+    };
+
+    /// <summary>The chart's lines, one per unbroken run of readings, so lost Wi-Fi shows as a gap.</summary>
+    internal static IReadOnlyList<string> BuildSparklineSegments(IReadOnlyList<int?> samples)
+    {
+        var step = samples.Count > 1 ? 300.0 / (samples.Count - 1) : 0;
+        var segments = new List<string>();
+        var run = new List<string>();
+        for (var i = 0; i <= samples.Count; i++)
+        {
+            if (i < samples.Count && samples[i] is { } dbm)
+            {
+                run.Add(string.Create(CultureInfo.InvariantCulture, $"{i * step:0.##},{YForDbm(dbm)}"));
+                continue;
+            }
+            // A single reading between two gaps is drawn as a dot.
+            if (run.Count == 1) run.Add(run[0]);
+            if (run.Count > 0) segments.Add(string.Join(' ', run));
+            run.Clear();
+        }
+        return segments;
+    }
+
+    private static string YForDbm(int dbm)
+    {
+        var clamped = Math.Clamp(dbm, -90, -30);
+        var norm = (clamped - (-90)) / 60.0; // 0 at -90 dBm (bottom), 1 at -30 dBm (top)
+        var y = 66.0 - norm * 60.0;
+        return y.ToString("0.##", CultureInfo.InvariantCulture);
+    }
+
+    private static string QualityDotClass(string q) => q switch
+    {
+        "good" => "dot-ok",
+        "fair" => "dot-warning",
+        "weak" => "dot-error",
+        _ => "dot-neutral",
+    };
+
+    private static string QualityChip(string q) => q switch
+    {
+        "good" => "ok",
+        "fair" => "warn",
+        "weak" => "err",
+        _ => "na",
+    };
+
+    private string QualityLabel(string q) => q switch
+    {
+        "good" => L("Network.SignalMeter.Good"),
+        "fair" => L("Network.SignalMeter.Fair"),
+        "weak" => L("Network.SignalMeter.Weak"),
+        _ => L("Network.SignalMeter.Disconnected"),
+    };
+
+    public override void Dispose()
+    {
+        _disposed = true;
+        _lifetime.Cancel();
+        _lifetime.Dispose();
+        StopMeter();
+        base.Dispose();
+    }
+}

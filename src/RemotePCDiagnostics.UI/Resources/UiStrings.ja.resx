@@ -5388,4 +5388,49 @@
   <data name="AreaAct.TurnOnFirewallUfw" xml:space="preserve">
     <value>ファイアウォール (ufw) をオンにする</value>
   </data>
+  <data name="Network.SignalMeter.Title" xml:space="preserve">
+    <value>ライブ Wi-Fi 電波強度メーター</value>
+  </data>
+  <data name="Network.SignalMeter.Live" xml:space="preserve">
+    <value>ライブ</value>
+  </data>
+  <data name="Network.SignalMeter.Start" xml:space="preserve">
+    <value>計測を開始</value>
+  </data>
+  <data name="Network.SignalMeter.Stop" xml:space="preserve">
+    <value>計測を停止</value>
+  </data>
+  <data name="Network.SignalMeter.Reset" xml:space="preserve">
+    <value>リセット</value>
+  </data>
+  <data name="Network.SignalMeter.Hint" xml:space="preserve">
+    <value>ノート PC を持ち歩いて Wi-Fi の電波強度をリアルタイムで確認できます（1 秒ごとに更新）。</value>
+  </data>
+  <data name="Network.SignalMeter.Good" xml:space="preserve">
+    <value>良好</value>
+  </data>
+  <data name="Network.SignalMeter.Fair" xml:space="preserve">
+    <value>普通</value>
+  </data>
+  <data name="Network.SignalMeter.Weak" xml:space="preserve">
+    <value>弱い</value>
+  </data>
+  <data name="Network.SignalMeter.Disconnected" xml:space="preserve">
+    <value>Wi-Fi に接続されていません。</value>
+  </data>
+  <data name="Network.SignalMeter.NoReading" xml:space="preserve">
+    <value>接続されていますが、アダプターから電波強度が報告されません。</value>
+  </data>
+  <data name="Network.SignalMeter.Roamed" xml:space="preserve">
+    <value>AP 切替 {0} 回</value>
+  </data>
+  <data name="Network.SignalMeter.Min" xml:space="preserve">
+    <value>最小</value>
+  </data>
+  <data name="Network.SignalMeter.Max" xml:space="preserve">
+    <value>最大</value>
+  </data>
+  <data name="Network.SignalMeter.Samples" xml:space="preserve">
+    <value>{0} サンプル</value>
+  </data>
 </root>

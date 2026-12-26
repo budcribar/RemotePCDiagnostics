@@ -5388,4 +5388,49 @@
   <data name="AreaAct.TurnOnFirewallUfw" xml:space="preserve">
     <value>Activer le pare-feu (ufw)</value>
   </data>
+  <data name="Network.SignalMeter.Title" xml:space="preserve">
+    <value>Mesure du signal Wi-Fi en direct</value>
+  </data>
+  <data name="Network.SignalMeter.Live" xml:space="preserve">
+    <value>En direct</value>
+  </data>
+  <data name="Network.SignalMeter.Start" xml:space="preserve">
+    <value>Démarrer la mesure</value>
+  </data>
+  <data name="Network.SignalMeter.Stop" xml:space="preserve">
+    <value>Arrêter la mesure</value>
+  </data>
+  <data name="Network.SignalMeter.Reset" xml:space="preserve">
+    <value>Réinitialiser</value>
+  </data>
+  <data name="Network.SignalMeter.Hint" xml:space="preserve">
+    <value>Déplacez-vous avec votre portable pour vérifier la puissance du signal Wi-Fi en temps réel (mise à jour chaque seconde).</value>
+  </data>
+  <data name="Network.SignalMeter.Good" xml:space="preserve">
+    <value>Bon</value>
+  </data>
+  <data name="Network.SignalMeter.Fair" xml:space="preserve">
+    <value>Moyen</value>
+  </data>
+  <data name="Network.SignalMeter.Weak" xml:space="preserve">
+    <value>Faible</value>
+  </data>
+  <data name="Network.SignalMeter.Disconnected" xml:space="preserve">
+    <value>Le Wi-Fi n'est pas connecté.</value>
+  </data>
+  <data name="Network.SignalMeter.NoReading" xml:space="preserve">
+    <value>Connecté, mais la carte n'indique pas la puissance du signal.</value>
+  </data>
+  <data name="Network.SignalMeter.Roamed" xml:space="preserve">
+    <value>Changements de PA : {0}×</value>
+  </data>
+  <data name="Network.SignalMeter.Min" xml:space="preserve">
+    <value>Min</value>
+  </data>
+  <data name="Network.SignalMeter.Max" xml:space="preserve">
+    <value>Max</value>
+  </data>
+  <data name="Network.SignalMeter.Samples" xml:space="preserve">
+    <value>{0} mesures</value>
+  </data>
 </root>

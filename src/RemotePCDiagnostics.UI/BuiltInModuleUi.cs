@@ -18,6 +18,7 @@ public static class BuiltInModuleUi
         [ModuleIds.VideoPlayback] = typeof(VideoPlaybackDetails),
         [ModuleIds.DiskSpace] = typeof(DiskSpaceDetails),
         [ModuleIds.WindowsIntegrity] = typeof(WindowsIntegrityDetails),
+        [ModuleIds.Network] = typeof(NetworkDetails),
     };
 
     /// <summary>Built-in details that replace the generic report (DISM and SFC draw their own result).</summary>

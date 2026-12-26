@@ -5388,4 +5388,49 @@
   <data name="AreaAct.TurnOnFirewallUfw" xml:space="preserve">
     <value>Firewall (ufw) einschalten</value>
   </data>
+  <data name="Network.SignalMeter.Title" xml:space="preserve">
+    <value>Live-WLAN-Signalstärke</value>
+  </data>
+  <data name="Network.SignalMeter.Live" xml:space="preserve">
+    <value>Live</value>
+  </data>
+  <data name="Network.SignalMeter.Start" xml:space="preserve">
+    <value>Messung starten</value>
+  </data>
+  <data name="Network.SignalMeter.Stop" xml:space="preserve">
+    <value>Messung stoppen</value>
+  </data>
+  <data name="Network.SignalMeter.Reset" xml:space="preserve">
+    <value>Zurücksetzen</value>
+  </data>
+  <data name="Network.SignalMeter.Hint" xml:space="preserve">
+    <value>Gehen Sie mit dem Laptop herum, um die WLAN-Signalstärke in Echtzeit zu prüfen (Aktualisierung jede Sekunde).</value>
+  </data>
+  <data name="Network.SignalMeter.Good" xml:space="preserve">
+    <value>Gut</value>
+  </data>
+  <data name="Network.SignalMeter.Fair" xml:space="preserve">
+    <value>Mittel</value>
+  </data>
+  <data name="Network.SignalMeter.Weak" xml:space="preserve">
+    <value>Schwach</value>
+  </data>
+  <data name="Network.SignalMeter.Disconnected" xml:space="preserve">
+    <value>WLAN ist nicht verbunden.</value>
+  </data>
+  <data name="Network.SignalMeter.NoReading" xml:space="preserve">
+    <value>Verbunden, aber der Adapter meldet keine Signalstärke.</value>
+  </data>
+  <data name="Network.SignalMeter.Roamed" xml:space="preserve">
+    <value>AP gewechselt: {0}×</value>
+  </data>
+  <data name="Network.SignalMeter.Min" xml:space="preserve">
+    <value>Min.</value>
+  </data>
+  <data name="Network.SignalMeter.Max" xml:space="preserve">
+    <value>Max.</value>
+  </data>
+  <data name="Network.SignalMeter.Samples" xml:space="preserve">
+    <value>{0} Messwerte</value>
+  </data>
 </root>

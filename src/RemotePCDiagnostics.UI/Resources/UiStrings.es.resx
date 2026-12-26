@@ -5388,4 +5388,49 @@
   <data name="AreaAct.TurnOnFirewallUfw" xml:space="preserve">
     <value>Activar firewall (ufw)</value>
   </data>
+  <data name="Network.SignalMeter.Title" xml:space="preserve">
+    <value>Medidor de señal Wi-Fi en vivo</value>
+  </data>
+  <data name="Network.SignalMeter.Live" xml:space="preserve">
+    <value>En vivo</value>
+  </data>
+  <data name="Network.SignalMeter.Start" xml:space="preserve">
+    <value>Iniciar medidor</value>
+  </data>
+  <data name="Network.SignalMeter.Stop" xml:space="preserve">
+    <value>Detener medidor</value>
+  </data>
+  <data name="Network.SignalMeter.Reset" xml:space="preserve">
+    <value>Restablecer</value>
+  </data>
+  <data name="Network.SignalMeter.Hint" xml:space="preserve">
+    <value>Camine con su portátil para comprobar la intensidad de la señal Wi-Fi en tiempo real (se actualiza cada segundo).</value>
+  </data>
+  <data name="Network.SignalMeter.Good" xml:space="preserve">
+    <value>Buena</value>
+  </data>
+  <data name="Network.SignalMeter.Fair" xml:space="preserve">
+    <value>Regular</value>
+  </data>
+  <data name="Network.SignalMeter.Weak" xml:space="preserve">
+    <value>Débil</value>
+  </data>
+  <data name="Network.SignalMeter.Disconnected" xml:space="preserve">
+    <value>El Wi-Fi no está conectado.</value>
+  </data>
+  <data name="Network.SignalMeter.NoReading" xml:space="preserve">
+    <value>Conectado, pero el adaptador no informa de la intensidad de la señal.</value>
+  </data>
+  <data name="Network.SignalMeter.Roamed" xml:space="preserve">
+    <value>Cambios de AP: {0}×</value>
+  </data>
+  <data name="Network.SignalMeter.Min" xml:space="preserve">
+    <value>Mín.</value>
+  </data>
+  <data name="Network.SignalMeter.Max" xml:space="preserve">
+    <value>Máx.</value>
+  </data>
+  <data name="Network.SignalMeter.Samples" xml:space="preserve">
+    <value>{0} muestras</value>
+  </data>
 </root>
