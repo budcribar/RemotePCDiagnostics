@@ -1483,10 +1483,10 @@ body:has(.ptr-overlay) [class*="rbwv-"] { display: none !important; }
 .ptr-corner-0 { top: 8px; left: 8px; } .ptr-corner-1 { top: 8px; right: 8px; } .ptr-corner-2 { bottom: 8px; left: 8px; } .ptr-corner-3 { bottom: 8px; right: 8px; }
 .ptr-hit { background: var(--ok-bg) !important; border-color: var(--ok-border) !important; }
 .ptr-drag { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-6); align-items: center; }
-.ptr-slot { display: flex; align-items: center; justify-content: flex-start; min-height: 90px; }
-.ptr-drop { display: flex; align-items: center; justify-content: center; min-height: 90px; border: 2px dashed var(--border-strong); border-radius: var(--radius-lg); color: var(--text-muted); transition: border-color 100ms ease, background 100ms ease, box-shadow 100ms ease; }
-.ptr-drop-over { border-style: solid; border-color: var(--accent); background: var(--accent-soft); color: var(--text); box-shadow: 0 0 14px rgba(56, 189, 248, .28); }
-.ptr-box { display: flex; align-items: center; justify-content: center; width: 80px; height: 40px; border-radius: var(--radius-md); background: var(--accent); color: var(--accent-fg); font-weight: 600; cursor: grab; user-select: none; -webkit-user-drag: none; touch-action: none; }
+.ptr-slot { display: flex; align-items: center; justify-content: center; min-height: 76px; }
+.ptr-drop { display: flex; align-items: center; justify-content: center; min-height: 76px; border: 2px dashed var(--border-strong); border-radius: var(--radius-lg); color: var(--text-muted); transition: border-color 100ms ease, background 100ms ease, box-shadow 100ms ease; }
+.ptr-drop-over { border-style: solid; border-color: var(--accent); background: var(--accent-soft); color: var(--text); box-shadow: 0 0 16px rgba(56, 189, 248, .35); }
+.ptr-box { display: flex; align-items: center; justify-content: center; width: 120px; height: 52px; border-radius: var(--radius-md); background: var(--accent); color: var(--accent-fg); font-weight: 600; cursor: grab; user-select: none; -webkit-user-drag: none; touch-action: none; }
 .ptr-box-dropped { background: var(--ok); color: #fff; cursor: default; pointer-events: none; }
 .ptr-dragging { position: relative; pointer-events: none; z-index: 3; cursor: grabbing; }
 .ptr-grid { position: absolute; inset: 0; z-index: 1; display: grid; }

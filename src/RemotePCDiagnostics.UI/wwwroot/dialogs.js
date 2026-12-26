@@ -948,12 +948,10 @@
         const t = drop.getBoundingClientRect();
         if (x >= t.left && x <= t.right && y >= t.top && y <= t.bottom) return true;
         const b = el.getBoundingClientRect();
-        const cx = (b.left + b.right) / 2, cy = (b.top + b.bottom) / 2;
-        if (cx >= t.left && cx <= t.right && cy >= t.top && cy <= t.bottom) return true;
-        const ow = Math.max(0, Math.min(b.right, t.right) - Math.max(b.left, t.left));
-        const oh = Math.max(0, Math.min(b.bottom, t.bottom) - Math.max(b.top, t.top));
-        const bArea = Math.max(1, b.width * b.height);
-        return (ow * oh) / bArea >= 0.3;
+        // Count any touching/overlapping contact between the dragged box and its drop target.
+        const ow = Math.min(b.right, t.right) - Math.max(b.left, t.left);
+        const oh = Math.min(b.bottom, t.bottom) - Math.max(b.top, t.top);
+        return ow > 0 && oh > 0;
     };
     const clearHover = () => document.querySelectorAll('.ptr-drop-over').forEach(d => d.classList.remove('ptr-drop-over'));
     const end = (e) => {
