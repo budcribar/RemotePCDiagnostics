@@ -64,6 +64,19 @@ public interface IPhysicalInputMonitor
 
     /// <summary>Starts listening (if not already) until the returned lease is disposed.</summary>
     IDisposable Listen();
+
+    /// <summary>
+    /// While the returned lease is held and this app's window is in the foreground, intercepts OS-reserved keys
+    /// (Windows keys, Print Screen, Context Menu, Sleep) so pressing them during the keyboard test reports their DOM
+    /// <c>KeyboardEvent.code</c> directly to <paramref name="onKey"/> instead of opening Start or Snipping Tool.
+    /// </summary>
+    IDisposable SuppressOsKeys(Action<string, bool> onKey) => NoOpLease.Instance;
+
+    private sealed class NoOpLease : IDisposable
+    {
+        public static readonly NoOpLease Instance = new();
+        public void Dispose() { }
+    }
 }
 
 /// <summary>Used where the host has no monitor (tests, non-Windows): input can't be verified.</summary>
