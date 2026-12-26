@@ -57,7 +57,7 @@ internal static class AgentSelfUpdater
 
         try
         {
-            PrepareStaging(stagingDir);
+            PrepareStaging(stagingDir, log);
         }
         catch (Exception ex)
         {
@@ -281,12 +281,15 @@ internal static class AgentSelfUpdater
         }
     }
 
-    internal static void PrepareStaging(string stagingDir)
+    internal static void PrepareStaging(string stagingDir, Action<string>? log)
+        => PrepareStaging(stagingDir, log is null ? null : new CallbackLogger(log));
+
+    internal static void PrepareStaging(string stagingDir, ILogger? log = null)
     {
         if (!OperatingSystem.IsWindows() ||
-            !ProtectedStateFolder.Ensure(Path.GetDirectoryName(stagingDir)!, stagingDir, null))
+            !ProtectedStateFolder.Ensure(Path.GetDirectoryName(stagingDir)!, stagingDir, log))
             throw new InvalidOperationException("Could not secure update staging for Administrators and SYSTEM.");
-        DeleteOldPackages(stagingDir, DateTime.UtcNow);
+        DeleteOldPackages(stagingDir, DateTime.UtcNow, log is null ? null : msg => log.Warn(msg));
     }
 
     /// <summary>How old a downloaded package folder must be before it is deleted. An update that is still running is younger.</summary>

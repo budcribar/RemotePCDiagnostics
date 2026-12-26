@@ -85,7 +85,7 @@ internal sealed class RpcdRemoteUpdater : IRpcdHubUpdater, IDisposable
             try
             {
                 if (_secureStaging)
-                    AgentSelfUpdater.PrepareStaging(_stagingDirectory);
+                    AgentSelfUpdater.PrepareStaging(_stagingDirectory, _log);
                 if (!_restored)
                 {
                     Restore();

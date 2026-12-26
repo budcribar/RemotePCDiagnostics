@@ -32,18 +32,31 @@ public static class ProtectedStateFolder
         {
             if (!SecureRoot(appFolder, log)) return false;
             ScrubOnce(appFolder, log);
+            DataFolderGuard.RemoveLink(stateFolder, log);
             var state = new DirectoryInfo(stateFolder);
             state.Create(Wanted(readers: false)); // does nothing when it already exists
-            if (IsSecure(state, readers: false)) return true;
+            if (TryIsSecure(state, readers: false)) return true;
 
-            var aside = $"{stateFolder}.untrusted-{DateTime.Now:yyyyMMdd-HHmmss}";
-            log.Warn($"Protected state: {stateFolder} wasn't created by this app or was opened up; moved it to {aside}");
-            Directory.Move(stateFolder, aside);
-            state = new DirectoryInfo(stateFolder);
-            state.Create(Wanted(readers: false));
-            if (IsSecure(state, readers: false)) return true;
-            log.Warn($"Protected state: {stateFolder} is still not secure after replacing it");
-            return false;
+            var aside = $"{stateFolder}.untrusted-{DateTime.Now:yyyyMMdd-HHmmss}-{Guid.NewGuid().ToString("N")[..6]}";
+            try
+            {
+                Directory.Move(stateFolder, aside);
+                log.Warn($"Protected state: {stateFolder} wasn't created by this app or was opened up; moved it to {aside}");
+                state = new DirectoryInfo(stateFolder);
+                state.Create(Wanted(readers: false));
+                if (TryIsSecure(state, readers: false)) return true;
+                log.Warn($"Protected state: {stateFolder} is still not secure after replacing it");
+                return false;
+            }
+            catch (Exception moveEx) when (moveEx is IOException or UnauthorizedAccessException)
+            {
+                // A file inside the folder (such as rpcd-update.lock or a log) may be open, preventing rename.
+                // Take ownership, lock down the ACLs in place, and scrub any non-admin files or links inside it.
+                log.Warn($"Protected state: couldn't move {stateFolder} aside ({moveEx.Message}); securing it in place");
+                if (!SecureInPlace(stateFolder, readers: false, log)) return false;
+                DataFolderGuard.Scrub(stateFolder, Path.Combine(appFolder, RemotePCDiagnostics.Agent.Core.AgentLayout.SessionsFolderName), log);
+                return TryIsSecure(new DirectoryInfo(stateFolder), readers: false);
+            }
         }
         catch (Exception ex)
         {
@@ -92,30 +105,53 @@ public static class ProtectedStateFolder
     {
         var dir = new DirectoryInfo(path);
         dir.Create(Wanted(readers));
-        if (IsSecure(dir, readers)) return true;
+        if (TryIsSecure(dir, readers)) return true;
         log.Info($"Protected state: resetting the owner and permissions of {path}");
-        using (Privileges.Enable("SeTakeOwnershipPrivilege", "SeRestorePrivilege"))
+        using (Privileges.TryEnable("SeTakeOwnershipPrivilege", "SeRestorePrivilege"))
         {
-            var owner = new DirectorySecurity();
-            owner.SetOwner(Admins);
-            dir.SetAccessControl(owner); // owner only: needs SeTakeOwnership when someone else owns it
-            dir.SetAccessControl(Wanted(readers));
+            if (!TryIsOwnedByAdminOrSystem(dir))
+            {
+                var owner = new DirectorySecurity();
+                owner.SetOwner(Admins);
+                dir.SetAccessControl(owner); // owner only: needs SeTakeOwnership when someone else owns it
+            }
+            dir.SetAccessControl(Wanted(readers, setOwner: false));
         }
-        if (IsSecure(dir, readers)) return true;
+        if (TryIsSecure(dir, readers)) return true;
         log.Warn($"Protected state: {path} is still not secure after resetting it");
         return false;
     }
 
-    private static DirectorySecurity Wanted(bool readers)
+    private static DirectorySecurity Wanted(bool readers, bool setOwner = true)
     {
         const InheritanceFlags all = InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit;
         var s = new DirectorySecurity();
-        s.SetOwner(Admins);
+        if (setOwner) s.SetOwner(Admins);
         s.SetAccessRuleProtection(isProtected: true, preserveInheritance: false);
         s.AddAccessRule(new FileSystemAccessRule(Admins, FileSystemRights.FullControl, all, PropagationFlags.None, AccessControlType.Allow));
         s.AddAccessRule(new FileSystemAccessRule(LocalSystem, FileSystemRights.FullControl, all, PropagationFlags.None, AccessControlType.Allow));
         if (readers) s.AddAccessRule(new FileSystemAccessRule(Users, FileSystemRights.ReadAndExecute, all, PropagationFlags.None, AccessControlType.Allow));
         return s;
+    }
+
+    private static bool TryIsSecure(DirectoryInfo dir, bool readers)
+    {
+        try { return IsSecure(dir, readers); }
+        catch (UnauthorizedAccessException) { return false; }
+    }
+
+    private static bool TryIsOwnedByAdminOrSystem(DirectoryInfo dir)
+    {
+        try
+        {
+            var acl = dir.GetAccessControl(AccessControlSections.Owner);
+            return acl.GetOwner(typeof(SecurityIdentifier)) is SecurityIdentifier owner
+                && (owner.Equals(Admins) || owner.Equals(LocalSystem));
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return false;
+        }
     }
 
     /// <summary>Owned by Administrators or SYSTEM, no inherited permissions, no deny rules, and only Administrators and SYSTEM may change
@@ -169,25 +205,37 @@ public static class ProtectedStateFolder
 
         private Privileges(SafeAccessTokenHandle token, byte[] previous) { _token = token; _previous = previous; }
 
-        public static Privileges Enable(params string[] names)
+        public static Privileges? TryEnable(params string[] names)
         {
-            if (!OpenProcessToken(GetCurrentProcess(), TOKEN_ADJUST_PRIVILEGES | TOKEN_QUERY, out var token)) throw new System.ComponentModel.Win32Exception();
-            var size = 4 + names.Length * 12;
-            var wanted = new byte[size];
-            BitConverter.GetBytes(names.Length).CopyTo(wanted, 0);
+            if (!OpenProcessToken(GetCurrentProcess(), TOKEN_ADJUST_PRIVILEGES | TOKEN_QUERY, out var token))
+                return null;
+            var luids = new List<long>(names.Length);
             for (var i = 0; i < names.Length; i++)
             {
-                if (!LookupPrivilegeValue(null, names[i], out var luid)) { token.Dispose(); throw new System.ComponentModel.Win32Exception(); }
-                BitConverter.GetBytes(luid).CopyTo(wanted, 4 + i * 12);
+                if (LookupPrivilegeValue(null, names[i], out var luid))
+                    luids.Add(luid);
+            }
+            if (luids.Count == 0)
+            {
+                token.Dispose();
+                return null;
+            }
+            var size = 4 + luids.Count * 12;
+            var wanted = new byte[size];
+            BitConverter.GetBytes(luids.Count).CopyTo(wanted, 0);
+            for (var i = 0; i < luids.Count; i++)
+            {
+                BitConverter.GetBytes(luids[i]).CopyTo(wanted, 4 + i * 12);
                 BitConverter.GetBytes(SE_PRIVILEGE_ENABLED).CopyTo(wanted, 4 + i * 12 + 8);
             }
             var previous = new byte[size];
-            if (!AdjustTokenPrivileges(token, false, wanted, size, previous, out _) || Marshal.GetLastWin32Error() != 0)
+            if (!AdjustTokenPrivileges(token, false, wanted, size, previous, out _))
             {
-                var error = Marshal.GetLastWin32Error();
                 token.Dispose();
-                throw new System.ComponentModel.Win32Exception(error);
+                return null;
             }
+            // ERROR_NOT_ALL_ASSIGNED (1300) is expected when the token lacks one of the requested privileges;
+            // any privileges present in the token are still enabled and will be restored on Dispose.
             return new Privileges(token, previous);
         }
 
