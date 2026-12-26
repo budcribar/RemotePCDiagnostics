@@ -188,7 +188,7 @@ public sealed class DiskSpaceModule(
         var root = RootPath;
         try
         {
-            var report = await Task.Run(() => Scan(root, minFileSizeBytes, progress, scanCt), scanCt).ConfigureAwait(false);
+            var report = await BackgroundIoWork.RunAsync("RPCD large-files scan", () => Scan(root, minFileSizeBytes, progress, scanCt), scanCt).ConfigureAwait(false);
             var result = new DiagnosticResult<AreaReport>(Name, report.Status, report.Summary, DateTimeOffset.Now, report) { Cancelled = report.Cancelled };
             lock (_resultsGate)
             {

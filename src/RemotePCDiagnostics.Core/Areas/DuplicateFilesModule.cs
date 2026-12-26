@@ -136,7 +136,7 @@ public sealed class DuplicateFilesModule(
     {
         try
         {
-            return await Task.Run(() => Scan(SearchRoots, minFileSizeBytes, progress, scanCt), scanCt).ConfigureAwait(false);
+            return await BackgroundIoWork.RunAsync("RPCD duplicate-files scan", () => Scan(SearchRoots, minFileSizeBytes, progress, scanCt), scanCt).ConfigureAwait(false);
         }
         // Cancel() stops only this scan's token, so the base class would log the exception as a failed collection (Critical).
         catch (OperationCanceledException) when (scanCt.IsCancellationRequested && !callerCt.IsCancellationRequested)

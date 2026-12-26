@@ -428,6 +428,18 @@ public sealed class DiskSpaceTests : IDisposable
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => m.RefreshAsync(null, cts.Token));
     }
 
+    [Fact]
+    public async Task BackgroundIoWork_Runs_Off_ThreadPool_On_Low_Priority_Background_Thread()
+    {
+        var info = await BackgroundIoWork.RunAsync("RPCD test bg scan", () =>
+            (Thread.CurrentThread.IsThreadPoolThread, Thread.CurrentThread.IsBackground, Thread.CurrentThread.Priority, Thread.CurrentThread.Name));
+
+        Assert.False(info.IsThreadPoolThread);
+        Assert.True(info.IsBackground);
+        Assert.Equal(ThreadPriority.BelowNormal, info.Priority);
+        Assert.Equal("RPCD test bg scan", info.Name);
+    }
+
     /// <summary>Calls <c>Cancel()</c> on the module the first time the scan reports progress, as stop_run kind=check does mid-scan.</summary>
     private sealed class CancelOnFirstReport(ICancellableScan scan) : IProgress<string>
     {
