@@ -52,11 +52,13 @@
         StateHasChanged();
     }
 
-    private void OnModuleUpdated(object? sender, DiagnosticResult e) => _ = InvokeAsync(StateHasChanged);
-    private void OnScreenChanged() => _ = InvokeAsync(StateHasChanged);
+    private bool _disposed;
+    private void OnModuleUpdated(object? sender, DiagnosticResult e) { if (!_disposed) try { _ = InvokeAsync(StateHasChanged); } catch (ObjectDisposedException) { } }
+    private void OnScreenChanged() { if (!_disposed) try { _ = InvokeAsync(StateHasChanged); } catch (ObjectDisposedException) { } }
 
     public override void Dispose()
     {
+        _disposed = true;
         if (_subscribed is not null) { _subscribed.Updated -= OnModuleUpdated; _subscribed = null; }
         if (_subscribedScreen is not null) { _subscribedScreen.Changed -= OnScreenChanged; _subscribedScreen = null; }
         base.Dispose();

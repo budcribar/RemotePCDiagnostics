@@ -150,6 +150,14 @@
             if (catalog is null || catalog.Tiers is null || catalog.Tiers.Count == 0 || _cts.IsCancellationRequested)
                 return;
 
+            if (!RemotePCDiagnostics.Core.Localization.SupportedLanguages.CurrentCode.StartsWith("en", StringComparison.OrdinalIgnoreCase))
+            {
+                if (!string.IsNullOrWhiteSpace(catalog.UpgradeBaseUrl))
+                    _upgradeBaseUrl = catalog.UpgradeBaseUrl;
+                await InvokeAsync(StateHasChanged);
+                return;
+            }
+
             _tiers = catalog.Tiers
                 .Select(t => new PlansCatalog.PlanTierCard(
                     t.Id ?? "",
@@ -199,10 +207,12 @@
         }
     }
 
-    private void OnAgentChanged() => _ = InvokeAsync(StateHasChanged);
+    private bool _disposed;
+    private void OnAgentChanged() { if (!_disposed) try { _ = InvokeAsync(StateHasChanged); } catch (ObjectDisposedException) { } }
 
     public void Dispose()
     {
+        _disposed = true;
         AgentLink.Changed -= OnAgentChanged;
         _cts.Cancel();
         _cts.Dispose();

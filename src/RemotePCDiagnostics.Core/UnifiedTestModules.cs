@@ -250,7 +250,7 @@ public sealed class WindowsIntegrityDiagnosticModule(DismScanHealthModule dism, 
         var status = sfcResult is null ? dismResult.Status
             : (DiagnosticStatus)Math.Max((int)dismResult.Status, (int)sfcResult.Status);
         var result = new DiagnosticResult(Name, status,
-            sfcResult is null ? dismResult.Message : $"DISM: {dismResult.Message} SFC: {sfcResult.Message}", DateTimeOffset.Now,
+            sfcResult is null ? dismResult.Message : $"DISM: {dismResult.Message} · SFC: {sfcResult.Message}", DateTimeOffset.Now,
             new WindowsIntegrityResults(dismResult, sfcResult)) { Cancelled = dismResult.Cancelled || sfcResult?.Cancelled == true };
         Updated?.Invoke(this, result);
         return result;

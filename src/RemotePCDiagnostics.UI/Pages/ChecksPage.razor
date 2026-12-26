@@ -67,7 +67,7 @@
     if (groupRunHere && Screen.Progress is null && !stressRunning) banner = ("run", L("Common.Starting"));
     if (stressRunning && Screen.Progress is null)
         banner = Diagnostics.IsStressSuiteRunning && Diagnostics.LastStressSuiteProgress is { Finished: false, Index: > 0 } sp
-            ? ("run", $"Running {sp.Index} of {sp.Total}: {sp.CurrentDisplayName}")
+            ? ("run", L("Checks.StressProgress", sp.Index, sp.Total, sp.CurrentDisplayName))
             : ("run", "Running " + string.Join(", ", pageModules.Where(m => Store.Get(m.Name).Status == DiagnosticStatus.Running).Select(m => m.DisplayName).DefaultIfEmpty("a stress test")));
     if (heldByOwner) banner = ("run", ownerRun!);
     var ownerNote = (stressRunning || heldByOwner) && Screen.RunningGroup != CheckGroup.Stress ? OwnerRunName() : null;
@@ -831,7 +831,7 @@
                                 @if (live.Problem is { } problem) { <div class="meta error-text" data-testid="checks-detail-progress-problem">@problem</div> }
                                 @if (live.Fraction is { } share)
                                 {
-                                    <div class="progress ct-live-bar" aria-label="@($"{m.DisplayName} progress")"><div style="width:@((share * 100).ToString("0.#", CultureInfo.InvariantCulture))%"></div></div>
+                                    <div class="progress ct-live-bar" aria-label="@L("Checks.LiveProgressAria", m.DisplayName)"><div style="width:@((share * 100).ToString("0.#", CultureInfo.InvariantCulture))%"></div></div>
                                 }
                             </div>
                         </div>

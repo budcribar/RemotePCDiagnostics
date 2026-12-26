@@ -1665,7 +1665,7 @@ body:has(.ptr-overlay) [class*="rbwv-"] { display: none !important; }
 .app-update-modal { width: min(500px, calc(100vw - 24px)); }
 .app-update-body { display: flex; flex-direction: column; gap: var(--space-5); margin: var(--space-6) 0 var(--space-8); }
 .app-update-body p { margin: 0; }
-.app-update-error { color: var(--chip-fail); font-weight: 600; }
+.app-update-error { color: var(--chip-err); font-weight: 600; }
 
 .nav-backdrop { display: none; }
 
@@ -2198,9 +2198,9 @@ p.meta.stress-intro { max-width: none; margin: 0 0 var(--space-5); padding: var(
 /* Configurable AI assistant picker (About page & AreaPage review bar) */
 .ai-handoff-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); margin-top: var(--space-3); }
 .ai-picker { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); }
-.ai-picker-label { display: inline-flex; align-items: center; gap: var(--space-3); font-size: var(--fs-sm); color: var(--muted); }
+.ai-picker-label { display: inline-flex; align-items: center; gap: var(--space-3); font-size: var(--fs-sm); color: var(--text-muted); }
 .ai-picker-label select { font-size: var(--fs-sm); padding: 4px 8px; border-radius: var(--radius-sm, 6px); border: 1px solid var(--border); background: var(--surface); color: var(--text); }
-.benign-field { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; font-size: var(--fs-sm); color: var(--muted); }
+.benign-field { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; font-size: var(--fs-sm); color: var(--text-muted); }
 .benign-field input, .benign-field select { width: 100%; min-width: 0; box-sizing: border-box; font-size: var(--fs-sm); padding: 6px 8px; border-radius: var(--radius-sm, 6px); border: 1px solid var(--border); background: var(--surface); color: var(--text); }
 .ai-picker-custom-url { min-width: 240px; flex: 1 1 240px; font-size: var(--fs-sm); padding: 4px 8px; border-radius: var(--radius-sm, 6px); border: 1px solid var(--border); background: var(--surface); color: var(--text); }
 .ai-picker-detected { font-size: var(--fs-xs, 12px); }

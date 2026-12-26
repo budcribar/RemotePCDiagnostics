@@ -222,6 +222,6 @@ else if (report is not null)
 
     /// <summary>"30 seconds", "1 minute", "5 minutes".</summary>
     public static string DurationText(TimeSpan d) => d < TimeSpan.FromMinutes(1)
-        ? $"{(int)d.TotalSeconds} seconds"
-        : d == TimeSpan.FromMinutes(1) ? "1 minute" : $"{d.TotalMinutes:0} minutes";
+        ? L("Stress.DurationSeconds", (int)d.TotalSeconds)
+        : d == TimeSpan.FromMinutes(1) ? L("Stress.DurationOneMinute") : L("Stress.DurationMinutes", d.TotalMinutes.ToString("0", CultureInfo.CurrentUICulture));
 }

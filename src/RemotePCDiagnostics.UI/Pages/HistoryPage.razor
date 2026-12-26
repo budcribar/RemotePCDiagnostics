@@ -99,7 +99,7 @@
                                 <span>@DayGroupLabel(fixGroup.Label)</span>
                                 @if (fixGroup.Label is "Today" or "Yesterday")
                                 {
-                                    <span class="history-day-date meta">(@fixGroup.Date.ToString("MMM d", System.Globalization.CultureInfo.InvariantCulture))</span>
+                                    <span class="history-day-date meta">(@fixGroup.Date.ToString("MMM d", System.Globalization.CultureInfo.CurrentUICulture))</span>
                                 }
                             </span>
                             <span class="history-day-summary">
@@ -251,7 +251,7 @@ else
                             <span>@DayGroupLabel(group.Label)</span>
                             @if (group.Label is "Today" or "Yesterday")
                             {
-                                <span class="history-day-date meta">(@group.Date.ToString("MMM d", System.Globalization.CultureInfo.InvariantCulture))</span>
+                                <span class="history-day-date meta">(@group.Date.ToString("MMM d", System.Globalization.CultureInfo.CurrentUICulture))</span>
                             }
                         </span>
                         <span class="history-day-summary" data-testid="history-day-summary">

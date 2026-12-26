@@ -5,7 +5,8 @@
 <AgentData TestId="app-fault-data" Json="@AgentExports.FaultState(AppFaults.Shared)" />
 
 @code {
+    private bool _disposed;
     protected override void OnInitialized() => AppFaults.Shared.Changed += OnChanged;
-    private void OnChanged() => _ = InvokeAsync(StateHasChanged);
-    public void Dispose() => AppFaults.Shared.Changed -= OnChanged;
+    private void OnChanged() { if (!_disposed) try { _ = InvokeAsync(StateHasChanged); } catch (ObjectDisposedException) { } }
+    public void Dispose() { _disposed = true; AppFaults.Shared.Changed -= OnChanged; }
 }

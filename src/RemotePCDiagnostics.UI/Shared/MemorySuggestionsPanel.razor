@@ -114,8 +114,9 @@
         if (Svc.Snapshot is null && !Svc.Scanning) _ = Svc.ScanAsync();
     }
 
-    private void OnChanged() => _ = InvokeAsync(StateHasChanged);
-    public void Dispose() => Svc.Changed -= OnChanged;
+    private bool _disposed;
+    private void OnChanged() { if (!_disposed) try { _ = InvokeAsync(StateHasChanged); } catch (ObjectDisposedException) { } }
+    public void Dispose() { _disposed = true; Svc.Changed -= OnChanged; }
 
     private Task Click(MemorySuggestion s, MemoryAction a)
     {

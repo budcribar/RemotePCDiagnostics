@@ -678,9 +678,9 @@
                 _updateError = result.Error ?? L("UpdateDialog.Failed");
             }
         }
-        catch (Exception ex)
+        catch (Exception)
         {
-            _updateError = ex.Message;
+            _updateError = L("UpdateDialog.Failed");
         }
         finally
         {
@@ -706,15 +706,17 @@
         _ = InvokeAsync(StateHasChanged);
     }
 
-    private void RemoteUsersChanged() => _ = InvokeAsync(StateHasChanged);
+    private bool _disposed;
+    private void SafeStateHasChanged() { if (!_disposed) try { _ = InvokeAsync(StateHasChanged); } catch (ObjectDisposedException) { } }
+    private void RemoteUsersChanged() => SafeStateHasChanged();
     private void AgentLinkChanged()
     {
         TriggerUpdateCheckIfEligible();
-        _ = InvokeAsync(StateHasChanged);
+        SafeStateHasChanged();
     }
-    private void RemoteHealthChanged() => _ = InvokeAsync(StateHasChanged);
-    private void ElevationChanged() => _ = InvokeAsync(StateHasChanged);
-    private void AppUpdateChanged() => _ = InvokeAsync(StateHasChanged);
+    private void RemoteHealthChanged() => SafeStateHasChanged();
+    private void ElevationChanged() => SafeStateHasChanged();
+    private void AppUpdateChanged() => SafeStateHasChanged();
     private static string CurrentLang => RemotePCDiagnostics.Core.Localization.SupportedLanguages.CurrentCode;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -735,6 +737,7 @@
 
     public void Dispose()
     {
+        _disposed = true;
         try { _updatePollCts?.Cancel(); } catch { }
         _updatePollCts?.Dispose();
         Nav.LocationChanged -= CloseNavigation;

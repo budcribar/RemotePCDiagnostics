@@ -154,7 +154,7 @@
             }
             @if (hasFan)
             {
-                <span> · <span style="color:var(--chart-label)">┅</span> Fan (0 to @fanTop.ToString("N0", CultureInfo.InvariantCulture) RPM)</span>
+                <span> · <span style="color:var(--chart-label)">┅</span> @L("Stress.FanLegend", fanTop.ToString("N0", CultureInfo.CurrentUICulture))</span>
             }
         </div>
     </div>

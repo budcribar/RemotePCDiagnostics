@@ -39,8 +39,29 @@ public static class BatteryReader
     public static async Task<IReadOnlyList<BatteryStatus>?> ReadWmiAsync(IWmiSource wmi, bool isLenovo, CancellationToken ct)
     {
         var stat = await wmi.QueryAsync(WmiNamespace, StaticSql, ct).ConfigureAwait(false);
-        // A PC without a battery has no instances of these classes: WMI answers "Not supported" rather than an empty list.
-        if (!stat.Success) return IsNoBattery(stat.Error) ? [] : null;
+        // A PC without a battery has no instances of these classes: WMI answers "Not supported" or "Invalid class" rather than an empty list.
+        if (!stat.Success)
+        {
+            if (IsNoBattery(stat.Error)) return [];
+            if (!IsInvalidClass(stat.Error)) return null;
+            // Some ARM64 / ACPI battery drivers don't register root\wmi BatteryStaticData (InvalidClass 0x80041010):
+            // fall back to root\cimv2 Win32_Battery so Battery & power plan still reports charge and power plan.
+            var fallbackWin32 = await wmi.QueryAsync(Win32Namespace, Win32Sql, ct).ConfigureAwait(false);
+            if (!fallbackWin32.Success) return IsNoBattery(fallbackWin32.Error) ? [] : null;
+            var fallbackList = new List<BatteryStatus>();
+            foreach (var w in fallbackWin32.Rows ?? [])
+            {
+                var wp = w.Long("EstimatedChargeRemaining") is >= 0 and <= 100 and var p ? (int)p : (int?)null;
+                fallbackList.Add(new(w.Str("DeviceID").Trim(), "", "", "", wp, null, null, null)
+                {
+                    DeviceId = w.Str("DeviceID").Trim(),
+                    DesignVoltageMv = Millivolts(w.Long("DesignVoltage")),
+                    WindowsPercent = wp,
+                    DeviceStatus = w.Str("Status").Trim(),
+                });
+            }
+            return fallbackList;
+        }
         var full = await wmi.QueryAsync(WmiNamespace, FullChargeSql, ct).ConfigureAwait(false);
         var cycles = await wmi.QueryAsync(WmiNamespace, CycleCountSql, ct).ConfigureAwait(false);
         var status = await wmi.QueryAsync(WmiNamespace, StatusSql, ct).ConfigureAwait(false);
@@ -109,6 +130,9 @@ public static class BatteryReader
 
     public static bool IsNoBattery(string? error) =>
         error is not null && new[] { "Not supported", "NotSupported", "Not found", "NotFound" }.Any(e => error.Contains(e, StringComparison.OrdinalIgnoreCase));
+
+    public static bool IsInvalidClass(string? error) =>
+        error is not null && (error.Contains("Invalid class", StringComparison.OrdinalIgnoreCase) || error.Contains("InvalidClass", StringComparison.OrdinalIgnoreCase));
 
     private static WmiRow? Match(WmiQueryResult r, string instanceName) => Match(r.Rows, instanceName);
 

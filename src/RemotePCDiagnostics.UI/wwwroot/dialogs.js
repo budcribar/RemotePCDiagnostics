@@ -18,7 +18,8 @@
             }
         }
         // Confirmations sit above drawers even when their markup precedes the drawer.
-        stack.sort((a, b) => Number(getComputedStyle(a.dialog).zIndex) - Number(getComputedStyle(b.dialog).zIndex));
+        const zOf = el => parseInt(getComputedStyle(el).zIndex, 10) || 0;
+        stack.sort((a, b) => zOf(a.dialog) - zOf(b.dialog));
         const current = top();
         const desired = new Set();
         if (current) {
@@ -42,6 +43,9 @@
         if (current && !current.contains(document.activeElement)) focusFirst(current);
     }
     document.addEventListener('keydown', event => {
+        if (event.key === ' ' && event.target instanceof Element && event.target.matches('[role="button"]:not(button):not(input):not(textarea):not(select)')) {
+            event.preventDefault();
+        }
         const dialog = top();
         if (!dialog || event.key !== 'Tab') return;
         const controls = Array.from(dialog.querySelectorAll(focusable)).filter(visible);

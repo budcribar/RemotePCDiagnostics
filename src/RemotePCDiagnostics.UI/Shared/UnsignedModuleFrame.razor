@@ -29,8 +29,9 @@
         if (App.Preferences is { } prefs) prefs.Changed += OnPreferences;
     }
 
+    private bool _disposed;
     /// <summary>The theme changed (or another preference): re-rendering sends the theme if it changed.</summary>
-    private void OnPreferences() => _ = InvokeAsync(StateHasChanged);
+    private void OnPreferences() { if (!_disposed) try { _ = InvokeAsync(StateHasChanged); } catch (ObjectDisposedException) { } }
 
     private Task<PeakSWC.RemoteBlazorWebView.RemoteComponents.RemoteComponentSession> OpenAsync(CancellationToken cancellationToken) =>
         (App.ModuleUiFrames ?? throw new InvalidOperationException("this host can't show a module's own UI")).OpenAsync(Module.Source, cancellationToken);
@@ -44,6 +45,7 @@
 
     public void Dispose()
     {
+        _disposed = true;
         Store.Changed -= OnResult;
         if (App.Preferences is { } prefs) prefs.Changed -= OnPreferences;
     }

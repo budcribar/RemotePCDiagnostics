@@ -5442,4 +5442,10 @@
   <data name="Network.SignalMeter.Samples" xml:space="preserve">
     <value>{0} samples</value>
   </data>
+  <data name="Checks.StressProgress" xml:space="preserve"><value>Running {0} of {1}: {2}</value></data>
+  <data name="Checks.LiveProgressAria" xml:space="preserve"><value>{0} progress</value></data>
+  <data name="Stress.DurationSeconds" xml:space="preserve"><value>{0} seconds</value></data>
+  <data name="Stress.DurationOneMinute" xml:space="preserve"><value>1 minute</value></data>
+  <data name="Stress.DurationMinutes" xml:space="preserve"><value>{0} minutes</value></data>
+  <data name="Stress.FanLegend" xml:space="preserve"><value>Fan (0 to {0} RPM)</value></data>
 </root>

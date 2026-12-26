@@ -365,7 +365,7 @@ public static class WindowsRepair
         foreach (var (label, value) in dism.Details) details.Add(($"DISM {label}", value));
         foreach (var (label, value) in sfc.Details) details.Add(($"SFC {label}", value));
         var reboot = dism.RebootRequired || sfc.RebootRequired;
-        var summary = $"DISM: {dism.Summary} SFC: {sfc.Summary}";
+        var summary = $"DISM: {dism.Summary} · SFC: {sfc.Summary}";
         var evidence = $"DISM: {dism.Evidence}; SFC: {sfc.Evidence}";
         return new(CombinedId, CombinedTitle, sfc.Status, summary, evidence, reboot, details);
     }

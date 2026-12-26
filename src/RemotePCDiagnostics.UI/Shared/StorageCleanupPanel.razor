@@ -68,9 +68,10 @@
     [Parameter, EditorRequired] public MemorySuggestionService Svc { get; set; } = default!;
     private string? _confirm;
 
+    private bool _disposed;
     protected override void OnInitialized() => Svc.Changed += OnChanged;
-    private void OnChanged() => _ = InvokeAsync(StateHasChanged);
-    public void Dispose() => Svc.Changed -= OnChanged;
+    private void OnChanged() { if (!_disposed) try { _ = InvokeAsync(StateHasChanged); } catch (ObjectDisposedException) { } }
+    public void Dispose() { _disposed = true; Svc.Changed -= OnChanged; }
 
     private async Task Run(MemorySuggestion s)
     {

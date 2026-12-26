@@ -29,7 +29,7 @@
     </summary>
     <div class="bench-customize-body">
         <AgentData TestId="undo-data" Json="@AgentExports.Undo(Journal.IsLoaded, pending, permanent, anyBusy, _resultSeq, _result, _one)" />
-        @if (!Journal.IsLoaded && !App.NoAgent)
+        @if (!Journal.IsLoaded && !App.NoAgent && !App.SimulatedPc)
         {
             @* The Agent keeps the undo list (only administrators can open it); without it only this run's changes show, and they're saved once it connects. *@
             <p class="notice" data-testid="undo-needs-agent">@L("Undo.AdminNotice")</p>

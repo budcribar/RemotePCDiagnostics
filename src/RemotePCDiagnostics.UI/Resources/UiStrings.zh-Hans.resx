@@ -5438,4 +5438,10 @@
   <data name="Network.SignalMeter.Samples" xml:space="preserve">
     <value>{0} 次采样</value>
   </data>
+  <data name="Checks.StressProgress" xml:space="preserve"><value>正在运行 {0}/{1}：{2}</value></data>
+  <data name="Checks.LiveProgressAria" xml:space="preserve"><value>{0} 进度</value></data>
+  <data name="Stress.DurationSeconds" xml:space="preserve"><value>{0} 秒</value></data>
+  <data name="Stress.DurationOneMinute" xml:space="preserve"><value>1 分钟</value></data>
+  <data name="Stress.DurationMinutes" xml:space="preserve"><value>{0} 分钟</value></data>
+  <data name="Stress.FanLegend" xml:space="preserve"><value>风扇（0 至 {0} RPM）</value></data>
 </root>

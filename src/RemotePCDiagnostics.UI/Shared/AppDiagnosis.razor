@@ -71,10 +71,12 @@
         if (_remediation is not null) _remediation.RunChanged += OnRemediationChanged;
     }
 
-    private void OnRemediationChanged() => _ = InvokeAsync(StateHasChanged);
+    private bool _disposed;
+    private void OnRemediationChanged() { if (!_disposed) try { _ = InvokeAsync(StateHasChanged); } catch (ObjectDisposedException) { } }
 
     public override void Dispose()
     {
+        _disposed = true;
         if (_remediation is not null) _remediation.RunChanged -= OnRemediationChanged;
         base.Dispose();
     }

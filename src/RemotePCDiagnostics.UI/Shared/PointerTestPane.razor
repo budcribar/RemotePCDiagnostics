@@ -105,7 +105,8 @@
 @if (running && snap.Current is { } current)
 {
     var index = snap.Steps.ToList().FindIndex(s => s.Step == current) + 1;
-    <div class="ptr-overlay" data-testid="pointer-overlay" role="dialog" aria-modal="true" aria-label="@L("Pane.PointerOverlayAria")"
+    <div class="ptr-overlay" data-testid="pointer-overlay" role="dialog" aria-modal="true" tabindex="-1" aria-label="@L("Pane.PointerOverlayAria")"
+         @onkeydown='e => { if (e.Key == "Escape") Service.Cancel(); }'
          @oncontextmenu:preventDefault="true"
          @onpointerup="@(current == PointerStep.Drag ? EventCallback.Factory.Create<PointerEventArgs>(this, OnOverlayUp) : default)"
          @onpointercancel="@(current == PointerStep.Drag ? EventCallback.Factory.Create<PointerEventArgs>(this, OnOverlayUp) : default)">

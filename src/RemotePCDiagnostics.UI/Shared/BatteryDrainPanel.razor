@@ -91,9 +91,10 @@
         if (!Running) _leftover = Module.Leftover();
     }
 
-    private void OnLive(object? sender, EventArgs e) => _ = InvokeAsync(StateHasChanged);
+    private bool _disposed;
+    private void OnLive(object? sender, EventArgs e) { if (!_disposed) try { _ = InvokeAsync(StateHasChanged); } catch (ObjectDisposedException) { } }
 
-    public void Dispose() => Module.LiveChanged -= OnLive;
+    public void Dispose() { _disposed = true; Module.LiveChanged -= OnLive; }
 
     private void SetMode(BatteryDrainMode mode) { if (!Running && !Disabled) Module.Mode = mode; }
 

@@ -753,8 +753,12 @@ else
             _notifiedCapturingKeys = false;
             OnKeyboardCaptureChanged?.Invoke(false);
         }
-        _selfRef?.Dispose();
-        _selfRef = null;
+        if (_selfRef is not null)
+        {
+            try { _ = JS.InvokeAsync<bool>("rpdKeyboardTest.set", _keyZoneRef, null, false, false); } catch { }
+            _selfRef.Dispose();
+            _selfRef = null;
+        }
         if (_displayOverlayOpen)
         {
             _displayOverlayOpen = false;

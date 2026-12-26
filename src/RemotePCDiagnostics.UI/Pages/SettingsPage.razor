@@ -238,7 +238,7 @@
         @if (_benignJsonOpen)
         {
             <div style="margin-bottom:var(--space-4)">
-                <textarea data-testid="benign-json-editor" rows="10" style="width:100%;font-family:monospace;font-size:12px" @bind="_benignJsonText"></textarea>
+                <textarea data-testid="benign-json-editor" aria-label="@L("Settings.BenignEditJson")" rows="10" style="width:100%;font-family:monospace;font-size:12px" @bind="_benignJsonText"></textarea>
                 <div style="display:flex;gap:var(--space-3);margin-top:var(--space-2)">
                     <button type="button" class="btn-small" data-testid="benign-json-save" @onclick="SaveBenignJson">@L("Settings.BenignSaveJson")</button>
                     <button type="button" class="btn-small" @onclick="ReloadBenignJson">@L("Settings.BenignReloadDisk")</button>
