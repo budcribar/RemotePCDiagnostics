@@ -45,8 +45,15 @@ public sealed class WifiConfigModule(SystemCommandRunner commands) : AreaModuleB
         if (!wlanOk && (ipSnap is null || ipSnap.Adapters.Count == 0))
             return AreaReport.Failed(FailedMessage);
 
-        return Build(wifi, wlanOk, ipSnap, bandContext: bandContext);
+        return Build(wifi, wlanOk, ipSnap, bandContext: bandContext, locationOff: IsLocationRefusal(wlanRes));
     }
+
+    /// <summary>
+    /// Whether netsh failed because Windows location is off (Windows 11 24H2 and later). Its text is translated, but the Settings
+    /// address it names is not.
+    /// </summary>
+    public static bool IsLocationRefusal(Osquery.ProcessResult? result) =>
+        result is { ExitCode: not 0 } && (result.StdOut + result.StdErr).Contains("ms-settings:privacy-location", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Reads <c>netsh wlan show networks mode=bssid</c> and <c>netsh wlan show drivers</c> when connected on 2.4 GHz.</summary>
     public static async Task<WifiBandContext?> ReadBandContextAsync(SystemCommandRunner commands, string connectedSsid, CancellationToken ct)
@@ -68,12 +75,12 @@ public sealed class WifiConfigModule(SystemCommandRunner commands) : AreaModuleB
     /// How many adapters Windows' adapter list (osquery) reports as connected, when known. An empty IP snapshot alongside a
     /// connected adapter means the IP read failed or caught the stack mid-change, not that the PC is offline.
     /// </param>
-    public static AreaReport Build(WifiInterfaceInfo? wifi, bool wlanOk, IpConfigSnapshot? ipSnap, DnsComparison? dns = null, int connectedAdapters = 0, WifiBandContext? bandContext = null)
+    public static AreaReport Build(WifiInterfaceInfo? wifi, bool wlanOk, IpConfigSnapshot? ipSnap, DnsComparison? dns = null, int connectedAdapters = 0, WifiBandContext? bandContext = null, bool locationOff = false)
     {
         if (!wlanOk && ipSnap is null)
             return AreaReport.Failed("Couldn't read Wi-Fi and IP network configuration on this PC.");
 
-        var cards = new List<AreaCard> { BuildWifiCard(wifi, wlanOk, bandContext), BuildIpDnsCard(ipSnap, dns, connectedAdapters) };
+        var cards = new List<AreaCard> { BuildWifiCard(wifi, wlanOk, bandContext, locationOff), BuildIpDnsCard(ipSnap, dns, connectedAdapters) };
         var summary = BuildNetworkSummary(wifi, ipSnap, connectedAdapters);
         var status = AreaReport.Worst(cards.Select(c => c.ErrorText is not null ? AreaLevel.Warning : c.Level));
         return new(cards, summary, status);
@@ -103,8 +110,12 @@ public sealed class WifiConfigModule(SystemCommandRunner commands) : AreaModuleB
         return connectedAdapters > 0 ? "Connected, but IP details couldn't be read" : "No active network connection";
     }
 
-    private static AreaCard BuildWifiCard(WifiInterfaceInfo? wifi, bool wlanOk, WifiBandContext? bandContext)
+    private static AreaCard BuildWifiCard(WifiInterfaceInfo? wifi, bool wlanOk, WifiBandContext? bandContext, bool locationOff)
     {
+        if (!wlanOk && locationOff)
+            return new("wifi", "Wi-Fi signal & link", AreaLevel.Warning, "Windows location is off", "Windows hides the Wi-Fi network's details",
+                ["Detail", "Value"], [],
+                EmptyText: "Windows shows the Wi-Fi network's name and band only when location is on. To see them, turn on Location services in Settings > Privacy & security > Location, then run the check again.");
         if (!wlanOk && wifi is null)
             return AreaCard.Failed("wifi", "Wi-Fi signal & link", "Couldn't read wireless adapter status.");
         if (wifi is null)
