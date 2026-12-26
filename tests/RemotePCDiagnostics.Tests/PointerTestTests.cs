@@ -1197,6 +1197,27 @@ public class PointerTestPageTests : BunitContext
     }
 
     [Fact]
+    public void Keyboard_is_off_raw_input_while_the_os_key_hook_is_on()
+    {
+        // Windows doesn't call a low-level keyboard hook for keys typed in a process that is registered for raw keyboard input: with both on,
+        // Win still opened Start and Print Screen still opened Snipping Tool during the keyboard test.
+        if (!OperatingSystem.IsWindows()) return;
+        using var monitor = new RemotePCDiagnostics.Core.Platform.WindowsRawInputMonitor();
+        using (monitor.Listen())
+        {
+            Assert.Null(monitor.UnavailableReason);
+            Assert.True(RemotePCDiagnostics.Core.Platform.WindowsRawInputMonitor.ProcessHasRawKeyboard());
+            using (monitor.SuppressOsKeys((_, _) => { }))
+            {
+                Assert.True(monitor.HasActiveOsKeyHook);
+                Assert.False(RemotePCDiagnostics.Core.Platform.WindowsRawInputMonitor.ProcessHasRawKeyboard());
+            }
+            Assert.True(RemotePCDiagnostics.Core.Platform.WindowsRawInputMonitor.ProcessHasRawKeyboard());
+        }
+        Assert.False(RemotePCDiagnostics.Core.Platform.WindowsRawInputMonitor.ProcessHasRawKeyboard());
+    }
+
+    [Fact]
     public void Keyboard_layout_dropdown_follows_selected_language_preference()
     {
         var prefs = new RemotePCDiagnostics.Core.Preferences.PreferencesService(new RemotePCDiagnostics.Core.Preferences.MemoryPreferencesStore());
