@@ -78,7 +78,31 @@ public interface IFingerprintSensorSource
     /// Waits up to <paramref name="timeout"/> for a finger to touch a fingerprint sensor.
     /// Needs no enrolled fingerprint and no administrator rights. Throws <see cref="OperationCanceledException"/> when <paramref name="ct"/> is cancelled.
     /// </summary>
-    Task<FingerprintTouchAttempt> WaitForTouchAsync(TimeSpan timeout, CancellationToken ct);
+    Task<FingerprintTouchAttempt> WaitForTouchAsync(IFingerprintTouchWindow window, TimeSpan timeout, CancellationToken ct);
+
+    /// <summary>Opens the window that receives the touch on this PC. Null when this app can't show one: then no touch can arrive.</summary>
+    Task<IFingerprintTouchWindow?> OpenWindowAsync();
+}
+
+/// <summary>
+/// The window that receives the touch. Windows gives a touch only to the app whose window is active. Disposing it closes it.
+/// </summary>
+public interface IFingerprintTouchWindow : IDisposable
+{
+    /// <summary>True when this is the active window on the PC.</summary>
+    bool IsActive { get; }
+
+    /// <summary>Cancelled when the window is closed, also by the person.</summary>
+    CancellationToken Closed { get; }
+
+    /// <summary>
+    /// Makes this the active window when RPCD's own window is. False when it isn't: the person uses another app. It then becomes active by
+    /// itself once they click RPCD.
+    /// </summary>
+    Task<bool> ActivateAsync();
+
+    /// <summary>Runs <paramref name="work"/> on the window's own thread.</summary>
+    Task<T> RunAsync<T>(Func<T> work);
 }
 
 /// <summary>Outcome of the interactive fingerprint reader touch test.</summary>
@@ -129,6 +153,9 @@ public static class FingerprintReader
 {
     /// <summary>How long the test waits for a finger touch before failing with a timeout.</summary>
     public static readonly TimeSpan TouchWindow = TimeSpan.FromSeconds(30);
+
+    /// <summary>How long the test waits for the person to click RPCD when another app's window is the active one.</summary>
+    public static readonly TimeSpan FrontWindow = TimeSpan.FromSeconds(30);
 
     /// <summary>Guided instruction shown while waiting for the person to touch the sensor.</summary>
     public const string TouchPrompt = "Touch the fingerprint reader now.";
@@ -276,7 +303,7 @@ public static class FingerprintReader
 /// Runs in user mode with no enrolled fingerprint required. All P/Invoke calls are guarded with <see cref="OperatingSystem.IsWindows"/>.
 /// </summary>
 [Simulation.HardwareAccess]
-public sealed class WindowsFingerprintSensorSource : IFingerprintSensorSource
+public sealed class WindowsFingerprintSensorSource(Func<Task<IFingerprintTouchWindow?>>? openWindow = null) : IFingerprintSensorSource
 {
     private const uint WinBioPoolSystem = 0x00000001;
     private const uint WinBioFlagDefault = 0x00000000;
@@ -377,6 +404,8 @@ public sealed class WindowsFingerprintSensorSource : IFingerprintSensorSource
         }
     }
 
+    public Task<IFingerprintTouchWindow?> OpenWindowAsync() => openWindow?.Invoke() ?? Task.FromResult<IFingerprintTouchWindow?>(null);
+
     public BiometricServiceState ReadServiceState()
     {
         if (!OperatingSystem.IsWindows()) return new BiometricServiceState("Not available");
@@ -398,7 +427,7 @@ public sealed class WindowsFingerprintSensorSource : IFingerprintSensorSource
         }
     }
 
-    public async Task<FingerprintTouchAttempt> WaitForTouchAsync(TimeSpan timeout, CancellationToken ct)
+    public async Task<FingerprintTouchAttempt> WaitForTouchAsync(IFingerprintTouchWindow window, TimeSpan timeout, CancellationToken ct)
     {
         if (!OperatingSystem.IsWindows())
             return new FingerprintTouchAttempt(false, null, 0, "Windows Biometric Framework is only available on Windows.");
@@ -409,14 +438,18 @@ public sealed class WindowsFingerprintSensorSource : IFingerprintSensorSource
         uint rawSession;
         try
         {
-            openHr = WinBioOpenSession(
-                FingerprintReader.WinBioTypeFingerprint,
-                WinBioPoolSystem,
-                WinBioFlagDefault,
-                IntPtr.Zero,
-                0,
-                WinBioDbDefault,
-                out rawSession);
+            (openHr, rawSession) = await window.RunAsync(() =>
+            {
+                var hr = WinBioOpenSession(
+                    FingerprintReader.WinBioTypeFingerprint,
+                    WinBioPoolSystem,
+                    WinBioFlagDefault,
+                    IntPtr.Zero,
+                    0,
+                    WinBioDbDefault,
+                    out var id);
+                return (hr, id);
+            }).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException)
         {

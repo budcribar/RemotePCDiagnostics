@@ -1368,6 +1368,15 @@
   <data name="Qa.GuidedHelpCharger" xml:space="preserve">
     <value>Ziehen Sie das Ladegerät bei Aufforderung ab und stecken Sie es wieder ein. Windows muss jede Änderung erkennen und der Akku muss zu laden beginnen.</value>
   </data>
+  <data name="Qa.GuidedHelpMicToSpeaker" xml:space="preserve">
+    <value>Öffnen Sie den Test, drücken Sie Start und sprechen Sie in der Nähe des Mikrofons. Geben Sie dann an, ob Sie sich über die Lautsprecher gehört haben. Dieser Schritt endet mit Ihrer Antwort.</value>
+  </data>
+  <data name="Qa.GuidedHelpSoundCheck" xml:space="preserve">
+    <value>Öffnen Sie den Test, spielen Sie den Testton ab und geben Sie an, was Sie gehört haben. Dieser Schritt endet mit Ihrer Antwort.</value>
+  </data>
+  <data name="Qa.GuidedHelpAudioDevices" xml:space="preserve">
+    <value>Öffnen Sie den Test, spielen Sie auf jedem Lautsprecher einen Ton ab und nehmen Sie mit jedem Mikrofon auf. Dieser Schritt endet, wenn alle Geräte getestet sind oder Sie „Bestanden“ oder „Fehlgeschlagen“ wählen.</value>
+  </data>
   <data name="Qa.GuidedHelpFingerprint" xml:space="preserve">
     <value>Berühren Sie den Fingerabdruckleser innerhalb von {0} Sekunden. Der Finger muss nicht in Windows Hello registriert sein. Dieser Schritt endet, sobald der Test ein Ergebnis hat.</value>
   </data>

@@ -367,6 +367,65 @@ public sealed class FingerprintReaderTests
         Assert.Contains(fragment, result.Message);
     }
 
+    [Fact]
+    public async Task A_window_that_never_becomes_active_is_not_a_failed_reader_and_asks_for_no_touch()
+    {
+        var source = new FakeFingerprintSource([HealthySensor], RunningService)
+        {
+            InFront = new([false]),
+            WaitHandler = (_, _) => throw new InvalidOperationException("Asked for a touch that can't arrive."),
+        };
+        var prompts = new List<string>();
+        var module = new FingerprintReaderModule(source, isWindows: () => true, frontWindow: TimeSpan.FromMilliseconds(150));
+
+        var result = await module.RefreshAsync(new SyncProgress(prompts.Add), TestContext.Current.CancellationToken);
+
+        Assert.Equal(FingerprintOutcome.Blocked, Assert.IsType<DiagnosticResult<FingerprintReaderReport>>(result).Data.Outcome);
+        Assert.Contains("window", result.Message);
+        Assert.Contains(prompts, p => p.Contains("Click the RPCD window"));
+    }
+
+    [Theory]
+    [InlineData(new[] { false, false, true }, false, FingerprintOutcome.Passed)] // clicked while the test waits, then touched
+    [InlineData(new[] { true, false }, true, FingerprintOutcome.Blocked)]        // another window became active during the wait
+    [InlineData(new[] { true }, true, FingerprintOutcome.TimedOut)]
+    public async Task A_missing_touch_fails_the_reader_only_when_the_window_was_active(bool[] inFront, bool timesOut, FingerprintOutcome expected)
+    {
+        var source = new FakeFingerprintSource([HealthySensor], RunningService)
+        {
+            InFront = new(inFront),
+            WaitHandler = (_, _) => Task.FromResult(timesOut
+                ? new FingerprintTouchAttempt(false, null, FingerprintReader.WinBioECanceled, null, TimedOut: true)
+                : new FingerprintTouchAttempt(true, 1, 0, null)),
+        };
+        var module = new FingerprintReaderModule(source, isWindows: () => true);
+
+        var result = await module.RefreshAsync(null, TestContext.Current.CancellationToken);
+
+        Assert.Equal(expected, Assert.IsType<DiagnosticResult<FingerprintReaderReport>>(result).Data.Outcome);
+    }
+
+    [Fact]
+    public async Task Closing_the_touch_window_ends_the_test_without_failing_the_reader()
+    {
+        var source = new FakeFingerprintSource([HealthySensor], RunningService)
+        {
+            WaitHandler = async (_, ct) =>
+            {
+                await Task.Delay(Timeout.Infinite, ct);
+                throw new InvalidOperationException("Not reached.");
+            },
+        };
+        var module = new FingerprintReaderModule(source, isWindows: () => true);
+
+        var run = module.RefreshAsync(null, TestContext.Current.CancellationToken);
+        source.WindowClosed.Cancel();
+        var result = await run;
+
+        Assert.Equal(FingerprintOutcome.Blocked, Assert.IsType<DiagnosticResult<FingerprintReaderReport>>(result).Data.Outcome);
+        Assert.True(source.WindowDisposed);
+    }
+
     private sealed class SyncProgress(Action<string> onReport) : IProgress<string>
     {
         public void Report(string value) => onReport(value);
@@ -374,7 +433,21 @@ public sealed class FingerprintReaderTests
 
     private sealed class FakeFingerprintSource(IReadOnlyList<FingerprintSensorInfo> sensors, BiometricServiceState service) : IFingerprintSensorSource
     {
+        private sealed class FakeWindow(FakeFingerprintSource source) : IFingerprintTouchWindow
+        {
+            public bool IsActive => source.InFront.Count > 1 ? source.InFront.Dequeue() : source.InFront.Peek();
+            public CancellationToken Closed => source.WindowClosed.Token;
+            public Task<bool> ActivateAsync() => Task.FromResult(IsActive);
+            public Task<T> RunAsync<T>(Func<T> work) => Task.FromResult(work());
+            public void Dispose() => source.WindowDisposed = true;
+        }
+
         public bool ThrowOnList { get; init; }
+        /// <summary>What each look at the window answers, in order; the last one repeats.</summary>
+        public Queue<bool> InFront { get; init; } = new([true]);
+        public CancellationTokenSource WindowClosed { get; } = new();
+        public bool WindowDisposed { get; private set; }
+        public Task<IFingerprintTouchWindow?> OpenWindowAsync() => Task.FromResult<IFingerprintTouchWindow?>(new FakeWindow(this));
         public Func<TimeSpan, CancellationToken, Task<FingerprintTouchAttempt>>? WaitHandler { get; init; }
 
         public IReadOnlyList<FingerprintSensorInfo> ListSensors()
@@ -385,7 +458,7 @@ public sealed class FingerprintReaderTests
 
         public BiometricServiceState ReadServiceState() => service;
 
-        public Task<FingerprintTouchAttempt> WaitForTouchAsync(TimeSpan timeout, CancellationToken ct) =>
+        public Task<FingerprintTouchAttempt> WaitForTouchAsync(IFingerprintTouchWindow window, TimeSpan timeout, CancellationToken ct) =>
             WaitHandler is not null
                 ? WaitHandler(timeout, ct)
                 : Task.FromResult(new FingerprintTouchAttempt(true, sensors.FirstOrDefault()?.UnitId ?? 1, 0, null));

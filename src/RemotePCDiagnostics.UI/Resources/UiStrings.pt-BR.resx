@@ -1368,6 +1368,15 @@
   <data name="Qa.GuidedHelpCharger" xml:space="preserve">
     <value>Desconecte o carregador quando solicitado e conecte-o novamente. O Windows deve detectar cada alteração e a bateria deve começar a carregar.</value>
   </data>
+  <data name="Qa.GuidedHelpMicToSpeaker" xml:space="preserve">
+    <value>Abra o teste, pressione Iniciar e fale perto do microfone; depois informe se você se ouviu pelos alto-falantes. Esta etapa termina quando você responde.</value>
+  </data>
+  <data name="Qa.GuidedHelpSoundCheck" xml:space="preserve">
+    <value>Abra o teste, reproduza o som de teste e informe o que ouviu. Esta etapa termina quando você responde.</value>
+  </data>
+  <data name="Qa.GuidedHelpAudioDevices" xml:space="preserve">
+    <value>Abra o teste, reproduza um som em cada alto-falante e grave com cada microfone. Esta etapa termina quando todos os dispositivos forem testados ou quando você escolher aprovado ou reprovado.</value>
+  </data>
   <data name="Qa.GuidedHelpFingerprint" xml:space="preserve">
     <value>Toque no leitor de impressões digitais em até {0} segundos. O dedo não precisa estar cadastrado no Windows Hello. Esta etapa termina quando o teste obtiver um resultado.</value>
   </data>

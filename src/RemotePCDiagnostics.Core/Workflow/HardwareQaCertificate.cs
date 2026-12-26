@@ -247,6 +247,9 @@ public static class HardwareQaCertificate
             new("video-output", TestNames.ForCertItem("video-output"), DefaultSelected: false),
             new("ethernet", TestNames.ForCertItem("ethernet"), DefaultSelected: false),
             new("fingerprint", TestNames.ForCertItem("fingerprint"), DefaultSelected: false),
+            new("mic-to-speaker", TestNames.ForCertItem("mic-to-speaker"), DefaultSelected: false),
+            new("sound-check", TestNames.ForCertItem("sound-check"), DefaultSelected: false),
+            new("audio-devices", TestNames.ForCertItem("audio-devices"), DefaultSelected: false),
         ]),
         new("windows-security", Localization.CoreText.L("Cert.GroupWindowsSecurity"),
         [
@@ -310,7 +313,8 @@ public static class HardwareQaCertificate
         "benchmark" => "Performance",
         "cpu-stress" or "ram-test" or "disk-speed" or "gpu-stress" or "gpu-memory" or "npu" => Localization.CoreText.L("Cert.GroupStress"),
         "audio" or "webcam" => Localization.CoreText.L("Cert.GroupPeripherals"),
-        "keyboard" or "display" or "pointer" or "charger" or "usb-port" or "video-output" or "ethernet" or "fingerprint" => Localization.CoreText.L("Cert.GroupInteractive"),
+        "keyboard" or "display" or "pointer" or "charger" or "usb-port" or "video-output" or "ethernet" or "fingerprint"
+            or "mic-to-speaker" or "sound-check" or "audio-devices" => Localization.CoreText.L("Cert.GroupInteractive"),
         "drivers" or "integrity" or "security" => Localization.CoreText.L("Cert.GroupWindowsSecurity"),
         _ => GenericGroupLabelFor(itemId),
     };
@@ -474,7 +478,10 @@ public static class HardwareQaCertificate
             BuildAddedItem("usb-port", TestNames.ForCertItem("usb-port"), store.Get(ModuleSlugs.UsbPortCheck)),
             BuildAddedItem("video-output", TestNames.ForCertItem("video-output"), store.Get(ModuleSlugs.DisplayOutputCheck)),
             BuildAddedItem("ethernet", TestNames.ForCertItem("ethernet"), store.Get(ModuleSlugs.EthernetPort)),
-            BuildAddedItem("fingerprint", TestNames.ForCertItem("fingerprint"), store.Get(ModuleSlugs.FingerprintReader))));
+            BuildAddedItem("fingerprint", TestNames.ForCertItem("fingerprint"), store.Get(ModuleSlugs.FingerprintReader)),
+            BuildAddedItem("mic-to-speaker", TestNames.ForCertItem("mic-to-speaker"), store.Get(ModuleSlugs.MicToSpeaker)),
+            BuildAddedItem("sound-check", TestNames.ForCertItem("sound-check"), store.Get(ModuleSlugs.SoundCheck)),
+            BuildAddedItem("audio-devices", TestNames.ForCertItem("audio-devices"), store.Get(ModuleSlugs.AudioDevices))));
 
         items.Add(BuildAreaItem("drivers", TestNames.ForCertItem("drivers"), store.Get(ModuleSlugs.DeviceDrivers)));
         items.Add(BuildIntegrityItem(store.Get(ModuleSlugs.WindowsIntegrity)));
