@@ -11,6 +11,7 @@ namespace RemotePCDiagnostics.Host;
 /// its main window was the active one (its page holds the keyboard focus in WebView2's own process), and did reach a plain window. The
 /// prompts are on RPCD's page. It has its own thread, so a slow answer from Windows' biometric service doesn't freeze RPCD.
 /// </summary>
+[RemotePCDiagnostics.Core.Simulation.HardwareAccess]
 internal sealed class FingerprintTouchWindow : IFingerprintTouchWindow
 {
     private const int VkLeftButton = 0x01;
