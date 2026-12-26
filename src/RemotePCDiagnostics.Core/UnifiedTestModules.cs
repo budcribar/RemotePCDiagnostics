@@ -16,18 +16,19 @@ public interface IHandsOnModule : IDiagnosticModule
 public abstract class HandsOnDiagnosticModule : IHandsOnModule
 {
     private readonly object _gate = new();
+    private readonly string _defaultDisplayName;
     private TaskCompletionSource<DiagnosticResult>? _pending;
 
-    protected HandsOnDiagnosticModule(Guid id, string name, string displayName)
+    protected HandsOnDiagnosticModule(Guid id, string name, string defaultDisplayName)
     {
         Id = id;
         Name = name;
-        DisplayName = displayName;
+        _defaultDisplayName = defaultDisplayName;
     }
 
     public Guid Id { get; }
     public string Name { get; }
-    public string DisplayName { get; }
+    public string DisplayName => Localization.CoreText.ModuleName(Name, _defaultDisplayName);
     public bool IncludeInRunAll => false;
     public bool IsWaitingForPerson { get { lock (_gate) return _pending is not null; } }
     protected bool IsActive => IsWaitingForPerson;
@@ -83,7 +84,7 @@ public abstract class HandsOnDiagnosticModule : IHandsOnModule
 }
 
 public sealed class KeyboardTestModule(PhysicalBenchQaService qa)
-    : HandsOnDiagnosticModule(ModuleIds.KeyboardTest, ModuleSlugs.KeyboardTest, Localization.CoreText.ModuleName(ModuleSlugs.KeyboardTest, "Keyboard test (every key)"))
+    : HandsOnDiagnosticModule(ModuleIds.KeyboardTest, ModuleSlugs.KeyboardTest, "Keyboard test (every key)")
 {
     public KeyboardTestModule(PhysicalBenchQaService qa, bool observeContinuously) : this(qa)
     {
@@ -107,7 +108,7 @@ public sealed class KeyboardTestModule(PhysicalBenchQaService qa)
 }
 
 public sealed class DisplayTestModule(PhysicalBenchQaService qa)
-    : HandsOnDiagnosticModule(ModuleIds.DisplayTest, ModuleSlugs.DisplayTest, Localization.CoreText.ModuleName(ModuleSlugs.DisplayTest, "Display test (dead pixels & touch)"))
+    : HandsOnDiagnosticModule(ModuleIds.DisplayTest, ModuleSlugs.DisplayTest, "Display test (dead pixels & touch)")
 {
     public DisplayTestModule(PhysicalBenchQaService qa, bool observeContinuously) : this(qa)
     {
@@ -130,7 +131,7 @@ public sealed class DisplayTestModule(PhysicalBenchQaService qa)
 }
 
 public sealed class PointerTestModule(PointerTestService pointer, PhysicalBenchQaService qa)
-    : HandsOnDiagnosticModule(ModuleIds.PointerTest, ModuleSlugs.PointerTest, Localization.CoreText.ModuleName(ModuleSlugs.PointerTest, "Mouse, touchpad & touchscreen test"))
+    : HandsOnDiagnosticModule(ModuleIds.PointerTest, ModuleSlugs.PointerTest, "Mouse, touchpad & touchscreen test")
 {
     private int _pointerRunStarted;
     public PointerTestModule(PointerTestService pointer, PhysicalBenchQaService qa, bool observeContinuously) : this(pointer, qa)
