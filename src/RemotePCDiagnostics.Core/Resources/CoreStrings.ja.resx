@@ -1068,10 +1068,10 @@
     <value>今すぐ指紋リーダーに触れてください。</value>
   </data>
   <data name="Fingerprint.FrontPrompt" xml:space="preserve">
-    <value>この PC で指紋のウィンドウをクリックしてから、指紋リーダーに触れてください。</value>
+    <value>この PC で RPCD のウィンドウをクリックしてから、指紋リーダーに触れてください。</value>
   </data>
   <data name="Fingerprint.NotInFront" xml:space="preserve">
-    <value>この PC で指紋のウィンドウがアクティブではありませんでした。Windows はアクティブなウィンドウにのみタッチを渡します。テストをもう一度実行し、PC 本体でそのウィンドウを前面に表示したままにしてください。</value>
+    <value>この PC で RPCD のウィンドウがアクティブではありませんでした。Windows はアクティブなアプリにのみタッチを渡します。PC 本体で RPCD のウィンドウをクリックしてから、テストをもう一度実行してください。</value>
   </data>
   <data name="Fingerprint.CheckDeviceDrivers" xml:space="preserve">
     <value>デバイスマネージャーとドライバーを確認</value>

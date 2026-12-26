@@ -80,12 +80,12 @@ public interface IFingerprintSensorSource
     /// </summary>
     Task<FingerprintTouchAttempt> WaitForTouchAsync(IFingerprintTouchWindow window, TimeSpan timeout, CancellationToken ct);
 
-    /// <summary>Opens the window that asks for the touch on this PC's screen. Null when this app can't show one: then no touch can arrive.</summary>
+    /// <summary>Opens the window that receives the touch on this PC. Null when this app can't show one: then no touch can arrive.</summary>
     Task<IFingerprintTouchWindow?> OpenWindowAsync();
 }
 
 /// <summary>
-/// The window that asks for the touch. Windows gives a touch only to the app whose window is active. Disposing it closes it.
+/// The window that receives the touch. Windows gives a touch only to the app whose window is active. Disposing it closes it.
 /// </summary>
 public interface IFingerprintTouchWindow : IDisposable
 {
@@ -95,9 +95,10 @@ public interface IFingerprintTouchWindow : IDisposable
     /// <summary>Cancelled when the window is closed, also by the person.</summary>
     CancellationToken Closed { get; }
 
-    void Show(string text);
-
-    /// <summary>Asks Windows to make this the active window. False when it isn't: Windows can refuse while the person uses another app.</summary>
+    /// <summary>
+    /// Makes this the active window when RPCD's own window is. False when it isn't: the person uses another app. It then becomes active by
+    /// itself once they click RPCD.
+    /// </summary>
     Task<bool> ActivateAsync();
 
     /// <summary>Runs <paramref name="work"/> on the window's own thread.</summary>
@@ -153,7 +154,7 @@ public static class FingerprintReader
     /// <summary>How long the test waits for a finger touch before failing with a timeout.</summary>
     public static readonly TimeSpan TouchWindow = TimeSpan.FromSeconds(30);
 
-    /// <summary>How long the test waits for the person to click the touch window when it isn't the active one.</summary>
+    /// <summary>How long the test waits for the person to click RPCD when another app's window is the active one.</summary>
     public static readonly TimeSpan FrontWindow = TimeSpan.FromSeconds(30);
 
     /// <summary>Guided instruction shown while waiting for the person to touch the sensor.</summary>

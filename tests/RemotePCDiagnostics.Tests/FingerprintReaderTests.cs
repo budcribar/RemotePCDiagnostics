@@ -382,7 +382,7 @@ public sealed class FingerprintReaderTests
 
         Assert.Equal(FingerprintOutcome.Blocked, Assert.IsType<DiagnosticResult<FingerprintReaderReport>>(result).Data.Outcome);
         Assert.Contains("window", result.Message);
-        Assert.Contains(prompts, p => p.Contains("Click the fingerprint window"));
+        Assert.Contains(prompts, p => p.Contains("Click the RPCD window"));
     }
 
     [Theory]
@@ -437,7 +437,6 @@ public sealed class FingerprintReaderTests
         {
             public bool IsActive => source.InFront.Count > 1 ? source.InFront.Dequeue() : source.InFront.Peek();
             public CancellationToken Closed => source.WindowClosed.Token;
-            public void Show(string text) { }
             public Task<bool> ActivateAsync() => Task.FromResult(IsActive);
             public Task<T> RunAsync<T>(Func<T> work) => Task.FromResult(work());
             public void Dispose() => source.WindowDisposed = true;

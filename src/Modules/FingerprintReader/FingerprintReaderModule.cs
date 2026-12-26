@@ -80,7 +80,7 @@ public sealed class FingerprintReaderModule(
             return NotActive(null);
         }
 
-        Ask(CoreText.L("Fingerprint.TouchPrompt"));
+        progress?.Report(CoreText.L("Fingerprint.TouchPrompt"));
         var started = Stopwatch.GetTimestamp();
         FingerprintTouchAttempt attempt;
         using (var wait = CancellationTokenSource.CreateLinkedTokenSource(ct, window.Closed))
@@ -144,23 +144,15 @@ public sealed class FingerprintReaderModule(
             ErrorMessage: errText,
             DeviceDriversLink: link));
 
-        void Ask(string text)
-        {
-            window.Show(text);
-            progress?.Report(text);
-        }
-
         DiagnosticResult NotActive(int? hr) => ToResult(new FingerprintReaderReport(
             FingerprintOutcome.Blocked, sensors, service, HResult: hr, ErrorMessage: CoreText.L("Fingerprint.NotInFront"), DeviceDriversLink: link));
     }
 
-    /// <summary>Makes the touch window the active one, or asks the person to click it when Windows doesn't allow that.</summary>
+    /// <summary>Makes the touch window the active one, or asks the person to click RPCD when another app is in front.</summary>
     private async Task<bool> WaitForActiveAsync(IFingerprintTouchWindow window, IProgress<string>? progress, CancellationToken ct)
     {
         if (await window.ActivateAsync().ConfigureAwait(false)) return true;
-        var text = CoreText.L("Fingerprint.FrontPrompt");
-        window.Show(text);
-        progress?.Report(text);
+        progress?.Report(CoreText.L("Fingerprint.FrontPrompt"));
         var started = Stopwatch.GetTimestamp();
         while (!window.Closed.IsCancellationRequested && Stopwatch.GetElapsedTime(started) < _frontWindow)
         {
