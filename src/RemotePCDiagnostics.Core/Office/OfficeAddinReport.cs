@@ -51,7 +51,7 @@ public static class OfficeAddinReport
             _ => $"{slow.Count} slow add-ins",
         };
         var outlookMs = addins.Where(a => a.App == OfficeAddins.Outlook && a.Load == AddinLoad.AtStart).Sum(a => a.MedianMs ?? 0);
-        if (outlookMs > 0) meta = $"Outlook spends about {OfficeAddins.Seconds(outlookMs)} loading add-ins each time it opens";
+        if (outlookMs > 0) meta = $"Outlook spends {(outlookMs < 100 ? "" : "about ")}{OfficeAddins.Seconds(outlookMs)} loading add-ins each time it opens";
 
         return new("office-addins", title, slow.Count > 0 ? AreaLevel.Warning : AreaLevel.Ok, headline, meta,
             ["Add-in", "App", "Loads", "Load time"], addins.Select(Row).ToList(),

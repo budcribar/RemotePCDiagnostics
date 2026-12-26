@@ -153,6 +153,12 @@ public class OfficeAddinsTests
         Assert.Null(card.Rows[1].Actions);
     }
 
+    [Theory]
+    [InlineData(20, "Outlook spends under 0.1 s loading")]
+    [InlineData(400, "Outlook spends about 0.4 s loading")]
+    public void Says_how_long_Outlook_spends_on_addins(int ms, string text) =>
+        Assert.StartsWith(text, OfficeAddinReport.Build(Reading([Addin(3, [ms, ms, ms])]), new([]), Now).Cards[0].Meta);
+
     // ---- data files ----
 
     [Fact]
