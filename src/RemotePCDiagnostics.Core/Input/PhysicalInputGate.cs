@@ -12,8 +12,9 @@ namespace RemotePCDiagnostics.Core.Input;
 public sealed class PhysicalInputGate : IDisposable
 {
     /// <summary>How far back a hardware report may be and still back up a page event.</summary>
-    public static readonly TimeSpan Window = TimeSpan.FromMilliseconds(750);
-    private static readonly TimeSpan Keep = TimeSpan.FromSeconds(2);
+    public static readonly TimeSpan Window = TimeSpan.FromMilliseconds(2000);
+    private static readonly TimeSpan TouchpadPressWindow = TimeSpan.FromMilliseconds(750);
+    private static readonly TimeSpan Keep = TimeSpan.FromSeconds(4);
 
     private readonly IPhysicalInputMonitor? _monitor;
     private readonly TimeProvider _clock;
@@ -194,11 +195,11 @@ public sealed class PhysicalInputGate : IDisposable
     public bool Accept(PhysicalInputKind kind, PointerButton? button = null, int minContacts = 1) =>
         Verified ? TryMatch(kind, button, minContacts, countMiss: true) : AcceptUnverified();
 
-    /// <summary>Hardware reported a button press of a touchpad in the last <see cref="Window"/> (a press, not a tap).</summary>
+    /// <summary>Hardware reported a button press of a touchpad in the last <see cref="TouchpadPressWindow"/> (a press, not a tap).</summary>
     public bool RecentTouchpadPress()
     {
         lock (_gate)
-            return _lastTouchpadPress is { } at && _clock.GetUtcNow() - at <= Window;
+            return _lastTouchpadPress is { } at && _clock.GetUtcNow() - at <= TouchpadPressWindow;
     }
 
     private bool AcceptUnverified()
