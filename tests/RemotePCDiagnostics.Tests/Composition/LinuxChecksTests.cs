@@ -455,6 +455,8 @@ public sealed class LinuxChecksTests : IDisposable
         Assert.Equal("PeakOffice", iw.Ssid);
         Assert.Equal(5180, iw.FrequencyMhz);
         Assert.Equal(-58, iw.RssiDbm);
+        Assert.Equal("aa:bb:cc:dd:ee:ff", iw.Bssid);
+        Assert.Equal("780.0", iw.TxRateMbps);
 
         var proc = LinuxWifiRadioSource.ParseProcNetWireless("Inter-| sta-|   Quality        |   Discarded packets\n face | tus | link level noise |  nwid  crypt   frag\nwlp2s0: 0000   52.  -58.  -256        0      0      0\n");
         Assert.Equal(-58, proc["wlp2s0"]);

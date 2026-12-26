@@ -228,6 +228,9 @@ internal static class WlanApi
     }
 }
 
+/// <summary>One access point in Windows' list: its network's name, address, signal and centre frequency.</summary>
+internal sealed record WifiAccessPointSeen(string Ssid, string? Bssid, int Rssi, int Mhz);
+
 /// <summary>The Wi-Fi radio check's reading from the WLAN API (and airplane mode from the registry). Needs no administrator rights.</summary>
 public sealed class WlanRadioSource(ILogger? log = null, Func<TimeSpan, CancellationToken, Task>? delay = null) : IWifiRadioSource
 {
@@ -316,23 +319,23 @@ public sealed class WlanRadioSource(ILogger? log = null, Func<TimeSpan, Cancella
                 TxKbps: size >= WlanApi.CaTxRate + 4 ? (uint)Marshal.ReadInt32(d + WlanApi.CaTxRate) : 0u,
                 RxKbps: size >= WlanApi.CaRxRate + 4 ? (uint)Marshal.ReadInt32(d + WlanApi.CaRxRate) : 0u), out _) : default;
         var rssi = connected ? WlanApi.Query<int?>(s, id, WlanApi.OpRssi, (d, _) => Marshal.ReadInt32(d), out _) : null;
-        var (networks, refused) = ReadNetworks(s, id);
-        var connectedNet = networks.FirstOrDefault(n => n.Connected);
+        var (networks, accessPoints, refused) = ReadNetworks(s, id);
+        var connectedAp = ConnectedAccessPoint(conn.Bssid, networks.FirstOrDefault(n => n.Connected), accessPoints);
         var rateKbps = conn.TxKbps > 0 ? conn.TxKbps : conn.RxKbps;
         double? linkSpeedMbps = rateKbps > 0 ? Math.Round(rateKbps / 1000.0, 1) : connected ? WlanApi.AdapterLinkSpeedMbps(id) : null;
         log.Info($"Wi-Fi {description}: state={state} sw={sw} hw={hw} networks={networks.Count} refused={refused}");
         return new(id.ToString("B"), description, WlanApi.InterfaceStateName(state), sw, hw,
-            conn.Ssid is { Length: > 0 } ? conn.Ssid : null, conn.Profile is { Length: > 0 } ? conn.Profile : null, rssi ?? connectedNet?.Rssi,
-            networks, WlanApi.Supports5Ghz(s, id), refused, connectedNet?.FrequencyMhz, conn.Bssid, linkSpeedMbps);
+            conn.Ssid is { Length: > 0 } ? conn.Ssid : null, conn.Profile is { Length: > 0 } ? conn.Profile : null, rssi ?? connectedAp?.Rssi,
+            networks, WlanApi.Supports5Ghz(s, id), refused, connectedAp?.Mhz, conn.Bssid, linkSpeedMbps);
     }
 
     /// <summary>The available networks (names, security, saved profiles) joined with the access points (RSSI, frequency) by SSID.</summary>
-    private static (List<WifiNetworkSeen> Networks, bool Refused) ReadNetworks(WlanApi.Session s, Guid id)
+    private static (List<WifiNetworkSeen> Networks, List<WifiAccessPointSeen> AccessPoints, bool Refused) ReadNetworks(WlanApi.Session s, Guid id)
     {
         var g = id;
         var error = WlanApi.WlanGetAvailableNetworkList(s.Handle, ref g, 0, IntPtr.Zero, out var list);
-        if (error == WlanApi.AccessDenied) return ([], true);
-        if (error != WlanApi.Ok || list == IntPtr.Zero) return ([], false);
+        if (error == WlanApi.AccessDenied) return ([], [], true);
+        if (error != WlanApi.Ok || list == IntPtr.Zero) return ([], [], false);
         var entries = new List<(string Ssid, string Security, int Signal, bool Connected, bool HasProfile, string Profile, int Bss)>();
         try
         {
@@ -349,7 +352,7 @@ public sealed class WlanRadioSource(ILogger? log = null, Func<TimeSpan, Cancella
         }
         finally { WlanApi.WlanFreeMemory(list); }
 
-        var bss = new List<(string Ssid, int Rssi, int Mhz)>();
+        var bss = new List<WifiAccessPointSeen>();
         if (WlanApi.WlanGetNetworkBssList(s.Handle, ref g, IntPtr.Zero, 3, false, IntPtr.Zero, out var bssList) == WlanApi.Ok && bssList != IntPtr.Zero)
         {
             try
@@ -358,12 +361,22 @@ public sealed class WlanRadioSource(ILogger? log = null, Func<TimeSpan, Cancella
                 for (var i = 0; i < count; i++)
                 {
                     var e = bssList + 8 + i * WlanApi.BssEntrySize;
-                    bss.Add((WlanApi.ReadSsid(e), Marshal.ReadInt32(e + WlanApi.BssRssi), Marshal.ReadInt32(e + WlanApi.BssFrequencyKhz) / 1000));
+                    bss.Add(new(WlanApi.ReadSsid(e), WlanApi.ReadBssid(e + WlanApi.BssBssid), Marshal.ReadInt32(e + WlanApi.BssRssi), Marshal.ReadInt32(e + WlanApi.BssFrequencyKhz) / 1000));
                 }
             }
             finally { WlanApi.WlanFreeMemory(bssList); }
         }
-        return (Join(entries, bss), false);
+        return (Join(entries, bss.Select(b => (b.Ssid, b.Rssi, b.Mhz)).ToList()), bss, false);
+    }
+
+    /// <summary>The access point the adapter is connected to, by its address. One name is often on both bands and on several mesh nodes, so the
+    /// strongest access point of the network is not used in its place: without a match, only a network with a single access point answers.</summary>
+    internal static WifiAccessPointSeen? ConnectedAccessPoint(string? bssid, WifiNetworkSeen? connectedNetwork, IReadOnlyList<WifiAccessPointSeen> accessPoints)
+    {
+        if (bssid is not null && accessPoints.FirstOrDefault(a => string.Equals(a.Bssid, bssid, StringComparison.OrdinalIgnoreCase)) is { } exact)
+            return exact;
+        if (connectedNetwork is not { AccessPoints: <= 1 }) return null;
+        return accessPoints.FirstOrDefault(a => a.Ssid == connectedNetwork.Ssid);
     }
 
     /// <summary>One network per SSID: connected and saved flags from any entry, the strongest access point's RSSI and frequency.</summary>

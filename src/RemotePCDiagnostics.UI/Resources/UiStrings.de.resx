@@ -5418,6 +5418,9 @@
   <data name="Network.SignalMeter.Disconnected" xml:space="preserve">
     <value>WLAN ist nicht verbunden.</value>
   </data>
+  <data name="Network.SignalMeter.NoReading" xml:space="preserve">
+    <value>Verbunden, aber der Adapter meldet keine Signalstärke.</value>
+  </data>
   <data name="Network.SignalMeter.Roamed" xml:space="preserve">
     <value>AP gewechselt: {0}×</value>
   </data>

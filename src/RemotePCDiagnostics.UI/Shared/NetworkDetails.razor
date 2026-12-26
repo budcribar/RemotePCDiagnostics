@@ -19,7 +19,7 @@
                 }
             </div>
             <div class="wifi-meter-actions">
-                @if (_samples.Count > 0)
+                @if (HasSamples)
                 {
                     <button type="button" class="btn btn-sm" data-testid="wifi-meter-reset" @onclick="ResetHistory">@L("Network.SignalMeter.Reset")</button>
                 }
@@ -29,13 +29,13 @@
             </div>
         </div>
 
-        @if (!_running && _latest is null)
+        @if (!HasSamples)
         {
-            <p class="meta wifi-meter-hint">@L("Network.SignalMeter.Hint")</p>
+            <p class="meta wifi-meter-hint" data-testid="wifi-meter-hint">@L("Network.SignalMeter.Hint")</p>
         }
-        else if (_latest is { IsConnected: true, Rssi: { } rssi } iface)
+        @if (_latest is { IsConnected: true, Rssi: { } rssi } iface)
         {
-            var pct = RssiToPercent(rssi, iface);
+            var pct = WifiRadio.QualityOf(rssi);
             var band = WifiRadio.BandOf(iface.ConnectedFrequencyMhz);
             var ch = WifiRadio.ChannelOf(iface.ConnectedFrequencyMhz);
             <div class="wifi-meter-readout">
@@ -70,26 +70,34 @@
                     }
                 </div>
             </div>
-
-            @if (_samples.Count >= 2)
-            {
-                <div class="wifi-meter-chart-wrap" data-testid="wifi-meter-chart">
-                    <svg class="wifi-meter-chart" viewBox="0 0 300 72" preserveAspectRatio="none" aria-hidden="true">
-                        <line x1="0" y1="@YForDbm(-60)" x2="300" y2="@YForDbm(-60)" class="wifi-meter-guide wifi-meter-guide-good" />
-                        <line x1="0" y1="@YForDbm(-72)" x2="300" y2="@YForDbm(-72)" class="wifi-meter-guide wifi-meter-guide-weak" />
-                        <polyline points="@BuildSparklinePoints(_samples)" class="wifi-meter-line wifi-meter-line-@q" fill="none" />
-                    </svg>
-                    <div class="wifi-meter-stats meta" data-testid="wifi-meter-stats">
-                        <span>@L("Network.SignalMeter.Min"): @_minDbm dBm</span>
-                        <span>@L("Network.SignalMeter.Max"): @_maxDbm dBm</span>
-                        <span>@L("Network.SignalMeter.Samples", _samples.Count)</span>
-                    </div>
-                </div>
-            }
         }
-        else if (_latest is not null)
+        else if (_latest is { IsConnected: true })
+        {
+            <p class="meta wifi-meter-hint" data-testid="wifi-meter-no-reading">@L("Network.SignalMeter.NoReading")</p>
+        }
+        else if (_latest is not null || (_running && HasSamples))
         {
             <p class="meta wifi-meter-hint" data-testid="wifi-meter-disconnected">@L("Network.SignalMeter.Disconnected")</p>
+        }
+
+        @* The chart stays up while Wi-Fi is lost: the gap it leaves is the dead spot. *@
+        @if (HasSamples && _samples.Count >= 2)
+        {
+            <div class="wifi-meter-chart-wrap" data-testid="wifi-meter-chart">
+                <svg class="wifi-meter-chart" viewBox="0 0 300 72" preserveAspectRatio="none" aria-hidden="true">
+                    <line x1="0" y1="@YForDbm(WifiRadio.GoodRssiDbm)" x2="300" y2="@YForDbm(WifiRadio.GoodRssiDbm)" class="wifi-meter-guide wifi-meter-guide-good" />
+                    <line x1="0" y1="@YForDbm(WifiRadio.WeakRssiDbm)" x2="300" y2="@YForDbm(WifiRadio.WeakRssiDbm)" class="wifi-meter-guide wifi-meter-guide-weak" />
+                    @foreach (var points in BuildSparklineSegments(_samples))
+                    {
+                        <polyline points="@points" class="wifi-meter-line wifi-meter-line-@q" fill="none" />
+                    }
+                </svg>
+                <div class="wifi-meter-stats meta" data-testid="wifi-meter-stats">
+                    <span>@L("Network.SignalMeter.Min"): @_minDbm dBm</span>
+                    <span>@L("Network.SignalMeter.Max"): @_maxDbm dBm</span>
+                    <span>@L("Network.SignalMeter.Samples", _samples.Count(v => v is not null))</span>
+                </div>
+            </div>
         }
     </section>
 }
@@ -102,13 +110,17 @@
     private bool? _hasWifiAdapter;
     private bool _running;
     private bool _disposed;
+    private readonly CancellationTokenSource _lifetime = new();
     private CancellationTokenSource? _pollCts;
     private WifiRadioInterface? _latest;
-    private readonly List<int> _samples = [];
+    private readonly List<int?> _samples = [];
     private int _minDbm = int.MaxValue;
     private int _maxDbm = int.MinValue;
     private string? _lastBssid;
     private int _roamCount;
+
+    /// <summary>Set once a reading was recorded; false again after Reset.</summary>
+    private bool HasSamples => _maxDbm != int.MinValue;
 
     protected override async Task OnInitializedAsync()
     {
@@ -121,12 +133,12 @@
         }
         try
         {
-            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(3));
-            var reading = await _radio.ReadAsync(scan: false, cts.Token);
+            // No short timeout here: Windows can hold the first read back while its location prompt is open. The source has its own limit.
+            var reading = await _radio.ReadAsync(scan: false, _lifetime.Token);
             if (_disposed) return;
-            _hasWifiAdapter = reading.Interfaces.Count > 0;
-            if (_hasWifiAdapter == true)
-                _latest = PickInterface(reading);
+            _hasWifiAdapter = reading.Interfaces.Count > 0 || reading.NotAnswered;
+            // Started before this answer: the meter's own readings are newer.
+            _latest ??= PickInterface(reading);
         }
         catch
         {
@@ -143,11 +155,14 @@
         }
         if (_radio is null) return;
         _running = true;
-        _pollCts?.Cancel();
-        _pollCts?.Dispose();
+        // A pause is a gap in the chart, and moving to another access point during it isn't a roam the meter saw.
+        if (HasSamples) AddSample(null);
+        _lastBssid = null;
         var cts = _pollCts = new CancellationTokenSource();
-        await PollOnceAsync(cts.Token);
-        _ = RunPollLoopAsync(cts);
+        // The token, not the source: Stop disposes the source while a read may still be going.
+        var token = cts.Token;
+        await PollOnceAsync(token);
+        _ = RunPollLoopAsync(token);
     }
 
     private void StopMeter()
@@ -164,46 +179,54 @@
         _minDbm = int.MaxValue;
         _maxDbm = int.MinValue;
         _roamCount = 0;
-        _lastBssid = _latest?.ConnectedBssid;
-        if (_latest is { IsConnected: true, Rssi: { } rssi })
+        _lastBssid = null;
+        if (_running && _latest is { IsConnected: true, Rssi: { } rssi })
             RecordSample(rssi, _latest.ConnectedBssid);
     }
 
-    private async Task RunPollLoopAsync(CancellationTokenSource cts)
+    private async Task RunPollLoopAsync(CancellationToken ct)
     {
         try
         {
             using var timer = new PeriodicTimer(PollInterval);
-            while (await timer.WaitForNextTickAsync(cts.Token))
-            {
-                if (_disposed || !_running) break;
-                await PollOnceAsync(cts.Token);
-            }
+            while (await timer.WaitForNextTickAsync(ct))
+                await PollOnceAsync(ct);
         }
         catch (OperationCanceledException) { }
     }
 
     private async Task PollOnceAsync(CancellationToken ct)
     {
-        if (_radio is null || _disposed) return;
+        if (_radio is null || _disposed || ct.IsCancellationRequested) return;
         try
         {
             var reading = await _radio.ReadAsync(scan: false, ct);
             if (_disposed || ct.IsCancellationRequested) return;
-            var iface = PickInterface(reading);
-            _latest = iface;
-            if (iface is { IsConnected: true, Rssi: { } rssi })
-                RecordSample(rssi, iface.ConnectedBssid);
+            // A read that failed says nothing about the signal: keep the last reading.
+            if (reading.Error is not null && reading.Interfaces.Count == 0) return;
+            _latest = PickInterface(reading);
+            if (_latest is not { IsConnected: true })
+            {
+                if (HasSamples) AddSample(null);
+            }
+            else if (_latest.Rssi is { } rssi)
+                RecordSample(rssi, _latest.ConnectedBssid);
             await InvokeAsync(StateHasChanged);
         }
         catch (OperationCanceledException) { }
         catch { }
     }
 
-    private void RecordSample(int rssi, string? bssid)
+    /// <summary>Adds a reading to the chart; null is a second without Wi-Fi.</summary>
+    private void AddSample(int? rssi)
     {
         _samples.Add(rssi);
         if (_samples.Count > MaxSamples) _samples.RemoveAt(0);
+    }
+
+    private void RecordSample(int rssi, string? bssid)
+    {
+        AddSample(rssi);
         if (rssi < _minDbm) _minDbm = rssi;
         if (rssi > _maxDbm) _maxDbm = rssi;
         if (!string.IsNullOrWhiteSpace(bssid))
@@ -220,28 +243,33 @@
     private string CurrentQuality =>
         _latest is { IsConnected: true, Rssi: { } rssi } ? QualityFor(rssi) : "none";
 
+    /// <summary>The same limits as the check's Wi-Fi cards below the meter.</summary>
     internal static string QualityFor(int rssiDbm) => rssiDbm switch
     {
-        >= -60 => "good",
-        >= -72 => "fair",
+        > WifiRadio.GoodRssiDbm => "good",
+        >= WifiRadio.WeakRssiDbm => "fair",
         _ => "weak",
     };
 
-    internal static int RssiToPercent(int rssiDbm, WifiRadioInterface? iface = null)
+    /// <summary>The chart's lines, one per unbroken run of readings, so lost Wi-Fi shows as a gap.</summary>
+    internal static IReadOnlyList<string> BuildSparklineSegments(IReadOnlyList<int?> samples)
     {
-        var seen = iface?.Networks.FirstOrDefault(n => n.Connected)?.SignalPercent;
-        if (seen is >= 0 and <= 100) return seen.Value;
-        return Math.Clamp((rssiDbm + 100) * 2, 0, 100);
-    }
-
-    internal static string BuildSparklinePoints(IReadOnlyList<int> samples)
-    {
-        if (samples.Count == 0) return "";
-        if (samples.Count == 1)
-            return FormattableString.Invariant($"0,{YForDbm(samples[0])} 300,{YForDbm(samples[0])}");
-        var step = 300.0 / (samples.Count - 1);
-        return string.Join(' ', samples.Select((v, i) =>
-            string.Create(CultureInfo.InvariantCulture, $"{i * step:0.##},{YForDbm(v)}")));
+        var step = samples.Count > 1 ? 300.0 / (samples.Count - 1) : 0;
+        var segments = new List<string>();
+        var run = new List<string>();
+        for (var i = 0; i <= samples.Count; i++)
+        {
+            if (i < samples.Count && samples[i] is { } dbm)
+            {
+                run.Add(string.Create(CultureInfo.InvariantCulture, $"{i * step:0.##},{YForDbm(dbm)}"));
+                continue;
+            }
+            // A single reading between two gaps is drawn as a dot.
+            if (run.Count == 1) run.Add(run[0]);
+            if (run.Count > 0) segments.Add(string.Join(' ', run));
+            run.Clear();
+        }
+        return segments;
     }
 
     private static string YForDbm(int dbm)
@@ -279,6 +307,8 @@
     public override void Dispose()
     {
         _disposed = true;
+        _lifetime.Cancel();
+        _lifetime.Dispose();
         StopMeter();
         base.Dispose();
     }
