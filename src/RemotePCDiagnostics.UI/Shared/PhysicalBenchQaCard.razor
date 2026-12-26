@@ -401,6 +401,8 @@ else
     /// <summary>The person already started a run (Run selected, the QA run): show the keyboard without waiting for Start.</summary>
     [Parameter] public bool AutoStartKeyboard { get; set; }
     [Parameter] public Action<string, PhysicalCheckOutcome>? OnOutcomeChanged { get; set; }
+    /// <summary>Notifies the host page when keyboard capture starts or stops so it can tuck the test list for full width.</summary>
+    [Parameter] public Action<bool>? OnKeyboardCaptureChanged { get; set; }
     /// <summary>A remote session is connected: when keys can't be checked against the keyboard, none count.</summary>
     [Parameter] public bool RemoteSessionActive { get; set; }
 
@@ -421,6 +423,7 @@ else
     private bool _hasAutoLaunchedDisplay;
 
     private bool _capturingKeys;
+    private bool _notifiedCapturingKeys;
     // What the page script was last told (rpdKeyboardTest.set in dialogs.js): it catches and lights the keys, and sends them here in batches.
     private DotNetObjectReference<PhysicalBenchQaCard>? _selfRef;
     private ElementReference? _jsZone;
@@ -641,6 +644,12 @@ else
             _osKeyLease?.Dispose();
             _osKeyLease = null;
         }
+        var activeCapture = _capturingKeys && !IsRemoteDisplay;
+        if (activeCapture != _notifiedCapturingKeys)
+        {
+            _notifiedCapturingKeys = activeCapture;
+            OnKeyboardCaptureChanged?.Invoke(activeCapture);
+        }
         await SyncKeyScriptAsync();
         if (_shouldFocusKeyZone)
         {
@@ -739,6 +748,11 @@ else
         _keyGate?.Dispose();
         _osKeyLease?.Dispose();
         _osKeyLease = null;
+        if (_notifiedCapturingKeys)
+        {
+            _notifiedCapturingKeys = false;
+            OnKeyboardCaptureChanged?.Invoke(false);
+        }
         _selfRef?.Dispose();
         _selfRef = null;
         if (_displayOverlayOpen)

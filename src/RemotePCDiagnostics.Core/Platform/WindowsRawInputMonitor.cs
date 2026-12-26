@@ -31,7 +31,10 @@ public sealed unsafe class WindowsRawInputMonitor(ILogger? log = null) : IPhysic
     private nint _hwnd;
     private volatile string? _failure;
     private WndProc? _wndProc;
+    private readonly object _osKeyGate = new();
     private LowLevelKeyboardProc? _llHookProc;
+    private Thread? _llHookThread;
+    private uint _llHookThreadId;
     private nint _llHook;
     private Action<string, bool>? _osKeyCallback;
 
@@ -79,19 +82,15 @@ public sealed unsafe class WindowsRawInputMonitor(ILogger? log = null) : IPhysic
     public IDisposable SuppressOsKeys(Action<string, bool> onKey)
     {
         ArgumentNullException.ThrowIfNull(onKey);
-        var inner = Listen();
         Volatile.Write(ref _osKeyCallback, onKey);
-        var hwnd = Volatile.Read(ref _hwnd);
-        if (hwnd != 0) PostMessageW(hwnd, WmSyncOsKeyHook, 0, 0);
-        return new OsKeyLease(this, onKey, inner);
+        StartOsKeyHookThread();
+        return new OsKeyLease(this, onKey);
     }
 
-    private void ReleaseOsKeys(Action<string, bool> onKey, IDisposable inner)
+    private void ReleaseOsKeys(Action<string, bool> onKey)
     {
-        Interlocked.CompareExchange(ref _osKeyCallback, null, onKey);
-        var hwnd = Volatile.Read(ref _hwnd);
-        if (hwnd != 0) PostMessageW(hwnd, WmSyncOsKeyHook, 0, 0);
-        inner.Dispose();
+        if (ReferenceEquals(Interlocked.CompareExchange(ref _osKeyCallback, null, onKey), onKey))
+            StopOsKeyHookThread();
     }
 
     internal static string? MapSuppressedOsKey(uint vkCode) => vkCode switch
@@ -104,18 +103,20 @@ public sealed unsafe class WindowsRawInputMonitor(ILogger? log = null) : IPhysic
         _ => null,
     };
 
-    private sealed class OsKeyLease(WindowsRawInputMonitor owner, Action<string, bool> onKey, IDisposable inner) : IDisposable
+    private sealed class OsKeyLease(WindowsRawInputMonitor owner, Action<string, bool> onKey) : IDisposable
     {
         private int _disposed;
         public void Dispose()
         {
             if (Interlocked.Exchange(ref _disposed, 1) == 0)
-                owner.ReleaseOsKeys(onKey, inner);
+                owner.ReleaseOsKeys(onKey);
         }
     }
 
     public void Dispose()
     {
+        Volatile.Write(ref _osKeyCallback, null);
+        StopOsKeyHookThread();
         lock (_gate) _leases = 0;
         Stop();
     }
@@ -182,7 +183,6 @@ public sealed unsafe class WindowsRawInputMonitor(ILogger? log = null) : IPhysic
             if (!Register(hwnd, RidevInputSink)) { Fail("Windows refused to report raw input."); DestroyWindow(hwnd); return; }
             // Not under the lock: Listen holds it while it waits for this thread to be ready.
             Interlocked.Exchange(ref _hwnd, hwnd);
-            SyncOsKeyHook();
             ready.TrySetResult();
             Msg msg;
             while (GetMessageW(&msg, 0, 0, 0) > 0)
@@ -222,51 +222,106 @@ public sealed unsafe class WindowsRawInputMonitor(ILogger? log = null) : IPhysic
             case WmInput:
                 try { OnRawInput(lParam); } catch { }
                 break;
-            case WmSyncOsKeyHook:
-                SyncOsKeyHook();
-                return 0;
             case WmClose:
-                RemoveOsKeyHook();
                 // Registration is per process: leave it when a new listener has already registered its own window.
                 var current = Volatile.Read(ref _hwnd);
                 if (current == 0 || current == hwnd) Register(0, RidevRemove);
                 DestroyWindow(hwnd);
                 return 0;
             case WmDestroy:
-                RemoveOsKeyHook();
                 PostQuitMessage(0);
                 return 0;
         }
         return DefWindowProcW(hwnd, msg, wParam, lParam);
     }
 
-    private void SyncOsKeyHook()
+    // WH_KEYBOARD_LL runs on its own dedicated message-pump thread (never sharing the WM_INPUT/cfgmgr32 thread)
+    // so device-resolution I/O can never stall the hook past Windows' LowLevelHooksTimeout (~300 ms) and cause a silent unhook.
+    private void StartOsKeyHookThread()
     {
-        var want = Volatile.Read(ref _osKeyCallback) is not null;
-        if (want && _llHook == 0)
+        TaskCompletionSource? ready = null;
+        lock (_osKeyGate)
         {
-            _llHookProc ??= LowLevelKeyboardHook;
-            var fn = Marshal.GetFunctionPointerForDelegate(_llHookProc);
-            var h = SetWindowsHookExW(WhKeyboardLl, fn, GetModuleHandleW(null), 0);
-            if (h == 0) h = SetWindowsHookExW(WhKeyboardLl, fn, 0, 0);
-            Volatile.Write(ref _llHook, h);
-            if (h == 0)
-                _log?.Warn($"OS key suppression hook failed (Win32 error {Marshal.GetLastWin32Error()}).");
-            else
-                _log?.Info("OS key suppression hook installed.");
+            if (_llHookThread is not null) return;
+            ready = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var t = new Thread(() => RunOsKeyHook(ready)) { IsBackground = true, Name = "RPCD OS key hook" };
+            _llHookThread = t;
+            t.SetApartmentState(ApartmentState.STA);
+            t.Start();
         }
-        else if (!want && _llHook != 0)
-        {
-            RemoveOsKeyHook();
-        }
+        ready.Task.Wait(TimeSpan.FromSeconds(5));
     }
 
-    private void RemoveOsKeyHook()
+    private void StopOsKeyHookThread()
     {
-        var h = Interlocked.Exchange(ref _llHook, 0);
-        if (h == 0) return;
-        UnhookWindowsHookEx(h);
-        _log?.Info("OS key suppression hook removed.");
+        Thread? thread;
+        uint tid;
+        lock (_osKeyGate)
+        {
+            thread = _llHookThread;
+            tid = _llHookThreadId;
+            _llHookThread = null;
+            _llHookThreadId = 0;
+        }
+        if (thread is null) return;
+        if (tid != 0) PostThreadMessageW(tid, WmQuit, 0, 0);
+        thread.Join(TimeSpan.FromSeconds(2));
+    }
+
+    private void RunOsKeyHook(TaskCompletionSource ready)
+    {
+        nint hook = 0;
+        try
+        {
+            // Ensure this thread has a message queue before signaling ready so PostThreadMessageW(WM_QUIT) always lands.
+            Msg peek;
+            PeekMessageW(&peek, 0, 0, 0, PmNoRemove);
+            var tid = GetCurrentThreadId();
+            lock (_osKeyGate) _llHookThreadId = tid;
+
+            _llHookProc ??= LowLevelKeyboardHook;
+            var fn = Marshal.GetFunctionPointerForDelegate(_llHookProc);
+            hook = SetWindowsHookExW(WhKeyboardLl, fn, GetModuleHandleW(null), 0);
+            if (hook == 0) hook = SetWindowsHookExW(WhKeyboardLl, fn, 0, 0);
+            Volatile.Write(ref _llHook, hook);
+            if (hook == 0)
+            {
+                _log?.Warn($"OS key suppression hook failed (Win32 error {Marshal.GetLastWin32Error()}).");
+                return;
+            }
+            _log?.Info("OS key suppression hook installed.");
+            ready.TrySetResult();
+
+            Msg msg;
+            while (GetMessageW(&msg, 0, 0, 0) > 0)
+            {
+                TranslateMessage(&msg);
+                DispatchMessageW(&msg);
+            }
+        }
+        catch (Exception ex)
+        {
+            _log?.Warn($"OS key suppression hook thread error: {ex.Message}");
+        }
+        finally
+        {
+            var h = Interlocked.Exchange(ref _llHook, 0);
+            if (h == 0) h = hook;
+            if (h != 0)
+            {
+                UnhookWindowsHookEx(h);
+                _log?.Info("OS key suppression hook removed.");
+            }
+            lock (_osKeyGate)
+            {
+                if (ReferenceEquals(_llHookThread, Thread.CurrentThread))
+                {
+                    _llHookThread = null;
+                    _llHookThreadId = 0;
+                }
+            }
+            ready.TrySetResult();
+        }
     }
 
     private nint LowLevelKeyboardHook(int nCode, nint wParam, nint lParam)
@@ -651,7 +706,8 @@ public sealed unsafe class WindowsRawInputMonitor(ILogger? log = null) : IPhysic
 
     // ---- Win32 ----
 
-    private const uint WmInput = 0x00FF, WmClose = 0x0010, WmDestroy = 0x0002, WmSyncOsKeyHook = 0x8001;
+    private const uint WmInput = 0x00FF, WmClose = 0x0010, WmDestroy = 0x0002, WmQuit = 0x0012;
+    private const uint PmNoRemove = 0x0000;
     private const int WhKeyboardLl = 13;
     private const uint GaRoot = 2, GaRootOwner = 3;
     private const nint WmKeyDown = 0x0100, WmKeyUp = 0x0101, WmSysKeyDown = 0x0104, WmSysKeyUp = 0x0105;
@@ -772,9 +828,11 @@ public sealed unsafe class WindowsRawInputMonitor(ILogger? log = null) : IPhysic
     [DllImport("user32.dll")] private static extern bool DestroyWindow(nint hwnd);
     [DllImport("user32.dll")] private static extern nint DefWindowProcW(nint hwnd, uint msg, nint wParam, nint lParam);
     [DllImport("user32.dll")] private static extern int GetMessageW(Msg* msg, nint hwnd, uint min, uint max);
+    [DllImport("user32.dll")] private static extern bool PeekMessageW(Msg* msg, nint hwnd, uint min, uint max, uint removeMsg);
     [DllImport("user32.dll")] private static extern bool TranslateMessage(Msg* msg);
     [DllImport("user32.dll")] private static extern nint DispatchMessageW(Msg* msg);
     [DllImport("user32.dll")] private static extern bool PostMessageW(nint hwnd, uint msg, nint wParam, nint lParam);
+    [DllImport("user32.dll")] private static extern bool PostThreadMessageW(uint idThread, uint msg, nint wParam, nint lParam);
     [DllImport("user32.dll")] private static extern void PostQuitMessage(int code);
     [DllImport("user32.dll", SetLastError = true)] private static extern nint SetWindowsHookExW(int idHook, nint lpfn, nint hMod, uint dwThreadId);
     [DllImport("user32.dll", SetLastError = true)] private static extern bool UnhookWindowsHookEx(nint hhk);
@@ -783,6 +841,7 @@ public sealed unsafe class WindowsRawInputMonitor(ILogger? log = null) : IPhysic
     [DllImport("user32.dll")] private static extern nint GetAncestor(nint hWnd, uint gaFlags);
     [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(nint hWnd, out uint lpdwProcessId);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetWindowTextW(nint hWnd, char* lpString, int nMaxCount);
+    [DllImport("kernel32.dll")] private static extern uint GetCurrentThreadId();
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] private static extern nint GetModuleHandleW(string? name);
     [DllImport("hid.dll")] private static extern int HidP_GetUsageValue(int reportType, ushort usagePage, ushort linkCollection, ushort usage, out uint value, byte* preparsed, byte* report, uint length);
     [DllImport("hid.dll")] private static extern int HidP_GetUsages(int reportType, ushort usagePage, ushort linkCollection, ushort* usages, ref uint length, byte* preparsed, byte* report, uint reportLength);

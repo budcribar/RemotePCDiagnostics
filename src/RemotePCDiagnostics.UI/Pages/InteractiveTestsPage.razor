@@ -84,7 +84,7 @@
         : new PointerTestSnapshot();
     var ptrSnap = pointerSnap;
     var senSnap = ActiveSensorTest.Current;
-    var anyRunning = _isBatchRunning || ptrSnap.Verdict == PointerTestVerdict.Running || senSnap.Verdict == SensorTestVerdict.Running || camRunning || s2mRunning || m2sRunning || scRunning || wfRunning || ethRunning || chRunning || fpRunning || usbRunning || adRunning || dvRunning;
+    var anyRunning = _isBatchRunning || _keyboardCapturing || ptrSnap.Verdict == PointerTestVerdict.Running || senSnap.Verdict == SensorTestVerdict.Running || camRunning || s2mRunning || m2sRunning || scRunning || wfRunning || ethRunning || chRunning || fpRunning || usbRunning || adRunning || dvRunning;
     if (anyRunning && !_wasRunning) { _wasRunning = true; _listTucked = true; }
     else if (!anyRunning && _wasRunning) { _wasRunning = false; _listTucked = false; _openedFocused = false; _tuckedBySelect = false; }
     if (_selectedTestId is null && !anyRunning) { _listTucked = false; _tuckedBySelect = false; }
@@ -648,7 +648,7 @@
             <CascadingValue Name="RunSelectedActive" Value="_isBatchRunning">
             @if (_selectedTestId == "keyboard")
             {
-                <PhysicalBenchQaCard Service="ActivePhysicalQa" FilterSection="keyboard" CardShell="false" IsRemoteDisplay="_isRemoteDisplay" HandToPerson="HandToPersonForKeyboardAsync" RemoteSessionActive="RemoteSessionActive" AutoStartKeyboard="_isBatchRunning" OnOutcomeChanged="OnPhysicalOutcome" />
+                <PhysicalBenchQaCard Service="ActivePhysicalQa" FilterSection="keyboard" CardShell="false" IsRemoteDisplay="_isRemoteDisplay" HandToPerson="HandToPersonForKeyboardAsync" RemoteSessionActive="RemoteSessionActive" AutoStartKeyboard="_isBatchRunning" OnOutcomeChanged="OnPhysicalOutcome" OnKeyboardCaptureChanged="OnKeyboardCaptureChanged" />
             }
             else if (_selectedTestId == "pointer")
             {
@@ -1711,6 +1711,14 @@
     private bool _wasRunning;
     private bool _openedFocused;
     private bool _tuckedBySelect;
+    private bool _keyboardCapturing;
+
+    private void OnKeyboardCaptureChanged(bool capturing)
+    {
+        if (_keyboardCapturing == capturing) return;
+        _keyboardCapturing = capturing;
+        if (!_disposed) _ = InvokeAsync(StateHasChanged);
+    }
 
     private static readonly TimeSpan[] CamDurationChoices = [TimeSpan.FromSeconds(3), TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(10)];
     private IReadOnlyList<WebcamDevice> _camDevices = [];
