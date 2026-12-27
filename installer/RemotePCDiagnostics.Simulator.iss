@@ -11,10 +11,10 @@
 ; keep the simulated PC's consent, key and shop instead of this build's). Setup stops a running simulated Agent before it copies files.
 
 #ifndef AppVersion
-  #define AppVersion "1.5.0"
+  #define AppVersion "1.5.1"
 #endif
 #ifndef AppNumericVersion
-  #define AppNumericVersion "1.5.0.0"
+  #define AppNumericVersion "1.5.1.0"
 #endif
 #ifndef RepoRoot
   #define RepoRoot ".."

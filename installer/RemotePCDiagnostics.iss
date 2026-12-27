@@ -2,10 +2,10 @@
 ; Build via: pwsh -NoProfile -File installer/Build-Installer.ps1
 
 #ifndef AppVersion
-  #define AppVersion "1.5.0"
+  #define AppVersion "1.5.1"
 #endif
 #ifndef AppNumericVersion
-  #define AppNumericVersion "1.5.0.0"
+  #define AppNumericVersion "1.5.1.0"
 #endif
 #ifndef RepoRoot
   #define RepoRoot ".."
