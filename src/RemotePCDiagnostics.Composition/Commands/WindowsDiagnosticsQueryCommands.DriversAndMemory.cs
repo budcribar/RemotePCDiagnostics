@@ -26,6 +26,14 @@ public sealed partial class WindowsDiagnosticsQueryCommands
     private DateTimeOffset _cachedCatalogAtUtc;
     private Task<VendorDriverScan?>? _inFlightCatalogScan;
 
+    private static readonly TimeSpan PnpSnapshotCacheTtl = TimeSpan.FromSeconds(45);
+    private sealed record CachedPnpDevice(
+        string Name, string DeviceId, string HardwareId, string? Class, string? Status,
+        int ProblemCode, string? Provider, string? Version, string? Date, string? InfName, string? Signer);
+    private readonly Lock _pnpGate = new();
+    private IReadOnlyList<CachedPnpDevice>? _cachedPnpDevices;
+    private DateTimeOffset _cachedPnpAtUtc;
+
     // ---- Phase 3A: drivers.lookup@1 ----
 
     public async Task<DiagnosticsQueryReply> DriversLookupAsync(DriversLookupRequest request, CancellationToken cancellationToken)
@@ -67,104 +75,142 @@ public sealed partial class WindowsDiagnosticsQueryCommands
         var matchTokens = new List<string>();
         var needPnpQuery = hasDeviceQuery || includes.Contains("installed") || includes.Contains("problem") || includes.Contains("driverStore");
 
+        // Pre-warm a cold OEM driver catalog scan in parallel with the PnP query so they overlap instead of running back-to-back.
+        if (includes.Contains("catalog"))
+            PrewarmDriverCatalogScan();
+
         if (needPnpQuery)
         {
-            var script = """
-                $ErrorActionPreference = 'SilentlyContinue'
-                $entities = @(Get-CimInstance Win32_PnPEntity -ErrorAction SilentlyContinue)
-                $drivers = @{}
-                foreach ($d in @(Get-CimInstance Win32_PnPSignedDriver -ErrorAction SilentlyContinue)) {
-                    if ($d.DeviceID) { $drivers[$d.DeviceID] = $d }
-                }
-                $rows = New-Object System.Collections.Generic.List[object]
-                foreach ($e in $entities) {
-                    $did = [string]$e.PNPDeviceID
-                    $drv = if ($did -and $drivers.ContainsKey($did)) { $drivers[$did] } else { $null }
-                    $hw = if ($e.HardwareID -and $e.HardwareID.Count -gt 0) { [string]$e.HardwareID[0] } else { $null }
-                    $dt = if ($drv -and $drv.DriverDate) { try { ([datetime]$drv.DriverDate).ToString('yyyy-MM-dd') } catch { $null } } else { $null }
-                    $rows.Add([pscustomobject]@{
-                        name = [string]$e.Name
-                        deviceId = $did
-                        hardwareId = $hw
-                        class = [string]$e.PNPClass
-                        status = [string]$e.Status
-                        problemCode = [int]$e.ConfigManagerErrorCode
-                        provider = if ($drv) { [string]$drv.DriverProviderName } else { [string]$e.Manufacturer }
-                        version = if ($drv) { [string]$drv.DriverVersion } else { $null }
-                        date = $dt
-                        infName = if ($drv) { [string]$drv.InfName } else { $null }
-                        signer = if ($drv) { [string]$drv.Signer } else { $null }
-                    })
-                }
-                $rows | ConvertTo-Json -Depth 3 -Compress
-                """;
-
-            var (doc, timedOut, error) = await RunPsJsonAsync(script, cancellationToken).ConfigureAwait(false);
-            if (doc is null && hasDeviceQuery)
-                return timedOut ? Partial("{\"installed\":[],\"truncated\":true}", error) : Failed(error ?? "Driver query failed.");
-
-            if (doc is not null)
+            IReadOnlyList<CachedPnpDevice>? pnpList = null;
+            if (!commands.IsScripted)
             {
-                using (doc)
+                lock (_pnpGate)
                 {
-                    foreach (var el in AsArray(doc.RootElement))
-                    {
-                        var name = Str(el, "name") ?? "";
-                        var devId = Str(el, "deviceId") ?? "";
-                        var hwId = Str(el, "hardwareId") ?? "";
-                        var probCode = Int(el, "problemCode") ?? 0;
+                    if (_cachedPnpDevices is not null && DateTimeOffset.UtcNow - _cachedPnpAtUtc < PnpSnapshotCacheTtl)
+                        pnpList = _cachedPnpDevices;
+                }
+            }
 
-                        var row = new JsonObject
-                        {
-                            ["name"] = DiagnosticQuerySupport.CapText(name, 200, out _),
-                            ["deviceId"] = devId,
-                            ["hardwareId"] = string.IsNullOrWhiteSpace(hwId) ? null : hwId,
-                            ["class"] = Str(el, "class"),
-                            ["provider"] = Str(el, "provider"),
-                            ["version"] = Str(el, "version"),
-                            ["date"] = Str(el, "date"),
-                            ["status"] = Str(el, "status"),
-                        };
-                        if (includes.Contains("problem") || probCode != 0)
-                        {
-                            row["problemCode"] = probCode;
-                            row["problemText"] = ConfigManagerProblemText(probCode);
-                        }
-                        if (includes.Contains("metadata") || includes.Contains("installed") || includes.Contains("driverStore"))
-                        {
-                            row["infName"] = Str(el, "infName");
-                            row["signer"] = Str(el, "signer");
-                        }
-                        allDevices.Add(row);
-
-                        if (!hasDeviceQuery)
-                            continue;
-                        if (!string.IsNullOrWhiteSpace(request.Name) && !DiagnosticQuerySupport.MatchesFilter(name, request.Name))
-                            continue;
-                        if (!string.IsNullOrWhiteSpace(request.HardwareId) && !hwId.Contains(request.HardwareId.Trim(), StringComparison.OrdinalIgnoreCase)
-                            && !devId.Contains(request.HardwareId.Trim(), StringComparison.OrdinalIgnoreCase))
-                            continue;
-                        if (!string.IsNullOrWhiteSpace(request.DeviceId) && !devId.Equals(request.DeviceId.Trim(), StringComparison.OrdinalIgnoreCase))
-                            continue;
-                        if (request.ProblemCode is { } wantedCode && probCode != wantedCode)
-                            continue;
-
-                        matched.Add(row);
-                        if (!string.IsNullOrWhiteSpace(devId)) matchTokens.Add(devId);
-                        if (!string.IsNullOrWhiteSpace(hwId)) matchTokens.Add(hwId);
+            if (pnpList is null)
+            {
+                var script = """
+                    $ErrorActionPreference = 'SilentlyContinue'
+                    $entities = @(Get-CimInstance Win32_PnPEntity -ErrorAction SilentlyContinue)
+                    $drivers = @{}
+                    foreach ($d in @(Get-CimInstance Win32_PnPSignedDriver -ErrorAction SilentlyContinue)) {
+                        if ($d.DeviceID) { $drivers[$d.DeviceID] = $d }
                     }
+                    $rows = New-Object System.Collections.Generic.List[object]
+                    foreach ($e in $entities) {
+                        $did = [string]$e.PNPDeviceID
+                        $drv = if ($did -and $drivers.ContainsKey($did)) { $drivers[$did] } else { $null }
+                        $hw = if ($e.HardwareID -and $e.HardwareID.Count -gt 0) { [string]$e.HardwareID[0] } else { $null }
+                        $dt = if ($drv -and $drv.DriverDate) { try { ([datetime]$drv.DriverDate).ToString('yyyy-MM-dd') } catch { $null } } else { $null }
+                        $rows.Add([pscustomobject]@{
+                            name = [string]$e.Name
+                            deviceId = $did
+                            hardwareId = $hw
+                            class = [string]$e.PNPClass
+                            status = [string]$e.Status
+                            problemCode = [int]$e.ConfigManagerErrorCode
+                            provider = if ($drv) { [string]$drv.DriverProviderName } else { [string]$e.Manufacturer }
+                            version = if ($drv) { [string]$drv.DriverVersion } else { $null }
+                            date = $dt
+                            infName = if ($drv) { [string]$drv.InfName } else { $null }
+                            signer = if ($drv) { [string]$drv.Signer } else { $null }
+                        })
+                    }
+                    $rows | ConvertTo-Json -Depth 3 -Compress
+                    """;
+
+                var (doc, timedOut, error) = await RunPsJsonAsync(script, cancellationToken).ConfigureAwait(false);
+                if (doc is null && hasDeviceQuery)
+                    return timedOut ? Partial("{\"installed\":[],\"truncated\":true}", error) : Failed(error ?? "Driver query failed.");
+
+                if (doc is not null)
+                {
+                    var parsed = new List<CachedPnpDevice>();
+                    using (doc)
+                    {
+                        foreach (var el in AsArray(doc.RootElement))
+                        {
+                            parsed.Add(new CachedPnpDevice(
+                                Str(el, "name") ?? "",
+                                Str(el, "deviceId") ?? "",
+                                Str(el, "hardwareId") ?? "",
+                                Str(el, "class"),
+                                Str(el, "status"),
+                                Int(el, "problemCode") ?? 0,
+                                Str(el, "provider"),
+                                Str(el, "version"),
+                                Str(el, "date"),
+                                Str(el, "infName"),
+                                Str(el, "signer")));
+                        }
+                    }
+                    pnpList = parsed;
+                    if (!commands.IsScripted && parsed.Count > 0)
+                    {
+                        lock (_pnpGate)
+                        {
+                            _cachedPnpDevices = parsed;
+                            _cachedPnpAtUtc = DateTimeOffset.UtcNow;
+                        }
+                    }
+                }
+            }
+
+            if (pnpList is not null)
+            {
+                foreach (var d in pnpList)
+                {
+                    var row = new JsonObject
+                    {
+                        ["name"] = DiagnosticQuerySupport.CapText(d.Name, 200, out _),
+                        ["deviceId"] = d.DeviceId,
+                        ["hardwareId"] = string.IsNullOrWhiteSpace(d.HardwareId) ? null : d.HardwareId,
+                        ["class"] = d.Class,
+                        ["provider"] = d.Provider,
+                        ["version"] = d.Version,
+                        ["date"] = d.Date,
+                        ["status"] = d.Status,
+                    };
+                    if (includes.Contains("problem") || d.ProblemCode != 0)
+                    {
+                        row["problemCode"] = d.ProblemCode;
+                        row["problemText"] = ConfigManagerProblemText(d.ProblemCode);
+                    }
+                    if (includes.Contains("metadata") || includes.Contains("installed") || includes.Contains("driverStore"))
+                    {
+                        row["infName"] = d.InfName;
+                        row["signer"] = d.Signer;
+                    }
+                    allDevices.Add(row);
+
+                    if (!hasDeviceQuery)
+                        continue;
+                    if (!string.IsNullOrWhiteSpace(request.Name) && !DiagnosticQuerySupport.MatchesFilter(d.Name, request.Name))
+                        continue;
+                    if (!string.IsNullOrWhiteSpace(request.HardwareId) && !d.HardwareId.Contains(request.HardwareId.Trim(), StringComparison.OrdinalIgnoreCase)
+                        && !d.DeviceId.Contains(request.HardwareId.Trim(), StringComparison.OrdinalIgnoreCase))
+                        continue;
+                    if (!string.IsNullOrWhiteSpace(request.DeviceId) && !d.DeviceId.Equals(request.DeviceId.Trim(), StringComparison.OrdinalIgnoreCase))
+                        continue;
+                    if (request.ProblemCode is { } wantedCode && d.ProblemCode != wantedCode)
+                        continue;
+
+                    matched.Add(row);
+                    if (!string.IsNullOrWhiteSpace(d.DeviceId)) matchTokens.Add(d.DeviceId);
+                    if (!string.IsNullOrWhiteSpace(d.HardwareId)) matchTokens.Add(d.HardwareId);
                 }
             }
         }
 
-        // Optional Kernel-PnP / WUDFRd events for matched devices.
-        JsonArray? driverEvents = null;
-        if (includes.Contains("events") && matchTokens.Count > 0)
-        {
-            driverEvents = await QueryPnpEventsAsync(matchTokens, windowDays, maxLogLines, cancellationToken).ConfigureAwait(false);
-        }
+        // Run optional follow-up sections in parallel instead of sequentially.
+        Task<JsonArray>? driverEventsTask = includes.Contains("events") && matchTokens.Count > 0
+            ? QueryPnpEventsAsync(matchTokens, windowDays, maxLogLines, cancellationToken)
+            : null;
 
-        // Optional setupapi.dev.log section extraction (supports matched devices, text/path logFilter, and forward line paging).
         JsonObject? installLog = null;
         if (includes.Contains("installLog"))
         {
@@ -185,12 +231,9 @@ public sealed partial class WindowsDiagnosticsQueryCommands
             }
         }
 
-        // Optional Windows driver store listing (pnputil /enum-drivers equivalent, with bound devices cross-referenced).
-        JsonObject? driverStore = null;
-        if (includes.Contains("driverStore"))
-        {
-            driverStore = await QueryDriverStoreAsync(allDevices, request.LogFilter ?? request.Name, offset, limit, cancellationToken).ConfigureAwait(false);
-        }
+        Task<JsonObject>? driverStoreTask = includes.Contains("driverStore")
+            ? QueryDriverStoreAsync(allDevices, request.LogFilter ?? request.Name, offset, limit, cancellationToken)
+            : null;
 
         // Optional RPCD per-SoftPaq install audit records (persisted across restarts).
         JsonArray? installRecords = null;
@@ -199,12 +242,19 @@ public sealed partial class WindowsDiagnosticsQueryCommands
             installRecords = BuildInstallRecordsJson(request.LogFilter ?? request.Name, limit);
         }
 
-        // Optional OEM driver catalog (HP / Lenovo / Dell) with 12-hour memo and 8-second cold wait budget.
-        JsonObject? catalog = null;
-        if (includes.Contains("catalog"))
-        {
-            catalog = await QueryDriverCatalogAsync(matched, request, cancellationToken).ConfigureAwait(false);
-        }
+        Task<JsonObject>? catalogTask = includes.Contains("catalog")
+            ? QueryDriverCatalogAsync(matched, request, cancellationToken)
+            : null;
+
+        var pendingTasks = new List<Task>(3);
+        if (driverEventsTask is not null) pendingTasks.Add(driverEventsTask);
+        if (driverStoreTask is not null) pendingTasks.Add(driverStoreTask);
+        if (catalogTask is not null) pendingTasks.Add(catalogTask);
+        if (pendingTasks.Count > 0)
+            await Task.WhenAll(pendingTasks).ConfigureAwait(false);
+        var driverEvents = driverEventsTask is not null ? await driverEventsTask.ConfigureAwait(false) : null;
+        var driverStore = driverStoreTask is not null ? await driverStoreTask.ConfigureAwait(false) : null;
+        var catalog = catalogTask is not null ? await catalogTask.ConfigureAwait(false) : null;
 
         var page = matched.Skip(offset).Take(limit).ToList();
         var json = DiagnosticQuerySupport.SerializePaged(page, matched.Count, offset, limit, (slice, nextOffset, truncated, dropped) =>
@@ -229,6 +279,36 @@ public sealed partial class WindowsDiagnosticsQueryCommands
             return root;
         });
         return Ok(json);
+    }
+
+    private void PrewarmDriverCatalogScan()
+    {
+        if (_vendorDrivers is null) return;
+        var now = DateTimeOffset.UtcNow;
+        lock (_catalogGate)
+        {
+            if (_hasCatalogMemo)
+            {
+                var ttl = _cachedCatalog?.Problem is not null ? TimeSpan.FromMinutes(5) : _catalogCacheTtl;
+                if (now - _cachedCatalogAtUtc < ttl)
+                    return;
+            }
+            if (_inFlightCatalogScan is not null && !_inFlightCatalogScan.IsCompleted)
+                return;
+
+            var service = _vendorDrivers;
+            _inFlightCatalogScan = Task.Run(async () =>
+            {
+                var result = await service.ScanAsync(CancellationToken.None).ConfigureAwait(false);
+                lock (_catalogGate)
+                {
+                    _cachedCatalog = result;
+                    _cachedCatalogAtUtc = DateTimeOffset.UtcNow;
+                    _hasCatalogMemo = true;
+                }
+                return result;
+            });
+        }
     }
 
     private async Task<JsonObject> QueryDriverCatalogAsync(IReadOnlyList<JsonObject> matchedDevices, DriversLookupRequest request, CancellationToken ct)

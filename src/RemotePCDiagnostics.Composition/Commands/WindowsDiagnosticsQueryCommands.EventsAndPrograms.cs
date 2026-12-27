@@ -44,6 +44,16 @@ public sealed partial class WindowsDiagnosticsQueryCommands
         string? FaultingModule,
         ParsedDotNetEvent? DotNet);
 
+    private static readonly TimeSpan EventBreakdownCacheTtl = TimeSpan.FromSeconds(15);
+    private sealed record CachedEventScan(string Key, DateTimeOffset AtUtc, string RawJson);
+    private readonly Lock _eventsCacheGate = new();
+    private CachedEventScan? _cachedEventScan;
+
+    private static readonly TimeSpan ProgramsCacheTtl = TimeSpan.FromSeconds(30);
+    private sealed record CachedProgramsList(bool IncludeFrameworks, DateTimeOffset AtUtc, IReadOnlyList<ProgramRow> Items);
+    private readonly Lock _programsCacheGate = new();
+    private CachedProgramsList? _cachedPrograms;
+
     // ---- Phase 2A: events.breakdown@1 ----
 
     public async Task<DiagnosticsQueryReply> EventsBreakdownAsync(EventsBreakdownRequest request, CancellationToken cancellationToken)
@@ -107,42 +117,83 @@ public sealed partial class WindowsDiagnosticsQueryCommands
         }
         var xpath = $"*[System[{string.Join(" and ", xpathParts)}]]";
 
-        var script = $$"""
-            $ErrorActionPreference = 'SilentlyContinue'
-            $logs = @({{logArr}})
-            $xpath = {{PsQuote(xpath)}}
-            $out = New-Object System.Collections.Generic.List[object]
-            $logStats = New-Object System.Collections.Generic.List[object]
-            $truncated = $false
-            foreach ($log in $logs) {
-                $logErr = $null
-                $evts = @(Get-WinEvent -LogName $log -FilterXPath $xpath -MaxEvents {{MaxEventsPerLog + 1}} -ErrorAction SilentlyContinue -ErrorVariable logErr)
-                $logTrunc = $false
-                if ($evts.Count -gt {{MaxEventsPerLog}}) { $truncated = $true; $logTrunc = $true; $evts = $evts[0..{{MaxEventsPerLog - 1}}] }
-                $errMsg = $null
-                if ($logErr) {
-                    $firstErr = ($logErr | Select-Object -First 1)
-                    if ($firstErr -and $firstErr.Exception -and $firstErr.Exception.Message -notmatch 'No events were found') {
-                        $errMsg = $firstErr.Exception.Message
-                    }
-                }
-                $logStats.Add([pscustomobject]@{ log = $log; scanned = $evts.Count; truncated = $logTrunc; error = $errMsg })
-                foreach ($e in $evts) {
-                    $out.Add([pscustomobject]@{
-                        id = "$log`:$($e.RecordId)"
-                        atUtc = $e.TimeCreated.ToUniversalTime().ToString('O')
-                        log = $log
-                        provider = [string]$e.ProviderName
-                        eventId = [int]$e.Id
-                        level = [int]$e.Level
-                        message = [string]$e.Message
-                    })
+        // In group mode without message filtering or exception/faultingApp parsing, only format $e.Message once per
+        // (log, provider, eventId) group instead of calling Windows message-table formatting for all 600 events.
+        var needAllMessages = mode == "entries"
+            || request.ParseExceptions
+            || !string.IsNullOrWhiteSpace(request.Text)
+            || groupBy.Contains("faultingApp", StringComparer.OrdinalIgnoreCase)
+            || groupBy.Contains("exceptionType", StringComparer.OrdinalIgnoreCase);
+
+        var cacheKey = $"{string.Join(",", logs)}|{xpath}|full={needAllMessages}";
+        JsonDocument? doc = null;
+        var timedOut = false;
+        string? error = null;
+        if (!commands.IsScripted)
+        {
+            lock (_eventsCacheGate)
+            {
+                if (_cachedEventScan is { } cached
+                    && cached.Key == cacheKey
+                    && DateTimeOffset.UtcNow - cached.AtUtc < EventBreakdownCacheTtl)
+                {
+                    try { doc = JsonDocument.Parse(cached.RawJson); }
+                    catch (JsonException) { _cachedEventScan = null; }
                 }
             }
-            [pscustomobject]@{ scanTruncated = $truncated; logsScanned = $logStats; events = $out } | ConvertTo-Json -Depth 4 -Compress
-            """;
+        }
 
-        var (doc, timedOut, error) = await RunPsJsonAsync(script, cancellationToken).ConfigureAwait(false);
+        if (doc is null)
+        {
+            var msgExpr = needAllMessages
+                ? "[string]$e.Message"
+                : "$( $mk = \"$log|$($e.ProviderName)|$($e.Id)\"; if ($seenMsg.Add($mk)) { [string]$e.Message } else { '' } )";
+            var script = $$"""
+                $ErrorActionPreference = 'SilentlyContinue'
+                $logs = @({{logArr}})
+                $xpath = {{PsQuote(xpath)}}
+                $out = New-Object System.Collections.Generic.List[object]
+                $logStats = New-Object System.Collections.Generic.List[object]
+                $seenMsg = New-Object System.Collections.Generic.HashSet[string]
+                $truncated = $false
+                foreach ($log in $logs) {
+                    $logErr = $null
+                    $evts = @(Get-WinEvent -LogName $log -FilterXPath $xpath -MaxEvents {{MaxEventsPerLog + 1}} -ErrorAction SilentlyContinue -ErrorVariable logErr)
+                    $logTrunc = $false
+                    if ($evts.Count -gt {{MaxEventsPerLog}}) { $truncated = $true; $logTrunc = $true; $evts = $evts[0..{{MaxEventsPerLog - 1}}] }
+                    $errMsg = $null
+                    if ($logErr) {
+                        $firstErr = ($logErr | Select-Object -First 1)
+                        if ($firstErr -and $firstErr.Exception -and $firstErr.Exception.Message -notmatch 'No events were found') {
+                            $errMsg = $firstErr.Exception.Message
+                        }
+                    }
+                    $logStats.Add([pscustomobject]@{ log = $log; scanned = $evts.Count; truncated = $logTrunc; error = $errMsg })
+                    foreach ($e in $evts) {
+                        $out.Add([pscustomobject]@{
+                            id = "$log`:$($e.RecordId)"
+                            atUtc = $e.TimeCreated.ToUniversalTime().ToString('O')
+                            log = $log
+                            provider = [string]$e.ProviderName
+                            eventId = [int]$e.Id
+                            level = [int]$e.Level
+                            message = {{msgExpr}}
+                        })
+                    }
+                }
+                [pscustomobject]@{ scanTruncated = $truncated; logsScanned = $logStats; events = $out } | ConvertTo-Json -Depth 4 -Compress
+                """;
+
+            (doc, timedOut, error) = await RunPsJsonAsync(script, cancellationToken).ConfigureAwait(false);
+            if (doc is not null && !commands.IsScripted)
+            {
+                var rawJson = doc.RootElement.GetRawText();
+                lock (_eventsCacheGate)
+                {
+                    _cachedEventScan = new CachedEventScan(cacheKey, DateTimeOffset.UtcNow, rawJson);
+                }
+            }
+        }
         if (doc is null)
             return timedOut ? Partial(new JsonObject
             {
@@ -477,75 +528,102 @@ public sealed partial class WindowsDiagnosticsQueryCommands
         var limit = request.Compact ? Math.Min(5, Math.Clamp(request.Limit, 1, 100)) : Math.Clamp(request.Limit, 1, 100);
         var includeFw = request.IncludeFrameworks ? "$true" : "$false";
 
-        var script = $$"""
-            $ErrorActionPreference = 'SilentlyContinue'
-            $items = New-Object System.Collections.Generic.List[object]
-            $regPaths = @(
-                @{ Path = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*'; Arch = 'x64' },
-                @{ Path = 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*'; Arch = 'x86' },
-                @{ Path = 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*'; Arch = 'user' }
-            )
-            foreach ($rp in $regPaths) {
-                Get-ItemProperty $rp.Path -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName } | ForEach-Object {
-                    $d = [string]$_.InstallDate
-                    $iso = if ($d -match '^(\d{4})(\d{2})(\d{2})$') { "$($Matches[1])-$($Matches[2])-$($Matches[3])" } else { $null }
-                    $items.Add([pscustomobject]@{
-                        name = [string]$_.DisplayName
-                        version = [string]$_.DisplayVersion
-                        publisher = [string]$_.Publisher
-                        installed = $iso
-                        source = 'registry'
-                        architecture = $rp.Arch
-                        isFramework = $false
-                    })
+        IReadOnlyList<ProgramRow>? all = null;
+        if (!commands.IsScripted)
+        {
+            lock (_programsCacheGate)
+            {
+                if (_cachedPrograms is { } cached
+                    && cached.IncludeFrameworks == request.IncludeFrameworks
+                    && DateTimeOffset.UtcNow - cached.AtUtc < ProgramsCacheTtl)
+                {
+                    all = cached.Items;
                 }
             }
-            $includeFw = {{includeFw}}
-            Get-AppxPackage -ErrorAction SilentlyContinue | ForEach-Object {
-                if (-not $includeFw -and $_.IsFramework) { return }
-                $items.Add([pscustomobject]@{
-                    name = [string]$_.Name
-                    version = [string]$_.Version
-                    publisher = [string]$_.Publisher
-                    installed = $null
-                    source = if ($_.IsFramework) { 'appx-framework' } else { 'appx' }
-                    architecture = [string]$_.Architecture
-                    isFramework = [bool]$_.IsFramework
-                })
-            }
-            $items | ConvertTo-Json -Depth 3 -Compress
-            """;
+        }
 
-        var (doc, timedOut, error) = await RunPsJsonAsync(script, cancellationToken).ConfigureAwait(false);
-        if (doc is null)
-            return timedOut ? Partial("{\"programs\":[],\"truncated\":true}", error) : Failed(error ?? "Program listing failed.");
-
-        using (doc)
+        if (all is null)
         {
-            var all = new List<ProgramRow>();
+            var script = $$"""
+                $ErrorActionPreference = 'SilentlyContinue'
+                $items = New-Object System.Collections.Generic.List[object]
+                $regPaths = @(
+                    @{ Path = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*'; Arch = 'x64' },
+                    @{ Path = 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*'; Arch = 'x86' },
+                    @{ Path = 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*'; Arch = 'user' }
+                )
+                foreach ($rp in $regPaths) {
+                    Get-ItemProperty $rp.Path -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName } | ForEach-Object {
+                        $d = [string]$_.InstallDate
+                        $iso = if ($d -match '^(\d{4})(\d{2})(\d{2})$') { "$($Matches[1])-$($Matches[2])-$($Matches[3])" } else { $null }
+                        $items.Add([pscustomobject]@{
+                            name = [string]$_.DisplayName
+                            version = [string]$_.DisplayVersion
+                            publisher = [string]$_.Publisher
+                            installed = $iso
+                            source = 'registry'
+                            architecture = $rp.Arch
+                            isFramework = $false
+                        })
+                    }
+                }
+                $includeFw = {{includeFw}}
+                Get-AppxPackage -ErrorAction SilentlyContinue | ForEach-Object {
+                    if (-not $includeFw -and $_.IsFramework) { return }
+                    $items.Add([pscustomobject]@{
+                        name = [string]$_.Name
+                        version = [string]$_.Version
+                        publisher = [string]$_.Publisher
+                        installed = $null
+                        source = if ($_.IsFramework) { 'appx-framework' } else { 'appx' }
+                        architecture = [string]$_.Architecture
+                        isFramework = [bool]$_.IsFramework
+                    })
+                }
+                $items | ConvertTo-Json -Depth 3 -Compress
+                """;
+
+            var (doc, timedOut, error) = await RunPsJsonAsync(script, cancellationToken).ConfigureAwait(false);
+            if (doc is null)
+                return timedOut ? Partial("{\"programs\":[],\"truncated\":true}", error) : Failed(error ?? "Program listing failed.");
+
+            var parsed = new List<ProgramRow>();
             var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            foreach (var el in AsArray(doc.RootElement))
+            using (doc)
             {
-                var name = (Str(el, "name") ?? "").Trim();
-                if (name.Length == 0) continue;
-                var version = (Str(el, "version") ?? "").Trim();
-                var source = (Str(el, "source") ?? "registry").Trim();
-                var isFw = Bool(el, "isFramework") ?? false;
-                if (!request.IncludeFrameworks && isFw) continue;
+                foreach (var el in AsArray(doc.RootElement))
+                {
+                    var name = (Str(el, "name") ?? "").Trim();
+                    if (name.Length == 0) continue;
+                    var version = (Str(el, "version") ?? "").Trim();
+                    var source = (Str(el, "source") ?? "registry").Trim();
+                    var isFw = Bool(el, "isFramework") ?? false;
+                    if (!request.IncludeFrameworks && isFw) continue;
 
-                var dedupKey = $"{name}\n{version}\n{source}";
-                if (!seen.Add(dedupKey)) continue;
+                    var dedupKey = $"{name}\n{version}\n{source}";
+                    if (!seen.Add(dedupKey)) continue;
 
-                all.Add(new ProgramRow(
-                    name,
-                    version,
-                    Str(el, "publisher")?.Trim(),
-                    Str(el, "installed")?.Trim(),
-                    source,
-                    Str(el, "architecture")?.Trim(),
-                    isFw));
+                    parsed.Add(new ProgramRow(
+                        name,
+                        version,
+                        Str(el, "publisher")?.Trim(),
+                        Str(el, "installed")?.Trim(),
+                        source,
+                        Str(el, "architecture")?.Trim(),
+                        isFw));
+                }
             }
+            all = parsed;
+            if (!commands.IsScripted && parsed.Count > 0)
+            {
+                lock (_programsCacheGate)
+                {
+                    _cachedPrograms = new CachedProgramsList(request.IncludeFrameworks, DateTimeOffset.UtcNow, parsed);
+                }
+            }
+        }
 
+        {
             var filtered = all.Where(p =>
             {
                 if (!DiagnosticQuerySupport.MatchesFilter(p.Name, request.Name))

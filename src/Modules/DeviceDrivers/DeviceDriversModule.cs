@@ -15,6 +15,8 @@ public sealed class DeviceDriversModule(IDeviceDriverSource source, SystemComman
     Func<CancellationToken, Task<PendingUpdateList?>>? driverUpdates = null) : AreaModuleBase(log)
 {
     public const string ModuleName = ModuleSlugs.DeviceDrivers;
+    /// <summary>Maximum wait for a cold OEM driver catalog download so DeviceDrivers never stalls 30–60 s on vendor servers.</summary>
+    private static readonly TimeSpan VendorCatalogWait = TimeSpan.FromSeconds(10);
 
     public override string Name => ModuleName;
     public override Guid Id => ModuleIds.DeviceDrivers;
@@ -27,12 +29,16 @@ public sealed class DeviceDriversModule(IDeviceDriverSource source, SystemComman
     {
         // Scripted test runners (recordings) aren't asked, since both go online.
         var readUpdates = driverUpdates ?? (commands is { IsScripted: false } ? token => ReadDriverUpdatesAsync(commands, token) : null);
-        var vendorRead = commands is { IsScripted: false } && vendor is not null ? vendor.ScanAsync(ct) : null;
+        // Decouple cold vendor catalog scan from per-check cancellation so a slow OEM download finishes warming its cache in the background.
+        var vendorRead = commands is { IsScripted: false } && vendor is not null ? vendor.ScanAsync(CancellationToken.None) : null;
         var steps = readUpdates is null ? 2 : 3;
         progress.ReportStep(1, steps, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.Drivers.Problems"));
-        var problems = await source.ReadProblemDevicesAsync(ct).ConfigureAwait(false);
+        var problemsTask = source.ReadProblemDevicesAsync(ct);
         progress.ReportStep(2, steps, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.Drivers.List"));
-        var drivers = await source.ReadDriversAsync(ct).ConfigureAwait(false);
+        var driversTask = source.ReadDriversAsync(ct);
+        await Task.WhenAll(problemsTask, driversTask).ConfigureAwait(false);
+        var problems = await problemsTask.ConfigureAwait(false);
+        var drivers = await driversTask.ConfigureAwait(false);
         var report = Build(problems, drivers);
         if (readUpdates is null) return report;
         progress.ReportStep(3, steps, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.Drivers.Updates"));
@@ -47,7 +53,8 @@ public sealed class DeviceDriversModule(IDeviceDriverSource source, SystemComman
         VendorDriverScan? scan = null;
         if (vendorRead is not null)
         {
-            try { scan = await vendorRead.ConfigureAwait(false); }
+            try { scan = await vendorRead.WaitAsync(VendorCatalogWait, ct).ConfigureAwait(false); }
+            catch (TimeoutException) { LogWarn($"{Name}: PC maker's driver catalog did not finish within {VendorCatalogWait.TotalSeconds:0} s; continuing in background."); }
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
             catch (Exception ex) { LogWarn($"{Name}: PC maker's driver catalog unreadable: {ex.Message}"); }
         }
@@ -55,9 +62,15 @@ public sealed class DeviceDriversModule(IDeviceDriverSource source, SystemComman
     }
 
     /// <summary>Windows Update asked online for driver updates, or its last answer when it can't be asked now.</summary>
-    private static async Task<PendingUpdateList?> ReadDriverUpdatesAsync(SystemCommandRunner commands, CancellationToken ct) =>
-        await PendingUpdates.ReadDriversOnlineAsync(commands, ct).ConfigureAwait(false)
-        ?? await PendingUpdates.ReadAsync(commands, ct).ConfigureAwait(false);
+    private static async Task<PendingUpdateList?> ReadDriverUpdatesAsync(SystemCommandRunner commands, CancellationToken ct)
+    {
+        var online = await PendingUpdates.ReadDriversOnlineAsync(commands, ct).ConfigureAwait(false);
+        if (online is not null) return online;
+        // If the online driver search is still running in the background, don't call ReadAsync immediately:
+        // ReadAsync waits up to 35 s on AgentWindowsUpdate's serialized search gate behind that exact in-flight search.
+        if (PendingUpdates.IsSearchingOnline) return null;
+        return await PendingUpdates.ReadAsync(commands, ct).ConfigureAwait(false);
+    }
 
     /// <summary>
     /// Adds the driver-updates card (Windows Update's and the PC maker's), and attaches OEM driver reinstall actions to

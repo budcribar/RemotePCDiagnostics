@@ -51,6 +51,11 @@ public sealed class NetworkModule(INetworkSource source, SystemCommandRunner? co
         var wlanOk = wlanRes is { ExitCode: 0 };
         var ipOk = ipSnap is { Adapters.Count: > 0 };
         var gateway = ipSnap is null ? null : WifiConfigModule.PrimaryAdapter(ipSnap)?.Gateway;
+        // Start independent stages (event history, reachability probes, Wi-Fi radio scan) in parallel with the DNS comparison.
+        var history = commands is null ? Task.FromResult<AreaCard?>(null) : Nullable(NetworkDiagnostics.ReadHistoryAsync(commands, ct));
+        var probes = offline ? Task.FromResult<AreaCard?>(null) : Nullable(NetworkDiagnostics.ProbeAsync(gateway, ct));
+        var hasWifiHardware = adapters.Any(a => WmiNetworkSource.IsWifiName(a.Name) || WmiNetworkSource.IsWifiName(a.Description));
+        var radioReadingTask = ReadRadioWithReadingAsync(hasWifiHardware, ct);
         // Measure the current DNS against Cloudflare/Google (a few seconds; nothing changed) so switching is only suggested when it's faster.
         DnsComparison? dns = null;
         if (!offline && ipSnap is not null && WifiConfigModule.PrimaryAdapter(ipSnap) is { } primary && !DnsSpeedTest.IsPublicAlready(primary.Dns))
@@ -60,10 +65,6 @@ public sealed class NetworkModule(INetworkSource source, SystemCommandRunner? co
             catch (Exception ex) when (ex is not OperationCanceledException) { LogWarn($"DNS speed test failed: {ex.Message}"); }
         }
         progress.ReportStep(4, total, radio is null ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.Network.Events") : global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.Network.WifiEvents"));
-        var history = commands is null ? Task.FromResult<AreaCard?>(null) : Nullable(NetworkDiagnostics.ReadHistoryAsync(commands, ct));
-        var probes = offline ? Task.FromResult<AreaCard?>(null) : Nullable(NetworkDiagnostics.ProbeAsync(gateway, ct));
-        var hasWifiHardware = adapters.Any(a => WmiNetworkSource.IsWifiName(a.Name) || WmiNetworkSource.IsWifiName(a.Description));
-        var radioReadingTask = ReadRadioWithReadingAsync(hasWifiHardware, ct);
         await Task.WhenAll(history, probes, radioReadingTask).ConfigureAwait(false);
         var (radioList, radioReading) = await radioReadingTask.ConfigureAwait(false);
         WifiInterfaceInfo? wifi;
@@ -115,11 +116,24 @@ public sealed class NetworkModule(INetworkSource source, SystemCommandRunner? co
         var probe = offline ? null : linkProbe ?? new NicLinkProbe();
         if (probe is not null)
         {
-            pings = new(StringComparer.OrdinalIgnoreCase);
-            foreach (var a in snapshot.Adapters.Where(a => a.Medium == NicMedium.Ethernet && a.Connected == true))
+            var connectedEthernet = snapshot.Adapters.Where(a => a.Medium == NicMedium.Ethernet && a.Connected == true).ToList();
+            if (connectedEthernet.Count > 0)
             {
-                try { pings[a.Name] = await probe.ProbeAsync(a.Name, ct).ConfigureAwait(false); }
-                catch (Exception ex) when (ex is not OperationCanceledException) { LogWarn($"{Name}: pings on {a.Name} failed: {ex.Message}"); }
+                var pingTasks = connectedEthernet.Select(async a =>
+                {
+                    try { return (a.Name, Pings: (IReadOnlyList<NicPing>?)await probe.ProbeAsync(a.Name, ct).ConfigureAwait(false)); }
+                    catch (Exception ex) when (ex is not OperationCanceledException)
+                    {
+                        LogWarn($"{Name}: pings on {a.Name} failed: {ex.Message}");
+                        return (a.Name, Pings: (IReadOnlyList<NicPing>?)null);
+                    }
+                });
+                var results = await Task.WhenAll(pingTasks).ConfigureAwait(false);
+                pings = new(StringComparer.OrdinalIgnoreCase);
+                foreach (var (name, result) in results)
+                {
+                    if (result is not null) pings[name] = result;
+                }
             }
         }
         var card = NicHardware.Build(snapshot, pings);
