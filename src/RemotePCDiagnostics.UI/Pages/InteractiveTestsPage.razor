@@ -113,9 +113,6 @@
         <span class="banner-icon"><Icon Name="eye" Size="22" /></span>
         <div class="banner-text">
             <div class="banner-title" data-testid="interactive-banner-title">@L("Interactive.Banner.Title")</div>
-            <div class="banner-sub" data-testid="interactive-banner-desc">
-                @L("Interactive.Banner.Description")
-            </div>
             @if (Session.Mode == SessionMode.Remote || _hasRemoteSession)
             {
                 <div class="banner-note" style="display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-4)" data-testid="interactive-remote-note">
