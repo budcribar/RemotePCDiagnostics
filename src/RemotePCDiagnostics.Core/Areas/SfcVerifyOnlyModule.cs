@@ -13,12 +13,13 @@ public sealed class SfcVerifyOnlyModule(SystemCommandRunner commands) : WindowsI
     protected override string ToolExe => "sfc.exe";
     protected override string[] Arguments => ["/verifyonly"];
 
-    // SFC prints "Verification 1% complete." .. "Verification 100% complete." with blank padding; strip those progress lines.
+    // SFC prints localized progress lines ("Verification 42% complete.", "Überprüfung 42 % abgeschlossen.", etc.) with blank padding; strip those.
     protected override string CleanOutput(string output)
     {
         var lines = output.Split(['\r', '\n'])
             .Select(l => l.Trim())
-            .Where(l => !System.Text.RegularExpressions.Regex.IsMatch(l, @"^Verification\s+\d{1,3}%\s+complete\.?$",
+            .Where(l => !System.Text.RegularExpressions.Regex.IsMatch(l,
+                @"^(?:Verification|Überprüfung|Vérification|Verificación|Verificação)\s+\d{1,3}\s*%\s+(?:complete|abgeschlossen|terminée|completada|concluída)\.?$",
                 System.Text.RegularExpressions.RegexOptions.IgnoreCase, TimeSpan.FromSeconds(2)))
             .ToList();
         var compact = new List<string>(lines.Count);
@@ -97,15 +98,15 @@ public sealed class SfcVerifyOnlyModule(SystemCommandRunner commands) : WindowsI
     {
         if (!returned)
             return "SFC did not start or did not finish within 30 minutes, so no scan result is available. " + ElevationService.AdminRepairHint;
-        if (Contains(output, "servicing or repair operation"))
+        if (Contains(output, "servicing or repair operation") || Contains(output, "Wartungs- oder Reparaturvorgang"))
             return "SFC did not run because another servicing or repair operation is running (for example a DISM scan or Windows Update). Run SFC again when it has finished.";
-        if (Contains(output, "system repair pending") || exitCode == WindowsRepair.RebootRequiredExitCode)
+        if (Contains(output, "system repair pending") || Contains(output, "Systemreparatur aus") || exitCode == WindowsRepair.RebootRequiredExitCode)
             return "SFC did not run because a system repair is waiting for a restart. Restart the PC, then run SFC again.";
-        if (Contains(output, "must be an administrator"))
+        if (Contains(output, "must be an administrator") || Contains(output, "als Administrator"))
             return "SFC did not run because it needs administrator rights. " + ElevationService.AdminRepairHint;
-        if (Contains(output, "could not start the repair service"))
+        if (Contains(output, "could not start the repair service") || Contains(output, "Reparaturdienst nicht starten"))
             return "SFC did not run because Windows Resource Protection could not start its repair service (Windows Modules Installer). Restart the PC and try again.";
-        if (Contains(output, "could not perform the requested operation"))
+        if (Contains(output, "could not perform the requested operation") || Contains(output, "angeforderten Vorgang nicht ausführen"))
             return "SFC could not perform the scan, so no result is available. Run the DISM check, restart, then run SFC again.";
         var lastLine = LastMessageLine(output);
         if (lastLine is null)

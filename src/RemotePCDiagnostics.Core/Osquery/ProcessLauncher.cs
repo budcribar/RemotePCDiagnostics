@@ -59,7 +59,18 @@ public sealed class SystemProcessLauncher : IProcessLauncher
                 : Path.GetDirectoryName(fileName) ?? "",
         };
         foreach (var a in arguments) psi.ArgumentList.Add(a);
-        if (OperatingSystem.IsLinux())
+        if (OperatingSystem.IsWindows())
+        {
+            var leaf = Path.GetFileName(fileName);
+            if (string.Equals(leaf, "sfc.exe", StringComparison.OrdinalIgnoreCase))
+            {
+                // sfc.exe writes UTF-16LE to redirected stdout/stderr; reading it with the OEM code page
+                // or UTF-8 corrupts non-ASCII characters (e.g. German umlauts, Japanese, Chinese).
+                psi.StandardOutputEncoding = System.Text.Encoding.Unicode;
+                psi.StandardErrorEncoding = System.Text.Encoding.Unicode;
+            }
+        }
+        else if (OperatingSystem.IsLinux())
         {
             var leaf = Path.GetFileName(fileName);
             if (string.Equals(leaf, "apt-get", StringComparison.Ordinal) || string.Equals(leaf, "dpkg", StringComparison.Ordinal))

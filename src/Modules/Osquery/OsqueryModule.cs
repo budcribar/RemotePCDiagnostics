@@ -12,7 +12,7 @@ public sealed class OsqueryModule(IHardwareInventorySource source) : IDiagnostic
     public const string ModuleName = ModuleSlugs.Osquery;
     public string Name => ModuleName;
     public Guid Id => ModuleIds.Osquery;
-    public string DisplayName => "Hardware inventory";
+    public string DisplayName => Localization.CoreText.ModuleName(Name, "Hardware inventory");
     public event EventHandler<DiagnosticResult>? Updated;
 
     public Task<ModuleAvailability> CheckAvailabilityAsync(CancellationToken cancellationToken = default) => source.CheckAvailabilityAsync(cancellationToken);

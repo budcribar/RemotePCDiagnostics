@@ -535,7 +535,7 @@ public sealed class GrpcElevatedCommandBridge : IElevatedCommandBridge, IAgentDo
             : mapped.StdOut;
         var stdErr = !string.IsNullOrEmpty(mapped.StdErr)
             ? mapped.StdErr
-            : mapped.Ok ? "" : GetBestError(mapped);
+            : (mapped.Ok || !string.IsNullOrWhiteSpace(combinedStdOut)) ? "" : GetBestError(mapped);
 
         return new ProcessResult(
             ExitCode: mapped.ExitCode ?? (mapped.Ok ? 0 : -1),
