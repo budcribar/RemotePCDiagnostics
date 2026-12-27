@@ -13,13 +13,13 @@ public sealed class SfcVerifyOnlyModule(SystemCommandRunner commands) : WindowsI
     protected override string ToolExe => "sfc.exe";
     protected override string[] Arguments => ["/verifyonly"];
 
-    // SFC prints localized progress lines ("Verification 42% complete.", "Überprüfung 42 % abgeschlossen.", etc.) with blank padding; strip those.
+    // SFC prints localized progress lines ("Verification 42% complete.", "Überprüfung 42 % abgeschlossen.", "検証 42% が完了しました。", "验证 42% 已完成。", etc.) with blank padding; strip those.
     protected override string CleanOutput(string output)
     {
         var lines = output.Split(['\r', '\n'])
             .Select(l => l.Trim())
             .Where(l => !System.Text.RegularExpressions.Regex.IsMatch(l,
-                @"^(?:Verification|Überprüfung|Vérification|Verificación|Verificação)\s+\d{1,3}\s*%\s+(?:complete|abgeschlossen|terminée|completada|concluída)\.?$",
+                @"^(?:(?:Verification|Überprüfung|Vérification|Verificación|Verificação)\s+\d{1,3}\s*%\s+(?:complete|abgeschlossen|terminée|completada|concluída)\.?|(?:検証|验证)\s*\d{1,3}\s*%\s*(?:が完了しました|已完成)[。.]?)$",
                 System.Text.RegularExpressions.RegexOptions.IgnoreCase, TimeSpan.FromSeconds(2)))
             .ToList();
         var compact = new List<string>(lines.Count);
@@ -93,20 +93,75 @@ public sealed class SfcVerifyOnlyModule(SystemCommandRunner commands) : WindowsI
     protected override string? CouldNotRunReason(string output, RemotePCDiagnostics.Core.Osquery.ProcessResult? result) =>
         NoResultReason(output, result?.ExitCode, result is not null);
 
+    private static readonly string[] ServicingBusyPhrases =
+    [
+        "servicing or repair operation",
+        "Wartungs- oder Reparaturvorgang",
+        "operación de mantenimiento o reparación",
+        "opération de maintenance ou de réparation",
+        "operação de manutenção ou reparo",
+        "サービス操作または修復操作",
+        "服务或修复操作",
+    ];
+
+    private static readonly string[] RepairPendingPhrases =
+    [
+        "system repair pending",
+        "Systemreparatur aus",
+        "reparación del sistema pendiente",
+        "réparation du système en attente",
+        "reparo do sistema pendente",
+        "システムの修復が保留",
+        "挂起的系统修复",
+    ];
+
+    private static readonly string[] AdminRequiredPhrases =
+    [
+        "must be an administrator",
+        "als Administrator",
+        "debe ser un administrador",
+        "vous devez être administrateur",
+        "precisa ser um administrador",
+        "管理者である必要があります",
+        "必须是管理员",
+    ];
+
+    private static readonly string[] ServiceStartFailedPhrases =
+    [
+        "could not start the repair service",
+        "Reparaturdienst nicht starten",
+        "no pudo iniciar el servicio de reparación",
+        "n'a pas pu démarrer le service de réparation",
+        "não pôde iniciar o serviço de reparo",
+        "修復サービスを開始できませんでした",
+        "无法启动修复服务",
+    ];
+
+    private static readonly string[] OperationFailedPhrases =
+    [
+        "could not perform the requested operation",
+        "angeforderten Vorgang nicht ausführen",
+        "no pudo realizar la operación solicitada",
+        "n'a pas réussi à effectuer l'opération demandée",
+        "não pôde executar a operação solicitada",
+        "要求された操作を実行できませんでした",
+        "无法执行请求的操作",
+    ];
+
     /// <summary>Why <c>sfc /verifyonly</c> gave no verdict. <paramref name="returned"/> false: the tool didn't start or timed out.</summary>
     public static string NoResultReason(string output, int? exitCode, bool returned = true)
     {
         if (!returned)
             return "SFC did not start or did not finish within 30 minutes, so no scan result is available. " + ElevationService.AdminRepairHint;
-        if (Contains(output, "servicing or repair operation") || Contains(output, "Wartungs- oder Reparaturvorgang"))
+        if (ContainsAny(output, ServicingBusyPhrases))
             return "SFC did not run because another servicing or repair operation is running (for example a DISM scan or Windows Update). Run SFC again when it has finished.";
-        if (Contains(output, "system repair pending") || Contains(output, "Systemreparatur aus") || exitCode == WindowsRepair.RebootRequiredExitCode)
+        if (ContainsAny(output, RepairPendingPhrases) || exitCode == WindowsRepair.RebootRequiredExitCode)
             return "SFC did not run because a system repair is waiting for a restart. Restart the PC, then run SFC again.";
-        if (Contains(output, "must be an administrator") || Contains(output, "als Administrator"))
+        if (ContainsAny(output, AdminRequiredPhrases))
             return "SFC did not run because it needs administrator rights. " + ElevationService.AdminRepairHint;
-        if (Contains(output, "could not start the repair service") || Contains(output, "Reparaturdienst nicht starten"))
+        if (ContainsAny(output, ServiceStartFailedPhrases))
             return "SFC did not run because Windows Resource Protection could not start its repair service (Windows Modules Installer). Restart the PC and try again.";
-        if (Contains(output, "could not perform the requested operation") || Contains(output, "angeforderten Vorgang nicht ausführen"))
+        if (ContainsAny(output, OperationFailedPhrases))
             return "SFC could not perform the scan, so no result is available. Run the DISM check, restart, then run SFC again.";
         var lastLine = LastMessageLine(output);
         if (lastLine is null)
