@@ -378,7 +378,10 @@ public sealed class DuplicateFilesModule(
                 .ThenBy(p => p, StringComparer.OrdinalIgnoreCase)
                 .ToList();
             string fileName = Path.GetFileName(ordered[0]);
-            string filePathsSummary = string.Join("; ", ordered.Select(p => Path.GetDirectoryName(p) ?? p));
+            var dirs = ordered.Select(p => Path.GetDirectoryName(p) ?? p).ToList();
+            string filePathsSummary = dirs.Distinct(StringComparer.OrdinalIgnoreCase).Count() < ordered.Count
+                ? string.Join("; ", ordered)
+                : string.Join("; ", dirs);
             string detail = $"Duplicate set for '{fileName}' ({HardwareInventory.FormatBytes(g.SizeBytes)}):\n" +
                             string.Join("\n", ordered.Select((p, idx) => $"  [{(idx == 0 ? "1 · keep" : (idx + 1).ToString(CultureInfo.InvariantCulture))}] {p} (Last modified: {FileLastWriteSafe(p)})"));
 

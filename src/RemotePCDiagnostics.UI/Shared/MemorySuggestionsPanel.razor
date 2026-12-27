@@ -18,7 +18,7 @@
         var potential = MemorySuggestionEngine.PotentialCloseSavings(Svc.Suggestions);
         <p class="meta" data-testid="mem-summary">
             @L("Panel.MemorySuggestions.RamSummary", MemoryText.Gb(m.UsedBytes), MemoryText.Gb(m.TotalBytes), m.UsedPercent, MemoryText.Gb(m.AvailableBytes))
-            @if (potential > 0) { <span> @L("Panel.MemorySuggestions.PotentialSavings", MemoryText.Size(potential))</span> }
+            @if (potential > 0) { <text> </text><span>@L("Panel.MemorySuggestions.PotentialSavings", MemoryText.Size(potential))</span> }
         </p>
     }
     @if (Svc.TotalFreedBytes > 0 || Svc.Recent.Count > 0)

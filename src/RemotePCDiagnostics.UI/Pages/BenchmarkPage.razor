@@ -205,11 +205,8 @@ else if (!running && Bench.Message is { } msg)
                                data-enabled="@(s.IsEnabled(k) ? "true" : "false")" checked="@s.IsEnabled(k)" disabled="@running"
                                @onclick="() => Toggle(k, !s.IsEnabled(k))" @onclick:preventDefault="true" />
                         <span>
-                            @info.Title
-                            @if (k == BenchmarkKind.BootTime)
-                            {
-                                <span class="meta"> @L("Bench.BootTimeNote")</span>
-                            }
+                            @info.Title@if (k == BenchmarkKind.BootTime)
+                            {<text> </text><span class="meta">@L("Bench.BootTimeNote")</span>}
                         </span>
                     </label>
                 }
@@ -445,7 +442,7 @@ else if (stage == "modify" && before is not null)
                             @imp.Title
                             @if (imp.Reversible)
                             {
-                                <span class="meta"> @L("Bench.ReversibleNote")</span>
+                                <text> </text><span class="meta">@L("Bench.ReversibleNote")</span>
                             }
                         </span>
                     </label>
