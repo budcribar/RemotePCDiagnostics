@@ -162,12 +162,19 @@ public static class WifiCrowding
                     && ((connectedNet?.Bands?.Contains("5 GHz", StringComparer.Ordinal) == true)
                         || neighborsOn5Ghz < totalInterfering);
 
+                var otherChannels = ch switch
+                {
+                    1 => "6 or 11",
+                    6 => "1 or 11",
+                    11 => "1 or 6",
+                    _ => "1, 6, or 11",
+                };
                 suggestion = (isNonOrthogonal, fiveGhzAvailable) switch
                 {
                     (true, true) => "Move the 2.4 GHz network to channel 1, 6, or 11, or switch to 5 GHz",
                     (true, false) => "Move the 2.4 GHz network to channel 1, 6, or 11",
-                    (false, true) => "Switch to 5 GHz or move the 2.4 GHz network to channel 1, 6, or 11",
-                    (false, false) => "Move the 2.4 GHz network to channel 1, 6, or 11",
+                    (false, true) => $"Switch to 5 GHz or move the 2.4 GHz network to channel {otherChannels}",
+                    (false, false) => $"Move the 2.4 GHz network to channel {otherChannels}",
                 };
             }
         }

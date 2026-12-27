@@ -87,7 +87,7 @@
             d.Root,
             L("Mod2.DiskSpeed.DriveOption", d.DisplayName, HardwareInventory.FormatBytes(d.FreeBytes)),
             m.ResultForDrive(d, RawResult).Status,
-            d.IsExternal ? "External" : null)).ToList();
+            d.IsExternal && !d.DisplayName.Contains("External", StringComparison.OrdinalIgnoreCase) ? "External" : null)).ToList();
 
     protected override string? SelectedInstanceKey => _drives.Count <= 1 ? null : _drive;
 

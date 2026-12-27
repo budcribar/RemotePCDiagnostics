@@ -22,20 +22,19 @@ public sealed class WmiBatteryDrainReadings(IWmiSource wmi) : IBatteryDrainReadi
     public const string StatusSql = "SELECT InstanceName, PowerOnline, RemainingCapacity, DischargeRate, Voltage FROM BatteryStatus";
     public const string PercentNamespace = @"root\cimv2";
     public const string PercentSql = "SELECT EstimatedChargeRemaining FROM Win32_Battery";
-    public const string FallbackSql = "SELECT EstimatedChargeRemaining, BatteryStatus, DesignVoltage FROM Win32_Battery";
 
     public async Task<BatteryDrainReading?> ReadAsync(CancellationToken ct)
     {
         var status = await wmi.QueryAsync(BatteryReader.WmiNamespace, StatusSql, ct).ConfigureAwait(false);
         if (status.Rows is not { Count: > 0 } rows)
         {
-            // ARM64 and some Modern Standby laptops omit root\wmi BatteryStatus (InvalidClass); fall back to Win32_Battery.
-            var fallback = await wmi.QueryAsync(PercentNamespace, FallbackSql, ct).ConfigureAwait(false);
+            // ARM64 and some Modern Standby laptops omit root\wmi BatteryStatus (InvalidClass); fall back to the allowlisted Win32_Battery query.
+            var fallback = await wmi.QueryAsync(BatteryReader.Win32Namespace, BatteryReader.Win32Sql, ct).ConfigureAwait(false);
             if (fallback.Rows is not { Count: > 0 } fallbackRows) return null;
             var fallbackPct = fallbackRows.Select(r => r.Long("EstimatedChargeRemaining")).Where(v => v is >= 0 and <= 100).ToList();
             int? pctVal = fallbackPct.Count > 0 ? (int)Math.Round(fallbackPct.Average(v => v!.Value)) : null;
-            var fallbackAc = fallbackRows.Any(r => r.Long("BatteryStatus") is 2 or 6 or 7 or 8 or 9);
             var fallbackVoltage = fallbackRows.Select(r => r.Long("DesignVoltage")).FirstOrDefault(v => v is > 0 and < 100_000);
+            var fallbackAc = TryReadAcPowerOnline() ?? false;
             return new BatteryDrainReading(fallbackAc, pctVal, null, null, null, fallbackVoltage is { } fv ? (int)fv : null);
         }
         var full = await wmi.QueryAsync(BatteryReader.WmiNamespace, BatteryReader.FullChargeSql, ct).ConfigureAwait(false);
@@ -58,6 +57,32 @@ public sealed class WmiBatteryDrainReadings(IWmiSource wmi) : IBatteryDrainReadi
         var any = false;
         foreach (var v in values) if (v is { } x) { total += x; any = true; }
         return any ? total : null;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct SystemPowerStatus
+    {
+        public byte ACLineStatus;
+        public byte BatteryFlag;
+        public byte BatteryLifePercent;
+        public byte SystemStatusFlag;
+        public int BatteryLifeTime;
+        public int BatteryFullLifeTime;
+    }
+
+    [DllImport("kernel32.dll")]
+    private static extern bool GetSystemPowerStatus(out SystemPowerStatus status);
+
+    private static bool? TryReadAcPowerOnline()
+    {
+        if (!OperatingSystem.IsWindows()) return null;
+        try
+        {
+            if (GetSystemPowerStatus(out var s) && s.ACLineStatus is 0 or 1)
+                return s.ACLineStatus == 1;
+        }
+        catch { }
+        return null;
     }
 }
 

@@ -102,11 +102,17 @@
     }
     @if (_preview)
     {
-        <iframe class="wf-report" data-testid="wf-report" sandbox="allow-same-origin" title="@L("Shared.WorkflowReportBox.Heading")" srcdoc="@Html"></iframe>
+        <iframe class="wf-report" data-testid="wf-report" sandbox="allow-same-origin" title="@L("Shared.WorkflowReportBox.Heading")" srcdoc="@StripScriptsForPreview(Html)"></iframe>
     }
 </section>
 
 @code {
+    private static readonly System.Text.RegularExpressions.Regex InlineScriptPattern =
+        new(@"<script\b[^>]*>[\s\S]*?</script>", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Compiled, TimeSpan.FromSeconds(1));
+
+    private static string StripScriptsForPreview(string html) =>
+        string.IsNullOrEmpty(html) ? html : InlineScriptPattern.Replace(html, "");
+
     /// <summary>The report exactly as shown in the file (built by the page for runs saved by an older version).</summary>
     [Parameter, EditorRequired] public string Html { get; set; } = "";
     /// <summary>The last Undo / Redo result (or null while one runs), for the page's workflow-data.</summary>
