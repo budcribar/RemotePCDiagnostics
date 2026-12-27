@@ -384,10 +384,10 @@ public sealed class DiagnosticsService
 
     /// <summary>Re-runs a module without switching its stored result to <see cref="DiagnosticStatus.Running"/>,
     /// so the UI keeps showing the current report and diffs in the updated result once it finishes.</summary>
-    public async Task<DiagnosticResult> RefreshQuietlyAsync(string moduleName, CancellationToken ct = default)
+    public async Task<DiagnosticResult> RefreshQuietlyAsync(string moduleName, CancellationToken ct = default, bool recordHistory = true)
     {
         var module = FindRunnable(moduleName) ?? throw new ArgumentException($"Unknown module '{moduleName}'.", nameof(moduleName));
-        return await StartRun(module, null, ct, out _, silent: true).ConfigureAwait(false);
+        return await StartRun(module, null, ct, out _, silent: true, recordHistory: recordHistory).ConfigureAwait(false);
     }
 
     /// <summary>Runs one device of a per-device module (a webcam picked on its page). The module's result then counts this device's new
@@ -627,7 +627,7 @@ public sealed class DiagnosticsService
     private Task<DiagnosticResult> RunAsync(IDiagnosticModule module, IProgress<string>? progress, CancellationToken ct, string? onlyInstance = null, bool gateInstances = false, bool isBackgroundAutoRun = false) =>
         StartRun(module, progress, ct, out _, onlyInstance, gateInstances, isBackgroundAutoRun: isBackgroundAutoRun);
 
-    private Task<DiagnosticResult> StartRun(IDiagnosticModule module, IProgress<string>? progress, CancellationToken ct, out Func<Task>? cleanupOnce, string? onlyInstance = null, bool gateInstances = false, bool silent = false, bool isBackgroundAutoRun = false)
+    private Task<DiagnosticResult> StartRun(IDiagnosticModule module, IProgress<string>? progress, CancellationToken ct, out Func<Task>? cleanupOnce, string? onlyInstance = null, bool gateInstances = false, bool silent = false, bool isBackgroundAutoRun = false, bool recordHistory = true)
     {
         if (TurnedOffResult(module) is { } skipped)
         {
@@ -675,7 +675,7 @@ public sealed class DiagnosticsService
                     try
                     {
                         var coreTask = RunCoreAsync(module, runId, progress, runCt, onlyInstance, gateInstances, silent,
-                            IsTimedOut, checkTimeout, IsAbandoned);
+                            IsTimedOut, checkTimeout, IsAbandoned, recordHistory);
                         if (applyTimeout)
                         {
                             using var graceCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -769,7 +769,7 @@ public sealed class DiagnosticsService
     }
 
     private async Task<DiagnosticResult> RunCoreAsync(IDiagnosticModule module, Guid runId, IProgress<string>? progress, CancellationToken ct, string? onlyInstance, bool gateInstances, bool silent = false,
-        Func<bool>? isTimedOut = null, TimeSpan checkTimeout = default, Func<bool>? isAbandoned = null)
+        Func<bool>? isTimedOut = null, TimeSpan checkTimeout = default, Func<bool>? isAbandoned = null, bool recordHistory = true)
     {
         var startedAt = _store.Get(module.Name) is { Status: DiagnosticStatus.Running } cur ? cur.Timestamp : DateTimeOffset.Now;
         var trackedProgress = CheckProgressExtensions.Create(cp =>
@@ -831,7 +831,8 @@ public sealed class DiagnosticsService
         _progress.TryRemove(module.Name, out _);
         try { ProgressChanged?.Invoke(this, (module.Name, null)); } catch { }
         result = MarkStopped(module, result) with { RunId = runId };
-        _store.Set(result);
+        if (recordHistory) _store.Set(result);
+        else _store.SetWithoutHistory(result);
         return result;
     }
 

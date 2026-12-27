@@ -42,9 +42,22 @@ public sealed class ResultStore
     /// <summary>Every result object that was loaded from an earlier app session, modules' and instances' alike.</summary>
     private readonly ConditionalWeakTable<DiagnosticResult, object> _fromEarlierSession = new();
 
+    /// <summary>Results from silent background UI refreshes (such as populating the Dashboard hardware header) that should not write Event 1100 history entries.</summary>
+    private readonly ConditionalWeakTable<DiagnosticResult, object> _historySuppressed = new();
+
     /// <summary>True when <paramref name="result"/> itself was loaded from an earlier app session: it was logged when it was made, so it
     /// isn't news. Unlike <see cref="IsRestored"/> this covers instance results, and stays true for that result after a newer one replaced it.</summary>
     public bool IsFromEarlierSession(DiagnosticResult result) => _fromEarlierSession.TryGetValue(result, out _);
+
+    /// <summary>True when <paramref name="result"/> was stored by a background refresh that should not append an Event 1100 history entry.</summary>
+    public bool IsHistorySuppressed(DiagnosticResult result) => _historySuppressed.TryGetValue(result, out _);
+
+    /// <summary>Stores <paramref name="result"/> like <see cref="Set"/>, while marking it so <see cref="Logging.ResultEventLogger"/> skips writing a history event.</summary>
+    public void SetWithoutHistory(DiagnosticResult result)
+    {
+        _historySuppressed.AddOrUpdate(result, result.ModuleName);
+        Set(result);
+    }
 
     private readonly object _writeGate = new();
 

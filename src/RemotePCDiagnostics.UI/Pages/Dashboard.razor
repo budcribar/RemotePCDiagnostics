@@ -499,7 +499,7 @@
         if (Store.Get(ModuleSlugs.Osquery).Status == DiagnosticStatus.NotRun
             && Diagnostics.Modules.Any(m => string.Equals(m.Name, ModuleSlugs.Osquery, StringComparison.OrdinalIgnoreCase)))
         {
-            _ = Diagnostics.RefreshQuietlyAsync(ModuleSlugs.Osquery);
+            _ = Diagnostics.RefreshQuietlyAsync(ModuleSlugs.Osquery, recordHistory: false);
         }
         EnsureWorkflowRestartTimer();
     }

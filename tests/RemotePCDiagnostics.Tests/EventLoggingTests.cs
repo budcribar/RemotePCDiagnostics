@@ -235,4 +235,22 @@ public class EventLoggingTests
         Assert.Contains("Drag=Failed (Left drag didn't complete)", formatted);
         Assert.Contains("DeviceInputs=42", formatted);
     }
+
+    [Fact]
+    public async Task RefreshQuietly_WithoutHistory_UpdatesStoreWithoutLoggingEvent1100()
+    {
+        var store = new ResultStore();
+        var sink = new RecordingSink();
+        _ = new ResultEventLogger(store, sink);
+        var svc = new DiagnosticsService(store, [new FakeModule(ModuleSlugs.Osquery, _ => Task.FromResult(FakeModule.Ok(ModuleSlugs.Osquery)))]);
+
+        var silent = await svc.RefreshQuietlyAsync(ModuleSlugs.Osquery, recordHistory: false);
+        Assert.Equal(DiagnosticStatus.Ok, silent.Status);
+        Assert.Equal(DiagnosticStatus.Ok, store.Get(ModuleSlugs.Osquery).Status);
+        Assert.Empty(sink.Entries);
+
+        await svc.RefreshQuietlyAsync(ModuleSlugs.Osquery, recordHistory: true);
+        Assert.Single(sink.Entries);
+        Assert.Equal(LogEventIds.TestResult, sink.Entries[0].EventId);
+    }
 }

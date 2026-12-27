@@ -96,8 +96,9 @@ public sealed class ResultEventLogger
     {
         _sink = sink; _suiteLabel = suiteLabel; _recorded = recorded; _ctx = context;
         // Results saved by an earlier app session load in the background, possibly after this subscribed: they were logged back then.
-        store.Changed += (_, r) => { if (!store.IsFromEarlierSession(r)) OnChanged(r); };
-        store.InstanceChanged += (_, r) => { if (!store.IsFromEarlierSession(r)) OnChanged(r); };
+        // Background header refreshes (e.g. Dashboard Osquery) suppress history so opening the app doesn't spam Event 1100 entries.
+        store.Changed += (_, r) => { if (!store.IsFromEarlierSession(r) && !store.IsHistorySuppressed(r)) OnChanged(r); };
+        store.InstanceChanged += (_, r) => { if (!store.IsFromEarlierSession(r) && !store.IsHistorySuppressed(r)) OnChanged(r); };
     }
 
     public void OnChanged(DiagnosticResult r)

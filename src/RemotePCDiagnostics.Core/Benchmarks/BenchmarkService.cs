@@ -111,13 +111,25 @@ public sealed class BenchmarkService(BenchmarkRunner runner, IBenchmarkStore sto
 
     private bool NoAgent => HasAgent?.Invoke() == false;
 
-    /// <summary>The saved settings, without Start-up time and the restart while there is no Agent (<see cref="HasAgent"/>).</summary>
-    public BenchmarkSettings Settings => WithoutAgentOnly(_state.Settings);
+    /// <summary>The saved settings, without Start-up time/restart when there is no Agent, and without probed AI/developer kinds this PC cannot run.</summary>
+    public BenchmarkSettings Settings => WithoutUnavailable(_state.Settings);
 
-    private BenchmarkSettings WithoutAgentOnly(BenchmarkSettings s) =>
-        NoAgent && (s.IsEnabled(BenchmarkKind.BootTime) || s.RestartBeforeAfter)
-            ? s with { Enabled = s.Enabled.Where(k => k != BenchmarkKind.BootTime).ToList(), RestartBeforeAfter = false }
-            : s;
+    private bool IsKnownUnavailable(BenchmarkKind k) =>
+        (NoAgent && k == BenchmarkKind.BootTime)
+        || (_aiProbed && Benchmarks.IsAiKind(k) && !IsKindAvailable(k))
+        || (_toolchainsProbed && Benchmarks.IsDeveloperKind(k) && !IsKindAvailable(k));
+
+    private BenchmarkSettings WithoutUnavailable(BenchmarkSettings s)
+    {
+        var stripRestart = NoAgent && s.RestartBeforeAfter;
+        var hasUnavailable = s.Enabled.Any(IsKnownUnavailable);
+        if (!stripRestart && !hasUnavailable) return s;
+        return s with
+        {
+            Enabled = hasUnavailable ? s.Enabled.Where(k => !IsKnownUnavailable(k)).ToList() : s.Enabled,
+            RestartBeforeAfter = stripRestart ? false : s.RestartBeforeAfter,
+        };
+    }
     public BenchmarkRun? Before => _state.Before;
     public BenchmarkRun? After => _state.After;
     public bool AfterPendingRestart => _state.RunAfterOnStartup;
@@ -258,7 +270,8 @@ public sealed class BenchmarkService(BenchmarkRunner runner, IBenchmarkStore sto
     public void UpdateSettings(BenchmarkSettings s)
     {
         if (Running is not null || Settling is not null) return;
-        Save(_state with { Settings = s with { Runs = Math.Clamp(s.Runs, 1, 5), Enabled = s.Enabled.Distinct().ToList() } });
+        var enabled = s.Enabled.Where(k => !IsKnownUnavailable(k)).Distinct().ToList();
+        Save(_state with { Settings = s with { Runs = Math.Clamp(s.Runs, 1, 5), Enabled = enabled } });
     }
 
     /// <summary>True when this PC can run the test of the shop's test list.</summary>
@@ -563,14 +576,19 @@ public sealed class BenchmarkService(BenchmarkRunner runner, IBenchmarkStore sto
     public Task RefreshDeveloperEnvironmentAsync(CancellationToken ct = default) =>
         Task.WhenAll(RefreshAiAcceleratorsAsync(ct), RefreshToolchainsAsync(ct));
 
+    private bool _aiProbed;
+    private bool _toolchainsProbed;
+
     private async Task RefreshAiAcceleratorsAsync(CancellationToken ct)
     {
         try
         {
             var found = await runner.DetectAiAcceleratorsAsync(ct).ConfigureAwait(false);
-            if (found.SequenceEqual(AiAccelerators)) return;
+            var changed = !found.SequenceEqual(AiAccelerators);
             AiAccelerators = found;
-            Raise();
+            var pruned = !_aiProbed && _state.Settings.Enabled.Any(k => Benchmarks.IsAiKind(k) && !IsKindAvailable(k));
+            _aiProbed = true;
+            if (changed || pruned) Raise();
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -584,6 +602,7 @@ public sealed class BenchmarkService(BenchmarkRunner runner, IBenchmarkStore sto
         try
         {
             DetectedToolchains = await devEnv.DetectToolchainsAsync(ct).ConfigureAwait(false);
+            _toolchainsProbed = true;
             ExistingDevDriveRoot = await DetectExistingDevDriveRootAsync(ct).ConfigureAwait(false);
             var majors = await new DeveloperToolchainDetector(launcher).DetectInstalledDotNetSdkMajorsAsync(ct).ConfigureAwait(false);
             if (majors.Count == 0 && DetectedToolchains.FirstOrDefault(t => t.Language == DeveloperLanguage.CSharp)?.MajorVersion is { } fallbackMajor)

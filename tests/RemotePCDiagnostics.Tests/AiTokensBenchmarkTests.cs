@@ -145,9 +145,27 @@ public sealed class AiTokensBenchmarkTests
         Assert.Equal("9 fewer", Compare(BenchmarkKind.EnabledStartupApps, 20, 11).ChangeSummary);
     }
 
-    private sealed class MemoryStore : IBenchmarkStore
+    [Fact]
+    public async Task Probed_unavailable_ai_kinds_are_excluded_from_settings_enabled_and_test_choices()
     {
-        public BenchmarkState? Load() => null;
+        var initial = new BenchmarkState(new BenchmarkSettings
+        {
+            Enabled = [BenchmarkKind.CpuMulti, BenchmarkKind.AiGpuTokens, BenchmarkKind.AiNpuTokens],
+        });
+        var svc = new BenchmarkService(new BenchmarkRunner(new FakeAiProbes(null, null, AiAcceleratorKind.Gpu)), new MemoryStore(initial));
+
+        await svc.RefreshDeveloperEnvironmentAsync(TestContext.Current.CancellationToken);
+
+        Assert.Contains(BenchmarkKind.AiGpuTokens, svc.Settings.Enabled);
+        Assert.DoesNotContain(BenchmarkKind.AiNpuTokens, svc.Settings.Enabled);
+        var npu = svc.TestChoices().Single(c => c.Id == nameof(BenchmarkKind.AiNpuTokens));
+        Assert.False(npu.Available);
+        Assert.False(npu.Enabled);
+    }
+
+    private sealed class MemoryStore(BenchmarkState? initial = null) : IBenchmarkStore
+    {
+        public BenchmarkState? Load() => initial;
         public void Save(BenchmarkState state) { }
     }
 

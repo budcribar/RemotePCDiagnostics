@@ -816,12 +816,18 @@ public sealed class AgentHubWorker(
     {
         using var streamCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
         var token = streamCts.Token;
-        using var writeGate = new SemaphoreSlim(1, 1);
+        // Not disposed on method exit: SemaphoreSlim without AvailableWaitHandle holds no unmanaged handle, and
+        // keeping it alive prevents ObjectDisposedException if a detached callback races with disconnect.
+        var writeGate = new SemaphoreSlim(1, 1);
+        var streamCompleted = 0;
 
         using var call = client.Connect(cancellationToken: token);
 
         async Task WriteMessageAsync(AgentMessage msg, CancellationToken writeCt)
         {
+            if (Volatile.Read(ref streamCompleted) != 0)
+                throw new OperationCanceledException(writeCt);
+
             using var writeTimeoutCts = CancellationTokenSource.CreateLinkedTokenSource(writeCt);
             if (_options.WriteTimeout > TimeSpan.Zero && _options.WriteTimeout != Timeout.InfiniteTimeSpan)
                 writeTimeoutCts.CancelAfter(_options.WriteTimeout);
@@ -831,6 +837,8 @@ public sealed class AgentHubWorker(
             try
             {
                 boundedCt.ThrowIfCancellationRequested();
+                if (Volatile.Read(ref streamCompleted) != 0)
+                    throw new OperationCanceledException(writeCt);
                 await call.RequestStream.WriteAsync(msg, boundedCt).ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (!writeCt.IsCancellationRequested && writeTimeoutCts.IsCancellationRequested)
@@ -923,6 +931,12 @@ public sealed class AgentHubWorker(
         _options.Metrics?.Attach(WriteMessageAsync);
         _options.Alerts?.Attach(WriteMessageAsync);
         Task? activeLaunchTask = null;
+        var commandTasks = new List<Task>();
+        void TrackCommand(Task task)
+        {
+            commandTasks.RemoveAll(static t => t.IsCompleted);
+            commandTasks.Add(task);
+        }
 
         try
         {
@@ -950,27 +964,27 @@ public sealed class AgentHubWorker(
                         break;
 
                     case HubCommand.BodyOneofCase.UpdateRpcd:
-                        _ = HandleUpdateRpcdAsync(command.UpdateRpcd, WriteMessageAsync, token);
+                        TrackCommand(HandleUpdateRpcdAsync(command.UpdateRpcd, WriteMessageAsync, token));
                         break;
 
                     case HubCommand.BodyOneofCase.UpdateRpcdStatus:
-                        _ = HandleUpdateRpcdStatusAsync(command.UpdateRpcdStatus, WriteMessageAsync, token);
+                        TrackCommand(HandleUpdateRpcdStatusAsync(command.UpdateRpcdStatus, WriteMessageAsync, token));
                         break;
 
                     case HubCommand.BodyOneofCase.CancelUpdateRpcd:
-                        _ = HandleCancelUpdateRpcdAsync(command.CancelUpdateRpcd, WriteMessageAsync, token);
+                        TrackCommand(HandleCancelUpdateRpcdAsync(command.CancelUpdateRpcd, WriteMessageAsync, token));
                         break;
 
                     case HubCommand.BodyOneofCase.UninstallRpcd:
-                        _ = HandleUninstallRpcdAsync(command.UninstallRpcd, WriteMessageAsync, token);
+                        TrackCommand(HandleUninstallRpcdAsync(command.UninstallRpcd, WriteMessageAsync, token));
                         break;
 
                     case HubCommand.BodyOneofCase.UninstallRpcdStatus:
-                        _ = HandleUninstallRpcdStatusAsync(command.UninstallRpcdStatus, WriteMessageAsync, token);
+                        TrackCommand(HandleUninstallRpcdStatusAsync(command.UninstallRpcdStatus, WriteMessageAsync, token));
                         break;
 
                     case HubCommand.BodyOneofCase.CancelUninstallRpcd:
-                        _ = HandleCancelUninstallRpcdAsync(command.CancelUninstallRpcd, WriteMessageAsync, token);
+                        TrackCommand(HandleCancelUninstallRpcdAsync(command.CancelUninstallRpcd, WriteMessageAsync, token));
                         break;
 
                     case HubCommand.BodyOneofCase.MetricsSchedule:
@@ -988,7 +1002,7 @@ public sealed class AgentHubWorker(
 
                     case HubCommand.BodyOneofCase.UseRecording:
                         if (_options.UseRecording is { } useRecording)
-                            _ = useRecording(command.UseRecording, token);
+                            TrackCommand(useRecording(command.UseRecording, token));
                         else
                             Log("Use recording: this isn't a simulated PC; ignored.");
                         break;
@@ -1048,9 +1062,25 @@ public sealed class AgentHubWorker(
             {
                 try { await activeLaunchTask.ConfigureAwait(false); } catch { }
             }
+            if (commandTasks.Count > 0)
+            {
+                try { await Task.WhenAny(Task.WhenAll(commandTasks), Task.Delay(TimeSpan.FromSeconds(5))).ConfigureAwait(false); } catch { }
+            }
             // After the launch task, so a late "connected" from a launch that already started cannot stick.
             AnnounceLink(false);
-            try { await call.RequestStream.CompleteAsync().ConfigureAwait(false); } catch { }
+            var acquiredGate = false;
+            try
+            {
+                acquiredGate = await writeGate.WaitAsync(TimeSpan.FromSeconds(5)).ConfigureAwait(false);
+                Volatile.Write(ref streamCompleted, 1);
+                if (acquiredGate)
+                    await call.RequestStream.CompleteAsync().ConfigureAwait(false);
+            }
+            catch { }
+            finally
+            {
+                if (acquiredGate) writeGate.Release();
+            }
         }
     }
 
