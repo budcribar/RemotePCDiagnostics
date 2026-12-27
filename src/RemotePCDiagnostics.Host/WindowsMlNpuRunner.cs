@@ -75,66 +75,72 @@ internal static class WindowsMlNpuRunner
 
             // Step 2: Sustained full-load stress loop: a chain of StressChain 1024x1024 MatMuls per call (~4 MB per tensor) with a
             // pre-allocated output buffer. A long chain keeps the NPU computing while the host converts and copies the inputs and
-            // output, so the gaps between calls barely show. Measured on a Snapdragon X Elite (Hexagon, Dec 2026): chain 4 with the
-            // default power mode held 67% load (3.8 TFLOPS); chain 32 in burst mode held 99-100% (9.1 TFLOPS).
+            // output, so the gaps between calls barely show.
             const int stressN = 1024;
-            const int stressChain = StressChain;
             if (deadline.Elapsed < req.Budget && !ct.IsCancellationRequested)
             {
                 bool ranHeavyStress = false;
-                try
+                foreach (var stressChain in new[] { StressChain, FallbackStressChain })
                 {
-                    var stressModel = OnnxMatMulBuilder.BuildFloat32MatMul(stressN, stressChain);
-                    using var stressSession = CreateSession(env, selected, stressModel, logWarn);
-
-                    var stressA = new float[stressN * stressN];
-                    var stressB = new float[stressN * stressN];
-                    var stressOut = new float[stressN * stressN];
-                    // Small normalized values keep chained products well-conditioned (no Inf/NaN traps).
-                    float scale = 1f / stressN;
-                    for (int i = 0; i < stressA.Length; i++)
+                    if (ct.IsCancellationRequested) break;
+                    try
                     {
-                        stressA[i] = ((i % 97) - 48) * scale;
-                        stressB[i] = (((i * 7) % 89) - 44) * scale;
-                    }
+                        var stressModel = OnnxMatMulBuilder.BuildFloat32MatMul(stressN, stressChain);
+                        using var stressSession = CreateSession(env, selected, stressModel, logWarn, forStressLoop: true);
 
-                    long[] stressShape = [stressN, stressN];
-                    using var sOrtA = OrtValue.CreateTensorValueFromMemory(stressA, stressShape);
-                    using var sOrtB = OrtValue.CreateTensorValueFromMemory(stressB, stressShape);
-                    using var sOrtC = OrtValue.CreateTensorValueFromMemory(stressOut, stressShape);
-                    string[] inNames = ["A", "B"];
-                    OrtValue[] inVals = [sOrtA, sOrtB];
-                    string[] outNames = ["C"];
-                    OrtValue[] outVals = [sOrtC];
-
-                    long opsPerCall = stressChain * (long)(stressN / n) * (stressN / n) * (stressN / n);
-                    var loopSw = Stopwatch.StartNew();
-                    var nextReportMs = 400.0;
-                    long heavyCalls = 0;
-                    while (deadline.Elapsed < req.Budget)
-                    {
-                        ct.ThrowIfCancellationRequested();
-                        stressSession.Run(runOptions, inNames, inVals, outNames, outVals);
-                        heavyCalls++;
-                        equivalentIterations += opsPerCall;
-                        if (loopSw.Elapsed.TotalMilliseconds >= nextReportMs)
+                        var stressA = new float[stressN * stressN];
+                        var stressB = new float[stressN * stressN];
+                        var stressOut = new float[stressN * stressN];
+                        // Small normalized values keep chained products well-conditioned (no Inf/NaN traps).
+                        float scale = 1f / stressN;
+                        for (int i = 0; i < stressA.Length; i++)
                         {
-                            nextReportMs = loopSw.Elapsed.TotalMilliseconds + 400.0;
-                            req.OnProgress?.Invoke(equivalentIterations, TimeSpan.FromMilliseconds(firstMs + loopSw.Elapsed.TotalMilliseconds));
+                            stressA[i] = ((i % 97) - 48) * scale;
+                            stressB[i] = (((i * 7) % 89) - 44) * scale;
                         }
+
+                        long[] stressShape = [stressN, stressN];
+                        using var sOrtA = OrtValue.CreateTensorValueFromMemory(stressA, stressShape);
+                        using var sOrtB = OrtValue.CreateTensorValueFromMemory(stressB, stressShape);
+                        using var sOrtC = OrtValue.CreateTensorValueFromMemory(stressOut, stressShape);
+                        string[] inNames = ["A", "B"];
+                        OrtValue[] inVals = [sOrtA, sOrtB];
+                        string[] outNames = ["C"];
+                        OrtValue[] outVals = [sOrtC];
+
+                        // One untimed warm-up call ensures the NPU DSP context and clocks are hot before the sustained loop begins.
+                        stressSession.Run(runOptions, inNames, inVals, outNames, outVals);
+
+                        long opsPerCall = stressChain * (long)(stressN / n) * (stressN / n) * (stressN / n);
+                        var loopSw = Stopwatch.StartNew();
+                        var nextReportMs = 400.0;
+                        long heavyCalls = 0;
+                        while (deadline.Elapsed < req.Budget)
+                        {
+                            ct.ThrowIfCancellationRequested();
+                            stressSession.Run(runOptions, inNames, inVals, outNames, outVals);
+                            heavyCalls++;
+                            equivalentIterations += opsPerCall;
+                            if (loopSw.Elapsed.TotalMilliseconds >= nextReportMs)
+                            {
+                                nextReportMs = loopSw.Elapsed.TotalMilliseconds + 400.0;
+                                req.OnProgress?.Invoke(equivalentIterations, TimeSpan.FromMilliseconds(firstMs + loopSw.Elapsed.TotalMilliseconds));
+                            }
+                        }
+                        loopSw.Stop();
+                        if (heavyCalls > 0)
+                        {
+                            totalComputeMs += loopSw.Elapsed.TotalMilliseconds;
+                            ranHeavyStress = true;
+                            log($"NpuTest/WinML: heavy stress ({stressChain}x {stressN}x{stressN}) ran {heavyCalls} batches ({equivalentIterations} eq. {n}x{n} ops) in {loopSw.Elapsed.TotalSeconds:0.0}s");
+                        }
+                        break;
                     }
-                    loopSw.Stop();
-                    if (heavyCalls > 0)
+                    catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+                    catch (Exception ex)
                     {
-                        totalComputeMs += loopSw.Elapsed.TotalMilliseconds;
-                        ranHeavyStress = true;
-                        log($"NpuTest/WinML: heavy stress ({stressChain}x {stressN}x{stressN}) ran {heavyCalls} batches ({equivalentIterations} eq. {n}x{n} ops) in {loopSw.Elapsed.TotalSeconds:0.0}s");
+                        logWarn($"NpuTest/WinML: heavy {stressChain}x {stressN}x{stressN} stress graph unavailable ({ex.Message}); trying fallback.");
                     }
-                }
-                catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
-                catch (Exception ex)
-                {
-                    logWarn($"NpuTest/WinML: heavy {stressN}x{stressN} stress graph unavailable ({ex.Message}); falling back to {n}x{n} loop.");
                 }
 
                 if (!ranHeavyStress)
@@ -185,8 +191,9 @@ internal static class WindowsMlNpuRunner
         }
     }
 
-    /// <summary>MatMuls chained in one stress call (see the stress loop).</summary>
-    internal const int StressChain = 32;
+    /// <summary>MatMuls chained in one stress call (keeps NPU compute long relative to host/FastRPC dispatch overhead).</summary>
+    internal const int StressChain = 64;
+    private const int FallbackStressChain = 32;
 
     /// <summary>Provider options that keep the NPU at full clocks for the test. Qualcomm's QNN provider otherwise runs the Hexagon NPU
     /// in its default power mode, which left it about a third idle between calls. Other providers keep their defaults.</summary>
@@ -195,10 +202,35 @@ internal static class WindowsMlNpuRunner
             ? new() { ["htp_performance_mode"] = "burst" }
             : [];
 
+    /// <summary>Sustained-duty-cycle QNN HTP options for the stress loop: low FastRPC control latency, native FP16 execution,
+    /// max graph finalization, and burst clocks. Falls back cleanly to <see cref="StressProviderOptions"/> if any option is refused.</summary>
+    private static Dictionary<string, string> SustainedStressProviderOptions(string epName) =>
+        string.Equals(epName, "QNNExecutionProvider", StringComparison.OrdinalIgnoreCase)
+            ? new()
+            {
+                ["htp_performance_mode"] = "burst",
+                ["htp_graph_finalization_optimization_mode"] = "3",
+                ["enable_htp_fp16_precision"] = "1",
+                ["rpc_control_latency"] = "10",
+            }
+            : [];
+
     /// <summary>A session pinned to the NPU (no CPU fallback), with <see cref="StressProviderOptions"/>; if the provider refuses those
     /// options, the session is made again with the provider's defaults.</summary>
-    private static InferenceSession CreateSession(OrtEnv env, OrtEpDevice selected, byte[] model, Action<string> logWarn)
+    private static InferenceSession CreateSession(OrtEnv env, OrtEpDevice selected, byte[] model, Action<string> logWarn, bool forStressLoop = false)
     {
+        if (forStressLoop)
+        {
+            var sustained = SustainedStressProviderOptions(selected.EpName);
+            if (sustained.Count > 0)
+            {
+                try { return NewSession(env, selected, model, sustained); }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    logWarn($"NpuTest/WinML: {selected.EpName} refused sustained stress options ({ex.Message}); falling back to basic burst options.");
+                }
+            }
+        }
         var options = StressProviderOptions(selected.EpName);
         if (options.Count > 0)
         {

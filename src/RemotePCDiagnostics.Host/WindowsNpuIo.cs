@@ -63,7 +63,7 @@ public sealed class WindowsNpuIo(ILogger? log = null) : INpuIo
             catch (NpuDirect3DUnsupportedException ex) { tcs.TrySetException(ex); }
             catch (NpuDeviceException ex) { tcs.TrySetException(ex); }
             catch (Exception ex) { tcs.TrySetException(new NpuDeviceException(ex.Message, ex)); }
-        }) { IsBackground = true, Priority = ThreadPriority.BelowNormal, Name = "NpuTest" };
+        }) { IsBackground = true, Priority = ThreadPriority.Normal, Name = "NpuTest" };
         t.Start();
         return tcs.Task;
     }
