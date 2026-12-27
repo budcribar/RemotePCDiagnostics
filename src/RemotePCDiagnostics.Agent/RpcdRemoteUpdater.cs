@@ -124,7 +124,7 @@ internal sealed class RpcdRemoteUpdater : IRpcdHubUpdater, IDisposable
         var before = ReadSavedStatus();
         var current = _session.Current(
             requestId,
-            _installedVersion(),
+            InstalledHostVersion(),
             DateTimeOffset.UtcNow,
             ReadInstalledAgentProductVersion(),
             ReadInstallDiagnostics,
@@ -504,13 +504,13 @@ internal sealed class RpcdRemoteUpdater : IRpcdHubUpdater, IDisposable
         return SessionLaunchOptions.IsRestartCommandLine(args) ? args : null;
     }
 
-    /// <summary>Reads the update status shared with the other agent process.</summary>
+    /// <summary>Reads the update status shared with the other agent process, attaching Setup/MSI exit codes written after service restart.</summary>
     private void LoadShared()
     {
         try
         {
-            if (ReadFileTextWithRetry(_statusPath) is { } json)
-                _session.Adopt(FinishFromSetupExit(RpcdUpdateStatus.Parse(json)));
+            if (ReadFileTextWithRetry(_statusPath) is { } json && RpcdUpdateStatus.Parse(json) is { } parsed)
+                _session.Adopt(FinishFromSetupExit(AttachExitCodes(parsed)));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -551,8 +551,9 @@ internal sealed class RpcdRemoteUpdater : IRpcdHubUpdater, IDisposable
             if (original is null)
                 return;
             // This process is the service, so a version that now matches was installed and the service is up.
+            var withExits = AttachExitCodes(original);
             var status = RpcdUpdateSeal.Seal(
-                FinishFromSetupExit(original) ?? original,
+                FinishFromSetupExit(withExits) ?? withExits,
                 InstalledHostVersion(),
                 serviceRunning: true,
                 DateTimeOffset.UtcNow,
