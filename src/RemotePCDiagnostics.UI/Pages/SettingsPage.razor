@@ -498,11 +498,22 @@
 
     private string ModuleDisplayName(PluginRecord p)
     {
+        var slug = p.ModuleId is { } mid
+            ? BuiltInModules.Descriptors.FirstOrDefault(d => d.Id == mid)?.Slug
+            : null;
+        slug ??= BuiltInModules.Find(p.PluginId)?.Slug;
+
+        string fallback;
         if (p.ModuleId is { } id
             && Services.GetService(typeof(DiagnosticsService)) is DiagnosticsService diag
             && diag.Modules.FirstOrDefault(m => m.Id == id) is { DisplayName.Length: > 0 } mod)
-            return mod.DisplayName;
-        return p.DisplayName ?? p.PluginId;
+            fallback = mod.DisplayName;
+        else
+            fallback = p.DisplayName ?? p.PluginId;
+
+        return !string.IsNullOrEmpty(slug)
+            ? RemotePCDiagnostics.Core.Localization.CoreText.ModuleName(slug, fallback)
+            : fallback;
     }
 
     private IEnumerable<PluginRecord> SortBuiltIn(IReadOnlyList<PluginRecord> items)
