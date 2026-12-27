@@ -2327,4 +2327,31 @@ L'annulation nécessite l'Agent, qui demande une approbation administrateur au d
   <data name="SessionPill.WaitingForAgent" xml:space="preserve">
     <value>En attente de l'agent</value>
   </data>
+  <data name="Fix.Area.RemoveApps" xml:space="preserve">
+    <value>Supprimer des applications</value>
+  </data>
+  <data name="Fix.Area.WindowsExtras" xml:space="preserve">
+    <value>Extras Windows</value>
+  </data>
+  <data name="SecurityAudit.ReasonDomain" xml:space="preserve">
+    <value>joint à un domaine</value>
+  </data>
+  <data name="SecurityAudit.ReasonEnterprise" xml:space="preserve">
+    <value>sous Windows {0}</value>
+  </data>
+  <data name="SecurityAudit.ReasonEntra" xml:space="preserve">
+    <value>joint à Microsoft Entra ID (professionnel ou scolaire)</value>
+  </data>
+  <data name="SecurityAudit.ReasonMdm" xml:space="preserve">
+    <value>géré par une organisation (MDM)</value>
+  </data>
+  <data name="SecurityAudit.ReasonUnmanaged" xml:space="preserve">
+    <value>non géré par une organisation</value>
+  </data>
+  <data name="Session.RemoteUserOne" xml:space="preserve">
+    <value>1 utilisateur distant</value>
+  </data>
+  <data name="Session.RemoteUsersMany" xml:space="preserve">
+    <value>{0} utilisateurs distants</value>
+  </data>
 </root>

@@ -264,7 +264,7 @@ else
                             @if (group.WarningCount > 0)
                             {
                                 var activeWarn = string.Equals(dayOutcome, "Warning", StringComparison.OrdinalIgnoreCase);
-                                <button type="button" class="chip chip-warn chip-filter @(activeWarn ? "is-active" : "")" aria-pressed="@(activeWarn ? "true" : "false")" data-testid="history-chip-warning" @onclick:stopPropagation="true" @onkeydown:stopPropagation="true" @onclick='() => ToggleDayOutcome("Warning", group.Date)'><span class="dot dot-warning"></span>@L("History.ChipWarningCount", group.WarningCount)</button>
+                                <button type="button" class="chip chip-warn chip-filter @(activeWarn ? "is-active" : "")" aria-pressed="@(activeWarn ? "true" : "false")" data-testid="history-chip-warning" @onclick:stopPropagation="true" @onkeydown:stopPropagation="true" @onclick='() => ToggleDayOutcome("Warning", group.Date)'><span class="dot dot-warning"></span>@(group.WarningCount == 1 ? L("Nav.WarningSingular", group.WarningCount) : L("Nav.WarningPlural", group.WarningCount))</button>
                             }
                             @if (group.CriticalCount > 0)
                             {
@@ -300,7 +300,7 @@ else
                                 <div class="meta history-failed-preview" data-testid="history-failed-preview">@failedPreview</div>
                             }
                         </td>
-                        <td>@HistoryQuery.FormatDuration(entry.DurationSeconds)</td>
+                        <td style="white-space:nowrap">@HistoryQuery.FormatDuration(entry.DurationSeconds)</td>
                     </tr>
                     @if (open)
                     {

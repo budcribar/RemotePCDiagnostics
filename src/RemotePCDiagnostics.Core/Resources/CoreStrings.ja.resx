@@ -2327,4 +2327,31 @@
   <data name="SessionPill.WaitingForAgent" xml:space="preserve">
     <value>エージェント待機中</value>
   </data>
+  <data name="Fix.Area.RemoveApps" xml:space="preserve">
+    <value>アプリを削除</value>
+  </data>
+  <data name="Fix.Area.WindowsExtras" xml:space="preserve">
+    <value>Windows の追加機能</value>
+  </data>
+  <data name="SecurityAudit.ReasonDomain" xml:space="preserve">
+    <value>ドメインに参加済み</value>
+  </data>
+  <data name="SecurityAudit.ReasonEnterprise" xml:space="preserve">
+    <value>Windows {0} を実行中</value>
+  </data>
+  <data name="SecurityAudit.ReasonEntra" xml:space="preserve">
+    <value>Microsoft Entra ID (職場または学校) に参加済み</value>
+  </data>
+  <data name="SecurityAudit.ReasonMdm" xml:space="preserve">
+    <value>組織によって管理済み (MDM)</value>
+  </data>
+  <data name="SecurityAudit.ReasonUnmanaged" xml:space="preserve">
+    <value>組織によって管理されていません</value>
+  </data>
+  <data name="Session.RemoteUserOne" xml:space="preserve">
+    <value>リモートユーザー 1 人</value>
+  </data>
+  <data name="Session.RemoteUsersMany" xml:space="preserve">
+    <value>リモートユーザー {0} 人</value>
+  </data>
 </root>

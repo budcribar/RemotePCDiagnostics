@@ -6777,4 +6777,22 @@
   <data name="AreaCard.WindowsUpdates" xml:space="preserve">
     <value>Windows Update</value>
   </data>
+  <data name="Dashboard.OpenDetails" xml:space="preserve">
+    <value>詳細を開く →</value>
+  </data>
+  <data name="Dashboard.ReviewAndFix" xml:space="preserve">
+    <value>確認して修復 →</value>
+  </data>
+  <data name="Settings.StateDisabled" xml:space="preserve">
+    <value>無効</value>
+  </data>
+  <data name="Settings.StateFailed" xml:space="preserve">
+    <value>失敗</value>
+  </data>
+  <data name="Settings.StateLoaded" xml:space="preserve">
+    <value>読み込み済み</value>
+  </data>
+  <data name="Settings.StateSkipped" xml:space="preserve">
+    <value>スキップ</value>
+  </data>
 </root>

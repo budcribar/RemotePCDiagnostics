@@ -110,8 +110,11 @@ public sealed record PcProfile(bool Domain, bool EntraJoined, bool Mdm, string? 
     public bool Managed => Domain || EntraJoined || Mdm || EnterpriseEdition;
 
     /// <summary>Plain words for the page, e.g. "joined to a domain".</summary>
-    public string Reason => Domain ? "joined to a domain" : EntraJoined ? "joined to Microsoft Entra ID (work or school)" : Mdm ? "managed by an organization (MDM)"
-        : EnterpriseEdition ? $"running Windows {Edition}" : "not managed by an organization";
+    public string Reason => Domain ? Localization.CoreText.L("SecurityAudit.ReasonDomain")
+        : EntraJoined ? Localization.CoreText.L("SecurityAudit.ReasonEntra")
+        : Mdm ? Localization.CoreText.L("SecurityAudit.ReasonMdm")
+        : EnterpriseEdition ? Localization.CoreText.L("SecurityAudit.ReasonEnterprise", Edition ?? "")
+        : Localization.CoreText.L("SecurityAudit.ReasonUnmanaged");
 
     /// <summary>Read-only PowerShell that prints one <see cref="Marker"/> line; never throws.</summary>
     public const string DetectScript =

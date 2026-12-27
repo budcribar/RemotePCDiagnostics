@@ -6777,4 +6777,22 @@
   <data name="AreaCard.WindowsUpdates" xml:space="preserve">
     <value>Atualizações do Windows</value>
   </data>
+  <data name="Dashboard.OpenDetails" xml:space="preserve">
+    <value>Abrir detalhes →</value>
+  </data>
+  <data name="Dashboard.ReviewAndFix" xml:space="preserve">
+    <value>Revisar e corrigir →</value>
+  </data>
+  <data name="Settings.StateDisabled" xml:space="preserve">
+    <value>Desativado</value>
+  </data>
+  <data name="Settings.StateFailed" xml:space="preserve">
+    <value>Falhou</value>
+  </data>
+  <data name="Settings.StateLoaded" xml:space="preserve">
+    <value>Carregado</value>
+  </data>
+  <data name="Settings.StateSkipped" xml:space="preserve">
+    <value>Ignorado</value>
+  </data>
 </root>

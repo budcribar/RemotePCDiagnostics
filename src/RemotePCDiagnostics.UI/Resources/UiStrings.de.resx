@@ -1093,7 +1093,7 @@
     <value>Basiswert:</value>
   </data>
   <data name="Bench.BootTimeNote" xml:space="preserve">
-    <value>· startet den PC neu, um einen Kaltstart zu messen</value>
+    <value> · startet den PC neu, um einen Kaltstart zu messen</value>
   </data>
   <data name="Bench.CategoryBrowsing" xml:space="preserve">
     <value>Webbrowsing</value>
@@ -1462,7 +1462,7 @@
     <value>{0} sonstige</value>
   </data>
   <data name="History.ChipWarningCount" xml:space="preserve">
-    <value>{0} Warnung</value>
+    <value>{0} Warnungen</value>
   </data>
   <data name="History.ColAction" xml:space="preserve">
     <value>Aktion</value>
@@ -5872,7 +5872,7 @@
     <value>Prüfungen aufzeichnen</value>
   </data>
   <data name="Checks.RecordHelp" xml:space="preserve">
-    <value>Admin startet dies: Die Prüfungen laufen, und was sie gelesen haben, wird ohne Namen und Seriennummern an das Admin Ihres Shops gesendet. Auf diesem PC ändert sich nichts.</value>
+    <value>Admin startet dies: Die Prüfungen laufen, und was sie gelesen haben, wird ohne Namen und Seriennummern an den Admin Ihres Shops gesendet. Auf diesem PC ändert sich nichts.</value>
   </data>
   <data name="Checks.RecordLink" xml:space="preserve">
     <value>Upload-Link</value>
@@ -6776,5 +6776,23 @@
   </data>
   <data name="AreaCard.WindowsUpdates" xml:space="preserve">
     <value>Windows-Updates</value>
+  </data>
+  <data name="Dashboard.OpenDetails" xml:space="preserve">
+    <value>Details öffnen →</value>
+  </data>
+  <data name="Dashboard.ReviewAndFix" xml:space="preserve">
+    <value>Prüfen &amp; beheben →</value>
+  </data>
+  <data name="Settings.StateDisabled" xml:space="preserve">
+    <value>Deaktiviert</value>
+  </data>
+  <data name="Settings.StateFailed" xml:space="preserve">
+    <value>Fehlgeschlagen</value>
+  </data>
+  <data name="Settings.StateLoaded" xml:space="preserve">
+    <value>Geladen</value>
+  </data>
+  <data name="Settings.StateSkipped" xml:space="preserve">
+    <value>Übersprungen</value>
   </data>
 </root>

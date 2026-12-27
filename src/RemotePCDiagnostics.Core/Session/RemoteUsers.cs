@@ -19,6 +19,8 @@ public sealed class RemoteUsers
         if (Interlocked.Exchange(ref _count, count) != count) Changed?.Invoke();
     }
 
-    /// <summary>The badge text: "0 Remote Users", "1 Remote User", "2 Remote Users".</summary>
-    public static string Label(int count) => count == 1 ? "1 Remote User" : $"{count} Remote Users";
+    /// <summary>The badge text: "0 Remote Users", "1 Remote User", "2 Remote Users" (localized).</summary>
+    public static string Label(int count) => count == 1
+        ? Localization.CoreText.L("Session.RemoteUserOne")
+        : Localization.CoreText.L("Session.RemoteUsersMany", count);
 }

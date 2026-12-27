@@ -2327,4 +2327,31 @@ Zum Rückgängigmachen ist der Agent erforderlich, der beim Start eine Administr
   <data name="SessionPill.WaitingForAgent" xml:space="preserve">
     <value>Warten auf Agent</value>
   </data>
+  <data name="Fix.Area.RemoveApps" xml:space="preserve">
+    <value>Apps entfernen</value>
+  </data>
+  <data name="Fix.Area.WindowsExtras" xml:space="preserve">
+    <value>Windows-Extras</value>
+  </data>
+  <data name="SecurityAudit.ReasonDomain" xml:space="preserve">
+    <value>mit einer Domäne verbunden</value>
+  </data>
+  <data name="SecurityAudit.ReasonEnterprise" xml:space="preserve">
+    <value>unter Windows {0}</value>
+  </data>
+  <data name="SecurityAudit.ReasonEntra" xml:space="preserve">
+    <value>mit Microsoft Entra ID (Geschäfts- oder Schulkonto) verbunden</value>
+  </data>
+  <data name="SecurityAudit.ReasonMdm" xml:space="preserve">
+    <value>von einer Organisation verwaltet (MDM)</value>
+  </data>
+  <data name="SecurityAudit.ReasonUnmanaged" xml:space="preserve">
+    <value>nicht von einer Organisation verwaltet</value>
+  </data>
+  <data name="Session.RemoteUserOne" xml:space="preserve">
+    <value>1 Remote-Benutzer</value>
+  </data>
+  <data name="Session.RemoteUsersMany" xml:space="preserve">
+    <value>{0} Remote-Benutzer</value>
+  </data>
 </root>

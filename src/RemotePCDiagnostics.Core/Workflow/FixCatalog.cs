@@ -80,6 +80,8 @@ public static class FixCatalog
         "Security" => Localization.CoreText.L("Fix.Area.Security"),
         RepairArea => Localization.CoreText.L("Fix.Area.Repair"),
         "Sound" => Localization.CoreText.L("Fix.Area.Sound"),
+        "Remove apps" => Localization.CoreText.L("Fix.Area.RemoveApps"),
+        "Windows extras" => Localization.CoreText.L("Fix.Area.WindowsExtras"),
         _ => areaKey,
     };
 

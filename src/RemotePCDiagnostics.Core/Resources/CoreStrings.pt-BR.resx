@@ -2327,4 +2327,31 @@ Desfazer alterações requer o Agente, que solicita aprovação de administrador
   <data name="SessionPill.WaitingForAgent" xml:space="preserve">
     <value>Aguardando agente</value>
   </data>
+  <data name="Fix.Area.RemoveApps" xml:space="preserve">
+    <value>Remover aplicativos</value>
+  </data>
+  <data name="Fix.Area.WindowsExtras" xml:space="preserve">
+    <value>Extras do Windows</value>
+  </data>
+  <data name="SecurityAudit.ReasonDomain" xml:space="preserve">
+    <value>ingressado em um domínio</value>
+  </data>
+  <data name="SecurityAudit.ReasonEnterprise" xml:space="preserve">
+    <value>executando Windows {0}</value>
+  </data>
+  <data name="SecurityAudit.ReasonEntra" xml:space="preserve">
+    <value>ingressado no Microsoft Entra ID (trabalho ou escola)</value>
+  </data>
+  <data name="SecurityAudit.ReasonMdm" xml:space="preserve">
+    <value>gerenciado por uma organização (MDM)</value>
+  </data>
+  <data name="SecurityAudit.ReasonUnmanaged" xml:space="preserve">
+    <value>não gerenciado por uma organização</value>
+  </data>
+  <data name="Session.RemoteUserOne" xml:space="preserve">
+    <value>1 usuário remoto</value>
+  </data>
+  <data name="Session.RemoteUsersMany" xml:space="preserve">
+    <value>{0} usuários remotos</value>
+  </data>
 </root>

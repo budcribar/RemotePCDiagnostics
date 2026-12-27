@@ -2327,4 +2327,31 @@
   <data name="SessionPill.WaitingForAgent" xml:space="preserve">
     <value>等待代理</value>
   </data>
+  <data name="Fix.Area.RemoveApps" xml:space="preserve">
+    <value>移除应用</value>
+  </data>
+  <data name="Fix.Area.WindowsExtras" xml:space="preserve">
+    <value>Windows 附加功能</value>
+  </data>
+  <data name="SecurityAudit.ReasonDomain" xml:space="preserve">
+    <value>已加入域</value>
+  </data>
+  <data name="SecurityAudit.ReasonEnterprise" xml:space="preserve">
+    <value>正在运行 Windows {0}</value>
+  </data>
+  <data name="SecurityAudit.ReasonEntra" xml:space="preserve">
+    <value>已加入 Microsoft Entra ID（工作或学校）</value>
+  </data>
+  <data name="SecurityAudit.ReasonMdm" xml:space="preserve">
+    <value>由组织管理 (MDM)</value>
+  </data>
+  <data name="SecurityAudit.ReasonUnmanaged" xml:space="preserve">
+    <value>不由组织管理</value>
+  </data>
+  <data name="Session.RemoteUserOne" xml:space="preserve">
+    <value>1 位远程用户</value>
+  </data>
+  <data name="Session.RemoteUsersMany" xml:space="preserve">
+    <value>{0} 位远程用户</value>
+  </data>
 </root>

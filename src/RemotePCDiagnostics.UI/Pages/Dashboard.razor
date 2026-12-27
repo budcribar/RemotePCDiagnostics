@@ -993,7 +993,7 @@
                             var pillCls = f.IsError ? "dash-sum-pill-err" : "dash-sum-pill-warn";
                             var dotCls = f.IsError ? "dash-sum-dot-err" : "dash-sum-dot-warn";
                             var label = f.IsError ? (card.IsMonitor ? L("Dashboard.IssueLabel") : L("Dashboard.FailedLabel")) : L("Dashboard.WarningLabel");
-                            var actionLabel = card.Id is "checks" or "monitor" ? "Review & fix →" : "Open details →";
+                            var actionLabel = card.Id is "checks" or "monitor" ? L("Dashboard.ReviewAndFix") : L("Dashboard.OpenDetails");
                             <details class="dash-sum-item" data-testid="dashboard-finding-@card.Id">
                                 <summary>
                                     <span class="dash-sum-caret" aria-hidden="true">

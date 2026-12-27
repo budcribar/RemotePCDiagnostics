@@ -6777,4 +6777,22 @@
   <data name="AreaCard.WindowsUpdates" xml:space="preserve">
     <value>Windows 更新</value>
   </data>
+  <data name="Dashboard.OpenDetails" xml:space="preserve">
+    <value>打开详情 →</value>
+  </data>
+  <data name="Dashboard.ReviewAndFix" xml:space="preserve">
+    <value>查看并修复 →</value>
+  </data>
+  <data name="Settings.StateDisabled" xml:space="preserve">
+    <value>已禁用</value>
+  </data>
+  <data name="Settings.StateFailed" xml:space="preserve">
+    <value>失败</value>
+  </data>
+  <data name="Settings.StateLoaded" xml:space="preserve">
+    <value>已加载</value>
+  </data>
+  <data name="Settings.StateSkipped" xml:space="preserve">
+    <value>已跳过</value>
+  </data>
 </root>

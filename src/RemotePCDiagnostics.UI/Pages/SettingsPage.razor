@@ -99,7 +99,7 @@
                             @if (rec.ModuleId is { } id) {<div class="meta">@id</div>}
                         </td>
                         <td class="meta" style="overflow-wrap:anywhere">@System.IO.Path.GetFileName(rec.Path)</td>
-                        <td>@rec.State@if (rec.Reason is { Length: > 0 }) {<div class="meta">@rec.Reason</div>}</td>
+                        <td>@PluginStateLabel(rec.State)@if (rec.Reason is { Length: > 0 }) {<div class="meta">@rec.Reason</div>}</td>
                         <td>
                             @if (required)
                             {
@@ -554,6 +554,13 @@
 
     private IReadOnlyList<PluginRecord> GetBuiltInDlls() =>
         App.Plugins?.Records.Where(r => r.Source == RemotePCDiagnostics.Core.ModuleSource.BuiltIn && r.Path is not null).ToList() ?? [];
+
+    private string PluginStateLabel(PluginState state) => state switch
+    {
+        PluginState.Loaded => L("Settings.StateLoaded"),
+        PluginState.Disabled => L("Settings.StateDisabled"),
+        _ => state.ToString(),
+    };
 
     private IReadOnlyList<PluginRecord> GetPlugins() =>
         App.Plugins?.Records.Where(r => r.Source == RemotePCDiagnostics.Core.ModuleSource.Plugin).ToList() ?? [];
