@@ -298,20 +298,37 @@ public sealed class WmiSecurityEssentialsSource(
         var kv = TpmReader.KeyValues(output, ':');
         if (kv.Count == 0) return null;
 
-        kv.TryGetValue("Leap Indicator", out var leap);
-        kv.TryGetValue("Source", out var source);
-        kv.TryGetValue("Phase Offset", out var offsetRaw);
+        string? GetAny(string[] keys)
+        {
+            foreach (var k in keys)
+                if (kv.TryGetValue(k, out var v)) return v;
+            return null;
+        }
+
+        var leap = GetAny(SupportDiagnostics.W32tmLeapKeys);
+        var source = GetAny(SupportDiagnostics.W32tmSourceKeys);
+        var offsetRaw = GetAny(SupportDiagnostics.W32tmPhaseKeys);
 
         double? offsetSeconds = null;
         if (!string.IsNullOrWhiteSpace(offsetRaw))
         {
-            var token = offsetRaw.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault()?.TrimEnd('s', 'S');
+            var token = offsetRaw.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault()?.TrimEnd('s', 'S', '秒').Replace(',', '.');
             if (double.TryParse(token, NumberStyles.Float, CultureInfo.InvariantCulture, out var parsed))
                 offsetSeconds = parsed;
         }
 
-        var notSynced = (leap is not null && (leap.Contains("not synchronized", StringComparison.OrdinalIgnoreCase) || leap.TrimStart().StartsWith("3(", StringComparison.Ordinal) || leap.TrimStart().StartsWith("3 ", StringComparison.Ordinal)))
-            || (source is not null && (source.Contains("Local CMOS Clock", StringComparison.OrdinalIgnoreCase) || source.Contains("Free-running System Clock", StringComparison.OrdinalIgnoreCase)));
+        var notSynced = (leap is not null && (leap.Contains("not synchronized", StringComparison.OrdinalIgnoreCase)
+                || leap.Contains("nicht synchronisiert", StringComparison.OrdinalIgnoreCase)
+                || leap.TrimStart().StartsWith("3(", StringComparison.Ordinal)
+                || leap.TrimStart().StartsWith("3 ", StringComparison.Ordinal)
+                || leap.Trim().Equals("3", StringComparison.Ordinal)))
+            || (source is not null && (source.Contains("Local CMOS Clock", StringComparison.OrdinalIgnoreCase)
+                || source.Contains("Lokale CMOS-Uhr", StringComparison.OrdinalIgnoreCase)
+                || source.Contains("Reloj CMOS local", StringComparison.OrdinalIgnoreCase)
+                || source.Contains("Horloge CMOS locale", StringComparison.OrdinalIgnoreCase)
+                || source.Contains("Relógio CMOS local", StringComparison.OrdinalIgnoreCase)
+                || source.Contains("Free-running System Clock", StringComparison.OrdinalIgnoreCase)
+                || source.Contains("Freilaufende Systemuhr", StringComparison.OrdinalIgnoreCase)));
 
         if (notSynced)
             return new ClockSyncFacts(false, offsetSeconds, source, "Windows reports that the clock is not synchronized.");

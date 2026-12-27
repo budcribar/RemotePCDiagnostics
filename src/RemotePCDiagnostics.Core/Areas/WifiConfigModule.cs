@@ -336,25 +336,34 @@ public sealed class WifiConfigModule(SystemCommandRunner commands) : AreaModuleB
                 fields[key] = val;
         }
 
-        if (!fields.TryGetValue("Name", out var name) && !fields.TryGetValue("State", out _))
+        string? Field(params string[] keys)
+        {
+            foreach (var k in keys)
+                if (fields.TryGetValue(k, out var v)) return v;
+            return null;
+        }
+
+        var name = Field("Name", "Nombre", "Nom", "Nome", "名前", "名称");
+        var state = Field("State", "Zustand", "Estado", "État", "状態", "状态");
+        if (name is null && state is null)
             return null;
 
-        fields.TryGetValue("Description", out var desc);
-        fields.TryGetValue("State", out var state);
-        fields.TryGetValue("SSID", out var ssid);
-        fields.TryGetValue("Band", out var band);
-        fields.TryGetValue("Channel", out var channel);
-        fields.TryGetValue("Radio type", out var radio);
-        fields.TryGetValue("Receive rate (Mbps)", out var rx);
-        fields.TryGetValue("Transmit rate (Mbps)", out var tx);
+        var desc = Field("Description", "Beschreibung", "Descripción", "Descrição", "説明", "描述");
+        var ssid = Field("SSID");
+        var band = Field("Band", "Banda", "Bande", "バンド", "频段");
+        var channel = Field("Channel", "Kanal", "Canal", "チャネル", "信道");
+        var radio = Field("Radio type", "Funktyp", "Tipo de radio", "Type de radio", "Tipo de rádio", "無線の種類", "无线电类型");
+        var rx = Field("Receive rate (Mbps)", "Empfangsrate (MBit/s)", "Velocidad de recepción (Mbps)", "Taux de réception (Mbits/s)", "Taxa de recepção (Mbps)", "受信速度 (Mbps)", "接收速率 (Mbps)");
+        var tx = Field("Transmit rate (Mbps)", "Übertragungsrate (MBit/s)", "Velocidad de transmisión (Mbps)", "Taux de transmission (Mbits/s)", "Taxa de transmissão (Mbps)", "送信速度 (Mbps)", "传输速率 (Mbps)");
 
         int? sigPct = null;
-        if (fields.TryGetValue("Signal", out var sigRaw))
+        var sigRaw = Field("Signal", "Señal", "Sinal", "シグナル", "信号");
+        if (sigRaw is not null)
         {
             sigPct = ParsePercent(sigRaw);
         }
 
-        var connected = string.Equals(state, "connected", StringComparison.OrdinalIgnoreCase);
+        var connected = state is not null && ConnectedStates.Contains(state.Trim());
         return new(
             name ?? "Wi-Fi",
             desc ?? "",
@@ -368,6 +377,11 @@ public sealed class WifiConfigModule(SystemCommandRunner commands) : AreaModuleB
             tx ?? "",
             sigPct);
     }
+
+    private static readonly HashSet<string> ConnectedStates = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "connected", "verbunden", "conectado", "connecté", "接続されました", "已连接",
+    };
 
     /// <summary>Reads the number in front of '%' ("69%", "69 %"); null when there is none.</summary>
     public static int? ParsePercent(string text)
@@ -431,7 +445,7 @@ public sealed class WifiConfigModule(SystemCommandRunner commands) : AreaModuleB
         if (wifi is null || !wifi.Connected) return false;
         if (!string.IsNullOrWhiteSpace(wifi.Band))
         {
-            if (wifi.Band.Contains("2.4", StringComparison.OrdinalIgnoreCase)) return true;
+            if (wifi.Band.Contains("2.4", StringComparison.OrdinalIgnoreCase) || wifi.Band.Contains("2,4", StringComparison.OrdinalIgnoreCase)) return true;
             if (wifi.Band.Contains("5 GHz", StringComparison.OrdinalIgnoreCase) || wifi.Band.Contains("6 GHz", StringComparison.OrdinalIgnoreCase))
                 return false;
         }
@@ -441,7 +455,7 @@ public sealed class WifiConfigModule(SystemCommandRunner commands) : AreaModuleB
     public static double? ParseLinkRateMbps(string? text)
     {
         if (string.IsNullOrWhiteSpace(text)) return null;
-        return double.TryParse(text.Trim(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var v) && v > 0
+        return double.TryParse(text.Trim().Replace(',', '.'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var v) && v > 0
             ? v
             : null;
     }
@@ -487,17 +501,26 @@ public sealed class WifiConfigModule(SystemCommandRunner commands) : AreaModuleB
 
     private static bool IsHighBandNetshProperty(string key, string val)
     {
-        if (string.Equals(key, "Band", StringComparison.OrdinalIgnoreCase))
+        if (key is "Band" or "Banda" or "Bande" or "バンド" or "频段"
+            || string.Equals(key, "Band", StringComparison.OrdinalIgnoreCase))
             return val.Contains("5 GHz", StringComparison.OrdinalIgnoreCase) || val.Contains("6 GHz", StringComparison.OrdinalIgnoreCase);
-        if (string.Equals(key, "Channel", StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(key, "Channel", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(key, "Kanal", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(key, "Canal", StringComparison.OrdinalIgnoreCase)
+            || key is "チャネル" or "信道")
             return int.TryParse(val, out var ch) && ch >= 32;
-        if (string.Equals(key, "Radio type", StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(key, "Radio type", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(key, "Funktyp", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(key, "Tipo de radio", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(key, "Type de radio", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(key, "Tipo de rádio", StringComparison.OrdinalIgnoreCase)
+            || key is "無線の種類" or "无线电类型")
             return (val.Contains("802.11a", StringComparison.OrdinalIgnoreCase) && !val.Contains("802.11ax", StringComparison.OrdinalIgnoreCase))
                 || val.Contains("802.11ac", StringComparison.OrdinalIgnoreCase);
         return false;
     }
 
-    /// <summary>Parses <c>netsh wlan show drivers</c> by line and key to check whether the adapter supports 5 or 6 GHz radio types.</summary>
+    /// <summary>Parses <c>netsh wlan show drivers</c> by line and key to check whether the adapter supports 5 or 6 GHz radio types (locale-independent via IEEE 802.11 tokens).</summary>
     public static bool ParseNetshDriversSupports5Or6Ghz(string? stdout)
     {
         if (string.IsNullOrWhiteSpace(stdout)) return false;
@@ -505,8 +528,6 @@ public sealed class WifiConfigModule(SystemCommandRunner commands) : AreaModuleB
         {
             var colon = rawLine.IndexOf(':');
             if (colon <= 0) continue;
-            var key = rawLine[..colon].Trim();
-            if (!string.Equals(key, "Radio types supported", StringComparison.OrdinalIgnoreCase)) continue;
             var val = rawLine[(colon + 1)..].Trim();
             foreach (var token in val.Split([' ', '\t', ','], StringSplitOptions.RemoveEmptyEntries))
             {

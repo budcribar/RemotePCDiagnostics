@@ -222,7 +222,7 @@ public static class DeveloperScoring
         var notes = new List<string>();
         if (onBattery == true)
             notes.Add("Ran on battery — a comparable score wants the PC plugged in.");
-        if (!string.IsNullOrWhiteSpace(powerPlan) && powerPlan.Contains("Power saver", StringComparison.OrdinalIgnoreCase))
+        if (RemotePCDiagnostics.Core.Areas.PowerPlanNames.IsPowerSaver(powerPlan))
             notes.Add("Power saver plan is active — switch to the Balanced power plan (Battery & power plan check) for a comparable score.");
         if (thermallyThrottling == true)
             notes.Add("CPU thermal throttling was detected during the run — excluded from baseline comparison.");

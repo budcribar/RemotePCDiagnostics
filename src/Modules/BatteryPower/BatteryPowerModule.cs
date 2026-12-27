@@ -215,9 +215,7 @@ public sealed class BatteryPowerModule(IBatteryPowerSource source, ILogger? log 
         var planName = !string.IsNullOrWhiteSpace(powerPlan) ? powerPlan.Trim()
             : !string.IsNullOrWhiteSpace(policy?.PowerMode) ? policy.PowerMode.Trim()
             : "Not reported";
-        var isSaver = planName.Contains("Power saver", StringComparison.OrdinalIgnoreCase)
-            || planName.Contains("Energy Saver", StringComparison.OrdinalIgnoreCase)
-            || planName.Contains("Low power", StringComparison.OrdinalIgnoreCase);
+        var isSaver = PowerPlanNames.IsPowerSaver(planName);
         var acCap = policy?.AcMaxProcessorStatePercent is >= 0 and <= 100 and var capVal ? capVal : (int?)null;
         var hasAcCapWarning = acCap is < 100;
         var planRows = new List<AreaRow>

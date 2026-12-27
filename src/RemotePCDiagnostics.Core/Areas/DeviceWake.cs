@@ -10,7 +10,13 @@ public static class DeviceWake
 
     public static readonly IReadOnlyList<string> QueryArgs = ["/devicequery", "wake_armed"];
 
-    /// <summary>One device per line. "NONE" (any case) or an empty output means no device can wake the PC.</summary>
+    private static readonly HashSet<string> NoneTokens = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "NONE", "NONE.", "KEINE", "KEINE.", "NINGUNO", "NINGUNA", "AUCUN", "AUCUNE",
+        "NENHUM", "NENHUMA", "なし", "无", "無",
+    };
+
+    /// <summary>One device per line. "NONE" (or its localized Windows equivalent) or an empty output means no device can wake the PC.</summary>
     public static IReadOnlyList<string> ParseArmed(string? stdout)
     {
         if (string.IsNullOrWhiteSpace(stdout)) return [];
@@ -18,7 +24,7 @@ public static class DeviceWake
         foreach (var raw in stdout.Split('\n'))
         {
             var line = raw.Trim();
-            if (line.Length == 0 || line.Equals("NONE", StringComparison.OrdinalIgnoreCase)) continue;
+            if (line.Length == 0 || NoneTokens.Contains(line)) continue;
             if (!list.Contains(line, StringComparer.OrdinalIgnoreCase)) list.Add(line);
         }
         return list;
@@ -39,7 +45,10 @@ public static class DeviceWake
         return name.Contains("USB Root Hub", StringComparison.OrdinalIgnoreCase)
             || name.Contains("USB Hub", StringComparison.OrdinalIgnoreCase)
             || name.Contains("USB Composite Device", StringComparison.OrdinalIgnoreCase)
+            || name.Contains("Verbundgerät", StringComparison.OrdinalIgnoreCase)
+            || name.Contains("Stammhub", StringComparison.OrdinalIgnoreCase)
             || name.Contains("Host Controller", StringComparison.OrdinalIgnoreCase)
+            || name.Contains("Hostcontroller", StringComparison.OrdinalIgnoreCase)
             || name.Contains("Host Router", StringComparison.OrdinalIgnoreCase)
             || name.Contains("Root Device Router", StringComparison.OrdinalIgnoreCase)
             || name.Contains("xHCI", StringComparison.OrdinalIgnoreCase)
@@ -49,8 +58,21 @@ public static class DeviceWake
             || (name.Contains("USB", StringComparison.OrdinalIgnoreCase)
                 && (name.Contains("Hub", StringComparison.OrdinalIgnoreCase)
                     || name.Contains("Controller", StringComparison.OrdinalIgnoreCase)
+                    || name.Contains("Contrôleur", StringComparison.OrdinalIgnoreCase)
+                    || name.Contains("Controlador", StringComparison.OrdinalIgnoreCase)
+                    || name.Contains("Concentrateur", StringComparison.OrdinalIgnoreCase)
+                    || name.Contains("Concentrador", StringComparison.OrdinalIgnoreCase)
                     || name.Contains("Router", StringComparison.OrdinalIgnoreCase)
-                    || name.Contains("Composite", StringComparison.OrdinalIgnoreCase)));
+                    || name.Contains("Composite", StringComparison.OrdinalIgnoreCase)
+                    || name.Contains("Verbund", StringComparison.OrdinalIgnoreCase)
+                    || name.Contains("Compuesto", StringComparison.OrdinalIgnoreCase)
+                    || name.Contains("Composto", StringComparison.OrdinalIgnoreCase)
+                    || name.Contains("複合", StringComparison.Ordinal)
+                    || name.Contains("ハブ", StringComparison.Ordinal)
+                    || name.Contains("コントローラー", StringComparison.Ordinal)
+                    || name.Contains("复合", StringComparison.Ordinal)
+                    || name.Contains("集线器", StringComparison.Ordinal)
+                    || name.Contains("控制器", StringComparison.Ordinal)));
     }
 
     /// <summary>True when this app may offer and run <c>powercfg /devicedisablewake</c> for <paramref name="name"/>.</summary>

@@ -6615,4 +6615,166 @@
   <data name="Control.YouHaveControl" xml:space="preserve">
     <value>您当前拥有控制权</value>
   </data>
+  <data name="AreaAct.CancelRestartShort" xml:space="preserve">
+    <value>取消重启</value>
+  </data>
+  <data name="AreaAct.CheckInstallAllUpdates" xml:space="preserve">
+    <value>检查并安装所有更新</value>
+  </data>
+  <data name="AreaAct.CheckInstallUpdates" xml:space="preserve">
+    <value>检查并安装更新</value>
+  </data>
+  <data name="AreaAct.CleanUpTempFiles" xml:space="preserve">
+    <value>清理临时文件</value>
+  </data>
+  <data name="AreaAct.CreateRestorePoint" xml:space="preserve">
+    <value>创建还原点</value>
+  </data>
+  <data name="AreaAct.DisableSystemProxy" xml:space="preserve">
+    <value>禁用系统代理</value>
+  </data>
+  <data name="AreaAct.EndTask" xml:space="preserve">
+    <value>结束任务</value>
+  </data>
+  <data name="AreaAct.FlushDnsRenewIp" xml:space="preserve">
+    <value>刷新 DNS 并续订 IP</value>
+  </data>
+  <data name="AreaAct.LimitCharging80" xml:space="preserve">
+    <value>将充电限制在 80%</value>
+  </data>
+  <data name="AreaAct.OpenInstalledApps" xml:space="preserve">
+    <value>打开已安装的应用</value>
+  </data>
+  <data name="AreaAct.OptimizeRetrimSsd" xml:space="preserve">
+    <value>优化 / TRIM SSD</value>
+  </data>
+  <data name="AreaAct.RepairSystemFilesDismSfc" xml:space="preserve">
+    <value>修复系统文件 (DISM + SFC)</value>
+  </data>
+  <data name="AreaAct.ResetDnsAutomatic" xml:space="preserve">
+    <value>将 DNS 重置为自动</value>
+  </data>
+  <data name="AreaAct.RestartPc60s" xml:space="preserve">
+    <value>60 秒后重启电脑</value>
+  </data>
+  <data name="AreaAct.RestartWindows60s" xml:space="preserve">
+    <value>60 秒后重启 Windows</value>
+  </data>
+  <data name="AreaAct.ScanHardwareChanges" xml:space="preserve">
+    <value>扫描检测硬件改动</value>
+  </data>
+  <data name="AreaAct.SetMaxProcessor100" xml:space="preserve">
+    <value>将最大处理器状态设为 100%</value>
+  </data>
+  <data name="AreaAct.SwitchBalancedPlan" xml:space="preserve">
+    <value>切换到平衡电源计划</value>
+  </data>
+  <data name="AreaAct.TurnOff" xml:space="preserve">
+    <value>关闭</value>
+  </data>
+  <data name="AreaAct.TurnOffFastStartup" xml:space="preserve">
+    <value>关闭快速启动</value>
+  </data>
+  <data name="AreaAct.TurnOnSystemProtection" xml:space="preserve">
+    <value>开启系统保护</value>
+  </data>
+  <data name="AreaAct.Uninstall" xml:space="preserve">
+    <value>卸载</value>
+  </data>
+  <data name="AreaCard.Antivirus" xml:space="preserve">
+    <value>防病毒软件</value>
+  </data>
+  <data name="AreaCard.AntivirusBuildExclusions" xml:space="preserve">
+    <value>防病毒与构建排除项</value>
+  </data>
+  <data name="AreaCard.AppsClosedUnexpectedly" xml:space="preserve">
+    <value>意外关闭的应用</value>
+  </data>
+  <data name="AreaCard.BatteryChargeLimit" xml:space="preserve">
+    <value>电池充电限制</value>
+  </data>
+  <data name="AreaCard.BsodCrashes" xml:space="preserve">
+    <value>蓝屏崩溃 (BSOD)</value>
+  </data>
+  <data name="AreaCard.BuildTempFreeSpace" xml:space="preserve">
+    <value>构建临时卷可用空间</value>
+  </data>
+  <data name="AreaCard.CloudSync" xml:space="preserve">
+    <value>云同步</value>
+  </data>
+  <data name="AreaCard.DeviceManagerProblems" xml:space="preserve">
+    <value>设备管理器问题</value>
+  </data>
+  <data name="AreaCard.Displays" xml:space="preserve">
+    <value>显示器</value>
+  </data>
+  <data name="AreaCard.DriveEncryption" xml:space="preserve">
+    <value>驱动器加密</value>
+  </data>
+  <data name="AreaCard.HardwareDrivers" xml:space="preserve">
+    <value>硬件驱动程序</value>
+  </data>
+  <data name="AreaCard.IpGatewayDnsProxy" xml:space="preserve">
+    <value>IP、网关、DNS 与代理</value>
+  </data>
+  <data name="AreaCard.MemoryCommitments" xml:space="preserve">
+    <value>已提交内存</value>
+  </data>
+  <data name="AreaCard.MemoryInUse" xml:space="preserve">
+    <value>已用内存</value>
+  </data>
+  <data name="AreaCard.Microphones" xml:space="preserve">
+    <value>麦克风</value>
+  </data>
+  <data name="AreaCard.MostFrequent" xml:space="preserve">
+    <value>最常见</value>
+  </data>
+  <data name="AreaCard.PackageCachesDevDrive" xml:space="preserve">
+    <value>包缓存与开发驱动器</value>
+  </data>
+  <data name="AreaCard.PcClockTimeSync" xml:space="preserve">
+    <value>电脑时钟与时间同步</value>
+  </data>
+  <data name="AreaCard.PowerPlanAcPower" xml:space="preserve">
+    <value>电源计划与交流电源</value>
+  </data>
+  <data name="AreaCard.ReachabilityNow" xml:space="preserve">
+    <value>当前连通性</value>
+  </data>
+  <data name="AreaCard.SecureBoot" xml:space="preserve">
+    <value>安全启动</value>
+  </data>
+  <data name="AreaCard.SpeakersHeadphones" xml:space="preserve">
+    <value>扬声器与耳机</value>
+  </data>
+  <data name="AreaCard.SystemRestorePoints" xml:space="preserve">
+    <value>系统还原点</value>
+  </data>
+  <data name="AreaCard.SystemUptime" xml:space="preserve">
+    <value>系统运行时间</value>
+  </data>
+  <data name="AreaCard.TopAppsHelpers" xml:space="preserve">
+    <value>主要应用（含辅助进程）</value>
+  </data>
+  <data name="AreaCard.TopMemoryConsumers" xml:space="preserve">
+    <value>内存占用最高项</value>
+  </data>
+  <data name="AreaCard.UnexpectedPowerLosses" xml:space="preserve">
+    <value>意外断电与重置</value>
+  </data>
+  <data name="AreaCard.WheaErrors" xml:space="preserve">
+    <value>硬件错误事件 (WHEA)</value>
+  </data>
+  <data name="AreaCard.WindowsDevDrive" xml:space="preserve">
+    <value>Windows 开发驱动器</value>
+  </data>
+  <data name="AreaCard.WindowsPowerPlan" xml:space="preserve">
+    <value>Windows 电源计划</value>
+  </data>
+  <data name="AreaCard.WindowsStorageSense" xml:space="preserve">
+    <value>Windows 存储感知</value>
+  </data>
+  <data name="AreaCard.WindowsUpdates" xml:space="preserve">
+    <value>Windows 更新</value>
+  </data>
 </root>

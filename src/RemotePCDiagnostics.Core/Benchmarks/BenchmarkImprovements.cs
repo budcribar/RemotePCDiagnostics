@@ -133,7 +133,7 @@ public static class BenchmarkImprovements
                 new AreaAction(RemediationKind.ResetMaxProcessorState, "Set AC max processor to 100%", "", "Maximum processor state")));
         }
 
-        if (ctx.ActivePowerPlan?.Contains("Power saver", StringComparison.OrdinalIgnoreCase) == true)
+        if (RemotePCDiagnostics.Core.Areas.PowerPlanNames.IsPowerSaver(ctx.ActivePowerPlan))
         {
             list.Add(new BenchmarkImprovement(
                 "power:balanced",

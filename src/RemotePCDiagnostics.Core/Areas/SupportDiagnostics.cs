@@ -196,12 +196,26 @@ public sealed class SupportDiagnostics(IProcessLauncher launcher, SystemCommandR
         }
     }
 
+    public static readonly string[] W32tmLeapKeys =
+        ["Leap Indicator", "Sprungindikator", "Indicador de salto", "Indicateur de saut", "閏インジケーター", "跃迁指示符"];
+    public static readonly string[] W32tmPhaseKeys =
+        ["Phase Offset", "Phasenabweichung", "Desfase de fase", "Décalage de phase", "Deslocamento de fase", "位相オフセット", "阶段偏移"];
+    public static readonly string[] W32tmSourceKeys =
+        ["Source", "Quelle", "Origen", "Origine", "Origem", "ソース", "源"];
+    public static readonly string[] W32tmLastSyncKeys =
+        ["Last Successful Sync Time", "Letzte erfolgreiche Synchronisierungszeit", "Última hora de sincronización correcta", "Heure de dernière synchronisation réussie", "Última hora de sincronização bem-sucedida", "最終正常同期時刻", "上次成功同步时间"];
+
+    internal static string? FieldAny(string? output, params string[] keys) => (output ?? "").Split('\n', StringSplitOptions.TrimEntries)
+        .Select(line => line.Split(':', 2, StringSplitOptions.TrimEntries))
+        .FirstOrDefault(pair => pair.Length == 2 && keys.Any(k => string.Equals(pair[0], k, StringComparison.OrdinalIgnoreCase)))?[1];
+
     public static string DescribeClock(string? output)
     {
-        if (Field(output, "Leap Indicator") is not { } indicator) return "Synchronization status unavailable";
+        if (FieldAny(output, W32tmLeapKeys) is not { } indicator) return "Synchronization status unavailable";
         if (indicator.StartsWith("3", StringComparison.Ordinal)) return "Windows reports that the clock is not synchronized";
-        var offset = Field(output, "Phase Offset");
-        return offset is not null && double.TryParse(offset.TrimEnd('s', ' '), NumberStyles.Float, CultureInfo.InvariantCulture, out var seconds) && double.IsFinite(seconds)
+        var offset = FieldAny(output, W32tmPhaseKeys);
+        var token = offset?.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault()?.TrimEnd('s', 'S', '秒').Replace(',', '.');
+        return token is not null && double.TryParse(token, NumberStyles.Float, CultureInfo.InvariantCulture, out var seconds) && double.IsFinite(seconds)
             ? $"Last reported phase offset: {seconds:+0.000;-0.000;0.000} seconds"
             : "No clock offset reported";
     }

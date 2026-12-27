@@ -648,8 +648,8 @@ public sealed partial class WorkflowService(
         remediation.RepairProgress = new InlineProgress(p =>
         {
             Status = $"{title}: {p}";
-            var m = System.Text.RegularExpressions.Regex.Match(p, @"(\d{1,3}(?:\.\d+)?)\s*%", System.Text.RegularExpressions.RegexOptions.None, TimeSpan.FromSeconds(2));
-            if (m.Success && double.TryParse(m.Groups[1].Value, System.Globalization.NumberStyles.AllowDecimalPoint, System.Globalization.CultureInfo.InvariantCulture, out var pct))
+            var m = System.Text.RegularExpressions.Regex.Match(p, @"(\d{1,3}(?:[.,]\d+)?)\s*%", System.Text.RegularExpressions.RegexOptions.None, TimeSpan.FromSeconds(2));
+            if (m.Success && double.TryParse(m.Groups[1].Value.Replace(',', '.'), System.Globalization.NumberStyles.AllowDecimalPoint, System.Globalization.CultureInfo.InvariantCulture, out var pct))
                 RepairFraction = Math.Clamp(pct / 100.0, 0, 1);
             Raise();
         });

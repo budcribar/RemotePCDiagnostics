@@ -506,30 +506,43 @@ public sealed class WindowsMaintenanceModule(
             if (colon <= 0) continue;
             var key = raw[..colon].Trim();
             var val = raw[(colon + 1)..].Trim();
-            if (string.Equals(key, "Leap Indicator", StringComparison.OrdinalIgnoreCase))
+            if (SupportDiagnostics.W32tmLeapKeys.Any(k => string.Equals(key, k, StringComparison.OrdinalIgnoreCase)))
             {
-                if (val.StartsWith("3", StringComparison.Ordinal) || val.Contains("not synchronized", StringComparison.OrdinalIgnoreCase))
+                if (val.StartsWith("3", StringComparison.Ordinal)
+                    || val.Contains("not synchronized", StringComparison.OrdinalIgnoreCase)
+                    || val.Contains("nicht synchronisiert", StringComparison.OrdinalIgnoreCase)
+                    || val.Contains("no sincronizado", StringComparison.OrdinalIgnoreCase)
+                    || val.Contains("non synchronisé", StringComparison.OrdinalIgnoreCase)
+                    || val.Contains("não sincronizado", StringComparison.OrdinalIgnoreCase))
                     unsynced = true;
             }
-            else if (string.Equals(key, "Source", StringComparison.OrdinalIgnoreCase))
+            else if (SupportDiagnostics.W32tmSourceKeys.Any(k => string.Equals(key, k, StringComparison.OrdinalIgnoreCase)))
             {
                 source = val;
             }
-            else if (string.Equals(key, "Last Successful Sync Time", StringComparison.OrdinalIgnoreCase))
+            else if (SupportDiagnostics.W32tmLastSyncKeys.Any(k => string.Equals(key, k, StringComparison.OrdinalIgnoreCase)))
             {
                 rawLastSync = val;
             }
         }
 
+        static bool IsUnspecified(string s) =>
+            s.Equals("unspecified", StringComparison.OrdinalIgnoreCase)
+            || s.Equals("nicht angegeben", StringComparison.OrdinalIgnoreCase)
+            || s.Equals("sin especificar", StringComparison.OrdinalIgnoreCase)
+            || s.Equals("non spécifié", StringComparison.OrdinalIgnoreCase)
+            || s.Equals("não especificado", StringComparison.OrdinalIgnoreCase)
+            || s.Equals("未指定", StringComparison.Ordinal);
+
         DateTimeOffset? parsedSync = null;
         if (!string.IsNullOrWhiteSpace(rawLastSync)
-            && !rawLastSync.Equals("unspecified", StringComparison.OrdinalIgnoreCase)
+            && !IsUnspecified(rawLastSync)
             && DateTimeOffset.TryParse(rawLastSync, CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out var dto))
         {
             parsedSync = dto.ToUniversalTime();
         }
         else if (!string.IsNullOrWhiteSpace(rawLastSync)
-            && !rawLastSync.Equals("unspecified", StringComparison.OrdinalIgnoreCase)
+            && !IsUnspecified(rawLastSync)
             && DateTimeOffset.TryParse(rawLastSync, CultureInfo.CurrentCulture, DateTimeStyles.AssumeLocal, out var dtoLocal))
         {
             parsedSync = dtoLocal.ToUniversalTime();

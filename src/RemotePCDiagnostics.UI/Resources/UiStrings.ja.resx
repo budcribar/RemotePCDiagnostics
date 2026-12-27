@@ -6615,4 +6615,166 @@
   <data name="Control.YouHaveControl" xml:space="preserve">
     <value>あなたが操作中です</value>
   </data>
+  <data name="AreaAct.CancelRestartShort" xml:space="preserve">
+    <value>再起動をキャンセル</value>
+  </data>
+  <data name="AreaAct.CheckInstallAllUpdates" xml:space="preserve">
+    <value>すべての更新を確認してインストール</value>
+  </data>
+  <data name="AreaAct.CheckInstallUpdates" xml:space="preserve">
+    <value>更新プログラムの確認とインストール</value>
+  </data>
+  <data name="AreaAct.CleanUpTempFiles" xml:space="preserve">
+    <value>一時ファイルをクリーンアップ</value>
+  </data>
+  <data name="AreaAct.CreateRestorePoint" xml:space="preserve">
+    <value>復元ポイントを作成</value>
+  </data>
+  <data name="AreaAct.DisableSystemProxy" xml:space="preserve">
+    <value>システムプロキシを無効化</value>
+  </data>
+  <data name="AreaAct.EndTask" xml:space="preserve">
+    <value>タスクの終了</value>
+  </data>
+  <data name="AreaAct.FlushDnsRenewIp" xml:space="preserve">
+    <value>DNS キャッシュ削除と IP 更新</value>
+  </data>
+  <data name="AreaAct.LimitCharging80" xml:space="preserve">
+    <value>充電を 80% に制限</value>
+  </data>
+  <data name="AreaAct.OpenInstalledApps" xml:space="preserve">
+    <value>インストールされているアプリを開く</value>
+  </data>
+  <data name="AreaAct.OptimizeRetrimSsd" xml:space="preserve">
+    <value>SSD の最適化 / TRIM</value>
+  </data>
+  <data name="AreaAct.RepairSystemFilesDismSfc" xml:space="preserve">
+    <value>システムファイルを修復 (DISM + SFC)</value>
+  </data>
+  <data name="AreaAct.ResetDnsAutomatic" xml:space="preserve">
+    <value>DNS を自動に戻す</value>
+  </data>
+  <data name="AreaAct.RestartPc60s" xml:space="preserve">
+    <value>60 秒後に PC を再起動</value>
+  </data>
+  <data name="AreaAct.RestartWindows60s" xml:space="preserve">
+    <value>60 秒後に Windows を再起動</value>
+  </data>
+  <data name="AreaAct.ScanHardwareChanges" xml:space="preserve">
+    <value>ハードウェア変更のスキャン</value>
+  </data>
+  <data name="AreaAct.SetMaxProcessor100" xml:space="preserve">
+    <value>最大プロセッサの状態を 100% に設定</value>
+  </data>
+  <data name="AreaAct.SwitchBalancedPlan" xml:space="preserve">
+    <value>バランス電源プランに切り替え</value>
+  </data>
+  <data name="AreaAct.TurnOff" xml:space="preserve">
+    <value>オフにする</value>
+  </data>
+  <data name="AreaAct.TurnOffFastStartup" xml:space="preserve">
+    <value>高速スタートアップをオフにする</value>
+  </data>
+  <data name="AreaAct.TurnOnSystemProtection" xml:space="preserve">
+    <value>システムの保護を有効にする</value>
+  </data>
+  <data name="AreaAct.Uninstall" xml:space="preserve">
+    <value>アンインストール</value>
+  </data>
+  <data name="AreaCard.Antivirus" xml:space="preserve">
+    <value>ウイルス対策</value>
+  </data>
+  <data name="AreaCard.AntivirusBuildExclusions" xml:space="preserve">
+    <value>ウイルス対策とビルド除外</value>
+  </data>
+  <data name="AreaCard.AppsClosedUnexpectedly" xml:space="preserve">
+    <value>予期せず終了したアプリ</value>
+  </data>
+  <data name="AreaCard.BatteryChargeLimit" xml:space="preserve">
+    <value>バッテリー充電上限</value>
+  </data>
+  <data name="AreaCard.BsodCrashes" xml:space="preserve">
+    <value>ブルースクリーン (BSOD)</value>
+  </data>
+  <data name="AreaCard.BuildTempFreeSpace" xml:space="preserve">
+    <value>ビルド一時ボリューム空き容量</value>
+  </data>
+  <data name="AreaCard.CloudSync" xml:space="preserve">
+    <value>クラウド同期</value>
+  </data>
+  <data name="AreaCard.DeviceManagerProblems" xml:space="preserve">
+    <value>デバイスマネージャーの問題</value>
+  </data>
+  <data name="AreaCard.Displays" xml:space="preserve">
+    <value>ディスプレイ</value>
+  </data>
+  <data name="AreaCard.DriveEncryption" xml:space="preserve">
+    <value>ドライブ暗号化</value>
+  </data>
+  <data name="AreaCard.HardwareDrivers" xml:space="preserve">
+    <value>ハードウェアドライバー</value>
+  </data>
+  <data name="AreaCard.IpGatewayDnsProxy" xml:space="preserve">
+    <value>IP・ゲートウェイ・DNS・プロキシ</value>
+  </data>
+  <data name="AreaCard.MemoryCommitments" xml:space="preserve">
+    <value>コミット済みメモリ</value>
+  </data>
+  <data name="AreaCard.MemoryInUse" xml:space="preserve">
+    <value>使用中のメモリ</value>
+  </data>
+  <data name="AreaCard.Microphones" xml:space="preserve">
+    <value>マイク</value>
+  </data>
+  <data name="AreaCard.MostFrequent" xml:space="preserve">
+    <value>最頻出</value>
+  </data>
+  <data name="AreaCard.PackageCachesDevDrive" xml:space="preserve">
+    <value>パッケージキャッシュと Dev Drive</value>
+  </data>
+  <data name="AreaCard.PcClockTimeSync" xml:space="preserve">
+    <value>PC 時刻と同期</value>
+  </data>
+  <data name="AreaCard.PowerPlanAcPower" xml:space="preserve">
+    <value>電源プランと AC 電源</value>
+  </data>
+  <data name="AreaCard.ReachabilityNow" xml:space="preserve">
+    <value>現在の接続性</value>
+  </data>
+  <data name="AreaCard.SecureBoot" xml:space="preserve">
+    <value>セキュア ブート</value>
+  </data>
+  <data name="AreaCard.SpeakersHeadphones" xml:space="preserve">
+    <value>スピーカーとヘッドフォン</value>
+  </data>
+  <data name="AreaCard.SystemRestorePoints" xml:space="preserve">
+    <value>システムの復元ポイント</value>
+  </data>
+  <data name="AreaCard.SystemUptime" xml:space="preserve">
+    <value>システム稼働時間</value>
+  </data>
+  <data name="AreaCard.TopAppsHelpers" xml:space="preserve">
+    <value>上位アプリ (ヘルパープロセス含む)</value>
+  </data>
+  <data name="AreaCard.TopMemoryConsumers" xml:space="preserve">
+    <value>メモリ消費上位</value>
+  </data>
+  <data name="AreaCard.UnexpectedPowerLosses" xml:space="preserve">
+    <value>予期しない電源断とリセット</value>
+  </data>
+  <data name="AreaCard.WheaErrors" xml:space="preserve">
+    <value>ハードウェアエラー (WHEA)</value>
+  </data>
+  <data name="AreaCard.WindowsDevDrive" xml:space="preserve">
+    <value>Windows Dev Drive</value>
+  </data>
+  <data name="AreaCard.WindowsPowerPlan" xml:space="preserve">
+    <value>Windows 電源プラン</value>
+  </data>
+  <data name="AreaCard.WindowsStorageSense" xml:space="preserve">
+    <value>Windows ストレージ センサー</value>
+  </data>
+  <data name="AreaCard.WindowsUpdates" xml:space="preserve">
+    <value>Windows Update</value>
+  </data>
 </root>

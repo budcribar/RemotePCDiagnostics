@@ -825,25 +825,41 @@ public sealed partial class WindowsDiagnosticsQueryCommands
             if (colon <= 0) continue;
             var key = line[..colon].Trim();
             var val = line[(colon + 1)..].Trim();
-            if (key.Equals("Published Name", StringComparison.OrdinalIgnoreCase))
+            if (IsPnpPublishedKey(key) || (published is null && val.StartsWith("oem", StringComparison.OrdinalIgnoreCase) && val.EndsWith(".inf", StringComparison.OrdinalIgnoreCase)))
             {
                 Flush();
                 published = val;
             }
-            else if (key.Equals("Original Name", StringComparison.OrdinalIgnoreCase))
+            else if (IsPnpOriginalKey(key))
                 original = val;
-            else if (key.Equals("Provider Name", StringComparison.OrdinalIgnoreCase))
+            else if (IsPnpProviderKey(key))
                 provider = val;
-            else if (key.Equals("Class Name", StringComparison.OrdinalIgnoreCase))
+            else if (IsPnpClassKey(key))
                 className = val;
-            else if (key.Equals("Driver Version", StringComparison.OrdinalIgnoreCase))
+            else if (IsPnpVersionKey(key))
                 driverVersionRaw = val;
-            else if (key.Equals("Signer Name", StringComparison.OrdinalIgnoreCase))
+            else if (IsPnpSignerKey(key))
                 signer = val;
         }
         Flush();
         return result;
     }
+
+    private static bool MatchesAny(string key, params string[] names) =>
+        names.Any(n => key.Equals(n, StringComparison.OrdinalIgnoreCase));
+
+    private static bool IsPnpPublishedKey(string key) => MatchesAny(key,
+        "Published Name", "Veröffentlichter Name", "Nombre publicado", "Nom publié", "Nome publicado", "公開名", "发布名称");
+    private static bool IsPnpOriginalKey(string key) => MatchesAny(key,
+        "Original Name", "Originalname", "Nombre original", "Nom d'origine", "Nome original", "元の名前", "原始名称");
+    private static bool IsPnpProviderKey(string key) => MatchesAny(key,
+        "Provider Name", "Anbietername", "Nombre del proveedor", "Nom du fournisseur", "Nome do provedor", "プロバイダー名", "提供程序名称");
+    private static bool IsPnpClassKey(string key) => MatchesAny(key,
+        "Class Name", "Klassenname", "Nombre de clase", "Nom de la classe", "Nome da classe", "クラス名", "类名");
+    private static bool IsPnpVersionKey(string key) => MatchesAny(key,
+        "Driver Version", "Treiberversion", "Versión del controlador", "Version du pilote", "Versão do driver", "ドライバーのバージョン", "驱动程序版本");
+    private static bool IsPnpSignerKey(string key) => MatchesAny(key,
+        "Signer Name", "Signaturgebername", "Nombre del firmante", "Nom du signataire", "Nome do signatário", "署名者名", "签名者名称");
 
     private JsonArray BuildInstallRecordsJson(string? filter, int limit)
     {

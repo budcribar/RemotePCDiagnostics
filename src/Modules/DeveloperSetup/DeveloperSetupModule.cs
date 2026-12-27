@@ -302,8 +302,7 @@ public sealed class DeveloperSetupModule(
         }
 
         // 5. Power plan & AC power
-        var isPowerSaver = !string.IsNullOrWhiteSpace(conditions.PowerPlan)
-            && conditions.PowerPlan.Contains("Power saver", StringComparison.OrdinalIgnoreCase);
+        var isPowerSaver = PowerPlanNames.IsPowerSaver(conditions.PowerPlan);
         var onBattery = conditions.OnBattery == true;
         var powerLevel = isPowerSaver || onBattery ? AreaLevel.Warning : AreaLevel.Ok;
         var powerPlanName = string.IsNullOrWhiteSpace(conditions.PowerPlan) ? "Unknown" : conditions.PowerPlan;

@@ -6615,4 +6615,166 @@
   <data name="Control.YouHaveControl" xml:space="preserve">
     <value>Tienes el control</value>
   </data>
+  <data name="AreaAct.CancelRestartShort" xml:space="preserve">
+    <value>Cancelar reinicio</value>
+  </data>
+  <data name="AreaAct.CheckInstallAllUpdates" xml:space="preserve">
+    <value>Buscar e instalar todas las actualizaciones</value>
+  </data>
+  <data name="AreaAct.CheckInstallUpdates" xml:space="preserve">
+    <value>Buscar e instalar actualizaciones</value>
+  </data>
+  <data name="AreaAct.CleanUpTempFiles" xml:space="preserve">
+    <value>Limpiar archivos temporales</value>
+  </data>
+  <data name="AreaAct.CreateRestorePoint" xml:space="preserve">
+    <value>Crear punto de restauración</value>
+  </data>
+  <data name="AreaAct.DisableSystemProxy" xml:space="preserve">
+    <value>Desactivar proxy del sistema</value>
+  </data>
+  <data name="AreaAct.EndTask" xml:space="preserve">
+    <value>Finalizar tarea</value>
+  </data>
+  <data name="AreaAct.FlushDnsRenewIp" xml:space="preserve">
+    <value>Vaciar DNS y renovar IP</value>
+  </data>
+  <data name="AreaAct.LimitCharging80" xml:space="preserve">
+    <value>Limitar carga al 80 %</value>
+  </data>
+  <data name="AreaAct.OpenInstalledApps" xml:space="preserve">
+    <value>Abrir aplicaciones instaladas</value>
+  </data>
+  <data name="AreaAct.OptimizeRetrimSsd" xml:space="preserve">
+    <value>Optimizar / TRIM SSD</value>
+  </data>
+  <data name="AreaAct.RepairSystemFilesDismSfc" xml:space="preserve">
+    <value>Reparar archivos del sistema (DISM + SFC)</value>
+  </data>
+  <data name="AreaAct.ResetDnsAutomatic" xml:space="preserve">
+    <value>Restablecer DNS a automático</value>
+  </data>
+  <data name="AreaAct.RestartPc60s" xml:space="preserve">
+    <value>Reiniciar PC en 60 s</value>
+  </data>
+  <data name="AreaAct.RestartWindows60s" xml:space="preserve">
+    <value>Reiniciar Windows en 60 s</value>
+  </data>
+  <data name="AreaAct.ScanHardwareChanges" xml:space="preserve">
+    <value>Buscar cambios de hardware</value>
+  </data>
+  <data name="AreaAct.SetMaxProcessor100" xml:space="preserve">
+    <value>Establecer estado máx. del procesador al 100 %</value>
+  </data>
+  <data name="AreaAct.SwitchBalancedPlan" xml:space="preserve">
+    <value>Cambiar al plan de energía Equilibrado</value>
+  </data>
+  <data name="AreaAct.TurnOff" xml:space="preserve">
+    <value>Desactivar</value>
+  </data>
+  <data name="AreaAct.TurnOffFastStartup" xml:space="preserve">
+    <value>Desactivar inicio rápido</value>
+  </data>
+  <data name="AreaAct.TurnOnSystemProtection" xml:space="preserve">
+    <value>Activar protección del sistema</value>
+  </data>
+  <data name="AreaAct.Uninstall" xml:space="preserve">
+    <value>Desinstalar</value>
+  </data>
+  <data name="AreaCard.Antivirus" xml:space="preserve">
+    <value>Antivirus</value>
+  </data>
+  <data name="AreaCard.AntivirusBuildExclusions" xml:space="preserve">
+    <value>Exclusiones de antivirus y compilación</value>
+  </data>
+  <data name="AreaCard.AppsClosedUnexpectedly" xml:space="preserve">
+    <value>Apps cerradas inesperadamente</value>
+  </data>
+  <data name="AreaCard.BatteryChargeLimit" xml:space="preserve">
+    <value>Límite de carga de batería</value>
+  </data>
+  <data name="AreaCard.BsodCrashes" xml:space="preserve">
+    <value>Pantallazos azules (BSOD)</value>
+  </data>
+  <data name="AreaCard.BuildTempFreeSpace" xml:space="preserve">
+    <value>Espacio libre de volumen temporal</value>
+  </data>
+  <data name="AreaCard.CloudSync" xml:space="preserve">
+    <value>Sincronización en la nube</value>
+  </data>
+  <data name="AreaCard.DeviceManagerProblems" xml:space="preserve">
+    <value>Problemas del Administrador de dispositivos</value>
+  </data>
+  <data name="AreaCard.Displays" xml:space="preserve">
+    <value>Pantallas</value>
+  </data>
+  <data name="AreaCard.DriveEncryption" xml:space="preserve">
+    <value>Cifrado de unidad</value>
+  </data>
+  <data name="AreaCard.HardwareDrivers" xml:space="preserve">
+    <value>Controladores de hardware</value>
+  </data>
+  <data name="AreaCard.IpGatewayDnsProxy" xml:space="preserve">
+    <value>IP, puerta de enlace, DNS y proxy</value>
+  </data>
+  <data name="AreaCard.MemoryCommitments" xml:space="preserve">
+    <value>Memoria confirmada</value>
+  </data>
+  <data name="AreaCard.MemoryInUse" xml:space="preserve">
+    <value>Memoria en uso</value>
+  </data>
+  <data name="AreaCard.Microphones" xml:space="preserve">
+    <value>Micrófonos</value>
+  </data>
+  <data name="AreaCard.MostFrequent" xml:space="preserve">
+    <value>Más frecuentes</value>
+  </data>
+  <data name="AreaCard.PackageCachesDevDrive" xml:space="preserve">
+    <value>Cachés de paquetes y Dev Drive</value>
+  </data>
+  <data name="AreaCard.PcClockTimeSync" xml:space="preserve">
+    <value>Reloj del PC y sincronización</value>
+  </data>
+  <data name="AreaCard.PowerPlanAcPower" xml:space="preserve">
+    <value>Plan de energía y alimentación CA</value>
+  </data>
+  <data name="AreaCard.ReachabilityNow" xml:space="preserve">
+    <value>Conectividad actual</value>
+  </data>
+  <data name="AreaCard.SecureBoot" xml:space="preserve">
+    <value>Arranque seguro</value>
+  </data>
+  <data name="AreaCard.SpeakersHeadphones" xml:space="preserve">
+    <value>Altavoces y auriculares</value>
+  </data>
+  <data name="AreaCard.SystemRestorePoints" xml:space="preserve">
+    <value>Puntos de restauración del sistema</value>
+  </data>
+  <data name="AreaCard.SystemUptime" xml:space="preserve">
+    <value>Tiempo de actividad</value>
+  </data>
+  <data name="AreaCard.TopAppsHelpers" xml:space="preserve">
+    <value>Apps principales (con procesos auxiliares)</value>
+  </data>
+  <data name="AreaCard.TopMemoryConsumers" xml:space="preserve">
+    <value>Mayor consumo de memoria</value>
+  </data>
+  <data name="AreaCard.UnexpectedPowerLosses" xml:space="preserve">
+    <value>Apagados y reinicios inesperados</value>
+  </data>
+  <data name="AreaCard.WheaErrors" xml:space="preserve">
+    <value>Errores de hardware (WHEA)</value>
+  </data>
+  <data name="AreaCard.WindowsDevDrive" xml:space="preserve">
+    <value>Windows Dev Drive</value>
+  </data>
+  <data name="AreaCard.WindowsPowerPlan" xml:space="preserve">
+    <value>Plan de energía de Windows</value>
+  </data>
+  <data name="AreaCard.WindowsStorageSense" xml:space="preserve">
+    <value>Sensor de almacenamiento de Windows</value>
+  </data>
+  <data name="AreaCard.WindowsUpdates" xml:space="preserve">
+    <value>Actualizaciones de Windows</value>
+  </data>
 </root>

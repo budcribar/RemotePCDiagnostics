@@ -251,19 +251,38 @@ public sealed class DeveloperToolchainDetector(
         if (exitCode != 0 && text.Contains("invalid", StringComparison.OrdinalIgnoreCase))
             return new(false, false, false, null, "This version of Windows does not support Dev Drive.");
 
-        var isDevDrive = text.Contains("is a developer volume", StringComparison.OrdinalIgnoreCase)
-            && !text.Contains("is NOT a developer volume", StringComparison.OrdinalIgnoreCase);
+        var isNotDev = text.Contains("is NOT a developer volume", StringComparison.OrdinalIgnoreCase)
+            || text.Contains("ist kein Entwicklervolume", StringComparison.OrdinalIgnoreCase)
+            || text.Contains("no es un volumen de desarrollador", StringComparison.OrdinalIgnoreCase)
+            || text.Contains("n'est pas un volume de développement", StringComparison.OrdinalIgnoreCase)
+            || text.Contains("não é um volume de desenvolvedor", StringComparison.OrdinalIgnoreCase)
+            || text.Contains("開発者ボリュームではありません", StringComparison.Ordinal)
+            || text.Contains("不是开发人员卷", StringComparison.Ordinal);
+
+        var isDevDrive = !isNotDev && (
+            text.Contains("is a developer volume", StringComparison.OrdinalIgnoreCase)
+            || text.Contains("ist ein Entwicklervolume", StringComparison.OrdinalIgnoreCase)
+            || text.Contains("es un volumen de desarrollador", StringComparison.OrdinalIgnoreCase)
+            || text.Contains("est un volume de développement", StringComparison.OrdinalIgnoreCase)
+            || text.Contains("é um volume de desenvolvedor", StringComparison.OrdinalIgnoreCase)
+            || text.Contains("開発者ボリュームです", StringComparison.Ordinal)
+            || text.Contains("是开发人员卷", StringComparison.Ordinal));
 
         var policyDisabled = text.Contains("disabled by policy", StringComparison.OrdinalIgnoreCase)
+            || text.Contains("durch Richtlinie deaktiviert", StringComparison.OrdinalIgnoreCase)
             || text.Contains("Dev Drive is not enabled", StringComparison.OrdinalIgnoreCase)
             || text.Contains("Developer volumes are disabled", StringComparison.OrdinalIgnoreCase);
 
         bool? perfMode = null;
         if (text.Contains("Performance mode", StringComparison.OrdinalIgnoreCase)
-            || text.Contains("trusted", StringComparison.OrdinalIgnoreCase))
+            || text.Contains("Leistungsmodus", StringComparison.OrdinalIgnoreCase)
+            || text.Contains("trusted", StringComparison.OrdinalIgnoreCase)
+            || text.Contains("vertrauenswürdig", StringComparison.OrdinalIgnoreCase))
         {
             perfMode = !text.Contains("untrusted", StringComparison.OrdinalIgnoreCase)
-                && !text.Contains("disabled", StringComparison.OrdinalIgnoreCase);
+                && !text.Contains("nicht vertrauenswürdig", StringComparison.OrdinalIgnoreCase)
+                && !text.Contains("disabled", StringComparison.OrdinalIgnoreCase)
+                && !text.Contains("deaktiviert", StringComparison.OrdinalIgnoreCase);
         }
 
         return new(true, isDevDrive, !policyDisabled, perfMode, FirstNonEmptyLine(text));

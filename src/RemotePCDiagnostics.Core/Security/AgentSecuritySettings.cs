@@ -331,18 +331,26 @@ public sealed class WindowsSecuritySettingsStore : ISecuritySettingsStore
 
     public int ReadLockoutThreshold()
     {
-        var (exit, stdout, stderr) = RunTool("net.exe", "accounts");
-        if (exit != 0) throw new InvalidOperationException($"net accounts failed (exit {exit}): {stderr}".Trim());
-        foreach (var raw in stdout.Split('\n'))
+        // Use secedit /export (locale-independent key LockoutBadCount) instead of parsing localized `net accounts` stdout.
+        var dir = Path.Combine(Path.GetTempPath(), "rpcd-sec-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
         {
-            var line = raw.Trim();
-            if (!line.StartsWith("Lockout threshold", StringComparison.OrdinalIgnoreCase)) continue;
-            var colon = line.IndexOf(':');
-            if (colon < 0) continue;
-            var val = line[(colon + 1)..].Trim();
-            return int.TryParse(val, NumberStyles.Integer, CultureInfo.InvariantCulture, out var n) && n >= 0 ? n : 0;
+            var inf = Path.Combine(dir, "sec.inf");
+            var (exit, _, stderr) = RunTool("secedit.exe", $"/export /areas SECURITYPOLICY /cfg \"{inf}\" /quiet");
+            if (exit != 0 || !File.Exists(inf))
+                throw new InvalidOperationException($"secedit /export failed (exit {exit}): {stderr}".Trim());
+            foreach (var raw in File.ReadAllLines(inf))
+            {
+                var line = raw.Trim();
+                if (!line.StartsWith("LockoutBadCount", StringComparison.OrdinalIgnoreCase)) continue;
+                var eq = line.IndexOf('=');
+                if (eq >= 0 && int.TryParse(line[(eq + 1)..].Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var n) && n >= 0)
+                    return n;
+            }
+            return 0;
         }
-        return 0;
+        finally { try { Directory.Delete(dir, recursive: true); } catch { } }
     }
 
     public void SetLockoutThreshold(int threshold)
@@ -394,7 +402,7 @@ public sealed class WindowsSecuritySettingsStore : ISecuritySettingsStore
 
     public bool ReadSmbV1Enabled()
     {
-        var (exit, stdout, stderr) = RunTool("dism.exe", "/Online /Get-FeatureInfo /FeatureName:SMB1Protocol");
+        var (exit, stdout, stderr) = RunTool("dism.exe", "/English /Online /Get-FeatureInfo /FeatureName:SMB1Protocol");
         if (exit != 0) throw new InvalidOperationException($"DISM Get-FeatureInfo failed (exit {exit}): {stderr}".Trim());
         foreach (var raw in stdout.Split('\n'))
         {

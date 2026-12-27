@@ -69,6 +69,14 @@ public sealed class SystemProcessLauncher : IProcessLauncher
                 psi.StandardOutputEncoding = System.Text.Encoding.Unicode;
                 psi.StandardErrorEncoding = System.Text.Encoding.Unicode;
             }
+            else if (IsWindowsOemConsoleTool(leaf) && TryGetWindowsOemEncoding() is { } oem)
+            {
+                // Built-in Windows console tools emit the system OEM code page (e.g. CP850 on de-DE,
+                // CP932 on ja-JP, CP936 on zh-CN). Without setting StandardOutputEncoding, .NET GUI/service
+                // processes default to UTF-8 and corrupt non-ASCII output (ä/ö/ü/ß, CJK).
+                psi.StandardOutputEncoding = oem;
+                psi.StandardErrorEncoding = oem;
+            }
         }
         else if (OperatingSystem.IsLinux())
         {
@@ -127,5 +135,37 @@ public sealed class SystemProcessLauncher : IProcessLauncher
     private static async Task<string> SafeRead(Task<string> t)
     {
         try { return await t.WaitAsync(TimeSpan.FromSeconds(2)).ConfigureAwait(false); } catch { return ""; }
+    }
+
+    private static readonly HashSet<string> WindowsOemTools = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "netsh.exe", "powercfg.exe", "w32tm.exe", "pnputil.exe", "fsutil.exe",
+        "vssadmin.exe", "sc.exe", "net.exe", "dism.exe", "bcdedit.exe",
+        "chkdsk.exe", "ipconfig.exe", "arp.exe", "route.exe", "ping.exe",
+        "schtasks.exe", "reg.exe", "manage-bde.exe", "secedit.exe",
+    };
+
+    private static bool IsWindowsOemConsoleTool(string? leaf) =>
+        !string.IsNullOrEmpty(leaf) && WindowsOemTools.Contains(leaf);
+
+    [System.Runtime.InteropServices.DllImport("kernel32.dll")]
+    private static extern uint GetOEMCP();
+
+    private static int _codePagesRegistered;
+
+    internal static System.Text.Encoding? TryGetWindowsOemEncoding()
+    {
+        if (!OperatingSystem.IsWindows()) return null;
+        try
+        {
+            if (Interlocked.Exchange(ref _codePagesRegistered, 1) == 0)
+                System.Text.Encoding.RegisterProvider(System.Text.CodePagesEncodingProvider.Instance);
+            var cp = (int)GetOEMCP();
+            return cp > 0 ? System.Text.Encoding.GetEncoding(cp) : null;
+        }
+        catch
+        {
+            return null;
+        }
     }
 }
