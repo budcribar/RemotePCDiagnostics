@@ -41,6 +41,7 @@ public sealed class AiTokensBenchmarkTests
         Assert.Contains("L3_Wdown_q4", int4Text, StringComparison.Ordinal);
 
         var int8Text = Encoding.ASCII.GetString(int8);
+        Assert.Contains("QuantizeLinear", int8Text, StringComparison.Ordinal);
         Assert.Contains("DequantizeLinear", int8Text, StringComparison.Ordinal);
         Assert.Contains("L3_Wdown_q8", int8Text, StringComparison.Ordinal);
 

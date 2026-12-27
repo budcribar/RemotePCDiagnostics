@@ -16,7 +16,7 @@ public enum AiTokensPrecision
 {
     /// <summary>4-bit weight-only quantization (<c>com.microsoft::MatMulNBits</c>, block size 32, FP16 activations) — standard on-device LLM inference.</summary>
     Int4,
-    /// <summary>8-bit weight-only quantization (standard ONNX <c>DequantizeLinear</c> + <c>MatMul</c>, FP16 activations).</summary>
+    /// <summary>8-bit full QDQ quantization (standard ONNX <c>QuantizeLinear</c>/<c>DequantizeLinear</c> W8A8 for QNN HTP / OpenVINO / VitisAI NPUs).</summary>
     Int8,
     /// <summary>Unquantized 16-bit floating-point weights and activations.</summary>
     Fp16,
@@ -159,29 +159,50 @@ public static class OnnxLlmBlockBuilder
         if (seqLen <= 0) throw new ArgumentOutOfRangeException(nameof(seqLen));
         if (layers <= 0) throw new ArgumentOutOfRangeException(nameof(layers));
 
-        bool fp16Activation = precision != AiTokensPrecision.Fp32;
+        bool fp16Activation = precision is AiTokensPrecision.Int4 or AiTokensPrecision.Fp16;
         int elemType = fp16Activation ? TensorDataTypeFloat16 : TensorDataTypeFloat;
         var nodes = new List<byte[]>();
         var initializers = new List<byte[]>();
 
+        string curIn = "X";
+        if (precision == AiTokensPrecision.Int8)
+        {
+            // Full QDQ W8A8: quantize FP32 input activations to UINT8 once at graph entry so QNN HTP / OpenVINO / VitisAI
+            // compile the entire multi-layer decoder block as a single native INT8 NPU graph with zero CPU fallback.
+            initializers.Add(ScalarFp32Initializer("qdq_act_scale", 0.02f));
+            initializers.Add(ScalarUint8Initializer("qdq_act_zp", 128));
+            initializers.Add(ScalarInt8Initializer("qdq_w_zp", 0));
+            curIn = AddQdqActivation(nodes, "X", "X_qdq");
+        }
+
         for (int layer = 0; layer < layers; layer++)
         {
             string p = layers == 1 ? "" : $"L{layer}_";
-            string xIn = layer == 0 ? "X" : $"L{layer - 1}_Y";
-            string yOut = layer == layers - 1 ? "Y" : $"L{layer}_Y";
+            string xIn = curIn;
+            string yOut = layer == layers - 1 ? "Y" : $"{p}Y";
             int seedBase = layer * 10;
 
-            AddLinear(nodes, initializers, xIn, $"{p}Wq", $"{p}Q", hiddenSize, hiddenSize, precision, seedBase + 1);
-            AddLinear(nodes, initializers, xIn, $"{p}Wk", $"{p}K", hiddenSize, hiddenSize, precision, seedBase + 2);
-            AddLinear(nodes, initializers, xIn, $"{p}Wv", $"{p}V", hiddenSize, hiddenSize, precision, seedBase + 3);
-            nodes.Add(Node("Add", [$"{p}Q", $"{p}K"], [$"{p}QK"]));
-            nodes.Add(Node("Add", [$"{p}QK", $"{p}V"], [$"{p}QKV"]));
-            AddLinear(nodes, initializers, $"{p}QKV", $"{p}Wo", $"{p}O", hiddenSize, hiddenSize, precision, seedBase + 4);
-            nodes.Add(Node("Add", [xIn, $"{p}O"], [$"{p}R1"]));
-            AddLinear(nodes, initializers, $"{p}R1", $"{p}Wup", $"{p}U", hiddenSize, ffnSize, precision, seedBase + 5);
-            nodes.Add(Node("Relu", [$"{p}U"], [$"{p}U2"]));
-            AddLinear(nodes, initializers, $"{p}U2", $"{p}Wdown", $"{p}D", ffnSize, hiddenSize, precision, seedBase + 6);
-            nodes.Add(Node("Add", [$"{p}R1", $"{p}D"], [yOut]));
+            string qOut = AddLinear(nodes, initializers, xIn, $"{p}Wq", $"{p}Q", hiddenSize, hiddenSize, precision, seedBase + 1);
+            string kOut = AddLinear(nodes, initializers, xIn, $"{p}Wk", $"{p}K", hiddenSize, hiddenSize, precision, seedBase + 2);
+            string vOut = AddLinear(nodes, initializers, xIn, $"{p}Wv", $"{p}V", hiddenSize, hiddenSize, precision, seedBase + 3);
+            string qkOut = AddQdqOp(nodes, "Add", [qOut, kOut], $"{p}QK", precision);
+            string qkvOut = AddQdqOp(nodes, "Add", [qkOut, vOut], $"{p}QKV", precision);
+            string oOut = AddLinear(nodes, initializers, qkvOut, $"{p}Wo", $"{p}O", hiddenSize, hiddenSize, precision, seedBase + 4);
+            string r1Out = AddQdqOp(nodes, "Add", [xIn, oOut], $"{p}R1", precision);
+            string uOut = AddLinear(nodes, initializers, r1Out, $"{p}Wup", $"{p}U", hiddenSize, ffnSize, precision, seedBase + 5);
+            string u2Out = AddQdqOp(nodes, "Relu", [uOut], $"{p}U2", precision);
+            string dOut = AddLinear(nodes, initializers, u2Out, $"{p}Wdown", $"{p}D", ffnSize, hiddenSize, precision, seedBase + 6);
+            if (precision == AiTokensPrecision.Int8 && layer == layers - 1)
+            {
+                nodes.Add(Node("Add", [r1Out, dOut], [$"{p}Y_raw"]));
+                nodes.Add(Node("QuantizeLinear", [$"{p}Y_raw", "qdq_act_scale", "qdq_act_zp"], [$"{p}Y_q"]));
+                nodes.Add(Node("DequantizeLinear", [$"{p}Y_q", "qdq_act_scale", "qdq_act_zp"], [yOut]));
+                curIn = yOut;
+            }
+            else
+            {
+                curIn = AddQdqOp(nodes, "Add", [r1Out, dOut], yOut, precision);
+            }
         }
 
         var inputX = ValueInfo("X", seqLen, hiddenSize, elemType);
@@ -219,7 +240,28 @@ public static class OnnxLlmBlockBuilder
         });
     }
 
-    private static void AddLinear(
+    private static string AddQdqActivation(List<byte[]> nodes, string input, string baseName)
+    {
+        string q = baseName + "_q";
+        string dq = baseName + "_dq";
+        nodes.Add(Node("QuantizeLinear", [input, "qdq_act_scale", "qdq_act_zp"], [q]));
+        nodes.Add(Node("DequantizeLinear", [q, "qdq_act_scale", "qdq_act_zp"], [dq]));
+        return dq;
+    }
+
+    private static string AddQdqOp(List<byte[]> nodes, string opType, string[] inputs, string output, AiTokensPrecision precision)
+    {
+        if (precision != AiTokensPrecision.Int8)
+        {
+            nodes.Add(Node(opType, inputs, [output]));
+            return output;
+        }
+        string raw = output + "_raw";
+        nodes.Add(Node(opType, inputs, [raw]));
+        return AddQdqActivation(nodes, raw, output);
+    }
+
+    private static string AddLinear(
         List<byte[]> nodes,
         List<byte[]> initializers,
         string input,
@@ -242,23 +284,24 @@ public static class OnnxLlmBlockBuilder
                 initializers.Add(Int4WeightInitializer(bName, n, blocksPerCol, blobSize, seed));
                 initializers.Add(Int4ScaleInitializer(scaleName, n * blocksPerCol, k));
                 nodes.Add(MatMulNBitsNode(input, bName, scaleName, output, k, n, bits: 4, blockSize));
-                break;
+                return output;
             }
             case AiTokensPrecision.Int8:
             {
                 string qName = weightName + "_q8";
                 string scaleName = weightName + "_s8";
                 string dqName = weightName + "_dq";
+                string rawOut = output + "_raw";
                 initializers.Add(Int8WeightInitializer(qName, k, n, seed));
-                initializers.Add(ScalarFp16Initializer(scaleName, (Half)(1f / (64f * MathF.Sqrt(k)))));
-                nodes.Add(Node("DequantizeLinear", [qName, scaleName], [dqName]));
-                nodes.Add(Node("MatMul", [input, dqName], [output]));
-                break;
+                initializers.Add(ScalarFp32Initializer(scaleName, 1f / (64f * MathF.Sqrt(k))));
+                nodes.Add(Node("DequantizeLinear", [qName, scaleName, "qdq_w_zp"], [dqName]));
+                nodes.Add(Node("MatMul", [input, dqName], [rawOut]));
+                return AddQdqActivation(nodes, rawOut, output);
             }
             default:
                 initializers.Add(WeightInitializer(weightName, k, n, fp16: precision == AiTokensPrecision.Fp16, seed));
                 nodes.Add(Node("MatMul", [input, weightName], [output]));
-                break;
+                return output;
         }
     }
 
@@ -342,17 +385,31 @@ public static class OnnxLlmBlockBuilder
         });
     }
 
-    private static byte[] ScalarFp16Initializer(string name, Half value)
+    private static byte[] ScalarFp32Initializer(string name, float value)
     {
-        var raw = new byte[2];
-        BinaryPrimitives.WriteHalfLittleEndian(raw, value);
+        var raw = new byte[4];
+        BinaryPrimitives.WriteSingleLittleEndian(raw, value);
         return EncodeMessage(w =>
         {
-            WriteVarintField(w, 2, TensorDataTypeFloat16);
+            WriteVarintField(w, 2, TensorDataTypeFloat);
             WriteString(w, 8, name);
             WriteBytes(w, 9, raw);
         });
     }
+
+    private static byte[] ScalarUint8Initializer(string name, byte value) => EncodeMessage(w =>
+    {
+        WriteVarintField(w, 2, TensorDataTypeUint8);
+        WriteString(w, 8, name);
+        WriteBytes(w, 9, [value]);
+    });
+
+    private static byte[] ScalarInt8Initializer(string name, sbyte value) => EncodeMessage(w =>
+    {
+        WriteVarintField(w, 2, TensorDataTypeInt8);
+        WriteString(w, 8, name);
+        WriteBytes(w, 9, [unchecked((byte)value)]);
+    });
 
     private static byte[] Node(string opType, string[] inputs, string[] outputs) => EncodeMessage(w =>
     {

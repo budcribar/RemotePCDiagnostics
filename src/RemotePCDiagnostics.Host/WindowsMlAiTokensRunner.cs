@@ -76,7 +76,7 @@ internal sealed class WindowsMlAiTokensRunner(INpuIo npu, ILogger? log = null) :
                     try
                     {
                         var layersPerGraph = OnnxLlmBlockBuilder.DefaultLayersPerGraph;
-                        var fp16Activation = precision != AiTokensPrecision.Fp32;
+                        var fp16Activation = precision is AiTokensPrecision.Int4 or AiTokensPrecision.Fp16;
                         var prefillModel = OnnxLlmBlockBuilder.BuildDecoderBlock(
                             OnnxLlmBlockBuilder.DefaultHiddenSize,
                             OnnxLlmBlockBuilder.DefaultFfnSize,
