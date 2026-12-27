@@ -48,6 +48,22 @@ public sealed class PointerTestService : IDisposable
 
     public PointerTestSnapshot Current { get { lock (_lock) return _current; } }
 
+    /// <summary>Hydrates a restored snapshot from <see cref="ResultStore"/> when no run has been recorded in memory yet.</summary>
+    public void HydrateIfNotRun(PointerTestSnapshot restored)
+    {
+        ArgumentNullException.ThrowIfNull(restored);
+        var changed = false;
+        lock (_lock)
+        {
+            if (_current.Verdict == PointerTestVerdict.NotRun && restored.Verdict is not (PointerTestVerdict.NotRun or PointerTestVerdict.Running))
+            {
+                _current = restored;
+                changed = true;
+            }
+        }
+        if (changed) Raise();
+    }
+
     /// <summary>The device list for the picker: what Windows reports, or one unnamed entry when it can't say.</summary>
     public IReadOnlyList<PointerDevice> Devices()
     {

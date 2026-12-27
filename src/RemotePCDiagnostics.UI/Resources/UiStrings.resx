@@ -1645,7 +1645,7 @@
     <value>Not tested</value>
   </data>
   <data name="Interactive.Status.NotRunStartTest" xml:space="preserve">
-    <value>Not run. Press Start test to begin.</value>
+    <value>Not run. Press Start to begin.</value>
   </data>
   <data name="Interactive.Status.NotRunStart" xml:space="preserve">
     <value>Not run. Press Start to begin.</value>
@@ -1867,7 +1867,7 @@
     <value>Playing the microphone through the speaker… speak now.</value>
   </data>
   <data name="Interactive.MicToSpeaker.StatusNotRun" xml:space="preserve">
-    <value>Not run. Press Start monitor to begin.</value>
+    <value>Not run. Press Start to begin.</value>
   </data>
   <data name="Interactive.MicToSpeaker.PeakLabel" xml:space="preserve">
     <value>Microphone peak:</value>

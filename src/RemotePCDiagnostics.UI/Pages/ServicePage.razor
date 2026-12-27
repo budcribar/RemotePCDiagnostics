@@ -356,7 +356,13 @@ else
 
     private static string Word(DiagnosticStatus st) => CoreText.L(st == DiagnosticStatus.Ok ? "Status.Pass" : st == DiagnosticStatus.Warning ? "Status.Warning" : "Status.Fail");
     private static string Chip(DiagnosticStatus st) => st == DiagnosticStatus.Ok ? "ok" : st == DiagnosticStatus.Warning ? "warn" : "err";
-    private static RenderFragment Frame(string html, string title) => @<iframe class="wf-report" data-testid="service-frame" data-keep-scroll sandbox="allow-same-origin" title="@title" srcdoc="@html"></iframe>;
+    private static readonly System.Text.RegularExpressions.Regex InlineScriptPattern =
+        new(@"<script\b[^>]*>[\s\S]*?</script>", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Compiled, TimeSpan.FromSeconds(1));
+
+    private static string StripScriptsForPreview(string html) =>
+        string.IsNullOrEmpty(html) ? html : InlineScriptPattern.Replace(html, "");
+
+    private static RenderFragment Frame(string html, string title) => @<iframe class="wf-report" data-testid="service-frame" data-keep-scroll sandbox="allow-same-origin" title="@title" srcdoc="@StripScriptsForPreview(html)"></iframe>;
     private static string Read(string path) { try { return File.ReadAllText(path); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return ""; } }
 
     /// <summary>The report exactly as saved; built again only for a run saved by an older version.</summary>

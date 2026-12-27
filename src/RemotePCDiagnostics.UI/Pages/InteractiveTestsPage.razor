@@ -84,6 +84,8 @@
     var pointerSnap = Store.Get(ModuleSlugs.PointerTest).Payload is PointerTestDiagnosticPayload pointerResult
         ? pointerResult.Pointer
         : new PointerTestSnapshot();
+    if (pointerSnap.Verdict is not (PointerTestVerdict.NotRun or PointerTestVerdict.Running))
+        ActivePointerTest.HydrateIfNotRun(pointerSnap);
     var ptrSnap = pointerSnap;
     var senSnap = ActiveSensorTest.Current;
     var anyRunning = _isBatchRunning || _keyboardCapturing || ptrSnap.Verdict == PointerTestVerdict.Running || senSnap.Verdict == SensorTestVerdict.Running || camRunning || s2mRunning || m2sRunning || scRunning || wfRunning || ethRunning || chRunning || fpRunning || usbRunning || adRunning || dvRunning;

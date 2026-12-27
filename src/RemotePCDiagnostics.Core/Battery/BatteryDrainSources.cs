@@ -22,11 +22,22 @@ public sealed class WmiBatteryDrainReadings(IWmiSource wmi) : IBatteryDrainReadi
     public const string StatusSql = "SELECT InstanceName, PowerOnline, RemainingCapacity, DischargeRate, Voltage FROM BatteryStatus";
     public const string PercentNamespace = @"root\cimv2";
     public const string PercentSql = "SELECT EstimatedChargeRemaining FROM Win32_Battery";
+    public const string FallbackSql = "SELECT EstimatedChargeRemaining, BatteryStatus, DesignVoltage FROM Win32_Battery";
 
     public async Task<BatteryDrainReading?> ReadAsync(CancellationToken ct)
     {
         var status = await wmi.QueryAsync(BatteryReader.WmiNamespace, StatusSql, ct).ConfigureAwait(false);
-        if (status.Rows is not { Count: > 0 } rows) return null;
+        if (status.Rows is not { Count: > 0 } rows)
+        {
+            // ARM64 and some Modern Standby laptops omit root\wmi BatteryStatus (InvalidClass); fall back to Win32_Battery.
+            var fallback = await wmi.QueryAsync(PercentNamespace, FallbackSql, ct).ConfigureAwait(false);
+            if (fallback.Rows is not { Count: > 0 } fallbackRows) return null;
+            var fallbackPct = fallbackRows.Select(r => r.Long("EstimatedChargeRemaining")).Where(v => v is >= 0 and <= 100).ToList();
+            int? pctVal = fallbackPct.Count > 0 ? (int)Math.Round(fallbackPct.Average(v => v!.Value)) : null;
+            var fallbackAc = fallbackRows.Any(r => r.Long("BatteryStatus") is 2 or 6 or 7 or 8 or 9);
+            var fallbackVoltage = fallbackRows.Select(r => r.Long("DesignVoltage")).FirstOrDefault(v => v is > 0 and < 100_000);
+            return new BatteryDrainReading(fallbackAc, pctVal, null, null, null, fallbackVoltage is { } fv ? (int)fv : null);
+        }
         var full = await wmi.QueryAsync(BatteryReader.WmiNamespace, BatteryReader.FullChargeSql, ct).ConfigureAwait(false);
         var pct = await wmi.QueryAsync(PercentNamespace, PercentSql, ct).ConfigureAwait(false);
 

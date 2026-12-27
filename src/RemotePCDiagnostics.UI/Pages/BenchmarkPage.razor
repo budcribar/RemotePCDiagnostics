@@ -19,7 +19,7 @@
     var hasDevEnv = Bench.IsKindAvailable(BenchmarkKind.DeveloperCSharp);
     var savedBaselines = Bench.SavedBaselines;
     var activeBaseline = Bench.ActiveBaseline;
-    var hasUnsavedBaseline = before is not null && activeBaseline is null && after is null;
+    var hasUnsavedBaseline = before is not null && activeBaseline is null && after is null && !_skipReviewBaseline;
 
     // Determine current wizard stage (one clean screen at a time)
     var stage = running
@@ -771,9 +771,12 @@ else if (stage == "results" && before is not null && after is not null)
         }
     }
 
+    private bool _skipReviewBaseline;
+
     private void GoToBaselineSetup()
     {
         _forceSetup = true;
+        _skipReviewBaseline = false;
         _newBaselineSelected = Bench.SavedBaselines.Count == 0;
         _setupCategory = null;
         _showUndo = false;
@@ -783,6 +786,7 @@ else if (stage == "results" && before is not null && after is not null)
     {
         Bench.DiscardAfter();
         _forceSetup = false;
+        _skipReviewBaseline = true;
         _showUndo = false;
     }
 
