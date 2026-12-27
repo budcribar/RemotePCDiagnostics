@@ -58,7 +58,7 @@
                     }
                     @if (iface.LinkSpeedMbps is > 0)
                     {
-                        <span class="wifi-meter-pill" data-testid="wifi-meter-speed">@($"{iface.LinkSpeedMbps.Value:0} Mbps")</span>
+                        <span class="wifi-meter-pill" data-testid="wifi-meter-speed">@($"{iface.LinkSpeedMbps.Value.ToString("0", CultureInfo.CurrentUICulture)} Mbps")</span>
                     }
                     @if (!string.IsNullOrWhiteSpace(iface.ConnectedBssid))
                     {

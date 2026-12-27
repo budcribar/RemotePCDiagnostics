@@ -1178,4 +1178,12 @@ L'annulation nécessite l'Agent, qui demande une approbation administrateur au d
   <data name="Fingerprint.Outcome.NoSensor" xml:space="preserve">
     <value>Non applicable : aucun lecteur d'empreintes n'a été trouvé sur ce PC.</value>
   </data>
+  <data name="History.FixesAppliedOne" xml:space="preserve"><value>1 correctif appliqué</value></data>
+  <data name="History.FixesAppliedMany" xml:space="preserve"><value>{0} correctifs appliqués</value></data>
+  <data name="History.NoAutomatedFixes" xml:space="preserve"><value>Aucun correctif automatique exécuté sur cette période</value></data>
+  <data name="History.RunsHeadlineOne" xml:space="preserve"><value>1 exécution de diagnostic</value></data>
+  <data name="History.RunsHeadlineMany" xml:space="preserve"><value>{0} exécutions de diagnostic</value></data>
+  <data name="History.NoRunsRecorded" xml:space="preserve"><value>Aucune vérification ou test enregistré</value></data>
+  <data name="History.RunsBreakdown" xml:space="preserve"><value>{0} réussis · {1} avertissement · {2} critiques</value></data>
+  <data name="History.RunsBreakdownOther" xml:space="preserve"><value>{0} réussis · {1} avertissement · {2} critiques · {3} autres</value></data>
 </root>

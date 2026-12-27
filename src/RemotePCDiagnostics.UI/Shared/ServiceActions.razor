@@ -22,13 +22,13 @@
             <div class="progress run-progress" data-testid="svc-working-bar" style="max-width:none;margin:var(--space-2) 0 var(--space-4)" aria-hidden="true">
                 <div style="width:@($"{pct:0.#}%")"></div>
             </div>
-            <div class="buttons"><button data-testid="svc-cancel" @onclick="CancelRun">@L("Common.Cancel")</button></div>
+            <div class="buttons"><button type="button" data-testid="svc-cancel" @onclick="CancelRun">@L("Common.Cancel")</button></div>
         }
         else
         {
             <div class="buttons">
-                <button data-testid="svc-cancel" @onclick="CloseDialog">@L("Common.Cancel")</button>
-                @if (_plan.Allowed) { <button data-testid="svc-confirm-go" disabled="@_busy" @onclick="Run">@ServiceActionService.Verb(_plan.Action)</button> }
+                <button type="button" data-testid="svc-cancel" @onclick="CloseDialog">@L("Common.Cancel")</button>
+                @if (_plan.Allowed) { <button type="button" data-testid="svc-confirm-go" disabled="@_busy" @onclick="Run">@ServiceActionService.Verb(_plan.Action)</button> }
             </div>
         }
     </div>

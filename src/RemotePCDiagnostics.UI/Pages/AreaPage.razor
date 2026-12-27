@@ -107,14 +107,14 @@ else
                         {
                             var nextBusy = Store.Get(next.Name).Status == DiagnosticStatus.Running;
                             <div class="svc-actions" style="margin-top:0.5rem" @onclick:stopPropagation="true" @onkeydown:stopPropagation="true">
-                                <button class="btn-small" data-testid="card-run-check-@c.Id" data-action="run-check" data-card-id="@c.Id" data-check-id="@next.Name"
+                                <button type="button" class="btn-small" data-testid="card-run-check-@c.Id" data-action="run-check" data-card-id="@c.Id" data-check-id="@next.Name"
                                         disabled="@nextBusy" @onclick="() => RunNext(next)">@(nextBusy ? L("Common.Running") : AreaDisplayText.ActionLabel(link.ButtonText))</button>
                             </div>
                         }
                         @if (c.OpenPage is { } pageLink)
                         {
                             <div class="svc-actions" style="margin-top:0.5rem" @onclick:stopPropagation="true" @onkeydown:stopPropagation="true">
-                                <button class="btn-small" data-testid="card-open-page-@c.Id" data-action="open-page" data-card-id="@c.Id" data-path="@pageLink.Path"
+                                <button type="button" class="btn-small" data-testid="card-open-page-@c.Id" data-action="open-page" data-card-id="@c.Id" data-path="@pageLink.Path"
                                         @onclick="() => Nav.NavigateTo(pageLink.Path)">@AreaDisplayText.ActionLabel(pageLink.ButtonText)</button>
                             </div>
                         }
@@ -125,7 +125,7 @@ else
                                 @foreach (var act in c.Actions)
                                 {
                                     var a = act;
-                                    <button class="btn-small" disabled="@remBusy" data-testid="remediation-card-@c.Id-@a.Kind" data-action="remediate" data-card-id="@c.Id" data-action-kind="@a.Kind" data-action-target="@a.Target" @onclick="() => _remUi?.Ask(a, cardId)">@AreaDisplayText.ActionLabel(a.ButtonText)</button>
+                                    <button type="button" class="btn-small" disabled="@remBusy" data-testid="remediation-card-@c.Id-@a.Kind" data-action="remediate" data-card-id="@c.Id" data-action-kind="@a.Kind" data-action-target="@a.Target" @onclick="() => _remUi?.Ask(a, cardId)">@AreaDisplayText.ActionLabel(a.ButtonText)</button>
                                 }
                             </div>
                         }
@@ -225,14 +225,14 @@ else
                         {
                             <div class="notice" data-testid="known-fix-card-hint" data-hint-id="@hint.Id"><strong>Suggested step: @hint.Title</strong> — @hint.Text@if (!string.IsNullOrEmpty(hint.CustomerNote)) { <span> @hint.CustomerNote</span> }</div>
                         }
-                        @if (open.Id == "memory" && memSvc is not null) { <p><button class="linklike" data-testid="mem-suggest-link" @onclick="ShowSuggestions">@L("Area.SeeLessMemory")</button></p> }
+                        @if (open.Id == "memory" && memSvc is not null) { <p><button type="button" class="linklike" data-testid="mem-suggest-link" @onclick="ShowSuggestions">@L("Area.SeeLessMemory")</button></p> }
                         @if (remActions is not null && !ReferenceEquals(open, c) && open.Actions is { Count: > 0 })
                         {
                             <div class="svc-actions" style="margin-bottom:0.6rem" @onclick:stopPropagation="true" @onkeydown:stopPropagation="true">
                                 @foreach (var act in open.Actions)
                                 {
                                     var a = act;
-                                    <button class="btn-small" disabled="@(remActions.Running is not null)" data-testid="remediation-drawer-@open.Id-@a.Kind" data-action="remediate" data-card-id="@open.Id" data-action-kind="@a.Kind" data-action-target="@a.Target" @onclick="() => _remUi?.Ask(a, cardId)">@AreaDisplayText.ActionLabel(a.ButtonText)</button>
+                                    <button type="button" class="btn-small" disabled="@(remActions.Running is not null)" data-testid="remediation-drawer-@open.Id-@a.Kind" data-action="remediate" data-card-id="@open.Id" data-action-kind="@a.Kind" data-action-target="@a.Target" @onclick="() => _remUi?.Ask(a, cardId)">@AreaDisplayText.ActionLabel(a.ButtonText)</button>
                                 }
                             </div>
                         }
@@ -310,9 +310,9 @@ else
                                                     @if (svc is not null)
                                                     {
                                                         var o = svcActions.OptionsFor(svc);
-                                                        @if (o.CanStart) { <button data-testid="svc-start" data-action="service" data-service="@svc.Name" data-service-action="start" @onclick="() => _svcUi!.Ask(svc, ServiceAction.Start)">@L("Common.Start")</button> }
-                                                        @if (o.CanStop) { <button data-testid="svc-stop" data-action="service" data-service="@svc.Name" data-service-action="stop" @onclick="() => _svcUi!.Ask(svc, ServiceAction.Stop)">@L("Common.Stop")</button> }
-                                                        @if (o.CanRestart) { <button data-testid="svc-restart" data-action="service" data-service="@svc.Name" data-service-action="restart" @onclick="() => _svcUi!.Ask(svc, ServiceAction.Restart)">@L("Area.Restart")</button> }
+                                                        @if (o.CanStart) { <button type="button" data-testid="svc-start" data-action="service" data-service="@svc.Name" data-service-action="start" @onclick="() => _svcUi!.Ask(svc, ServiceAction.Start)">@L("Common.Start")</button> }
+                                                        @if (o.CanStop) { <button type="button" data-testid="svc-stop" data-action="service" data-service="@svc.Name" data-service-action="stop" @onclick="() => _svcUi!.Ask(svc, ServiceAction.Stop)">@L("Common.Stop")</button> }
+                                                        @if (o.CanRestart) { <button type="button" data-testid="svc-restart" data-action="service" data-service="@svc.Name" data-service-action="restart" @onclick="() => _svcUi!.Ask(svc, ServiceAction.Restart)">@L("Area.Restart")</button> }
                                                         @if (o.IsProtected) { <span class="svc-lock" title="@L("Area.ServiceProtected")">🔒 @o.ProtectedText</span> }
                                                     }
                                                 </td>
@@ -325,7 +325,7 @@ else
                                                         @foreach (var act in row.Actions)
                                                         {
                                                             var a = act;
-                                                            <button disabled="@(remActions.Running is not null)" data-testid="remediation-row-@a.Kind" data-action="remediate" data-card-id="@open.Id" data-row-key="@row.Key" data-action-kind="@a.Kind" data-action-target="@a.Target" @onclick="() => _remUi?.Ask(a, cardId)">@AreaDisplayText.ActionLabel(a.ButtonText)</button>
+                                                            <button type="button" disabled="@(remActions.Running is not null)" data-testid="remediation-row-@a.Kind" data-action="remediate" data-card-id="@open.Id" data-row-key="@row.Key" data-action-kind="@a.Kind" data-action-target="@a.Target" @onclick="() => _remUi?.Ask(a, cardId)">@AreaDisplayText.ActionLabel(a.ButtonText)</button>
                                                         }
                                                     }
                                                     @if (isLargeFilesCard && row.FilePath is { } lfp)

@@ -2,7 +2,7 @@
 @if (Video is { } v)
 {
     <div class="modal-backdrop promo-video-backdrop" data-testid="promo-video-backdrop" @onclick="CloseAsync" @onkeydown="HandleKeyDown" tabindex="-1">
-        <div class="modal-card promo-video-modal" role="dialog" aria-modal="true" aria-labelledby="promo-video-title"
+        <div class="modal-card promo-video-modal" role="dialog" aria-modal="true" tabindex="-1" aria-labelledby="promo-video-title"
              data-testid="promo-video-modal" data-video-id="@v.Id" @onclick:stopPropagation="true">
             <div class="promo-video-head">
                 <div>

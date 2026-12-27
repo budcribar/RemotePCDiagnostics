@@ -1178,4 +1178,12 @@ Zum Rückgängigmachen ist der Agent erforderlich, der beim Start eine Administr
   <data name="Fingerprint.Outcome.NoSensor" xml:space="preserve">
     <value>Nicht zutreffend: Auf diesem PC wurde kein Fingerabdruckleser gefunden.</value>
   </data>
+  <data name="History.FixesAppliedOne" xml:space="preserve"><value>1 Korrektur angewendet</value></data>
+  <data name="History.FixesAppliedMany" xml:space="preserve"><value>{0} Korrekturen angewendet</value></data>
+  <data name="History.NoAutomatedFixes" xml:space="preserve"><value>Keine automatischen Korrekturen in diesem Zeitraum</value></data>
+  <data name="History.RunsHeadlineOne" xml:space="preserve"><value>1 Diagnoselauf</value></data>
+  <data name="History.RunsHeadlineMany" xml:space="preserve"><value>{0} Diagnoseläufe</value></data>
+  <data name="History.NoRunsRecorded" xml:space="preserve"><value>Keine Prüfungen oder Tests aufgezeichnet</value></data>
+  <data name="History.RunsBreakdown" xml:space="preserve"><value>{0} bestanden · {1} Warnung · {2} kritisch</value></data>
+  <data name="History.RunsBreakdownOther" xml:space="preserve"><value>{0} bestanden · {1} Warnung · {2} kritisch · {3} sonstige</value></data>
 </root>

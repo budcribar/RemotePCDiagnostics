@@ -191,9 +191,9 @@
         return string.Join(" · ", parts);
     }
 
-    private static string G(double? g) => g is { } v ? v.ToString("0.00", CultureInfo.InvariantCulture) + " g" : "–";
+    private static string G(double? g) => g is { } v ? v.ToString("0.00", CultureInfo.CurrentUICulture) + " g" : "–";
 
-    private static string Lux(double? v) => v is { } x ? x.ToString(x < 10 ? "0.0" : "0", CultureInfo.InvariantCulture) + " lux" : "–";
+    private static string Lux(double? v) => v is { } x ? x.ToString(x < 10 ? "0.0" : "0", CultureInfo.CurrentUICulture) + " lux" : "–";
 
     private static string Chip(SensorTestVerdict v) => v switch
     {

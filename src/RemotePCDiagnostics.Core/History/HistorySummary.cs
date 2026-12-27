@@ -53,12 +53,14 @@ public sealed record HistoryImpactSummary(
         ? $"{AreaModuleBase.Plural(MemoryFixesCount, "memory optimization")} applied"
         : "No memory actions run in this range";
 
-    public string FixesHeadline => AreaModuleBase.Plural(SuccessfulFixesCount, "fix", "fixes") + " applied";
+    public string FixesHeadline => SuccessfulFixesCount == 1
+        ? Localization.CoreText.L("History.FixesAppliedOne")
+        : Localization.CoreText.L("History.FixesAppliedMany", SuccessfulFixesCount);
     public string FixesMeta
     {
         get
         {
-            if (TotalFixesCount == 0) return "No automated fixes run in this range";
+            if (TotalFixesCount == 0) return Localization.CoreText.L("History.NoAutomatedFixes");
             var parts = new List<string>();
             if (UpdatesInstalledCount > 0) parts.Add(AreaModuleBase.Plural(UpdatesInstalledCount, "update"));
             if (DevicesResetCount > 0) parts.Add(AreaModuleBase.Plural(DevicesResetCount, "device reset"));
@@ -71,15 +73,18 @@ public sealed record HistoryImpactSummary(
         }
     }
 
-    public string RunsHeadline => AreaModuleBase.Plural(TotalRunsCount, "diagnostic run");
+    public string RunsHeadline => TotalRunsCount == 1
+        ? Localization.CoreText.L("History.RunsHeadlineOne")
+        : Localization.CoreText.L("History.RunsHeadlineMany", TotalRunsCount);
     public string RunsMeta
     {
         get
         {
-            if (TotalRunsCount == 0) return "No checks or tests recorded";
+            if (TotalRunsCount == 0) return Localization.CoreText.L("History.NoRunsRecorded");
             var other = TotalRunsCount - PassedRunsCount - WarningRunsCount - CriticalRunsCount;
-            var summary = $"{PassedRunsCount} passed · {WarningRunsCount} warning · {CriticalRunsCount} critical";
-            return other > 0 ? $"{summary} · {other} other" : summary;
+            return other > 0
+                ? Localization.CoreText.L("History.RunsBreakdownOther", PassedRunsCount, WarningRunsCount, CriticalRunsCount, other)
+                : Localization.CoreText.L("History.RunsBreakdown", PassedRunsCount, WarningRunsCount, CriticalRunsCount);
         }
     }
 }

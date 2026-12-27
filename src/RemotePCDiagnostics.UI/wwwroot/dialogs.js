@@ -134,13 +134,14 @@
         const remoteConnected = hasRemoteUiConnected();
         let incomingRing = false;
         for (const el of document.querySelectorAll('.rbwv-voice-status')) {
+            const stateAttr = (el.getAttribute('data-voice-state') || '').toLowerCase();
             const text = (el.textContent || '').trim();
-            const isIdle = text === 'Waiting for a voice call';
-            const isIncoming = text === 'The remote user is requesting a voice call.';
-            const isCalling = text === 'Waiting for the person at the PC…';
+            const isIdle = stateAttr === 'idle' || text === 'Waiting for a voice call';
+            const isIncoming = stateAttr === 'incoming' || text === 'The remote user is requesting a voice call.';
+            const isCalling = stateAttr === 'calling' || text === 'Waiting for the person at the PC…';
             const isRinging = isIncoming || isCalling;
-            const isConnecting = text === 'Connecting voice…' || text === 'Opening microphone…' || text === 'Connecting voice controls…';
-            const isActive = text === 'Voice connected';
+            const isConnecting = stateAttr === 'connecting' || text === 'Connecting voice…' || text === 'Opening microphone…' || text === 'Connecting voice controls…';
+            const isActive = stateAttr === 'active' || text === 'Voice connected';
             if (isIncoming) incomingRing = true;
             el.classList.toggle('rbwv-voice-idle', isIdle);
             el.classList.toggle('rbwv-voice-ringing', isRinging);
@@ -779,6 +780,33 @@
             };
         }
     }
+
+    window.rpdDom = {
+        enterFullscreen: () => {
+            try {
+                if (document.documentElement.requestFullscreen && !document.fullscreenElement) {
+                    Promise.resolve(document.documentElement.requestFullscreen()).catch(() => { });
+                }
+            } catch (_) { }
+        },
+        exitFullscreen: () => {
+            try {
+                if (document.exitFullscreen && document.fullscreenElement) {
+                    Promise.resolve(document.exitFullscreen()).catch(() => { });
+                }
+            } catch (_) { }
+        },
+        measureRect: (selector) => {
+            try {
+                const el = document.querySelector(selector);
+                if (el) {
+                    const r = el.getBoundingClientRect();
+                    if (r.width > 0 && r.height > 0) return [r.left, r.top, r.width, r.height];
+                }
+            } catch (_) { }
+            return [0, 0, window.innerWidth, window.innerHeight];
+        }
+    };
 
     window.rpdSession = {
         isRemoteDisplay,

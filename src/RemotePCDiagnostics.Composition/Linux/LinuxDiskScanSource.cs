@@ -97,8 +97,16 @@ public sealed class LinuxDiskScanSource : IDiskScanSource
         try
         {
             var fs = new FileStream(dev.DevicePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite, bufferSize: 1, FileOptions.None);
-            var effectiveSize = sizeBytes > 0 ? sizeBytes : fs.Length;
-            return new DirectLinuxBlockDevice(fs, effectiveSize, sectorBytes, seekPenalty, partitions);
+            try
+            {
+                var effectiveSize = sizeBytes > 0 ? sizeBytes : fs.Length;
+                return new DirectLinuxBlockDevice(fs, effectiveSize, sectorBytes, seekPenalty, partitions);
+            }
+            catch
+            {
+                fs.Dispose();
+                throw;
+            }
         }
         catch (UnauthorizedAccessException)
         {

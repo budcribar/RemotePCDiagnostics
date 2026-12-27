@@ -70,7 +70,8 @@ public static class CountdownText
 
         var pattern = new Regex(
             $@"(?<!\d){initialSeconds}(?=\s*(?:seconds|segundos|Sekunden|secondes|秒|s\b))",
-            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant,
+            TimeSpan.FromSeconds(1));
         return pattern.Replace(message, replacement, count: 1);
     }
 

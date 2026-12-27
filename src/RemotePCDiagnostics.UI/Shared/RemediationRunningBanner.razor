@@ -7,7 +7,7 @@
     <span class="dash-spin" aria-hidden="true"><Icon Name="refresh" Size="14" /></span>
     <strong>@Run.Title</strong>
     <span class="meta" data-testid="remediation-working">@(Run.Progress ?? L("Remediation.WorkingDefault")) (@FormatElapsed(Run.StartedUtc)) · @L("Remediation.CanLeavePage")</span>
-    <button class="btn-small" data-testid="remediation-stop" @onclick="OnCancel">@L("Common.Cancel")</button>
+    <button type="button" class="btn-small" data-testid="remediation-stop" @onclick="OnCancel">@L("Common.Cancel")</button>
 </div>
 
 @code {

@@ -1178,4 +1178,12 @@
   <data name="Fingerprint.Outcome.NoSensor" xml:space="preserve">
     <value>対象外: この PC では指紋リーダーが見つかりませんでした。</value>
   </data>
+  <data name="History.FixesAppliedOne" xml:space="preserve"><value>1 件の修復を適用</value></data>
+  <data name="History.FixesAppliedMany" xml:space="preserve"><value>{0} 件の修復を適用</value></data>
+  <data name="History.NoAutomatedFixes" xml:space="preserve"><value>この期間に自動修復は実行されていません</value></data>
+  <data name="History.RunsHeadlineOne" xml:space="preserve"><value>1 件の診断実行</value></data>
+  <data name="History.RunsHeadlineMany" xml:space="preserve"><value>{0} 件の診断実行</value></data>
+  <data name="History.NoRunsRecorded" xml:space="preserve"><value>記録されたチェックまたはテストはありません</value></data>
+  <data name="History.RunsBreakdown" xml:space="preserve"><value>合格 {0} · 警告 {1} · 重大 {2}</value></data>
+  <data name="History.RunsBreakdownOther" xml:space="preserve"><value>合格 {0} · 警告 {1} · 重大 {2} · その他 {3}</value></data>
 </root>

@@ -1178,4 +1178,12 @@ Undoing changes needs the Agent, which asks for administrator approval when it s
   <data name="Fingerprint.Outcome.NoSensor" xml:space="preserve">
     <value>Not applicable: no fingerprint reader was found on this PC.</value>
   </data>
+  <data name="History.FixesAppliedOne" xml:space="preserve"><value>1 fix applied</value></data>
+  <data name="History.FixesAppliedMany" xml:space="preserve"><value>{0} fixes applied</value></data>
+  <data name="History.NoAutomatedFixes" xml:space="preserve"><value>No automated fixes run in this range</value></data>
+  <data name="History.RunsHeadlineOne" xml:space="preserve"><value>1 diagnostic run</value></data>
+  <data name="History.RunsHeadlineMany" xml:space="preserve"><value>{0} diagnostic runs</value></data>
+  <data name="History.NoRunsRecorded" xml:space="preserve"><value>No checks or tests recorded</value></data>
+  <data name="History.RunsBreakdown" xml:space="preserve"><value>{0} passed · {1} warning · {2} critical</value></data>
+  <data name="History.RunsBreakdownOther" xml:space="preserve"><value>{0} passed · {1} warning · {2} critical · {3} other</value></data>
 </root>

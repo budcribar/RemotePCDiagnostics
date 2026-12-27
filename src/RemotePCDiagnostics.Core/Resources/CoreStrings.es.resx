@@ -1178,4 +1178,12 @@ Deshacer cambios requiere el Agente, que solicita aprobación de administrador a
   <data name="Fingerprint.Outcome.NoSensor" xml:space="preserve">
     <value>No aplicable: no se encontró ningún lector de huellas en este PC.</value>
   </data>
+  <data name="History.FixesAppliedOne" xml:space="preserve"><value>1 corrección aplicada</value></data>
+  <data name="History.FixesAppliedMany" xml:space="preserve"><value>{0} correcciones aplicadas</value></data>
+  <data name="History.NoAutomatedFixes" xml:space="preserve"><value>No se ejecutaron correcciones automáticas en este rango</value></data>
+  <data name="History.RunsHeadlineOne" xml:space="preserve"><value>1 ejecución de diagnóstico</value></data>
+  <data name="History.RunsHeadlineMany" xml:space="preserve"><value>{0} ejecuciones de diagnóstico</value></data>
+  <data name="History.NoRunsRecorded" xml:space="preserve"><value>No hay comprobaciones ni pruebas registradas</value></data>
+  <data name="History.RunsBreakdown" xml:space="preserve"><value>{0} aprobadas · {1} advertencia · {2} críticas</value></data>
+  <data name="History.RunsBreakdownOther" xml:space="preserve"><value>{0} aprobadas · {1} advertencia · {2} críticas · {3} otras</value></data>
 </root>

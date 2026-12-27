@@ -66,13 +66,13 @@
         }
         @if (_plan.Warning is { } w) { <p class="svc-warn" data-testid="remediation-warning">@w</p> }
         <div class="buttons">
-            <button data-testid="remediation-cancel" @onclick="CloseDialog">@L("Common.Cancel")</button>
+            <button type="button" data-testid="remediation-cancel" @onclick="CloseDialog">@L("Common.Cancel")</button>
             @if (_plan.Allowed && _plan.Action.Choices is not { Count: 0 })
             {
                 var confirmLabel = _plan.Action.Kind == RemediationKind.OpenSettings && IsRemote
                     ? "Open on PC's screen"
                     : AreaDisplayText.ActionLabel(_plan.Action.ButtonText);
-                <button data-testid="remediation-confirm-go" disabled="@(!CanConfirm)" @onclick="Run">@confirmLabel</button>
+                <button type="button" data-testid="remediation-confirm-go" disabled="@(!CanConfirm)" @onclick="Run">@confirmLabel</button>
             }
         </div>
     </div>

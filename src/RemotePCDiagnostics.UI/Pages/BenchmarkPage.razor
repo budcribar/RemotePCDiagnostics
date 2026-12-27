@@ -952,7 +952,7 @@ else if (stage == "results" && before is not null && after is not null)
     {
         var block = Bench.BlockFor(phase, restart);
         var pass = phase == BenchmarkPhase.Before ? "before" : "after";
-        <button class="@(primary ? "btn btn-primary" : "btn-small")"
+        <button type="button" class="@(primary ? "btn btn-primary" : "btn-small")"
                 data-testid="@BenchmarkStartRules.Control(phase, restart)"
                 data-action="start-benchmark" data-pass="@pass" data-restart="@(restart ? "true" : "false")"
                 data-blocked-setting="@block?.Setting" data-blocked-reason="@block?.Reason"

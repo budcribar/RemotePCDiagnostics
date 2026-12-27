@@ -6,10 +6,10 @@
 @if (Module is DriveSelfTestModule selfTest)
 {
     <div class="theme-switch ct-mode-switch" role="group" aria-label="@L("Checks.TestLength")" data-testid="own-length" data-check-id="@selfTest.Name">
-        <button class="@(selfTest.Mode == SelfTestKind.Short ? "on" : "")" aria-pressed="@Pressed(selfTest.Mode == SelfTestKind.Short)" disabled="@Disabled"
+        <button type="button" class="@(selfTest.Mode == SelfTestKind.Short ? "on" : "")" aria-pressed="@Pressed(selfTest.Mode == SelfTestKind.Short)" disabled="@Disabled"
                 title="@DriveSelfTestOptions.EstimateText(selfTest, SelfTestKind.Short)"
                 data-testid="own-length-selftest-short" @onclick="() => Set(() => selfTest.Mode = SelfTestKind.Short)">@L("Panel.DriveSelfTest.Short") (@DriveSelfTestOptions.CompactEstimateText(selfTest, SelfTestKind.Short))</button>
-        <button class="@(selfTest.Mode == SelfTestKind.Extended ? "on" : "")" aria-pressed="@Pressed(selfTest.Mode == SelfTestKind.Extended)" disabled="@Disabled"
+        <button type="button" class="@(selfTest.Mode == SelfTestKind.Extended ? "on" : "")" aria-pressed="@Pressed(selfTest.Mode == SelfTestKind.Extended)" disabled="@Disabled"
                 title="@DriveSelfTestOptions.EstimateText(selfTest, SelfTestKind.Extended)"
                 data-testid="own-length-selftest-extended" @onclick="() => Set(() => selfTest.Mode = SelfTestKind.Extended)">@L("Panel.DriveSelfTest.Extended") (@DriveSelfTestOptions.CompactEstimateText(selfTest, SelfTestKind.Extended))</button>
     </div>
@@ -28,9 +28,9 @@ else if (Module is DiskSurfaceScanModule scan)
         </label>
     }
     <div class="theme-switch ct-mode-switch" role="group" aria-label="@L("Checks.TestLength")" data-testid="own-length" data-check-id="@scan.Name">
-        <button class="@(scan.Mode != DiskScanMode.Full ? "on" : "")" aria-pressed="@Pressed(scan.Mode != DiskScanMode.Full)" disabled="@Disabled"
+        <button type="button" class="@(scan.Mode != DiskScanMode.Full ? "on" : "")" aria-pressed="@Pressed(scan.Mode != DiskScanMode.Full)" disabled="@Disabled"
                 data-testid="surface-scan-mode-quick" @onclick="() => Set(() => scan.Mode = DiskScanMode.Quick)">@CoreText.L("Mod2.DiskSurface.ModeQuick")</button>
-        <button class="@(scan.Mode == DiskScanMode.Full ? "on" : "")" aria-pressed="@Pressed(scan.Mode == DiskScanMode.Full)" disabled="@Disabled"
+        <button type="button" class="@(scan.Mode == DiskScanMode.Full ? "on" : "")" aria-pressed="@Pressed(scan.Mode == DiskScanMode.Full)" disabled="@Disabled"
                 data-testid="surface-scan-mode-full" @onclick="() => Set(() => scan.Mode = DiskScanMode.Full)">@CoreText.L("Mod2.DiskSurface.ModeFull")</button>
     </div>
 }

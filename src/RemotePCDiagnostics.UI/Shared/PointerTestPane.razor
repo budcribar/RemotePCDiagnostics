@@ -426,11 +426,21 @@
         }, token);
     }
 
-    private void OnChanged() => _ = InvokeAsync(() =>
+    private bool _disposed;
+    private void OnChanged()
     {
-        if (Service.Current.Verdict != PointerTestVerdict.Running && _fullscreen) EndOverlay();
-        StateHasChanged();
-    });
+        if (_disposed) return;
+        try
+        {
+            _ = InvokeAsync(() =>
+            {
+                if (_disposed) return;
+                if (Service.Current.Verdict != PointerTestVerdict.Running && _fullscreen) EndOverlay();
+                StateHasChanged();
+            });
+        }
+        catch (ObjectDisposedException) { }
+    }
 
     private void EndOverlay()
     {
@@ -447,8 +457,7 @@
     {
         try
         {
-            var rect = await JS.InvokeAsync<double[]>("eval",
-                "(function(){var el=document.querySelector('[data-testid=\"pointer-grid\"]');if(el){var r=el.getBoundingClientRect();if(r.width>0&&r.height>0)return [r.left,r.top,r.width,r.height];}return [0,0,window.innerWidth,window.innerHeight];})()");
+            var rect = await JS.InvokeAsync<double[]>("rpdDom.measureRect", "[data-testid=\"pointer-grid\"]");
             if (rect is { Length: 4 } && rect[2] > 0 && rect[3] > 0)
                 (_gridLeft, _gridTop, _gridW, _gridH) = (rect[0], rect[1], rect[2], rect[3]);
         }
@@ -550,6 +559,7 @@
 
     public void Dispose()
     {
+        _disposed = true;
         EndOverlay();
         _tickCts?.Dispose();
         _tickCts = null;

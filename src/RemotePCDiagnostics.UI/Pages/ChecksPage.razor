@@ -111,9 +111,9 @@
                 var shortLabel = openLength?.ApproxLength(StressSuiteMode.Short) is { } sl ? L("Checks.ModeShortMinutes", Math.Round(sl.TotalMinutes)) : L("Checks.ModeShort");
                 var extendedLabel = openLength?.ApproxLength(StressSuiteMode.Extended) is { } el ? L("Checks.ModeExtendedMinutes", Math.Round(el.TotalMinutes)) : L("Checks.ModeExtended");
                 <div class="theme-switch ct-mode-switch" role="group" aria-label="@L("Checks.StressLength")" data-testid="checks-mode">
-                    <button class="@(Screen.Mode == StressSuiteMode.Short ? "on" : "")" aria-pressed="@(Screen.Mode == StressSuiteMode.Short ? "true" : "false")" disabled="@curRunning"
+                    <button type="button" class="@(Screen.Mode == StressSuiteMode.Short ? "on" : "")" aria-pressed="@(Screen.Mode == StressSuiteMode.Short ? "true" : "false")" disabled="@curRunning"
                             data-testid="checks-mode-quick" @onclick="() => Screen.Mode = StressSuiteMode.Short">@shortLabel</button>
-                    <button class="@(Screen.Mode == StressSuiteMode.Extended ? "on" : "")" aria-pressed="@(Screen.Mode == StressSuiteMode.Extended ? "true" : "false")" disabled="@curRunning"
+                    <button type="button" class="@(Screen.Mode == StressSuiteMode.Extended ? "on" : "")" aria-pressed="@(Screen.Mode == StressSuiteMode.Extended ? "true" : "false")" disabled="@curRunning"
                             data-testid="checks-mode-extended" @onclick="() => Screen.Mode = StressSuiteMode.Extended">@extendedLabel</button>
                 </div>
             }
@@ -126,7 +126,7 @@
                     var focused = selected!;
                     var canRunFocused = Screen.CanRunSingle(focused) && !curOtherBusy && !curRunning && _busyReason is null;
                     var runFocusedLabel = _group == CheckGroup.Stress ? L("Checks.RunThisTest") : L("Checks.RunThisCheck");
-                    <button class="btn btn-primary" data-testid="checks-run-@curId" data-action="run-check" data-check-group="@curId"
+                    <button type="button" class="btn btn-primary" data-testid="checks-run-@curId" data-action="run-check" data-check-group="@curId"
                             data-check-id="@focused.Name" data-blocked-by="@Screen.BlockingIntegrityScan(focused)?.Name"
                             disabled="@(!canRunFocused)" data-busy-reason="@_busyReason"
                             title="@(_busyReason ?? (Screen.CanRunSingle(focused) ? runFocusedLabel : ChecksScreenState.UnavailableTooltip))"
@@ -134,7 +134,7 @@
                 }
                 else
                 {
-                    <button class="btn btn-primary" data-testid="checks-run-@curId" data-action="run-selected" data-check-group="@curId"
+                    <button type="button" class="btn btn-primary" data-testid="checks-run-@curId" data-action="run-selected" data-check-group="@curId"
                             data-selected-check-ids="@string.Join(" ", curSelectedIds)" disabled="@(curCount == 0 || curOtherBusy || curRunning || _busyReason is not null)"
                             data-busy-reason="@_busyReason" title="@_busyReason"
                             @onclick="() => { _ = Screen.RunGroupAsync(_group, only: curSelectedIds); }"><Icon Name="play" Size="12" /> @L("Checks.RunSelected", curCount)</button>
@@ -620,7 +620,7 @@
         <div class="card ct-group" data-testid="checks-group-@id">
             <div class="ct-list-bar">
                 <div class="ct-list-selectall">
-                    <button class="ct-check" role="checkbox" aria-checked="@(all is null ? "mixed" : all.Value ? "true" : "false")" aria-label="@L("Checks.SelectAllGroup", title)"
+                    <button type="button" class="ct-check" role="checkbox" aria-checked="@(all is null ? "mixed" : all.Value ? "true" : "false")" aria-label="@L("Checks.SelectAllGroup", title)"
                             disabled="@running" title="@(running ? L("Checks.StopToChangeSelection") : L("Checks.SelectAllOrNone"))"
                             data-testid="checks-selectall-@id" @onclick="() => ToggleSelectVisible(g, visibleModules.Select(m => m.Name).ToArray(), all != true)">@(all is null ? "–" : all.Value ? "✓" : "")</button>
                     <button type="button" class="linklike meta ct-count-btn" data-testid="checks-count-@id" disabled="@running"
@@ -681,7 +681,7 @@
                          @ondrop="() => { if (g == CheckGroup.Checks && activeFilter is null) OnCheckDrop(mod.Name, allRowIds); }"
                          @ondragend="OnCheckDragEnd"
                          data-testid="checks-row-@m.Name.ToLowerInvariant()" @onclick="() => SelectAndShowAsync(mod)" @onkeydown="e => RowKey(e, mod)" @onkeydown:preventDefault="false">
-                        <button class="ct-check" role="checkbox" aria-checked="@(Screen.IsSelected(m.Name) ? "true" : "false")" aria-label="@L("Interactive.IncludeAria", CoreText.ModuleName(m.Name, m.DisplayName))"
+                        <button type="button" class="ct-check" role="checkbox" aria-checked="@(Screen.IsSelected(m.Name) ? "true" : "false")" aria-label="@L("Interactive.IncludeAria", CoreText.ModuleName(m.Name, m.DisplayName))"
                                 disabled="@running" title="@(running ? L("Checks.StopToChangeSelection") : null)"
                                 data-testid="checks-select-@m.Name.ToLowerInvariant()" @onclick="() => Screen.SetSelected(mod.Name, !Screen.IsSelected(mod.Name))" @onclick:stopPropagation="true" @onkeydown:stopPropagation="true">@(Screen.IsSelected(m.Name) ? "✓" : "")</button>
                         <span class="dot dot-@CheckRows.DotKind(kind)"></span>

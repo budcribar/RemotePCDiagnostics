@@ -13,7 +13,7 @@
             var names = unmet.Select(g => Diagnostics.Catalog.Get(g.Dependency)?.DisplayName ?? g.Dependency.ToString("D")).ToList();
             <strong>@L("Panel.DependencyPrompt.NeedsToPass", Module!.DisplayName, Join(names))</strong>
             <span> @(names.Count == 1 ? L("Panel.DependencyPrompt.NotPassedSingle") : L("Panel.DependencyPrompt.NotPassedPlural"))</span>
-            <button class="btn-small status-action" data-testid="run-with-dependencies" @onclick="RunWithDependencies">
+            <button type="button" class="btn-small status-action" data-testid="run-with-dependencies" @onclick="RunWithDependencies">
                 @(names.Count == 1 ? L("Panel.DependencyPrompt.RunFirstSingle", Module.DisplayName) : L("Panel.DependencyPrompt.RunFirstPlural", Module.DisplayName))
             </button>
         }

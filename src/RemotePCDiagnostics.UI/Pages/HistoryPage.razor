@@ -39,7 +39,7 @@
 }
 <div class="toolbar toolbar-grouped">
     <span class="icon-badge page-icon"><Icon Name="hist" Size="20" /></span><h1 data-rpcd-page="history" data-rpcd-contract="@BrowserContract.History" data-testid="history-title">@L("Nav.History")</h1>
-    <button data-testid="history-refresh" disabled="@_loading" @onclick="Load">@(_loading ? L("History.Loading") : L("Common.Refresh"))</button>
+    <button type="button" data-testid="history-refresh" disabled="@_loading" @onclick="Load">@(_loading ? L("History.Loading") : L("Common.Refresh"))</button>
 </div>
 <p class="meta" data-testid="history-source">@(App.NoAgent ? L("History.SourceNoAgent") : OperatingSystem.IsWindows() ? L("History.SourceWithAgent") : "Summary of automated fixes (disk space reclaimed, system memory saved, updates and settings applied) and past check/test results from the local history log.")</p>
 
@@ -326,7 +326,7 @@ else
     </div>
     @if (totalExpandedRows > renderedRows)
     {
-        <div class="history-more"><button data-testid="history-more" @onclick="() => _shown += HistoryQuery.PageSize">@L("History.ShowMore", Math.Min(HistoryQuery.PageSize, totalExpandedRows - renderedRows), renderedRows, totalExpandedRows)</button></div>
+        <div class="history-more"><button type="button" data-testid="history-more" @onclick="() => _shown += HistoryQuery.PageSize">@L("History.ShowMore", Math.Min(HistoryQuery.PageSize, totalExpandedRows - renderedRows), renderedRows, totalExpandedRows)</button></div>
     }
     @if (rows.Count == 0) { <p class="meta" data-testid="history-nomatch">@L("History.NoMatch")</p> }
 }

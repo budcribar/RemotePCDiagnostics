@@ -158,17 +158,21 @@ else
         }
     }
 
+    private bool _disposed;
+    private void SafeStateHasChanged() { if (!_disposed) try { _ = InvokeAsync(StateHasChanged); } catch (ObjectDisposedException) { } }
+
     private void OnInstanceChanged(object? sender, DiagnosticResult e)
     {
         if (Npu is { } m && string.Equals(e.ModuleName, m.Name, StringComparison.OrdinalIgnoreCase))
-            _ = InvokeAsync(StateHasChanged);
+            SafeStateHasChanged();
     }
 
-    private void OnScreenChanged() => _ = InvokeAsync(StateHasChanged);
-    private void OnLiveProgress(object? sender, EventArgs e) => _ = InvokeAsync(StateHasChanged);
+    private void OnScreenChanged() => SafeStateHasChanged();
+    private void OnLiveProgress(object? sender, EventArgs e) => SafeStateHasChanged();
 
     public override void Dispose()
     {
+        _disposed = true;
         Store.InstanceChanged -= OnInstanceChanged;
         if (_subscribedScreen is { } sc)
         {
@@ -183,7 +187,7 @@ else
         base.Dispose();
     }
 
-    private void LoadDevices(NpuTestModule m) { _devices = m.Devices(); _ = InvokeAsync(StateHasChanged); }
+    private void LoadDevices(NpuTestModule m) { _devices = m.Devices(); SafeStateHasChanged(); }
 
     private static string VerdictHeading(NpuVerdict v) => v switch
     {

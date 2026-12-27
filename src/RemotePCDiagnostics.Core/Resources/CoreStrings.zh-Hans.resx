@@ -1178,4 +1178,12 @@
   <data name="Fingerprint.Outcome.NoSensor" xml:space="preserve">
     <value>不适用：此电脑上未找到指纹识别器。</value>
   </data>
+  <data name="History.FixesAppliedOne" xml:space="preserve"><value>已应用 1 项修复</value></data>
+  <data name="History.FixesAppliedMany" xml:space="preserve"><value>已应用 {0} 项修复</value></data>
+  <data name="History.NoAutomatedFixes" xml:space="preserve"><value>此范围内未运行自动修复</value></data>
+  <data name="History.RunsHeadlineOne" xml:space="preserve"><value>1 次诊断运行</value></data>
+  <data name="History.RunsHeadlineMany" xml:space="preserve"><value>{0} 次诊断运行</value></data>
+  <data name="History.NoRunsRecorded" xml:space="preserve"><value>未记录检查或测试</value></data>
+  <data name="History.RunsBreakdown" xml:space="preserve"><value>{0} 通过 · {1} 警告 · {2} 严重</value></data>
+  <data name="History.RunsBreakdownOther" xml:space="preserve"><value>{0} 通过 · {1} 警告 · {2} 严重 · {3} 其他</value></data>
 </root>

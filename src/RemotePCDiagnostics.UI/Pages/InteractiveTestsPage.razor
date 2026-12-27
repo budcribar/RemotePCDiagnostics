@@ -156,7 +156,7 @@
             <div class="ct-list-body" inert="@tucked">
             <div class="card ct-group" data-testid="interactive-group">
                 <div class="ct-group-head">
-                    <button class="ct-check" role="checkbox" aria-checked="@(mixedSelected ? "mixed" : allSelected ? "true" : "false")"
+                    <button type="button" class="ct-check" role="checkbox" aria-checked="@(mixedSelected ? "mixed" : allSelected ? "true" : "false")"
                             aria-label="@L("Interactive.List.SelectAllAria")"
                             data-testid="interactive-select-all" @onclick="ToggleSelectAll">
                         @(mixedSelected ? "–" : allSelected ? "✓" : "")
@@ -172,11 +172,11 @@
                         @* One Cancel per run: this one for Run selected; a test started on its own is cancelled from its own pane. *@
                         @if (_isBatchRunning)
                         {
-                            <button class="btn btn-stop" data-testid="interactive-stop" @onclick="StopRunning">@L("Common.Cancel")</button>
+                            <button type="button" class="btn btn-stop" data-testid="interactive-stop" @onclick="StopRunning">@L("Common.Cancel")</button>
                         }
                         else
                         {
-                            <button class="btn btn-primary" data-testid="interactive-run-selected"
+                            <button type="button" class="btn btn-primary" data-testid="interactive-run-selected"
                                     disabled="@(selectedVisibleIds.Count == 0 || anyRunning)"
                                     title="@(_isRemoteDisplay ? HandOffTitle : null)"
                                     @onclick="RunSelectedAsync">
@@ -197,7 +197,7 @@
                     }
                     <div class="ct-row @(kbIsSel ? "selected" : "")" role="button" tabindex="0" aria-pressed="@(kbIsSel ? "true" : "false")"
                          data-testid="interactive-row-keyboard" @onclick='() => SelectTest("keyboard")' @onkeydown='e => { if (e.Key is "Enter" or " ") SelectTest("keyboard"); }'>
-                        <button class="ct-check" role="checkbox" aria-checked="@(_selected.Contains("keyboard") ? "true" : "false")"
+                        <button type="button" class="ct-check" role="checkbox" aria-checked="@(_selected.Contains("keyboard") ? "true" : "false")"
                                 aria-label="@L("Interactive.IncludeAria", TestNames.ForTestId(RemotePCDiagnostics.TestPlan.TestCatalog.KeyboardTest, Diagnostics.Catalog))"
                                 data-testid="interactive-check-keyboard"
                                 @onclick='() => ToggleItem("keyboard")' @onclick:stopPropagation="true" @onkeydown:stopPropagation="true">
@@ -223,7 +223,7 @@
                     }
                     <div class="ct-row @(dispIsSel ? "selected" : "")" role="button" tabindex="0" aria-pressed="@(dispIsSel ? "true" : "false")"
                          data-testid="interactive-row-display" @onclick='() => SelectTest("display")' @onkeydown='e => { if (e.Key is "Enter" or " ") SelectTest("display"); }'>
-                        <button class="ct-check" role="checkbox" aria-checked="@(_selected.Contains("display") ? "true" : "false")"
+                        <button type="button" class="ct-check" role="checkbox" aria-checked="@(_selected.Contains("display") ? "true" : "false")"
                                 aria-label="@L("Interactive.IncludeAria", TestNames.ForTestId(RemotePCDiagnostics.TestPlan.TestCatalog.DisplayTest, Diagnostics.Catalog))"
                                 data-testid="interactive-check-display"
                                 @onclick='() => ToggleItem("display")' @onclick:stopPropagation="true" @onkeydown:stopPropagation="true">
@@ -250,7 +250,7 @@
                     }
                     <div class="ct-row @(ptrIsSel ? "selected" : "")" role="button" tabindex="0" aria-pressed="@(ptrIsSel ? "true" : "false")"
                          data-testid="interactive-row-pointer" @onclick='() => SelectTest("pointer")' @onkeydown='e => { if (e.Key is "Enter" or " ") SelectTest("pointer"); }'>
-                        <button class="ct-check" role="checkbox" aria-checked="@(_selected.Contains("pointer") ? "true" : "false")"
+                        <button type="button" class="ct-check" role="checkbox" aria-checked="@(_selected.Contains("pointer") ? "true" : "false")"
                                 aria-label="@L("Interactive.IncludeAria", TestNames.ForTestId(RemotePCDiagnostics.TestPlan.TestCatalog.PointerTest, Diagnostics.Catalog))"
                                 data-testid="interactive-check-pointer"
                                 @onclick='() => ToggleItem("pointer")' @onclick:stopPropagation="true" @onkeydown:stopPropagation="true">
@@ -278,7 +278,7 @@
                     }
                     <div class="ct-row @(camIsSel ? "selected" : "") @(camRunning ? "is-running" : "")" role="button" tabindex="0" aria-pressed="@(camIsSel ? "true" : "false")"
                          data-testid="interactive-row-webcam" @onclick='() => SelectTest("webcam")' @onkeydown='e => { if (e.Key is "Enter" or " ") SelectTest("webcam"); }'>
-                        <button class="ct-check" role="checkbox" aria-checked="@(_selected.Contains("webcam") ? "true" : "false")"
+                        <button type="button" class="ct-check" role="checkbox" aria-checked="@(_selected.Contains("webcam") ? "true" : "false")"
                                 aria-label="@L("Interactive.IncludeAria", TestNames.ForModule(ModuleSlugs.Webcam, Diagnostics.Catalog))"
                                 data-testid="interactive-check-webcam"
                                 @onclick='() => ToggleItem("webcam")' @onclick:stopPropagation="true" @onkeydown:stopPropagation="true">
@@ -304,7 +304,7 @@
                     }
                     <div class="ct-row @(s2mIsSel ? "selected" : "") @(s2mRunning ? "is-running" : "")" role="button" tabindex="0" aria-pressed="@(s2mIsSel ? "true" : "false")"
                          data-testid="interactive-row-speakertomic" @onclick='() => SelectTest("speakertomic")' @onkeydown='e => { if (e.Key is "Enter" or " ") SelectTest("speakertomic"); }'>
-                        <button class="ct-check" role="checkbox" aria-checked="@(_selected.Contains("speakertomic") ? "true" : "false")"
+                        <button type="button" class="ct-check" role="checkbox" aria-checked="@(_selected.Contains("speakertomic") ? "true" : "false")"
                                 aria-label="@L("Interactive.IncludeAria", TestNames.ForModule(ModuleSlugs.SpeakerToMic, Diagnostics.Catalog))"
                                 data-testid="interactive-check-speakertomic"
                                 @onclick='() => ToggleItem("speakertomic")' @onclick:stopPropagation="true" @onkeydown:stopPropagation="true">
@@ -330,7 +330,7 @@
                     }
                     <div class="ct-row @(m2sIsSel ? "selected" : "") @(m2sRunning ? "is-running" : "")" role="button" tabindex="0" aria-pressed="@(m2sIsSel ? "true" : "false")"
                          data-testid="interactive-row-mictospeaker" @onclick='() => SelectTest("mictospeaker")' @onkeydown='e => { if (e.Key is "Enter" or " ") SelectTest("mictospeaker"); }'>
-                        <button class="ct-check" role="checkbox" aria-checked="@(_selected.Contains("mictospeaker") ? "true" : "false")"
+                        <button type="button" class="ct-check" role="checkbox" aria-checked="@(_selected.Contains("mictospeaker") ? "true" : "false")"
                                 aria-label="@L("Interactive.IncludeAria", TestNames.ForModule(ModuleSlugs.MicToSpeaker, Diagnostics.Catalog))"
                                 data-testid="interactive-check-mictospeaker"
                                 @onclick='() => ToggleItem("mictospeaker")' @onclick:stopPropagation="true" @onkeydown:stopPropagation="true">
@@ -357,7 +357,7 @@
                     }
                     <div class="ct-row @(scIsSel ? "selected" : "") @(scRunning ? "is-running" : "")" role="button" tabindex="0" aria-pressed="@(scIsSel ? "true" : "false")"
                          data-testid="interactive-row-soundcheck" @onclick='() => SelectTest("soundcheck")' @onkeydown='e => { if (e.Key is "Enter" or " ") SelectTest("soundcheck"); }'>
-                        <button class="ct-check" role="checkbox" aria-checked="@(_selected.Contains("soundcheck") ? "true" : "false")"
+                        <button type="button" class="ct-check" role="checkbox" aria-checked="@(_selected.Contains("soundcheck") ? "true" : "false")"
                                 aria-label="@L("Interactive.IncludeAria", TestNames.ForModule(ModuleSlugs.SoundCheck, Diagnostics.Catalog))"
                                 data-testid="interactive-check-soundcheck"
                                 @onclick='() => ToggleItem("soundcheck")' @onclick:stopPropagation="true" @onkeydown:stopPropagation="true">
@@ -383,7 +383,7 @@
                     }
                     <div class="ct-row @(chIsSel ? "selected" : "") @(chRunning ? "is-running" : "")" role="button" tabindex="0" aria-pressed="@(chIsSel ? "true" : "false")"
                          data-testid="interactive-row-charger" @onclick='() => SelectTest("charger")' @onkeydown='e => { if (e.Key is "Enter" or " ") SelectTest("charger"); }'>
-                        <button class="ct-check" role="checkbox" aria-checked="@(_selected.Contains("charger") ? "true" : "false")"
+                        <button type="button" class="ct-check" role="checkbox" aria-checked="@(_selected.Contains("charger") ? "true" : "false")"
                                 aria-label="@L("Interactive.IncludeAria", TestNames.ForModule(ModuleSlugs.ChargerReplug, Diagnostics.Catalog))"
                                 data-testid="interactive-check-charger"
                                 @onclick='() => ToggleItem("charger")' @onclick:stopPropagation="true" @onkeydown:stopPropagation="true">
@@ -409,7 +409,7 @@
                             : bdResult.Status == DiagnosticStatus.NotRun ? L("Interactive.BatteryDrain.SummaryDefault") : bdResult.Message;
                     <div class="ct-row @(bdIsSel ? "selected" : "") @(bdRunning ? "is-running" : "")" role="button" tabindex="0" aria-pressed="@(bdIsSel ? "true" : "false")"
                          data-testid="interactive-row-batterydrain" @onclick='() => SelectTest("batterydrain")' @onkeydown='e => { if (e.Key is "Enter" or " ") SelectTest("batterydrain"); }'>
-                        <button class="ct-check" role="checkbox" aria-checked="false" disabled
+                        <button type="button" class="ct-check" role="checkbox" aria-checked="false" disabled
                                 aria-label="@L("Interactive.BatteryDrain.ExcludeAria")" title="@L("Interactive.BatteryDrain.ExcludeTitle")"
                                 data-testid="interactive-check-batterydrain" @onclick:stopPropagation="true"></button>
                         <span class="dot dot-@(bdRunning ? "running" : DotKind(bdResult.Status))"></span>
@@ -432,7 +432,7 @@
                         var senSummary = DeviceSensorTestService.Summary(senSnap);
                     <div class="ct-row @(senIsSel ? "selected" : "") @(senRunning ? "is-running" : "")" role="button" tabindex="0" aria-pressed="@(senIsSel ? "true" : "false")"
                          data-testid="interactive-row-devicesensors" @onclick='() => SelectTest("devicesensors")' @onkeydown='e => { if (e.Key is "Enter" or " ") SelectTest("devicesensors"); }'>
-                        <button class="ct-check" role="checkbox" aria-checked="@(_selected.Contains("devicesensors") ? "true" : "false")"
+                        <button type="button" class="ct-check" role="checkbox" aria-checked="@(_selected.Contains("devicesensors") ? "true" : "false")"
                                 aria-label="@L("Interactive.IncludeAria", TestNames.ForModule(ModuleSlugs.DeviceSensors, Diagnostics.Catalog))"
                                 data-testid="interactive-check-devicesensors"
                                 @onclick='() => ToggleItem("devicesensors")' @onclick:stopPropagation="true" @onkeydown:stopPropagation="true">
@@ -459,7 +459,7 @@
                         var fpSummary = fpResult.Status == DiagnosticStatus.NotRun ? L("Interactive.Fingerprint.SummaryDefault") : fpResult.Message;
                     <div class="ct-row @(fpIsSel ? "selected" : "") @(fpRunning ? "is-running" : "")" role="button" tabindex="0" aria-pressed="@(fpIsSel ? "true" : "false")"
                          data-testid="interactive-row-fingerprint" @onclick='() => SelectTest("fingerprint")' @onkeydown='e => { if (e.Key is "Enter" or " ") SelectTest("fingerprint"); }'>
-                        <button class="ct-check" role="checkbox" aria-checked="@(_selected.Contains("fingerprint") ? "true" : "false")"
+                        <button type="button" class="ct-check" role="checkbox" aria-checked="@(_selected.Contains("fingerprint") ? "true" : "false")"
                                 aria-label="@L("Interactive.IncludeAria", TestNames.ForModule(ModuleSlugs.FingerprintReader, Diagnostics.Catalog))"
                                 data-testid="interactive-check-fingerprint"
                                 @onclick='() => ToggleItem("fingerprint")' @onclick:stopPropagation="true" @onkeydown:stopPropagation="true">
@@ -485,7 +485,7 @@
                     }
                     <div class="ct-row @(wfIsSel ? "selected" : "") @(wfRunning ? "is-running" : "")" role="button" tabindex="0" aria-pressed="@(wfIsSel ? "true" : "false")"
                          data-testid="interactive-row-wifi" @onclick='() => SelectTest("wifi")' @onkeydown='e => { if (e.Key is "Enter" or " ") SelectTest("wifi"); }'>
-                        <button class="ct-check" role="checkbox" aria-checked="@(_selected.Contains("wifi") ? "true" : "false")"
+                        <button type="button" class="ct-check" role="checkbox" aria-checked="@(_selected.Contains("wifi") ? "true" : "false")"
                                 aria-label="@L("Interactive.IncludeAria", TestNames.ForModule(ModuleSlugs.WifiConnect, Diagnostics.Catalog))"
                                 data-testid="interactive-check-wifi"
                                 @onclick='() => ToggleItem("wifi")' @onclick:stopPropagation="true" @onkeydown:stopPropagation="true">
@@ -511,7 +511,7 @@
                     }
                     <div class="ct-row @(ethIsSel ? "selected" : "") @(ethRunning ? "is-running" : "")" role="button" tabindex="0" aria-pressed="@(ethIsSel ? "true" : "false")"
                          data-testid="interactive-row-ethernet" @onclick='() => SelectTest("ethernet")' @onkeydown='e => { if (e.Key is "Enter" or " ") SelectTest("ethernet"); }'>
-                        <button class="ct-check" role="checkbox" aria-checked="@(_selected.Contains("ethernet") ? "true" : "false")"
+                        <button type="button" class="ct-check" role="checkbox" aria-checked="@(_selected.Contains("ethernet") ? "true" : "false")"
                                 aria-label="@L("Interactive.IncludeAria", TestNames.ForModule(ModuleSlugs.EthernetPort, Diagnostics.Catalog))"
                                 data-testid="interactive-check-ethernet"
                                 @onclick='() => ToggleItem("ethernet")' @onclick:stopPropagation="true" @onkeydown:stopPropagation="true">
@@ -539,7 +539,7 @@
                     }
                     <div class="ct-row @(usbIsSel ? "selected" : "") @(usbRunning ? "is-running" : "")" role="button" tabindex="0" aria-pressed="@(usbIsSel ? "true" : "false")"
                          data-testid="interactive-row-usbports" @onclick='() => SelectTest("usbports")' @onkeydown='e => { if (e.Key is "Enter" or " ") SelectTest("usbports"); }'>
-                        <button class="ct-check" role="checkbox" aria-checked="@(_selected.Contains("usbports") ? "true" : "false")"
+                        <button type="button" class="ct-check" role="checkbox" aria-checked="@(_selected.Contains("usbports") ? "true" : "false")"
                                 aria-label="@L("Interactive.IncludeAria", TestNames.ForModule(ModuleSlugs.UsbPortCheck, Diagnostics.Catalog))"
                                 data-testid="interactive-check-usbports"
                                 @onclick='() => ToggleItem("usbports")' @onclick:stopPropagation="true" @onkeydown:stopPropagation="true">
@@ -562,7 +562,7 @@
                     }
                     <div class="ct-row @(adIsSel ? "selected" : "") @(adRunning ? "is-running" : "")" role="button" tabindex="0" aria-pressed="@(adIsSel ? "true" : "false")"
                          data-testid="interactive-row-audiodevices" @onclick='() => SelectTest("audiodevices")' @onkeydown='e => { if (e.Key is "Enter" or " ") SelectTest("audiodevices"); }'>
-                        <button class="ct-check" role="checkbox" aria-checked="@(_selected.Contains("audiodevices") ? "true" : "false")"
+                        <button type="button" class="ct-check" role="checkbox" aria-checked="@(_selected.Contains("audiodevices") ? "true" : "false")"
                                 aria-label="@L("Interactive.IncludeAria", TestNames.ForModule(ModuleSlugs.AudioDevices, Diagnostics.Catalog))"
                                 data-testid="interactive-check-audiodevices"
                                 @onclick='() => ToggleItem("audiodevices")' @onclick:stopPropagation="true" @onkeydown:stopPropagation="true">
@@ -590,7 +590,7 @@
                     }
                     <div class="ct-row @(dvIsSel ? "selected" : "") @(dvRunning ? "is-running" : "")" role="button" tabindex="0" aria-pressed="@(dvIsSel ? "true" : "false")"
                          data-testid="interactive-row-displayoutputs" @onclick='() => SelectTest("displayoutputs")' @onkeydown='e => { if (e.Key is "Enter" or " ") SelectTest("displayoutputs"); }'>
-                        <button class="ct-check" role="checkbox" aria-checked="@(_selected.Contains("displayoutputs") ? "true" : "false")"
+                        <button type="button" class="ct-check" role="checkbox" aria-checked="@(_selected.Contains("displayoutputs") ? "true" : "false")"
                                 aria-label="@L("Interactive.IncludeAria", TestNames.ForModule(ModuleSlugs.DisplayOutputCheck, Diagnostics.Catalog))"
                                 data-testid="interactive-check-displayoutputs"
                                 @onclick='() => ToggleItem("displayoutputs")' @onclick:stopPropagation="true" @onkeydown:stopPropagation="true">

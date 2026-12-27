@@ -1178,4 +1178,12 @@ Desfazer alterações requer o Agente, que solicita aprovação de administrador
   <data name="Fingerprint.Outcome.NoSensor" xml:space="preserve">
     <value>Não aplicável: nenhum leitor de impressão digital foi encontrado neste PC.</value>
   </data>
+  <data name="History.FixesAppliedOne" xml:space="preserve"><value>1 correção aplicada</value></data>
+  <data name="History.FixesAppliedMany" xml:space="preserve"><value>{0} correções aplicadas</value></data>
+  <data name="History.NoAutomatedFixes" xml:space="preserve"><value>Nenhuma correção automática executada neste período</value></data>
+  <data name="History.RunsHeadlineOne" xml:space="preserve"><value>1 execução de diagnóstico</value></data>
+  <data name="History.RunsHeadlineMany" xml:space="preserve"><value>{0} execuções de diagnóstico</value></data>
+  <data name="History.NoRunsRecorded" xml:space="preserve"><value>Nenhuma verificação ou teste registrado</value></data>
+  <data name="History.RunsBreakdown" xml:space="preserve"><value>{0} aprovados · {1} aviso · {2} críticos</value></data>
+  <data name="History.RunsBreakdownOther" xml:space="preserve"><value>{0} aprovados · {1} aviso · {2} críticos · {3} outros</value></data>
 </root>

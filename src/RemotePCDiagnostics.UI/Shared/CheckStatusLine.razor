@@ -16,7 +16,7 @@ else
         @if (Status == DiagnosticStatus.Running && RunningBadge) { <span class="running-badge" data-testid="running-badge"><span class="running-badge-dot"></span>@L("CheckStatus.Running")</span> }
         @if (ActionTestId is not null && (ShowAction ?? !IsBusy))
         {
-            <button class="btn-small status-action" data-testid="@ActionTestId" disabled="@ActionDisabled" @onclick="OnAction">@(ActionText ?? (Status == DiagnosticStatus.NotRun ? L("CheckStatus.RunCheck") : L("CheckStatus.CheckAgain")))</button>
+            <button type="button" class="btn-small status-action" data-testid="@ActionTestId" disabled="@ActionDisabled" @onclick="OnAction">@(ActionText ?? (Status == DiagnosticStatus.NotRun ? L("CheckStatus.RunCheck") : L("CheckStatus.CheckAgain")))</button>
         }
     </p>
 }

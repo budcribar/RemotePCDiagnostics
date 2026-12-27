@@ -570,7 +570,7 @@ tr.row-expandable:focus-visible { outline: 2px solid var(--focus); outline-offse
 tr.row-detail td { white-space: pre-wrap; font-size: var(--fs-sm); color: var(--text); background: var(--surface-active, transparent); }
 .row-caret { display: inline-block; width: 1em; color: var(--text-faint); }
 /* Drawer gets focus when it opens (Esc closes it); no outline on the panel itself. */
-.drawer:focus { outline: none; }
+.drawer:focus:not(:focus-visible) { outline: none; }
 /* Dashboard cards: show the whole hardware line. */
 .card-msg.card-msg-full { -webkit-line-clamp: unset; display: block; }
 /* Checks & tests: the selected test's title and actions stay visible while its details scroll. */
@@ -2191,7 +2191,7 @@ p.meta.stress-intro { max-width: none; margin: 0 0 var(--space-5); padding: var(
 .run-busy-note { margin: 0; color: var(--warn-text, var(--chip-warn)); font-weight: 600; }
 
 /* Standard top-right × close button for non-confirmation dialogs */
-.modal-close-btn { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; border: 1px solid transparent; border-radius: var(--radius-sm, 6px); background: transparent; color: var(--muted, var(--text)); font-size: 20px; line-height: 1; cursor: pointer; flex: none; transition: background-color .12s ease, color .12s ease, border-color .12s ease; }
+.modal-close-btn { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; border: 1px solid transparent; border-radius: var(--radius-sm, 6px); background: transparent; color: var(--text-muted); font-size: 20px; line-height: 1; cursor: pointer; flex: none; transition: background-color .12s ease, color .12s ease, border-color .12s ease; }
 .modal-close-btn:hover { background: var(--surface-2); color: var(--text-strong); border-color: var(--border); }
 .modal-close-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 

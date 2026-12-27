@@ -987,7 +987,7 @@ else
         _displayOverlayOpen = true;
         _shouldFocusOverlay = true;
         StartScreen();
-        try { _ = JS.InvokeVoidAsync("eval", "if (document.documentElement.requestFullscreen && !document.fullscreenElement) document.documentElement.requestFullscreen();"); } catch { }
+        try { _ = JS.InvokeVoidAsync("rpdDom.enterFullscreen"); } catch { }
     }
 
     /// <summary>Moves the full-screen window to the run's current screen and starts its patterns from the first one.</summary>
@@ -1033,7 +1033,7 @@ else
         _numbersStep = false;
         _hudTimerCts?.Cancel();
         App.Fullscreen?.RequestFullscreen(false);
-        try { _ = JS.InvokeVoidAsync("eval", "if (document.exitFullscreen && document.fullscreenElement) document.exitFullscreen();"); } catch { }
+        try { _ = JS.InvokeVoidAsync("rpdDom.exitFullscreen"); } catch { }
     }
 
     private void NextPattern()

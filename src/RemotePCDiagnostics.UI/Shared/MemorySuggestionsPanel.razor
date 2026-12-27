@@ -11,7 +11,7 @@
     <AgentData TestId="mem-suggest-data" Json="@RemotePCDiagnostics.Core.Areas.AgentExports.MemorySuggestions(Svc)" />
     <div class="ms-head">
         <h2 class="section-title" tabindex="-1" @ref="_heading" data-testid="mem-suggest-title">@L("Panel.MemorySuggestions.Title")</h2>
-        <button class="btn-small" data-testid="mem-rescan" disabled="@(Svc.Scanning || Svc.Busy is not null)" @onclick="() => Svc.ScanAsync()">@(Svc.Scanning ? L("Panel.MemorySuggestions.Checking") : L("Panel.MemorySuggestions.CheckAgain"))</button>
+        <button type="button" class="btn-small" data-testid="mem-rescan" disabled="@(Svc.Scanning || Svc.Busy is not null)" @onclick="() => Svc.ScanAsync()">@(Svc.Scanning ? L("Panel.MemorySuggestions.Checking") : L("Panel.MemorySuggestions.CheckAgain"))</button>
     </div>
     @if (Svc.Snapshot?.Memory is { TotalBytes: > 0 } m)
     {
@@ -41,7 +41,7 @@
     {
         <div class="notice ms-undo" data-testid="mem-undo-orphan">
             <span>@L("Panel.MemorySuggestions.ChangedItem", u.Label, Friendly(u.Type))</span>
-            <button class="btn-small" disabled="@(Svc.Busy is not null)" @onclick="() => Svc.UndoAsync(u)">@L("Panel.Undo")</button>
+            <button type="button" class="btn-small" disabled="@(Svc.Busy is not null)" @onclick="() => Svc.UndoAsync(u)">@L("Panel.Undo")</button>
         </div>
     }
 
@@ -72,8 +72,8 @@
                         @if (_confirm is { } c && c.Id == s.Id)
                         {
                             <span class="svc-warn" data-testid="mem-confirm">@c.Action.Confirm</span>
-                            <button class="btn-small btn-primary" data-testid="mem-confirm-yes" disabled="@(Svc.Busy is not null || Svc.Scanning)" @onclick="() => Run(s, c.Action)">@L("Panel.Yes")</button>
-                            <button class="btn-small" data-testid="mem-confirm-no" disabled="@(Svc.Busy is not null)" @onclick="() => _confirm = null">@L("Panel.Cancel")</button>
+                            <button type="button" class="btn-small btn-primary" data-testid="mem-confirm-yes" disabled="@(Svc.Busy is not null || Svc.Scanning)" @onclick="() => Run(s, c.Action)">@L("Panel.Yes")</button>
+                            <button type="button" class="btn-small" data-testid="mem-confirm-no" disabled="@(Svc.Busy is not null)" @onclick="() => _confirm = null">@L("Panel.Cancel")</button>
                         }
                         else
                         {
@@ -85,9 +85,9 @@
                             @if (res?.CanForceClose == true && actions.FirstOrDefault(a => a.Type == MemoryActionType.CloseApp) is { } ca)
                             {
                                 var force = new MemoryAction(MemoryActionType.ForceCloseApp, ca.Target, L("Panel.MemorySuggestions.ForceClose"), L("Panel.MemorySuggestions.ForceCloseConfirm", MemoryText.FriendlyAppName(ca.Target)));
-                                <button class="btn-small btn-stop" data-testid="mem-force" data-action="mem-force" data-suggestion-id="@s.Id" disabled="@(Svc.Busy is not null)" @onclick="() => Click(s, force)">@L("Panel.MemorySuggestions.ForceClose")</button>
+                                <button type="button" class="btn-small btn-stop" data-testid="mem-force" data-action="mem-force" data-suggestion-id="@s.Id" disabled="@(Svc.Busy is not null)" @onclick="() => Click(s, force)">@L("Panel.MemorySuggestions.ForceClose")</button>
                             }
-                            @if (undo is not null) { <button class="btn-small" data-testid="mem-undo" data-action="mem-undo" data-suggestion-id="@s.Id" disabled="@(Svc.Busy is not null)" @onclick="() => Svc.UndoAsync(undo)">@L("Panel.Undo")</button> }
+                            @if (undo is not null) { <button type="button" class="btn-small" data-testid="mem-undo" data-action="mem-undo" data-suggestion-id="@s.Id" disabled="@(Svc.Busy is not null)" @onclick="() => Svc.UndoAsync(undo)">@L("Panel.Undo")</button> }
                         }
                     </div>
                 }

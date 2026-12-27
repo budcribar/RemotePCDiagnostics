@@ -37,7 +37,7 @@
                         @foreach (var act in scanActs)
                         {
                             var a = act;
-                            <button class="btn-small" data-testid="remediation-card-@card.Id-@a.Kind" data-action="remediate" data-card-id="@card.Id" data-action-kind="@a.Kind" data-action-target="@a.Target" @onclick="() => _scanFixUi?.Ask(a)">@AreaDisplayText.ActionLabel(a.ButtonText)</button>
+                            <button type="button" class="btn-small" data-testid="remediation-card-@card.Id-@a.Kind" data-action="remediate" data-card-id="@card.Id" data-action-kind="@a.Kind" data-action-target="@a.Target" @onclick="() => _scanFixUi?.Ask(a)">@AreaDisplayText.ActionLabel(a.ButtonText)</button>
                         }
                     </div>
                 }
