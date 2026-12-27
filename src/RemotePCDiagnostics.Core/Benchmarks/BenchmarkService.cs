@@ -419,7 +419,7 @@ public sealed class BenchmarkService(BenchmarkRunner runner, IBenchmarkStore sto
         if (Running is not null || Settling is not null) return new(false, Localization.CoreText.L("Bench.AlreadyRunning"));
         var previous = _state;
         // The restart choice is saved with the pending pass, in one write, before Windows is asked to restart.
-        Save(new BenchmarkState(Settings with { RestartBeforeAfter = true }, RunBeforeOnStartup: true, RestartRequestedUtc: Clock.GetUtcNow()));
+        Save(new BenchmarkState(Settings with { RestartBeforeAfter = true }, RunBeforeOnStartup: true, RestartRequestedUtc: Clock.GetUtcNow(), SavedBaselines: _state.SavedBaselines));
         if (store.Load() is not { RunBeforeOnStartup: true }) return RestartNotSaved(previous);
         var r = await ScheduleRestartAsync(previous, ct).ConfigureAwait(false);
         Message = r.Success ? Localization.CoreText.L("Bench.RestartBeforeMessage") : r.Message;

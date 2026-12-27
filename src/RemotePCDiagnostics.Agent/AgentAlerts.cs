@@ -198,12 +198,14 @@ public sealed class AgentAlerts : IDisposable
     {
         foreach (var channel in AlertRules.EventIds.Keys.Append(WifiDropTracker.WlanChannel))
         {
+            EventLogWatcher? watcher = null;
+            var registered = false;
             try
             {
                 var xpath = string.Equals(channel, WifiDropTracker.WlanChannel, StringComparison.OrdinalIgnoreCase)
                     ? WifiDropTracker.Query()
                     : AlertRules.Query(channel);
-                var watcher = new EventLogWatcher(new EventLogQuery(channel, PathType.LogName, xpath));
+                watcher = new EventLogWatcher(new EventLogQuery(channel, PathType.LogName, xpath));
                 watcher.EventRecordWritten += (sender, e) =>
                 {
                     if (e.EventRecord is { } record)
@@ -219,10 +221,23 @@ public sealed class AgentAlerts : IDisposable
                 // dropped by its record id).
                 await CatchUpAsync(channel, ct).ConfigureAwait(false);
                 watcher.Enabled = true;
-                lock (_gate) _watchers.Add(watcher);
+                lock (_gate)
+                {
+                    _watchers.Add(watcher);
+                    registered = true;
+                }
                 await CatchUpAsync(channel, ct).ConfigureAwait(false);
             }
-            catch (Exception ex) { Log($"Alerts: cannot watch the {channel} log: {ex.Message}"); }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested)
+            {
+                if (!registered) watcher?.Dispose();
+                throw;
+            }
+            catch (Exception ex)
+            {
+                if (!registered) watcher?.Dispose();
+                Log($"Alerts: cannot watch the {channel} log: {ex.Message}");
+            }
         }
     }
 

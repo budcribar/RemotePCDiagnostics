@@ -142,8 +142,12 @@ public sealed partial class WorkflowService(
 
     private async Task RunChecksAsync(ServicePlan? plan, bool forceRerun, CancellationToken ct)
     {
-        if (Busy || State.IsRunning) return;
-        lock (_gate) { _workflowBusy = true; _completedChangeKeys.Clear(); }
+        lock (_gate)
+        {
+            if (Busy || State.IsRunning) return;
+            _workflowBusy = true;
+            _completedChangeKeys.Clear();
+        }
         // The Windows integrity orchestrator isn't in Run all, but the workflow needs it to decide on repairs.
         // A service runs its own tests instead, stress and hands-on ones included.
         var modules = plan is null ? diag.Modules.Where(m => m.IncludeInRunAll || m is IWindowsIntegrityOrchestrator).ToList() : ServiceModules(plan.Tests);
@@ -393,14 +397,18 @@ public sealed partial class WorkflowService(
     /// <summary>Called once when the app starts: continues a workflow that was waiting for a restart (or was interrupted mid-step).</summary>
     public async Task ResumeAsync(CancellationToken ct = default)
     {
-        var stage = State.Stage;
-        if (!State.IsRunning || Busy) return;
-        if (stage is WorkflowStage.RestartBefore or WorkflowStage.RestartAfter && !RestartHappened(Clock.GetUtcNow()))
+        WorkflowStage stage;
+        lock (_gate)
         {
-            Note(Localization.CoreText.L("Workflow.WaitingForRestart"));
-            return;
+            stage = State.Stage;
+            if (!State.IsRunning || Busy) return;
+            if (stage is WorkflowStage.RestartBefore or WorkflowStage.RestartAfter && !RestartHappened(Clock.GetUtcNow()))
+            {
+                Note(Localization.CoreText.L("Workflow.WaitingForRestart"));
+                return;
+            }
+            _workflowBusy = true;
         }
-        lock (_gate) _workflowBusy = true;
         _resuming = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         _cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
         var token = _cts.Token;

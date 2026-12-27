@@ -1569,57 +1569,66 @@ public sealed class AgentHubWorker(
                 var relayEverAnswered = false;
                 var reachedReady = false;
 
-                while (!reachedReady)
+                try
                 {
-                    launchCt.ThrowIfCancellationRequested();
+                    while (!reachedReady)
+                    {
+                        launchCt.ThrowIfCancellationRequested();
 
-                    bool? relayConnected = null;
+                        bool? relayConnected = null;
+                        if (!proc.HasExited)
+                        {
+                            relayConnected = await platform.CheckRelaySessionConnectedAsync(statusUrl, launchCt).ConfigureAwait(false);
+                            if (relayConnected.HasValue)
+                                relayEverAnswered = true;
+                        }
+
+                        var decision = LaunchRules.Decide(sw.Elapsed, proc.HasExited, relayConnected, relayEverAnswered);
+                        switch (decision)
+                        {
+                            case Readiness.Exited:
+                                await ReportProgressSafeAsync(
+                                    writeAsync,
+                                    launch.RequestId,
+                                    sessionIdStr,
+                                    LaunchStage.StageFailed,
+                                    LaunchRules.EarlyExitText(proc.ExitCode),
+                                    0,
+                                    streamCts.Token).ConfigureAwait(false);
+                                return;
+
+                            case Readiness.Ready:
+                            case Readiness.ReadyUnconfirmed:
+                                lock (_stateGate)
+                                {
+                                    _sessionRunning = true;
+                                    _runningSessionId = sessionIdStr;
+                                }
+                                var readyDetail = decision == Readiness.Ready
+                                    ? "Remote PC Diagnostics is ready"
+                                    : "Remote PC Diagnostics started (relay status unconfirmed)";
+                                await ReportProgressSafeAsync(
+                                    writeAsync,
+                                    launch.RequestId,
+                                    sessionIdStr,
+                                    LaunchStage.StageReady,
+                                    readyDetail,
+                                    100,
+                                    streamCts.Token).ConfigureAwait(false);
+                                reachedReady = true;
+                                break;
+
+                            case Readiness.Wait:
+                                await Task.Delay(_options.StatusPollInterval ?? LaunchRules.PollInterval(sw.Elapsed), launchCt).ConfigureAwait(false);
+                                break;
+                        }
+                    }
+                }
+                catch when (!reachedReady)
+                {
                     if (!proc.HasExited)
-                    {
-                        relayConnected = await platform.CheckRelaySessionConnectedAsync(statusUrl, launchCt).ConfigureAwait(false);
-                        if (relayConnected.HasValue)
-                            relayEverAnswered = true;
-                    }
-
-                    var decision = LaunchRules.Decide(sw.Elapsed, proc.HasExited, relayConnected, relayEverAnswered);
-                    switch (decision)
-                    {
-                        case Readiness.Exited:
-                            await ReportProgressSafeAsync(
-                                writeAsync,
-                                launch.RequestId,
-                                sessionIdStr,
-                                LaunchStage.StageFailed,
-                                LaunchRules.EarlyExitText(proc.ExitCode),
-                                0,
-                                streamCts.Token).ConfigureAwait(false);
-                            return;
-
-                        case Readiness.Ready:
-                        case Readiness.ReadyUnconfirmed:
-                            lock (_stateGate)
-                            {
-                                _sessionRunning = true;
-                                _runningSessionId = sessionIdStr;
-                            }
-                            var readyDetail = decision == Readiness.Ready
-                                ? "Remote PC Diagnostics is ready"
-                                : "Remote PC Diagnostics started (relay status unconfirmed)";
-                            await ReportProgressSafeAsync(
-                                writeAsync,
-                                launch.RequestId,
-                                sessionIdStr,
-                                LaunchStage.StageReady,
-                                readyDetail,
-                                100,
-                                streamCts.Token).ConfigureAwait(false);
-                            reachedReady = true;
-                            break;
-
-                        case Readiness.Wait:
-                            await Task.Delay(_options.StatusPollInterval ?? LaunchRules.PollInterval(sw.Elapsed), launchCt).ConfigureAwait(false);
-                            break;
-                    }
+                        try { proc.Kill(); } catch { }
+                    throw;
                 }
 
                 // From READY on, the session no longer depends on the stream that launched it: a dropped stream must not

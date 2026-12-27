@@ -212,7 +212,9 @@ public sealed class BatteryPowerModule(IBatteryPowerSource source, ILogger? log 
             if (batteries.Count > 1) parts.Add($"{batteries.Count} batteries");
         }
 
-        var planName = string.IsNullOrWhiteSpace(powerPlan) ? "Not reported" : powerPlan.Trim();
+        var planName = !string.IsNullOrWhiteSpace(powerPlan) ? powerPlan.Trim()
+            : !string.IsNullOrWhiteSpace(policy?.PowerMode) ? policy.PowerMode.Trim()
+            : "Not reported";
         var isSaver = planName.Contains("Power saver", StringComparison.OrdinalIgnoreCase)
             || planName.Contains("Energy Saver", StringComparison.OrdinalIgnoreCase)
             || planName.Contains("Low power", StringComparison.OrdinalIgnoreCase);

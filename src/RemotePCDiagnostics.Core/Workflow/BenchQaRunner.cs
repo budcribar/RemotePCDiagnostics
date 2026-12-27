@@ -298,7 +298,9 @@ public sealed class BenchQaRunner
         if (Interlocked.CompareExchange(ref _running, 1, 0) != 0)
             return;
 
-        LastRunStopped = false;
+        try
+        {
+            LastRunStopped = false;
         var selected = new HashSet<string>(selectedItemIds, StringComparer.OrdinalIgnoreCase);
 
         var activeDrafts = ActiveDraftStore;
@@ -308,7 +310,7 @@ public sealed class BenchQaRunner
 
         // The certificate measures the benchmark tests of this PC's test list, not whatever the Benchmark page last had ticked.
         if (selected.Contains(BenchmarkItemId) && benchmarks is not null && Tests is { } testList)
-            await benchmarks.UseTestsAsync(testList.Settings.BenchmarkChoice, CancellationToken.None).ConfigureAwait(false);
+            await benchmarks.UseTestsAsync(testList.Settings.BenchmarkChoice, ct).ConfigureAwait(false);
         var includeBenchmark = selected.Contains(BenchmarkItemId) && benchmarks is not null && benchmarks.Settings.Enabled.Count > 0;
         var targetBenchPhase = effectiveStage == HardwareQaStage.Intake
             ? Benchmarks.BenchmarkPhase.Before
@@ -409,8 +411,6 @@ public sealed class BenchQaRunner
                 : "Starting selected hardware QA checks…";
         Raise();
 
-        try
-        {
             log.Info($"[bench-qa] Starting hardware QA ({selected.Count} selected: {string.Join(", ", selected)}, stage={effectiveStage}, cleanBoot={cleanBoot})");
 
             // Step 0: Performance benchmark (runs first on a cool, idle PC — or schedules a clean-boot restart & resumes remaining items after sign-in).

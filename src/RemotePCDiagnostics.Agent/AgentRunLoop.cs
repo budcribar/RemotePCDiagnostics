@@ -241,21 +241,19 @@ internal static class AgentRunLoop
         catch (OperationCanceledException) when (Volatile.Read(ref restartForRecording) == 1 && !ct.IsCancellationRequested) { }
         finally
         {
+            registerPowerHandler?.Invoke(null);
             // Self-removal starts uninstall in another process, which deletes the status file. Do not recreate it.
             if (Volatile.Read(ref removing) == 0)
                 publisher.Publish(false, null);
             trayLauncher.OnLinkChanged(false);
             try { await linked.CancelAsync().ConfigureAwait(false); } catch { }
-            try { await localPipe.ConfigureAwait(false); }
-            catch (OperationCanceledException) { }
-            try { await linuxResume.ConfigureAwait(false); }
-            catch (OperationCanceledException) { }
-            try { await signInNotice.ConfigureAwait(false); }
-            catch (OperationCanceledException) { }
-            try { await trayMonitor.ConfigureAwait(false); }
-            catch (OperationCanceledException) { }
-            try { await watch.ConfigureAwait(false); }
-            catch (OperationCanceledException) { }
+            foreach (var bg in new[] { localPipe, linuxResume, signInNotice, trayMonitor, watch })
+            {
+                try { await bg.ConfigureAwait(false); }
+                catch (OperationCanceledException) { }
+                catch (Exception ex) { log?.Invoke($"[shutdown] background task faulted: {ex.Message}"); }
+            }
+            try { alerts?.Dispose(); } catch { }
         }
         return Volatile.Read(ref restartForRecording) == 1 && !ct.IsCancellationRequested;
     }

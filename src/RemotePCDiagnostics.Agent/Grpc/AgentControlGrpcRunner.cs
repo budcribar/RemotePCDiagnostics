@@ -157,8 +157,9 @@ public static class AgentControlGrpcRunner
                     using (stream)
                     using (host)
                     {
-                        await stream.WaitForConnectionAsync(ct).ConfigureAwait(false);
-                        await moduleHost.RelayAsync(stream, host, shared, ct).ConfigureAwait(false);
+                        using var connectCts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+                        await stream.WaitForConnectionAsync(connectCts.Token).ConfigureAwait(false);
+                        await moduleHost.RelayAsync(stream, host, shared, CancellationToken.None).ConfigureAwait(false);
                     }
                 }
                 catch

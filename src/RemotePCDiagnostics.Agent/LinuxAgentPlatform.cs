@@ -284,11 +284,13 @@ internal sealed class LinuxAgentPlatform(UnixAgentPlatform unix, Action<string>?
             using var process = Process.Start(StartInfo(file, args));
             if (process is null) return null;
             var output = process.StandardOutput.ReadToEndAsync();
+            var stderr = process.StandardError.ReadToEndAsync();
             if (!process.WaitForExit(CommandTimeout))
             {
                 try { process.Kill(entireProcessTree: true); } catch { }
                 return null;
             }
+            _ = stderr.ContinueWith(static _ => { }, TaskScheduler.Default);
             return process.ExitCode == 0 ? output.GetAwaiter().GetResult() : null;
         }
         catch { return null; }
