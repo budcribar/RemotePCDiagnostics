@@ -17,6 +17,7 @@ public interface IBatteryDrainReadings
 /// voltage) and <c>BatteryFullChargedCapacity</c> in root\wmi, and the charge Windows shows from <c>Win32_Battery</c>. Several batteries
 /// are added up.
 /// </summary>
+[Simulation.SimulationAllowed("Read-only WMI and AC power line fallback behind IBatteryDrainReadings.")]
 public sealed class WmiBatteryDrainReadings(IWmiSource wmi) : IBatteryDrainReadings
 {
     public const string StatusSql = "SELECT InstanceName, PowerOnline, RemainingCapacity, DischargeRate, Voltage FROM BatteryStatus";

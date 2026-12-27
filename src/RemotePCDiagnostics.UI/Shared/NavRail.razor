@@ -17,7 +17,7 @@
         <Icon Name="dash" /><span class="nav-text">@L("Nav.Checks")</span>
         @if (errorCount > 0 || warningCount > 0)
         {
-            <span class="nav-badges" aria-label="@L("Nav.ErrorsAndWarnings", errorCount, warningCount)">
+            <span class="nav-badges" aria-label="@($"{L(errorCount == 1 ? "Nav.ErrorSingular" : "Nav.ErrorPlural", errorCount)}, {L(warningCount == 1 ? "Nav.WarningSingular" : "Nav.WarningPlural", warningCount)}")">
                 @if (errorCount > 0)
                 {
                     <span class="nav-badge nav-badge-err" data-testid="nav-checks-errors" title="@L(errorCount == 1 ? "Nav.ErrorSingular" : "Nav.ErrorPlural", errorCount)">@errorCount</span>

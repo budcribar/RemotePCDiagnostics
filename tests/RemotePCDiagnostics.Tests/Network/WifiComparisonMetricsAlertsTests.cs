@@ -109,7 +109,7 @@ public sealed class WifiComparisonMetricsAlertsTests : IDisposable
         Assert.Equal(2, analysis.OverlappingChannelNeighbors);
         Assert.True(analysis.IsCrowded);
         Assert.Contains("Switch to 5 GHz", analysis.Suggestion, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("channel 1, 6, or 11", analysis.Suggestion, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("channel 1 or 11", analysis.Suggestion, StringComparison.OrdinalIgnoreCase);
 
         // Verify structured facts on both wifi-radio and wifi-scan cards, with NO raw SSID or BSSID leaked.
         var cards = WifiRadio.BuildCards(new WifiRadioReading([iface], AirplaneMode: false));

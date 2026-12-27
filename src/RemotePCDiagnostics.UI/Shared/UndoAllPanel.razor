@@ -24,7 +24,7 @@
         <span class="bench-customize-title">
             <span class="bench-customize-caret" aria-hidden="true">▸</span>
             <span>@L("Undo.Title")</span>
-            <span class="meta" data-testid="undo-count">(@(pending.Count == 0 ? (Journal.IsLoaded ? L("Undo.NothingToUndo") : L("Undo.NotReadYet")) : L("Undo.PendingCount", pending.Count, pendingGroups.Count)))</span>
+            <span class="meta" data-testid="undo-count">(@(pending.Count == 0 ? (Journal.IsLoaded ? L("Undo.NothingToUndo") : L("Undo.NotReadYet")) : FormatPendingCount(pending.Count, pendingGroups.Count)))</span>
         </span>
     </summary>
     <div class="bench-customize-body">
@@ -182,6 +182,14 @@
     public void Dispose() => Journal.Changed -= OnChanged;
 
     private void ToggleOpen() => _open = !_open;
+
+    private static string FormatPendingCount(int changes, int categories)
+    {
+        var text = L("Undo.PendingCount", changes, categories);
+        if (changes == 1) text = text.Replace("1 changes", "1 change", StringComparison.Ordinal);
+        if (categories == 1) text = text.Replace("1 categories", "1 category", StringComparison.Ordinal);
+        return text;
+    }
 
     private void ToggleGroupCollapsed(string groupKey)
     {

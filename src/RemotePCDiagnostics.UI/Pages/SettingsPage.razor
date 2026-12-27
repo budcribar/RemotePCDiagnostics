@@ -299,7 +299,7 @@
     private bool _benignOpen;
     private bool _benignJsonOpen;
     private string _benignJsonText = "";
-    private string _newBenignOs = "windows";
+    private string _newBenignOs = OperatingSystem.IsLinux() ? "linux" : "windows";
     private string _newBenignSource = "";
     private string _newBenignEventIds = "";
     private string _newBenignContains = "";
