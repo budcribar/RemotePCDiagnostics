@@ -29,7 +29,7 @@
                      ErrorText="@(inv.System.Success ? null : L("Mod2.Osquery.ComputerError"))"
                      EmptyText="@(inv.System.Success && sys is null ? L("Mod2.Osquery.ComputerEmpty") : null)">
             <ChildContent>
-                <div class="headline">@Join(sys?.HardwareVendor, sys?.HardwareModel)</div>
+                <div class="headline">@Dash(HardwareInventory.VendorModel(sys?.HardwareVendor ?? "", sys?.HardwareModel ?? ""))</div>
                 <CardList Text="@(sys is null ? "" : (sys.ComputerName.Length > 0 ? sys.ComputerName : sys.Hostname))" />
             </ChildContent>
             <Details>

@@ -187,9 +187,13 @@
                             <div><span class="dash-sum-spec-k">@L("Dashboard.SpecMemory")</span><span class="dash-sum-spec-v">@L(populated.Count == 1 ? "Dashboard.MemoryModulesSingular" : "Dashboard.MemoryModulesPlural", totalGb, populated.Count)</span></div>
                         }
                     }
-                    @if (inv.Disks.Items.FirstOrDefault() is { } disk && !string.IsNullOrWhiteSpace(disk.HardwareModel))
+                    @if (inv.Disks.Items.Where(d => !string.IsNullOrWhiteSpace(d.HardwareModel))
+                        .OrderBy(d => d.HardwareModel.Contains("Virtual", StringComparison.OrdinalIgnoreCase) ? 1 : 0)
+                        .Select(d => d.HardwareModel.Trim())
+                        .Distinct(StringComparer.OrdinalIgnoreCase)
+                        .ToList() is { Count: > 0 } diskModels)
                     {
-                        <div><span class="dash-sum-spec-k">@L("Dashboard.SpecStorage")</span><span class="dash-sum-spec-v">@disk.HardwareModel</span></div>
+                        <div><span class="dash-sum-spec-k">@L("Dashboard.SpecStorage")</span><span class="dash-sum-spec-v">@string.Join(", ", diskModels)</span></div>
                     }
                     @if (inv.Gpus.Items.FirstOrDefault() is { } gpu && !string.IsNullOrWhiteSpace(gpu.Model))
                     {
@@ -302,7 +306,7 @@
                         {
                             <div class="dash-sum-metric">
                                 <span class="dash-sum-spec-k">@d.Info.Title</span>
-                                <span class="dash-sum-spec-v">@(d.ImprovementPercent is { } pct ? $"{(pct >= 0 ? "+" : "")}{pct:0}%" : d.Verdict.ToString())</span>
+                                <span class="dash-sum-spec-v">@(d.ImprovementPercent is { } pct ? FormatSignedPercent(pct) : d.ChangeSummary)</span>
                             </div>
                         }
                     }
@@ -682,6 +686,12 @@
     private static void HandleCardKey(KeyboardEventArgs e, Action action)
     {
         if (e.Key is "Enter" or " ") action();
+    }
+
+    private static string FormatSignedPercent(double pct)
+    {
+        var rounded = (int)Math.Round(pct, MidpointRounding.AwayFromZero);
+        return rounded > 0 ? $"+{rounded}%" : $"{rounded}%";
     }
 
     private static string ClassifyChange(ChangeRecord c) => c.Kind switch

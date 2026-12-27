@@ -102,6 +102,42 @@ public sealed class PhysicalBenchQaService
         RaiseChanged();
     }
 
+    /// <summary>Fills keyboard and/or display results from a restored <see cref="ResultStore"/> snapshot when the in-memory service has not recorded a run yet.</summary>
+    public void HydrateIfNotRun(PhysicalBenchQaSnapshot restored)
+    {
+        ArgumentNullException.ThrowIfNull(restored);
+        var changed = false;
+        lock (_gate)
+        {
+            var cur = _current;
+            if (cur.KeyboardOutcome == PhysicalCheckOutcome.NotRun && restored.KeyboardOutcome != PhysicalCheckOutcome.NotRun)
+            {
+                cur = cur with
+                {
+                    KeyboardOutcome = restored.KeyboardOutcome,
+                    UniqueKeysPressed = Math.Max(cur.UniqueKeysPressed, restored.UniqueKeysPressed),
+                    PeakKeyRollover = Math.Max(cur.PeakKeyRollover, restored.PeakKeyRollover),
+                    KeyboardNotes = cur.KeyboardNotes ?? restored.KeyboardNotes,
+                };
+                changed = true;
+            }
+            if (cur.DisplayOutcome == PhysicalCheckOutcome.NotRun && restored.DisplayOutcome != PhysicalCheckOutcome.NotRun)
+            {
+                cur = cur with
+                {
+                    DisplayOutcome = restored.DisplayOutcome,
+                    SolidColorsInspected = Math.Max(cur.SolidColorsInspected, restored.SolidColorsInspected),
+                    MaxTouchPoints = Math.Max(cur.MaxTouchPoints, restored.MaxTouchPoints),
+                    DisplayNotes = cur.DisplayNotes ?? restored.DisplayNotes,
+                    DisplayScreens = cur.DisplayScreens is not { Count: > 0 } && restored.DisplayScreens is { Count: > 0 } ? restored.DisplayScreens : cur.DisplayScreens,
+                };
+                changed = true;
+            }
+            if (changed) _current = cur;
+        }
+        if (changed) RaiseChanged();
+    }
+
     private void RaiseChanged()
     {
         try { Changed?.Invoke(); } catch { }

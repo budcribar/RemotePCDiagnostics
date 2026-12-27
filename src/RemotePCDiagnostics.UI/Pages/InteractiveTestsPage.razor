@@ -79,6 +79,8 @@
     var dvRep = dvRunning ? dvModule?.Live : dvResult.Payload as DisplayOutputCheckReport;
 
     var kbSnap = PhysicalBenchQaSnapshot.FromResults(Store) ?? new PhysicalBenchQaSnapshot();
+    if (kbSnap.KeyboardOutcome != PhysicalCheckOutcome.NotRun || kbSnap.DisplayOutcome != PhysicalCheckOutcome.NotRun)
+        ActivePhysicalQa.HydrateIfNotRun(kbSnap);
     var pointerSnap = Store.Get(ModuleSlugs.PointerTest).Payload is PointerTestDiagnosticPayload pointerResult
         ? pointerResult.Pointer
         : new PointerTestSnapshot();
@@ -114,11 +116,11 @@
             </div>
             @if (Session.Mode == SessionMode.Remote || _hasRemoteSession)
             {
-                <div class="banner-note" data-testid="interactive-remote-note">
+                <div class="banner-note" style="display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-4)" data-testid="interactive-remote-note">
                     @if (_handOffTechId is not null && !_isRemoteDisplay)
                     {
                         <span data-testid="interactive-handoff-note">@L("Interactive.Remote.HandOffNote")</span>
-                        <button type="button" class="btn btn-small" style="margin-left: var(--space-4)" data-testid="interactive-give-back" @onclick="() => ReturnControlAsync(null)">
+                        <button type="button" class="btn btn-small" data-testid="interactive-give-back" @onclick="() => ReturnControlAsync(null)">
                             @L("Interactive.Remote.GiveControlBack")
                         </button>
                     }
@@ -127,7 +129,7 @@
                         <span>@L("Interactive.Remote.TechnicianHasControl")</span>
                         @if (_isRemoteDisplay)
                         {
-                            <button type="button" class="btn btn-small btn-primary" style="margin-left: var(--space-4)" data-testid="interactive-release-control" @onclick="ReleaseControlAsync">
+                            <button type="button" class="btn btn-small btn-primary" data-testid="interactive-release-control" @onclick="ReleaseControlAsync">
                                 @L("Interactive.Remote.ReleaseControl")
                             </button>
                         }

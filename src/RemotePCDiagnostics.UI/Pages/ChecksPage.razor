@@ -687,7 +687,10 @@
                         <span class="dot dot-@CheckRows.DotKind(kind)"></span>
                         <div class="ct-row-text">
                             <div class="ct-row-name">@CoreText.ModuleName(m.Name, m.DisplayName)</div>
-                            <div class="ct-row-summary meta" title="@line">@line</div>
+                            @if (kind != RowKind.NotRun)
+                            {
+                                <div class="ct-row-summary meta" title="@line">@line</div>
+                            }
                             @if (prog is { HasProgress: true })
                             {
                                 <div class="progress run-progress ct-row-progress" data-testid="checks-progress-@m.Name.ToLowerInvariant()"><div class="progress-bar" style="width:@($"{prog.Percent:0.#}%")"></div></div>

@@ -63,7 +63,7 @@
         @if (!IsSignIn || IsWebSignIn || !IsWindowsOrSimulated)
         {
             <label>@(IsSignIn ? L("Shared.SupportChecks.SignInUrlLabel") : L("Shared.SupportChecks.ResourceUrlLabel"))
-                <input type="text" maxlength="2048" placeholder="@(IsSignIn ? "https://sign-in.example.com" : L("Shared.SupportChecks.ResourceUrlPlaceholder"))"
+                <input type="text" maxlength="2048" style="width: min(100%, 44ch)" placeholder="@(IsSignIn ? "https://sign-in.example.com" : L("Shared.SupportChecks.ResourceUrlPlaceholder"))"
                        @bind="_target" disabled="@_busy" />
             </label>
             <p class="meta">@L("Shared.SupportChecks.ProbeNote")</p>

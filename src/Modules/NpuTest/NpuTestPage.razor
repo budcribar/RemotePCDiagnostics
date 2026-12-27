@@ -18,7 +18,7 @@ else
                      Description="@L("Mod1.NpuTest.Description")"
                      Report="@(Report is { Devices.Count: > 0 } shown ? shown : null)">
         <Options>
-            <button class="btn-small" data-testid="npu-refresh-devices" disabled="@Running" @onclick="() => LoadDevices(m)">@L("Mod1.NpuTest.RefreshDevices")</button>
+            <button type="button" class="btn-small" data-testid="npu-refresh-devices" disabled="@Running" @onclick="() => StartLoadDevices(m)">@L("Mod1.NpuTest.RefreshDevices")</button>
         </Options>
         <Notices>
             @if (!Running && Report?.Notice is { } notice)
@@ -42,8 +42,11 @@ else
         <ChildContent>
             @if (!Running && Report is null)
             {
+                var foundNames = _devices.Count > 0
+                    ? _devices.Select(d => d.Name).ToList()
+                    : Diagnostics.InstancesOf(m).Select(i => i.Label).ToList();
                 <table class="detail" data-testid="npu-devices">
-                    <tr><th>@L("Mod1.NpuTest.NpusFoundHeader")</th><td>@(_devices.Count == 0 ? L("Mod1.NpuTest.None") : string.Join(", ", _devices.Select(d => d.Name)))</td></tr>
+                    <tr><th>@L("Mod1.NpuTest.NpusFoundHeader")</th><td>@(foundNames.Count > 0 ? string.Join(", ", foundNames) : _loadingDevices ? L("Mod1.NpuTest.LookingForNpu") : L("Mod1.NpuTest.None"))</td></tr>
                 </table>
             }
         </ChildContent>
@@ -54,6 +57,7 @@ else
     private static string L(string key, params object?[] args) => args.Length == 0 ? UiText.L(key) : UiText.L(key, args);
 
     private IReadOnlyList<NpuDevice> _devices = [];
+    private bool _loadingDevices;
     private NpuTestModule? _subscribed;
     private ChecksScreenState? _subscribedScreen;
     private string? _localInstanceKey;
@@ -144,7 +148,7 @@ else
             _subscribedScreen = sc;
             sc.Changed += OnScreenChanged;
         }
-        if (Npu is { } m) _ = Task.Run(() => LoadDevices(m));
+        if (Npu is { } m) StartLoadDevices(m);
     }
 
     protected override void OnParametersSet()
@@ -187,7 +191,21 @@ else
         base.Dispose();
     }
 
-    private void LoadDevices(NpuTestModule m) { _devices = m.Devices(); SafeStateHasChanged(); }
+    private void StartLoadDevices(NpuTestModule m)
+    {
+        _loadingDevices = true;
+        _ = Task.Run(() => LoadDevices(m));
+    }
+
+    private void LoadDevices(NpuTestModule m)
+    {
+        try { _devices = m.Devices(); }
+        finally
+        {
+            _loadingDevices = false;
+            SafeStateHasChanged();
+        }
+    }
 
     private static string VerdictHeading(NpuVerdict v) => v switch
     {
