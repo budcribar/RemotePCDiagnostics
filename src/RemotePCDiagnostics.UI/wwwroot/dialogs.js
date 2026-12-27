@@ -476,13 +476,21 @@
 
         // The sides are this page's: "You" is whoever looks at it, the other side is the technician (on the PC's window) or the
         // PC (on the technician's page). Plain Remote | Local read backwards on the technician's page.
+        const readControlL10n = () => {
+            const hostEl = document.getElementById('rbwv-session-controls');
+            const raw = hostEl && hostEl.getAttribute('data-l10n');
+            if (!raw) return {};
+            try { return JSON.parse(raw) || {}; } catch { return {}; }
+        };
+        const l10n = readControlL10n();
+        const fmt = (tpl, arg) => (tpl || '').replace('{0}', arg);
         const setLabel = (side, text) => {
             const span = toggle.querySelector(`[data-side="${side}"] > span:last-child`);
             if (span && span.textContent !== text) span.textContent = text;
         };
         const who = remotePersonName();
-        setLabel('remote', (localHasControl && giveBtn) ? 'Give control' : (isOwner ? (who || 'Technician') : 'PC'));
-        setLabel('local', (!localHasControl && takeBtn) ? 'Take control' : 'You');
+        setLabel('remote', (localHasControl && giveBtn) ? (l10n.giveControl || 'Give control') : (isOwner ? (who || l10n.technician || 'Technician') : (l10n.pc || 'PC')));
+        setLabel('local', (!localHasControl && takeBtn) ? (l10n.takeControl || 'Take control') : (l10n.you || 'You'));
 
         toggle.hidden = false;
         bar.classList.add('rpd-has-toggle');
@@ -500,15 +508,19 @@
             if (localHasControl) {
                 localBtn.disabled = false;
                 remoteBtn.disabled = !giveBtn;
-                localBtn.title = 'You have control';
+                localBtn.title = l10n.youHaveControl || 'You have control';
                 remoteBtn.title = giveBtn
-                    ? (isOwner ? (who ? `Give control to ${who}` : 'Give control to remote technician') : 'Give control back to host')
-                    : 'No other user connected';
+                    ? (isOwner
+                        ? (who ? fmt(l10n.giveToPerson || 'Give control to {0}', who) : (l10n.giveToTechnician || 'Give control to remote technician'))
+                        : (l10n.giveBackToHost || 'Give control back to host'))
+                    : (l10n.noOtherUser || 'No other user connected');
             } else {
                 remoteBtn.disabled = false;
                 localBtn.disabled = !takeBtn;
-                remoteBtn.title = isOwner ? (who ? `${who} has control` : 'Remote technician has control') : 'Host has control';
-                localBtn.title = takeBtn ? 'Take control' : 'Waiting for host to give control';
+                remoteBtn.title = isOwner
+                    ? (who ? fmt(l10n.personHasControl || '{0} has control', who) : (l10n.technicianHasControl || 'Remote technician has control'))
+                    : (l10n.hostHasControl || 'Host has control');
+                localBtn.title = takeBtn ? (l10n.takeControl || 'Take control') : (l10n.waitingForHost || 'Waiting for host to give control');
             }
         }
 
@@ -1076,16 +1088,25 @@
         } catch { /* no audio here: the note still shows */ }
     }
 
+    function readControlL10n() {
+        const hostEl = document.getElementById('rbwv-session-controls');
+        const raw = hostEl && hostEl.getAttribute('data-l10n');
+        if (!raw) return {};
+        try { return JSON.parse(raw) || {}; } catch { return {}; }
+    }
+
     function message() {
+        const l10n = readControlL10n();
+        const fmt = (tpl, arg) => (tpl || '').replace('{0}', arg);
         const state = window.RemoteControl && typeof window.RemoteControl.getState === 'function' ? window.RemoteControl.getState() : null;
-        if (state && state.restarting) return 'The app is restarting. Wait a moment.';
-        if (state && state.connectionState === 'disconnected') return 'The connection to this PC was lost.';
+        if (state && state.restarting) return l10n.noteRestarting || 'The app is restarting. Wait a moment.';
+        if (state && state.connectionState === 'disconnected') return l10n.noteDisconnected || 'The connection to this PC was lost.';
         const owner = state ? state.isOwner : !!(window.RemoteBlazor && window.RemoteBlazor.isOwner);
         const hostEl = document.getElementById('rbwv-session-controls');
         const who = (hostEl && hostEl.getAttribute('data-remote-name') || '').trim();
         return owner
-            ? (who ? `${who} has control. Take control to use the app here.` : 'The technician has control. Take control to use the app here.')
-            : "You don't have control yet. The person at this PC needs to give it to you.";
+            ? (who ? fmt(l10n.notePersonHasControl || '{0} has control. Take control to use the app here.', who) : (l10n.noteTechnicianHasControl || 'The technician has control. Take control to use the app here.'))
+            : (l10n.noteWaitingForPerson || "You don't have control yet. The person at this PC needs to give it to you.");
     }
 
     function showNote() {

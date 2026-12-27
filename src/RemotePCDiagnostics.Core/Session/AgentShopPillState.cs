@@ -57,10 +57,14 @@ public static class AgentShopPillState
     public static string FormatLabel(SessionMode sessionMode, AgentModeKind agentModeKind, int remoteUserCount)
     {
         if (sessionMode == SessionMode.Remote && AdditionalMirrorCount(remoteUserCount) is var mirrors and > 0)
-            return mirrors == 1 ? "Mirror connected" : "Mirrors connected";
-        return IsAgentJoined(sessionMode, agentModeKind, remoteUserCount) ? "Agent connected" :
-            IsConnected(sessionMode, agentModeKind) ? "Waiting for agent" :
-            "Local only";
+            return mirrors == 1
+                ? Localization.CoreText.L("SessionPill.MirrorConnected")
+                : Localization.CoreText.L("SessionPill.MirrorsConnected");
+        return IsAgentJoined(sessionMode, agentModeKind, remoteUserCount)
+            ? Localization.CoreText.L("SessionPill.AgentConnected")
+            : IsConnected(sessionMode, agentModeKind)
+                ? Localization.CoreText.L("SessionPill.WaitingForAgent")
+                : Localization.CoreText.L("SessionPill.LocalOnly");
     }
 
     public static string FormatCssClass(SessionMode sessionMode, AgentModeKind agentModeKind, int remoteUserCount) =>
@@ -81,19 +85,19 @@ public static class AgentShopPillState
             var shop = string.IsNullOrWhiteSpace(brandName) ? "" : $" · {brandName.Trim()}";
             var mirrors = sessionMode == SessionMode.Remote ? AdditionalMirrorCount(remoteUserCount) : 0;
             var users = mirrors > 0
-                ? $" · {mirrors} additional {(mirrors == 1 ? "mirror" : "mirrors")} active"
+                ? $" · {(mirrors == 1 ? Localization.CoreText.L("SessionPill.AdditionalMirror", mirrors) : Localization.CoreText.L("SessionPill.AdditionalMirrors", mirrors))}"
                 : remoteUserCount > 0 ? $" · {RemoteUsers.Label(remoteUserCount)} active" : "";
             var click = string.IsNullOrWhiteSpace(brandName)
-                ? "Click for shop details."
-                : "Click for shop details & contact info.";
+                ? Localization.CoreText.L("SessionPill.ClickShopDetails")
+                : Localization.CoreText.L("SessionPill.ClickShopContact");
             return $"{label}{shop}{users}. {click}";
         }
 
         if (IsInstalledNotConnected(sessionMode, agentModeKind))
         {
-            return "Local only · Agent installed, not connected to a repair shop.";
+            return Localization.CoreText.L("SessionPill.LocalInstalledTooltip");
         }
 
-        return "Local only · Not connected to a repair shop.";
+        return Localization.CoreText.L("SessionPill.LocalOnlyTooltip");
     }
 }

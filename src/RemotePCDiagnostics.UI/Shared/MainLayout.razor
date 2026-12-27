@@ -97,7 +97,7 @@
                     </span>
                 }
                 @* RemoteBlazorWebView draws each browser's own give/take/voice bar over this placeholder. *@
-                <div id="rbwv-session-controls" class="topbar-control" data-restart="true" data-remote-name="@RemoteDisplayName"></div>
+                <div id="rbwv-session-controls" class="topbar-control" data-restart="true" data-remote-name="@RemoteDisplayName" data-l10n="@ControlBarStringsJson"></div>
             }
             <span class="pc" title="@L("Topbar.ComputerName")"><Icon Name="pc" Size="14" />@Session.MachineName</span>
         </div>
@@ -357,6 +357,29 @@
     
     private bool IsAgentConnected =>
         AgentShopPillState.IsConnected(Session.Mode, AgentLink.Current.Kind);
+
+    private string ControlBarStringsJson => System.Text.Json.JsonSerializer.Serialize(new
+    {
+        giveControl = L("Control.GiveControl"),
+        takeControl = L("Control.TakeControl"),
+        you = L("Control.You"),
+        pc = L("Control.Pc"),
+        technician = L("Control.Technician"),
+        youHaveControl = L("Control.YouHaveControl"),
+        giveToPerson = L("Control.GiveToPerson"),
+        giveToTechnician = L("Control.GiveToTechnician"),
+        giveBackToHost = L("Control.GiveBackToHost"),
+        noOtherUser = L("Control.NoOtherUser"),
+        personHasControl = L("Control.PersonHasControl"),
+        technicianHasControl = L("Control.TechnicianHasControl"),
+        hostHasControl = L("Control.HostHasControl"),
+        waitingForHost = L("Control.WaitingForHost"),
+        noteRestarting = L("Control.NoteRestarting"),
+        noteDisconnected = L("Control.NoteDisconnected"),
+        notePersonHasControl = L("Control.NotePersonHasControl"),
+        noteTechnicianHasControl = L("Control.NoteTechnicianHasControl"),
+        noteWaitingForPerson = L("Control.NoteWaitingForPerson"),
+    });
 
     private string AgentPillLabel =>
         AgentShopPillState.FormatLabel(Session.Mode, AgentLink.Current.Kind, Remote.Count);

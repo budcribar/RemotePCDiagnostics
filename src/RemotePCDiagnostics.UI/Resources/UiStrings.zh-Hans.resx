@@ -4452,484 +4452,1434 @@
   <data name="Shared.WorkflowReportBox.Undoing" xml:space="preserve">
     <value>正在撤销…</value>
   </data>
-  <data name="Settings.RequiresProAgent" xml:space="preserve"><value>需要 RPCD Pro（Agent）</value></data>
-  <data name="Settings.LoadOnStartup" xml:space="preserve"><value>启动时加载</value></data>
-  <data name="Settings.UsesAgent" xml:space="preserve"><value>使用 RPCD Agent</value></data>
-  <data name="Settings.AppearanceLanguageDesc" xml:space="preserve"><value>选择应用主题和显示语言。</value></data>
-  <data name="Settings.RestartNotice" xml:space="preserve"><value>模块更改已保存。请重启 Remote PC Diagnostics，使已禁用或重新启用的模块生效。</value></data>
-  <data name="Settings.AiAssistant" xml:space="preserve"><value>AI 助手</value></data>
-  <data name="Settings.Enabled" xml:space="preserve"><value>已启用</value></data>
-  <data name="Settings.Disabled" xml:space="preserve"><value>已禁用</value></data>
-  <data name="Settings.Title" xml:space="preserve"><value>设置</value></data>
-  <data name="Settings.AiAssistantDesc" xml:space="preserve"><value>选择查看崩溃、卡死或错误摘要时打开的 AI。自动检测此电脑上正在运行或已安装的 AI 应用。</value></data>
-  <data name="Settings.AppearanceLanguage" xml:space="preserve"><value>外观和语言</value></data>
-  <data name="Settings.Required" xml:space="preserve"><value>必需</value></data>
-  <data name="Plans.Intro" xml:space="preserve"><value>在任何 Windows 电脑上免费开始，并可按需添加修复、品牌二维码报告、实时远程协助或 AI 监控。</value></data>
-  <data name="Module.DevicesTested" xml:space="preserve"><value>已测试的设备</value></data>
-  <data name="VideoPlayback.OneStreamFewer" xml:space="preserve"><value>减少一个流</value></data>
-  <data name="Route.NotFound" xml:space="preserve"><value>未找到。</value></data>
-  <data name="Undo.ChangesByCategory" xml:space="preserve"><value>按类别列出可撤销的更改</value></data>
-  <data name="VideoPlayback.OneStreamMore" xml:space="preserve"><value>增加一个流</value></data>
-  <data name="Nav.Settings" xml:space="preserve"><value>设置</value></data>
-  <data name="AiAssistant.Running" xml:space="preserve"><value>{0}（正在运行）</value></data>
-  <data name="AiAssistant.Detected" xml:space="preserve"><value>已检测到：{0}</value></data>
-  <data name="Nav.Plans" xml:space="preserve"><value>方案</value></data>
-  <data name="Route.Unavailable" xml:space="preserve"><value>此页面不可用。</value></data>
-  <data name="Chart.ConnectionDelayOverTime" xml:space="preserve"><value>连接延迟随时间变化</value></data>
-  <data name="AiAssistant.Installed" xml:space="preserve"><value>{0}（已安装）</value></data>
-  <data name="Nav.PlansTitle" xml:space="preserve"><value>套餐与升级</value></data>
-  <data name="Plans.Current" xml:space="preserve"><value>当前</value></data>
-  <data name="Plans.StartTrial" xml:space="preserve"><value>开始 14 天免费试用</value></data>
-  <data name="Chart.InternetDelay" xml:space="preserve"><value>互联网延迟</value></data>
-  <data name="Plans.WatchOverview" xml:space="preserve"><value>观看 2 分钟概览</value></data>
-  <data name="Chart.NoReply" xml:space="preserve"><value>无响应</value></data>
-  <data name="Chart.RouterDelay" xml:space="preserve"><value>路由器延迟</value></data>
-  <data name="SecurityAudit.ProfileUser" xml:space="preserve"><value>此电脑为 {0}，因此隐藏了仅供组织使用的 {1} 项设置。</value></data>
-  <data name="SecurityAudit.RecheckMany" xml:space="preserve"><value>重新检查这 {0} 项</value></data>
-  <data name="SecurityAudit.ViewDetailsHistory" xml:space="preserve"><value>在历史记录中查看详情</value></data>
-  <data name="SecurityAudit.SeverityLabel" xml:space="preserve"><value>严重性</value></data>
-  <data name="SecurityAudit.SearchSettings" xml:space="preserve"><value>搜索设置</value></data>
-  <data name="SecurityAudit.CurrentValueLabel" xml:space="preserve"><value>当前值</value></data>
-  <data name="SecurityAudit.RecheckTitle" xml:space="preserve"><value>仅重新检查这些设置，不运行完整审计</value></data>
-  <data name="SecurityAudit.LastRunSession" xml:space="preserve"><value>本次会话未运行 - 上次运行时间 {0}: {1} - {2}</value></data>
-  <data name="SecurityAudit.RecheckOne" xml:space="preserve"><value>重新检查</value></data>
-  <data name="SecurityAudit.NoAutoFix" xml:space="preserve"><value>无法自动修复：请在 Windows 中更改，然后重新检查</value></data>
-  <data name="SecurityAudit.ProfileAll" xml:space="preserve"><value>显示全部 {0} 项设置，包括 {1} 项仅供企业使用的设置。</value></data>
-  <data name="SecurityAudit.RecommendedValueLabel" xml:space="preserve"><value>建议值</value></data>
-  <data name="SecurityAudit.FilterResult" xml:space="preserve"><value>按结果筛选</value></data>
-  <data name="SecurityAudit.FilterCategory" xml:space="preserve"><value>按类别筛选</value></data>
-  <data name="SecurityAudit.CategoryLabel" xml:space="preserve"><value>类别</value></data>
-  <data name="SecurityAudit.ResultLabel" xml:space="preserve"><value>结果</value></data>
-  <data name="Undo.ExpandGroup" xml:space="preserve"><value>展开 {0}</value></data>
-  <data name="Undo.AdminNotice" xml:space="preserve"><value>Agent 会保留之前的更改记录。启用管理员修复模式即可查看并撤销所有更改；现在进行的更改也会保存到那里。</value></data>
-  <data name="Undo.SelectedCount" xml:space="preserve"><value>已选择 {0}/{1} 项</value></data>
-  <data name="Undo.CollapseGroup" xml:space="preserve"><value>折叠 {0}</value></data>
-  <data name="Undo.SelectAllCount" xml:space="preserve"><value>全选（{0}）</value></data>
-  <data name="Undo.PermanentLeft" xml:space="preserve"><value>{0} 项永久更改将保持原样。</value></data>
-  <data name="Undo.CommandLineLabel" xml:space="preserve"><value>命令行：</value></data>
-  <data name="Undo.PermanentCount" xml:space="preserve"><value>有 {0} 项永久更改无法撤销</value></data>
-  <data name="Undo.ConfirmClear" xml:space="preserve"><value>没有可撤销的项目。要清除列表吗？</value></data>
-  <data name="Undo.ConfirmAll" xml:space="preserve"><value>撤销全部 {0} 项更改？</value></data>
-  <data name="Undo.StoreReinstallNote" xml:space="preserve"><value>从 Microsoft Store 重新安装（需要联网）</value></data>
-  <data name="Undo.PendingCount" xml:space="preserve"><value>{1} 个类别中的 {0} 项更改</value></data>
-  <data name="Undo.GroupSelected" xml:space="preserve"><value>已选择 {0}/{1} 项</value></data>
-  <data name="Area.OpenFileManager" xml:space="preserve"><value>在文件管理器中打开</value></data>
-  <data name="Area.CollectingTimeline" xml:space="preserve"><value>正在收集共享时间线。</value></data>
-  <data name="Area.OpenGetHelp" xml:space="preserve"><value>在帮助应用中打开</value></data>
-  <data name="Area.FileManagerTitle" xml:space="preserve"><value>在文件管理器中打开：{0}</value></data>
-  <data name="Area.Unignore" xml:space="preserve"><value>取消忽略</value></data>
-  <data name="Area.ServiceProtected" xml:space="preserve"><value>Windows 需要此服务，无法在此处停止。</value></data>
-  <data name="Area.OpenAi" xml:space="preserve"><value>打开 {0}</value></data>
-  <data name="Area.Ignore" xml:space="preserve"><value>忽略</value></data>
-  <data name="Area.Actions" xml:space="preserve"><value>操作</value></data>
-  <data name="Area.UndoGroupReview" xml:space="preserve"><value>撤销组审核</value></data>
-  <data name="Area.CopyPrompt" xml:space="preserve"><value>复制提示词</value></data>
-  <data name="Area.ReviewGroupWithAi" xml:space="preserve"><value>使用 {0} 检查组</value></data>
-  <data name="Area.SeeLessMemory" xml:space="preserve"><value>查看减少内存使用的方法</value></data>
-  <data name="Area.ShowReviewed" xml:space="preserve"><value>显示已审核项</value></data>
-  <data name="Area.AnalyzeDump" xml:space="preserve"><value>分析转储文件</value></data>
-  <data name="Area.AllLargeFilesIgnored" xml:space="preserve"><value>列出的所有大文件均已忽略或删除。</value></data>
-  <data name="Area.SendToAi" xml:space="preserve"><value>发送给 {0}</value></data>
-  <data name="Area.CopyEventDetails" xml:space="preserve"><value>复制事件详细信息</value></data>
-  <data name="Area.CollectEvidenceReview" xml:space="preserve"><value>收集证据并使用 {0} 检查（已选 {1} 项）</value></data>
-  <data name="Area.MarkGroupReviewed" xml:space="preserve"><value>将组标记为已审核</value></data>
-  <data name="Area.NoEventsNeedReview" xml:space="preserve"><value>没有需要审核的事件。</value></data>
-  <data name="Area.FindRelatedEvidence" xml:space="preserve"><value>查找相关证据</value></data>
-  <data name="Area.IncludeTimeline" xml:space="preserve"><value>包含在共享时间线中</value></data>
-  <data name="Area.ShowNeedsReview" xml:space="preserve"><value>显示待审核项</value></data>
-  <data name="Area.Restart" xml:space="preserve"><value>重启</value></data>
-  <data name="Area.ClearIgnored" xml:space="preserve"><value>清除已忽略项（{0}）</value></data>
-  <data name="Area.ShowIgnored" xml:space="preserve"><value>显示已忽略项（{0}）</value></data>
-  <data name="Area.ReviewWithAi" xml:space="preserve"><value>使用 {0} 检查</value></data>
-  <data name="Area.HideIgnored" xml:space="preserve"><value>隐藏已忽略项</value></data>
-  <data name="Area.OpenLink" xml:space="preserve"><value>打开链接</value></data>
-  <data name="BenchUpload.CouldNotUpload" xml:space="preserve"><value>无法上传结果：{0}</value></data>
-  <data name="BenchUpload.UploadedAutoSingle" xml:space="preserve"><value>测试结束后自动上传：{0} 项结果。请从另一台电脑上传结果以进行比较。</value></data>
-  <data name="BenchUpload.UploadingToShop" xml:space="preserve"><value>正在将结果上传到您的商店。</value></data>
-  <data name="BenchUpload.PortalRejected" xml:space="preserve"><value>Portal 未接受这些结果：{0}</value></data>
-  <data name="BenchUpload.SignInRequired" xml:space="preserve"><value>请在此浏览器中登录 Portal 以上传基准测试结果。</value></data>
-  <data name="BenchUpload.ApiKeyRejected" xml:space="preserve"><value>商店 API 密钥被拒绝。请在 QA 与品牌设置中检查 rpd_live_ 密钥。</value></data>
-  <data name="BenchUpload.UploadedManualMany" xml:space="preserve"><value>已上传 {0} 项结果。您的商店现在有 {1} 台电脑可供比较。</value></data>
-  <data name="BenchUpload.CouldNotReach" xml:space="preserve"><value>无法连接到 Portal：{0}</value></data>
-  <data name="BenchUpload.Failed" xml:space="preserve"><value>上传失败：{0}</value></data>
-  <data name="BenchUpload.SubscriptionInactive" xml:space="preserve"><value>商店订阅或试用已失效。请在 Portal 的商店页面续订。</value></data>
-  <data name="BenchUpload.ReadingHardware" xml:space="preserve"><value>正在读取此电脑的硬件信息。</value></data>
-  <data name="BenchUpload.UploadedAutoMany" xml:space="preserve"><value>测试结束后自动上传：{0} 项结果。您的商店现在有 {1} 台电脑可供比较。</value></data>
-  <data name="BenchUpload.Uploading" xml:space="preserve"><value>正在上传…</value></data>
-  <data name="BenchUpload.UploadedManualSingle" xml:space="preserve"><value>已上传 {0} 项结果。请从另一台电脑上传结果以进行比较。</value></data>
-  <data name="BenchUpload.NoResults" xml:space="preserve"><value>目前没有可上传的测量结果。</value></data>
-  <data name="SecurityAudit.CurrentLabel" xml:space="preserve"><value>当前</value></data>
-  <data name="SecurityAudit.IdLabel" xml:space="preserve"><value>ID</value></data>
-  <data name="SecurityAudit.SettingLabel" xml:space="preserve"><value>设置</value></data>
-  <data name="SecurityAudit.RecommendedLabel" xml:space="preserve"><value>建议</value></data>
-  <data name="Checks.ResizePanes" xml:space="preserve"><value>调整窗格大小</value></data>
-  <data name="Checks.SelectAllGroup" xml:space="preserve"><value>全选 {0}</value></data>
-  <data name="Checks.StopToChangeSelection" xml:space="preserve"><value>请先停止正在运行的检查以更改选择</value></data>
-  <data name="Checks.SelectAllOrNone" xml:space="preserve"><value>全选或取消全选</value></data>
-  <data name="Checks.ShowingOnlyFilter" xml:space="preserve"><value>仅显示{0}检查（点击显示全部）</value></data>
-  <data name="Checks.ShowOnlyFilter" xml:space="preserve"><value>仅显示{0}检查</value></data>
-  <data name="Layout.ShopLogoAlt" xml:space="preserve"><value>门店徽标</value></data>
-  <data name="Layout.ShopInactiveTitle" xml:space="preserve"><value>未找到门店代码“{0}”或订阅未激活</value></data>
-  <data name="Layout.ShopInactiveDetail" xml:space="preserve"><value>门户报告该门店组未处于激活状态。请联系技术员确认门店代码或续订门户套餐。</value></data>
-  <data name="Layout.ShopSessionLimitTitle" xml:space="preserve"><value>门店“{0}”已达到并发远程会话上限</value></data>
-  <data name="Layout.ShopSessionLimitDetail" xml:space="preserve"><value>该门店套餐中的所有并发远程技术员席位均已被占用。请联系门店关闭已结束的会话或升级套餐。</value></data>
-  <data name="Layout.ShopUnreachableTitle" xml:space="preserve"><value>无法在门户中验证门店“{0}”</value></data>
-  <data name="Layout.ShopUnreachableDetail" xml:space="preserve"><value>请检查网络连接和门户 URL。</value></data>
-  <data name="DetailTable.DefaultError" xml:space="preserve"><value>无法读取此电脑上的这些详细信息。</value></data>
-  <data name="DetailTable.DefaultEmpty" xml:space="preserve"><value>此电脑上没有可用的详细信息。</value></data>
-  <data name="Area.SaveEventReviewFailed" xml:space="preserve"><value>无法保存事件审阅状态。</value></data>
-  <data name="Area.CopyingPrompt" xml:space="preserve"><value>正在复制提示词…</value></data>
-  <data name="Area.OpeningAi" xml:space="preserve"><value>正在打开 {0}…</value></data>
-  <data name="Area.PromptSentTo" xml:space="preserve"><value>已将提示词发送至 {0}。</value></data>
-  <data name="Area.CollectingRelatedEvents" xml:space="preserve"><value>正在收集相关事件…</value></data>
-  <data name="Area.DetailsPromptCopied" xml:space="preserve"><value>详细信息和提示词已复制到剪贴板。</value></data>
-  <data name="Area.DetailsCopyFailed" xml:space="preserve"><value>无法将详细信息复制到剪贴板。</value></data>
-  <data name="Area.GroupSummaryCopied" xml:space="preserve"><value>分组摘要已复制到剪贴板。</value></data>
-  <data name="Area.GroupSummaryCopiedReview" xml:space="preserve"><value>分组摘要已复制。粘贴到 {0} 前请先检查内容。</value></data>
-  <data name="Area.GroupSummaryCopyFailed" xml:space="preserve"><value>无法复制分组摘要。</value></data>
-  <data name="Area.EventDetailsCopied" xml:space="preserve"><value>事件详情已复制。</value></data>
-  <data name="Area.EventDetailsCopyFailed" xml:space="preserve"><value>无法复制事件详情。</value></data>
-  <data name="Area.GetHelpOpenFailed" xml:space="preserve"><value>无法打开“获取帮助”。请从“开始”菜单打开并搜索 Windows 更新疑难解答。</value></data>
-  <data name="Area.OpenFileInManagerFailed" xml:space="preserve"><value>无法在文件资源管理器中打开“{0}”。</value></data>
-  <data name="Area.OpenFileManagerError" xml:space="preserve"><value>无法打开文件资源管理器：{0}</value></data>
-  <data name="Settings.ChangeSettingFailed" xml:space="preserve"><value>无法更改设置：{0}</value></data>
-  <data name="Undo.AlreadyUndone" xml:space="preserve"><value>已撤销或不再列表中。</value></data>
-  <data name="Plans.TrialNote" xml:space="preserve"><value>所有付费套餐均提供 14 天完整免费试用——无需信用卡即可开始，随时可切换或取消。</value></data>
-  <data name="Plans.PeriodForever" xml:space="preserve"><value>永久</value></data>
-  <data name="Plans.PeriodMonth" xml:space="preserve"><value>/ 月</value></data>
-  <data name="Plans.BadgeMostPopular" xml:space="preserve"><value>最受欢迎</value></data>
-  <data name="Plans.TierFree.Name" xml:space="preserve"><value>免费版</value></data>
-  <data name="Plans.TierFree.Tagline" xml:space="preserve"><value>几分钟内检查任意 Windows 电脑的健康状况。</value></data>
-  <data name="Plans.TierFree.Cta" xml:space="preserve"><value>已包含在此 Windows 应用中</value></data>
-  <data name="Plans.TierFree.Feature1" xml:space="preserve"><value>全面电脑健康检查：电池、存储、速度与启动应用</value></data>
-  <data name="Plans.TierFree.Feature2" xml:space="preserve"><value>屏幕、键盘、扬声器、麦克风与摄像头的交互式测试</value></data>
-  <data name="Plans.TierFree.Feature3" xml:space="preserve"><value>易于阅读的摘要报告，支持保存或打印</value></data>
-  <data name="Plans.TierBench.Tagline" xml:space="preserve"><value>添加后台代理，解锁系统修复、实时传感器和撤销功能。</value></data>
-  <data name="Plans.TierBench.Cta" xml:space="preserve"><value>免费试用 Bench →</value></data>
-  <data name="Plans.TierBench.Feature1" xml:space="preserve"><value>包含免费版全部功能</value></data>
-  <data name="Plans.TierBench.Feature2" xml:space="preserve"><value>安全的一键 Windows 修复、更新与清理</value></data>
-  <data name="Plans.TierBench.Feature3" xml:space="preserve"><value>实时温度、风扇转速与硬盘早期磨损读数</value></data>
-  <data name="Plans.TierBench.Feature4" xml:space="preserve"><value>完整历史记录与一键撤销（重启后同样有效）</value></data>
-  <data name="Plans.TierBench.Feature5" xml:space="preserve"><value>在网页门户中管理您的电脑（1 名技术员）</value></data>
-  <data name="Plans.TierShop.Tagline" xml:space="preserve"><value>为客户提供带有您品牌标识的可扫码二维码健康报告。</value></data>
-  <data name="Plans.TierShop.Cta" xml:space="preserve"><value>免费试用 Shop →</value></data>
-  <data name="Plans.TierShop.Feature1" xml:space="preserve"><value>包含 Bench 全部功能</value></data>
-  <data name="Plans.TierShop.Feature2" xml:space="preserve"><value>客户可用手机扫码查看的品牌二维码健康报告</value></data>
-  <data name="Plans.TierShop.Feature3" xml:space="preserve"><value>每份报告均展示门店徽标、联系方式与保修条款</value></data>
-  <data name="Plans.TierShop.Feature4" xml:space="preserve"><value>最多支持 3 名团队成员共享访问</value></data>
-  <data name="Plans.TierPro.Tagline" xml:space="preserve"><value>随时随地通过网页浏览器为客户提供实时远程支持。</value></data>
-  <data name="Plans.TierPro.Cta" xml:space="preserve"><value>免费试用 Pro →</value></data>
-  <data name="Plans.TierPro.Feature1" xml:space="preserve"><value>包含 Shop 全部功能</value></data>
-  <data name="Plans.TierPro.Feature2" xml:space="preserve"><value>直接从浏览器在客户电脑上运行实时诊断</value></data>
-  <data name="Plans.TierPro.Feature3" xml:space="preserve"><value>每次会话均需客户批准，并可随时来回交接控制权</value></data>
-  <data name="Plans.TierPro.Feature4" xml:space="preserve"><value>最多支持 5 个并发实时会话及 5 名团队成员</value></data>
-  <data name="Plans.TierMsp.Tagline" xml:space="preserve"><value>添加 AI 助手与自动健康监控功能。</value></data>
-  <data name="Plans.TierMsp.Cta" xml:space="preserve"><value>免费试用 MSP + AI →</value></data>
-  <data name="Plans.TierMsp.Feature1" xml:space="preserve"><value>包含 Pro 全部功能</value></data>
-  <data name="Plans.TierMsp.Feature2" xml:space="preserve"><value>连接 AI 助手以运行检查并解释问题</value></data>
-  <data name="Plans.TierMsp.Feature3" xml:space="preserve"><value>自动定时健康检查、趋势分析与早期预警</value></data>
-  <data name="Plans.TierMsp.Feature4" xml:space="preserve"><value>最多支持 25 个实时会话及 10 名团队成员</value></data>
-  <data name="Plans.TierHome.Name" xml:space="preserve"><value>单台电脑</value></data>
-  <data name="Plans.TierHome.Tagline" xml:space="preserve"><value>在此电脑上解锁 Agent 检查和安全修复。</value></data>
-  <data name="Plans.TierHome.Feature1" xml:space="preserve"><value>包含 Free 的全部功能</value></data>
-  <data name="Plans.TierHome.Feature2" xml:space="preserve"><value>Agent 检查，例如崩溃和事件日志</value></data>
-  <data name="Plans.TierHome.Feature3" xml:space="preserve"><value>安全的一键 Windows 修复、更新与清理</value></data>
-  <data name="Plans.TierHome.Feature4" xml:space="preserve"><value>仅限 1 台电脑</value></data>
-  <data name="Plans.PeriodOneTime" xml:space="preserve"><value>一次性</value></data>
-  <data name="Plans.ComingSoon" xml:space="preserve"><value>即将推出</value></data>
-  <data name="Plans.Home.Buy" xml:space="preserve"><value>以 {0} 购买</value></data>
-  <data name="Plans.Home.Waiting" xml:space="preserve"><value>请在浏览器中完成付款。付款几秒后，此电脑会自动解锁。</value></data>
-  <data name="Plans.Home.Unlocked" xml:space="preserve"><value>已在此电脑上解锁。Agent 检查和修复功能已可使用。</value></data>
-  <data name="Plans.Home.InstallAgent" xml:space="preserve"><value>安装 Agent</value></data>
-  <data name="Plans.Home.PaidInstallAgent" xml:space="preserve"><value>已付款。请安装 Agent 以完成设置：该计划的检查和修复在 Agent 中运行。Windows 会询问一次是否允许安装程序。</value></data>
-  <data name="Plans.Home.StoreOnly" xml:space="preserve"><value>在 Microsoft Store 版应用中销售</value></data>
-  <data name="Promo.PlansOverview.Title" xml:space="preserve"><value>哪种套餐最适合我？</value></data>
-  <data name="Promo.PlansOverview.Subtitle" xml:space="preserve"><value>2 分钟简明介绍免费版、Bench、Shop、Pro 与 MSP + AI 套餐。</value></data>
-  <data name="Promo.PlansOverview.Highlight1" xml:space="preserve"><value>免费版 ($0)：几分钟检查任意电脑健康状况——电池、存储、速度、屏幕、键盘、扬声器与摄像头。</value></data>
-  <data name="Promo.PlansOverview.HighlightOnePc" xml:space="preserve"><value>One PC ($9 一次性)：在一台电脑上解锁代理，获得崩溃、事件日志等代理检查及安全的一键 Windows 修复。在 Windows 应用中购买，无需订阅。</value></data>
-  <data name="Promo.PlansOverview.Highlight2" xml:space="preserve"><value>Bench ($19/月)：添加后台代理，获得一键 Windows 修复、实时温度与风扇读数、完整撤销历史及门户电脑管理。</value></data>
-  <data name="Promo.PlansOverview.Highlight3" xml:space="preserve"><value>Shop ($29/月)：分享带有您徽标与保修信息的品牌二维码健康报告，客户可用手机扫码验证。</value></data>
-  <data name="Promo.PlansOverview.Highlight4" xml:space="preserve"><value>Pro ($49/月)：经客户批准后，直接通过网页浏览器运行诊断并提供实时支持，轻松交接控制权。</value></data>
-  <data name="Promo.PlansOverview.Highlight5" xml:space="preserve"><value>MSP + AI ($99/月)：连接 AI 助手运行检查并解释问题，并支持自动定时健康检查与早期预警通知。</value></data>
-  <data name="Promo.AgentOverview.Title" xml:space="preserve"><value>后台代理与一键修复</value></data>
-  <data name="Promo.AgentOverview.Subtitle" xml:space="preserve"><value>解锁实时温度与风扇读数、安全 Windows 修复及带撤销功能的完整历史记录。</value></data>
-  <data name="Promo.AgentOverview.Highlight1" xml:space="preserve"><value>实时查看处理器和显卡温度、风扇转速以及硬盘早期磨损预警。</value></data>
-  <data name="Promo.AgentOverview.Highlight2" xml:space="preserve"><value>一键安全执行 Windows 修复、系统更新、安全修复与启动项清理。</value></data>
-  <data name="Promo.AgentOverview.Highlight3" xml:space="preserve"><value>每项更改都会记录在历史记录中，支持一键撤销——重启后同样有效。</value></data>
-  <data name="Promo.RelayHelpdesk.Title" xml:space="preserve"><value>浏览器中的实时远程支持</value></data>
-  <data name="Promo.RelayHelpdesk.Subtitle" xml:space="preserve"><value>经客户授权后随时随地提供远程帮助，并轻松交接控制权。</value></data>
-  <data name="Promo.RelayHelpdesk.Highlight1" xml:space="preserve"><value>无需接管客户整个桌面，即可在浏览器中远程运行完全相同的电脑健康检查。</value></data>
-  <data name="Promo.RelayHelpdesk.Highlight2" xml:space="preserve"><value>电脑前的用户始终掌握主导权，并批准每一次会话。</value></data>
-  <data name="Promo.RelayHelpdesk.Highlight3" xml:space="preserve"><value>随时来回交接控制权，并清晰记录每一次检查和修复。</value></data>
-  <data name="Promo.RelayRepairShop.Title" xml:space="preserve"><value>面向维修门店的品牌二维码健康报告</value></data>
-  <data name="Promo.RelayRepairShop.Subtitle" xml:space="preserve"><value>为每位客户提供可扫码查验的证明，确认其维修或翻新电脑已通过全部测试。</value></data>
-  <data name="Promo.RelayRepairShop.Highlight1" xml:space="preserve"><value>生成带有门店徽标、联系方式与保修条款的防篡改二维码健康报告。</value></data>
-  <data name="Promo.RelayRepairShop.Highlight2" xml:space="preserve"><value>客户和买家可用手机扫描二维码，随时查看经验证的测试结果。</value></data>
-  <data name="Promo.RelayRepairShop.Highlight3" xml:space="preserve"><value>在每台检测台电脑上标准化接修检测、压力测试与维修后复验流程。</value></data>
-  <data name="Area.MarkReviewed" xml:space="preserve"><value>标记为已审阅</value></data>
-  <data name="Area.UndoReview" xml:space="preserve"><value>撤销审阅</value></data>
-  <data name="ShopDialog.DefaultShopName" xml:space="preserve"><value>远程维修门店</value></data>
-  <data name="Shared.WorkflowReportBox.Redo" xml:space="preserve"><value>重做</value></data>
-  <data name="Shared.WorkflowReportBox.Redoing" xml:space="preserve"><value>正在重做…</value></data>
-  <data name="AreaCard.WindowsVersion" xml:space="preserve"><value>Windows 版本</value></data>
-  <data name="AreaCard.WifiSignalLink" xml:space="preserve"><value>Wi-Fi 信号与连接</value></data>
-  <data name="AreaCard.Computer" xml:space="preserve"><value>计算机</value></data>
-  <data name="AreaCard.Processor" xml:space="preserve"><value>处理器</value></data>
-  <data name="AreaCard.Storage" xml:space="preserve"><value>存储</value></data>
-  <data name="AreaCard.Graphics" xml:space="preserve"><value>显卡</value></data>
-  <data name="AreaCard.NetworkAdapters" xml:space="preserve"><value>网络适配器</value></data>
-  <data name="AreaCard.Bios" xml:space="preserve"><value>BIOS</value></data>
-  <data name="AreaCard.BatteryHealth" xml:space="preserve"><value>电池健康状态</value></data>
-  <data name="AreaCard.BiosUpdateStatus" xml:space="preserve"><value>BIOS 更新状态</value></data>
-  <data name="AreaCard.DeveloperToolchains" xml:space="preserve"><value>开发者工具链</value></data>
-  <data name="AreaCard.DeveloperSystemSettings" xml:space="preserve"><value>开发者系统设置</value></data>
-  <data name="AreaCard.LikelyBenign" xml:space="preserve"><value>可能无害</value></data>
-  <data name="AreaCard.RecentNetworkEvents" xml:space="preserve"><value>近期网络事件</value></data>
-  <data name="AreaCard.InstalledPrograms" xml:space="preserve"><value>已安装的程序</value></data>
-  <data name="AreaCard.BrowserAcceleration" xml:space="preserve"><value>浏览器图形加速</value></data>
-  <data name="AreaCard.FirefoxAddOns" xml:space="preserve"><value>Firefox 附加组件</value></data>
-  <data name="AreaCard.MostCpuDiskActivity" xml:space="preserve"><value>CPU 与磁盘占用最高</value></data>
-  <data name="AreaCard.SecurityChipTpm" xml:space="preserve"><value>安全芯片 (TPM)</value></data>
-  <data name="AreaCard.WindowsFirewall" xml:space="preserve"><value>Windows 防火墙</value></data>
-  <data name="AreaCard.SoundDrivers" xml:space="preserve"><value>声卡驱动</value></data>
-  <data name="AreaCard.WindowsHostsFile" xml:space="preserve"><value>Windows hosts 文件</value></data>
-  <data name="AreaCard.DeliveryOptimization" xml:space="preserve"><value>传递优化</value></data>
-  <data name="AreaCard.TopLargeFiles" xml:space="preserve"><value>最大文件列表</value></data>
-  <data name="AreaCard.RunningServices" xml:space="preserve"><value>正在运行的服务</value></data>
-  <data name="AreaCard.DisabledServices" xml:space="preserve"><value>已禁用的服务</value></data>
-  <data name="AreaCard.AllServices" xml:space="preserve"><value>所有服务</value></data>
-  <data name="AreaCard.SensorDrivers" xml:space="preserve"><value>传感器驱动</value></data>
-  <data name="AreaCard.VideoPortsBios" xml:space="preserve"><value>BIOS 中的视频端口</value></data>
-  <data name="AreaCard.Memory" xml:space="preserve"><value>内存</value></data>
-  <data name="AreaCard.DevicesDroppingTogether" xml:space="preserve"><value>同时断开的设备</value></data>
-  <data name="AreaCard.UsbErrorsSystemLog" xml:space="preserve"><value>系统日志中的 USB 错误</value></data>
-  <data name="AreaCard.UsbPortsBios" xml:space="preserve"><value>BIOS 中的 USB 端口</value></data>
-  <data name="AreaCard.MediaApps" xml:space="preserve"><value>媒体应用</value></data>
-  <data name="AreaAct.StopWakingPc" xml:space="preserve"><value>阻止其唤醒电脑</value></data>
-  <data name="AreaAct.Unmute" xml:space="preserve"><value>取消静音</value></data>
-  <data name="AreaAct.EvenOutBalance" xml:space="preserve"><value>均衡声道平衡</value></data>
-  <data name="AreaAct.ResetDefaultFormat" xml:space="preserve"><value>重置为默认格式</value></data>
-  <data name="AreaAct.TurnEnhancementsOn" xml:space="preserve"><value>开启音效增强</value></data>
-  <data name="AreaAct.TurnEnhancementsOff" xml:space="preserve"><value>关闭音效增强</value></data>
-  <data name="AreaAct.CheckInstallDrivers" xml:space="preserve"><value>检查并安装驱动更新</value></data>
-  <data name="AreaAct.OpenAudioAccessibility" xml:space="preserve"><value>打开音频辅助功能</value></data>
-  <data name="AreaAct.OpenMicPrivacy" xml:space="preserve"><value>打开麦克风隐私设置</value></data>
-  <data name="AreaAct.OpenVolumeMixer" xml:space="preserve"><value>打开音量合成器</value></data>
-  <data name="AreaAct.CloseApp" xml:space="preserve"><value>关闭应用</value></data>
-  <data name="AreaAct.Delete" xml:space="preserve"><value>删除</value></data>
-  <data name="AreaAct.Install" xml:space="preserve"><value>安装</value></data>
-  <data name="AreaAct.RestartFinishBios" xml:space="preserve"><value>重启以完成 BIOS 更新</value></data>
-  <data name="AreaAct.CreateDevDrive" xml:space="preserve"><value>创建开发驱动器</value></data>
-  <data name="AreaAct.SetAcMaxCpu100" xml:space="preserve"><value>将接通电源时的最大处理器状态设为 100%</value></data>
-  <data name="AreaAct.SwitchToBalanced" xml:space="preserve"><value>切换为平衡模式</value></data>
-  <data name="AreaAct.TurnOnStorageSense" xml:space="preserve"><value>开启存储感知</value></data>
-  <data name="AreaAct.CleanTempFiles" xml:space="preserve"><value>清理临时文件</value></data>
-  <data name="AreaAct.UsePublicDns" xml:space="preserve"><value>使用公共 DNS</value></data>
-  <data name="AreaAct.RestartThenBenchmark" xml:space="preserve"><value>重启后运行基准测试</value></data>
-  <data name="AreaAct.RestartMemoryTest" xml:space="preserve"><value>重启以运行内存测试</value></data>
-  <data name="AreaAct.CancelRestart" xml:space="preserve"><value>取消重启</value></data>
-  <data name="AreaAct.RepairComponentStore" xml:space="preserve"><value>修复 Windows 组件存储</value></data>
-  <data name="AreaAct.RepairSystemFiles" xml:space="preserve"><value>修复受保护的系统文件</value></data>
-  <data name="AreaCol.Value" xml:space="preserve"><value>值</value></data>
-  <data name="AreaCol.Detail" xml:space="preserve"><value>项目</value></data>
-  <data name="AreaCol.When" xml:space="preserve"><value>时间</value></data>
-  <data name="AreaCol.Status" xml:space="preserve"><value>状态</value></data>
-  <data name="AreaCol.Version" xml:space="preserve"><value>版本</value></data>
-  <data name="AreaCol.Type" xml:space="preserve"><value>类型</value></data>
-  <data name="AreaCol.Reading" xml:space="preserve"><value>读数</value></data>
-  <data name="AreaCol.Size" xml:space="preserve"><value>大小</value></data>
-  <data name="AreaCol.Manufacturer" xml:space="preserve"><value>制造商</value></data>
-  <data name="AreaCol.Device" xml:space="preserve"><value>设备</value></data>
-  <data name="AreaCol.Details" xml:space="preserve"><value>详情</value></data>
-  <data name="AreaCol.Setting" xml:space="preserve"><value>设置</value></data>
-  <data name="AreaCol.Source" xml:space="preserve"><value>来源</value></data>
-  <data name="AreaCol.Speed" xml:space="preserve"><value>速度</value></data>
-  <data name="AreaCol.Model" xml:space="preserve"><value>型号</value></data>
-  <data name="AreaCol.ConnectedTo" xml:space="preserve"><value>连接到</value></data>
-  <data name="AreaCol.Property" xml:space="preserve"><value>属性</value></data>
-  <data name="AreaCol.Toolchain" xml:space="preserve"><value>工具链</value></data>
-  <data name="AreaCol.Provider" xml:space="preserve"><value>提供程序</value></data>
-  <data name="AreaCol.Event" xml:space="preserve"><value>事件</value></data>
-  <data name="AreaCol.Installed" xml:space="preserve"><value>安装日期</value></data>
-  <data name="AreaCol.AsleepFor" xml:space="preserve"><value>睡眠时长</value></data>
-  <data name="AreaCol.Why" xml:space="preserve"><value>原因</value></data>
-  <data name="AreaCol.IpAddress" xml:space="preserve"><value>IP 地址</value></data>
-  <data name="AreaCol.App" xml:space="preserve"><value>应用</value></data>
-  <data name="AreaCol.Adapter" xml:space="preserve"><value>适配器</value></data>
-  <data name="AreaCol.Check" xml:space="preserve"><value>检查</value></data>
-  <data name="AreaCol.Result" xml:space="preserve"><value>结果</value></data>
-  <data name="AreaCol.Display" xml:space="preserve"><value>显示器</value></data>
-  <data name="AreaCol.ConnectedBy" xml:space="preserve"><value>连接方式</value></data>
-  <data name="AreaCol.DockOrHub" xml:space="preserve"><value>扩展坞或集线器</value></data>
-  <data name="AreaCol.Category" xml:space="preserve"><value>类别</value></data>
-  <data name="AreaCol.Date" xml:space="preserve"><value>日期</value></data>
-  <data name="AreaCol.Where" xml:space="preserve"><value>位置</value></data>
-  <data name="AreaCol.Times" xml:space="preserve"><value>次数</value></data>
-  <data name="AreaCol.LastSeen" xml:space="preserve"><value>最近出现</value></data>
-  <data name="AreaCol.Update" xml:space="preserve"><value>更新</value></data>
-  <data name="AreaCol.Program" xml:space="preserve"><value>程序</value></data>
-  <data name="AreaCol.Publisher" xml:space="preserve"><value>发布者</value></data>
-  <data name="AreaCol.SleepState" xml:space="preserve"><value>睡眠状态</value></data>
-  <data name="AreaCol.WentToSleep" xml:space="preserve"><value>进入睡眠</value></data>
-  <data name="AreaCol.BatteryUsed" xml:space="preserve"><value>耗电量</value></data>
-  <data name="AreaCol.PerHour" xml:space="preserve"><value>每小时</value></data>
-  <data name="AreaCol.WokeAt" xml:space="preserve"><value>唤醒时间</value></data>
-  <data name="AreaCol.WokeBecause" xml:space="preserve"><value>唤醒原因</value></data>
-  <data name="AreaCol.SetBy" xml:space="preserve"><value>设置者</value></data>
-  <data name="AreaCol.WakesPcAt" xml:space="preserve"><value>唤醒电脑时间</value></data>
-  <data name="AreaCol.KeepsAwake" xml:space="preserve"><value>保持唤醒</value></data>
-  <data name="AreaCol.RequestedBy" xml:space="preserve"><value>请求者</value></data>
-  <data name="AreaCol.Service" xml:space="preserve"><value>服务</value></data>
-  <data name="AreaCol.Host" xml:space="preserve"><value>主机</value></data>
-  <data name="AreaCol.Hostname" xml:space="preserve"><value>主机名</value></data>
-  <data name="AreaCol.File" xml:space="preserve"><value>文件</value></data>
-  <data name="AreaCol.Crashes" xml:space="preserve"><value>崩溃次数</value></data>
-  <data name="AreaCol.Freezes" xml:space="preserve"><value>卡死次数</value></data>
-  <data name="AreaCol.LastTime" xml:space="preserve"><value>最近一次</value></data>
-  <data name="AreaCol.Drive" xml:space="preserve"><value>驱动器</value></data>
-  <data name="AreaCol.Total" xml:space="preserve"><value>总计</value></data>
-  <data name="AreaCol.Used" xml:space="preserve"><value>已用</value></data>
-  <data name="AreaCol.Free" xml:space="preserve"><value>可用</value></data>
-  <data name="AreaCol.PercentUsed" xml:space="preserve"><value>已用 %</value></data>
-  <data name="AreaCol.Format" xml:space="preserve"><value>格式</value></data>
-  <data name="AreaCol.FileName" xml:space="preserve"><value>文件名</value></data>
-  <data name="AreaCol.Copies" xml:space="preserve"><value>副本数</value></data>
-  <data name="AreaCol.WastedSpace" xml:space="preserve"><value>浪费空间</value></data>
-  <data name="AreaCol.Locations" xml:space="preserve"><value>位置</value></data>
-  <data name="AreaCol.WhatHappened" xml:space="preserve"><value>发生的情况</value></data>
-  <data name="AreaCol.DriverAtTime" xml:space="preserve"><value>当时的驱动</value></data>
-  <data name="AreaCol.Time" xml:space="preserve"><value>时间</value></data>
-  <data name="AreaCol.Charge" xml:space="preserve"><value>电量</value></data>
-  <data name="AreaCol.Remaining" xml:space="preserve"><value>剩余</value></data>
-  <data name="AreaCol.Drain" xml:space="preserve"><value>耗电</value></data>
-  <data name="AreaCol.Voltage" xml:space="preserve"><value>电压</value></data>
-  <data name="AreaCol.Measure" xml:space="preserve"><value>指标</value></data>
-  <data name="AreaCol.Seconds" xml:space="preserve"><value>秒</value></data>
-  <data name="AreaCol.Phase" xml:space="preserve"><value>阶段</value></data>
-  <data name="AreaCol.CpuC" xml:space="preserve"><value>CPU °C</value></data>
-  <data name="AreaCol.CpuLoadPct" xml:space="preserve"><value>CPU 负载 %</value></data>
-  <data name="AreaCol.FanRpm" xml:space="preserve"><value>风扇转速</value></data>
-  <data name="AreaCol.Sensor" xml:space="preserve"><value>传感器</value></data>
-  <data name="AreaCol.State" xml:space="preserve"><value>状态</value></data>
-  <data name="AreaCol.Maker" xml:space="preserve"><value>厂商</value></data>
-  <data name="AreaCol.Connected" xml:space="preserve"><value>已连接</value></data>
-  <data name="AreaCol.Resolution" xml:space="preserve"><value>分辨率</value></data>
-  <data name="AreaCol.RefreshRate" xml:space="preserve"><value>刷新率</value></data>
-  <data name="AreaCol.Scaling" xml:space="preserve"><value>缩放比例</value></data>
-  <data name="AreaCol.Hdr" xml:space="preserve"><value>HDR</value></data>
-  <data name="AreaCol.Graphics" xml:space="preserve"><value>显卡</value></data>
-  <data name="AreaCol.Edid" xml:space="preserve"><value>EDID</value></data>
-  <data name="AreaCol.Offset" xml:space="preserve"><value>偏移量</value></data>
-  <data name="AreaCol.Expected" xml:space="preserve"><value>预期值</value></data>
-  <data name="AreaCol.ReadBack" xml:space="preserve"><value>读回值</value></data>
-  <data name="AreaCol.WrongBits" xml:space="preserve"><value>错误位</value></data>
-  <data name="AreaCol.Pattern" xml:space="preserve"><value>模式</value></data>
-  <data name="AreaCol.Pass" xml:space="preserve"><value>轮次</value></data>
-  <data name="AreaCol.Processor" xml:space="preserve"><value>处理器</value></data>
-  <data name="AreaCol.Socket" xml:space="preserve"><value>插槽</value></data>
-  <data name="AreaCol.Cores" xml:space="preserve"><value>核心数</value></data>
-  <data name="AreaCol.Threads" xml:space="preserve"><value>线程数</value></data>
-  <data name="AreaCol.MaxSpeed" xml:space="preserve"><value>最大频率</value></data>
-  <data name="AreaCol.Slot" xml:space="preserve"><value>插槽</value></data>
-  <data name="AreaCol.Bank" xml:space="preserve"><value>内存通道</value></data>
-  <data name="AreaCol.FormFactor" xml:space="preserve"><value>外形规格</value></data>
-  <data name="AreaCol.PartNumber" xml:space="preserve"><value>部件号</value></data>
-  <data name="AreaCol.Connection" xml:space="preserve"><value>连接</value></data>
-  <data name="AreaCol.Partitions" xml:space="preserve"><value>分区</value></data>
-  <data name="AreaCol.DriverVersion" xml:space="preserve"><value>驱动版本</value></data>
-  <data name="AreaCol.DriverDate" xml:space="preserve"><value>驱动日期</value></data>
-  <data name="AreaCol.DisplayMode" xml:space="preserve"><value>显示模式</value></data>
-  <data name="AreaCol.Name" xml:space="preserve"><value>名称</value></data>
-  <data name="AreaCol.Id" xml:space="preserve"><value>ID</value></data>
-  <data name="AreaCol.RunsAt" xml:space="preserve"><value>当前速率</value></data>
-  <data name="AreaCol.CanRunAt" xml:space="preserve"><value>最高支持速率</value></data>
-  <data name="AreaCol.ControllerOrHub" xml:space="preserve"><value>控制器或集线器</value></data>
-  <data name="AreaCol.Kind" xml:space="preserve"><value>类型</value></data>
-  <data name="AreaCol.PortsInUse" xml:space="preserve"><value>已用端口</value></data>
-  <data name="AreaCol.Devices" xml:space="preserve"><value>设备</value></data>
-  <data name="AreaCol.AlsoHas" xml:space="preserve"><value>其他功能</value></data>
-  <data name="AreaCol.DevicesDropped" xml:space="preserve"><value>断开的设备</value></data>
-  <data name="AreaCol.Message" xml:space="preserve"><value>消息</value></data>
-  <data name="AreaRow.ReleaseDate" xml:space="preserve"><value>发布日期</value></data>
-  <data name="AreaRow.Exclusions" xml:space="preserve"><value>排除项</value></data>
-  <data name="AreaRow.RealtimeProtection" xml:space="preserve"><value>实时保护</value></data>
-  <data name="AreaRow.Recommendation" xml:space="preserve"><value>建议</value></data>
-  <data name="AreaRow.Mode" xml:space="preserve"><value>模式</value></data>
-  <data name="AreaRow.ValuesItCanTake" xml:space="preserve"><value>可选值</value></data>
-  <data name="AreaRow.PowerSource" xml:space="preserve"><value>电源</value></data>
-  <data name="AreaRow.PowerMode" xml:space="preserve"><value>电源模式</value></data>
-  <data name="AreaRow.CpuPerfLimitAc" xml:space="preserve"><value>处理器性能上限（接通电源）</value></data>
-  <data name="AreaRow.EstimatedBatteryHealth" xml:space="preserve"><value>预计电池健康度</value></data>
-  <data name="AreaRow.CurrentCharge" xml:space="preserve"><value>当前电量</value></data>
-  <data name="AreaRow.PowerState" xml:space="preserve"><value>电源状态</value></data>
-  <data name="AreaRow.SecureBoot" xml:space="preserve"><value>安全启动</value></data>
-  <data name="AreaRow.Impact" xml:space="preserve"><value>影响</value></data>
-  <data name="AreaRow.Package" xml:space="preserve"><value>安装包</value></data>
-  <data name="AreaRow.DownloadSize" xml:space="preserve"><value>下载大小</value></data>
-  <data name="AreaRow.Summary" xml:space="preserve"><value>摘要</value></data>
-  <data name="AreaRow.ReleaseNotes" xml:space="preserve"><value>发行说明</value></data>
-  <data name="AreaRow.Baseboard" xml:space="preserve"><value>主板</value></data>
-  <data name="AreaRow.BiosVersion" xml:space="preserve"><value>BIOS 版本</value></data>
-  <data name="AreaRow.BiosVendor" xml:space="preserve"><value>BIOS 厂商</value></data>
-  <data name="AreaRow.FirmwareMode" xml:space="preserve"><value>固件模式</value></data>
-  <data name="AreaRow.BiosFamily" xml:space="preserve"><value>BIOS 系列</value></data>
-  <data name="AreaRow.UpdateProvider" xml:space="preserve"><value>更新提供程序</value></data>
-  <data name="AreaRow.PathExclusions" xml:space="preserve"><value>路径排除</value></data>
-  <data name="AreaRow.ProcessExclusions" xml:space="preserve"><value>进程排除</value></data>
-  <data name="AreaRow.Wsl2MemoryLimit" xml:space="preserve"><value>WSL 2 内存上限 (.wslconfig)</value></data>
-  <data name="AreaRow.SystemDns" xml:space="preserve"><value>系统 DNS</value></data>
-  <data name="AreaRow.Ipv6Fallback" xml:space="preserve"><value>IPv6 回退</value></data>
-  <data name="AreaRow.PageFileInUse" xml:space="preserve"><value>已用页面文件</value></data>
-  <data name="AreaRow.PageFile" xml:space="preserve"><value>页面文件</value></data>
-  <data name="AreaRow.InUse" xml:space="preserve"><value>已使用</value></data>
-  <data name="AreaRow.UsableByWindows" xml:space="preserve"><value>Windows 可用</value></data>
-  <data name="AreaRow.FastStartup" xml:space="preserve"><value>快速启动</value></data>
-  <data name="AreaRow.RestorePointsFound" xml:space="preserve"><value>找到的还原点</value></data>
-  <data name="AreaRow.MostRecent" xml:space="preserve"><value>最近一次</value></data>
-  <data name="AreaRow.EffectiveUploadMode" xml:space="preserve"><value>当前生效的上传模式</value></data>
-  <data name="AreaRow.CbsSummary" xml:space="preserve"><value>CBS 摘要</value></data>
-  <data name="AreaRow.CbsFindings" xml:space="preserve"><value>扫描期间的 CBS 发现</value></data>
-  <data name="AreaRow.DismSummary" xml:space="preserve"><value>DISM 摘要</value></data>
-  <data name="AreaRow.DismErrors" xml:space="preserve"><value>扫描期间的 DISM 日志错误</value></data>
-  <data name="AreaRow.Schedule" xml:space="preserve"><value>计划</value></data>
-  <data name="AreaRow.TemporaryFiles" xml:space="preserve"><value>临时文件</value></data>
-  <data name="AreaRow.RecycleBin" xml:space="preserve"><value>回收站</value></data>
-  <data name="AreaRow.Downloads" xml:space="preserve"><value>下载</value></data>
-  <data name="AreaRow.GroupPolicy" xml:space="preserve"><value>组策略</value></data>
-  <data name="AreaRow.WifiStatus" xml:space="preserve"><value>Wi-Fi 状态</value></data>
-  <data name="AreaRow.SsidNetwork" xml:space="preserve"><value>SSID（网络）</value></data>
-  <data name="AreaRow.WifiStandard" xml:space="preserve"><value>Wi-Fi 标准</value></data>
-  <data name="AreaRow.LinkSpeedRxTx" xml:space="preserve"><value>连接速率（接收 / 发送）</value></data>
-  <data name="AreaRow.LinkSpeedNote" xml:space="preserve"><value>连接速率说明</value></data>
-  <data name="AreaRow.DriverProblem" xml:space="preserve"><value>驱动程序问题</value></data>
-  <data name="AreaRow.WlanAutoConfig" xml:space="preserve"><value>WLAN 自动配置服务</value></data>
-  <data name="AreaRow.Command" xml:space="preserve"><value>命令</value></data>
-  <data name="AreaRow.Output" xml:space="preserve"><value>输出</value></data>
-  <data name="AreaRow.RuntimeOnBattery" xml:space="preserve"><value>电池运行时间</value></data>
-  <data name="AreaRow.EnergyDelivered" xml:space="preserve"><value>消耗电能</value></data>
-  <data name="AreaRow.ReportedFullCharge" xml:space="preserve"><value>报告的满电容量</value></data>
-  <data name="AreaRow.ProjectedFullCharge" xml:space="preserve"><value>本次测试推算的满电容量</value></data>
-  <data name="AreaRow.GaugeOffBy" xml:space="preserve"><value>电量计偏差</value></data>
-  <data name="AreaRow.AveragePower" xml:space="preserve"><value>平均功耗</value></data>
-  <data name="AreaRow.HighestPower" xml:space="preserve"><value>最高功耗</value></data>
-  <data name="AreaRow.FullChargeWouldLast" xml:space="preserve"><value>满电预计续航</value></data>
-  <data name="AreaRow.PausedChargerConnected" xml:space="preserve"><value>连接充电器时暂停</value></data>
-  <data name="AreaRow.ShutdownAt5Pct" xml:space="preserve"><value>5% 电量关机</value></data>
-  <data name="AreaRow.NextStep" xml:space="preserve"><value>下一步</value></data>
-  <data name="AreaRow.DiskSize" xml:space="preserve"><value>磁盘容量</value></data>
-  <data name="AreaRow.BlocksRead" xml:space="preserve"><value>已读区块数</value></data>
-  <data name="AreaRow.SlowestRead" xml:space="preserve"><value>最慢读取</value></data>
-  <data name="AreaRow.AverageRead" xml:space="preserve"><value>平均读取</value></data>
-  <data name="AreaRow.DataRead" xml:space="preserve"><value>已读数据量</value></data>
-  <data name="AreaRow.SlowedDown" xml:space="preserve"><value>降速次数</value></data>
-  <data name="AreaRow.ScanEnded" xml:space="preserve"><value>扫描结束</value></data>
+  <data name="Settings.RequiresProAgent" xml:space="preserve">
+    <value>需要 RPCD Pro（Agent）</value>
+  </data>
+  <data name="Settings.LoadOnStartup" xml:space="preserve">
+    <value>启动时加载</value>
+  </data>
+  <data name="Settings.UsesAgent" xml:space="preserve">
+    <value>使用 RPCD Agent</value>
+  </data>
+  <data name="Settings.AppearanceLanguageDesc" xml:space="preserve">
+    <value>选择应用主题和显示语言。</value>
+  </data>
+  <data name="Settings.RestartNotice" xml:space="preserve">
+    <value>模块更改已保存。请重启 Remote PC Diagnostics，使已禁用或重新启用的模块生效。</value>
+  </data>
+  <data name="Settings.AiAssistant" xml:space="preserve">
+    <value>AI 助手</value>
+  </data>
+  <data name="Settings.Enabled" xml:space="preserve">
+    <value>已启用</value>
+  </data>
+  <data name="Settings.Disabled" xml:space="preserve">
+    <value>已禁用</value>
+  </data>
+  <data name="Settings.Title" xml:space="preserve">
+    <value>设置</value>
+  </data>
+  <data name="Settings.AiAssistantDesc" xml:space="preserve">
+    <value>选择查看崩溃、卡死或错误摘要时打开的 AI。自动检测此电脑上正在运行或已安装的 AI 应用。</value>
+  </data>
+  <data name="Settings.AppearanceLanguage" xml:space="preserve">
+    <value>外观和语言</value>
+  </data>
+  <data name="Settings.Required" xml:space="preserve">
+    <value>必需</value>
+  </data>
+  <data name="Plans.Intro" xml:space="preserve">
+    <value>在任何 Windows 电脑上免费开始，并可按需添加修复、品牌二维码报告、实时远程协助或 AI 监控。</value>
+  </data>
+  <data name="Module.DevicesTested" xml:space="preserve">
+    <value>已测试的设备</value>
+  </data>
+  <data name="VideoPlayback.OneStreamFewer" xml:space="preserve">
+    <value>减少一个流</value>
+  </data>
+  <data name="Route.NotFound" xml:space="preserve">
+    <value>未找到。</value>
+  </data>
+  <data name="Undo.ChangesByCategory" xml:space="preserve">
+    <value>按类别列出可撤销的更改</value>
+  </data>
+  <data name="VideoPlayback.OneStreamMore" xml:space="preserve">
+    <value>增加一个流</value>
+  </data>
+  <data name="Nav.Settings" xml:space="preserve">
+    <value>设置</value>
+  </data>
+  <data name="AiAssistant.Running" xml:space="preserve">
+    <value>{0}（正在运行）</value>
+  </data>
+  <data name="AiAssistant.Detected" xml:space="preserve">
+    <value>已检测到：{0}</value>
+  </data>
+  <data name="Nav.Plans" xml:space="preserve">
+    <value>方案</value>
+  </data>
+  <data name="Route.Unavailable" xml:space="preserve">
+    <value>此页面不可用。</value>
+  </data>
+  <data name="Chart.ConnectionDelayOverTime" xml:space="preserve">
+    <value>连接延迟随时间变化</value>
+  </data>
+  <data name="AiAssistant.Installed" xml:space="preserve">
+    <value>{0}（已安装）</value>
+  </data>
+  <data name="Nav.PlansTitle" xml:space="preserve">
+    <value>套餐与升级</value>
+  </data>
+  <data name="Plans.Current" xml:space="preserve">
+    <value>当前</value>
+  </data>
+  <data name="Plans.StartTrial" xml:space="preserve">
+    <value>开始 14 天免费试用</value>
+  </data>
+  <data name="Chart.InternetDelay" xml:space="preserve">
+    <value>互联网延迟</value>
+  </data>
+  <data name="Plans.WatchOverview" xml:space="preserve">
+    <value>观看 2 分钟概览</value>
+  </data>
+  <data name="Chart.NoReply" xml:space="preserve">
+    <value>无响应</value>
+  </data>
+  <data name="Chart.RouterDelay" xml:space="preserve">
+    <value>路由器延迟</value>
+  </data>
+  <data name="SecurityAudit.ProfileUser" xml:space="preserve">
+    <value>此电脑为 {0}，因此隐藏了仅供组织使用的 {1} 项设置。</value>
+  </data>
+  <data name="SecurityAudit.RecheckMany" xml:space="preserve">
+    <value>重新检查这 {0} 项</value>
+  </data>
+  <data name="SecurityAudit.ViewDetailsHistory" xml:space="preserve">
+    <value>在历史记录中查看详情</value>
+  </data>
+  <data name="SecurityAudit.SeverityLabel" xml:space="preserve">
+    <value>严重性</value>
+  </data>
+  <data name="SecurityAudit.SearchSettings" xml:space="preserve">
+    <value>搜索设置</value>
+  </data>
+  <data name="SecurityAudit.CurrentValueLabel" xml:space="preserve">
+    <value>当前值</value>
+  </data>
+  <data name="SecurityAudit.RecheckTitle" xml:space="preserve">
+    <value>仅重新检查这些设置，不运行完整审计</value>
+  </data>
+  <data name="SecurityAudit.LastRunSession" xml:space="preserve">
+    <value>本次会话未运行 - 上次运行时间 {0}: {1} - {2}</value>
+  </data>
+  <data name="SecurityAudit.RecheckOne" xml:space="preserve">
+    <value>重新检查</value>
+  </data>
+  <data name="SecurityAudit.NoAutoFix" xml:space="preserve">
+    <value>无法自动修复：请在 Windows 中更改，然后重新检查</value>
+  </data>
+  <data name="SecurityAudit.ProfileAll" xml:space="preserve">
+    <value>显示全部 {0} 项设置，包括 {1} 项仅供企业使用的设置。</value>
+  </data>
+  <data name="SecurityAudit.RecommendedValueLabel" xml:space="preserve">
+    <value>建议值</value>
+  </data>
+  <data name="SecurityAudit.FilterResult" xml:space="preserve">
+    <value>按结果筛选</value>
+  </data>
+  <data name="SecurityAudit.FilterCategory" xml:space="preserve">
+    <value>按类别筛选</value>
+  </data>
+  <data name="SecurityAudit.CategoryLabel" xml:space="preserve">
+    <value>类别</value>
+  </data>
+  <data name="SecurityAudit.ResultLabel" xml:space="preserve">
+    <value>结果</value>
+  </data>
+  <data name="Undo.ExpandGroup" xml:space="preserve">
+    <value>展开 {0}</value>
+  </data>
+  <data name="Undo.AdminNotice" xml:space="preserve">
+    <value>Agent 会保留之前的更改记录。启用管理员修复模式即可查看并撤销所有更改；现在进行的更改也会保存到那里。</value>
+  </data>
+  <data name="Undo.SelectedCount" xml:space="preserve">
+    <value>已选择 {0}/{1} 项</value>
+  </data>
+  <data name="Undo.CollapseGroup" xml:space="preserve">
+    <value>折叠 {0}</value>
+  </data>
+  <data name="Undo.SelectAllCount" xml:space="preserve">
+    <value>全选（{0}）</value>
+  </data>
+  <data name="Undo.PermanentLeft" xml:space="preserve">
+    <value>{0} 项永久更改将保持原样。</value>
+  </data>
+  <data name="Undo.CommandLineLabel" xml:space="preserve">
+    <value>命令行：</value>
+  </data>
+  <data name="Undo.PermanentCount" xml:space="preserve">
+    <value>有 {0} 项永久更改无法撤销</value>
+  </data>
+  <data name="Undo.ConfirmClear" xml:space="preserve">
+    <value>没有可撤销的项目。要清除列表吗？</value>
+  </data>
+  <data name="Undo.ConfirmAll" xml:space="preserve">
+    <value>撤销全部 {0} 项更改？</value>
+  </data>
+  <data name="Undo.StoreReinstallNote" xml:space="preserve">
+    <value>从 Microsoft Store 重新安装（需要联网）</value>
+  </data>
+  <data name="Undo.PendingCount" xml:space="preserve">
+    <value>{1} 个类别中的 {0} 项更改</value>
+  </data>
+  <data name="Undo.GroupSelected" xml:space="preserve">
+    <value>已选择 {0}/{1} 项</value>
+  </data>
+  <data name="Area.OpenFileManager" xml:space="preserve">
+    <value>在文件管理器中打开</value>
+  </data>
+  <data name="Area.CollectingTimeline" xml:space="preserve">
+    <value>正在收集共享时间线。</value>
+  </data>
+  <data name="Area.OpenGetHelp" xml:space="preserve">
+    <value>在帮助应用中打开</value>
+  </data>
+  <data name="Area.FileManagerTitle" xml:space="preserve">
+    <value>在文件管理器中打开：{0}</value>
+  </data>
+  <data name="Area.Unignore" xml:space="preserve">
+    <value>取消忽略</value>
+  </data>
+  <data name="Area.ServiceProtected" xml:space="preserve">
+    <value>Windows 需要此服务，无法在此处停止。</value>
+  </data>
+  <data name="Area.OpenAi" xml:space="preserve">
+    <value>打开 {0}</value>
+  </data>
+  <data name="Area.Ignore" xml:space="preserve">
+    <value>忽略</value>
+  </data>
+  <data name="Area.Actions" xml:space="preserve">
+    <value>操作</value>
+  </data>
+  <data name="Area.UndoGroupReview" xml:space="preserve">
+    <value>撤销组审核</value>
+  </data>
+  <data name="Area.CopyPrompt" xml:space="preserve">
+    <value>复制提示词</value>
+  </data>
+  <data name="Area.ReviewGroupWithAi" xml:space="preserve">
+    <value>使用 {0} 检查组</value>
+  </data>
+  <data name="Area.SeeLessMemory" xml:space="preserve">
+    <value>查看减少内存使用的方法</value>
+  </data>
+  <data name="Area.ShowReviewed" xml:space="preserve">
+    <value>显示已审核项</value>
+  </data>
+  <data name="Area.AnalyzeDump" xml:space="preserve">
+    <value>分析转储文件</value>
+  </data>
+  <data name="Area.AllLargeFilesIgnored" xml:space="preserve">
+    <value>列出的所有大文件均已忽略或删除。</value>
+  </data>
+  <data name="Area.SendToAi" xml:space="preserve">
+    <value>发送给 {0}</value>
+  </data>
+  <data name="Area.CopyEventDetails" xml:space="preserve">
+    <value>复制事件详细信息</value>
+  </data>
+  <data name="Area.CollectEvidenceReview" xml:space="preserve">
+    <value>收集证据并使用 {0} 检查（已选 {1} 项）</value>
+  </data>
+  <data name="Area.MarkGroupReviewed" xml:space="preserve">
+    <value>将组标记为已审核</value>
+  </data>
+  <data name="Area.NoEventsNeedReview" xml:space="preserve">
+    <value>没有需要审核的事件。</value>
+  </data>
+  <data name="Area.FindRelatedEvidence" xml:space="preserve">
+    <value>查找相关证据</value>
+  </data>
+  <data name="Area.IncludeTimeline" xml:space="preserve">
+    <value>包含在共享时间线中</value>
+  </data>
+  <data name="Area.ShowNeedsReview" xml:space="preserve">
+    <value>显示待审核项</value>
+  </data>
+  <data name="Area.Restart" xml:space="preserve">
+    <value>重启</value>
+  </data>
+  <data name="Area.ClearIgnored" xml:space="preserve">
+    <value>清除已忽略项（{0}）</value>
+  </data>
+  <data name="Area.ShowIgnored" xml:space="preserve">
+    <value>显示已忽略项（{0}）</value>
+  </data>
+  <data name="Area.ReviewWithAi" xml:space="preserve">
+    <value>使用 {0} 检查</value>
+  </data>
+  <data name="Area.HideIgnored" xml:space="preserve">
+    <value>隐藏已忽略项</value>
+  </data>
+  <data name="Area.OpenLink" xml:space="preserve">
+    <value>打开链接</value>
+  </data>
+  <data name="BenchUpload.CouldNotUpload" xml:space="preserve">
+    <value>无法上传结果：{0}</value>
+  </data>
+  <data name="BenchUpload.UploadedAutoSingle" xml:space="preserve">
+    <value>测试结束后自动上传：{0} 项结果。请从另一台电脑上传结果以进行比较。</value>
+  </data>
+  <data name="BenchUpload.UploadingToShop" xml:space="preserve">
+    <value>正在将结果上传到您的商店。</value>
+  </data>
+  <data name="BenchUpload.PortalRejected" xml:space="preserve">
+    <value>Portal 未接受这些结果：{0}</value>
+  </data>
+  <data name="BenchUpload.SignInRequired" xml:space="preserve">
+    <value>请在此浏览器中登录 Portal 以上传基准测试结果。</value>
+  </data>
+  <data name="BenchUpload.ApiKeyRejected" xml:space="preserve">
+    <value>商店 API 密钥被拒绝。请在 QA 与品牌设置中检查 rpd_live_ 密钥。</value>
+  </data>
+  <data name="BenchUpload.UploadedManualMany" xml:space="preserve">
+    <value>已上传 {0} 项结果。您的商店现在有 {1} 台电脑可供比较。</value>
+  </data>
+  <data name="BenchUpload.CouldNotReach" xml:space="preserve">
+    <value>无法连接到 Portal：{0}</value>
+  </data>
+  <data name="BenchUpload.Failed" xml:space="preserve">
+    <value>上传失败：{0}</value>
+  </data>
+  <data name="BenchUpload.SubscriptionInactive" xml:space="preserve">
+    <value>商店订阅或试用已失效。请在 Portal 的商店页面续订。</value>
+  </data>
+  <data name="BenchUpload.ReadingHardware" xml:space="preserve">
+    <value>正在读取此电脑的硬件信息。</value>
+  </data>
+  <data name="BenchUpload.UploadedAutoMany" xml:space="preserve">
+    <value>测试结束后自动上传：{0} 项结果。您的商店现在有 {1} 台电脑可供比较。</value>
+  </data>
+  <data name="BenchUpload.Uploading" xml:space="preserve">
+    <value>正在上传…</value>
+  </data>
+  <data name="BenchUpload.UploadedManualSingle" xml:space="preserve">
+    <value>已上传 {0} 项结果。请从另一台电脑上传结果以进行比较。</value>
+  </data>
+  <data name="BenchUpload.NoResults" xml:space="preserve">
+    <value>目前没有可上传的测量结果。</value>
+  </data>
+  <data name="SecurityAudit.CurrentLabel" xml:space="preserve">
+    <value>当前</value>
+  </data>
+  <data name="SecurityAudit.IdLabel" xml:space="preserve">
+    <value>ID</value>
+  </data>
+  <data name="SecurityAudit.SettingLabel" xml:space="preserve">
+    <value>设置</value>
+  </data>
+  <data name="SecurityAudit.RecommendedLabel" xml:space="preserve">
+    <value>建议</value>
+  </data>
+  <data name="Checks.ResizePanes" xml:space="preserve">
+    <value>调整窗格大小</value>
+  </data>
+  <data name="Checks.SelectAllGroup" xml:space="preserve">
+    <value>全选 {0}</value>
+  </data>
+  <data name="Checks.StopToChangeSelection" xml:space="preserve">
+    <value>请先停止正在运行的检查以更改选择</value>
+  </data>
+  <data name="Checks.SelectAllOrNone" xml:space="preserve">
+    <value>全选或取消全选</value>
+  </data>
+  <data name="Checks.ShowingOnlyFilter" xml:space="preserve">
+    <value>仅显示{0}检查（点击显示全部）</value>
+  </data>
+  <data name="Checks.ShowOnlyFilter" xml:space="preserve">
+    <value>仅显示{0}检查</value>
+  </data>
+  <data name="Layout.ShopLogoAlt" xml:space="preserve">
+    <value>门店徽标</value>
+  </data>
+  <data name="Layout.ShopInactiveTitle" xml:space="preserve">
+    <value>未找到门店代码“{0}”或订阅未激活</value>
+  </data>
+  <data name="Layout.ShopInactiveDetail" xml:space="preserve">
+    <value>门户报告该门店组未处于激活状态。请联系技术员确认门店代码或续订门户套餐。</value>
+  </data>
+  <data name="Layout.ShopSessionLimitTitle" xml:space="preserve">
+    <value>门店“{0}”已达到并发远程会话上限</value>
+  </data>
+  <data name="Layout.ShopSessionLimitDetail" xml:space="preserve">
+    <value>该门店套餐中的所有并发远程技术员席位均已被占用。请联系门店关闭已结束的会话或升级套餐。</value>
+  </data>
+  <data name="Layout.ShopUnreachableTitle" xml:space="preserve">
+    <value>无法在门户中验证门店“{0}”</value>
+  </data>
+  <data name="Layout.ShopUnreachableDetail" xml:space="preserve">
+    <value>请检查网络连接和门户 URL。</value>
+  </data>
+  <data name="DetailTable.DefaultError" xml:space="preserve">
+    <value>无法读取此电脑上的这些详细信息。</value>
+  </data>
+  <data name="DetailTable.DefaultEmpty" xml:space="preserve">
+    <value>此电脑上没有可用的详细信息。</value>
+  </data>
+  <data name="Area.SaveEventReviewFailed" xml:space="preserve">
+    <value>无法保存事件审阅状态。</value>
+  </data>
+  <data name="Area.CopyingPrompt" xml:space="preserve">
+    <value>正在复制提示词…</value>
+  </data>
+  <data name="Area.OpeningAi" xml:space="preserve">
+    <value>正在打开 {0}…</value>
+  </data>
+  <data name="Area.PromptSentTo" xml:space="preserve">
+    <value>已将提示词发送至 {0}。</value>
+  </data>
+  <data name="Area.CollectingRelatedEvents" xml:space="preserve">
+    <value>正在收集相关事件…</value>
+  </data>
+  <data name="Area.DetailsPromptCopied" xml:space="preserve">
+    <value>详细信息和提示词已复制到剪贴板。</value>
+  </data>
+  <data name="Area.DetailsCopyFailed" xml:space="preserve">
+    <value>无法将详细信息复制到剪贴板。</value>
+  </data>
+  <data name="Area.GroupSummaryCopied" xml:space="preserve">
+    <value>分组摘要已复制到剪贴板。</value>
+  </data>
+  <data name="Area.GroupSummaryCopiedReview" xml:space="preserve">
+    <value>分组摘要已复制。粘贴到 {0} 前请先检查内容。</value>
+  </data>
+  <data name="Area.GroupSummaryCopyFailed" xml:space="preserve">
+    <value>无法复制分组摘要。</value>
+  </data>
+  <data name="Area.EventDetailsCopied" xml:space="preserve">
+    <value>事件详情已复制。</value>
+  </data>
+  <data name="Area.EventDetailsCopyFailed" xml:space="preserve">
+    <value>无法复制事件详情。</value>
+  </data>
+  <data name="Area.GetHelpOpenFailed" xml:space="preserve">
+    <value>无法打开“获取帮助”。请从“开始”菜单打开并搜索 Windows 更新疑难解答。</value>
+  </data>
+  <data name="Area.OpenFileInManagerFailed" xml:space="preserve">
+    <value>无法在文件资源管理器中打开“{0}”。</value>
+  </data>
+  <data name="Area.OpenFileManagerError" xml:space="preserve">
+    <value>无法打开文件资源管理器：{0}</value>
+  </data>
+  <data name="Settings.ChangeSettingFailed" xml:space="preserve">
+    <value>无法更改设置：{0}</value>
+  </data>
+  <data name="Undo.AlreadyUndone" xml:space="preserve">
+    <value>已撤销或不再列表中。</value>
+  </data>
+  <data name="Plans.TrialNote" xml:space="preserve">
+    <value>所有付费套餐均提供 14 天完整免费试用——无需信用卡即可开始，随时可切换或取消。</value>
+  </data>
+  <data name="Plans.PeriodForever" xml:space="preserve">
+    <value>永久</value>
+  </data>
+  <data name="Plans.PeriodMonth" xml:space="preserve">
+    <value>/ 月</value>
+  </data>
+  <data name="Plans.BadgeMostPopular" xml:space="preserve">
+    <value>最受欢迎</value>
+  </data>
+  <data name="Plans.TierFree.Name" xml:space="preserve">
+    <value>免费版</value>
+  </data>
+  <data name="Plans.TierFree.Tagline" xml:space="preserve">
+    <value>几分钟内检查任意 Windows 电脑的健康状况。</value>
+  </data>
+  <data name="Plans.TierFree.Cta" xml:space="preserve">
+    <value>已包含在此 Windows 应用中</value>
+  </data>
+  <data name="Plans.TierFree.Feature1" xml:space="preserve">
+    <value>全面电脑健康检查：电池、存储、速度与启动应用</value>
+  </data>
+  <data name="Plans.TierFree.Feature2" xml:space="preserve">
+    <value>屏幕、键盘、扬声器、麦克风与摄像头的交互式测试</value>
+  </data>
+  <data name="Plans.TierFree.Feature3" xml:space="preserve">
+    <value>易于阅读的摘要报告，支持保存或打印</value>
+  </data>
+  <data name="Plans.TierBench.Tagline" xml:space="preserve">
+    <value>添加后台代理，解锁系统修复、实时传感器和撤销功能。</value>
+  </data>
+  <data name="Plans.TierBench.Cta" xml:space="preserve">
+    <value>免费试用 Bench →</value>
+  </data>
+  <data name="Plans.TierBench.Feature1" xml:space="preserve">
+    <value>包含免费版全部功能</value>
+  </data>
+  <data name="Plans.TierBench.Feature2" xml:space="preserve">
+    <value>安全的一键 Windows 修复、更新与清理</value>
+  </data>
+  <data name="Plans.TierBench.Feature3" xml:space="preserve">
+    <value>实时温度、风扇转速与硬盘早期磨损读数</value>
+  </data>
+  <data name="Plans.TierBench.Feature4" xml:space="preserve">
+    <value>完整历史记录与一键撤销（重启后同样有效）</value>
+  </data>
+  <data name="Plans.TierBench.Feature5" xml:space="preserve">
+    <value>在网页门户中管理您的电脑（1 名技术员）</value>
+  </data>
+  <data name="Plans.TierShop.Tagline" xml:space="preserve">
+    <value>为客户提供带有您品牌标识的可扫码二维码健康报告。</value>
+  </data>
+  <data name="Plans.TierShop.Cta" xml:space="preserve">
+    <value>免费试用 Shop →</value>
+  </data>
+  <data name="Plans.TierShop.Feature1" xml:space="preserve">
+    <value>包含 Bench 全部功能</value>
+  </data>
+  <data name="Plans.TierShop.Feature2" xml:space="preserve">
+    <value>客户可用手机扫码查看的品牌二维码健康报告</value>
+  </data>
+  <data name="Plans.TierShop.Feature3" xml:space="preserve">
+    <value>每份报告均展示门店徽标、联系方式与保修条款</value>
+  </data>
+  <data name="Plans.TierShop.Feature4" xml:space="preserve">
+    <value>最多支持 3 名团队成员共享访问</value>
+  </data>
+  <data name="Plans.TierPro.Tagline" xml:space="preserve">
+    <value>随时随地通过网页浏览器为客户提供实时远程支持。</value>
+  </data>
+  <data name="Plans.TierPro.Cta" xml:space="preserve">
+    <value>免费试用 Pro →</value>
+  </data>
+  <data name="Plans.TierPro.Feature1" xml:space="preserve">
+    <value>包含 Shop 全部功能</value>
+  </data>
+  <data name="Plans.TierPro.Feature2" xml:space="preserve">
+    <value>直接从浏览器在客户电脑上运行实时诊断</value>
+  </data>
+  <data name="Plans.TierPro.Feature3" xml:space="preserve">
+    <value>每次会话均需客户批准，并可随时来回交接控制权</value>
+  </data>
+  <data name="Plans.TierPro.Feature4" xml:space="preserve">
+    <value>最多支持 5 个并发实时会话及 5 名团队成员</value>
+  </data>
+  <data name="Plans.TierMsp.Tagline" xml:space="preserve">
+    <value>添加 AI 助手与自动健康监控功能。</value>
+  </data>
+  <data name="Plans.TierMsp.Cta" xml:space="preserve">
+    <value>免费试用 MSP + AI →</value>
+  </data>
+  <data name="Plans.TierMsp.Feature1" xml:space="preserve">
+    <value>包含 Pro 全部功能</value>
+  </data>
+  <data name="Plans.TierMsp.Feature2" xml:space="preserve">
+    <value>连接 AI 助手以运行检查并解释问题</value>
+  </data>
+  <data name="Plans.TierMsp.Feature3" xml:space="preserve">
+    <value>自动定时健康检查、趋势分析与早期预警</value>
+  </data>
+  <data name="Plans.TierMsp.Feature4" xml:space="preserve">
+    <value>最多支持 25 个实时会话及 10 名团队成员</value>
+  </data>
+  <data name="Plans.TierHome.Name" xml:space="preserve">
+    <value>单台电脑</value>
+  </data>
+  <data name="Plans.TierHome.Tagline" xml:space="preserve">
+    <value>在此电脑上解锁 Agent 检查和安全修复。</value>
+  </data>
+  <data name="Plans.TierHome.Feature1" xml:space="preserve">
+    <value>包含 Free 的全部功能</value>
+  </data>
+  <data name="Plans.TierHome.Feature2" xml:space="preserve">
+    <value>Agent 检查，例如崩溃和事件日志</value>
+  </data>
+  <data name="Plans.TierHome.Feature3" xml:space="preserve">
+    <value>安全的一键 Windows 修复、更新与清理</value>
+  </data>
+  <data name="Plans.TierHome.Feature4" xml:space="preserve">
+    <value>仅限 1 台电脑</value>
+  </data>
+  <data name="Plans.PeriodOneTime" xml:space="preserve">
+    <value>一次性</value>
+  </data>
+  <data name="Plans.ComingSoon" xml:space="preserve">
+    <value>即将推出</value>
+  </data>
+  <data name="Plans.Home.Buy" xml:space="preserve">
+    <value>以 {0} 购买</value>
+  </data>
+  <data name="Plans.Home.Waiting" xml:space="preserve">
+    <value>请在浏览器中完成付款。付款几秒后，此电脑会自动解锁。</value>
+  </data>
+  <data name="Plans.Home.Unlocked" xml:space="preserve">
+    <value>已在此电脑上解锁。Agent 检查和修复功能已可使用。</value>
+  </data>
+  <data name="Plans.Home.InstallAgent" xml:space="preserve">
+    <value>安装 Agent</value>
+  </data>
+  <data name="Plans.Home.PaidInstallAgent" xml:space="preserve">
+    <value>已付款。请安装 Agent 以完成设置：该计划的检查和修复在 Agent 中运行。Windows 会询问一次是否允许安装程序。</value>
+  </data>
+  <data name="Plans.Home.StoreOnly" xml:space="preserve">
+    <value>在 Microsoft Store 版应用中销售</value>
+  </data>
+  <data name="Promo.PlansOverview.Title" xml:space="preserve">
+    <value>哪种套餐最适合我？</value>
+  </data>
+  <data name="Promo.PlansOverview.Subtitle" xml:space="preserve">
+    <value>2 分钟简明介绍免费版、Bench、Shop、Pro 与 MSP + AI 套餐。</value>
+  </data>
+  <data name="Promo.PlansOverview.Highlight1" xml:space="preserve">
+    <value>免费版 ($0)：几分钟检查任意电脑健康状况——电池、存储、速度、屏幕、键盘、扬声器与摄像头。</value>
+  </data>
+  <data name="Promo.PlansOverview.HighlightOnePc" xml:space="preserve">
+    <value>One PC ($9 一次性)：在一台电脑上解锁代理，获得崩溃、事件日志等代理检查及安全的一键 Windows 修复。在 Windows 应用中购买，无需订阅。</value>
+  </data>
+  <data name="Promo.PlansOverview.Highlight2" xml:space="preserve">
+    <value>Bench ($19/月)：添加后台代理，获得一键 Windows 修复、实时温度与风扇读数、完整撤销历史及门户电脑管理。</value>
+  </data>
+  <data name="Promo.PlansOverview.Highlight3" xml:space="preserve">
+    <value>Shop ($29/月)：分享带有您徽标与保修信息的品牌二维码健康报告，客户可用手机扫码验证。</value>
+  </data>
+  <data name="Promo.PlansOverview.Highlight4" xml:space="preserve">
+    <value>Pro ($49/月)：经客户批准后，直接通过网页浏览器运行诊断并提供实时支持，轻松交接控制权。</value>
+  </data>
+  <data name="Promo.PlansOverview.Highlight5" xml:space="preserve">
+    <value>MSP + AI ($99/月)：连接 AI 助手运行检查并解释问题，并支持自动定时健康检查与早期预警通知。</value>
+  </data>
+  <data name="Promo.AgentOverview.Title" xml:space="preserve">
+    <value>后台代理与一键修复</value>
+  </data>
+  <data name="Promo.AgentOverview.Subtitle" xml:space="preserve">
+    <value>解锁实时温度与风扇读数、安全 Windows 修复及带撤销功能的完整历史记录。</value>
+  </data>
+  <data name="Promo.AgentOverview.Highlight1" xml:space="preserve">
+    <value>实时查看处理器和显卡温度、风扇转速以及硬盘早期磨损预警。</value>
+  </data>
+  <data name="Promo.AgentOverview.Highlight2" xml:space="preserve">
+    <value>一键安全执行 Windows 修复、系统更新、安全修复与启动项清理。</value>
+  </data>
+  <data name="Promo.AgentOverview.Highlight3" xml:space="preserve">
+    <value>每项更改都会记录在历史记录中，支持一键撤销——重启后同样有效。</value>
+  </data>
+  <data name="Promo.RelayHelpdesk.Title" xml:space="preserve">
+    <value>浏览器中的实时远程支持</value>
+  </data>
+  <data name="Promo.RelayHelpdesk.Subtitle" xml:space="preserve">
+    <value>经客户授权后随时随地提供远程帮助，并轻松交接控制权。</value>
+  </data>
+  <data name="Promo.RelayHelpdesk.Highlight1" xml:space="preserve">
+    <value>无需接管客户整个桌面，即可在浏览器中远程运行完全相同的电脑健康检查。</value>
+  </data>
+  <data name="Promo.RelayHelpdesk.Highlight2" xml:space="preserve">
+    <value>电脑前的用户始终掌握主导权，并批准每一次会话。</value>
+  </data>
+  <data name="Promo.RelayHelpdesk.Highlight3" xml:space="preserve">
+    <value>随时来回交接控制权，并清晰记录每一次检查和修复。</value>
+  </data>
+  <data name="Promo.RelayRepairShop.Title" xml:space="preserve">
+    <value>面向维修门店的品牌二维码健康报告</value>
+  </data>
+  <data name="Promo.RelayRepairShop.Subtitle" xml:space="preserve">
+    <value>为每位客户提供可扫码查验的证明，确认其维修或翻新电脑已通过全部测试。</value>
+  </data>
+  <data name="Promo.RelayRepairShop.Highlight1" xml:space="preserve">
+    <value>生成带有门店徽标、联系方式与保修条款的防篡改二维码健康报告。</value>
+  </data>
+  <data name="Promo.RelayRepairShop.Highlight2" xml:space="preserve">
+    <value>客户和买家可用手机扫描二维码，随时查看经验证的测试结果。</value>
+  </data>
+  <data name="Promo.RelayRepairShop.Highlight3" xml:space="preserve">
+    <value>在每台检测台电脑上标准化接修检测、压力测试与维修后复验流程。</value>
+  </data>
+  <data name="Area.MarkReviewed" xml:space="preserve">
+    <value>标记为已审阅</value>
+  </data>
+  <data name="Area.UndoReview" xml:space="preserve">
+    <value>撤销审阅</value>
+  </data>
+  <data name="ShopDialog.DefaultShopName" xml:space="preserve">
+    <value>远程维修门店</value>
+  </data>
+  <data name="Shared.WorkflowReportBox.Redo" xml:space="preserve">
+    <value>重做</value>
+  </data>
+  <data name="Shared.WorkflowReportBox.Redoing" xml:space="preserve">
+    <value>正在重做…</value>
+  </data>
+  <data name="AreaCard.WindowsVersion" xml:space="preserve">
+    <value>Windows 版本</value>
+  </data>
+  <data name="AreaCard.WifiSignalLink" xml:space="preserve">
+    <value>Wi-Fi 信号与连接</value>
+  </data>
+  <data name="AreaCard.Computer" xml:space="preserve">
+    <value>计算机</value>
+  </data>
+  <data name="AreaCard.Processor" xml:space="preserve">
+    <value>处理器</value>
+  </data>
+  <data name="AreaCard.Storage" xml:space="preserve">
+    <value>存储</value>
+  </data>
+  <data name="AreaCard.Graphics" xml:space="preserve">
+    <value>显卡</value>
+  </data>
+  <data name="AreaCard.NetworkAdapters" xml:space="preserve">
+    <value>网络适配器</value>
+  </data>
+  <data name="AreaCard.Bios" xml:space="preserve">
+    <value>BIOS</value>
+  </data>
+  <data name="AreaCard.BatteryHealth" xml:space="preserve">
+    <value>电池健康状态</value>
+  </data>
+  <data name="AreaCard.BiosUpdateStatus" xml:space="preserve">
+    <value>BIOS 更新状态</value>
+  </data>
+  <data name="AreaCard.DeveloperToolchains" xml:space="preserve">
+    <value>开发者工具链</value>
+  </data>
+  <data name="AreaCard.DeveloperSystemSettings" xml:space="preserve">
+    <value>开发者系统设置</value>
+  </data>
+  <data name="AreaCard.LikelyBenign" xml:space="preserve">
+    <value>可能无害</value>
+  </data>
+  <data name="AreaCard.RecentNetworkEvents" xml:space="preserve">
+    <value>近期网络事件</value>
+  </data>
+  <data name="AreaCard.InstalledPrograms" xml:space="preserve">
+    <value>已安装的程序</value>
+  </data>
+  <data name="AreaCard.BrowserAcceleration" xml:space="preserve">
+    <value>浏览器图形加速</value>
+  </data>
+  <data name="AreaCard.FirefoxAddOns" xml:space="preserve">
+    <value>Firefox 附加组件</value>
+  </data>
+  <data name="AreaCard.MostCpuDiskActivity" xml:space="preserve">
+    <value>CPU 与磁盘占用最高</value>
+  </data>
+  <data name="AreaCard.SecurityChipTpm" xml:space="preserve">
+    <value>安全芯片 (TPM)</value>
+  </data>
+  <data name="AreaCard.WindowsFirewall" xml:space="preserve">
+    <value>Windows 防火墙</value>
+  </data>
+  <data name="AreaCard.SoundDrivers" xml:space="preserve">
+    <value>声卡驱动</value>
+  </data>
+  <data name="AreaCard.WindowsHostsFile" xml:space="preserve">
+    <value>Windows hosts 文件</value>
+  </data>
+  <data name="AreaCard.DeliveryOptimization" xml:space="preserve">
+    <value>传递优化</value>
+  </data>
+  <data name="AreaCard.TopLargeFiles" xml:space="preserve">
+    <value>最大文件列表</value>
+  </data>
+  <data name="AreaCard.RunningServices" xml:space="preserve">
+    <value>正在运行的服务</value>
+  </data>
+  <data name="AreaCard.DisabledServices" xml:space="preserve">
+    <value>已禁用的服务</value>
+  </data>
+  <data name="AreaCard.AllServices" xml:space="preserve">
+    <value>所有服务</value>
+  </data>
+  <data name="AreaCard.SensorDrivers" xml:space="preserve">
+    <value>传感器驱动</value>
+  </data>
+  <data name="AreaCard.VideoPortsBios" xml:space="preserve">
+    <value>BIOS 中的视频端口</value>
+  </data>
+  <data name="AreaCard.Memory" xml:space="preserve">
+    <value>内存</value>
+  </data>
+  <data name="AreaCard.DevicesDroppingTogether" xml:space="preserve">
+    <value>同时断开的设备</value>
+  </data>
+  <data name="AreaCard.UsbErrorsSystemLog" xml:space="preserve">
+    <value>系统日志中的 USB 错误</value>
+  </data>
+  <data name="AreaCard.UsbPortsBios" xml:space="preserve">
+    <value>BIOS 中的 USB 端口</value>
+  </data>
+  <data name="AreaCard.MediaApps" xml:space="preserve">
+    <value>媒体应用</value>
+  </data>
+  <data name="AreaAct.StopWakingPc" xml:space="preserve">
+    <value>阻止其唤醒电脑</value>
+  </data>
+  <data name="AreaAct.Unmute" xml:space="preserve">
+    <value>取消静音</value>
+  </data>
+  <data name="AreaAct.EvenOutBalance" xml:space="preserve">
+    <value>均衡声道平衡</value>
+  </data>
+  <data name="AreaAct.ResetDefaultFormat" xml:space="preserve">
+    <value>重置为默认格式</value>
+  </data>
+  <data name="AreaAct.TurnEnhancementsOn" xml:space="preserve">
+    <value>开启音效增强</value>
+  </data>
+  <data name="AreaAct.TurnEnhancementsOff" xml:space="preserve">
+    <value>关闭音效增强</value>
+  </data>
+  <data name="AreaAct.CheckInstallDrivers" xml:space="preserve">
+    <value>检查并安装驱动更新</value>
+  </data>
+  <data name="AreaAct.OpenAudioAccessibility" xml:space="preserve">
+    <value>打开音频辅助功能</value>
+  </data>
+  <data name="AreaAct.OpenMicPrivacy" xml:space="preserve">
+    <value>打开麦克风隐私设置</value>
+  </data>
+  <data name="AreaAct.OpenVolumeMixer" xml:space="preserve">
+    <value>打开音量合成器</value>
+  </data>
+  <data name="AreaAct.CloseApp" xml:space="preserve">
+    <value>关闭应用</value>
+  </data>
+  <data name="AreaAct.Delete" xml:space="preserve">
+    <value>删除</value>
+  </data>
+  <data name="AreaAct.Install" xml:space="preserve">
+    <value>安装</value>
+  </data>
+  <data name="AreaAct.RestartFinishBios" xml:space="preserve">
+    <value>重启以完成 BIOS 更新</value>
+  </data>
+  <data name="AreaAct.CreateDevDrive" xml:space="preserve">
+    <value>创建开发驱动器</value>
+  </data>
+  <data name="AreaAct.SetAcMaxCpu100" xml:space="preserve">
+    <value>将接通电源时的最大处理器状态设为 100%</value>
+  </data>
+  <data name="AreaAct.SwitchToBalanced" xml:space="preserve">
+    <value>切换为平衡模式</value>
+  </data>
+  <data name="AreaAct.TurnOnStorageSense" xml:space="preserve">
+    <value>开启存储感知</value>
+  </data>
+  <data name="AreaAct.CleanTempFiles" xml:space="preserve">
+    <value>清理临时文件</value>
+  </data>
+  <data name="AreaAct.UsePublicDns" xml:space="preserve">
+    <value>使用公共 DNS</value>
+  </data>
+  <data name="AreaAct.RestartThenBenchmark" xml:space="preserve">
+    <value>重启后运行基准测试</value>
+  </data>
+  <data name="AreaAct.RestartMemoryTest" xml:space="preserve">
+    <value>重启以运行内存测试</value>
+  </data>
+  <data name="AreaAct.CancelRestart" xml:space="preserve">
+    <value>取消重启</value>
+  </data>
+  <data name="AreaAct.RepairComponentStore" xml:space="preserve">
+    <value>修复 Windows 组件存储</value>
+  </data>
+  <data name="AreaAct.RepairSystemFiles" xml:space="preserve">
+    <value>修复受保护的系统文件</value>
+  </data>
+  <data name="AreaCol.Value" xml:space="preserve">
+    <value>值</value>
+  </data>
+  <data name="AreaCol.Detail" xml:space="preserve">
+    <value>项目</value>
+  </data>
+  <data name="AreaCol.When" xml:space="preserve">
+    <value>时间</value>
+  </data>
+  <data name="AreaCol.Status" xml:space="preserve">
+    <value>状态</value>
+  </data>
+  <data name="AreaCol.Version" xml:space="preserve">
+    <value>版本</value>
+  </data>
+  <data name="AreaCol.Type" xml:space="preserve">
+    <value>类型</value>
+  </data>
+  <data name="AreaCol.Reading" xml:space="preserve">
+    <value>读数</value>
+  </data>
+  <data name="AreaCol.Size" xml:space="preserve">
+    <value>大小</value>
+  </data>
+  <data name="AreaCol.Manufacturer" xml:space="preserve">
+    <value>制造商</value>
+  </data>
+  <data name="AreaCol.Device" xml:space="preserve">
+    <value>设备</value>
+  </data>
+  <data name="AreaCol.Details" xml:space="preserve">
+    <value>详情</value>
+  </data>
+  <data name="AreaCol.Setting" xml:space="preserve">
+    <value>设置</value>
+  </data>
+  <data name="AreaCol.Source" xml:space="preserve">
+    <value>来源</value>
+  </data>
+  <data name="AreaCol.Speed" xml:space="preserve">
+    <value>速度</value>
+  </data>
+  <data name="AreaCol.Model" xml:space="preserve">
+    <value>型号</value>
+  </data>
+  <data name="AreaCol.ConnectedTo" xml:space="preserve">
+    <value>连接到</value>
+  </data>
+  <data name="AreaCol.Property" xml:space="preserve">
+    <value>属性</value>
+  </data>
+  <data name="AreaCol.Toolchain" xml:space="preserve">
+    <value>工具链</value>
+  </data>
+  <data name="AreaCol.Provider" xml:space="preserve">
+    <value>提供程序</value>
+  </data>
+  <data name="AreaCol.Event" xml:space="preserve">
+    <value>事件</value>
+  </data>
+  <data name="AreaCol.Installed" xml:space="preserve">
+    <value>安装日期</value>
+  </data>
+  <data name="AreaCol.AsleepFor" xml:space="preserve">
+    <value>睡眠时长</value>
+  </data>
+  <data name="AreaCol.Why" xml:space="preserve">
+    <value>原因</value>
+  </data>
+  <data name="AreaCol.IpAddress" xml:space="preserve">
+    <value>IP 地址</value>
+  </data>
+  <data name="AreaCol.App" xml:space="preserve">
+    <value>应用</value>
+  </data>
+  <data name="AreaCol.Adapter" xml:space="preserve">
+    <value>适配器</value>
+  </data>
+  <data name="AreaCol.Check" xml:space="preserve">
+    <value>检查</value>
+  </data>
+  <data name="AreaCol.Result" xml:space="preserve">
+    <value>结果</value>
+  </data>
+  <data name="AreaCol.Display" xml:space="preserve">
+    <value>显示器</value>
+  </data>
+  <data name="AreaCol.ConnectedBy" xml:space="preserve">
+    <value>连接方式</value>
+  </data>
+  <data name="AreaCol.DockOrHub" xml:space="preserve">
+    <value>扩展坞或集线器</value>
+  </data>
+  <data name="AreaCol.Category" xml:space="preserve">
+    <value>类别</value>
+  </data>
+  <data name="AreaCol.Date" xml:space="preserve">
+    <value>日期</value>
+  </data>
+  <data name="AreaCol.Where" xml:space="preserve">
+    <value>位置</value>
+  </data>
+  <data name="AreaCol.Times" xml:space="preserve">
+    <value>次数</value>
+  </data>
+  <data name="AreaCol.LastSeen" xml:space="preserve">
+    <value>最近出现</value>
+  </data>
+  <data name="AreaCol.Update" xml:space="preserve">
+    <value>更新</value>
+  </data>
+  <data name="AreaCol.Program" xml:space="preserve">
+    <value>程序</value>
+  </data>
+  <data name="AreaCol.Publisher" xml:space="preserve">
+    <value>发布者</value>
+  </data>
+  <data name="AreaCol.SleepState" xml:space="preserve">
+    <value>睡眠状态</value>
+  </data>
+  <data name="AreaCol.WentToSleep" xml:space="preserve">
+    <value>进入睡眠</value>
+  </data>
+  <data name="AreaCol.BatteryUsed" xml:space="preserve">
+    <value>耗电量</value>
+  </data>
+  <data name="AreaCol.PerHour" xml:space="preserve">
+    <value>每小时</value>
+  </data>
+  <data name="AreaCol.WokeAt" xml:space="preserve">
+    <value>唤醒时间</value>
+  </data>
+  <data name="AreaCol.WokeBecause" xml:space="preserve">
+    <value>唤醒原因</value>
+  </data>
+  <data name="AreaCol.SetBy" xml:space="preserve">
+    <value>设置者</value>
+  </data>
+  <data name="AreaCol.WakesPcAt" xml:space="preserve">
+    <value>唤醒电脑时间</value>
+  </data>
+  <data name="AreaCol.KeepsAwake" xml:space="preserve">
+    <value>保持唤醒</value>
+  </data>
+  <data name="AreaCol.RequestedBy" xml:space="preserve">
+    <value>请求者</value>
+  </data>
+  <data name="AreaCol.Service" xml:space="preserve">
+    <value>服务</value>
+  </data>
+  <data name="AreaCol.Host" xml:space="preserve">
+    <value>主机</value>
+  </data>
+  <data name="AreaCol.Hostname" xml:space="preserve">
+    <value>主机名</value>
+  </data>
+  <data name="AreaCol.File" xml:space="preserve">
+    <value>文件</value>
+  </data>
+  <data name="AreaCol.Crashes" xml:space="preserve">
+    <value>崩溃次数</value>
+  </data>
+  <data name="AreaCol.Freezes" xml:space="preserve">
+    <value>卡死次数</value>
+  </data>
+  <data name="AreaCol.LastTime" xml:space="preserve">
+    <value>最近一次</value>
+  </data>
+  <data name="AreaCol.Drive" xml:space="preserve">
+    <value>驱动器</value>
+  </data>
+  <data name="AreaCol.Total" xml:space="preserve">
+    <value>总计</value>
+  </data>
+  <data name="AreaCol.Used" xml:space="preserve">
+    <value>已用</value>
+  </data>
+  <data name="AreaCol.Free" xml:space="preserve">
+    <value>可用</value>
+  </data>
+  <data name="AreaCol.PercentUsed" xml:space="preserve">
+    <value>已用 %</value>
+  </data>
+  <data name="AreaCol.Format" xml:space="preserve">
+    <value>格式</value>
+  </data>
+  <data name="AreaCol.FileName" xml:space="preserve">
+    <value>文件名</value>
+  </data>
+  <data name="AreaCol.Copies" xml:space="preserve">
+    <value>副本数</value>
+  </data>
+  <data name="AreaCol.WastedSpace" xml:space="preserve">
+    <value>浪费空间</value>
+  </data>
+  <data name="AreaCol.Locations" xml:space="preserve">
+    <value>位置</value>
+  </data>
+  <data name="AreaCol.WhatHappened" xml:space="preserve">
+    <value>发生的情况</value>
+  </data>
+  <data name="AreaCol.DriverAtTime" xml:space="preserve">
+    <value>当时的驱动</value>
+  </data>
+  <data name="AreaCol.Time" xml:space="preserve">
+    <value>时间</value>
+  </data>
+  <data name="AreaCol.Charge" xml:space="preserve">
+    <value>电量</value>
+  </data>
+  <data name="AreaCol.Remaining" xml:space="preserve">
+    <value>剩余</value>
+  </data>
+  <data name="AreaCol.Drain" xml:space="preserve">
+    <value>耗电</value>
+  </data>
+  <data name="AreaCol.Voltage" xml:space="preserve">
+    <value>电压</value>
+  </data>
+  <data name="AreaCol.Measure" xml:space="preserve">
+    <value>指标</value>
+  </data>
+  <data name="AreaCol.Seconds" xml:space="preserve">
+    <value>秒</value>
+  </data>
+  <data name="AreaCol.Phase" xml:space="preserve">
+    <value>阶段</value>
+  </data>
+  <data name="AreaCol.CpuC" xml:space="preserve">
+    <value>CPU °C</value>
+  </data>
+  <data name="AreaCol.CpuLoadPct" xml:space="preserve">
+    <value>CPU 负载 %</value>
+  </data>
+  <data name="AreaCol.FanRpm" xml:space="preserve">
+    <value>风扇转速</value>
+  </data>
+  <data name="AreaCol.Sensor" xml:space="preserve">
+    <value>传感器</value>
+  </data>
+  <data name="AreaCol.State" xml:space="preserve">
+    <value>状态</value>
+  </data>
+  <data name="AreaCol.Maker" xml:space="preserve">
+    <value>厂商</value>
+  </data>
+  <data name="AreaCol.Connected" xml:space="preserve">
+    <value>已连接</value>
+  </data>
+  <data name="AreaCol.Resolution" xml:space="preserve">
+    <value>分辨率</value>
+  </data>
+  <data name="AreaCol.RefreshRate" xml:space="preserve">
+    <value>刷新率</value>
+  </data>
+  <data name="AreaCol.Scaling" xml:space="preserve">
+    <value>缩放比例</value>
+  </data>
+  <data name="AreaCol.Hdr" xml:space="preserve">
+    <value>HDR</value>
+  </data>
+  <data name="AreaCol.Graphics" xml:space="preserve">
+    <value>显卡</value>
+  </data>
+  <data name="AreaCol.Edid" xml:space="preserve">
+    <value>EDID</value>
+  </data>
+  <data name="AreaCol.Offset" xml:space="preserve">
+    <value>偏移量</value>
+  </data>
+  <data name="AreaCol.Expected" xml:space="preserve">
+    <value>预期值</value>
+  </data>
+  <data name="AreaCol.ReadBack" xml:space="preserve">
+    <value>读回值</value>
+  </data>
+  <data name="AreaCol.WrongBits" xml:space="preserve">
+    <value>错误位</value>
+  </data>
+  <data name="AreaCol.Pattern" xml:space="preserve">
+    <value>模式</value>
+  </data>
+  <data name="AreaCol.Pass" xml:space="preserve">
+    <value>轮次</value>
+  </data>
+  <data name="AreaCol.Processor" xml:space="preserve">
+    <value>处理器</value>
+  </data>
+  <data name="AreaCol.Socket" xml:space="preserve">
+    <value>插槽</value>
+  </data>
+  <data name="AreaCol.Cores" xml:space="preserve">
+    <value>核心数</value>
+  </data>
+  <data name="AreaCol.Threads" xml:space="preserve">
+    <value>线程数</value>
+  </data>
+  <data name="AreaCol.MaxSpeed" xml:space="preserve">
+    <value>最大频率</value>
+  </data>
+  <data name="AreaCol.Slot" xml:space="preserve">
+    <value>插槽</value>
+  </data>
+  <data name="AreaCol.Bank" xml:space="preserve">
+    <value>内存通道</value>
+  </data>
+  <data name="AreaCol.FormFactor" xml:space="preserve">
+    <value>外形规格</value>
+  </data>
+  <data name="AreaCol.PartNumber" xml:space="preserve">
+    <value>部件号</value>
+  </data>
+  <data name="AreaCol.Connection" xml:space="preserve">
+    <value>连接</value>
+  </data>
+  <data name="AreaCol.Partitions" xml:space="preserve">
+    <value>分区</value>
+  </data>
+  <data name="AreaCol.DriverVersion" xml:space="preserve">
+    <value>驱动版本</value>
+  </data>
+  <data name="AreaCol.DriverDate" xml:space="preserve">
+    <value>驱动日期</value>
+  </data>
+  <data name="AreaCol.DisplayMode" xml:space="preserve">
+    <value>显示模式</value>
+  </data>
+  <data name="AreaCol.Name" xml:space="preserve">
+    <value>名称</value>
+  </data>
+  <data name="AreaCol.Id" xml:space="preserve">
+    <value>ID</value>
+  </data>
+  <data name="AreaCol.RunsAt" xml:space="preserve">
+    <value>当前速率</value>
+  </data>
+  <data name="AreaCol.CanRunAt" xml:space="preserve">
+    <value>最高支持速率</value>
+  </data>
+  <data name="AreaCol.ControllerOrHub" xml:space="preserve">
+    <value>控制器或集线器</value>
+  </data>
+  <data name="AreaCol.Kind" xml:space="preserve">
+    <value>类型</value>
+  </data>
+  <data name="AreaCol.PortsInUse" xml:space="preserve">
+    <value>已用端口</value>
+  </data>
+  <data name="AreaCol.Devices" xml:space="preserve">
+    <value>设备</value>
+  </data>
+  <data name="AreaCol.AlsoHas" xml:space="preserve">
+    <value>其他功能</value>
+  </data>
+  <data name="AreaCol.DevicesDropped" xml:space="preserve">
+    <value>断开的设备</value>
+  </data>
+  <data name="AreaCol.Message" xml:space="preserve">
+    <value>消息</value>
+  </data>
+  <data name="AreaRow.ReleaseDate" xml:space="preserve">
+    <value>发布日期</value>
+  </data>
+  <data name="AreaRow.Exclusions" xml:space="preserve">
+    <value>排除项</value>
+  </data>
+  <data name="AreaRow.RealtimeProtection" xml:space="preserve">
+    <value>实时保护</value>
+  </data>
+  <data name="AreaRow.Recommendation" xml:space="preserve">
+    <value>建议</value>
+  </data>
+  <data name="AreaRow.Mode" xml:space="preserve">
+    <value>模式</value>
+  </data>
+  <data name="AreaRow.ValuesItCanTake" xml:space="preserve">
+    <value>可选值</value>
+  </data>
+  <data name="AreaRow.PowerSource" xml:space="preserve">
+    <value>电源</value>
+  </data>
+  <data name="AreaRow.PowerMode" xml:space="preserve">
+    <value>电源模式</value>
+  </data>
+  <data name="AreaRow.CpuPerfLimitAc" xml:space="preserve">
+    <value>处理器性能上限（接通电源）</value>
+  </data>
+  <data name="AreaRow.EstimatedBatteryHealth" xml:space="preserve">
+    <value>预计电池健康度</value>
+  </data>
+  <data name="AreaRow.CurrentCharge" xml:space="preserve">
+    <value>当前电量</value>
+  </data>
+  <data name="AreaRow.PowerState" xml:space="preserve">
+    <value>电源状态</value>
+  </data>
+  <data name="AreaRow.SecureBoot" xml:space="preserve">
+    <value>安全启动</value>
+  </data>
+  <data name="AreaRow.Impact" xml:space="preserve">
+    <value>影响</value>
+  </data>
+  <data name="AreaRow.Package" xml:space="preserve">
+    <value>安装包</value>
+  </data>
+  <data name="AreaRow.DownloadSize" xml:space="preserve">
+    <value>下载大小</value>
+  </data>
+  <data name="AreaRow.Summary" xml:space="preserve">
+    <value>摘要</value>
+  </data>
+  <data name="AreaRow.ReleaseNotes" xml:space="preserve">
+    <value>发行说明</value>
+  </data>
+  <data name="AreaRow.Baseboard" xml:space="preserve">
+    <value>主板</value>
+  </data>
+  <data name="AreaRow.BiosVersion" xml:space="preserve">
+    <value>BIOS 版本</value>
+  </data>
+  <data name="AreaRow.BiosVendor" xml:space="preserve">
+    <value>BIOS 厂商</value>
+  </data>
+  <data name="AreaRow.FirmwareMode" xml:space="preserve">
+    <value>固件模式</value>
+  </data>
+  <data name="AreaRow.BiosFamily" xml:space="preserve">
+    <value>BIOS 系列</value>
+  </data>
+  <data name="AreaRow.UpdateProvider" xml:space="preserve">
+    <value>更新提供程序</value>
+  </data>
+  <data name="AreaRow.PathExclusions" xml:space="preserve">
+    <value>路径排除</value>
+  </data>
+  <data name="AreaRow.ProcessExclusions" xml:space="preserve">
+    <value>进程排除</value>
+  </data>
+  <data name="AreaRow.Wsl2MemoryLimit" xml:space="preserve">
+    <value>WSL 2 内存上限 (.wslconfig)</value>
+  </data>
+  <data name="AreaRow.SystemDns" xml:space="preserve">
+    <value>系统 DNS</value>
+  </data>
+  <data name="AreaRow.Ipv6Fallback" xml:space="preserve">
+    <value>IPv6 回退</value>
+  </data>
+  <data name="AreaRow.PageFileInUse" xml:space="preserve">
+    <value>已用页面文件</value>
+  </data>
+  <data name="AreaRow.PageFile" xml:space="preserve">
+    <value>页面文件</value>
+  </data>
+  <data name="AreaRow.InUse" xml:space="preserve">
+    <value>已使用</value>
+  </data>
+  <data name="AreaRow.UsableByWindows" xml:space="preserve">
+    <value>Windows 可用</value>
+  </data>
+  <data name="AreaRow.FastStartup" xml:space="preserve">
+    <value>快速启动</value>
+  </data>
+  <data name="AreaRow.RestorePointsFound" xml:space="preserve">
+    <value>找到的还原点</value>
+  </data>
+  <data name="AreaRow.MostRecent" xml:space="preserve">
+    <value>最近一次</value>
+  </data>
+  <data name="AreaRow.EffectiveUploadMode" xml:space="preserve">
+    <value>当前生效的上传模式</value>
+  </data>
+  <data name="AreaRow.CbsSummary" xml:space="preserve">
+    <value>CBS 摘要</value>
+  </data>
+  <data name="AreaRow.CbsFindings" xml:space="preserve">
+    <value>扫描期间的 CBS 发现</value>
+  </data>
+  <data name="AreaRow.DismSummary" xml:space="preserve">
+    <value>DISM 摘要</value>
+  </data>
+  <data name="AreaRow.DismErrors" xml:space="preserve">
+    <value>扫描期间的 DISM 日志错误</value>
+  </data>
+  <data name="AreaRow.Schedule" xml:space="preserve">
+    <value>计划</value>
+  </data>
+  <data name="AreaRow.TemporaryFiles" xml:space="preserve">
+    <value>临时文件</value>
+  </data>
+  <data name="AreaRow.RecycleBin" xml:space="preserve">
+    <value>回收站</value>
+  </data>
+  <data name="AreaRow.Downloads" xml:space="preserve">
+    <value>下载</value>
+  </data>
+  <data name="AreaRow.GroupPolicy" xml:space="preserve">
+    <value>组策略</value>
+  </data>
+  <data name="AreaRow.WifiStatus" xml:space="preserve">
+    <value>Wi-Fi 状态</value>
+  </data>
+  <data name="AreaRow.SsidNetwork" xml:space="preserve">
+    <value>SSID（网络）</value>
+  </data>
+  <data name="AreaRow.WifiStandard" xml:space="preserve">
+    <value>Wi-Fi 标准</value>
+  </data>
+  <data name="AreaRow.LinkSpeedRxTx" xml:space="preserve">
+    <value>连接速率（接收 / 发送）</value>
+  </data>
+  <data name="AreaRow.LinkSpeedNote" xml:space="preserve">
+    <value>连接速率说明</value>
+  </data>
+  <data name="AreaRow.DriverProblem" xml:space="preserve">
+    <value>驱动程序问题</value>
+  </data>
+  <data name="AreaRow.WlanAutoConfig" xml:space="preserve">
+    <value>WLAN 自动配置服务</value>
+  </data>
+  <data name="AreaRow.Command" xml:space="preserve">
+    <value>命令</value>
+  </data>
+  <data name="AreaRow.Output" xml:space="preserve">
+    <value>输出</value>
+  </data>
+  <data name="AreaRow.RuntimeOnBattery" xml:space="preserve">
+    <value>电池运行时间</value>
+  </data>
+  <data name="AreaRow.EnergyDelivered" xml:space="preserve">
+    <value>消耗电能</value>
+  </data>
+  <data name="AreaRow.ReportedFullCharge" xml:space="preserve">
+    <value>报告的满电容量</value>
+  </data>
+  <data name="AreaRow.ProjectedFullCharge" xml:space="preserve">
+    <value>本次测试推算的满电容量</value>
+  </data>
+  <data name="AreaRow.GaugeOffBy" xml:space="preserve">
+    <value>电量计偏差</value>
+  </data>
+  <data name="AreaRow.AveragePower" xml:space="preserve">
+    <value>平均功耗</value>
+  </data>
+  <data name="AreaRow.HighestPower" xml:space="preserve">
+    <value>最高功耗</value>
+  </data>
+  <data name="AreaRow.FullChargeWouldLast" xml:space="preserve">
+    <value>满电预计续航</value>
+  </data>
+  <data name="AreaRow.PausedChargerConnected" xml:space="preserve">
+    <value>连接充电器时暂停</value>
+  </data>
+  <data name="AreaRow.ShutdownAt5Pct" xml:space="preserve">
+    <value>5% 电量关机</value>
+  </data>
+  <data name="AreaRow.NextStep" xml:space="preserve">
+    <value>下一步</value>
+  </data>
+  <data name="AreaRow.DiskSize" xml:space="preserve">
+    <value>磁盘容量</value>
+  </data>
+  <data name="AreaRow.BlocksRead" xml:space="preserve">
+    <value>已读区块数</value>
+  </data>
+  <data name="AreaRow.SlowestRead" xml:space="preserve">
+    <value>最慢读取</value>
+  </data>
+  <data name="AreaRow.AverageRead" xml:space="preserve">
+    <value>平均读取</value>
+  </data>
+  <data name="AreaRow.DataRead" xml:space="preserve">
+    <value>已读数据量</value>
+  </data>
+  <data name="AreaRow.SlowedDown" xml:space="preserve">
+    <value>降速次数</value>
+  </data>
+  <data name="AreaRow.ScanEnded" xml:space="preserve">
+    <value>扫描结束</value>
+  </data>
   <data name="Topbar.Simulated" xml:space="preserve">
     <value>模拟电脑</value>
   </data>
-  <data name="Checks.RecordTitle" xml:space="preserve"><value>录制检查</value></data>
-  <data name="Checks.RecordHelp" xml:space="preserve"><value>由 Admin 启动：运行检查，并将检查读取的内容（已移除名称和序列号）发送到您店铺的 Admin。此电脑上不会有任何更改。</value></data>
-  <data name="Checks.RecordLink" xml:space="preserve"><value>上传链接</value></data>
-  <data name="Checks.RecordButton" xml:space="preserve"><value>录制</value></data>
+  <data name="Checks.RecordTitle" xml:space="preserve">
+    <value>录制检查</value>
+  </data>
+  <data name="Checks.RecordHelp" xml:space="preserve">
+    <value>由 Admin 启动：运行检查，并将检查读取的内容（已移除名称和序列号）发送到您店铺的 Admin。此电脑上不会有任何更改。</value>
+  </data>
+  <data name="Checks.RecordLink" xml:space="preserve">
+    <value>上传链接</value>
+  </data>
+  <data name="Checks.RecordButton" xml:space="preserve">
+    <value>录制</value>
+  </data>
   <data name="Checks.TestNotOnThisPc" xml:space="preserve">
     <value>此电脑上没有</value>
   </data>
@@ -4963,79 +5913,225 @@
   <data name="Checks.ModeExtendedMinutes" xml:space="preserve">
     <value>延长（约 {0} 分钟）</value>
   </data>
-  <data name="SecurityAudit.AllSettings" xml:space="preserve"><value>所有设置 ({0})</value></data>
-  <data name="Dashboard.AgentStopped" xml:space="preserve"><value>代理已停止</value></data>
-  <data name="Dashboard.AgentStoppedBody" xml:space="preserve"><value>需要代理的测试和修复会隐藏，直到代理运行。</value></data>
-  <data name="Dashboard.StartAgent" xml:space="preserve"><value>启动代理</value></data>
-  <data name="Dashboard.AgentStartFailed" xml:space="preserve"><value>代理未能启动。请重启此电脑，或在 Windows“服务”中启动“Remote PC Diagnostics Agent”。</value></data>
-  <data name="Common.Save" xml:space="preserve"><value>保存</value></data>
-  <data name="Common.View" xml:space="preserve"><value>查看</value></data>
-  <data name="Service.AgainSub" xml:space="preserve"><value>新结果会替换这次初检。</value></data>
-  <data name="Service.AgainTitle" xml:space="preserve"><value>需要重新检查吗？</value></data>
-  <data name="Service.AgentNeeded" xml:space="preserve"><value>Agent 未连接，因此不会列出需要它的修复。</value></data>
-  <data name="Service.AllPass" xml:space="preserve"><value>完成。全部 {0} 项测试均通过。</value></data>
-  <data name="Service.Back" xml:space="preserve"><value>返回服务</value></data>
-  <data name="Service.CanFix" xml:space="preserve"><value>RPCD 可以修复</value></data>
-  <data name="Service.CanLeave" xml:space="preserve"><value>您可以离开此页面。</value></data>
-  <data name="Service.CarriesOn" xml:space="preserve"><value>之后会自动继续。</value></data>
-  <data name="Service.CertificateSub" xml:space="preserve"><value>用于销售：硬件测试结果，附验证码。</value></data>
-  <data name="Service.CertificateTitle" xml:space="preserve"><value>QA 证书</value></data>
-  <data name="Service.ChangedForThisService" xml:space="preserve"><value>仅为本次服务更改。</value></data>
-  <data name="Service.CheckingHandsOn" xml:space="preserve"><value>您可以离开此页面。剩余 {0} 项手动测试会在最后进行并等待您操作。</value></data>
-  <data name="Service.CheckingTitle" xml:space="preserve"><value>正在检查此电脑</value></data>
-  <data name="Service.Configuration" xml:space="preserve"><value>配置</value></data>
-  <data name="Service.Done" xml:space="preserve"><value>完成。</value></data>
-  <data name="Service.FirstSub" xml:space="preserve"><value>{1} 项测试中有 {0} 项通过。</value></data>
-  <data name="Service.FirstTitle" xml:space="preserve"><value>初次检查</value></data>
-  <data name="Service.FixPlural" xml:space="preserve"><value>修复 {0} 个问题并重新检查</value></data>
-  <data name="Service.FixSingular" xml:space="preserve"><value>修复 {0} 个问题并重新检查</value></data>
-  <data name="Service.FixingSub" xml:space="preserve"><value>修复后会再次运行测试，以便报告显示前后对比。您可以离开此页面。</value></data>
-  <data name="Service.FixingTitle" xml:space="preserve"><value>正在修复并重新检查</value></data>
-  <data name="Service.ForThisServiceOnly" xml:space="preserve"><value>此处的更改仅适用于本次服务。</value></data>
-  <data name="Service.HideConfiguration" xml:space="preserve"><value>隐藏配置</value></data>
-  <data name="Service.MakeCertificate" xml:space="preserve"><value>生成 QA 证书</value></data>
-  <data name="Service.MakeReports" xml:space="preserve"><value>生成报告</value></data>
-  <data name="Service.Measured" xml:space="preserve"><value>已测量</value></data>
-  <data name="Service.Measuring" xml:space="preserve"><value>正在测量速度</value></data>
-  <data name="Service.ModifyConfiguration" xml:space="preserve"><value>修改配置</value></data>
-  <data name="Service.ModifyConfigurationChanged" xml:space="preserve"><value>修改配置（已修改）</value></data>
-  <data name="Service.NeedsYou" xml:space="preserve"><value>需要您处理</value></data>
-  <data name="Service.New" xml:space="preserve"><value>开始新的服务</value></data>
-  <data name="Service.NoProblems" xml:space="preserve"><value>未发现问题</value></data>
-  <data name="Service.OthersPassed" xml:space="preserve"><value>通过的测试：{0} 项。</value></data>
-  <data name="Service.ProblemPlural" xml:space="preserve"><value>发现 {0} 个问题</value></data>
-  <data name="Service.ProblemSingular" xml:space="preserve"><value>发现 1 个问题</value></data>
-  <data name="Service.Publish" xml:space="preserve"><value>发布到门户</value></data>
-  <data name="Service.ReportingTitle" xml:space="preserve"><value>正在生成报告</value></data>
-  <data name="Service.ReportSub" xml:space="preserve"><value>给客户：发现的问题、所做的更改以及前后速度。</value></data>
-  <data name="Service.ReportTitle" xml:space="preserve"><value>服务报告</value></data>
-  <data name="Service.RestartsOnce" xml:space="preserve"><value>电脑会重启一次。</value></data>
-  <data name="Service.RestartsTwice" xml:space="preserve"><value>电脑会重启两次。</value></data>
-  <data name="Service.RunFirstAgain" xml:space="preserve"><value>重新进行初检</value></data>
-  <data name="Service.Settling" xml:space="preserve"><value>正在等待 Windows 在重启后稳定</value></data>
-  <data name="Service.SignInAfterRestart" xml:space="preserve"><value>如果停在登录界面，请登录，之后会继续。</value></data>
-  <data name="Service.SomeLeft" xml:space="preserve"><value>完成。{1} 项测试中仍有 {0} 项需要处理。</value></data>
-  <data name="Service.Speed" xml:space="preserve"><value>速度</value></data>
-  <data name="Service.StartCheck" xml:space="preserve"><value>开始检查</value></data>
-  <data name="Service.StartSub" xml:space="preserve"><value>查找需要修复的内容并保存“修复前”记录。此时不会更改电脑上的任何内容。</value></data>
-  <data name="Service.StartTitle" xml:space="preserve"><value>检查此电脑</value></data>
-  <data name="Service.StepCheck" xml:space="preserve"><value>检查</value></data>
-  <data name="Service.StepFix" xml:space="preserve"><value>修复</value></data>
-  <data name="Service.StepReport" xml:space="preserve"><value>报告</value></data>
-  <data name="Service.StepsAria" xml:space="preserve"><value>服务步骤</value></data>
-  <data name="Service.TestAgain" xml:space="preserve"><value>重新测试</value></data>
-  <data name="Service.TestCount" xml:space="preserve"><value>{0} 项测试</value></data>
-  <data name="Service.TestsAndCertificate" xml:space="preserve"><value>{0} 项测试和 QA 证书</value></data>
-  <data name="Service.TestsDone" xml:space="preserve"><value>已完成 {0}/{1} 项测试</value></data>
-  <data name="Service.UndoMyChanges" xml:space="preserve"><value>撤消我的更改</value></data>
-  <data name="Service.UntickHint" xml:space="preserve"><value>取消勾选您不想更改的内容。</value></data>
-  <data name="Service.ViewFirst" xml:space="preserve"><value>查看初检报告</value></data>
-  <data name="Service.Working" xml:space="preserve"><value>正在处理…</value></data>
-  <data name="Service.FinishedAt" xml:space="preserve"><value>完成时间：{0}</value></data>
-  <data name="Plans.Locked.Head" xml:space="preserve"><value>使用 {0} 方案获得更多检查</value></data>
-  <data name="Plans.Locked.Row" xml:space="preserve"><value>包含在此电脑的 {0} 一次性方案中</value></data>
-  <data name="Plans.Locked.Chip" xml:space="preserve"><value>已锁定</value></data>
-  <data name="Plans.Locked.Repairs" xml:space="preserve"><value>一键修复包含在 {0} 方案中</value></data>
+  <data name="SecurityAudit.AllSettings" xml:space="preserve">
+    <value>所有设置 ({0})</value>
+  </data>
+  <data name="Dashboard.AgentStopped" xml:space="preserve">
+    <value>代理已停止</value>
+  </data>
+  <data name="Dashboard.AgentStoppedBody" xml:space="preserve">
+    <value>需要代理的测试和修复会隐藏，直到代理运行。</value>
+  </data>
+  <data name="Dashboard.StartAgent" xml:space="preserve">
+    <value>启动代理</value>
+  </data>
+  <data name="Dashboard.AgentStartFailed" xml:space="preserve">
+    <value>代理未能启动。请重启此电脑，或在 Windows“服务”中启动“Remote PC Diagnostics Agent”。</value>
+  </data>
+  <data name="Common.Save" xml:space="preserve">
+    <value>保存</value>
+  </data>
+  <data name="Common.View" xml:space="preserve">
+    <value>查看</value>
+  </data>
+  <data name="Service.AgainSub" xml:space="preserve">
+    <value>新结果会替换这次初检。</value>
+  </data>
+  <data name="Service.AgainTitle" xml:space="preserve">
+    <value>需要重新检查吗？</value>
+  </data>
+  <data name="Service.AgentNeeded" xml:space="preserve">
+    <value>Agent 未连接，因此不会列出需要它的修复。</value>
+  </data>
+  <data name="Service.AllPass" xml:space="preserve">
+    <value>完成。全部 {0} 项测试均通过。</value>
+  </data>
+  <data name="Service.Back" xml:space="preserve">
+    <value>返回服务</value>
+  </data>
+  <data name="Service.CanFix" xml:space="preserve">
+    <value>RPCD 可以修复</value>
+  </data>
+  <data name="Service.CanLeave" xml:space="preserve">
+    <value>您可以离开此页面。</value>
+  </data>
+  <data name="Service.CarriesOn" xml:space="preserve">
+    <value>之后会自动继续。</value>
+  </data>
+  <data name="Service.CertificateSub" xml:space="preserve">
+    <value>用于销售：硬件测试结果，附验证码。</value>
+  </data>
+  <data name="Service.CertificateTitle" xml:space="preserve">
+    <value>QA 证书</value>
+  </data>
+  <data name="Service.ChangedForThisService" xml:space="preserve">
+    <value>仅为本次服务更改。</value>
+  </data>
+  <data name="Service.CheckingHandsOn" xml:space="preserve">
+    <value>您可以离开此页面。剩余 {0} 项手动测试会在最后进行并等待您操作。</value>
+  </data>
+  <data name="Service.CheckingTitle" xml:space="preserve">
+    <value>正在检查此电脑</value>
+  </data>
+  <data name="Service.Configuration" xml:space="preserve">
+    <value>配置</value>
+  </data>
+  <data name="Service.Done" xml:space="preserve">
+    <value>完成。</value>
+  </data>
+  <data name="Service.FirstSub" xml:space="preserve">
+    <value>{1} 项测试中有 {0} 项通过。</value>
+  </data>
+  <data name="Service.FirstTitle" xml:space="preserve">
+    <value>初次检查</value>
+  </data>
+  <data name="Service.FixPlural" xml:space="preserve">
+    <value>修复 {0} 个问题并重新检查</value>
+  </data>
+  <data name="Service.FixSingular" xml:space="preserve">
+    <value>修复 {0} 个问题并重新检查</value>
+  </data>
+  <data name="Service.FixingSub" xml:space="preserve">
+    <value>修复后会再次运行测试，以便报告显示前后对比。您可以离开此页面。</value>
+  </data>
+  <data name="Service.FixingTitle" xml:space="preserve">
+    <value>正在修复并重新检查</value>
+  </data>
+  <data name="Service.ForThisServiceOnly" xml:space="preserve">
+    <value>此处的更改仅适用于本次服务。</value>
+  </data>
+  <data name="Service.HideConfiguration" xml:space="preserve">
+    <value>隐藏配置</value>
+  </data>
+  <data name="Service.MakeCertificate" xml:space="preserve">
+    <value>生成 QA 证书</value>
+  </data>
+  <data name="Service.MakeReports" xml:space="preserve">
+    <value>生成报告</value>
+  </data>
+  <data name="Service.Measured" xml:space="preserve">
+    <value>已测量</value>
+  </data>
+  <data name="Service.Measuring" xml:space="preserve">
+    <value>正在测量速度</value>
+  </data>
+  <data name="Service.ModifyConfiguration" xml:space="preserve">
+    <value>修改配置</value>
+  </data>
+  <data name="Service.ModifyConfigurationChanged" xml:space="preserve">
+    <value>修改配置（已修改）</value>
+  </data>
+  <data name="Service.NeedsYou" xml:space="preserve">
+    <value>需要您处理</value>
+  </data>
+  <data name="Service.New" xml:space="preserve">
+    <value>开始新的服务</value>
+  </data>
+  <data name="Service.NoProblems" xml:space="preserve">
+    <value>未发现问题</value>
+  </data>
+  <data name="Service.OthersPassed" xml:space="preserve">
+    <value>通过的测试：{0} 项。</value>
+  </data>
+  <data name="Service.ProblemPlural" xml:space="preserve">
+    <value>发现 {0} 个问题</value>
+  </data>
+  <data name="Service.ProblemSingular" xml:space="preserve">
+    <value>发现 1 个问题</value>
+  </data>
+  <data name="Service.Publish" xml:space="preserve">
+    <value>发布到门户</value>
+  </data>
+  <data name="Service.ReportingTitle" xml:space="preserve">
+    <value>正在生成报告</value>
+  </data>
+  <data name="Service.ReportSub" xml:space="preserve">
+    <value>给客户：发现的问题、所做的更改以及前后速度。</value>
+  </data>
+  <data name="Service.ReportTitle" xml:space="preserve">
+    <value>服务报告</value>
+  </data>
+  <data name="Service.RestartsOnce" xml:space="preserve">
+    <value>电脑会重启一次。</value>
+  </data>
+  <data name="Service.RestartsTwice" xml:space="preserve">
+    <value>电脑会重启两次。</value>
+  </data>
+  <data name="Service.RunFirstAgain" xml:space="preserve">
+    <value>重新进行初检</value>
+  </data>
+  <data name="Service.Settling" xml:space="preserve">
+    <value>正在等待 Windows 在重启后稳定</value>
+  </data>
+  <data name="Service.SignInAfterRestart" xml:space="preserve">
+    <value>如果停在登录界面，请登录，之后会继续。</value>
+  </data>
+  <data name="Service.SomeLeft" xml:space="preserve">
+    <value>完成。{1} 项测试中仍有 {0} 项需要处理。</value>
+  </data>
+  <data name="Service.Speed" xml:space="preserve">
+    <value>速度</value>
+  </data>
+  <data name="Service.StartCheck" xml:space="preserve">
+    <value>开始检查</value>
+  </data>
+  <data name="Service.StartSub" xml:space="preserve">
+    <value>查找需要修复的内容并保存“修复前”记录。此时不会更改电脑上的任何内容。</value>
+  </data>
+  <data name="Service.StartTitle" xml:space="preserve">
+    <value>检查此电脑</value>
+  </data>
+  <data name="Service.StepCheck" xml:space="preserve">
+    <value>检查</value>
+  </data>
+  <data name="Service.StepFix" xml:space="preserve">
+    <value>修复</value>
+  </data>
+  <data name="Service.StepReport" xml:space="preserve">
+    <value>报告</value>
+  </data>
+  <data name="Service.StepsAria" xml:space="preserve">
+    <value>服务步骤</value>
+  </data>
+  <data name="Service.TestAgain" xml:space="preserve">
+    <value>重新测试</value>
+  </data>
+  <data name="Service.TestCount" xml:space="preserve">
+    <value>{0} 项测试</value>
+  </data>
+  <data name="Service.TestsAndCertificate" xml:space="preserve">
+    <value>{0} 项测试和 QA 证书</value>
+  </data>
+  <data name="Service.TestsDone" xml:space="preserve">
+    <value>已完成 {0}/{1} 项测试</value>
+  </data>
+  <data name="Service.UndoMyChanges" xml:space="preserve">
+    <value>撤消我的更改</value>
+  </data>
+  <data name="Service.UntickHint" xml:space="preserve">
+    <value>取消勾选您不想更改的内容。</value>
+  </data>
+  <data name="Service.ViewFirst" xml:space="preserve">
+    <value>查看初检报告</value>
+  </data>
+  <data name="Service.Working" xml:space="preserve">
+    <value>正在处理…</value>
+  </data>
+  <data name="Service.FinishedAt" xml:space="preserve">
+    <value>完成时间：{0}</value>
+  </data>
+  <data name="Plans.Locked.Head" xml:space="preserve">
+    <value>使用 {0} 方案获得更多检查</value>
+  </data>
+  <data name="Plans.Locked.Row" xml:space="preserve">
+    <value>包含在此电脑的 {0} 一次性方案中</value>
+  </data>
+  <data name="Plans.Locked.Chip" xml:space="preserve">
+    <value>已锁定</value>
+  </data>
+  <data name="Plans.Locked.Repairs" xml:space="preserve">
+    <value>一键修复包含在 {0} 方案中</value>
+  </data>
   <data name="Interactive.Fingerprint.SummaryDefault" xml:space="preserve">
     <value>轻触指纹识别器；Windows 必须检测到触碰</value>
   </data>
@@ -5057,9 +6153,15 @@
   <data name="Interactive.Fingerprint.TouchLabel" xml:space="preserve">
     <value>触碰：</value>
   </data>
-  <data name="Pane.PointerMouseButtonsLabel" xml:space="preserve"><value>鼠标按键</value></data>
-  <data name="Pane.PointerMouse2Button" xml:space="preserve"><value>2 键</value></data>
-  <data name="Pane.PointerMouse3Button" xml:space="preserve"><value>3 键</value></data>
+  <data name="Pane.PointerMouseButtonsLabel" xml:space="preserve">
+    <value>鼠标按键</value>
+  </data>
+  <data name="Pane.PointerMouse2Button" xml:space="preserve">
+    <value>2 键</value>
+  </data>
+  <data name="Pane.PointerMouse3Button" xml:space="preserve">
+    <value>3 键</value>
+  </data>
   <data name="Common.Confirm" xml:space="preserve">
     <value>确认</value>
   </data>
@@ -5438,10 +6540,79 @@
   <data name="Network.SignalMeter.Samples" xml:space="preserve">
     <value>{0} 次采样</value>
   </data>
-  <data name="Checks.StressProgress" xml:space="preserve"><value>正在运行 {0}/{1}：{2}</value></data>
-  <data name="Checks.LiveProgressAria" xml:space="preserve"><value>{0} 进度</value></data>
-  <data name="Stress.DurationSeconds" xml:space="preserve"><value>{0} 秒</value></data>
-  <data name="Stress.DurationOneMinute" xml:space="preserve"><value>1 分钟</value></data>
-  <data name="Stress.DurationMinutes" xml:space="preserve"><value>{0} 分钟</value></data>
-  <data name="Stress.FanLegend" xml:space="preserve"><value>风扇（0 至 {0} RPM）</value></data>
+  <data name="Checks.StressProgress" xml:space="preserve">
+    <value>正在运行 {0}/{1}：{2}</value>
+  </data>
+  <data name="Checks.LiveProgressAria" xml:space="preserve">
+    <value>{0} 进度</value>
+  </data>
+  <data name="Stress.DurationSeconds" xml:space="preserve">
+    <value>{0} 秒</value>
+  </data>
+  <data name="Stress.DurationOneMinute" xml:space="preserve">
+    <value>1 分钟</value>
+  </data>
+  <data name="Stress.DurationMinutes" xml:space="preserve">
+    <value>{0} 分钟</value>
+  </data>
+  <data name="Stress.FanLegend" xml:space="preserve">
+    <value>风扇（0 至 {0} RPM）</value>
+  </data>
+  <data name="Control.GiveBackToHost" xml:space="preserve">
+    <value>将控制权交还主机</value>
+  </data>
+  <data name="Control.GiveControl" xml:space="preserve">
+    <value>交出控制权</value>
+  </data>
+  <data name="Control.GiveToPerson" xml:space="preserve">
+    <value>将控制权交给 {0}</value>
+  </data>
+  <data name="Control.GiveToTechnician" xml:space="preserve">
+    <value>将控制权交给远程技术员</value>
+  </data>
+  <data name="Control.HostHasControl" xml:space="preserve">
+    <value>主机拥有控制权</value>
+  </data>
+  <data name="Control.NoOtherUser" xml:space="preserve">
+    <value>没有其他用户连接</value>
+  </data>
+  <data name="Control.NoteDisconnected" xml:space="preserve">
+    <value>与此电脑的连接已断开。</value>
+  </data>
+  <data name="Control.NotePersonHasControl" xml:space="preserve">
+    <value>{0} 拥有控制权。请接管控制权以在此处使用应用。</value>
+  </data>
+  <data name="Control.NoteRestarting" xml:space="preserve">
+    <value>应用正在重启，请稍候。</value>
+  </data>
+  <data name="Control.NoteTechnicianHasControl" xml:space="preserve">
+    <value>技术员拥有控制权。请接管控制权以在此处使用应用。</value>
+  </data>
+  <data name="Control.NoteWaitingForPerson" xml:space="preserve">
+    <value>您尚未获得控制权。此电脑前的用户需要将控制权交给您。</value>
+  </data>
+  <data name="Control.Pc" xml:space="preserve">
+    <value>电脑</value>
+  </data>
+  <data name="Control.PersonHasControl" xml:space="preserve">
+    <value>{0} 拥有控制权</value>
+  </data>
+  <data name="Control.TakeControl" xml:space="preserve">
+    <value>接管控制权</value>
+  </data>
+  <data name="Control.Technician" xml:space="preserve">
+    <value>技术员</value>
+  </data>
+  <data name="Control.TechnicianHasControl" xml:space="preserve">
+    <value>远程技术员拥有控制权</value>
+  </data>
+  <data name="Control.WaitingForHost" xml:space="preserve">
+    <value>等待主机交出控制权</value>
+  </data>
+  <data name="Control.You" xml:space="preserve">
+    <value>您</value>
+  </data>
+  <data name="Control.YouHaveControl" xml:space="preserve">
+    <value>您当前拥有控制权</value>
+  </data>
 </root>

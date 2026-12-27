@@ -4458,482 +4458,1428 @@
   <data name="Shared.WorkflowReportBox.Undoing" xml:space="preserve">
     <value>Desfazendo…</value>
   </data>
-  <data name="Settings.RequiresProAgent" xml:space="preserve"><value>Requer RPCD Pro (Agent)</value></data>
-  <data name="Settings.LoadOnStartup" xml:space="preserve"><value>Carregar na inicialização</value></data>
-  <data name="Settings.UsesAgent" xml:space="preserve"><value>Usa o RPCD Agent</value></data>
-  <data name="Settings.AppearanceLanguageDesc" xml:space="preserve"><value>Escolha o tema e o idioma de exibição do aplicativo.</value></data>
-  <data name="Settings.RestartNotice" xml:space="preserve"><value>Alterações nos módulos salvas. Reinicie o Remote PC Diagnostics para que os módulos desativados ou reativados entrem em vigor.</value></data>
-  <data name="Settings.AiAssistant" xml:space="preserve"><value>Assistente de IA</value></data>
-  <data name="Settings.Enabled" xml:space="preserve"><value>Ativado</value></data>
-  <data name="Settings.Disabled" xml:space="preserve"><value>Desativado</value></data>
-  <data name="Settings.Title" xml:space="preserve"><value>Configurações</value></data>
-  <data name="Settings.AiAssistantDesc" xml:space="preserve"><value>Escolha qual IA abrir ao revisar resumos de falhas, travamentos ou erros. A detecção automática encontra aplicativos de IA em execução ou instalados neste PC.</value></data>
-  <data name="Settings.AppearanceLanguage" xml:space="preserve"><value>Aparência e idioma</value></data>
-  <data name="Settings.Required" xml:space="preserve"><value>Obrigatório</value></data>
-  <data name="Plans.Intro" xml:space="preserve"><value>Comece gratuitamente em qualquer PC Windows e adicione reparos, relatórios QR personalizados, suporte remoto ao vivo ou monitoramento por IA quando precisar.</value></data>
-  <data name="Module.DevicesTested" xml:space="preserve"><value>Dispositivos testados</value></data>
-  <data name="VideoPlayback.OneStreamFewer" xml:space="preserve"><value>Um fluxo a menos</value></data>
-  <data name="Route.NotFound" xml:space="preserve"><value>Não encontrado.</value></data>
-  <data name="Undo.ChangesByCategory" xml:space="preserve"><value>Alterações que podem ser desfeitas por categoria</value></data>
-  <data name="VideoPlayback.OneStreamMore" xml:space="preserve"><value>Mais um fluxo</value></data>
-  <data name="Nav.Settings" xml:space="preserve"><value>Configurações</value></data>
-  <data name="AiAssistant.Running" xml:space="preserve"><value>{0} (em execução)</value></data>
-  <data name="AiAssistant.Detected" xml:space="preserve"><value>Detectado: {0}</value></data>
-  <data name="Nav.Plans" xml:space="preserve"><value>Planos</value></data>
-  <data name="Route.Unavailable" xml:space="preserve"><value>Esta página não está disponível.</value></data>
-  <data name="Chart.ConnectionDelayOverTime" xml:space="preserve"><value>Atraso da conexão ao longo do tempo</value></data>
-  <data name="AiAssistant.Installed" xml:space="preserve"><value>{0} (instalado)</value></data>
-  <data name="Nav.PlansTitle" xml:space="preserve"><value>Planos e upgrade</value></data>
-  <data name="Plans.Current" xml:space="preserve"><value>Atual</value></data>
-  <data name="Plans.StartTrial" xml:space="preserve"><value>Iniciar avaliação gratuita de 14 dias</value></data>
-  <data name="Chart.InternetDelay" xml:space="preserve"><value>Atraso da internet</value></data>
-  <data name="Plans.WatchOverview" xml:space="preserve"><value>Assistir à visão geral de 2 minutos</value></data>
-  <data name="Chart.NoReply" xml:space="preserve"><value>Sem resposta</value></data>
-  <data name="Chart.RouterDelay" xml:space="preserve"><value>Atraso do roteador</value></data>
-  <data name="SecurityAudit.ProfileUser" xml:space="preserve"><value>Este PC é {0}, então as {1} configurações usadas apenas por organizações ficam ocultas.</value></data>
-  <data name="SecurityAudit.RecheckMany" xml:space="preserve"><value>Verifique estes {0} novamente</value></data>
-  <data name="SecurityAudit.ViewDetailsHistory" xml:space="preserve"><value>Ver detalhes no histórico</value></data>
-  <data name="SecurityAudit.SeverityLabel" xml:space="preserve"><value>Gravidade</value></data>
-  <data name="SecurityAudit.SearchSettings" xml:space="preserve"><value>Pesquisar configurações</value></data>
-  <data name="SecurityAudit.CurrentValueLabel" xml:space="preserve"><value>Valor atual</value></data>
-  <data name="SecurityAudit.RecheckTitle" xml:space="preserve"><value>Verifique novamente apenas estas configurações, sem executar toda a auditoria</value></data>
-  <data name="SecurityAudit.LastRunSession" xml:space="preserve"><value>Não executado nesta sessão - última execução {0}: {1} - {2}</value></data>
-  <data name="SecurityAudit.RecheckOne" xml:space="preserve"><value>Verificar novamente</value></data>
-  <data name="SecurityAudit.NoAutoFix" xml:space="preserve"><value>Sem correção automática: altere no Windows e verifique novamente</value></data>
-  <data name="SecurityAudit.ProfileAll" xml:space="preserve"><value>Exibindo todas as {0} configurações, incluindo {1} exclusivas para empresas.</value></data>
-  <data name="SecurityAudit.RecommendedValueLabel" xml:space="preserve"><value>Valor recomendado</value></data>
-  <data name="SecurityAudit.FilterResult" xml:space="preserve"><value>Filtrar por resultado</value></data>
-  <data name="SecurityAudit.FilterCategory" xml:space="preserve"><value>Filtrar por categoria</value></data>
-  <data name="SecurityAudit.CategoryLabel" xml:space="preserve"><value>Categoria</value></data>
-  <data name="SecurityAudit.ResultLabel" xml:space="preserve"><value>Resultado</value></data>
-  <data name="Undo.ExpandGroup" xml:space="preserve"><value>Expandir {0}</value></data>
-  <data name="Undo.AdminNotice" xml:space="preserve"><value>O Agent mantém a lista de alterações anteriores. Ative o Modo de reparo do administrador para ver e desfazer todas as alterações; as alterações atuais serão salvas lá.</value></data>
-  <data name="Undo.SelectedCount" xml:space="preserve"><value>Selecionados {0} de {1}</value></data>
-  <data name="Undo.CollapseGroup" xml:space="preserve"><value>Recolher {0}</value></data>
-  <data name="Undo.SelectAllCount" xml:space="preserve"><value>Selecionar tudo ({0})</value></data>
-  <data name="Undo.PermanentLeft" xml:space="preserve"><value>{0} alterações permanentes serão mantidas.</value></data>
-  <data name="Undo.CommandLineLabel" xml:space="preserve"><value>Linha de comando:</value></data>
-  <data name="Undo.PermanentCount" xml:space="preserve"><value>Não é possível desfazer {0} alterações permanentes</value></data>
-  <data name="Undo.ConfirmClear" xml:space="preserve"><value>Nada pode ser desfeito. Limpar a lista?</value></data>
-  <data name="Undo.ConfirmAll" xml:space="preserve"><value>Desfazer todas as {0} alterações?</value></data>
-  <data name="Undo.StoreReinstallNote" xml:space="preserve"><value>Reinstala pela Microsoft Store (requer internet)</value></data>
-  <data name="Undo.PendingCount" xml:space="preserve"><value>{0} alterações em {1} categorias</value></data>
-  <data name="Undo.GroupSelected" xml:space="preserve"><value>Selecionados {0} de {1}</value></data>
-  <data name="Area.OpenFileManager" xml:space="preserve"><value>Abrir no gerenciador de arquivos</value></data>
-  <data name="Area.CollectingTimeline" xml:space="preserve"><value>Coletando a linha do tempo compartilhada.</value></data>
-  <data name="Area.OpenGetHelp" xml:space="preserve"><value>Abrir no Obter Ajuda</value></data>
-  <data name="Area.FileManagerTitle" xml:space="preserve"><value>Abrir no gerenciador de arquivos: {0}</value></data>
-  <data name="Area.Unignore" xml:space="preserve"><value>Deixar de ignorar</value></data>
-  <data name="Area.ServiceProtected" xml:space="preserve"><value>O Windows precisa deste serviço, que não pode ser interrompido aqui.</value></data>
-  <data name="Area.OpenAi" xml:space="preserve"><value>Abrir {0}</value></data>
-  <data name="Area.Ignore" xml:space="preserve"><value>Ignorar</value></data>
-  <data name="Area.Actions" xml:space="preserve"><value>Ações</value></data>
-  <data name="Area.UndoGroupReview" xml:space="preserve"><value>Desfazer revisão do grupo</value></data>
-  <data name="Area.CopyPrompt" xml:space="preserve"><value>Copiar prompt</value></data>
-  <data name="Area.ReviewGroupWithAi" xml:space="preserve"><value>Revisar grupo com {0}</value></data>
-  <data name="Area.SeeLessMemory" xml:space="preserve"><value>Veja como reduzir o uso de memória</value></data>
-  <data name="Area.ShowReviewed" xml:space="preserve"><value>Mostrar itens revisados</value></data>
-  <data name="Area.AnalyzeDump" xml:space="preserve"><value>Analisar despejo</value></data>
-  <data name="Area.AllLargeFilesIgnored" xml:space="preserve"><value>Todos os arquivos grandes listados foram ignorados ou excluídos.</value></data>
-  <data name="Area.SendToAi" xml:space="preserve"><value>Enviar para {0}</value></data>
-  <data name="Area.CopyEventDetails" xml:space="preserve"><value>Copiar detalhes do evento</value></data>
-  <data name="Area.CollectEvidenceReview" xml:space="preserve"><value>Coletar evidências e revisar com {0} ({1} selecionados)</value></data>
-  <data name="Area.MarkGroupReviewed" xml:space="preserve"><value>Marcar grupo como revisado</value></data>
-  <data name="Area.NoEventsNeedReview" xml:space="preserve"><value>Nenhum evento precisa ser revisado.</value></data>
-  <data name="Area.FindRelatedEvidence" xml:space="preserve"><value>Encontrar evidências relacionadas</value></data>
-  <data name="Area.IncludeTimeline" xml:space="preserve"><value>Incluir na linha do tempo compartilhada</value></data>
-  <data name="Area.ShowNeedsReview" xml:space="preserve"><value>Mostrar itens para revisar</value></data>
-  <data name="Area.Restart" xml:space="preserve"><value>Reiniciar</value></data>
-  <data name="Area.ClearIgnored" xml:space="preserve"><value>Limpar ignorados ({0})</value></data>
-  <data name="Area.ShowIgnored" xml:space="preserve"><value>Mostrar ignorados ({0})</value></data>
-  <data name="Area.ReviewWithAi" xml:space="preserve"><value>Revisar com {0}</value></data>
-  <data name="Area.HideIgnored" xml:space="preserve"><value>Ocultar ignorados</value></data>
-  <data name="Area.OpenLink" xml:space="preserve"><value>Abrir link</value></data>
-  <data name="BenchUpload.CouldNotUpload" xml:space="preserve"><value>Não foi possível enviar os resultados: {0}</value></data>
-  <data name="BenchUpload.UploadedAutoSingle" xml:space="preserve"><value>Enviado automaticamente após o teste: {0} resultados. Envie resultados de outro computador para compará-los.</value></data>
-  <data name="BenchUpload.UploadingToShop" xml:space="preserve"><value>Enviando os resultados para sua loja.</value></data>
-  <data name="BenchUpload.PortalRejected" xml:space="preserve"><value>O Portal não aceitou os resultados: {0}</value></data>
-  <data name="BenchUpload.SignInRequired" xml:space="preserve"><value>Entre no Portal neste navegador para enviar resultados de benchmark.</value></data>
-  <data name="BenchUpload.ApiKeyRejected" xml:space="preserve"><value>A chave de API da loja foi rejeitada. Confira sua chave rpd_live_ em QA e marca.</value></data>
-  <data name="BenchUpload.UploadedManualMany" xml:space="preserve"><value>{0} resultados enviados. Sua loja agora tem {1} computadores para comparar.</value></data>
-  <data name="BenchUpload.CouldNotReach" xml:space="preserve"><value>Não foi possível acessar o Portal: {0}</value></data>
-  <data name="BenchUpload.Failed" xml:space="preserve"><value>Falha no envio: {0}</value></data>
-  <data name="BenchUpload.SubscriptionInactive" xml:space="preserve"><value>A assinatura ou avaliação da loja está inativa. Renove na página Loja do Portal.</value></data>
-  <data name="BenchUpload.ReadingHardware" xml:space="preserve"><value>Lendo o hardware deste PC.</value></data>
-  <data name="BenchUpload.UploadedAutoMany" xml:space="preserve"><value>Enviado automaticamente após o teste: {0} resultados. Sua loja agora tem {1} computadores para comparar.</value></data>
-  <data name="BenchUpload.Uploading" xml:space="preserve"><value>Enviando…</value></data>
-  <data name="BenchUpload.UploadedManualSingle" xml:space="preserve"><value>{0} resultados enviados. Envie resultados de outro computador para compará-los.</value></data>
-  <data name="BenchUpload.NoResults" xml:space="preserve"><value>Ainda não há resultados medidos para enviar.</value></data>
-  <data name="SecurityAudit.CurrentLabel" xml:space="preserve"><value>Atual</value></data>
-  <data name="SecurityAudit.IdLabel" xml:space="preserve"><value>ID</value></data>
-  <data name="SecurityAudit.SettingLabel" xml:space="preserve"><value>Configuração</value></data>
-  <data name="SecurityAudit.RecommendedLabel" xml:space="preserve"><value>Recomendado</value></data>
-  <data name="Checks.ResizePanes" xml:space="preserve"><value>Redimensionar painéis</value></data>
-  <data name="Checks.SelectAllGroup" xml:space="preserve"><value>Selecionar tudo: {0}</value></data>
-  <data name="Checks.StopToChangeSelection" xml:space="preserve"><value>Pare as verificações em andamento para alterar a seleção</value></data>
-  <data name="Checks.SelectAllOrNone" xml:space="preserve"><value>Selecionar tudo ou nenhum</value></data>
-  <data name="Checks.ShowingOnlyFilter" xml:space="preserve"><value>Mostrando apenas verificações {0} (clique para mostrar todas)</value></data>
-  <data name="Checks.ShowOnlyFilter" xml:space="preserve"><value>Mostrar apenas verificações {0}</value></data>
-  <data name="Layout.ShopLogoAlt" xml:space="preserve"><value>Logotipo da assistência</value></data>
-  <data name="Layout.ShopInactiveTitle" xml:space="preserve"><value>O código da assistência "{0}" não foi encontrado ou a assinatura está inativa</value></data>
-  <data name="Layout.ShopInactiveDetail" xml:space="preserve"><value>O Portal informou que este grupo de assistência não está ativo. Peça ao técnico para confirmar o código ou renovar o plano no Portal.</value></data>
-  <data name="Layout.ShopSessionLimitTitle" xml:space="preserve"><value>A assistência "{0}" atingiu o limite de sessões remotas simultâneas</value></data>
-  <data name="Layout.ShopSessionLimitDetail" xml:space="preserve"><value>Todas as vagas ativas de técnicos remotos no plano desta assistência estão em uso. Peça à assistência para encerrar uma sessão concluída ou atualizar o plano.</value></data>
-  <data name="Layout.ShopUnreachableTitle" xml:space="preserve"><value>Não foi possível verificar a assistência "{0}" no Portal</value></data>
-  <data name="Layout.ShopUnreachableDetail" xml:space="preserve"><value>Verifique sua conexão com a internet e a URL do Portal.</value></data>
-  <data name="DetailTable.DefaultError" xml:space="preserve"><value>Não foi possível ler estes detalhes neste PC.</value></data>
-  <data name="DetailTable.DefaultEmpty" xml:space="preserve"><value>Nenhum detalhe disponível neste PC.</value></data>
-  <data name="Area.SaveEventReviewFailed" xml:space="preserve"><value>Não foi possível salvar a revisão do evento.</value></data>
-  <data name="Area.CopyingPrompt" xml:space="preserve"><value>Copiando prompt…</value></data>
-  <data name="Area.OpeningAi" xml:space="preserve"><value>Abrindo {0}…</value></data>
-  <data name="Area.PromptSentTo" xml:space="preserve"><value>Prompt enviado para {0}.</value></data>
-  <data name="Area.CollectingRelatedEvents" xml:space="preserve"><value>Coletando eventos relacionados…</value></data>
-  <data name="Area.DetailsPromptCopied" xml:space="preserve"><value>Detalhes e prompt copiados para a área de transferência.</value></data>
-  <data name="Area.DetailsCopyFailed" xml:space="preserve"><value>Não foi possível copiar os detalhes para a área de transferência.</value></data>
-  <data name="Area.GroupSummaryCopied" xml:space="preserve"><value>Resumo do grupo copiado para a área de transferência.</value></data>
-  <data name="Area.GroupSummaryCopiedReview" xml:space="preserve"><value>Resumo do grupo copiado. Revise antes de colar no {0}.</value></data>
-  <data name="Area.GroupSummaryCopyFailed" xml:space="preserve"><value>Não foi possível copiar o resumo do grupo.</value></data>
-  <data name="Area.EventDetailsCopied" xml:space="preserve"><value>Detalhes do evento copiados.</value></data>
-  <data name="Area.EventDetailsCopyFailed" xml:space="preserve"><value>Não foi possível copiar os detalhes do evento.</value></data>
-  <data name="Area.GetHelpOpenFailed" xml:space="preserve"><value>Não foi possível abrir o Obter Ajuda. Abra pelo menu Iniciar e procure a solução de problemas do Windows Update.</value></data>
-  <data name="Area.OpenFileInManagerFailed" xml:space="preserve"><value>Não foi possível abrir '{0}' no gerenciador de arquivos.</value></data>
-  <data name="Area.OpenFileManagerError" xml:space="preserve"><value>Não foi possível abrir o gerenciador de arquivos: {0}</value></data>
-  <data name="Settings.ChangeSettingFailed" xml:space="preserve"><value>Não foi possível alterar a configuração: {0}</value></data>
-  <data name="Undo.AlreadyUndone" xml:space="preserve"><value>Já foi desfeito ou não está mais listado.</value></data>
-  <data name="Plans.TrialNote" xml:space="preserve"><value>Todos os planos pagos começam com um teste gratuito completo de 14 dias — sem cartão de crédito para começar, podendo alterar ou cancelar a qualquer momento.</value></data>
-  <data name="Plans.PeriodForever" xml:space="preserve"><value>para sempre</value></data>
-  <data name="Plans.PeriodMonth" xml:space="preserve"><value>/ mês</value></data>
-  <data name="Plans.BadgeMostPopular" xml:space="preserve"><value>Mais popular</value></data>
-  <data name="Plans.TierFree.Name" xml:space="preserve"><value>Grátis</value></data>
-  <data name="Plans.TierFree.Tagline" xml:space="preserve"><value>Verifique a saúde de qualquer PC Windows em minutos.</value></data>
-  <data name="Plans.TierFree.Cta" xml:space="preserve"><value>Incluído neste aplicativo Windows</value></data>
-  <data name="Plans.TierFree.Feature1" xml:space="preserve"><value>Verificação completa do PC: bateria, armazenamento, velocidade e aplicativos de inicialização</value></data>
-  <data name="Plans.TierFree.Feature2" xml:space="preserve"><value>Testes interativos para tela, teclado, alto-falantes, microfone e webcam</value></data>
-  <data name="Plans.TierFree.Feature3" xml:space="preserve"><value>Resumo fácil de ler que você pode salvar ou imprimir</value></data>
-  <data name="Plans.TierBench.Tagline" xml:space="preserve"><value>Adicione o Agente em segundo plano para reparos, sensores ao vivo e Desfazer.</value></data>
-  <data name="Plans.TierBench.Cta" xml:space="preserve"><value>Testar Bench grátis →</value></data>
-  <data name="Plans.TierBench.Feature1" xml:space="preserve"><value>Tudo do plano Grátis</value></data>
-  <data name="Plans.TierBench.Feature2" xml:space="preserve"><value>Reparos, atualizações e limpeza seguros do Windows em um clique</value></data>
-  <data name="Plans.TierBench.Feature3" xml:space="preserve"><value>Leituras ao vivo de temperatura, ventoinhas e desgaste precoce do disco</value></data>
-  <data name="Plans.TierBench.Feature4" xml:space="preserve"><value>Histórico completo com Desfazer em um clique (mesmo após reiniciar)</value></data>
-  <data name="Plans.TierBench.Feature5" xml:space="preserve"><value>Gerencie seus PCs no Portal web (1 técnico)</value></data>
-  <data name="Plans.TierShop.Tagline" xml:space="preserve"><value>Entregue aos clientes relatórios de saúde com QR escaneável e sua marca.</value></data>
-  <data name="Plans.TierShop.Cta" xml:space="preserve"><value>Testar Shop grátis →</value></data>
-  <data name="Plans.TierShop.Feature1" xml:space="preserve"><value>Tudo do plano Bench</value></data>
-  <data name="Plans.TierShop.Feature2" xml:space="preserve"><value>Relatórios de saúde com QR e sua marca para clientes escanearem no celular</value></data>
-  <data name="Plans.TierShop.Feature3" xml:space="preserve"><value>Logotipo, contato e termos de garantia da sua assistência em cada relatório</value></data>
-  <data name="Plans.TierShop.Feature4" xml:space="preserve"><value>Até 3 membros da equipe com acesso compartilhado</value></data>
-  <data name="Plans.TierPro.Tagline" xml:space="preserve"><value>Ajude clientes ao vivo pelo navegador web, de qualquer lugar.</value></data>
-  <data name="Plans.TierPro.Cta" xml:space="preserve"><value>Testar Pro grátis →</value></data>
-  <data name="Plans.TierPro.Feature1" xml:space="preserve"><value>Tudo do plano Shop</value></data>
-  <data name="Plans.TierPro.Feature2" xml:space="preserve"><value>Execute diagnósticos ao vivo no PC do cliente direto do navegador</value></data>
-  <data name="Plans.TierPro.Feature3" xml:space="preserve"><value>O cliente aprova cada sessão e pode alternar o controle livremente</value></data>
-  <data name="Plans.TierPro.Feature4" xml:space="preserve"><value>Até 5 sessões ao vivo simultâneas e 5 membros da equipe</value></data>
-  <data name="Plans.TierMsp.Tagline" xml:space="preserve"><value>Adicione um assistente de IA e monitoramento automático de saúde.</value></data>
-  <data name="Plans.TierMsp.Cta" xml:space="preserve"><value>Testar MSP + AI grátis →</value></data>
-  <data name="Plans.TierMsp.Feature1" xml:space="preserve"><value>Tudo do plano Pro</value></data>
-  <data name="Plans.TierMsp.Feature2" xml:space="preserve"><value>Conecte um assistente de IA para executar verificações e explicar problemas</value></data>
-  <data name="Plans.TierMsp.Feature3" xml:space="preserve"><value>Verificações programadas automáticas, tendências e alertas precoces</value></data>
-  <data name="Plans.TierMsp.Feature4" xml:space="preserve"><value>Até 25 sessões ao vivo e 10 membros da equipe</value></data>
-  <data name="Plans.TierHome.Name" xml:space="preserve"><value>Um PC</value></data>
-  <data name="Plans.TierHome.Tagline" xml:space="preserve"><value>Libera as verificações do Agent e os reparos seguros neste PC.</value></data>
-  <data name="Plans.TierHome.Feature1" xml:space="preserve"><value>Tudo do Free</value></data>
-  <data name="Plans.TierHome.Feature2" xml:space="preserve"><value>Verificações do Agent, como falhas e o log de eventos</value></data>
-  <data name="Plans.TierHome.Feature3" xml:space="preserve"><value>Reparos, atualizações e limpeza seguros do Windows em um clique</value></data>
-  <data name="Plans.TierHome.Feature4" xml:space="preserve"><value>Vinculado a 1 PC</value></data>
-  <data name="Plans.PeriodOneTime" xml:space="preserve"><value>pagamento único</value></data>
-  <data name="Plans.ComingSoon" xml:space="preserve"><value>Em breve</value></data>
-  <data name="Plans.Home.Buy" xml:space="preserve"><value>Comprar por {0}</value></data>
-  <data name="Plans.Home.Waiting" xml:space="preserve"><value>Conclua o pagamento no navegador. Este PC é desbloqueado sozinho alguns segundos depois do pagamento.</value></data>
-  <data name="Plans.Home.Unlocked" xml:space="preserve"><value>Desbloqueado neste PC. As verificações e os reparos do Agent estão prontos.</value></data>
-  <data name="Plans.Home.InstallAgent" xml:space="preserve"><value>Instalar o Agent</value></data>
-  <data name="Plans.Home.PaidInstallAgent" xml:space="preserve"><value>Pago. Instale o Agent para concluir: as verificações e os reparos do plano são executados nele. O Windows pede uma vez para permitir o instalador.</value></data>
-  <data name="Plans.Home.StoreOnly" xml:space="preserve"><value>Vendido no aplicativo da Microsoft Store</value></data>
-  <data name="Promo.PlansOverview.Title" xml:space="preserve"><value>Qual plano é o ideal para mim?</value></data>
-  <data name="Promo.PlansOverview.Subtitle" xml:space="preserve"><value>Uma apresentação direta de 2 minutos sobre Grátis, Bench, Shop, Pro e MSP + AI.</value></data>
-  <data name="Promo.PlansOverview.Highlight1" xml:space="preserve"><value>Grátis ($0): Verifique a saúde de qualquer PC em minutos — bateria, armazenamento, velocidade, tela, teclado, alto-falantes e webcam.</value></data>
-  <data name="Promo.PlansOverview.HighlightOnePc" xml:space="preserve"><value>One PC ($9 pagamento único): Desbloqueie o Agente em um PC para verificações como falhas e o log de eventos, além de reparos seguros do Windows em um clique. Comprado no app do Windows, sem assinatura.</value></data>
-  <data name="Promo.PlansOverview.Highlight2" xml:space="preserve"><value>Bench ($19/mês): Adicione o Agente em segundo plano para reparos do Windows em um clique, leituras ao vivo de temperatura e ventoinhas, histórico completo de Desfazer e seus PCs no Portal.</value></data>
-  <data name="Promo.PlansOverview.Highlight3" xml:space="preserve"><value>Shop ($29/mês): Compartilhe relatórios de saúde com QR, seu logotipo e garantia para clientes escanearem e verificarem no celular.</value></data>
-  <data name="Promo.PlansOverview.Highlight4" xml:space="preserve"><value>Pro ($49/mês): Execute diagnósticos e ajude clientes ao vivo no navegador com permissão deles e troca fácil de controle.</value></data>
-  <data name="Promo.PlansOverview.Highlight5" xml:space="preserve"><value>MSP + AI ($99/mês): Conecte um assistente de IA para executar verificações e explicar problemas, além de verificações agendadas e alertas precoces.</value></data>
-  <data name="Promo.AgentOverview.Title" xml:space="preserve"><value>Agente em segundo plano e reparos em um clique</value></data>
-  <data name="Promo.AgentOverview.Subtitle" xml:space="preserve"><value>Desbloqueie leituras ao vivo de temperatura e ventoinhas, reparos seguros do Windows e Histórico completo com Desfazer.</value></data>
-  <data name="Promo.AgentOverview.Highlight1" xml:space="preserve"><value>Veja em tempo real as temperaturas do processador e GPU, velocidades das ventoinhas e alertas precoces de desgaste do disco.</value></data>
-  <data name="Promo.AgentOverview.Highlight2" xml:space="preserve"><value>Execute reparos do Windows, atualizações, correções de segurança e limpeza de inicialização seguros em um clique.</value></data>
-  <data name="Promo.AgentOverview.Highlight3" xml:space="preserve"><value>Cada alteração fica registrada no Histórico com Desfazer em um clique — mesmo após reiniciar.</value></data>
-  <data name="Promo.RelayHelpdesk.Title" xml:space="preserve"><value>Suporte remoto ao vivo no navegador</value></data>
-  <data name="Promo.RelayHelpdesk.Subtitle" xml:space="preserve"><value>Ajude clientes de qualquer lugar com permissão deles e troca fácil de controle.</value></data>
-  <data name="Promo.RelayHelpdesk.Highlight1" xml:space="preserve"><value>Execute exatamente as mesmas verificações de saúde do PC remotamente no navegador sem assumir toda a área de trabalho.</value></data>
-  <data name="Promo.RelayHelpdesk.Highlight2" xml:space="preserve"><value>A pessoa no PC mantém o controle e aprova cada sessão.</value></data>
-  <data name="Promo.RelayHelpdesk.Highlight3" xml:space="preserve"><value>Passe e recupere o controle a qualquer momento, com um registro claro de cada verificação e reparo.</value></data>
-  <data name="Promo.RelayRepairShop.Title" xml:space="preserve"><value>Relatórios de saúde com QR e marca para assistências técnicas</value></data>
-  <data name="Promo.RelayRepairShop.Subtitle" xml:space="preserve"><value>Entregue a cada cliente uma prova escaneável de que o PC reparado ou recondicionado passou em todos os testes.</value></data>
-  <data name="Promo.RelayRepairShop.Highlight1" xml:space="preserve"><value>Crie relatórios de saúde com QR à prova de adulteração com logotipo, contato e termos de garantia da sua assistência.</value></data>
-  <data name="Promo.RelayRepairShop.Highlight2" xml:space="preserve"><value>Clientes e compradores podem escanear o código QR no celular para ver os resultados verificados.</value></data>
-  <data name="Promo.RelayRepairShop.Highlight3" xml:space="preserve"><value>Padronize a triagem, os testes de estresse e a verificação pós-reparo em cada PC da bancada.</value></data>
-  <data name="Area.MarkReviewed" xml:space="preserve"><value>Marcar como revisado</value></data>
-  <data name="Area.UndoReview" xml:space="preserve"><value>Desfazer revisão</value></data>
-  <data name="ShopDialog.DefaultShopName" xml:space="preserve"><value>Assistência técnica remota</value></data>
-  <data name="AreaCard.WindowsVersion" xml:space="preserve"><value>Versão do Windows</value></data>
-  <data name="AreaCard.WifiSignalLink" xml:space="preserve"><value>Sinal e link Wi-Fi</value></data>
-  <data name="AreaCard.Computer" xml:space="preserve"><value>Computador</value></data>
-  <data name="AreaCard.Processor" xml:space="preserve"><value>Processador</value></data>
-  <data name="AreaCard.Storage" xml:space="preserve"><value>Armazenamento</value></data>
-  <data name="AreaCard.Graphics" xml:space="preserve"><value>Gráficos</value></data>
-  <data name="AreaCard.NetworkAdapters" xml:space="preserve"><value>Adaptadores de rede</value></data>
-  <data name="AreaCard.Bios" xml:space="preserve"><value>BIOS</value></data>
-  <data name="AreaCard.BatteryHealth" xml:space="preserve"><value>Saúde da bateria</value></data>
-  <data name="AreaCard.BiosUpdateStatus" xml:space="preserve"><value>Status de atualização do BIOS</value></data>
-  <data name="AreaCard.DeveloperToolchains" xml:space="preserve"><value>Ferramentas de desenvolvimento</value></data>
-  <data name="AreaCard.DeveloperSystemSettings" xml:space="preserve"><value>Configurações do sistema para desenvolvedores</value></data>
-  <data name="AreaCard.LikelyBenign" xml:space="preserve"><value>Provavelmente benigno</value></data>
-  <data name="AreaCard.RecentNetworkEvents" xml:space="preserve"><value>Eventos de rede recentes</value></data>
-  <data name="AreaCard.InstalledPrograms" xml:space="preserve"><value>Programas instalados</value></data>
-  <data name="AreaCard.BrowserAcceleration" xml:space="preserve"><value>Aceleração gráfica dos navegadores</value></data>
-  <data name="AreaCard.FirefoxAddOns" xml:space="preserve"><value>Extensões do Firefox</value></data>
-  <data name="AreaCard.MostCpuDiskActivity" xml:space="preserve"><value>Maior atividade de CPU e disco</value></data>
-  <data name="AreaCard.SecurityChipTpm" xml:space="preserve"><value>Chip de segurança (TPM)</value></data>
-  <data name="AreaCard.WindowsFirewall" xml:space="preserve"><value>Firewall do Windows</value></data>
-  <data name="AreaCard.SoundDrivers" xml:space="preserve"><value>Drivers de som</value></data>
-  <data name="AreaCard.WindowsHostsFile" xml:space="preserve"><value>Arquivo hosts do Windows</value></data>
-  <data name="AreaCard.DeliveryOptimization" xml:space="preserve"><value>Otimização de Entrega</value></data>
-  <data name="AreaCard.TopLargeFiles" xml:space="preserve"><value>Maiores arquivos</value></data>
-  <data name="AreaCard.RunningServices" xml:space="preserve"><value>Serviços em execução</value></data>
-  <data name="AreaCard.DisabledServices" xml:space="preserve"><value>Serviços desativados</value></data>
-  <data name="AreaCard.AllServices" xml:space="preserve"><value>Todos os serviços</value></data>
-  <data name="AreaCard.SensorDrivers" xml:space="preserve"><value>Drivers de sensores</value></data>
-  <data name="AreaCard.VideoPortsBios" xml:space="preserve"><value>Portas de vídeo no BIOS</value></data>
-  <data name="AreaCard.Memory" xml:space="preserve"><value>Memória</value></data>
-  <data name="AreaCard.DevicesDroppingTogether" xml:space="preserve"><value>Dispositivos desconectando juntos</value></data>
-  <data name="AreaCard.UsbErrorsSystemLog" xml:space="preserve"><value>Erros USB no log do sistema</value></data>
-  <data name="AreaCard.UsbPortsBios" xml:space="preserve"><value>Portas USB no BIOS</value></data>
-  <data name="AreaCard.MediaApps" xml:space="preserve"><value>Aplicativos de mídia</value></data>
-  <data name="AreaAct.StopWakingPc" xml:space="preserve"><value>Impedir de acordar o PC</value></data>
-  <data name="AreaAct.Unmute" xml:space="preserve"><value>Ativar som</value></data>
-  <data name="AreaAct.EvenOutBalance" xml:space="preserve"><value>Equilibrar balanço</value></data>
-  <data name="AreaAct.ResetDefaultFormat" xml:space="preserve"><value>Redefinir para formato padrão</value></data>
-  <data name="AreaAct.TurnEnhancementsOn" xml:space="preserve"><value>Ativar aprimoramentos</value></data>
-  <data name="AreaAct.TurnEnhancementsOff" xml:space="preserve"><value>Desativar aprimoramentos</value></data>
-  <data name="AreaAct.CheckInstallDrivers" xml:space="preserve"><value>Verificar e instalar atualizações de drivers</value></data>
-  <data name="AreaAct.OpenAudioAccessibility" xml:space="preserve"><value>Abrir acessibilidade de áudio</value></data>
-  <data name="AreaAct.OpenMicPrivacy" xml:space="preserve"><value>Abrir privacidade do microfone</value></data>
-  <data name="AreaAct.OpenVolumeMixer" xml:space="preserve"><value>Abrir mixer de volume</value></data>
-  <data name="AreaAct.CloseApp" xml:space="preserve"><value>Fechar o aplicativo</value></data>
-  <data name="AreaAct.Delete" xml:space="preserve"><value>Excluir</value></data>
-  <data name="AreaAct.Install" xml:space="preserve"><value>Instalar</value></data>
-  <data name="AreaAct.RestartFinishBios" xml:space="preserve"><value>Reiniciar para concluir a atualização do BIOS</value></data>
-  <data name="AreaAct.CreateDevDrive" xml:space="preserve"><value>Criar Dev Drive</value></data>
-  <data name="AreaAct.SetAcMaxCpu100" xml:space="preserve"><value>Definir CPU máx. na tomada para 100%</value></data>
-  <data name="AreaAct.SwitchToBalanced" xml:space="preserve"><value>Mudar para Equilibrado</value></data>
-  <data name="AreaAct.TurnOnStorageSense" xml:space="preserve"><value>Ativar Sensor de Armazenamento</value></data>
-  <data name="AreaAct.CleanTempFiles" xml:space="preserve"><value>Limpar arquivos temporários</value></data>
-  <data name="AreaAct.UsePublicDns" xml:space="preserve"><value>Usar DNS público</value></data>
-  <data name="AreaAct.RestartThenBenchmark" xml:space="preserve"><value>Reiniciar e executar benchmark</value></data>
-  <data name="AreaAct.RestartMemoryTest" xml:space="preserve"><value>Reiniciar para o teste de memória</value></data>
-  <data name="AreaAct.CancelRestart" xml:space="preserve"><value>Cancelar a reinicialização</value></data>
-  <data name="AreaAct.RepairComponentStore" xml:space="preserve"><value>Reparar repositório de componentes do Windows</value></data>
-  <data name="AreaAct.RepairSystemFiles" xml:space="preserve"><value>Reparar arquivos protegidos do sistema</value></data>
-  <data name="AreaCol.Value" xml:space="preserve"><value>Valor</value></data>
-  <data name="AreaCol.Detail" xml:space="preserve"><value>Detalhe</value></data>
-  <data name="AreaCol.When" xml:space="preserve"><value>Quando</value></data>
-  <data name="AreaCol.Status" xml:space="preserve"><value>Status</value></data>
-  <data name="AreaCol.Version" xml:space="preserve"><value>Versão</value></data>
-  <data name="AreaCol.Type" xml:space="preserve"><value>Tipo</value></data>
-  <data name="AreaCol.Reading" xml:space="preserve"><value>Leitura</value></data>
-  <data name="AreaCol.Size" xml:space="preserve"><value>Tamanho</value></data>
-  <data name="AreaCol.Manufacturer" xml:space="preserve"><value>Fabricante</value></data>
-  <data name="AreaCol.Device" xml:space="preserve"><value>Dispositivo</value></data>
-  <data name="AreaCol.Details" xml:space="preserve"><value>Detalhes</value></data>
-  <data name="AreaCol.Setting" xml:space="preserve"><value>Configuração</value></data>
-  <data name="AreaCol.Source" xml:space="preserve"><value>Origem</value></data>
-  <data name="AreaCol.Speed" xml:space="preserve"><value>Velocidade</value></data>
-  <data name="AreaCol.Model" xml:space="preserve"><value>Modelo</value></data>
-  <data name="AreaCol.ConnectedTo" xml:space="preserve"><value>Conectado a</value></data>
-  <data name="AreaCol.Property" xml:space="preserve"><value>Propriedade</value></data>
-  <data name="AreaCol.Toolchain" xml:space="preserve"><value>Ferramenta</value></data>
-  <data name="AreaCol.Provider" xml:space="preserve"><value>Provedor</value></data>
-  <data name="AreaCol.Event" xml:space="preserve"><value>Evento</value></data>
-  <data name="AreaCol.Installed" xml:space="preserve"><value>Instalado</value></data>
-  <data name="AreaCol.AsleepFor" xml:space="preserve"><value>Suspenso por</value></data>
-  <data name="AreaCol.Why" xml:space="preserve"><value>Motivo</value></data>
-  <data name="AreaCol.IpAddress" xml:space="preserve"><value>Endereço IP</value></data>
-  <data name="AreaCol.App" xml:space="preserve"><value>Aplicativo</value></data>
-  <data name="AreaCol.Adapter" xml:space="preserve"><value>Adaptador</value></data>
-  <data name="AreaCol.Check" xml:space="preserve"><value>Verificação</value></data>
-  <data name="AreaCol.Result" xml:space="preserve"><value>Resultado</value></data>
-  <data name="AreaCol.Display" xml:space="preserve"><value>Tela</value></data>
-  <data name="AreaCol.ConnectedBy" xml:space="preserve"><value>Conectado por</value></data>
-  <data name="AreaCol.DockOrHub" xml:space="preserve"><value>Dock ou hub</value></data>
-  <data name="AreaCol.Category" xml:space="preserve"><value>Categoria</value></data>
-  <data name="AreaCol.Date" xml:space="preserve"><value>Data</value></data>
-  <data name="AreaCol.Where" xml:space="preserve"><value>Onde</value></data>
-  <data name="AreaCol.Times" xml:space="preserve"><value>Vezes</value></data>
-  <data name="AreaCol.LastSeen" xml:space="preserve"><value>Última vez</value></data>
-  <data name="AreaCol.Update" xml:space="preserve"><value>Atualização</value></data>
-  <data name="AreaCol.Program" xml:space="preserve"><value>Programa</value></data>
-  <data name="AreaCol.Publisher" xml:space="preserve"><value>Editor</value></data>
-  <data name="AreaCol.SleepState" xml:space="preserve"><value>Estado de suspensão</value></data>
-  <data name="AreaCol.WentToSleep" xml:space="preserve"><value>Entrou em suspensão</value></data>
-  <data name="AreaCol.BatteryUsed" xml:space="preserve"><value>Bateria usada</value></data>
-  <data name="AreaCol.PerHour" xml:space="preserve"><value>Por hora</value></data>
-  <data name="AreaCol.WokeAt" xml:space="preserve"><value>Acordou às</value></data>
-  <data name="AreaCol.WokeBecause" xml:space="preserve"><value>Motivo</value></data>
-  <data name="AreaCol.SetBy" xml:space="preserve"><value>Definido por</value></data>
-  <data name="AreaCol.WakesPcAt" xml:space="preserve"><value>Acorda o PC às</value></data>
-  <data name="AreaCol.KeepsAwake" xml:space="preserve"><value>Mantém ativo</value></data>
-  <data name="AreaCol.RequestedBy" xml:space="preserve"><value>Solicitado por</value></data>
-  <data name="AreaCol.Service" xml:space="preserve"><value>Serviço</value></data>
-  <data name="AreaCol.Host" xml:space="preserve"><value>Host</value></data>
-  <data name="AreaCol.Hostname" xml:space="preserve"><value>Nome do host</value></data>
-  <data name="AreaCol.File" xml:space="preserve"><value>Arquivo</value></data>
-  <data name="AreaCol.Crashes" xml:space="preserve"><value>Falhas</value></data>
-  <data name="AreaCol.Freezes" xml:space="preserve"><value>Travamentos</value></data>
-  <data name="AreaCol.LastTime" xml:space="preserve"><value>Última vez</value></data>
-  <data name="AreaCol.Drive" xml:space="preserve"><value>Unidade</value></data>
-  <data name="AreaCol.Total" xml:space="preserve"><value>Total</value></data>
-  <data name="AreaCol.Used" xml:space="preserve"><value>Usado</value></data>
-  <data name="AreaCol.Free" xml:space="preserve"><value>Livre</value></data>
-  <data name="AreaCol.PercentUsed" xml:space="preserve"><value>% usado</value></data>
-  <data name="AreaCol.Format" xml:space="preserve"><value>Formato</value></data>
-  <data name="AreaCol.FileName" xml:space="preserve"><value>Nome do arquivo</value></data>
-  <data name="AreaCol.Copies" xml:space="preserve"><value>Cópias</value></data>
-  <data name="AreaCol.WastedSpace" xml:space="preserve"><value>Espaço desperdiçado</value></data>
-  <data name="AreaCol.Locations" xml:space="preserve"><value>Locais</value></data>
-  <data name="AreaCol.WhatHappened" xml:space="preserve"><value>O que aconteceu</value></data>
-  <data name="AreaCol.DriverAtTime" xml:space="preserve"><value>Driver na ocasião</value></data>
-  <data name="AreaCol.Time" xml:space="preserve"><value>Hora</value></data>
-  <data name="AreaCol.Charge" xml:space="preserve"><value>Carga</value></data>
-  <data name="AreaCol.Remaining" xml:space="preserve"><value>Restante</value></data>
-  <data name="AreaCol.Drain" xml:space="preserve"><value>Consumo</value></data>
-  <data name="AreaCol.Voltage" xml:space="preserve"><value>Voltagem</value></data>
-  <data name="AreaCol.Measure" xml:space="preserve"><value>Medida</value></data>
-  <data name="AreaCol.Seconds" xml:space="preserve"><value>Segundos</value></data>
-  <data name="AreaCol.Phase" xml:space="preserve"><value>Fase</value></data>
-  <data name="AreaCol.CpuC" xml:space="preserve"><value>CPU °C</value></data>
-  <data name="AreaCol.CpuLoadPct" xml:space="preserve"><value>Carga CPU %</value></data>
-  <data name="AreaCol.FanRpm" xml:space="preserve"><value>Ventoinha RPM</value></data>
-  <data name="AreaCol.Sensor" xml:space="preserve"><value>Sensor</value></data>
-  <data name="AreaCol.State" xml:space="preserve"><value>Estado</value></data>
-  <data name="AreaCol.Maker" xml:space="preserve"><value>Fabricante</value></data>
-  <data name="AreaCol.Connected" xml:space="preserve"><value>Conectado</value></data>
-  <data name="AreaCol.Resolution" xml:space="preserve"><value>Resolução</value></data>
-  <data name="AreaCol.RefreshRate" xml:space="preserve"><value>Taxa de atualização</value></data>
-  <data name="AreaCol.Scaling" xml:space="preserve"><value>Escala</value></data>
-  <data name="AreaCol.Hdr" xml:space="preserve"><value>HDR</value></data>
-  <data name="AreaCol.Graphics" xml:space="preserve"><value>Gráficos</value></data>
-  <data name="AreaCol.Edid" xml:space="preserve"><value>EDID</value></data>
-  <data name="AreaCol.Offset" xml:space="preserve"><value>Deslocamento</value></data>
-  <data name="AreaCol.Expected" xml:space="preserve"><value>Esperado</value></data>
-  <data name="AreaCol.ReadBack" xml:space="preserve"><value>Lido</value></data>
-  <data name="AreaCol.WrongBits" xml:space="preserve"><value>Bits incorretos</value></data>
-  <data name="AreaCol.Pattern" xml:space="preserve"><value>Padrão</value></data>
-  <data name="AreaCol.Pass" xml:space="preserve"><value>Passagem</value></data>
-  <data name="AreaCol.Processor" xml:space="preserve"><value>Processador</value></data>
-  <data name="AreaCol.Socket" xml:space="preserve"><value>Soquete</value></data>
-  <data name="AreaCol.Cores" xml:space="preserve"><value>Núcleos</value></data>
-  <data name="AreaCol.Threads" xml:space="preserve"><value>Threads</value></data>
-  <data name="AreaCol.MaxSpeed" xml:space="preserve"><value>Velocidade máxima</value></data>
-  <data name="AreaCol.Slot" xml:space="preserve"><value>Slot</value></data>
-  <data name="AreaCol.Bank" xml:space="preserve"><value>Banco</value></data>
-  <data name="AreaCol.FormFactor" xml:space="preserve"><value>Formato</value></data>
-  <data name="AreaCol.PartNumber" xml:space="preserve"><value>Número da peça</value></data>
-  <data name="AreaCol.Connection" xml:space="preserve"><value>Conexão</value></data>
-  <data name="AreaCol.Partitions" xml:space="preserve"><value>Partições</value></data>
-  <data name="AreaCol.DriverVersion" xml:space="preserve"><value>Versão do driver</value></data>
-  <data name="AreaCol.DriverDate" xml:space="preserve"><value>Data do driver</value></data>
-  <data name="AreaCol.DisplayMode" xml:space="preserve"><value>Modo de exibição</value></data>
-  <data name="AreaCol.Name" xml:space="preserve"><value>Nome</value></data>
-  <data name="AreaCol.Id" xml:space="preserve"><value>ID</value></data>
-  <data name="AreaCol.RunsAt" xml:space="preserve"><value>Opera a</value></data>
-  <data name="AreaCol.CanRunAt" xml:space="preserve"><value>Pode operar a</value></data>
-  <data name="AreaCol.ControllerOrHub" xml:space="preserve"><value>Controlador ou hub</value></data>
-  <data name="AreaCol.Kind" xml:space="preserve"><value>Tipo</value></data>
-  <data name="AreaCol.PortsInUse" xml:space="preserve"><value>Portas em uso</value></data>
-  <data name="AreaCol.Devices" xml:space="preserve"><value>Dispositivos</value></data>
-  <data name="AreaCol.AlsoHas" xml:space="preserve"><value>Também possui</value></data>
-  <data name="AreaCol.DevicesDropped" xml:space="preserve"><value>Dispositivos desconectados</value></data>
-  <data name="AreaCol.Message" xml:space="preserve"><value>Mensagem</value></data>
-  <data name="AreaRow.ReleaseDate" xml:space="preserve"><value>Data de lançamento</value></data>
-  <data name="AreaRow.Exclusions" xml:space="preserve"><value>Exclusões</value></data>
-  <data name="AreaRow.RealtimeProtection" xml:space="preserve"><value>Proteção em tempo real</value></data>
-  <data name="AreaRow.Recommendation" xml:space="preserve"><value>Recomendação</value></data>
-  <data name="AreaRow.Mode" xml:space="preserve"><value>Modo</value></data>
-  <data name="AreaRow.ValuesItCanTake" xml:space="preserve"><value>Valores possíveis</value></data>
-  <data name="AreaRow.PowerSource" xml:space="preserve"><value>Fonte de energia</value></data>
-  <data name="AreaRow.PowerMode" xml:space="preserve"><value>Modo de energia</value></data>
-  <data name="AreaRow.CpuPerfLimitAc" xml:space="preserve"><value>Limite de desempenho do processador (CA)</value></data>
-  <data name="AreaRow.EstimatedBatteryHealth" xml:space="preserve"><value>Saúde estimada da bateria</value></data>
-  <data name="AreaRow.CurrentCharge" xml:space="preserve"><value>Carga atual</value></data>
-  <data name="AreaRow.PowerState" xml:space="preserve"><value>Estado de energia</value></data>
-  <data name="AreaRow.SecureBoot" xml:space="preserve"><value>Inicialização Segura</value></data>
-  <data name="AreaRow.Impact" xml:space="preserve"><value>Impacto</value></data>
-  <data name="AreaRow.Package" xml:space="preserve"><value>Pacote</value></data>
-  <data name="AreaRow.DownloadSize" xml:space="preserve"><value>Tamanho do download</value></data>
-  <data name="AreaRow.Summary" xml:space="preserve"><value>Resumo</value></data>
-  <data name="AreaRow.ReleaseNotes" xml:space="preserve"><value>Notas da versão</value></data>
-  <data name="AreaRow.Baseboard" xml:space="preserve"><value>Placa-mãe</value></data>
-  <data name="AreaRow.BiosVersion" xml:space="preserve"><value>Versão do BIOS</value></data>
-  <data name="AreaRow.BiosVendor" xml:space="preserve"><value>Fornecedor do BIOS</value></data>
-  <data name="AreaRow.FirmwareMode" xml:space="preserve"><value>Modo de firmware</value></data>
-  <data name="AreaRow.BiosFamily" xml:space="preserve"><value>Família do BIOS</value></data>
-  <data name="AreaRow.UpdateProvider" xml:space="preserve"><value>Provedor de atualizações</value></data>
-  <data name="AreaRow.PathExclusions" xml:space="preserve"><value>Exclusões de caminho</value></data>
-  <data name="AreaRow.ProcessExclusions" xml:space="preserve"><value>Exclusões de processo</value></data>
-  <data name="AreaRow.Wsl2MemoryLimit" xml:space="preserve"><value>Limite de memória do WSL 2 (.wslconfig)</value></data>
-  <data name="AreaRow.SystemDns" xml:space="preserve"><value>DNS do sistema</value></data>
-  <data name="AreaRow.Ipv6Fallback" xml:space="preserve"><value>Fallback IPv6</value></data>
-  <data name="AreaRow.PageFileInUse" xml:space="preserve"><value>Arquivo de paginação em uso</value></data>
-  <data name="AreaRow.PageFile" xml:space="preserve"><value>Arquivo de paginação</value></data>
-  <data name="AreaRow.InUse" xml:space="preserve"><value>Em uso</value></data>
-  <data name="AreaRow.UsableByWindows" xml:space="preserve"><value>Utilizável pelo Windows</value></data>
-  <data name="AreaRow.FastStartup" xml:space="preserve"><value>Inicialização rápida</value></data>
-  <data name="AreaRow.RestorePointsFound" xml:space="preserve"><value>Pontos de restauração encontrados</value></data>
-  <data name="AreaRow.MostRecent" xml:space="preserve"><value>Mais recente</value></data>
-  <data name="AreaRow.EffectiveUploadMode" xml:space="preserve"><value>Modo de envio efetivo</value></data>
-  <data name="AreaRow.CbsSummary" xml:space="preserve"><value>Resumo do CBS</value></data>
-  <data name="AreaRow.CbsFindings" xml:space="preserve"><value>Descobertas do CBS durante a verificação</value></data>
-  <data name="AreaRow.DismSummary" xml:space="preserve"><value>Resumo do DISM</value></data>
-  <data name="AreaRow.DismErrors" xml:space="preserve"><value>Erros no log DISM durante a verificação</value></data>
-  <data name="AreaRow.Schedule" xml:space="preserve"><value>Agendamento</value></data>
-  <data name="AreaRow.TemporaryFiles" xml:space="preserve"><value>Arquivos temporários</value></data>
-  <data name="AreaRow.RecycleBin" xml:space="preserve"><value>Lixeira</value></data>
-  <data name="AreaRow.Downloads" xml:space="preserve"><value>Downloads</value></data>
-  <data name="AreaRow.GroupPolicy" xml:space="preserve"><value>Política de Grupo</value></data>
-  <data name="AreaRow.WifiStatus" xml:space="preserve"><value>Status do Wi-Fi</value></data>
-  <data name="AreaRow.SsidNetwork" xml:space="preserve"><value>SSID (rede)</value></data>
-  <data name="AreaRow.WifiStandard" xml:space="preserve"><value>Padrão Wi-Fi</value></data>
-  <data name="AreaRow.LinkSpeedRxTx" xml:space="preserve"><value>Velocidade do link (RX / TX)</value></data>
-  <data name="AreaRow.LinkSpeedNote" xml:space="preserve"><value>Nota sobre velocidade do link</value></data>
-  <data name="AreaRow.DriverProblem" xml:space="preserve"><value>Problema de driver</value></data>
-  <data name="AreaRow.WlanAutoConfig" xml:space="preserve"><value>Serviço de Configuração Automática de WLAN</value></data>
-  <data name="AreaRow.Command" xml:space="preserve"><value>Comando</value></data>
-  <data name="AreaRow.Output" xml:space="preserve"><value>Saída</value></data>
-  <data name="AreaRow.RuntimeOnBattery" xml:space="preserve"><value>Tempo na bateria</value></data>
-  <data name="AreaRow.EnergyDelivered" xml:space="preserve"><value>Energia fornecida</value></data>
-  <data name="AreaRow.ReportedFullCharge" xml:space="preserve"><value>Carga completa informada</value></data>
-  <data name="AreaRow.ProjectedFullCharge" xml:space="preserve"><value>Carga completa projetada deste teste</value></data>
-  <data name="AreaRow.GaugeOffBy" xml:space="preserve"><value>Desvio do medidor</value></data>
-  <data name="AreaRow.AveragePower" xml:space="preserve"><value>Potência média</value></data>
-  <data name="AreaRow.HighestPower" xml:space="preserve"><value>Potência máxima</value></data>
-  <data name="AreaRow.FullChargeWouldLast" xml:space="preserve"><value>Duração estimada com carga completa</value></data>
-  <data name="AreaRow.PausedChargerConnected" xml:space="preserve"><value>Pausado com o carregador conectado</value></data>
-  <data name="AreaRow.ShutdownAt5Pct" xml:space="preserve"><value>Desligamento a 5 %</value></data>
-  <data name="AreaRow.NextStep" xml:space="preserve"><value>Próximo passo</value></data>
-  <data name="AreaRow.DiskSize" xml:space="preserve"><value>Tamanho do disco</value></data>
-  <data name="AreaRow.BlocksRead" xml:space="preserve"><value>Blocos lidos</value></data>
-  <data name="AreaRow.SlowestRead" xml:space="preserve"><value>Leitura mais lenta</value></data>
-  <data name="AreaRow.AverageRead" xml:space="preserve"><value>Leitura média</value></data>
-  <data name="AreaRow.DataRead" xml:space="preserve"><value>Dados lidos</value></data>
-  <data name="AreaRow.SlowedDown" xml:space="preserve"><value>Desacelerado</value></data>
-  <data name="AreaRow.ScanEnded" xml:space="preserve"><value>Verificação concluída</value></data>
+  <data name="Settings.RequiresProAgent" xml:space="preserve">
+    <value>Requer RPCD Pro (Agent)</value>
+  </data>
+  <data name="Settings.LoadOnStartup" xml:space="preserve">
+    <value>Carregar na inicialização</value>
+  </data>
+  <data name="Settings.UsesAgent" xml:space="preserve">
+    <value>Usa o RPCD Agent</value>
+  </data>
+  <data name="Settings.AppearanceLanguageDesc" xml:space="preserve">
+    <value>Escolha o tema e o idioma de exibição do aplicativo.</value>
+  </data>
+  <data name="Settings.RestartNotice" xml:space="preserve">
+    <value>Alterações nos módulos salvas. Reinicie o Remote PC Diagnostics para que os módulos desativados ou reativados entrem em vigor.</value>
+  </data>
+  <data name="Settings.AiAssistant" xml:space="preserve">
+    <value>Assistente de IA</value>
+  </data>
+  <data name="Settings.Enabled" xml:space="preserve">
+    <value>Ativado</value>
+  </data>
+  <data name="Settings.Disabled" xml:space="preserve">
+    <value>Desativado</value>
+  </data>
+  <data name="Settings.Title" xml:space="preserve">
+    <value>Configurações</value>
+  </data>
+  <data name="Settings.AiAssistantDesc" xml:space="preserve">
+    <value>Escolha qual IA abrir ao revisar resumos de falhas, travamentos ou erros. A detecção automática encontra aplicativos de IA em execução ou instalados neste PC.</value>
+  </data>
+  <data name="Settings.AppearanceLanguage" xml:space="preserve">
+    <value>Aparência e idioma</value>
+  </data>
+  <data name="Settings.Required" xml:space="preserve">
+    <value>Obrigatório</value>
+  </data>
+  <data name="Plans.Intro" xml:space="preserve">
+    <value>Comece gratuitamente em qualquer PC Windows e adicione reparos, relatórios QR personalizados, suporte remoto ao vivo ou monitoramento por IA quando precisar.</value>
+  </data>
+  <data name="Module.DevicesTested" xml:space="preserve">
+    <value>Dispositivos testados</value>
+  </data>
+  <data name="VideoPlayback.OneStreamFewer" xml:space="preserve">
+    <value>Um fluxo a menos</value>
+  </data>
+  <data name="Route.NotFound" xml:space="preserve">
+    <value>Não encontrado.</value>
+  </data>
+  <data name="Undo.ChangesByCategory" xml:space="preserve">
+    <value>Alterações que podem ser desfeitas por categoria</value>
+  </data>
+  <data name="VideoPlayback.OneStreamMore" xml:space="preserve">
+    <value>Mais um fluxo</value>
+  </data>
+  <data name="Nav.Settings" xml:space="preserve">
+    <value>Configurações</value>
+  </data>
+  <data name="AiAssistant.Running" xml:space="preserve">
+    <value>{0} (em execução)</value>
+  </data>
+  <data name="AiAssistant.Detected" xml:space="preserve">
+    <value>Detectado: {0}</value>
+  </data>
+  <data name="Nav.Plans" xml:space="preserve">
+    <value>Planos</value>
+  </data>
+  <data name="Route.Unavailable" xml:space="preserve">
+    <value>Esta página não está disponível.</value>
+  </data>
+  <data name="Chart.ConnectionDelayOverTime" xml:space="preserve">
+    <value>Atraso da conexão ao longo do tempo</value>
+  </data>
+  <data name="AiAssistant.Installed" xml:space="preserve">
+    <value>{0} (instalado)</value>
+  </data>
+  <data name="Nav.PlansTitle" xml:space="preserve">
+    <value>Planos e upgrade</value>
+  </data>
+  <data name="Plans.Current" xml:space="preserve">
+    <value>Atual</value>
+  </data>
+  <data name="Plans.StartTrial" xml:space="preserve">
+    <value>Iniciar avaliação gratuita de 14 dias</value>
+  </data>
+  <data name="Chart.InternetDelay" xml:space="preserve">
+    <value>Atraso da internet</value>
+  </data>
+  <data name="Plans.WatchOverview" xml:space="preserve">
+    <value>Assistir à visão geral de 2 minutos</value>
+  </data>
+  <data name="Chart.NoReply" xml:space="preserve">
+    <value>Sem resposta</value>
+  </data>
+  <data name="Chart.RouterDelay" xml:space="preserve">
+    <value>Atraso do roteador</value>
+  </data>
+  <data name="SecurityAudit.ProfileUser" xml:space="preserve">
+    <value>Este PC é {0}, então as {1} configurações usadas apenas por organizações ficam ocultas.</value>
+  </data>
+  <data name="SecurityAudit.RecheckMany" xml:space="preserve">
+    <value>Verifique estes {0} novamente</value>
+  </data>
+  <data name="SecurityAudit.ViewDetailsHistory" xml:space="preserve">
+    <value>Ver detalhes no histórico</value>
+  </data>
+  <data name="SecurityAudit.SeverityLabel" xml:space="preserve">
+    <value>Gravidade</value>
+  </data>
+  <data name="SecurityAudit.SearchSettings" xml:space="preserve">
+    <value>Pesquisar configurações</value>
+  </data>
+  <data name="SecurityAudit.CurrentValueLabel" xml:space="preserve">
+    <value>Valor atual</value>
+  </data>
+  <data name="SecurityAudit.RecheckTitle" xml:space="preserve">
+    <value>Verifique novamente apenas estas configurações, sem executar toda a auditoria</value>
+  </data>
+  <data name="SecurityAudit.LastRunSession" xml:space="preserve">
+    <value>Não executado nesta sessão - última execução {0}: {1} - {2}</value>
+  </data>
+  <data name="SecurityAudit.RecheckOne" xml:space="preserve">
+    <value>Verificar novamente</value>
+  </data>
+  <data name="SecurityAudit.NoAutoFix" xml:space="preserve">
+    <value>Sem correção automática: altere no Windows e verifique novamente</value>
+  </data>
+  <data name="SecurityAudit.ProfileAll" xml:space="preserve">
+    <value>Exibindo todas as {0} configurações, incluindo {1} exclusivas para empresas.</value>
+  </data>
+  <data name="SecurityAudit.RecommendedValueLabel" xml:space="preserve">
+    <value>Valor recomendado</value>
+  </data>
+  <data name="SecurityAudit.FilterResult" xml:space="preserve">
+    <value>Filtrar por resultado</value>
+  </data>
+  <data name="SecurityAudit.FilterCategory" xml:space="preserve">
+    <value>Filtrar por categoria</value>
+  </data>
+  <data name="SecurityAudit.CategoryLabel" xml:space="preserve">
+    <value>Categoria</value>
+  </data>
+  <data name="SecurityAudit.ResultLabel" xml:space="preserve">
+    <value>Resultado</value>
+  </data>
+  <data name="Undo.ExpandGroup" xml:space="preserve">
+    <value>Expandir {0}</value>
+  </data>
+  <data name="Undo.AdminNotice" xml:space="preserve">
+    <value>O Agent mantém a lista de alterações anteriores. Ative o Modo de reparo do administrador para ver e desfazer todas as alterações; as alterações atuais serão salvas lá.</value>
+  </data>
+  <data name="Undo.SelectedCount" xml:space="preserve">
+    <value>Selecionados {0} de {1}</value>
+  </data>
+  <data name="Undo.CollapseGroup" xml:space="preserve">
+    <value>Recolher {0}</value>
+  </data>
+  <data name="Undo.SelectAllCount" xml:space="preserve">
+    <value>Selecionar tudo ({0})</value>
+  </data>
+  <data name="Undo.PermanentLeft" xml:space="preserve">
+    <value>{0} alterações permanentes serão mantidas.</value>
+  </data>
+  <data name="Undo.CommandLineLabel" xml:space="preserve">
+    <value>Linha de comando:</value>
+  </data>
+  <data name="Undo.PermanentCount" xml:space="preserve">
+    <value>Não é possível desfazer {0} alterações permanentes</value>
+  </data>
+  <data name="Undo.ConfirmClear" xml:space="preserve">
+    <value>Nada pode ser desfeito. Limpar a lista?</value>
+  </data>
+  <data name="Undo.ConfirmAll" xml:space="preserve">
+    <value>Desfazer todas as {0} alterações?</value>
+  </data>
+  <data name="Undo.StoreReinstallNote" xml:space="preserve">
+    <value>Reinstala pela Microsoft Store (requer internet)</value>
+  </data>
+  <data name="Undo.PendingCount" xml:space="preserve">
+    <value>{0} alterações em {1} categorias</value>
+  </data>
+  <data name="Undo.GroupSelected" xml:space="preserve">
+    <value>Selecionados {0} de {1}</value>
+  </data>
+  <data name="Area.OpenFileManager" xml:space="preserve">
+    <value>Abrir no gerenciador de arquivos</value>
+  </data>
+  <data name="Area.CollectingTimeline" xml:space="preserve">
+    <value>Coletando a linha do tempo compartilhada.</value>
+  </data>
+  <data name="Area.OpenGetHelp" xml:space="preserve">
+    <value>Abrir no Obter Ajuda</value>
+  </data>
+  <data name="Area.FileManagerTitle" xml:space="preserve">
+    <value>Abrir no gerenciador de arquivos: {0}</value>
+  </data>
+  <data name="Area.Unignore" xml:space="preserve">
+    <value>Deixar de ignorar</value>
+  </data>
+  <data name="Area.ServiceProtected" xml:space="preserve">
+    <value>O Windows precisa deste serviço, que não pode ser interrompido aqui.</value>
+  </data>
+  <data name="Area.OpenAi" xml:space="preserve">
+    <value>Abrir {0}</value>
+  </data>
+  <data name="Area.Ignore" xml:space="preserve">
+    <value>Ignorar</value>
+  </data>
+  <data name="Area.Actions" xml:space="preserve">
+    <value>Ações</value>
+  </data>
+  <data name="Area.UndoGroupReview" xml:space="preserve">
+    <value>Desfazer revisão do grupo</value>
+  </data>
+  <data name="Area.CopyPrompt" xml:space="preserve">
+    <value>Copiar prompt</value>
+  </data>
+  <data name="Area.ReviewGroupWithAi" xml:space="preserve">
+    <value>Revisar grupo com {0}</value>
+  </data>
+  <data name="Area.SeeLessMemory" xml:space="preserve">
+    <value>Veja como reduzir o uso de memória</value>
+  </data>
+  <data name="Area.ShowReviewed" xml:space="preserve">
+    <value>Mostrar itens revisados</value>
+  </data>
+  <data name="Area.AnalyzeDump" xml:space="preserve">
+    <value>Analisar despejo</value>
+  </data>
+  <data name="Area.AllLargeFilesIgnored" xml:space="preserve">
+    <value>Todos os arquivos grandes listados foram ignorados ou excluídos.</value>
+  </data>
+  <data name="Area.SendToAi" xml:space="preserve">
+    <value>Enviar para {0}</value>
+  </data>
+  <data name="Area.CopyEventDetails" xml:space="preserve">
+    <value>Copiar detalhes do evento</value>
+  </data>
+  <data name="Area.CollectEvidenceReview" xml:space="preserve">
+    <value>Coletar evidências e revisar com {0} ({1} selecionados)</value>
+  </data>
+  <data name="Area.MarkGroupReviewed" xml:space="preserve">
+    <value>Marcar grupo como revisado</value>
+  </data>
+  <data name="Area.NoEventsNeedReview" xml:space="preserve">
+    <value>Nenhum evento precisa ser revisado.</value>
+  </data>
+  <data name="Area.FindRelatedEvidence" xml:space="preserve">
+    <value>Encontrar evidências relacionadas</value>
+  </data>
+  <data name="Area.IncludeTimeline" xml:space="preserve">
+    <value>Incluir na linha do tempo compartilhada</value>
+  </data>
+  <data name="Area.ShowNeedsReview" xml:space="preserve">
+    <value>Mostrar itens para revisar</value>
+  </data>
+  <data name="Area.Restart" xml:space="preserve">
+    <value>Reiniciar</value>
+  </data>
+  <data name="Area.ClearIgnored" xml:space="preserve">
+    <value>Limpar ignorados ({0})</value>
+  </data>
+  <data name="Area.ShowIgnored" xml:space="preserve">
+    <value>Mostrar ignorados ({0})</value>
+  </data>
+  <data name="Area.ReviewWithAi" xml:space="preserve">
+    <value>Revisar com {0}</value>
+  </data>
+  <data name="Area.HideIgnored" xml:space="preserve">
+    <value>Ocultar ignorados</value>
+  </data>
+  <data name="Area.OpenLink" xml:space="preserve">
+    <value>Abrir link</value>
+  </data>
+  <data name="BenchUpload.CouldNotUpload" xml:space="preserve">
+    <value>Não foi possível enviar os resultados: {0}</value>
+  </data>
+  <data name="BenchUpload.UploadedAutoSingle" xml:space="preserve">
+    <value>Enviado automaticamente após o teste: {0} resultados. Envie resultados de outro computador para compará-los.</value>
+  </data>
+  <data name="BenchUpload.UploadingToShop" xml:space="preserve">
+    <value>Enviando os resultados para sua loja.</value>
+  </data>
+  <data name="BenchUpload.PortalRejected" xml:space="preserve">
+    <value>O Portal não aceitou os resultados: {0}</value>
+  </data>
+  <data name="BenchUpload.SignInRequired" xml:space="preserve">
+    <value>Entre no Portal neste navegador para enviar resultados de benchmark.</value>
+  </data>
+  <data name="BenchUpload.ApiKeyRejected" xml:space="preserve">
+    <value>A chave de API da loja foi rejeitada. Confira sua chave rpd_live_ em QA e marca.</value>
+  </data>
+  <data name="BenchUpload.UploadedManualMany" xml:space="preserve">
+    <value>{0} resultados enviados. Sua loja agora tem {1} computadores para comparar.</value>
+  </data>
+  <data name="BenchUpload.CouldNotReach" xml:space="preserve">
+    <value>Não foi possível acessar o Portal: {0}</value>
+  </data>
+  <data name="BenchUpload.Failed" xml:space="preserve">
+    <value>Falha no envio: {0}</value>
+  </data>
+  <data name="BenchUpload.SubscriptionInactive" xml:space="preserve">
+    <value>A assinatura ou avaliação da loja está inativa. Renove na página Loja do Portal.</value>
+  </data>
+  <data name="BenchUpload.ReadingHardware" xml:space="preserve">
+    <value>Lendo o hardware deste PC.</value>
+  </data>
+  <data name="BenchUpload.UploadedAutoMany" xml:space="preserve">
+    <value>Enviado automaticamente após o teste: {0} resultados. Sua loja agora tem {1} computadores para comparar.</value>
+  </data>
+  <data name="BenchUpload.Uploading" xml:space="preserve">
+    <value>Enviando…</value>
+  </data>
+  <data name="BenchUpload.UploadedManualSingle" xml:space="preserve">
+    <value>{0} resultados enviados. Envie resultados de outro computador para compará-los.</value>
+  </data>
+  <data name="BenchUpload.NoResults" xml:space="preserve">
+    <value>Ainda não há resultados medidos para enviar.</value>
+  </data>
+  <data name="SecurityAudit.CurrentLabel" xml:space="preserve">
+    <value>Atual</value>
+  </data>
+  <data name="SecurityAudit.IdLabel" xml:space="preserve">
+    <value>ID</value>
+  </data>
+  <data name="SecurityAudit.SettingLabel" xml:space="preserve">
+    <value>Configuração</value>
+  </data>
+  <data name="SecurityAudit.RecommendedLabel" xml:space="preserve">
+    <value>Recomendado</value>
+  </data>
+  <data name="Checks.ResizePanes" xml:space="preserve">
+    <value>Redimensionar painéis</value>
+  </data>
+  <data name="Checks.SelectAllGroup" xml:space="preserve">
+    <value>Selecionar tudo: {0}</value>
+  </data>
+  <data name="Checks.StopToChangeSelection" xml:space="preserve">
+    <value>Pare as verificações em andamento para alterar a seleção</value>
+  </data>
+  <data name="Checks.SelectAllOrNone" xml:space="preserve">
+    <value>Selecionar tudo ou nenhum</value>
+  </data>
+  <data name="Checks.ShowingOnlyFilter" xml:space="preserve">
+    <value>Mostrando apenas verificações {0} (clique para mostrar todas)</value>
+  </data>
+  <data name="Checks.ShowOnlyFilter" xml:space="preserve">
+    <value>Mostrar apenas verificações {0}</value>
+  </data>
+  <data name="Layout.ShopLogoAlt" xml:space="preserve">
+    <value>Logotipo da assistência</value>
+  </data>
+  <data name="Layout.ShopInactiveTitle" xml:space="preserve">
+    <value>O código da assistência "{0}" não foi encontrado ou a assinatura está inativa</value>
+  </data>
+  <data name="Layout.ShopInactiveDetail" xml:space="preserve">
+    <value>O Portal informou que este grupo de assistência não está ativo. Peça ao técnico para confirmar o código ou renovar o plano no Portal.</value>
+  </data>
+  <data name="Layout.ShopSessionLimitTitle" xml:space="preserve">
+    <value>A assistência "{0}" atingiu o limite de sessões remotas simultâneas</value>
+  </data>
+  <data name="Layout.ShopSessionLimitDetail" xml:space="preserve">
+    <value>Todas as vagas ativas de técnicos remotos no plano desta assistência estão em uso. Peça à assistência para encerrar uma sessão concluída ou atualizar o plano.</value>
+  </data>
+  <data name="Layout.ShopUnreachableTitle" xml:space="preserve">
+    <value>Não foi possível verificar a assistência "{0}" no Portal</value>
+  </data>
+  <data name="Layout.ShopUnreachableDetail" xml:space="preserve">
+    <value>Verifique sua conexão com a internet e a URL do Portal.</value>
+  </data>
+  <data name="DetailTable.DefaultError" xml:space="preserve">
+    <value>Não foi possível ler estes detalhes neste PC.</value>
+  </data>
+  <data name="DetailTable.DefaultEmpty" xml:space="preserve">
+    <value>Nenhum detalhe disponível neste PC.</value>
+  </data>
+  <data name="Area.SaveEventReviewFailed" xml:space="preserve">
+    <value>Não foi possível salvar a revisão do evento.</value>
+  </data>
+  <data name="Area.CopyingPrompt" xml:space="preserve">
+    <value>Copiando prompt…</value>
+  </data>
+  <data name="Area.OpeningAi" xml:space="preserve">
+    <value>Abrindo {0}…</value>
+  </data>
+  <data name="Area.PromptSentTo" xml:space="preserve">
+    <value>Prompt enviado para {0}.</value>
+  </data>
+  <data name="Area.CollectingRelatedEvents" xml:space="preserve">
+    <value>Coletando eventos relacionados…</value>
+  </data>
+  <data name="Area.DetailsPromptCopied" xml:space="preserve">
+    <value>Detalhes e prompt copiados para a área de transferência.</value>
+  </data>
+  <data name="Area.DetailsCopyFailed" xml:space="preserve">
+    <value>Não foi possível copiar os detalhes para a área de transferência.</value>
+  </data>
+  <data name="Area.GroupSummaryCopied" xml:space="preserve">
+    <value>Resumo do grupo copiado para a área de transferência.</value>
+  </data>
+  <data name="Area.GroupSummaryCopiedReview" xml:space="preserve">
+    <value>Resumo do grupo copiado. Revise antes de colar no {0}.</value>
+  </data>
+  <data name="Area.GroupSummaryCopyFailed" xml:space="preserve">
+    <value>Não foi possível copiar o resumo do grupo.</value>
+  </data>
+  <data name="Area.EventDetailsCopied" xml:space="preserve">
+    <value>Detalhes do evento copiados.</value>
+  </data>
+  <data name="Area.EventDetailsCopyFailed" xml:space="preserve">
+    <value>Não foi possível copiar os detalhes do evento.</value>
+  </data>
+  <data name="Area.GetHelpOpenFailed" xml:space="preserve">
+    <value>Não foi possível abrir o Obter Ajuda. Abra pelo menu Iniciar e procure a solução de problemas do Windows Update.</value>
+  </data>
+  <data name="Area.OpenFileInManagerFailed" xml:space="preserve">
+    <value>Não foi possível abrir '{0}' no gerenciador de arquivos.</value>
+  </data>
+  <data name="Area.OpenFileManagerError" xml:space="preserve">
+    <value>Não foi possível abrir o gerenciador de arquivos: {0}</value>
+  </data>
+  <data name="Settings.ChangeSettingFailed" xml:space="preserve">
+    <value>Não foi possível alterar a configuração: {0}</value>
+  </data>
+  <data name="Undo.AlreadyUndone" xml:space="preserve">
+    <value>Já foi desfeito ou não está mais listado.</value>
+  </data>
+  <data name="Plans.TrialNote" xml:space="preserve">
+    <value>Todos os planos pagos começam com um teste gratuito completo de 14 dias — sem cartão de crédito para começar, podendo alterar ou cancelar a qualquer momento.</value>
+  </data>
+  <data name="Plans.PeriodForever" xml:space="preserve">
+    <value>para sempre</value>
+  </data>
+  <data name="Plans.PeriodMonth" xml:space="preserve">
+    <value>/ mês</value>
+  </data>
+  <data name="Plans.BadgeMostPopular" xml:space="preserve">
+    <value>Mais popular</value>
+  </data>
+  <data name="Plans.TierFree.Name" xml:space="preserve">
+    <value>Grátis</value>
+  </data>
+  <data name="Plans.TierFree.Tagline" xml:space="preserve">
+    <value>Verifique a saúde de qualquer PC Windows em minutos.</value>
+  </data>
+  <data name="Plans.TierFree.Cta" xml:space="preserve">
+    <value>Incluído neste aplicativo Windows</value>
+  </data>
+  <data name="Plans.TierFree.Feature1" xml:space="preserve">
+    <value>Verificação completa do PC: bateria, armazenamento, velocidade e aplicativos de inicialização</value>
+  </data>
+  <data name="Plans.TierFree.Feature2" xml:space="preserve">
+    <value>Testes interativos para tela, teclado, alto-falantes, microfone e webcam</value>
+  </data>
+  <data name="Plans.TierFree.Feature3" xml:space="preserve">
+    <value>Resumo fácil de ler que você pode salvar ou imprimir</value>
+  </data>
+  <data name="Plans.TierBench.Tagline" xml:space="preserve">
+    <value>Adicione o Agente em segundo plano para reparos, sensores ao vivo e Desfazer.</value>
+  </data>
+  <data name="Plans.TierBench.Cta" xml:space="preserve">
+    <value>Testar Bench grátis →</value>
+  </data>
+  <data name="Plans.TierBench.Feature1" xml:space="preserve">
+    <value>Tudo do plano Grátis</value>
+  </data>
+  <data name="Plans.TierBench.Feature2" xml:space="preserve">
+    <value>Reparos, atualizações e limpeza seguros do Windows em um clique</value>
+  </data>
+  <data name="Plans.TierBench.Feature3" xml:space="preserve">
+    <value>Leituras ao vivo de temperatura, ventoinhas e desgaste precoce do disco</value>
+  </data>
+  <data name="Plans.TierBench.Feature4" xml:space="preserve">
+    <value>Histórico completo com Desfazer em um clique (mesmo após reiniciar)</value>
+  </data>
+  <data name="Plans.TierBench.Feature5" xml:space="preserve">
+    <value>Gerencie seus PCs no Portal web (1 técnico)</value>
+  </data>
+  <data name="Plans.TierShop.Tagline" xml:space="preserve">
+    <value>Entregue aos clientes relatórios de saúde com QR escaneável e sua marca.</value>
+  </data>
+  <data name="Plans.TierShop.Cta" xml:space="preserve">
+    <value>Testar Shop grátis →</value>
+  </data>
+  <data name="Plans.TierShop.Feature1" xml:space="preserve">
+    <value>Tudo do plano Bench</value>
+  </data>
+  <data name="Plans.TierShop.Feature2" xml:space="preserve">
+    <value>Relatórios de saúde com QR e sua marca para clientes escanearem no celular</value>
+  </data>
+  <data name="Plans.TierShop.Feature3" xml:space="preserve">
+    <value>Logotipo, contato e termos de garantia da sua assistência em cada relatório</value>
+  </data>
+  <data name="Plans.TierShop.Feature4" xml:space="preserve">
+    <value>Até 3 membros da equipe com acesso compartilhado</value>
+  </data>
+  <data name="Plans.TierPro.Tagline" xml:space="preserve">
+    <value>Ajude clientes ao vivo pelo navegador web, de qualquer lugar.</value>
+  </data>
+  <data name="Plans.TierPro.Cta" xml:space="preserve">
+    <value>Testar Pro grátis →</value>
+  </data>
+  <data name="Plans.TierPro.Feature1" xml:space="preserve">
+    <value>Tudo do plano Shop</value>
+  </data>
+  <data name="Plans.TierPro.Feature2" xml:space="preserve">
+    <value>Execute diagnósticos ao vivo no PC do cliente direto do navegador</value>
+  </data>
+  <data name="Plans.TierPro.Feature3" xml:space="preserve">
+    <value>O cliente aprova cada sessão e pode alternar o controle livremente</value>
+  </data>
+  <data name="Plans.TierPro.Feature4" xml:space="preserve">
+    <value>Até 5 sessões ao vivo simultâneas e 5 membros da equipe</value>
+  </data>
+  <data name="Plans.TierMsp.Tagline" xml:space="preserve">
+    <value>Adicione um assistente de IA e monitoramento automático de saúde.</value>
+  </data>
+  <data name="Plans.TierMsp.Cta" xml:space="preserve">
+    <value>Testar MSP + AI grátis →</value>
+  </data>
+  <data name="Plans.TierMsp.Feature1" xml:space="preserve">
+    <value>Tudo do plano Pro</value>
+  </data>
+  <data name="Plans.TierMsp.Feature2" xml:space="preserve">
+    <value>Conecte um assistente de IA para executar verificações e explicar problemas</value>
+  </data>
+  <data name="Plans.TierMsp.Feature3" xml:space="preserve">
+    <value>Verificações programadas automáticas, tendências e alertas precoces</value>
+  </data>
+  <data name="Plans.TierMsp.Feature4" xml:space="preserve">
+    <value>Até 25 sessões ao vivo e 10 membros da equipe</value>
+  </data>
+  <data name="Plans.TierHome.Name" xml:space="preserve">
+    <value>Um PC</value>
+  </data>
+  <data name="Plans.TierHome.Tagline" xml:space="preserve">
+    <value>Libera as verificações do Agent e os reparos seguros neste PC.</value>
+  </data>
+  <data name="Plans.TierHome.Feature1" xml:space="preserve">
+    <value>Tudo do Free</value>
+  </data>
+  <data name="Plans.TierHome.Feature2" xml:space="preserve">
+    <value>Verificações do Agent, como falhas e o log de eventos</value>
+  </data>
+  <data name="Plans.TierHome.Feature3" xml:space="preserve">
+    <value>Reparos, atualizações e limpeza seguros do Windows em um clique</value>
+  </data>
+  <data name="Plans.TierHome.Feature4" xml:space="preserve">
+    <value>Vinculado a 1 PC</value>
+  </data>
+  <data name="Plans.PeriodOneTime" xml:space="preserve">
+    <value>pagamento único</value>
+  </data>
+  <data name="Plans.ComingSoon" xml:space="preserve">
+    <value>Em breve</value>
+  </data>
+  <data name="Plans.Home.Buy" xml:space="preserve">
+    <value>Comprar por {0}</value>
+  </data>
+  <data name="Plans.Home.Waiting" xml:space="preserve">
+    <value>Conclua o pagamento no navegador. Este PC é desbloqueado sozinho alguns segundos depois do pagamento.</value>
+  </data>
+  <data name="Plans.Home.Unlocked" xml:space="preserve">
+    <value>Desbloqueado neste PC. As verificações e os reparos do Agent estão prontos.</value>
+  </data>
+  <data name="Plans.Home.InstallAgent" xml:space="preserve">
+    <value>Instalar o Agent</value>
+  </data>
+  <data name="Plans.Home.PaidInstallAgent" xml:space="preserve">
+    <value>Pago. Instale o Agent para concluir: as verificações e os reparos do plano são executados nele. O Windows pede uma vez para permitir o instalador.</value>
+  </data>
+  <data name="Plans.Home.StoreOnly" xml:space="preserve">
+    <value>Vendido no aplicativo da Microsoft Store</value>
+  </data>
+  <data name="Promo.PlansOverview.Title" xml:space="preserve">
+    <value>Qual plano é o ideal para mim?</value>
+  </data>
+  <data name="Promo.PlansOverview.Subtitle" xml:space="preserve">
+    <value>Uma apresentação direta de 2 minutos sobre Grátis, Bench, Shop, Pro e MSP + AI.</value>
+  </data>
+  <data name="Promo.PlansOverview.Highlight1" xml:space="preserve">
+    <value>Grátis ($0): Verifique a saúde de qualquer PC em minutos — bateria, armazenamento, velocidade, tela, teclado, alto-falantes e webcam.</value>
+  </data>
+  <data name="Promo.PlansOverview.HighlightOnePc" xml:space="preserve">
+    <value>One PC ($9 pagamento único): Desbloqueie o Agente em um PC para verificações como falhas e o log de eventos, além de reparos seguros do Windows em um clique. Comprado no app do Windows, sem assinatura.</value>
+  </data>
+  <data name="Promo.PlansOverview.Highlight2" xml:space="preserve">
+    <value>Bench ($19/mês): Adicione o Agente em segundo plano para reparos do Windows em um clique, leituras ao vivo de temperatura e ventoinhas, histórico completo de Desfazer e seus PCs no Portal.</value>
+  </data>
+  <data name="Promo.PlansOverview.Highlight3" xml:space="preserve">
+    <value>Shop ($29/mês): Compartilhe relatórios de saúde com QR, seu logotipo e garantia para clientes escanearem e verificarem no celular.</value>
+  </data>
+  <data name="Promo.PlansOverview.Highlight4" xml:space="preserve">
+    <value>Pro ($49/mês): Execute diagnósticos e ajude clientes ao vivo no navegador com permissão deles e troca fácil de controle.</value>
+  </data>
+  <data name="Promo.PlansOverview.Highlight5" xml:space="preserve">
+    <value>MSP + AI ($99/mês): Conecte um assistente de IA para executar verificações e explicar problemas, além de verificações agendadas e alertas precoces.</value>
+  </data>
+  <data name="Promo.AgentOverview.Title" xml:space="preserve">
+    <value>Agente em segundo plano e reparos em um clique</value>
+  </data>
+  <data name="Promo.AgentOverview.Subtitle" xml:space="preserve">
+    <value>Desbloqueie leituras ao vivo de temperatura e ventoinhas, reparos seguros do Windows e Histórico completo com Desfazer.</value>
+  </data>
+  <data name="Promo.AgentOverview.Highlight1" xml:space="preserve">
+    <value>Veja em tempo real as temperaturas do processador e GPU, velocidades das ventoinhas e alertas precoces de desgaste do disco.</value>
+  </data>
+  <data name="Promo.AgentOverview.Highlight2" xml:space="preserve">
+    <value>Execute reparos do Windows, atualizações, correções de segurança e limpeza de inicialização seguros em um clique.</value>
+  </data>
+  <data name="Promo.AgentOverview.Highlight3" xml:space="preserve">
+    <value>Cada alteração fica registrada no Histórico com Desfazer em um clique — mesmo após reiniciar.</value>
+  </data>
+  <data name="Promo.RelayHelpdesk.Title" xml:space="preserve">
+    <value>Suporte remoto ao vivo no navegador</value>
+  </data>
+  <data name="Promo.RelayHelpdesk.Subtitle" xml:space="preserve">
+    <value>Ajude clientes de qualquer lugar com permissão deles e troca fácil de controle.</value>
+  </data>
+  <data name="Promo.RelayHelpdesk.Highlight1" xml:space="preserve">
+    <value>Execute exatamente as mesmas verificações de saúde do PC remotamente no navegador sem assumir toda a área de trabalho.</value>
+  </data>
+  <data name="Promo.RelayHelpdesk.Highlight2" xml:space="preserve">
+    <value>A pessoa no PC mantém o controle e aprova cada sessão.</value>
+  </data>
+  <data name="Promo.RelayHelpdesk.Highlight3" xml:space="preserve">
+    <value>Passe e recupere o controle a qualquer momento, com um registro claro de cada verificação e reparo.</value>
+  </data>
+  <data name="Promo.RelayRepairShop.Title" xml:space="preserve">
+    <value>Relatórios de saúde com QR e marca para assistências técnicas</value>
+  </data>
+  <data name="Promo.RelayRepairShop.Subtitle" xml:space="preserve">
+    <value>Entregue a cada cliente uma prova escaneável de que o PC reparado ou recondicionado passou em todos os testes.</value>
+  </data>
+  <data name="Promo.RelayRepairShop.Highlight1" xml:space="preserve">
+    <value>Crie relatórios de saúde com QR à prova de adulteração com logotipo, contato e termos de garantia da sua assistência.</value>
+  </data>
+  <data name="Promo.RelayRepairShop.Highlight2" xml:space="preserve">
+    <value>Clientes e compradores podem escanear o código QR no celular para ver os resultados verificados.</value>
+  </data>
+  <data name="Promo.RelayRepairShop.Highlight3" xml:space="preserve">
+    <value>Padronize a triagem, os testes de estresse e a verificação pós-reparo em cada PC da bancada.</value>
+  </data>
+  <data name="Area.MarkReviewed" xml:space="preserve">
+    <value>Marcar como revisado</value>
+  </data>
+  <data name="Area.UndoReview" xml:space="preserve">
+    <value>Desfazer revisão</value>
+  </data>
+  <data name="ShopDialog.DefaultShopName" xml:space="preserve">
+    <value>Assistência técnica remota</value>
+  </data>
+  <data name="AreaCard.WindowsVersion" xml:space="preserve">
+    <value>Versão do Windows</value>
+  </data>
+  <data name="AreaCard.WifiSignalLink" xml:space="preserve">
+    <value>Sinal e link Wi-Fi</value>
+  </data>
+  <data name="AreaCard.Computer" xml:space="preserve">
+    <value>Computador</value>
+  </data>
+  <data name="AreaCard.Processor" xml:space="preserve">
+    <value>Processador</value>
+  </data>
+  <data name="AreaCard.Storage" xml:space="preserve">
+    <value>Armazenamento</value>
+  </data>
+  <data name="AreaCard.Graphics" xml:space="preserve">
+    <value>Gráficos</value>
+  </data>
+  <data name="AreaCard.NetworkAdapters" xml:space="preserve">
+    <value>Adaptadores de rede</value>
+  </data>
+  <data name="AreaCard.Bios" xml:space="preserve">
+    <value>BIOS</value>
+  </data>
+  <data name="AreaCard.BatteryHealth" xml:space="preserve">
+    <value>Saúde da bateria</value>
+  </data>
+  <data name="AreaCard.BiosUpdateStatus" xml:space="preserve">
+    <value>Status de atualização do BIOS</value>
+  </data>
+  <data name="AreaCard.DeveloperToolchains" xml:space="preserve">
+    <value>Ferramentas de desenvolvimento</value>
+  </data>
+  <data name="AreaCard.DeveloperSystemSettings" xml:space="preserve">
+    <value>Configurações do sistema para desenvolvedores</value>
+  </data>
+  <data name="AreaCard.LikelyBenign" xml:space="preserve">
+    <value>Provavelmente benigno</value>
+  </data>
+  <data name="AreaCard.RecentNetworkEvents" xml:space="preserve">
+    <value>Eventos de rede recentes</value>
+  </data>
+  <data name="AreaCard.InstalledPrograms" xml:space="preserve">
+    <value>Programas instalados</value>
+  </data>
+  <data name="AreaCard.BrowserAcceleration" xml:space="preserve">
+    <value>Aceleração gráfica dos navegadores</value>
+  </data>
+  <data name="AreaCard.FirefoxAddOns" xml:space="preserve">
+    <value>Extensões do Firefox</value>
+  </data>
+  <data name="AreaCard.MostCpuDiskActivity" xml:space="preserve">
+    <value>Maior atividade de CPU e disco</value>
+  </data>
+  <data name="AreaCard.SecurityChipTpm" xml:space="preserve">
+    <value>Chip de segurança (TPM)</value>
+  </data>
+  <data name="AreaCard.WindowsFirewall" xml:space="preserve">
+    <value>Firewall do Windows</value>
+  </data>
+  <data name="AreaCard.SoundDrivers" xml:space="preserve">
+    <value>Drivers de som</value>
+  </data>
+  <data name="AreaCard.WindowsHostsFile" xml:space="preserve">
+    <value>Arquivo hosts do Windows</value>
+  </data>
+  <data name="AreaCard.DeliveryOptimization" xml:space="preserve">
+    <value>Otimização de Entrega</value>
+  </data>
+  <data name="AreaCard.TopLargeFiles" xml:space="preserve">
+    <value>Maiores arquivos</value>
+  </data>
+  <data name="AreaCard.RunningServices" xml:space="preserve">
+    <value>Serviços em execução</value>
+  </data>
+  <data name="AreaCard.DisabledServices" xml:space="preserve">
+    <value>Serviços desativados</value>
+  </data>
+  <data name="AreaCard.AllServices" xml:space="preserve">
+    <value>Todos os serviços</value>
+  </data>
+  <data name="AreaCard.SensorDrivers" xml:space="preserve">
+    <value>Drivers de sensores</value>
+  </data>
+  <data name="AreaCard.VideoPortsBios" xml:space="preserve">
+    <value>Portas de vídeo no BIOS</value>
+  </data>
+  <data name="AreaCard.Memory" xml:space="preserve">
+    <value>Memória</value>
+  </data>
+  <data name="AreaCard.DevicesDroppingTogether" xml:space="preserve">
+    <value>Dispositivos desconectando juntos</value>
+  </data>
+  <data name="AreaCard.UsbErrorsSystemLog" xml:space="preserve">
+    <value>Erros USB no log do sistema</value>
+  </data>
+  <data name="AreaCard.UsbPortsBios" xml:space="preserve">
+    <value>Portas USB no BIOS</value>
+  </data>
+  <data name="AreaCard.MediaApps" xml:space="preserve">
+    <value>Aplicativos de mídia</value>
+  </data>
+  <data name="AreaAct.StopWakingPc" xml:space="preserve">
+    <value>Impedir de acordar o PC</value>
+  </data>
+  <data name="AreaAct.Unmute" xml:space="preserve">
+    <value>Ativar som</value>
+  </data>
+  <data name="AreaAct.EvenOutBalance" xml:space="preserve">
+    <value>Equilibrar balanço</value>
+  </data>
+  <data name="AreaAct.ResetDefaultFormat" xml:space="preserve">
+    <value>Redefinir para formato padrão</value>
+  </data>
+  <data name="AreaAct.TurnEnhancementsOn" xml:space="preserve">
+    <value>Ativar aprimoramentos</value>
+  </data>
+  <data name="AreaAct.TurnEnhancementsOff" xml:space="preserve">
+    <value>Desativar aprimoramentos</value>
+  </data>
+  <data name="AreaAct.CheckInstallDrivers" xml:space="preserve">
+    <value>Verificar e instalar atualizações de drivers</value>
+  </data>
+  <data name="AreaAct.OpenAudioAccessibility" xml:space="preserve">
+    <value>Abrir acessibilidade de áudio</value>
+  </data>
+  <data name="AreaAct.OpenMicPrivacy" xml:space="preserve">
+    <value>Abrir privacidade do microfone</value>
+  </data>
+  <data name="AreaAct.OpenVolumeMixer" xml:space="preserve">
+    <value>Abrir mixer de volume</value>
+  </data>
+  <data name="AreaAct.CloseApp" xml:space="preserve">
+    <value>Fechar o aplicativo</value>
+  </data>
+  <data name="AreaAct.Delete" xml:space="preserve">
+    <value>Excluir</value>
+  </data>
+  <data name="AreaAct.Install" xml:space="preserve">
+    <value>Instalar</value>
+  </data>
+  <data name="AreaAct.RestartFinishBios" xml:space="preserve">
+    <value>Reiniciar para concluir a atualização do BIOS</value>
+  </data>
+  <data name="AreaAct.CreateDevDrive" xml:space="preserve">
+    <value>Criar Dev Drive</value>
+  </data>
+  <data name="AreaAct.SetAcMaxCpu100" xml:space="preserve">
+    <value>Definir CPU máx. na tomada para 100%</value>
+  </data>
+  <data name="AreaAct.SwitchToBalanced" xml:space="preserve">
+    <value>Mudar para Equilibrado</value>
+  </data>
+  <data name="AreaAct.TurnOnStorageSense" xml:space="preserve">
+    <value>Ativar Sensor de Armazenamento</value>
+  </data>
+  <data name="AreaAct.CleanTempFiles" xml:space="preserve">
+    <value>Limpar arquivos temporários</value>
+  </data>
+  <data name="AreaAct.UsePublicDns" xml:space="preserve">
+    <value>Usar DNS público</value>
+  </data>
+  <data name="AreaAct.RestartThenBenchmark" xml:space="preserve">
+    <value>Reiniciar e executar benchmark</value>
+  </data>
+  <data name="AreaAct.RestartMemoryTest" xml:space="preserve">
+    <value>Reiniciar para o teste de memória</value>
+  </data>
+  <data name="AreaAct.CancelRestart" xml:space="preserve">
+    <value>Cancelar a reinicialização</value>
+  </data>
+  <data name="AreaAct.RepairComponentStore" xml:space="preserve">
+    <value>Reparar repositório de componentes do Windows</value>
+  </data>
+  <data name="AreaAct.RepairSystemFiles" xml:space="preserve">
+    <value>Reparar arquivos protegidos do sistema</value>
+  </data>
+  <data name="AreaCol.Value" xml:space="preserve">
+    <value>Valor</value>
+  </data>
+  <data name="AreaCol.Detail" xml:space="preserve">
+    <value>Detalhe</value>
+  </data>
+  <data name="AreaCol.When" xml:space="preserve">
+    <value>Quando</value>
+  </data>
+  <data name="AreaCol.Status" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="AreaCol.Version" xml:space="preserve">
+    <value>Versão</value>
+  </data>
+  <data name="AreaCol.Type" xml:space="preserve">
+    <value>Tipo</value>
+  </data>
+  <data name="AreaCol.Reading" xml:space="preserve">
+    <value>Leitura</value>
+  </data>
+  <data name="AreaCol.Size" xml:space="preserve">
+    <value>Tamanho</value>
+  </data>
+  <data name="AreaCol.Manufacturer" xml:space="preserve">
+    <value>Fabricante</value>
+  </data>
+  <data name="AreaCol.Device" xml:space="preserve">
+    <value>Dispositivo</value>
+  </data>
+  <data name="AreaCol.Details" xml:space="preserve">
+    <value>Detalhes</value>
+  </data>
+  <data name="AreaCol.Setting" xml:space="preserve">
+    <value>Configuração</value>
+  </data>
+  <data name="AreaCol.Source" xml:space="preserve">
+    <value>Origem</value>
+  </data>
+  <data name="AreaCol.Speed" xml:space="preserve">
+    <value>Velocidade</value>
+  </data>
+  <data name="AreaCol.Model" xml:space="preserve">
+    <value>Modelo</value>
+  </data>
+  <data name="AreaCol.ConnectedTo" xml:space="preserve">
+    <value>Conectado a</value>
+  </data>
+  <data name="AreaCol.Property" xml:space="preserve">
+    <value>Propriedade</value>
+  </data>
+  <data name="AreaCol.Toolchain" xml:space="preserve">
+    <value>Ferramenta</value>
+  </data>
+  <data name="AreaCol.Provider" xml:space="preserve">
+    <value>Provedor</value>
+  </data>
+  <data name="AreaCol.Event" xml:space="preserve">
+    <value>Evento</value>
+  </data>
+  <data name="AreaCol.Installed" xml:space="preserve">
+    <value>Instalado</value>
+  </data>
+  <data name="AreaCol.AsleepFor" xml:space="preserve">
+    <value>Suspenso por</value>
+  </data>
+  <data name="AreaCol.Why" xml:space="preserve">
+    <value>Motivo</value>
+  </data>
+  <data name="AreaCol.IpAddress" xml:space="preserve">
+    <value>Endereço IP</value>
+  </data>
+  <data name="AreaCol.App" xml:space="preserve">
+    <value>Aplicativo</value>
+  </data>
+  <data name="AreaCol.Adapter" xml:space="preserve">
+    <value>Adaptador</value>
+  </data>
+  <data name="AreaCol.Check" xml:space="preserve">
+    <value>Verificação</value>
+  </data>
+  <data name="AreaCol.Result" xml:space="preserve">
+    <value>Resultado</value>
+  </data>
+  <data name="AreaCol.Display" xml:space="preserve">
+    <value>Tela</value>
+  </data>
+  <data name="AreaCol.ConnectedBy" xml:space="preserve">
+    <value>Conectado por</value>
+  </data>
+  <data name="AreaCol.DockOrHub" xml:space="preserve">
+    <value>Dock ou hub</value>
+  </data>
+  <data name="AreaCol.Category" xml:space="preserve">
+    <value>Categoria</value>
+  </data>
+  <data name="AreaCol.Date" xml:space="preserve">
+    <value>Data</value>
+  </data>
+  <data name="AreaCol.Where" xml:space="preserve">
+    <value>Onde</value>
+  </data>
+  <data name="AreaCol.Times" xml:space="preserve">
+    <value>Vezes</value>
+  </data>
+  <data name="AreaCol.LastSeen" xml:space="preserve">
+    <value>Última vez</value>
+  </data>
+  <data name="AreaCol.Update" xml:space="preserve">
+    <value>Atualização</value>
+  </data>
+  <data name="AreaCol.Program" xml:space="preserve">
+    <value>Programa</value>
+  </data>
+  <data name="AreaCol.Publisher" xml:space="preserve">
+    <value>Editor</value>
+  </data>
+  <data name="AreaCol.SleepState" xml:space="preserve">
+    <value>Estado de suspensão</value>
+  </data>
+  <data name="AreaCol.WentToSleep" xml:space="preserve">
+    <value>Entrou em suspensão</value>
+  </data>
+  <data name="AreaCol.BatteryUsed" xml:space="preserve">
+    <value>Bateria usada</value>
+  </data>
+  <data name="AreaCol.PerHour" xml:space="preserve">
+    <value>Por hora</value>
+  </data>
+  <data name="AreaCol.WokeAt" xml:space="preserve">
+    <value>Acordou às</value>
+  </data>
+  <data name="AreaCol.WokeBecause" xml:space="preserve">
+    <value>Motivo</value>
+  </data>
+  <data name="AreaCol.SetBy" xml:space="preserve">
+    <value>Definido por</value>
+  </data>
+  <data name="AreaCol.WakesPcAt" xml:space="preserve">
+    <value>Acorda o PC às</value>
+  </data>
+  <data name="AreaCol.KeepsAwake" xml:space="preserve">
+    <value>Mantém ativo</value>
+  </data>
+  <data name="AreaCol.RequestedBy" xml:space="preserve">
+    <value>Solicitado por</value>
+  </data>
+  <data name="AreaCol.Service" xml:space="preserve">
+    <value>Serviço</value>
+  </data>
+  <data name="AreaCol.Host" xml:space="preserve">
+    <value>Host</value>
+  </data>
+  <data name="AreaCol.Hostname" xml:space="preserve">
+    <value>Nome do host</value>
+  </data>
+  <data name="AreaCol.File" xml:space="preserve">
+    <value>Arquivo</value>
+  </data>
+  <data name="AreaCol.Crashes" xml:space="preserve">
+    <value>Falhas</value>
+  </data>
+  <data name="AreaCol.Freezes" xml:space="preserve">
+    <value>Travamentos</value>
+  </data>
+  <data name="AreaCol.LastTime" xml:space="preserve">
+    <value>Última vez</value>
+  </data>
+  <data name="AreaCol.Drive" xml:space="preserve">
+    <value>Unidade</value>
+  </data>
+  <data name="AreaCol.Total" xml:space="preserve">
+    <value>Total</value>
+  </data>
+  <data name="AreaCol.Used" xml:space="preserve">
+    <value>Usado</value>
+  </data>
+  <data name="AreaCol.Free" xml:space="preserve">
+    <value>Livre</value>
+  </data>
+  <data name="AreaCol.PercentUsed" xml:space="preserve">
+    <value>% usado</value>
+  </data>
+  <data name="AreaCol.Format" xml:space="preserve">
+    <value>Formato</value>
+  </data>
+  <data name="AreaCol.FileName" xml:space="preserve">
+    <value>Nome do arquivo</value>
+  </data>
+  <data name="AreaCol.Copies" xml:space="preserve">
+    <value>Cópias</value>
+  </data>
+  <data name="AreaCol.WastedSpace" xml:space="preserve">
+    <value>Espaço desperdiçado</value>
+  </data>
+  <data name="AreaCol.Locations" xml:space="preserve">
+    <value>Locais</value>
+  </data>
+  <data name="AreaCol.WhatHappened" xml:space="preserve">
+    <value>O que aconteceu</value>
+  </data>
+  <data name="AreaCol.DriverAtTime" xml:space="preserve">
+    <value>Driver na ocasião</value>
+  </data>
+  <data name="AreaCol.Time" xml:space="preserve">
+    <value>Hora</value>
+  </data>
+  <data name="AreaCol.Charge" xml:space="preserve">
+    <value>Carga</value>
+  </data>
+  <data name="AreaCol.Remaining" xml:space="preserve">
+    <value>Restante</value>
+  </data>
+  <data name="AreaCol.Drain" xml:space="preserve">
+    <value>Consumo</value>
+  </data>
+  <data name="AreaCol.Voltage" xml:space="preserve">
+    <value>Voltagem</value>
+  </data>
+  <data name="AreaCol.Measure" xml:space="preserve">
+    <value>Medida</value>
+  </data>
+  <data name="AreaCol.Seconds" xml:space="preserve">
+    <value>Segundos</value>
+  </data>
+  <data name="AreaCol.Phase" xml:space="preserve">
+    <value>Fase</value>
+  </data>
+  <data name="AreaCol.CpuC" xml:space="preserve">
+    <value>CPU °C</value>
+  </data>
+  <data name="AreaCol.CpuLoadPct" xml:space="preserve">
+    <value>Carga CPU %</value>
+  </data>
+  <data name="AreaCol.FanRpm" xml:space="preserve">
+    <value>Ventoinha RPM</value>
+  </data>
+  <data name="AreaCol.Sensor" xml:space="preserve">
+    <value>Sensor</value>
+  </data>
+  <data name="AreaCol.State" xml:space="preserve">
+    <value>Estado</value>
+  </data>
+  <data name="AreaCol.Maker" xml:space="preserve">
+    <value>Fabricante</value>
+  </data>
+  <data name="AreaCol.Connected" xml:space="preserve">
+    <value>Conectado</value>
+  </data>
+  <data name="AreaCol.Resolution" xml:space="preserve">
+    <value>Resolução</value>
+  </data>
+  <data name="AreaCol.RefreshRate" xml:space="preserve">
+    <value>Taxa de atualização</value>
+  </data>
+  <data name="AreaCol.Scaling" xml:space="preserve">
+    <value>Escala</value>
+  </data>
+  <data name="AreaCol.Hdr" xml:space="preserve">
+    <value>HDR</value>
+  </data>
+  <data name="AreaCol.Graphics" xml:space="preserve">
+    <value>Gráficos</value>
+  </data>
+  <data name="AreaCol.Edid" xml:space="preserve">
+    <value>EDID</value>
+  </data>
+  <data name="AreaCol.Offset" xml:space="preserve">
+    <value>Deslocamento</value>
+  </data>
+  <data name="AreaCol.Expected" xml:space="preserve">
+    <value>Esperado</value>
+  </data>
+  <data name="AreaCol.ReadBack" xml:space="preserve">
+    <value>Lido</value>
+  </data>
+  <data name="AreaCol.WrongBits" xml:space="preserve">
+    <value>Bits incorretos</value>
+  </data>
+  <data name="AreaCol.Pattern" xml:space="preserve">
+    <value>Padrão</value>
+  </data>
+  <data name="AreaCol.Pass" xml:space="preserve">
+    <value>Passagem</value>
+  </data>
+  <data name="AreaCol.Processor" xml:space="preserve">
+    <value>Processador</value>
+  </data>
+  <data name="AreaCol.Socket" xml:space="preserve">
+    <value>Soquete</value>
+  </data>
+  <data name="AreaCol.Cores" xml:space="preserve">
+    <value>Núcleos</value>
+  </data>
+  <data name="AreaCol.Threads" xml:space="preserve">
+    <value>Threads</value>
+  </data>
+  <data name="AreaCol.MaxSpeed" xml:space="preserve">
+    <value>Velocidade máxima</value>
+  </data>
+  <data name="AreaCol.Slot" xml:space="preserve">
+    <value>Slot</value>
+  </data>
+  <data name="AreaCol.Bank" xml:space="preserve">
+    <value>Banco</value>
+  </data>
+  <data name="AreaCol.FormFactor" xml:space="preserve">
+    <value>Formato</value>
+  </data>
+  <data name="AreaCol.PartNumber" xml:space="preserve">
+    <value>Número da peça</value>
+  </data>
+  <data name="AreaCol.Connection" xml:space="preserve">
+    <value>Conexão</value>
+  </data>
+  <data name="AreaCol.Partitions" xml:space="preserve">
+    <value>Partições</value>
+  </data>
+  <data name="AreaCol.DriverVersion" xml:space="preserve">
+    <value>Versão do driver</value>
+  </data>
+  <data name="AreaCol.DriverDate" xml:space="preserve">
+    <value>Data do driver</value>
+  </data>
+  <data name="AreaCol.DisplayMode" xml:space="preserve">
+    <value>Modo de exibição</value>
+  </data>
+  <data name="AreaCol.Name" xml:space="preserve">
+    <value>Nome</value>
+  </data>
+  <data name="AreaCol.Id" xml:space="preserve">
+    <value>ID</value>
+  </data>
+  <data name="AreaCol.RunsAt" xml:space="preserve">
+    <value>Opera a</value>
+  </data>
+  <data name="AreaCol.CanRunAt" xml:space="preserve">
+    <value>Pode operar a</value>
+  </data>
+  <data name="AreaCol.ControllerOrHub" xml:space="preserve">
+    <value>Controlador ou hub</value>
+  </data>
+  <data name="AreaCol.Kind" xml:space="preserve">
+    <value>Tipo</value>
+  </data>
+  <data name="AreaCol.PortsInUse" xml:space="preserve">
+    <value>Portas em uso</value>
+  </data>
+  <data name="AreaCol.Devices" xml:space="preserve">
+    <value>Dispositivos</value>
+  </data>
+  <data name="AreaCol.AlsoHas" xml:space="preserve">
+    <value>Também possui</value>
+  </data>
+  <data name="AreaCol.DevicesDropped" xml:space="preserve">
+    <value>Dispositivos desconectados</value>
+  </data>
+  <data name="AreaCol.Message" xml:space="preserve">
+    <value>Mensagem</value>
+  </data>
+  <data name="AreaRow.ReleaseDate" xml:space="preserve">
+    <value>Data de lançamento</value>
+  </data>
+  <data name="AreaRow.Exclusions" xml:space="preserve">
+    <value>Exclusões</value>
+  </data>
+  <data name="AreaRow.RealtimeProtection" xml:space="preserve">
+    <value>Proteção em tempo real</value>
+  </data>
+  <data name="AreaRow.Recommendation" xml:space="preserve">
+    <value>Recomendação</value>
+  </data>
+  <data name="AreaRow.Mode" xml:space="preserve">
+    <value>Modo</value>
+  </data>
+  <data name="AreaRow.ValuesItCanTake" xml:space="preserve">
+    <value>Valores possíveis</value>
+  </data>
+  <data name="AreaRow.PowerSource" xml:space="preserve">
+    <value>Fonte de energia</value>
+  </data>
+  <data name="AreaRow.PowerMode" xml:space="preserve">
+    <value>Modo de energia</value>
+  </data>
+  <data name="AreaRow.CpuPerfLimitAc" xml:space="preserve">
+    <value>Limite de desempenho do processador (CA)</value>
+  </data>
+  <data name="AreaRow.EstimatedBatteryHealth" xml:space="preserve">
+    <value>Saúde estimada da bateria</value>
+  </data>
+  <data name="AreaRow.CurrentCharge" xml:space="preserve">
+    <value>Carga atual</value>
+  </data>
+  <data name="AreaRow.PowerState" xml:space="preserve">
+    <value>Estado de energia</value>
+  </data>
+  <data name="AreaRow.SecureBoot" xml:space="preserve">
+    <value>Inicialização Segura</value>
+  </data>
+  <data name="AreaRow.Impact" xml:space="preserve">
+    <value>Impacto</value>
+  </data>
+  <data name="AreaRow.Package" xml:space="preserve">
+    <value>Pacote</value>
+  </data>
+  <data name="AreaRow.DownloadSize" xml:space="preserve">
+    <value>Tamanho do download</value>
+  </data>
+  <data name="AreaRow.Summary" xml:space="preserve">
+    <value>Resumo</value>
+  </data>
+  <data name="AreaRow.ReleaseNotes" xml:space="preserve">
+    <value>Notas da versão</value>
+  </data>
+  <data name="AreaRow.Baseboard" xml:space="preserve">
+    <value>Placa-mãe</value>
+  </data>
+  <data name="AreaRow.BiosVersion" xml:space="preserve">
+    <value>Versão do BIOS</value>
+  </data>
+  <data name="AreaRow.BiosVendor" xml:space="preserve">
+    <value>Fornecedor do BIOS</value>
+  </data>
+  <data name="AreaRow.FirmwareMode" xml:space="preserve">
+    <value>Modo de firmware</value>
+  </data>
+  <data name="AreaRow.BiosFamily" xml:space="preserve">
+    <value>Família do BIOS</value>
+  </data>
+  <data name="AreaRow.UpdateProvider" xml:space="preserve">
+    <value>Provedor de atualizações</value>
+  </data>
+  <data name="AreaRow.PathExclusions" xml:space="preserve">
+    <value>Exclusões de caminho</value>
+  </data>
+  <data name="AreaRow.ProcessExclusions" xml:space="preserve">
+    <value>Exclusões de processo</value>
+  </data>
+  <data name="AreaRow.Wsl2MemoryLimit" xml:space="preserve">
+    <value>Limite de memória do WSL 2 (.wslconfig)</value>
+  </data>
+  <data name="AreaRow.SystemDns" xml:space="preserve">
+    <value>DNS do sistema</value>
+  </data>
+  <data name="AreaRow.Ipv6Fallback" xml:space="preserve">
+    <value>Fallback IPv6</value>
+  </data>
+  <data name="AreaRow.PageFileInUse" xml:space="preserve">
+    <value>Arquivo de paginação em uso</value>
+  </data>
+  <data name="AreaRow.PageFile" xml:space="preserve">
+    <value>Arquivo de paginação</value>
+  </data>
+  <data name="AreaRow.InUse" xml:space="preserve">
+    <value>Em uso</value>
+  </data>
+  <data name="AreaRow.UsableByWindows" xml:space="preserve">
+    <value>Utilizável pelo Windows</value>
+  </data>
+  <data name="AreaRow.FastStartup" xml:space="preserve">
+    <value>Inicialização rápida</value>
+  </data>
+  <data name="AreaRow.RestorePointsFound" xml:space="preserve">
+    <value>Pontos de restauração encontrados</value>
+  </data>
+  <data name="AreaRow.MostRecent" xml:space="preserve">
+    <value>Mais recente</value>
+  </data>
+  <data name="AreaRow.EffectiveUploadMode" xml:space="preserve">
+    <value>Modo de envio efetivo</value>
+  </data>
+  <data name="AreaRow.CbsSummary" xml:space="preserve">
+    <value>Resumo do CBS</value>
+  </data>
+  <data name="AreaRow.CbsFindings" xml:space="preserve">
+    <value>Descobertas do CBS durante a verificação</value>
+  </data>
+  <data name="AreaRow.DismSummary" xml:space="preserve">
+    <value>Resumo do DISM</value>
+  </data>
+  <data name="AreaRow.DismErrors" xml:space="preserve">
+    <value>Erros no log DISM durante a verificação</value>
+  </data>
+  <data name="AreaRow.Schedule" xml:space="preserve">
+    <value>Agendamento</value>
+  </data>
+  <data name="AreaRow.TemporaryFiles" xml:space="preserve">
+    <value>Arquivos temporários</value>
+  </data>
+  <data name="AreaRow.RecycleBin" xml:space="preserve">
+    <value>Lixeira</value>
+  </data>
+  <data name="AreaRow.Downloads" xml:space="preserve">
+    <value>Downloads</value>
+  </data>
+  <data name="AreaRow.GroupPolicy" xml:space="preserve">
+    <value>Política de Grupo</value>
+  </data>
+  <data name="AreaRow.WifiStatus" xml:space="preserve">
+    <value>Status do Wi-Fi</value>
+  </data>
+  <data name="AreaRow.SsidNetwork" xml:space="preserve">
+    <value>SSID (rede)</value>
+  </data>
+  <data name="AreaRow.WifiStandard" xml:space="preserve">
+    <value>Padrão Wi-Fi</value>
+  </data>
+  <data name="AreaRow.LinkSpeedRxTx" xml:space="preserve">
+    <value>Velocidade do link (RX / TX)</value>
+  </data>
+  <data name="AreaRow.LinkSpeedNote" xml:space="preserve">
+    <value>Nota sobre velocidade do link</value>
+  </data>
+  <data name="AreaRow.DriverProblem" xml:space="preserve">
+    <value>Problema de driver</value>
+  </data>
+  <data name="AreaRow.WlanAutoConfig" xml:space="preserve">
+    <value>Serviço de Configuração Automática de WLAN</value>
+  </data>
+  <data name="AreaRow.Command" xml:space="preserve">
+    <value>Comando</value>
+  </data>
+  <data name="AreaRow.Output" xml:space="preserve">
+    <value>Saída</value>
+  </data>
+  <data name="AreaRow.RuntimeOnBattery" xml:space="preserve">
+    <value>Tempo na bateria</value>
+  </data>
+  <data name="AreaRow.EnergyDelivered" xml:space="preserve">
+    <value>Energia fornecida</value>
+  </data>
+  <data name="AreaRow.ReportedFullCharge" xml:space="preserve">
+    <value>Carga completa informada</value>
+  </data>
+  <data name="AreaRow.ProjectedFullCharge" xml:space="preserve">
+    <value>Carga completa projetada deste teste</value>
+  </data>
+  <data name="AreaRow.GaugeOffBy" xml:space="preserve">
+    <value>Desvio do medidor</value>
+  </data>
+  <data name="AreaRow.AveragePower" xml:space="preserve">
+    <value>Potência média</value>
+  </data>
+  <data name="AreaRow.HighestPower" xml:space="preserve">
+    <value>Potência máxima</value>
+  </data>
+  <data name="AreaRow.FullChargeWouldLast" xml:space="preserve">
+    <value>Duração estimada com carga completa</value>
+  </data>
+  <data name="AreaRow.PausedChargerConnected" xml:space="preserve">
+    <value>Pausado com o carregador conectado</value>
+  </data>
+  <data name="AreaRow.ShutdownAt5Pct" xml:space="preserve">
+    <value>Desligamento a 5 %</value>
+  </data>
+  <data name="AreaRow.NextStep" xml:space="preserve">
+    <value>Próximo passo</value>
+  </data>
+  <data name="AreaRow.DiskSize" xml:space="preserve">
+    <value>Tamanho do disco</value>
+  </data>
+  <data name="AreaRow.BlocksRead" xml:space="preserve">
+    <value>Blocos lidos</value>
+  </data>
+  <data name="AreaRow.SlowestRead" xml:space="preserve">
+    <value>Leitura mais lenta</value>
+  </data>
+  <data name="AreaRow.AverageRead" xml:space="preserve">
+    <value>Leitura média</value>
+  </data>
+  <data name="AreaRow.DataRead" xml:space="preserve">
+    <value>Dados lidos</value>
+  </data>
+  <data name="AreaRow.SlowedDown" xml:space="preserve">
+    <value>Desacelerado</value>
+  </data>
+  <data name="AreaRow.ScanEnded" xml:space="preserve">
+    <value>Verificação concluída</value>
+  </data>
   <data name="Topbar.Simulated" xml:space="preserve">
     <value>PC simulado</value>
   </data>
-  <data name="Checks.RecordTitle" xml:space="preserve"><value>Gravar as verificações</value></data>
-  <data name="Checks.RecordHelp" xml:space="preserve"><value>O Admin inicia isto: executa as verificações e envia o que elas leram, sem nomes e números de série, ao Admin da sua loja. Nada muda neste PC.</value></data>
-  <data name="Checks.RecordLink" xml:space="preserve"><value>Link de envio</value></data>
-  <data name="Checks.RecordButton" xml:space="preserve"><value>Gravar</value></data>
+  <data name="Checks.RecordTitle" xml:space="preserve">
+    <value>Gravar as verificações</value>
+  </data>
+  <data name="Checks.RecordHelp" xml:space="preserve">
+    <value>O Admin inicia isto: executa as verificações e envia o que elas leram, sem nomes e números de série, ao Admin da sua loja. Nada muda neste PC.</value>
+  </data>
+  <data name="Checks.RecordLink" xml:space="preserve">
+    <value>Link de envio</value>
+  </data>
+  <data name="Checks.RecordButton" xml:space="preserve">
+    <value>Gravar</value>
+  </data>
   <data name="Checks.TestNotOnThisPc" xml:space="preserve">
     <value>Não está neste PC</value>
   </data>
@@ -4967,79 +5913,225 @@
   <data name="Checks.ModeExtendedMinutes" xml:space="preserve">
     <value>Estendido (~{0} min)</value>
   </data>
-  <data name="SecurityAudit.AllSettings" xml:space="preserve"><value>Todas as configurações ({0})</value></data>
-  <data name="Dashboard.AgentStopped" xml:space="preserve"><value>O agente está parado</value></data>
-  <data name="Dashboard.AgentStoppedBody" xml:space="preserve"><value>Os testes e reparos que precisam dele ficam ocultos até que ele seja iniciado.</value></data>
-  <data name="Dashboard.StartAgent" xml:space="preserve"><value>Iniciar o agente</value></data>
-  <data name="Dashboard.AgentStartFailed" xml:space="preserve"><value>O agente não foi iniciado. Reinicie este PC ou inicie “Remote PC Diagnostics Agent” em Serviços do Windows.</value></data>
-  <data name="Common.Save" xml:space="preserve"><value>Salvar</value></data>
-  <data name="Common.View" xml:space="preserve"><value>Ver</value></data>
-  <data name="Service.AgainSub" xml:space="preserve"><value>Os novos resultados substituem esta primeira verificação.</value></data>
-  <data name="Service.AgainTitle" xml:space="preserve"><value>Precisa verificar de novo?</value></data>
-  <data name="Service.AgentNeeded" xml:space="preserve"><value>O Agent não está conectado, então os reparos que precisam dele não aparecem.</value></data>
-  <data name="Service.AllPass" xml:space="preserve"><value>Pronto. Todos os {0} testes passaram.</value></data>
-  <data name="Service.Back" xml:space="preserve"><value>Voltar ao serviço</value></data>
-  <data name="Service.CanFix" xml:space="preserve"><value>O RPCD pode corrigir</value></data>
-  <data name="Service.CanLeave" xml:space="preserve"><value>Você pode sair desta página.</value></data>
-  <data name="Service.CarriesOn" xml:space="preserve"><value>Depois continua sozinho.</value></data>
-  <data name="Service.CertificateSub" xml:space="preserve"><value>Para a venda: os resultados dos testes de hardware, com um código para conferir.</value></data>
-  <data name="Service.CertificateTitle" xml:space="preserve"><value>Certificado de QA</value></data>
-  <data name="Service.ChangedForThisService" xml:space="preserve"><value>Alterado só para este serviço.</value></data>
-  <data name="Service.CheckingHandsOn" xml:space="preserve"><value>Você pode sair desta página. Os {0} testes manuais restantes ficam por último e esperam por você.</value></data>
-  <data name="Service.CheckingTitle" xml:space="preserve"><value>Verificando este PC</value></data>
-  <data name="Service.Configuration" xml:space="preserve"><value>Configuração</value></data>
-  <data name="Service.Done" xml:space="preserve"><value>Pronto.</value></data>
-  <data name="Service.FirstSub" xml:space="preserve"><value>{0} de {1} testes passaram.</value></data>
-  <data name="Service.FirstTitle" xml:space="preserve"><value>Primeira verificação</value></data>
-  <data name="Service.FixPlural" xml:space="preserve"><value>Corrigir {0} problemas e verificar de novo</value></data>
-  <data name="Service.FixSingular" xml:space="preserve"><value>Corrigir {0} problema e verificar de novo</value></data>
-  <data name="Service.FixingSub" xml:space="preserve"><value>Os testes rodam de novo depois dos reparos, para os relatórios mostrarem o antes e o depois. Você pode sair desta página.</value></data>
-  <data name="Service.FixingTitle" xml:space="preserve"><value>Corrigindo e verificando de novo</value></data>
-  <data name="Service.ForThisServiceOnly" xml:space="preserve"><value>As alterações aqui valem só para este serviço.</value></data>
-  <data name="Service.HideConfiguration" xml:space="preserve"><value>Ocultar configuração</value></data>
-  <data name="Service.MakeCertificate" xml:space="preserve"><value>Criar um certificado de QA</value></data>
-  <data name="Service.MakeReports" xml:space="preserve"><value>Criar os relatórios</value></data>
-  <data name="Service.Measured" xml:space="preserve"><value>Medida</value></data>
-  <data name="Service.Measuring" xml:space="preserve"><value>Medindo a velocidade</value></data>
-  <data name="Service.ModifyConfiguration" xml:space="preserve"><value>Modificar configuração</value></data>
-  <data name="Service.ModifyConfigurationChanged" xml:space="preserve"><value>Modificar configuração (modificada)</value></data>
-  <data name="Service.NeedsYou" xml:space="preserve"><value>Precisa de você</value></data>
-  <data name="Service.New" xml:space="preserve"><value>Começar um novo serviço</value></data>
-  <data name="Service.NoProblems" xml:space="preserve"><value>Nenhum problema encontrado</value></data>
-  <data name="Service.OthersPassed" xml:space="preserve"><value>Testes aprovados: {0}.</value></data>
-  <data name="Service.ProblemPlural" xml:space="preserve"><value>{0} problemas encontrados</value></data>
-  <data name="Service.ProblemSingular" xml:space="preserve"><value>1 problema encontrado</value></data>
-  <data name="Service.Publish" xml:space="preserve"><value>Publicar no portal</value></data>
-  <data name="Service.ReportingTitle" xml:space="preserve"><value>Criando os relatórios</value></data>
-  <data name="Service.ReportSub" xml:space="preserve"><value>Para o cliente: o que foi encontrado, o que mudou e a velocidade antes e depois.</value></data>
-  <data name="Service.ReportTitle" xml:space="preserve"><value>Relatório de serviço</value></data>
-  <data name="Service.RestartsOnce" xml:space="preserve"><value>O PC reinicia uma vez.</value></data>
-  <data name="Service.RestartsTwice" xml:space="preserve"><value>O PC reinicia duas vezes.</value></data>
-  <data name="Service.RunFirstAgain" xml:space="preserve"><value>Repetir a primeira verificação</value></data>
-  <data name="Service.Settling" xml:space="preserve"><value>Esperando o Windows se estabilizar após reiniciar</value></data>
-  <data name="Service.SignInAfterRestart" xml:space="preserve"><value>Se parar na tela de entrada, entre e ele continua.</value></data>
-  <data name="Service.SomeLeft" xml:space="preserve"><value>Pronto. {0} de {1} testes ainda precisam de atenção.</value></data>
-  <data name="Service.Speed" xml:space="preserve"><value>Velocidade</value></data>
-  <data name="Service.StartCheck" xml:space="preserve"><value>Começar a verificação</value></data>
-  <data name="Service.StartSub" xml:space="preserve"><value>Encontra o que precisa de reparo e guarda um registro do “antes”. Nada no PC muda ainda.</value></data>
-  <data name="Service.StartTitle" xml:space="preserve"><value>Verificar este PC</value></data>
-  <data name="Service.StepCheck" xml:space="preserve"><value>Verificar</value></data>
-  <data name="Service.StepFix" xml:space="preserve"><value>Corrigir</value></data>
-  <data name="Service.StepReport" xml:space="preserve"><value>Relatório</value></data>
-  <data name="Service.StepsAria" xml:space="preserve"><value>Etapas do serviço</value></data>
-  <data name="Service.TestAgain" xml:space="preserve"><value>Testar de novo</value></data>
-  <data name="Service.TestCount" xml:space="preserve"><value>{0} testes</value></data>
-  <data name="Service.TestsAndCertificate" xml:space="preserve"><value>{0} testes e um certificado de QA</value></data>
-  <data name="Service.TestsDone" xml:space="preserve"><value>{0} de {1} testes concluídos</value></data>
-  <data name="Service.UndoMyChanges" xml:space="preserve"><value>Desfazer minhas alterações</value></data>
-  <data name="Service.UntickHint" xml:space="preserve"><value>Desmarque o que não quiser alterar.</value></data>
-  <data name="Service.ViewFirst" xml:space="preserve"><value>Ver o primeiro relatório</value></data>
-  <data name="Service.Working" xml:space="preserve"><value>Trabalhando…</value></data>
-  <data name="Service.FinishedAt" xml:space="preserve"><value>Concluído {0}</value></data>
-  <data name="Plans.Locked.Head" xml:space="preserve"><value>Mais verificações com o plano de {0}</value></data>
-  <data name="Plans.Locked.Row" xml:space="preserve"><value>Incluído no plano de pagamento único de {0} para este PC</value></data>
-  <data name="Plans.Locked.Chip" xml:space="preserve"><value>Bloqueado</value></data>
-  <data name="Plans.Locked.Repairs" xml:space="preserve"><value>Reparos com um clique vêm com o plano de {0}</value></data>
+  <data name="SecurityAudit.AllSettings" xml:space="preserve">
+    <value>Todas as configurações ({0})</value>
+  </data>
+  <data name="Dashboard.AgentStopped" xml:space="preserve">
+    <value>O agente está parado</value>
+  </data>
+  <data name="Dashboard.AgentStoppedBody" xml:space="preserve">
+    <value>Os testes e reparos que precisam dele ficam ocultos até que ele seja iniciado.</value>
+  </data>
+  <data name="Dashboard.StartAgent" xml:space="preserve">
+    <value>Iniciar o agente</value>
+  </data>
+  <data name="Dashboard.AgentStartFailed" xml:space="preserve">
+    <value>O agente não foi iniciado. Reinicie este PC ou inicie “Remote PC Diagnostics Agent” em Serviços do Windows.</value>
+  </data>
+  <data name="Common.Save" xml:space="preserve">
+    <value>Salvar</value>
+  </data>
+  <data name="Common.View" xml:space="preserve">
+    <value>Ver</value>
+  </data>
+  <data name="Service.AgainSub" xml:space="preserve">
+    <value>Os novos resultados substituem esta primeira verificação.</value>
+  </data>
+  <data name="Service.AgainTitle" xml:space="preserve">
+    <value>Precisa verificar de novo?</value>
+  </data>
+  <data name="Service.AgentNeeded" xml:space="preserve">
+    <value>O Agent não está conectado, então os reparos que precisam dele não aparecem.</value>
+  </data>
+  <data name="Service.AllPass" xml:space="preserve">
+    <value>Pronto. Todos os {0} testes passaram.</value>
+  </data>
+  <data name="Service.Back" xml:space="preserve">
+    <value>Voltar ao serviço</value>
+  </data>
+  <data name="Service.CanFix" xml:space="preserve">
+    <value>O RPCD pode corrigir</value>
+  </data>
+  <data name="Service.CanLeave" xml:space="preserve">
+    <value>Você pode sair desta página.</value>
+  </data>
+  <data name="Service.CarriesOn" xml:space="preserve">
+    <value>Depois continua sozinho.</value>
+  </data>
+  <data name="Service.CertificateSub" xml:space="preserve">
+    <value>Para a venda: os resultados dos testes de hardware, com um código para conferir.</value>
+  </data>
+  <data name="Service.CertificateTitle" xml:space="preserve">
+    <value>Certificado de QA</value>
+  </data>
+  <data name="Service.ChangedForThisService" xml:space="preserve">
+    <value>Alterado só para este serviço.</value>
+  </data>
+  <data name="Service.CheckingHandsOn" xml:space="preserve">
+    <value>Você pode sair desta página. Os {0} testes manuais restantes ficam por último e esperam por você.</value>
+  </data>
+  <data name="Service.CheckingTitle" xml:space="preserve">
+    <value>Verificando este PC</value>
+  </data>
+  <data name="Service.Configuration" xml:space="preserve">
+    <value>Configuração</value>
+  </data>
+  <data name="Service.Done" xml:space="preserve">
+    <value>Pronto.</value>
+  </data>
+  <data name="Service.FirstSub" xml:space="preserve">
+    <value>{0} de {1} testes passaram.</value>
+  </data>
+  <data name="Service.FirstTitle" xml:space="preserve">
+    <value>Primeira verificação</value>
+  </data>
+  <data name="Service.FixPlural" xml:space="preserve">
+    <value>Corrigir {0} problemas e verificar de novo</value>
+  </data>
+  <data name="Service.FixSingular" xml:space="preserve">
+    <value>Corrigir {0} problema e verificar de novo</value>
+  </data>
+  <data name="Service.FixingSub" xml:space="preserve">
+    <value>Os testes rodam de novo depois dos reparos, para os relatórios mostrarem o antes e o depois. Você pode sair desta página.</value>
+  </data>
+  <data name="Service.FixingTitle" xml:space="preserve">
+    <value>Corrigindo e verificando de novo</value>
+  </data>
+  <data name="Service.ForThisServiceOnly" xml:space="preserve">
+    <value>As alterações aqui valem só para este serviço.</value>
+  </data>
+  <data name="Service.HideConfiguration" xml:space="preserve">
+    <value>Ocultar configuração</value>
+  </data>
+  <data name="Service.MakeCertificate" xml:space="preserve">
+    <value>Criar um certificado de QA</value>
+  </data>
+  <data name="Service.MakeReports" xml:space="preserve">
+    <value>Criar os relatórios</value>
+  </data>
+  <data name="Service.Measured" xml:space="preserve">
+    <value>Medida</value>
+  </data>
+  <data name="Service.Measuring" xml:space="preserve">
+    <value>Medindo a velocidade</value>
+  </data>
+  <data name="Service.ModifyConfiguration" xml:space="preserve">
+    <value>Modificar configuração</value>
+  </data>
+  <data name="Service.ModifyConfigurationChanged" xml:space="preserve">
+    <value>Modificar configuração (modificada)</value>
+  </data>
+  <data name="Service.NeedsYou" xml:space="preserve">
+    <value>Precisa de você</value>
+  </data>
+  <data name="Service.New" xml:space="preserve">
+    <value>Começar um novo serviço</value>
+  </data>
+  <data name="Service.NoProblems" xml:space="preserve">
+    <value>Nenhum problema encontrado</value>
+  </data>
+  <data name="Service.OthersPassed" xml:space="preserve">
+    <value>Testes aprovados: {0}.</value>
+  </data>
+  <data name="Service.ProblemPlural" xml:space="preserve">
+    <value>{0} problemas encontrados</value>
+  </data>
+  <data name="Service.ProblemSingular" xml:space="preserve">
+    <value>1 problema encontrado</value>
+  </data>
+  <data name="Service.Publish" xml:space="preserve">
+    <value>Publicar no portal</value>
+  </data>
+  <data name="Service.ReportingTitle" xml:space="preserve">
+    <value>Criando os relatórios</value>
+  </data>
+  <data name="Service.ReportSub" xml:space="preserve">
+    <value>Para o cliente: o que foi encontrado, o que mudou e a velocidade antes e depois.</value>
+  </data>
+  <data name="Service.ReportTitle" xml:space="preserve">
+    <value>Relatório de serviço</value>
+  </data>
+  <data name="Service.RestartsOnce" xml:space="preserve">
+    <value>O PC reinicia uma vez.</value>
+  </data>
+  <data name="Service.RestartsTwice" xml:space="preserve">
+    <value>O PC reinicia duas vezes.</value>
+  </data>
+  <data name="Service.RunFirstAgain" xml:space="preserve">
+    <value>Repetir a primeira verificação</value>
+  </data>
+  <data name="Service.Settling" xml:space="preserve">
+    <value>Esperando o Windows se estabilizar após reiniciar</value>
+  </data>
+  <data name="Service.SignInAfterRestart" xml:space="preserve">
+    <value>Se parar na tela de entrada, entre e ele continua.</value>
+  </data>
+  <data name="Service.SomeLeft" xml:space="preserve">
+    <value>Pronto. {0} de {1} testes ainda precisam de atenção.</value>
+  </data>
+  <data name="Service.Speed" xml:space="preserve">
+    <value>Velocidade</value>
+  </data>
+  <data name="Service.StartCheck" xml:space="preserve">
+    <value>Começar a verificação</value>
+  </data>
+  <data name="Service.StartSub" xml:space="preserve">
+    <value>Encontra o que precisa de reparo e guarda um registro do “antes”. Nada no PC muda ainda.</value>
+  </data>
+  <data name="Service.StartTitle" xml:space="preserve">
+    <value>Verificar este PC</value>
+  </data>
+  <data name="Service.StepCheck" xml:space="preserve">
+    <value>Verificar</value>
+  </data>
+  <data name="Service.StepFix" xml:space="preserve">
+    <value>Corrigir</value>
+  </data>
+  <data name="Service.StepReport" xml:space="preserve">
+    <value>Relatório</value>
+  </data>
+  <data name="Service.StepsAria" xml:space="preserve">
+    <value>Etapas do serviço</value>
+  </data>
+  <data name="Service.TestAgain" xml:space="preserve">
+    <value>Testar de novo</value>
+  </data>
+  <data name="Service.TestCount" xml:space="preserve">
+    <value>{0} testes</value>
+  </data>
+  <data name="Service.TestsAndCertificate" xml:space="preserve">
+    <value>{0} testes e um certificado de QA</value>
+  </data>
+  <data name="Service.TestsDone" xml:space="preserve">
+    <value>{0} de {1} testes concluídos</value>
+  </data>
+  <data name="Service.UndoMyChanges" xml:space="preserve">
+    <value>Desfazer minhas alterações</value>
+  </data>
+  <data name="Service.UntickHint" xml:space="preserve">
+    <value>Desmarque o que não quiser alterar.</value>
+  </data>
+  <data name="Service.ViewFirst" xml:space="preserve">
+    <value>Ver o primeiro relatório</value>
+  </data>
+  <data name="Service.Working" xml:space="preserve">
+    <value>Trabalhando…</value>
+  </data>
+  <data name="Service.FinishedAt" xml:space="preserve">
+    <value>Concluído {0}</value>
+  </data>
+  <data name="Plans.Locked.Head" xml:space="preserve">
+    <value>Mais verificações com o plano de {0}</value>
+  </data>
+  <data name="Plans.Locked.Row" xml:space="preserve">
+    <value>Incluído no plano de pagamento único de {0} para este PC</value>
+  </data>
+  <data name="Plans.Locked.Chip" xml:space="preserve">
+    <value>Bloqueado</value>
+  </data>
+  <data name="Plans.Locked.Repairs" xml:space="preserve">
+    <value>Reparos com um clique vêm com o plano de {0}</value>
+  </data>
   <data name="Interactive.Fingerprint.SummaryDefault" xml:space="preserve">
     <value>Toque no leitor de impressão digital; o Windows deve detectar o toque</value>
   </data>
@@ -5061,9 +6153,15 @@
   <data name="Interactive.Fingerprint.TouchLabel" xml:space="preserve">
     <value>Toque:</value>
   </data>
-  <data name="Pane.PointerMouseButtonsLabel" xml:space="preserve"><value>Botões do mouse</value></data>
-  <data name="Pane.PointerMouse2Button" xml:space="preserve"><value>2 botões</value></data>
-  <data name="Pane.PointerMouse3Button" xml:space="preserve"><value>3 botões</value></data>
+  <data name="Pane.PointerMouseButtonsLabel" xml:space="preserve">
+    <value>Botões do mouse</value>
+  </data>
+  <data name="Pane.PointerMouse2Button" xml:space="preserve">
+    <value>2 botões</value>
+  </data>
+  <data name="Pane.PointerMouse3Button" xml:space="preserve">
+    <value>3 botões</value>
+  </data>
   <data name="Common.Confirm" xml:space="preserve">
     <value>Confirmar</value>
   </data>
@@ -5442,10 +6540,79 @@
   <data name="Network.SignalMeter.Samples" xml:space="preserve">
     <value>{0} amostras</value>
   </data>
-  <data name="Checks.StressProgress" xml:space="preserve"><value>Executando {0} de {1}: {2}</value></data>
-  <data name="Checks.LiveProgressAria" xml:space="preserve"><value>Progresso de {0}</value></data>
-  <data name="Stress.DurationSeconds" xml:space="preserve"><value>{0} segundos</value></data>
-  <data name="Stress.DurationOneMinute" xml:space="preserve"><value>1 minuto</value></data>
-  <data name="Stress.DurationMinutes" xml:space="preserve"><value>{0} minutos</value></data>
-  <data name="Stress.FanLegend" xml:space="preserve"><value>Ventoinha (0 a {0} RPM)</value></data>
+  <data name="Checks.StressProgress" xml:space="preserve">
+    <value>Executando {0} de {1}: {2}</value>
+  </data>
+  <data name="Checks.LiveProgressAria" xml:space="preserve">
+    <value>Progresso de {0}</value>
+  </data>
+  <data name="Stress.DurationSeconds" xml:space="preserve">
+    <value>{0} segundos</value>
+  </data>
+  <data name="Stress.DurationOneMinute" xml:space="preserve">
+    <value>1 minuto</value>
+  </data>
+  <data name="Stress.DurationMinutes" xml:space="preserve">
+    <value>{0} minutos</value>
+  </data>
+  <data name="Stress.FanLegend" xml:space="preserve">
+    <value>Ventoinha (0 a {0} RPM)</value>
+  </data>
+  <data name="Control.GiveBackToHost" xml:space="preserve">
+    <value>Devolver controle ao PC</value>
+  </data>
+  <data name="Control.GiveControl" xml:space="preserve">
+    <value>Passar controle</value>
+  </data>
+  <data name="Control.GiveToPerson" xml:space="preserve">
+    <value>Passar controle para {0}</value>
+  </data>
+  <data name="Control.GiveToTechnician" xml:space="preserve">
+    <value>Passar controle para o técnico remoto</value>
+  </data>
+  <data name="Control.HostHasControl" xml:space="preserve">
+    <value>O PC tem o controle</value>
+  </data>
+  <data name="Control.NoOtherUser" xml:space="preserve">
+    <value>Nenhum outro usuário conectado</value>
+  </data>
+  <data name="Control.NoteDisconnected" xml:space="preserve">
+    <value>A conexão com este PC foi perdida.</value>
+  </data>
+  <data name="Control.NotePersonHasControl" xml:space="preserve">
+    <value>{0} tem o controle. Assuma o controle para usar o aplicativo aqui.</value>
+  </data>
+  <data name="Control.NoteRestarting" xml:space="preserve">
+    <value>O aplicativo está reiniciando. Aguarde um momento.</value>
+  </data>
+  <data name="Control.NoteTechnicianHasControl" xml:space="preserve">
+    <value>O técnico tem o controle. Assuma o controle para usar o aplicativo aqui.</value>
+  </data>
+  <data name="Control.NoteWaitingForPerson" xml:space="preserve">
+    <value>Você ainda não tem o controle. A pessoa neste PC precisa passá-lo para você.</value>
+  </data>
+  <data name="Control.Pc" xml:space="preserve">
+    <value>PC</value>
+  </data>
+  <data name="Control.PersonHasControl" xml:space="preserve">
+    <value>{0} tem o controle</value>
+  </data>
+  <data name="Control.TakeControl" xml:space="preserve">
+    <value>Assumir controle</value>
+  </data>
+  <data name="Control.Technician" xml:space="preserve">
+    <value>Técnico</value>
+  </data>
+  <data name="Control.TechnicianHasControl" xml:space="preserve">
+    <value>O técnico remoto tem o controle</value>
+  </data>
+  <data name="Control.WaitingForHost" xml:space="preserve">
+    <value>Aguardando o PC passar o controle</value>
+  </data>
+  <data name="Control.You" xml:space="preserve">
+    <value>Você</value>
+  </data>
+  <data name="Control.YouHaveControl" xml:space="preserve">
+    <value>Você tem o controle</value>
+  </data>
 </root>
