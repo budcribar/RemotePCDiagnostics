@@ -284,7 +284,7 @@ internal static class AgentTrayHost
                 if (!string.IsNullOrWhiteSpace(hostExe))
                 {
                     AppendMenuW(menu, MF_SEPARATOR, UIntPtr.Zero, null);
-                    AppendMenuW(menu, MF_STRING, (UIntPtr)MenuIdOpenApp, "Open Remote PC Diagnostics");
+                    AppendMenuW(menu, MF_STRING, (UIntPtr)MenuIdOpenApp, AgentTrayPolicy.OpenAppMenuText());
                 }
 
                 if (GetCursorPos(out var pt))

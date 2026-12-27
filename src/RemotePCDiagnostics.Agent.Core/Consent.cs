@@ -16,11 +16,33 @@ public static class ConsentPolicy
     /// </summary>
     public static bool MustAsk(ConsentCeiling ceiling, bool requireConsent) => requireConsent || ceiling != ConsentCeiling.Unattended;
 
-    public static string PromptText(string? requester)
+    public static string PromptText(string? requester, System.Globalization.CultureInfo? culture = null)
     {
+        var lang = AgentTrayPolicy.LangCode(culture);
         var who = AgentCommandLine.CleanRequester(requester);
-        if (who.Length == 0) who = "Someone";
-        return $"{who} wants to start a Remote PC Diagnostics session on this computer. Allow?";
+        if (who.Length == 0)
+        {
+            who = lang switch
+            {
+                "de" => "Jemand",
+                "es" => "Alguien",
+                "fr" => "Quelqu'un",
+                "pt" => "Alguém",
+                "ja" => "誰か",
+                "zh" => "有人",
+                _ => "Someone",
+            };
+        }
+        return lang switch
+        {
+            "de" => $"{who} möchte eine Remote PC Diagnostics-Sitzung auf diesem Computer starten. Zulassen?",
+            "es" => $"{who} quiere iniciar una sesión de Remote PC Diagnostics en este equipo. ¿Permitir?",
+            "fr" => $"{who} souhaite démarrer une session Remote PC Diagnostics sur cet ordinateur. Autoriser ?",
+            "pt" => $"{who} deseja iniciar uma sessão do Remote PC Diagnostics neste computador. Permitir?",
+            "ja" => $"{who} がこのコンピューターで Remote PC Diagnostics セッションを開始しようとしています。許可しますか？",
+            "zh" => $"{who} 想要在此计算机上启动 Remote PC Diagnostics 会话。是否允许？",
+            _ => $"{who} wants to start a Remote PC Diagnostics session on this computer. Allow?",
+        };
     }
 
     public static ConsentOutcome FromExitCode(int exitCode) => exitCode switch
