@@ -60,7 +60,7 @@ public sealed class NetworkMetricsProbe
         _getGateway = getGateway ?? ReadDefaultGateway;
         _isMetered = isMetered ?? MeteredNetworkDetector.IsMeteredConnection;
         _pingBurst = pingBurst ?? SendPingBurstAsync;
-        _readWifi = readWifi ?? WlanApi.ReadCurrentConnection;
+        _readWifi = readWifi ?? ReadCurrentWifiConnection;
     }
 
     public async Task<IReadOnlyList<DiagnosticResult>> MeasureAsync(CancellationToken ct)
@@ -158,7 +158,10 @@ public sealed class NetworkMetricsProbe
     }
 
     /// <summary>Queries the active Wi-Fi connection (signal dBm, link speed, scrubbed hashes) without scanning nearby BSSIDs.</summary>
-    public static WifiCurrentConnection? ReadCurrentWifiConnection() => WlanApi.ReadCurrentConnection();
+    public static WifiCurrentConnection? ReadCurrentWifiConnection() =>
+        OperatingSystem.IsWindows() ? WlanApi.ReadCurrentConnection()
+        : OperatingSystem.IsLinux() ? LinuxWifiConnectionReader.ReadCurrentConnection()
+        : null;
 
     /// <summary>Finds the active IPv4 default gateway: a cable's first, as Windows prefers it, then Wi-Fi's, then any other adapter's.</summary>
     public static DefaultGateway? ReadDefaultGateway()
@@ -175,9 +178,12 @@ public sealed class NetworkMetricsProbe
                     .Select(g => g.Address)
                     .FirstOrDefault(a => a.AddressFamily == AddressFamily.InterNetwork && !a.Equals(IPAddress.Any));
                 if (gw is null) continue;
-                if (nic.NetworkInterfaceType is NetworkInterfaceType.Ethernet or NetworkInterfaceType.GigabitEthernet)
+                // On Linux, .NET reports ARPHRD_ETHER (Ethernet) for both wired NICs and Wi-Fi (wlp*/wlan*).
+                // Check sysfs wireless markers before treating the interface as wired.
+                var isLinuxWifi = OperatingSystem.IsLinux() && LinuxWifiConnectionReader.IsLinuxWirelessInterface(nic.Name);
+                if (!isLinuxWifi && nic.NetworkInterfaceType is NetworkInterfaceType.Ethernet or NetworkInterfaceType.GigabitEthernet)
                     return new DefaultGateway(gw.ToString(), Wired: true);
-                if (nic.NetworkInterfaceType is NetworkInterfaceType.Wireless80211) wifi ??= gw.ToString();
+                if (isLinuxWifi || nic.NetworkInterfaceType is NetworkInterfaceType.Wireless80211) wifi ??= gw.ToString();
                 else fallback ??= gw.ToString();
             }
             return (wifi ?? fallback) is { } address ? new DefaultGateway(address, Wired: false) : null;

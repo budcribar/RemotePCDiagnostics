@@ -378,10 +378,12 @@ public sealed class AgentAlerts : IDisposable
         }
     }
 
-    /// <summary>Reads the active Wi-Fi connection and gateway reachability on real Windows PCs (skipped for replay recordings).</summary>
+    /// <summary>Reads the active Wi-Fi connection and gateway reachability on real Windows and Linux PCs (skipped for replay recordings).</summary>
     private async Task<WifiLevelReading?> ReadWifiLevelAsync(CancellationToken ct)
     {
-        if (_readings is not WindowsAlertReadings || !OperatingSystem.IsWindows()) return null;
+        var isRealWindows = _readings is WindowsAlertReadings && OperatingSystem.IsWindows();
+        var isRealLinux = _readings is LinuxAlertReadings && OperatingSystem.IsLinux();
+        if (!isRealWindows && !isRealLinux) return null;
         var conn = NetworkMetricsProbe.ReadCurrentWifiConnection();
         if (conn is not { Connected: true })
             return new WifiLevelReading(Connected: false, NetworkHash: null, ApBssidHash: null, SignalDbm: null, GatewayReachable: null);
