@@ -207,6 +207,7 @@ public static class DisplayAnalysis
         var primary = monitors.FirstOrDefault(o => o.Primary);
         var headline = monitors.Count == 0 ? "No display connected"
             : warn > 0 ? $"{Plural(warn, "display")} to look at"
+            : active < monitors.Count ? $"{active} of {Plural(monitors.Count, "display")} in use"
             : $"{Plural(monitors.Count, "display")}, all working";
         var meta = primary is not null
             ? $"Primary: {Displays.Name(primary)} at {Displays.Mode(primary.Width, primary.Height)} {Displays.Hz(primary.RefreshHz)}"
