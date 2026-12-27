@@ -2983,7 +2983,7 @@
                 builder.OpenElement(7, "option");
                 builder.AddAttribute(8, "value", d.Id);
                 builder.AddAttribute(9, "selected", d.Id == selected);
-                builder.AddContent(10, d.Label);
+                builder.AddContent(10, OsTerminology.Adapt(d.Label));
                 builder.CloseElement();
             }
         }

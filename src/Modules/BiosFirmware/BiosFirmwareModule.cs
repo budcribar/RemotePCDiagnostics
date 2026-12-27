@@ -134,7 +134,8 @@ public sealed class BiosFirmwareModule(IBiosUpdateService? bios = null, SystemCo
             : cur.ReleaseDateRaw;
         if (!string.IsNullOrWhiteSpace(releaseDateText))
             currentRows.Add(new(AreaLevel.Neutral, ["Installed release date", releaseDateText]));
-        currentRows.Add(new(AreaLevel.Neutral, ["Firmware mode", cur.FirmwareMode.ToString()]));
+        var firmwareModeText = FormatFirmwareMode(cur.FirmwareMode);
+        currentRows.Add(new(AreaLevel.Neutral, ["Firmware mode", firmwareModeText]));
         if (!string.IsNullOrWhiteSpace(cur.Family))
             currentRows.Add(new(AreaLevel.Neutral, ["BIOS family", cur.Family]));
         if (!string.IsNullOrWhiteSpace(providerName))
@@ -142,7 +143,7 @@ public sealed class BiosFirmwareModule(IBiosUpdateService? bios = null, SystemCo
 
         var currentMetaParts = new List<string>();
         if (!string.IsNullOrWhiteSpace(cur.Vendor)) currentMetaParts.Add(cur.Vendor);
-        currentMetaParts.Add(cur.FirmwareMode.ToString());
+        currentMetaParts.Add(firmwareModeText);
         if (!string.IsNullOrWhiteSpace(releaseDateText)) currentMetaParts.Add(releaseDateText);
 
         cards.Add(new AreaCard(
@@ -242,4 +243,11 @@ public sealed class BiosFirmwareModule(IBiosUpdateService? bios = null, SystemCo
             meta,
             $"BIOS update available: {curVer} → {target}{severityTag}");
     }
+
+    private static string FormatFirmwareMode(BiosFirmwareMode mode) => mode switch
+    {
+        BiosFirmwareMode.Uefi => "UEFI",
+        BiosFirmwareMode.Legacy => "Legacy BIOS",
+        _ => "Unknown",
+    };
 }

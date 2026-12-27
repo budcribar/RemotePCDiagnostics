@@ -541,7 +541,7 @@ public static class MemorySuggestionEngine
                  $"Undo removes the blocklist entry and {browser} turns {known.Name} back on by itself (if it doesn't, reinstall it from the store)."],
                 [new(MemoryActionType.BlockBrowserExtension, BrowserExtensions.Target(found.Browser, found.Id), $"Turn off {known.Name}",
                     $"Turn off {known.Name} in {browser} for everyone on this PC? It can't be reinstalled until you undo this, and {browser} will show \"Managed by your organization\". Needs administrator rights.")],
-                "Browser", $"Takes effect within a minute or the next time {browser} starts.", DefaultOn: false));
+                "Browsers", $"Takes effect within a minute or the next time {browser} starts.", DefaultOn: false));
         }
 
         // #19 The browser the person doesn't use (not the default) running in the background.

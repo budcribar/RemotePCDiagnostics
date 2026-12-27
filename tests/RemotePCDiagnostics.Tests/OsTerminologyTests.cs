@@ -43,6 +43,11 @@ public sealed class OsTerminologyTests
     [InlineData("Windows & security", "System & security")]
     [InlineData("Windows error log", "System error log")]
     [InlineData("Windows PC", "Ubuntu PC")]
+    [InlineData("Windows image & system files (DISM, SFC)", "System packages & integrity")]
+    [InlineData("Add background alerts, temperature sensors, DISM/SFC repairs, and history & undo.",
+        "Add background alerts, temperature sensors, system repairs, and history & undo.")]
+    [InlineData("to apply system repairs (DISM, SFC, network resets): they run in the Agent.",
+        "to apply system repairs (package repairs, service restarts, network resets): they run in the Agent.")]
     public void AdaptFor_replaces_Windows_terminology_naturally(string input, string expected)
     {
         var adapted = OsTerminology.AdaptFor(input, "Ubuntu");

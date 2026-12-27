@@ -23,20 +23,25 @@ public static partial class OsTerminology
     /// <paramref name="text"/> unchanged.
     /// </summary>
     public static string Adapt(string text) =>
-        IsNonWindows && !string.IsNullOrEmpty(text) && text.Contains("Windows", StringComparison.Ordinal)
+        IsNonWindows && !string.IsNullOrEmpty(text)
+        && (text.Contains("Windows", StringComparison.Ordinal) || text.Contains("DISM", StringComparison.Ordinal))
             ? AdaptFor(text, DetectedOsName.Value)
             : text;
 
     /// <summary>Pure transformation for <paramref name="osName"/> (e.g. "Ubuntu", "Linux", "macOS").</summary>
     public static string AdaptFor(string text, string osName)
     {
-        if (string.IsNullOrEmpty(text) || !text.Contains("Windows", StringComparison.Ordinal))
+        if (string.IsNullOrEmpty(text)
+            || (!text.Contains("Windows", StringComparison.Ordinal) && !text.Contains("DISM", StringComparison.Ordinal)))
             return text;
 
         var os = string.IsNullOrWhiteSpace(osName) ? "Linux" : osName.Trim();
         var s = text;
 
         // Compound phrases first so replacements read naturally instead of awkward literal swaps.
+        s = s.Replace("Windows image & system files (DISM, SFC)", "System packages & integrity", StringComparison.Ordinal);
+        s = s.Replace("DISM/SFC repairs", "system repairs", StringComparison.Ordinal);
+        s = s.Replace("(DISM, SFC, network resets)", "(package repairs, service restarts, network resets)", StringComparison.Ordinal);
         s = s.Replace("the Windows Event Log", "the local history log", StringComparison.Ordinal);
         s = s.Replace("Windows Event Log", "Local history log", StringComparison.Ordinal);
         s = s.Replace("the Windows error log", "the system error log", StringComparison.Ordinal);

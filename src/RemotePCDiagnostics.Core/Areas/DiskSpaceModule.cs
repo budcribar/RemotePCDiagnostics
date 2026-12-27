@@ -36,12 +36,44 @@ public sealed record DriveCapacityInfo(
 /// <summary>Reads volume capacity from Windows (<see cref="DriveInfo"/>): quick, no scan and no administrator rights.</summary>
 public static class DriveVolumes
 {
+    private static readonly HashSet<string> NonLocalLinuxFormats = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "squashfs", "tmpfs", "devtmpfs", "proc", "sysfs", "cgroup", "cgroup2", "overlay", "autofs",
+        "devpts", "mqueue", "hugetlbfs", "pstore", "securityfs", "debugfs", "tracefs", "fusectl",
+        "configfs", "efivarfs", "ramfs", "nsfs", "rpc_pipefs", "binfmt_misc", "bpf", "bpf_fs",
+    };
+
+    private static readonly string[] SkippedLinuxMountPrefixes =
+    [
+        "/snap", "/boot", "/proc", "/sys", "/dev", "/run", "/var/snap", "/var/lib/docker", "/var/lib/containers", "/etc", "/usr"
+    ];
+
+    /// <summary>
+    /// True when a Linux mount point represents a real user-facing local or removable volume rather than a snap,
+    /// kernel pseudo-filesystem, or container overlay.
+    /// </summary>
+    public static bool IsRealLinuxMount(string root, string format)
+    {
+        if (string.IsNullOrWhiteSpace(root)) return false;
+        if (NonLocalLinuxFormats.Contains(format)) return false;
+        if (root == "/") return true;
+        if (root.StartsWith("/run/media/", StringComparison.Ordinal)) return true;
+        foreach (var skip in SkippedLinuxMountPrefixes)
+        {
+            if (root.Equals(skip, StringComparison.Ordinal) || root.StartsWith(skip + "/", StringComparison.Ordinal))
+                return false;
+        }
+        return true;
+    }
+
     /// <summary>One volume's capacity, or null when it isn't ready or can't be read. Never throws.</summary>
     public static DriveCapacityInfo? TryRead(DriveInfo drive, ILogger? log = null)
     {
         try
         {
             if (!drive.IsReady) return null;
+            if (!OperatingSystem.IsWindows() && (!IsRealLinuxMount(drive.Name, drive.DriveFormat) || drive.TotalSize <= 0))
+                return null;
             return new DriveCapacityInfo(
                 drive.Name,
                 string.IsNullOrWhiteSpace(drive.VolumeLabel) ? drive.Name : drive.VolumeLabel,
