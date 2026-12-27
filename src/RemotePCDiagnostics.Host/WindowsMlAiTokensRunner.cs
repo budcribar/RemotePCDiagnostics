@@ -68,29 +68,35 @@ internal sealed class WindowsMlAiTokensRunner(INpuIo npu, ILogger? log = null) :
             foreach (var device in candidates)
             {
                 ct.ThrowIfCancellationRequested();
-                // Try FP16 first (standard LLM inference precision), then fall back to FP32 if an EP rejects FP16.
-                foreach (var fp16 in new[] { true, false })
+                // Try realistic on-device LLM precisions first: INT4 (W4A16 MatMulNBits) -> INT8 (QDQ) -> FP16 -> FP32.
+                foreach (var precision in new[] { AiTokensPrecision.Int4, AiTokensPrecision.Int8, AiTokensPrecision.Fp16, AiTokensPrecision.Fp32 })
                 {
                     ct.ThrowIfCancellationRequested();
+                    var prec = OnnxLlmBlockBuilder.PrecisionLabel(precision);
                     try
                     {
-                        var prefillModel = OnnxLlmBlockBuilder.BuildDecoderLayer(
+                        var layersPerGraph = OnnxLlmBlockBuilder.DefaultLayersPerGraph;
+                        var fp16Activation = precision != AiTokensPrecision.Fp32;
+                        var prefillModel = OnnxLlmBlockBuilder.BuildDecoderBlock(
                             OnnxLlmBlockBuilder.DefaultHiddenSize,
                             OnnxLlmBlockBuilder.DefaultFfnSize,
                             OnnxLlmBlockBuilder.DefaultPrefillSeqLen,
-                            fp16);
-                        var decodeModel = OnnxLlmBlockBuilder.BuildDecoderLayer(
+                            precision,
+                            layersPerGraph);
+                        var decodeModel = OnnxLlmBlockBuilder.BuildDecoderBlock(
                             OnnxLlmBlockBuilder.DefaultHiddenSize,
                             OnnxLlmBlockBuilder.DefaultFfnSize,
                             OnnxLlmBlockBuilder.DefaultDecodeSeqLen,
-                            fp16);
+                            precision,
+                            layersPerGraph);
 
                         using var prefillSess = CreateSession(env, target, device, prefillModel);
                         var prefillTokPerSec = MeasureTokensPerSec(
                             prefillSess,
-                            fp16,
+                            fp16Activation,
                             OnnxLlmBlockBuilder.DefaultPrefillSeqLen,
                             OnnxLlmBlockBuilder.DefaultHiddenSize,
+                            layersPerGraph,
                             OnnxLlmBlockBuilder.DefaultVirtualLayers,
                             warmupRuns: 2,
                             budgetMs,
@@ -100,17 +106,17 @@ internal sealed class WindowsMlAiTokensRunner(INpuIo npu, ILogger? log = null) :
                         using var decodeSess = CreateSession(env, target, device, decodeModel);
                         var decodeTokPerSec = MeasureTokensPerSec(
                             decodeSess,
-                            fp16,
+                            fp16Activation,
                             OnnxLlmBlockBuilder.DefaultDecodeSeqLen,
                             OnnxLlmBlockBuilder.DefaultHiddenSize,
+                            layersPerGraph,
                             OnnxLlmBlockBuilder.DefaultVirtualLayers,
                             warmupRuns: 3,
                             budgetMs,
                             ct,
                             out var decodeMsPerLayer);
 
-                        var prec = fp16 ? "FP16" : "FP32";
-                        log?.Info($"[benchmark] AI {target} ({device.EpName}, {prec}): decode={decodeTokPerSec:0.0} tok/s ({decodeMsPerLayer:0.00} ms/layer), prefill={prefillTokPerSec:0.0} tok/s ({prefillMsPerLayer:0.00} ms/layer)");
+                        log?.Info($"[benchmark] AI {target} ({device.EpName}, {prec}, {layersPerGraph}L/call): decode={decodeTokPerSec:0.0} tok/s ({decodeMsPerLayer:0.00} ms/layer), prefill={prefillTokPerSec:0.0} tok/s ({prefillMsPerLayer:0.00} ms/layer)");
 
                         return new AiTokensBenchmarkResult(
                             target,
@@ -130,7 +136,7 @@ internal sealed class WindowsMlAiTokensRunner(INpuIo npu, ILogger? log = null) :
                     }
                     catch (Exception ex)
                     {
-                        lastError = $"{device.EpName} ({(fp16 ? "FP16" : "FP32")}): {ex.Message}";
+                        lastError = $"{device.EpName} ({prec}): {ex.Message}";
                         log?.Warn($"[benchmark] AI {target} attempt failed: {lastError}");
                     }
                 }
@@ -173,45 +179,64 @@ internal sealed class WindowsMlAiTokensRunner(INpuIo npu, ILogger? log = null) :
 
     private static InferenceSession CreateSession(OrtEnv env, AiAcceleratorKind target, OrtEpDevice device, byte[] model)
     {
-        using var options = new SessionOptions();
-        options.AddSessionConfigEntry("session.disable_cpu_ep_fallback", "1");
-        if (string.Equals(device.EpName, "QNNExecutionProvider", StringComparison.OrdinalIgnoreCase))
+        var isQnn = string.Equals(device.EpName, "QNNExecutionProvider", StringComparison.OrdinalIgnoreCase);
+
+        // On QNN, keep basic graph optimizations while disabling only MatMulAddFusion (which fuses 2D residual Adds into Gemm),
+        // and request burst clocks + maximum HTP graph finalization optimization. Fall back cleanly if any option is rejected.
+        var attempts = new List<(GraphOptimizationLevel OptLevel, bool DisableMatMulAddFusion, Dictionary<string, string> EpOpts)>();
+        if (target == AiAcceleratorKind.Npu && isQnn)
         {
-            // Prevent ORT's MatMulAddFusion from fusing 2D residual Adds into Gemm (which QNN FullyConnected rejects).
-            options.GraphOptimizationLevel = GraphOptimizationLevel.ORT_DISABLE_ALL;
+            attempts.Add((GraphOptimizationLevel.ORT_ENABLE_BASIC, true, new()
+            {
+                ["htp_performance_mode"] = "burst",
+                ["htp_graph_finalization_optimization_mode"] = "3",
+            }));
+            attempts.Add((GraphOptimizationLevel.ORT_DISABLE_ALL, false, WindowsMlNpuRunner.StressProviderOptions(device.EpName)));
+            attempts.Add((GraphOptimizationLevel.ORT_DISABLE_ALL, false, new()));
+        }
+        else if (target == AiAcceleratorKind.Npu)
+        {
+            var epOpts = WindowsMlNpuRunner.StressProviderOptions(device.EpName);
+            if (epOpts.Count > 0)
+                attempts.Add((GraphOptimizationLevel.ORT_ENABLE_ALL, false, epOpts));
+            attempts.Add((GraphOptimizationLevel.ORT_ENABLE_ALL, false, new()));
+        }
+        else
+        {
+            attempts.Add((isQnn ? GraphOptimizationLevel.ORT_ENABLE_BASIC : GraphOptimizationLevel.ORT_ENABLE_ALL, isQnn, new()));
+            if (isQnn)
+                attempts.Add((GraphOptimizationLevel.ORT_DISABLE_ALL, false, new()));
         }
 
-        var epOpts = target == AiAcceleratorKind.Npu
-            ? WindowsMlNpuRunner.StressProviderOptions(device.EpName)
-            : [];
-
-        if (epOpts.Count > 0)
+        Exception? lastEx = null;
+        foreach (var (optLevel, disableMatMulAddFusion, epOpts) in attempts)
         {
             try
             {
+                using var options = new SessionOptions();
+                options.AddSessionConfigEntry("session.disable_cpu_ep_fallback", "1");
+                options.GraphOptimizationLevel = optLevel;
+                if (disableMatMulAddFusion)
+                    options.AddSessionConfigEntry("session.disabled_optimizers", "MatMulAddFusion");
                 options.AppendExecutionProvider(env, [device], epOpts);
                 return new InferenceSession(model, options);
             }
-            catch
+            catch (Exception ex)
             {
-                // Fall back to default provider options below.
+                lastEx = ex;
             }
         }
 
-        using var fallbackOptions = new SessionOptions();
-        fallbackOptions.AddSessionConfigEntry("session.disable_cpu_ep_fallback", "1");
-        if (string.Equals(device.EpName, "QNNExecutionProvider", StringComparison.OrdinalIgnoreCase))
-            fallbackOptions.GraphOptimizationLevel = GraphOptimizationLevel.ORT_DISABLE_ALL;
-        fallbackOptions.AppendExecutionProvider(env, [device], new Dictionary<string, string>());
-        return new InferenceSession(model, fallbackOptions);
+        throw lastEx ?? new InvalidOperationException($"Could not create Windows ML session for {device.EpName}.");
     }
 
     private static double MeasureTokensPerSec(
         InferenceSession session,
-        bool fp16,
+        bool fp16Activation,
         int seqLen,
         int hiddenSize,
-        int layersPerToken,
+        int layersPerGraph,
+        int virtualLayers,
         int warmupRuns,
         int budgetMs,
         CancellationToken ct,
@@ -220,43 +245,55 @@ internal sealed class WindowsMlAiTokensRunner(INpuIo npu, ILogger? log = null) :
         long[] shape = [seqLen, hiddenSize];
         using var runOptions = new RunOptions();
         OrtValue inputVal;
-        if (fp16)
+        OrtValue outputVal;
+        if (fp16Activation)
         {
-            var data = new Float16[seqLen * hiddenSize];
-            for (int i = 0; i < data.Length; i++)
-                data[i] = (Float16)(((i % 31) - 15) * 0.01f);
-            inputVal = OrtValue.CreateTensorValueFromMemory(data, shape);
+            var inData = new Float16[seqLen * hiddenSize];
+            for (int i = 0; i < inData.Length; i++)
+                inData[i] = (Float16)(((i % 31) - 15) * 0.01f);
+            var outData = new Float16[seqLen * hiddenSize];
+            inputVal = OrtValue.CreateTensorValueFromMemory(inData, shape);
+            outputVal = OrtValue.CreateTensorValueFromMemory(outData, shape);
         }
         else
         {
-            var data = new float[seqLen * hiddenSize];
-            for (int i = 0; i < data.Length; i++)
-                data[i] = ((i % 31) - 15) * 0.01f;
-            inputVal = OrtValue.CreateTensorValueFromMemory(data, shape);
+            var inData = new float[seqLen * hiddenSize];
+            for (int i = 0; i < inData.Length; i++)
+                inData[i] = ((i % 31) - 15) * 0.01f;
+            var outData = new float[seqLen * hiddenSize];
+            inputVal = OrtValue.CreateTensorValueFromMemory(inData, shape);
+            outputVal = OrtValue.CreateTensorValueFromMemory(outData, shape);
         }
 
         using (inputVal)
+        using (outputVal)
         {
-            var inputs = new Dictionary<string, OrtValue>(1) { ["X"] = inputVal };
+            string[] inputNames = ["X"];
+            OrtValue[] inputValues = [inputVal];
+            string[] outputNames = ["Y"];
+            OrtValue[] outputValues = [outputVal];
+
             for (int i = 0; i < warmupRuns; i++)
             {
                 ct.ThrowIfCancellationRequested();
-                using var _ = session.Run(runOptions, inputs, session.OutputNames);
+                session.Run(runOptions, inputNames, inputValues, outputNames, outputValues);
             }
 
+            int minRuns = Math.Max(1, (virtualLayers + layersPerGraph - 1) / layersPerGraph);
             var sw = Stopwatch.StartNew();
             int runs = 0;
-            while (sw.ElapsedMilliseconds < budgetMs || runs < layersPerToken)
+            while (sw.ElapsedMilliseconds < budgetMs || runs < minRuns)
             {
                 ct.ThrowIfCancellationRequested();
-                using var _ = session.Run(runOptions, inputs, session.OutputNames);
+                session.Run(runOptions, inputNames, inputValues, outputNames, outputValues);
                 runs++;
                 if (sw.ElapsedMilliseconds > budgetMs * 2) break;
             }
             sw.Stop();
 
-            msPerLayer = sw.Elapsed.TotalMilliseconds / Math.Max(1, runs);
-            double tokensProcessed = (double)runs / layersPerToken * seqLen;
+            int layersProcessed = Math.Max(1, runs * layersPerGraph);
+            msPerLayer = sw.Elapsed.TotalMilliseconds / layersProcessed;
+            double tokensProcessed = (double)layersProcessed / virtualLayers * seqLen;
             return tokensProcessed / Math.Max(1e-6, sw.Elapsed.TotalSeconds);
         }
     }

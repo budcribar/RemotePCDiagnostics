@@ -23,6 +23,34 @@ public sealed class AiTokensBenchmarkTests
     }
 
     [Fact]
+    public void OnnxLlmBlockBuilder_produces_quantized_multilayer_int4_and_int8_graphs()
+    {
+        var int4a = OnnxLlmBlockBuilder.BuildDecoderBlock(hiddenSize: 32, ffnSize: 64, seqLen: 1, AiTokensPrecision.Int4, layers: 4);
+        var int4b = OnnxLlmBlockBuilder.BuildDecoderBlock(hiddenSize: 32, ffnSize: 64, seqLen: 1, AiTokensPrecision.Int4, layers: 4);
+        var int8 = OnnxLlmBlockBuilder.BuildDecoderBlock(hiddenSize: 32, ffnSize: 64, seqLen: 1, AiTokensPrecision.Int8, layers: 4);
+        var fp16 = OnnxLlmBlockBuilder.BuildDecoderBlock(hiddenSize: 32, ffnSize: 64, seqLen: 1, AiTokensPrecision.Fp16, layers: 4);
+
+        Assert.Equal(int4a, int4b);
+        Assert.True(int4a.Length < int8.Length);
+        Assert.True(int8.Length < fp16.Length);
+
+        var int4Text = Encoding.ASCII.GetString(int4a);
+        Assert.Contains("llm_decoder_block_4L", int4Text, StringComparison.Ordinal);
+        Assert.Contains("MatMulNBits", int4Text, StringComparison.Ordinal);
+        Assert.Contains("com.microsoft", int4Text, StringComparison.Ordinal);
+        Assert.Contains("L3_Wdown_q4", int4Text, StringComparison.Ordinal);
+
+        var int8Text = Encoding.ASCII.GetString(int8);
+        Assert.Contains("DequantizeLinear", int8Text, StringComparison.Ordinal);
+        Assert.Contains("L3_Wdown_q8", int8Text, StringComparison.Ordinal);
+
+        Assert.Equal("INT4", OnnxLlmBlockBuilder.PrecisionLabel(AiTokensPrecision.Int4));
+        Assert.Equal("INT8", OnnxLlmBlockBuilder.PrecisionLabel(AiTokensPrecision.Int8));
+        Assert.Equal("FP16", OnnxLlmBlockBuilder.PrecisionLabel(AiTokensPrecision.Fp16));
+        Assert.Equal("FP32", OnnxLlmBlockBuilder.PrecisionLabel(AiTokensPrecision.Fp32));
+    }
+
+    [Fact]
     public async Task BenchmarkRunner_records_gpu_and_npu_tokens_and_upload_lists_them_without_weight()
     {
         var probes = new FakeAiProbes(

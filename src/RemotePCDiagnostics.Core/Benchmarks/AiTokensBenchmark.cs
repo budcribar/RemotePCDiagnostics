@@ -11,6 +11,19 @@ public enum AiAcceleratorKind
     Npu,
 }
 
+/// <summary>Weight precision for the synthetic LLM transformer-block benchmark.</summary>
+public enum AiTokensPrecision
+{
+    /// <summary>4-bit weight-only quantization (<c>com.microsoft::MatMulNBits</c>, block size 32, FP16 activations) — standard on-device LLM inference.</summary>
+    Int4,
+    /// <summary>8-bit weight-only quantization (standard ONNX <c>DequantizeLinear</c> + <c>MatMul</c>, FP16 activations).</summary>
+    Int8,
+    /// <summary>Unquantized 16-bit floating-point weights and activations.</summary>
+    Fp16,
+    /// <summary>Unquantized 32-bit floating-point fallback.</summary>
+    Fp32,
+}
+
 /// <summary>
 /// Outcome of running the synthetic ~637M-param (16-layer) LLM transformer-block benchmark on a GPU or NPU via Windows ML.
 /// <see cref="DecodeTokensPerSec"/> is the headline generation rate (1-token memory-bandwidth-bound step);
@@ -100,49 +113,76 @@ public static class OnnxLlmBlockBuilder
     public const int DefaultHiddenSize = 2048;
     public const int DefaultFfnSize = 5632;
     public const int DefaultVirtualLayers = 16;
+    public const int DefaultLayersPerGraph = 4;
     public const int DefaultPrefillSeqLen = 128;
     public const int DefaultDecodeSeqLen = 1;
+    public const int DefaultInt4BlockSize = 32;
 
     private const long IrVersion = 8;
     private const long OpsetVersion = 17;
+    private const long MsDomainOpsetVersion = 1;
     private const int TensorDataTypeFloat = 1;
+    private const int TensorDataTypeUint8 = 2;
+    private const int TensorDataTypeInt8 = 3;
     private const int TensorDataTypeFloat16 = 10;
+
+    public static string PrecisionLabel(AiTokensPrecision precision) => precision switch
+    {
+        AiTokensPrecision.Int4 => "INT4",
+        AiTokensPrecision.Int8 => "INT8",
+        AiTokensPrecision.Fp16 => "FP16",
+        _ => "FP32",
+    };
 
     /// <summary>
     /// Builds a single transformer decoder layer with weights embedded as ONNX initializers so they stay resident on GPU/NPU:
     /// Q/K/V/O attention projections (<c>[S, H] × [H, H]</c>) + residual + MLP Up/ReLU/Down (<c>[S, H] × [H, F] × [F, H]</c>) + residual.
     /// </summary>
-    public static byte[] BuildDecoderLayer(int hiddenSize = DefaultHiddenSize, int ffnSize = DefaultFfnSize, int seqLen = DefaultDecodeSeqLen, bool fp16 = true)
+    public static byte[] BuildDecoderLayer(int hiddenSize = DefaultHiddenSize, int ffnSize = DefaultFfnSize, int seqLen = DefaultDecodeSeqLen, bool fp16 = true) =>
+        BuildDecoderBlock(hiddenSize, ffnSize, seqLen, fp16 ? AiTokensPrecision.Fp16 : AiTokensPrecision.Fp32, layers: 1);
+
+    /// <summary>
+    /// Builds a multi-layer transformer decoder block (<paramref name="layers"/> chained layers) in <paramref name="precision"/>
+    /// (<see cref="AiTokensPrecision.Int4"/> via <c>com.microsoft::MatMulNBits</c>, <see cref="AiTokensPrecision.Int8"/> via standard ONNX QDQ,
+    /// <see cref="AiTokensPrecision.Fp16"/>, or <see cref="AiTokensPrecision.Fp32"/>).
+    /// Chaining multiple layers per graph reduces CPU↔NPU/GPU dispatch overhead and streams distinct weights from RAM.
+    /// </summary>
+    public static byte[] BuildDecoderBlock(
+        int hiddenSize = DefaultHiddenSize,
+        int ffnSize = DefaultFfnSize,
+        int seqLen = DefaultDecodeSeqLen,
+        AiTokensPrecision precision = AiTokensPrecision.Int4,
+        int layers = DefaultLayersPerGraph)
     {
         if (hiddenSize <= 0) throw new ArgumentOutOfRangeException(nameof(hiddenSize));
         if (ffnSize <= 0) throw new ArgumentOutOfRangeException(nameof(ffnSize));
         if (seqLen <= 0) throw new ArgumentOutOfRangeException(nameof(seqLen));
+        if (layers <= 0) throw new ArgumentOutOfRangeException(nameof(layers));
 
-        int elemType = fp16 ? TensorDataTypeFloat16 : TensorDataTypeFloat;
-        var nodes = new List<byte[]>
-        {
-            Node("MatMul", ["X", "Wq"], ["Q"]),
-            Node("MatMul", ["X", "Wk"], ["K"]),
-            Node("MatMul", ["X", "Wv"], ["V"]),
-            Node("Add", ["Q", "K"], ["QK"]),
-            Node("Add", ["QK", "V"], ["QKV"]),
-            Node("MatMul", ["QKV", "Wo"], ["O"]),
-            Node("Add", ["X", "O"], ["R1"]),
-            Node("MatMul", ["R1", "Wup"], ["U"]),
-            Node("Relu", ["U"], ["U2"]),
-            Node("MatMul", ["U2", "Wdown"], ["D"]),
-            Node("Add", ["R1", "D"], ["Y"]),
-        };
+        bool fp16Activation = precision != AiTokensPrecision.Fp32;
+        int elemType = fp16Activation ? TensorDataTypeFloat16 : TensorDataTypeFloat;
+        var nodes = new List<byte[]>();
+        var initializers = new List<byte[]>();
 
-        var initializers = new List<byte[]>
+        for (int layer = 0; layer < layers; layer++)
         {
-            WeightInitializer("Wq", hiddenSize, hiddenSize, fp16, seed: 1),
-            WeightInitializer("Wk", hiddenSize, hiddenSize, fp16, seed: 2),
-            WeightInitializer("Wv", hiddenSize, hiddenSize, fp16, seed: 3),
-            WeightInitializer("Wo", hiddenSize, hiddenSize, fp16, seed: 4),
-            WeightInitializer("Wup", hiddenSize, ffnSize, fp16, seed: 5),
-            WeightInitializer("Wdown", ffnSize, hiddenSize, fp16, seed: 6),
-        };
+            string p = layers == 1 ? "" : $"L{layer}_";
+            string xIn = layer == 0 ? "X" : $"L{layer - 1}_Y";
+            string yOut = layer == layers - 1 ? "Y" : $"L{layer}_Y";
+            int seedBase = layer * 10;
+
+            AddLinear(nodes, initializers, xIn, $"{p}Wq", $"{p}Q", hiddenSize, hiddenSize, precision, seedBase + 1);
+            AddLinear(nodes, initializers, xIn, $"{p}Wk", $"{p}K", hiddenSize, hiddenSize, precision, seedBase + 2);
+            AddLinear(nodes, initializers, xIn, $"{p}Wv", $"{p}V", hiddenSize, hiddenSize, precision, seedBase + 3);
+            nodes.Add(Node("Add", [$"{p}Q", $"{p}K"], [$"{p}QK"]));
+            nodes.Add(Node("Add", [$"{p}QK", $"{p}V"], [$"{p}QKV"]));
+            AddLinear(nodes, initializers, $"{p}QKV", $"{p}Wo", $"{p}O", hiddenSize, hiddenSize, precision, seedBase + 4);
+            nodes.Add(Node("Add", [xIn, $"{p}O"], [$"{p}R1"]));
+            AddLinear(nodes, initializers, $"{p}R1", $"{p}Wup", $"{p}U", hiddenSize, ffnSize, precision, seedBase + 5);
+            nodes.Add(Node("Relu", [$"{p}U"], [$"{p}U2"]));
+            AddLinear(nodes, initializers, $"{p}U2", $"{p}Wdown", $"{p}D", ffnSize, hiddenSize, precision, seedBase + 6);
+            nodes.Add(Node("Add", [$"{p}R1", $"{p}D"], [yOut]));
+        }
 
         var inputX = ValueInfo("X", seqLen, hiddenSize, elemType);
         var outputY = ValueInfo("Y", seqLen, hiddenSize, elemType);
@@ -150,7 +190,7 @@ public static class OnnxLlmBlockBuilder
         var graph = EncodeMessage(w =>
         {
             foreach (var node in nodes) WriteBytes(w, 1, node);
-            WriteString(w, 2, "llm_decoder_layer");
+            WriteString(w, 2, layers == 1 ? "llm_decoder_layer" : $"llm_decoder_block_{layers}L");
             foreach (var init in initializers) WriteBytes(w, 5, init);
             WriteBytes(w, 11, inputX);
             WriteBytes(w, 12, outputY);
@@ -162,11 +202,155 @@ public static class OnnxLlmBlockBuilder
             WriteVarintField(w, 2, OpsetVersion);
         });
 
+        byte[]? msOpset = precision == AiTokensPrecision.Int4
+            ? EncodeMessage(w =>
+            {
+                WriteString(w, 1, "com.microsoft");
+                WriteVarintField(w, 2, MsDomainOpsetVersion);
+            })
+            : null;
+
         return EncodeMessage(w =>
         {
             WriteVarintField(w, 1, IrVersion);
             WriteBytes(w, 7, graph);
             WriteBytes(w, 8, opset);
+            if (msOpset is not null) WriteBytes(w, 8, msOpset);
+        });
+    }
+
+    private static void AddLinear(
+        List<byte[]> nodes,
+        List<byte[]> initializers,
+        string input,
+        string weightName,
+        string output,
+        int k,
+        int n,
+        AiTokensPrecision precision,
+        int seed)
+    {
+        switch (precision)
+        {
+            case AiTokensPrecision.Int4:
+            {
+                int blockSize = k >= DefaultInt4BlockSize && k % DefaultInt4BlockSize == 0 ? DefaultInt4BlockSize : 16;
+                int blocksPerCol = (k + blockSize - 1) / blockSize;
+                int blobSize = blockSize / 2;
+                string bName = weightName + "_q4";
+                string scaleName = weightName + "_s4";
+                initializers.Add(Int4WeightInitializer(bName, n, blocksPerCol, blobSize, seed));
+                initializers.Add(Int4ScaleInitializer(scaleName, n * blocksPerCol, k));
+                nodes.Add(MatMulNBitsNode(input, bName, scaleName, output, k, n, bits: 4, blockSize));
+                break;
+            }
+            case AiTokensPrecision.Int8:
+            {
+                string qName = weightName + "_q8";
+                string scaleName = weightName + "_s8";
+                string dqName = weightName + "_dq";
+                initializers.Add(Int8WeightInitializer(qName, k, n, seed));
+                initializers.Add(ScalarFp16Initializer(scaleName, (Half)(1f / (64f * MathF.Sqrt(k)))));
+                nodes.Add(Node("DequantizeLinear", [qName, scaleName], [dqName]));
+                nodes.Add(Node("MatMul", [input, dqName], [output]));
+                break;
+            }
+            default:
+                initializers.Add(WeightInitializer(weightName, k, n, fp16: precision == AiTokensPrecision.Fp16, seed));
+                nodes.Add(Node("MatMul", [input, weightName], [output]));
+                break;
+        }
+    }
+
+    private static byte[] MatMulNBitsNode(string a, string b, string scales, string y, int k, int n, int bits, int blockSize) => EncodeMessage(w =>
+    {
+        WriteString(w, 1, a);
+        WriteString(w, 1, b);
+        WriteString(w, 1, scales);
+        WriteString(w, 2, y);
+        WriteString(w, 4, "MatMulNBits");
+        WriteBytes(w, 5, IntAttribute("K", k));
+        WriteBytes(w, 5, IntAttribute("N", n));
+        WriteBytes(w, 5, IntAttribute("bits", bits));
+        WriteBytes(w, 5, IntAttribute("block_size", blockSize));
+        WriteString(w, 7, "com.microsoft");
+    });
+
+    private static byte[] IntAttribute(string name, long value) => EncodeMessage(w =>
+    {
+        WriteString(w, 1, name);
+        WriteVarintField(w, 3, value);
+        WriteVarintField(w, 20, 2); // AttributeProto.INT
+    });
+
+    private static byte[] Int4WeightInitializer(string name, int n, int blocksPerCol, int blobSize, int seed)
+    {
+        int totalBytes = n * blocksPerCol * blobSize;
+        var raw = new byte[totalBytes];
+        for (int i = 0; i < totalBytes; i++)
+        {
+            // Two unsigned 4-bit values centered around zero-point 8 (range 4..12) to stay well-conditioned.
+            int lo = 4 + ((i * 37 + seed * 13) % 9);
+            int hi = 4 + ((i * 53 + seed * 7) % 9);
+            raw[i] = (byte)((hi << 4) | (lo & 0x0F));
+        }
+
+        return EncodeMessage(w =>
+        {
+            WriteVarintField(w, 1, n);
+            WriteVarintField(w, 1, blocksPerCol);
+            WriteVarintField(w, 1, blobSize);
+            WriteVarintField(w, 2, TensorDataTypeUint8);
+            WriteString(w, 8, name);
+            WriteBytes(w, 9, raw);
+        });
+    }
+
+    private static byte[] Int4ScaleInitializer(string name, int totalBlocks, int k)
+    {
+        var raw = new byte[totalBlocks * 2];
+        var scale = (Half)(1f / (8f * MathF.Sqrt(k)));
+        for (int i = 0; i < totalBlocks; i++)
+            BinaryPrimitives.WriteHalfLittleEndian(raw.AsSpan(i * 2, 2), scale);
+
+        return EncodeMessage(w =>
+        {
+            WriteVarintField(w, 1, totalBlocks);
+            WriteVarintField(w, 2, TensorDataTypeFloat16);
+            WriteString(w, 8, name);
+            WriteBytes(w, 9, raw);
+        });
+    }
+
+    private static byte[] Int8WeightInitializer(string name, int rows, int cols, int seed)
+    {
+        int count = rows * cols;
+        var raw = new byte[count];
+        for (int i = 0; i < count; i++)
+        {
+            sbyte v = (sbyte)(((i * 37 + seed * 13) % 97) - 48);
+            raw[i] = unchecked((byte)v);
+        }
+
+        return EncodeMessage(w =>
+        {
+            WriteVarintField(w, 1, rows);
+            WriteVarintField(w, 1, cols);
+            WriteVarintField(w, 2, TensorDataTypeInt8);
+            WriteString(w, 8, name);
+            WriteBytes(w, 9, raw);
+        });
+    }
+
+    private static byte[] ScalarFp16Initializer(string name, Half value)
+    {
+        var raw = new byte[2];
+        BinaryPrimitives.WriteHalfLittleEndian(raw, value);
+        return EncodeMessage(w =>
+        {
+            WriteVarintField(w, 2, TensorDataTypeFloat16);
+            WriteString(w, 8, name);
+            WriteBytes(w, 9, raw);
         });
     }
 
