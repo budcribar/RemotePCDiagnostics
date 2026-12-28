@@ -75,6 +75,15 @@
 .tp-matrix-col-name { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .tp-matrix-col-check { display: flex; align-items: center; justify-content: center; gap: 6px; }
 .tp-matrix-col-check input { width: 16px; height: 16px; margin: 0; cursor: pointer; }
+.tp-matrix-col-check input.tp-partial {
+  -webkit-appearance: none;
+  appearance: none;
+  box-sizing: border-box;
+  border: 1.5px solid var(--accent, #2563eb);
+  border-radius: 3px;
+  background: linear-gradient(135deg, var(--accent, #2563eb) 50%, transparent 50%);
+}
+.tp-matrix-col-check input.tp-partial:disabled { opacity: .5; cursor: default; }
 .tp-caret { width: 12px; text-align: center; color: var(--text-muted, #6b7280); flex: none; }
 .tp-group-meta { display: flex; flex-direction: column; min-width: 0; }
 .tp-group-sub { font-size: .84em; color: var(--text-muted, #6b7280); }

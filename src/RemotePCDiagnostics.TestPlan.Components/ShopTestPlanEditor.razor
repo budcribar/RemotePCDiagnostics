@@ -89,6 +89,8 @@
                 var qaCount = items.Count(x => x.IsBench ? IsBenchQa(x.Id) : IsTestQa(x.Id));
                 var inAll = inCount == items.Count;
                 var qaAll = qaCount == items.Count;
+                var inPartial = inCount > 0 && inCount < items.Count;
+                var qaPartial = qaCount > 0 && qaCount < items.Count;
 
                 <div class="tp-matrix-group" data-testid="tp-group-@g.Id">
                     <div class="tp-matrix-group-row" @onclick="() => ToggleGroup(g.Id)">
@@ -100,12 +102,18 @@
                             </span>
                         </div>
                         <div class="tp-matrix-col-check" @onclick:stopPropagation="true">
-                            <input type="checkbox" aria-label="@($"{g.Title} Intake")" disabled="@ReadOnly" checked="@inAll"
+                            <input type="checkbox" class="@(inPartial ? "tp-partial" : null)"
+                                   aria-label="@($"{g.Title} Intake")"
+                                   aria-checked="@(inPartial ? "mixed" : inAll ? "true" : "false")"
+                                   disabled="@ReadOnly" checked="@inAll"
                                    @onchange="_ => ToggleGroupColumn(g.Id, isBenchGroup, isIntake: true, !inAll)" />
                             <span class="tp-count">@inCount/@items.Count</span>
                         </div>
                         <div class="tp-matrix-col-check" @onclick:stopPropagation="true">
-                            <input type="checkbox" aria-label="@($"{g.Title} QA Cert")" disabled="@ReadOnly" checked="@qaAll"
+                            <input type="checkbox" class="@(qaPartial ? "tp-partial" : null)"
+                                   aria-label="@($"{g.Title} QA Cert")"
+                                   aria-checked="@(qaPartial ? "mixed" : qaAll ? "true" : "false")"
+                                   disabled="@ReadOnly" checked="@qaAll"
                                    @onchange="_ => ToggleGroupColumn(g.Id, isBenchGroup, isIntake: false, !qaAll)" />
                             <span class="tp-count">@qaCount/@items.Count</span>
                         </div>
