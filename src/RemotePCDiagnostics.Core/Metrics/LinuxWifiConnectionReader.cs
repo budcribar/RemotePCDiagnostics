@@ -11,6 +11,7 @@ namespace RemotePCDiagnostics.Core.Metrics;
 /// Uses <c>iw dev &lt;iface&gt; link</c> (with <c>/proc/net/wireless</c> signal fallback) and falls back to
 /// <c>nmcli ... --rescan no</c> when <c>iw</c> is unavailable.
 /// </summary>
+[Simulation.SimulationAllowed("Read-only Linux iw/nmcli Wi-Fi status query for Agent metrics/alerts; simulated PCs inject a custom reader.")]
 public static partial class LinuxWifiConnectionReader
 {
     private static readonly TimeSpan ToolTimeout = TimeSpan.FromSeconds(5);

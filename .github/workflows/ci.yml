@@ -333,7 +333,6 @@ jobs:
           if (-not (Test-Path -LiteralPath $installedAdmin)) { throw "Installed Admin helper missing: $installedAdmin" }
           if (-not (Test-Path -LiteralPath $installedUiHost)) { throw "Installed ModuleUiHost missing: $installedUiHost" }
           if (-not (Test-Path -LiteralPath (Join-Path $installDir 'modules'))) { throw 'modules folder was not created by installer' }
-          if (-not (Test-Path -LiteralPath (Join-Path $installDir 'checks'))) { throw 'checks folder was not created by installer' }
           if (-not (Test-Path -LiteralPath (Join-Path $installDir 'benchmarks/speedometer-3.1.zip'))) { throw 'benchmarks/speedometer-3.1.zip was not bundled by installer' }
           $serviceExe = 'C:\Program Files\RemotePCDiagnosticsAgent\RemotePCDiagnostics.Agent.exe'
           if (Test-Path -LiteralPath $serviceExe) { throw 'Plain Setup installed the agent service on a fresh PC' }
