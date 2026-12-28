@@ -157,7 +157,12 @@ message HubCommand {
     UninstallRpcdStatusCommand uninstall_rpcd_status = 15; // poll the latest uninstall, or the one named by request_id
     CancelUninstallRpcdCommand cancel_uninstall_rpcd = 16; // stop an uninstall that is still waiting for the PC to be free
     UseRecordingCommand use_recording = 17;          // a simulated PC: download this recording and play it from now on
+    SyncShopConfigCommand sync_shop_config = 18;     // shop test defaults or branding changed; pull /api/shops/{group}/branding now
   }
+}
+
+message SyncShopConfigCommand {
+  int64 test_plan_revision = 1;
 }
 
 // ---------------------------------------------------------------------------------------------

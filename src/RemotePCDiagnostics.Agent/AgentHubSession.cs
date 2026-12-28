@@ -1008,6 +1008,14 @@ public sealed class AgentHubWorker(
                             Log("Use recording: this isn't a simulated PC; ignored.");
                         break;
 
+                    case HubCommand.BodyOneofCase.SyncShopConfig:
+                        Log($"Shop config sync requested by relay (test plan v{command.SyncShopConfig.TestPlanRevision}).");
+                        if (_testPlanSyncSignal.CurrentCount == 0)
+                        {
+                            try { _testPlanSyncSignal.Release(); } catch (SemaphoreFullException) { }
+                        }
+                        break;
+
                     case HubCommand.BodyOneofCase.AlertsAck:
                         _options.Alerts?.Acknowledge(command.AlertsAck.ThroughSeq);
                         break;
