@@ -150,7 +150,9 @@ public sealed partial class WorkflowService(
         }
         // The Windows integrity orchestrator isn't in Run all, but the workflow needs it to decide on repairs.
         // A service runs its own tests instead, stress and hands-on ones included.
-        var modules = plan is null ? diag.Modules.Where(m => m.IncludeInRunAll || m is IWindowsIntegrityOrchestrator).ToList() : ServiceModules(plan.Tests);
+        var modules = plan is null
+            ? diag.Modules.Where(m => (m.IncludeInRunAll || m is IWindowsIntegrityOrchestrator) && !diag.IsTurnedOff(m.Name)).ToList()
+            : ServiceModules(plan.Tests);
         lock (_gate)
         {
             _checkItems.Clear();

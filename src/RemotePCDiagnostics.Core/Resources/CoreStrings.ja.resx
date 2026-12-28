@@ -2354,4 +2354,73 @@
   <data name="Session.RemoteUsersMany" xml:space="preserve">
     <value>リモートユーザー {0} 人</value>
   </data>
+  <data name="Report.IntakeTitle" xml:space="preserve">
+    <value>PC 受付・診断レポート</value>
+  </data>
+  <data name="Report.DetailScope" xml:space="preserve">
+    <value>範囲</value>
+  </data>
+  <data name="Report.IntakeScopeValue" xml:space="preserve">
+    <value>読み取り専用の受付診断 — この PC への変更は行われていません</value>
+  </data>
+  <data name="Report.IntakeHeadlineFailed" xml:space="preserve">
+    <value>{2} 件のチェックで {0} 件の問題と {1} 件の警告が見つかりました</value>
+  </data>
+  <data name="Report.IntakeHeadlineWarnings" xml:space="preserve">
+    <value>{1} 件のチェックで {0} 件の警告が見つかりました</value>
+  </data>
+  <data name="Report.IntakeHeadlineAllPassed" xml:space="preserve">
+    <value>{0} 件すべての受付チェックに合格しました</value>
+  </data>
+  <data name="Report.IntakeHeadlineReady" xml:space="preserve">
+    <value>受付レビューの準備完了</value>
+  </data>
+  <data name="Report.IntakePillPassed" xml:space="preserve">
+    <value>{0} 合格</value>
+  </data>
+  <data name="Report.IntakePillWarnings" xml:space="preserve">
+    <value>{0} 警告</value>
+  </data>
+  <data name="Report.IntakePillIssues" xml:space="preserve">
+    <value>{0} 問題</value>
+  </data>
+  <data name="Report.IntakePillServiceItems" xml:space="preserve">
+    <value>{0} 件の推奨サービス項目</value>
+  </data>
+  <data name="Report.IntakeSectionChecks" xml:space="preserve">
+    <value>診断チェックと結果</value>
+  </data>
+  <data name="Report.IntakeColCheck" xml:space="preserve">
+    <value>チェック</value>
+  </data>
+  <data name="Report.IntakeColStatus" xml:space="preserve">
+    <value>状態</value>
+  </data>
+  <data name="Report.IntakeColResult" xml:space="preserve">
+    <value>結果</value>
+  </data>
+  <data name="Report.IntakeNoChecks" xml:space="preserve">
+    <value>診断チェックは記録されていません。</value>
+  </data>
+  <data name="Report.IntakeSectionServiceScope" xml:space="preserve">
+    <value>推奨サービス範囲</value>
+  </data>
+  <data name="Report.IntakeServiceScopeLead" xml:space="preserve">
+    <value>この受付スキャンに基づき、技術者は以下の分野への対応を推奨します。サービスの承認と日程調整についてはお問い合わせください。</value>
+  </data>
+  <data name="Report.IntakeColArea" xml:space="preserve">
+    <value>サービス分野</value>
+  </data>
+  <data name="Report.IntakeColItems" xml:space="preserve">
+    <value>検出項目</value>
+  </data>
+  <data name="Report.IntakeItemCountOne" xml:space="preserve">
+    <value>1 件</value>
+  </data>
+  <data name="Report.IntakeItemCountMany" xml:space="preserve">
+    <value>{0} 件</value>
+  </data>
+  <data name="Report.IntakeSectionBenchmark" xml:space="preserve">
+    <value>パフォーマンス基準値</value>
+  </data>
 </root>

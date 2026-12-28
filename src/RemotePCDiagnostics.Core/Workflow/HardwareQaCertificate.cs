@@ -758,7 +758,14 @@ public static class HardwareQaCertificate
             sb.Append("<div class=\"sub\">").Append(string.Join(" · ", contactParts)).Append("</div>");
         sb.Append("<div class=\"sub\">").Append(E(Localization.CoreText.L("Cert.Issued", s.Generated.ToString("yyyy-MM-dd HH:mm zzz", System.Globalization.CultureInfo.InvariantCulture))));
         if (b?.TechnicianName is { Length: > 0 } tech)
-            sb.Append(" · ").Append(E(Localization.CoreText.L("Cert.VerifiedBy", tech)));
+        {
+            var cleanTech = tech.Trim();
+            const string aiSuffix = " (AI connector)";
+            if (cleanTech.EndsWith(aiSuffix, StringComparison.OrdinalIgnoreCase))
+                cleanTech = cleanTech[..^aiSuffix.Length].Trim();
+            if (cleanTech.Length > 0)
+                sb.Append(" · ").Append(E(Localization.CoreText.L("Cert.VerifiedBy", cleanTech)));
+        }
         sb.Append("</div></div></div>");
 
         sb.Append("<div class=\"qr-card\" data-testid=\"qa-qr-badge\"><div class=\"qr-box\">").Append(qrSvg).Append("</div><div class=\"qr-meta\">")

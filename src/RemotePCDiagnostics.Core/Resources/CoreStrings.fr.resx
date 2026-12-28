@@ -2354,4 +2354,73 @@ L'annulation nécessite l'Agent, qui demande une approbation administrateur au d
   <data name="Session.RemoteUsersMany" xml:space="preserve">
     <value>{0} utilisateurs distants</value>
   </data>
+  <data name="Report.IntakeTitle" xml:space="preserve">
+    <value>Rapport de prise en charge et de diagnostic PC</value>
+  </data>
+  <data name="Report.DetailScope" xml:space="preserve">
+    <value>Portée</value>
+  </data>
+  <data name="Report.IntakeScopeValue" xml:space="preserve">
+    <value>Prise en charge en lecture seule — aucune modification apportée à ce PC</value>
+  </data>
+  <data name="Report.IntakeHeadlineFailed" xml:space="preserve">
+    <value>{0} problème(s) et {1} avertissement(s) sur {2} vérifications</value>
+  </data>
+  <data name="Report.IntakeHeadlineWarnings" xml:space="preserve">
+    <value>{0} avertissement(s) sur {1} vérifications</value>
+  </data>
+  <data name="Report.IntakeHeadlineAllPassed" xml:space="preserve">
+    <value>Les {0} vérifications de prise en charge ont réussi</value>
+  </data>
+  <data name="Report.IntakeHeadlineReady" xml:space="preserve">
+    <value>Examen de prise en charge prêt</value>
+  </data>
+  <data name="Report.IntakePillPassed" xml:space="preserve">
+    <value>{0} Réussies</value>
+  </data>
+  <data name="Report.IntakePillWarnings" xml:space="preserve">
+    <value>{0} Avertissements</value>
+  </data>
+  <data name="Report.IntakePillIssues" xml:space="preserve">
+    <value>{0} Problèmes</value>
+  </data>
+  <data name="Report.IntakePillServiceItems" xml:space="preserve">
+    <value>{0} interventions recommandées</value>
+  </data>
+  <data name="Report.IntakeSectionChecks" xml:space="preserve">
+    <value>Vérifications diagnostiques et résultats</value>
+  </data>
+  <data name="Report.IntakeColCheck" xml:space="preserve">
+    <value>Vérification</value>
+  </data>
+  <data name="Report.IntakeColStatus" xml:space="preserve">
+    <value>Statut</value>
+  </data>
+  <data name="Report.IntakeColResult" xml:space="preserve">
+    <value>Résultat</value>
+  </data>
+  <data name="Report.IntakeNoChecks" xml:space="preserve">
+    <value>Aucune vérification diagnostique enregistrée.</value>
+  </data>
+  <data name="Report.IntakeSectionServiceScope" xml:space="preserve">
+    <value>Périmètre d'intervention recommandé</value>
+  </data>
+  <data name="Report.IntakeServiceScopeLead" xml:space="preserve">
+    <value>D'après cette analyse initiale, nos techniciens recommandent d'intervenir sur les domaines suivants. Contactez-nous pour approuver et planifier l'intervention.</value>
+  </data>
+  <data name="Report.IntakeColArea" xml:space="preserve">
+    <value>Domaine d'intervention</value>
+  </data>
+  <data name="Report.IntakeColItems" xml:space="preserve">
+    <value>Points identifiés</value>
+  </data>
+  <data name="Report.IntakeItemCountOne" xml:space="preserve">
+    <value>1 point</value>
+  </data>
+  <data name="Report.IntakeItemCountMany" xml:space="preserve">
+    <value>{0} points</value>
+  </data>
+  <data name="Report.IntakeSectionBenchmark" xml:space="preserve">
+    <value>Référence de performances</value>
+  </data>
 </root>

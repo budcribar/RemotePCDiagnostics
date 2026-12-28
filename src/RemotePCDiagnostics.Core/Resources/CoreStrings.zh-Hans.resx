@@ -2354,4 +2354,73 @@
   <data name="Session.RemoteUsersMany" xml:space="preserve">
     <value>{0} 位远程用户</value>
   </data>
+  <data name="Report.IntakeTitle" xml:space="preserve">
+    <value>PC 接机与诊断报告</value>
+  </data>
+  <data name="Report.DetailScope" xml:space="preserve">
+    <value>范围</value>
+  </data>
+  <data name="Report.IntakeScopeValue" xml:space="preserve">
+    <value>只读接机检查 — 未对此电脑进行任何更改</value>
+  </data>
+  <data name="Report.IntakeHeadlineFailed" xml:space="preserve">
+    <value>在 {2} 项检查中发现 {0} 个问题和 {1} 个警告</value>
+  </data>
+  <data name="Report.IntakeHeadlineWarnings" xml:space="preserve">
+    <value>在 {1} 项检查中发现 {0} 个警告</value>
+  </data>
+  <data name="Report.IntakeHeadlineAllPassed" xml:space="preserve">
+    <value>全部 {0} 项接机检查均已通过</value>
+  </data>
+  <data name="Report.IntakeHeadlineReady" xml:space="preserve">
+    <value>接机审核已就绪</value>
+  </data>
+  <data name="Report.IntakePillPassed" xml:space="preserve">
+    <value>{0} 项通过</value>
+  </data>
+  <data name="Report.IntakePillWarnings" xml:space="preserve">
+    <value>{0} 项警告</value>
+  </data>
+  <data name="Report.IntakePillIssues" xml:space="preserve">
+    <value>{0} 项问题</value>
+  </data>
+  <data name="Report.IntakePillServiceItems" xml:space="preserve">
+    <value>{0} 项建议服务项目</value>
+  </data>
+  <data name="Report.IntakeSectionChecks" xml:space="preserve">
+    <value>诊断检查与结果</value>
+  </data>
+  <data name="Report.IntakeColCheck" xml:space="preserve">
+    <value>检查项</value>
+  </data>
+  <data name="Report.IntakeColStatus" xml:space="preserve">
+    <value>状态</value>
+  </data>
+  <data name="Report.IntakeColResult" xml:space="preserve">
+    <value>结果</value>
+  </data>
+  <data name="Report.IntakeNoChecks" xml:space="preserve">
+    <value>未记录诊断检查。</value>
+  </data>
+  <data name="Report.IntakeSectionServiceScope" xml:space="preserve">
+    <value>建议服务范围</value>
+  </data>
+  <data name="Report.IntakeServiceScopeLead" xml:space="preserve">
+    <value>根据此次接机检测，我们的技术人员建议处理以下方面。请联系我们以确认并安排服务。</value>
+  </data>
+  <data name="Report.IntakeColArea" xml:space="preserve">
+    <value>服务领域</value>
+  </data>
+  <data name="Report.IntakeColItems" xml:space="preserve">
+    <value>已识别项目</value>
+  </data>
+  <data name="Report.IntakeItemCountOne" xml:space="preserve">
+    <value>1 项</value>
+  </data>
+  <data name="Report.IntakeItemCountMany" xml:space="preserve">
+    <value>{0} 项</value>
+  </data>
+  <data name="Report.IntakeSectionBenchmark" xml:space="preserve">
+    <value>性能基准</value>
+  </data>
 </root>

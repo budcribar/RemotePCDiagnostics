@@ -86,7 +86,7 @@ public static partial class ClientReport
             DetailCell(Localization.CoreText.L("Report.DetailComputer"), computerText);
         if (!string.IsNullOrWhiteSpace(hardwareText))
             DetailCell(Localization.CoreText.L("Report.DetailHardware"), hardwareText);
-        DetailCell(Localization.CoreText.L("Report.DetailDate"), generated.ToString("dddd, MMMM d, yyyy h:mm tt", System.Globalization.CultureInfo.InvariantCulture));
+        DetailCell(Localization.CoreText.L("Report.DetailDate"), generated.ToString("f", Localization.SupportedLanguages.ActiveCulture));
         if (!string.IsNullOrWhiteSpace(techDisplay))
             DetailCell(Localization.CoreText.L("Report.DetailServicedBy"), techDisplay, "report-technician");
         sb.Append("</section>");
@@ -298,7 +298,7 @@ public static partial class ClientReport
 
         return sb.ToString();
 
-        string T(DateTimeOffset t) => t.ToOffset(generated.Offset).ToString("MMM d, h:mm tt", System.Globalization.CultureInfo.InvariantCulture);
+        string T(DateTimeOffset t) => t.ToOffset(generated.Offset).ToString("g", Localization.SupportedLanguages.ActiveCulture);
 
         Changes.UndoSupport UndoOf(FixOutcome o) => fixById.TryGetValue(o.FixId, out var f) ? f.Undo : Changes.UndoSupport.Full;
 
@@ -319,38 +319,49 @@ public static partial class ClientReport
         return RedundantCantBeUndone().Replace(text, "").Trim();
     }
 
-    /// <summary>Verdict code for an intake report: FAIL when any check errored, WARN when any check warned, else PASS.</summary>
+    /// <summary>Returns true for checks that were turned off / skipped and should be omitted from intake reports and verdicts.</summary>
+    private static bool IsTurnedOffCheck(WorkflowCheckItem c) =>
+        c.Status == DiagnosticStatus.NotRun
+        || (!string.IsNullOrWhiteSpace(c.Message)
+            && (c.Message.Contains("this check is turned off", StringComparison.OrdinalIgnoreCase)
+                || c.Message.StartsWith("Skipped:", StringComparison.OrdinalIgnoreCase)));
+
+    /// <summary>Verdict code for an intake report: ATTENTION when any active check errored, WARN when any warned, else PASS.</summary>
     public static string IntakeVerdict(IReadOnlyList<WorkflowCheckItem> checks)
     {
-        if (checks.Any(c => c.Status == DiagnosticStatus.Error)) return "FAIL";
-        if (checks.Any(c => c.Status == DiagnosticStatus.Warning)) return "WARN";
+        var active = checks.Where(c => !IsTurnedOffCheck(c)).ToList();
+        if (active.Any(c => c.Status == DiagnosticStatus.Error)) return "ATTENTION";
+        if (active.Any(c => c.Status == DiagnosticStatus.Warning)) return "WARN";
         return "PASS";
     }
 
     /// <summary>
     /// Shop-branded, print-ready PC Intake &amp; Diagnostic Report HTML generated from the workflow's Review stage
-    /// (read-only intake checks + recommended fixes preview, before any changes are made to the PC).
+    /// (read-only intake checks + high-level recommended service scope, before any changes are made to the PC).
+    /// Turned-off checks are omitted and DIY fix instructions are withheld so the report explains findings and service value.
     /// </summary>
-    public static string BuildIntake(WorkflowState s, IReadOnlyList<WorkflowCheckItem> checks, DateTimeOffset generated, ShopBranding? branding = null, bool simulated = false)
+    public static string BuildIntake(WorkflowState s, IReadOnlyList<WorkflowCheckItem> checks, DateTimeOffset generated, ShopBranding? branding = null, bool simulated = false, BenchmarkRun? baselineBenchmark = null)
     {
         var brand = (branding ?? s.Branding)?.Normalized();
-        const string reportTitle = "PC Intake & Diagnostic Report";
+        var culture = Localization.SupportedLanguages.ActiveCulture;
+        var reportTitle = Localization.CoreText.L("Report.IntakeTitle");
         var pageTitle = brand?.ShopName is { Length: > 0 } sn ? $"{sn} – {reportTitle} – {s.Machine}" : $"{reportTitle} – {s.Machine}";
         var (computerText, hardwareText) = FormatComputerDetails(s.Machine, s.HardwareSummary);
         var techDisplay = ResolveTechnician(brand?.TechnicianName, s.Actor);
 
-        var passed = checks.Count(c => c.Status == DiagnosticStatus.Ok);
-        var warnings = checks.Count(c => c.Status == DiagnosticStatus.Warning);
-        var failed = checks.Count(c => c.Status == DiagnosticStatus.Error);
-        var total = checks.Count;
+        var activeChecks = checks.Where(c => !IsTurnedOffCheck(c)).ToList();
+        var passed = activeChecks.Count(c => c.Status == DiagnosticStatus.Ok);
+        var warnings = activeChecks.Count(c => c.Status == DiagnosticStatus.Warning);
+        var failed = activeChecks.Count(c => c.Status == DiagnosticStatus.Error);
+        var total = activeChecks.Count;
         var heroKind = failed > 0 ? " worse" : warnings > 0 ? " same" : "";
         var headline = failed > 0
-            ? $"{failed} {(failed == 1 ? "issue" : "issues")} and {warnings} {(warnings == 1 ? "warning" : "warnings")} found across {total} checks"
+            ? Localization.CoreText.L("Report.IntakeHeadlineFailed", failed, warnings, total)
             : warnings > 0
-                ? $"{warnings} {(warnings == 1 ? "warning" : "warnings")} found across {total} checks"
+                ? Localization.CoreText.L("Report.IntakeHeadlineWarnings", warnings, total)
                 : total > 0
-                    ? $"All {total} intake checks passed"
-                    : "Intake review ready";
+                    ? Localization.CoreText.L("Report.IntakeHeadlineAllPassed", total)
+                    : Localization.CoreText.L("Report.IntakeHeadlineReady");
 
         var sb = new StringBuilder();
         sb.Append("<!DOCTYPE html><html lang=\"").Append(E(Localization.SupportedLanguages.CurrentCode)).Append("\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">")
@@ -366,6 +377,7 @@ public static partial class ClientReport
           .Append(".hero.same{background:#fffbeb;border-color:#fde68a}.hero.worse{background:#fef2f2;border-color:#fecaca}.hero strong{font-size:20px;display:block;margin-bottom:4px}")
           .Append(".summary-pills{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}")
           .Append(".tech-notes{background:#f8fafc;border:1px solid #cbd5e1;border-left:4px solid #2563eb;border-radius:8px;padding:12px 16px;margin:16px 0;white-space:pre-line}")
+          .Append(".scope-lead{color:#4b5563;font-size:14px;margin:0 0 12px}")
           .Append(".warranty{background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;padding:12px 16px;margin:24px 0 8px;font-size:14px}")
           .Append("table{border-collapse:collapse;width:100%;font-size:14px;background:#fff;border:1px solid #e5e7eb;border-radius:8px;overflow:hidden}")
           .Append("th,td{text-align:left;padding:10px 12px;border-bottom:1px solid #e5e7eb;vertical-align:top}")
@@ -377,14 +389,13 @@ public static partial class ClientReport
           .Append(".tag-warn{color:#92400e;background:#fef3c7;border-color:#f59e0b}")
           .Append(".tag-fail{color:#991b1b;background:#fee2e2;border-color:#f87171}")
           .Append(".tag-na{color:#374151;background:#f3f4f6;border-color:#9ca3af}")
-          .Append(".tag-reinstall{color:#1e3a8a;background:#dbeafe;border-color:#60a5fa}")
           .Append("@media print{body{margin:0}.hero,.details-card,.tech-notes,.warranty{break-inside:avoid}.tag{-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style></head><body>");
 
         if (brand?.HasHeader == true)
         {
             sb.Append("<header class=\"shop-header\" data-testid=\"intake-report-shop-header\">");
             if (brand.SafeLogoDataUri is { } logo)
-                sb.Append("<img class=\"shop-logo\" src=\"").Append(E(logo)).Append("\" alt=\"").Append(E(brand.ShopName ?? "Shop logo")).Append("\">");
+                sb.Append("<img class=\"shop-logo\" src=\"").Append(E(logo)).Append("\" alt=\"").Append(E(brand.ShopName ?? Localization.CoreText.L("Report.ShopLogoAlt"))).Append("\">");
             sb.Append("<div>");
             if (brand.ShopName is { Length: > 0 } shop)
                 sb.Append("<div class=\"shop-name\">").Append(E(shop)).Append("</div>");
@@ -406,28 +417,32 @@ public static partial class ClientReport
         }
         if (!string.IsNullOrWhiteSpace(computerText)) IntakeDetail(Localization.CoreText.L("Report.DetailComputer"), computerText);
         if (!string.IsNullOrWhiteSpace(hardwareText)) IntakeDetail(Localization.CoreText.L("Report.DetailHardware"), hardwareText);
-        IntakeDetail(Localization.CoreText.L("Report.DetailDate"), generated.ToString("dddd, MMMM d, yyyy h:mm tt", System.Globalization.CultureInfo.InvariantCulture));
+        IntakeDetail(Localization.CoreText.L("Report.DetailDate"), generated.ToString("f", culture));
         if (!string.IsNullOrWhiteSpace(techDisplay)) IntakeDetail(Localization.CoreText.L("Report.DetailServicedBy"), techDisplay);
-        IntakeDetail("Scope", "Read-only intake — no changes made to this PC");
+        IntakeDetail(Localization.CoreText.L("Report.DetailScope"), Localization.CoreText.L("Report.IntakeScopeValue"));
         sb.Append("</section>");
 
         sb.Append("<div class=\"hero").Append(heroKind).Append("\" data-testid=\"intake-report-hero\"><strong>").Append(E(headline)).Append("</strong>")
           .Append("<div class=\"summary-pills\">")
-          .Append("<span class=\"tag tag-pass\">").Append(passed).Append(" Passed</span>")
-          .Append("<span class=\"tag tag-warn\">").Append(warnings).Append(" Warnings</span>")
-          .Append("<span class=\"tag tag-fail\">").Append(failed).Append(" Failed</span>")
-          .Append("<span class=\"tag tag-na\">").Append(s.Fixes.Count).Append(" Suggested Fixes</span>")
-          .Append("</div></div>");
+          .Append("<span class=\"tag tag-pass\">").Append(E(Localization.CoreText.L("Report.IntakePillPassed", passed))).Append("</span>")
+          .Append("<span class=\"tag tag-warn\">").Append(E(Localization.CoreText.L("Report.IntakePillWarnings", warnings))).Append("</span>")
+          .Append("<span class=\"tag tag-fail\">").Append(E(Localization.CoreText.L("Report.IntakePillIssues", failed))).Append("</span>");
+        if (s.Fixes.Count > 0)
+            sb.Append("<span class=\"tag tag-na\">").Append(E(Localization.CoreText.L("Report.IntakePillServiceItems", s.Fixes.Count))).Append("</span>");
+        sb.Append("</div></div>");
 
         if (brand?.TechnicianNotes is { Length: > 0 } techNotes)
             sb.Append("<div class=\"tech-notes\"><strong>").Append(E(Localization.CoreText.L("Report.TechnicianNotes"))).Append("</strong><div>").Append(E(techNotes)).Append("</div></div>");
 
-        // Section 1: Every intake check & result
-        sb.Append("<h2>Diagnostic Checks &amp; Results</h2>");
-        if (checks.Count > 0)
+        // Section 1: Active intake checks & results (turned-off checks omitted)
+        sb.Append("<h2>").Append(E(Localization.CoreText.L("Report.IntakeSectionChecks"))).Append("</h2>");
+        if (activeChecks.Count > 0)
         {
-            sb.Append("<table data-testid=\"intake-checks-table\"><thead><tr><th>Check</th><th>Status</th><th>Result</th></tr></thead><tbody>");
-            foreach (var c in checks.OrderBy(c => c.Status == DiagnosticStatus.Error ? 0 : c.Status == DiagnosticStatus.Warning ? 1 : c.Status == DiagnosticStatus.Ok ? 2 : 3))
+            sb.Append("<table data-testid=\"intake-checks-table\"><thead><tr><th>")
+              .Append(E(Localization.CoreText.L("Report.IntakeColCheck"))).Append("</th><th>")
+              .Append(E(Localization.CoreText.L("Report.IntakeColStatus"))).Append("</th><th>")
+              .Append(E(Localization.CoreText.L("Report.IntakeColResult"))).Append("</th></tr></thead><tbody>");
+            foreach (var c in activeChecks.OrderBy(c => c.Status == DiagnosticStatus.Error ? 0 : c.Status == DiagnosticStatus.Warning ? 1 : c.Status == DiagnosticStatus.Ok ? 2 : 3))
             {
                 var (cls, statusText) = c.Status switch
                 {
@@ -444,32 +459,62 @@ public static partial class ClientReport
         }
         else
         {
-            sb.Append("<p class=\"meta\">No diagnostic checks recorded.</p>");
+            sb.Append("<p class=\"meta\">").Append(E(Localization.CoreText.L("Report.IntakeNoChecks"))).Append("</p>");
         }
 
-        // Section 2: Recommended fixes preview
+        // Section 2: Performance baseline (if benchmark ran during intake)
+        if (baselineBenchmark is { Measurements.Count: > 0 })
+        {
+            var measured = baselineBenchmark.Measurements.Where(m => m.Median is not null).ToList();
+            if (measured.Count > 0)
+            {
+                sb.Append("<h2>").Append(E(Localization.CoreText.L("Report.IntakeSectionBenchmark"))).Append("</h2>");
+                sb.Append("<table data-testid=\"intake-benchmark-table\"><thead><tr><th>")
+                  .Append(E(Localization.CoreText.L("Report.ColMeasured"))).Append("</th><th>")
+                  .Append(E(Localization.CoreText.L("Report.ColResult"))).Append("</th></tr></thead><tbody>");
+                foreach (var m in measured)
+                {
+                    var info = Core.Benchmarks.Benchmarks.All.FirstOrDefault(b => b.Kind == m.Kind);
+                    if (info is null) continue;
+                    sb.Append("<tr><td><strong>").Append(E(info.Title)).Append("</strong><div class=\"meta\">").Append(E(info.ClientMeaning))
+                      .Append("</div></td><td>").Append(E(info.Show(m.Median!.Value))).Append("</td></tr>");
+                }
+                sb.Append("</tbody></table>");
+            }
+        }
+
+        // Section 3: High-level Recommended Service Scope grouped by area (no DIY steps/commands)
         if (s.Fixes.Count > 0)
         {
-            sb.Append("<h2>Recommended Service Fixes</h2>");
-            sb.Append("<table data-testid=\"intake-fixes-table\"><thead><tr><th>Area</th><th>Recommended Fix</th><th>Reversibility</th></tr></thead><tbody>");
-            foreach (var f in s.Fixes)
+            var areaGroups = s.Fixes
+                .GroupBy(f => FixCatalog.LocalizedArea(string.IsNullOrWhiteSpace(f.Area) ? Localization.CoreText.L("Report.CategoryGeneral") : f.Area), StringComparer.OrdinalIgnoreCase)
+                .Select(g => (Area: g.Key, Count: g.Count()))
+                .OrderByDescending(g => g.Count)
+                .ThenBy(g => g.Area, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+            sb.Append("<h2>").Append(E(Localization.CoreText.L("Report.IntakeSectionServiceScope"))).Append("</h2>");
+            sb.Append("<p class=\"scope-lead\">").Append(E(Localization.CoreText.L("Report.IntakeServiceScopeLead"))).Append("</p>");
+            sb.Append("<table data-testid=\"intake-service-scope\"><thead><tr><th>")
+              .Append(E(Localization.CoreText.L("Report.IntakeColArea"))).Append("</th><th>")
+              .Append(E(Localization.CoreText.L("Report.IntakeColItems"))).Append("</th></tr></thead><tbody>");
+            foreach (var g in areaGroups)
             {
-                var (tagCls, tagText) = f.Undo switch
-                {
-                    Changes.UndoSupport.Full => ("tag-pass", "Undoable"),
-                    Changes.UndoSupport.Reinstall => ("tag-reinstall", "Reinstall from Store"),
-                    Changes.UndoSupport.None => ("tag-fail", "Permanent"),
-                    _ => ("tag-na", "No undo needed"),
-                };
-                sb.Append("<tr><td>").Append(E(FixCatalog.LocalizedArea(f.Area))).Append("</td><td><strong>").Append(E(f.Title))
-                  .Append("</strong>").Append(string.IsNullOrWhiteSpace(f.Why) ? "" : $"<div class=\"meta\">{E(CleanDetail(f.Why))}</div>")
-                  .Append("</td><td><span class=\"tag ").Append(tagCls).Append("\">").Append(E(tagText)).Append("</span></td></tr>");
+                var countText = g.Count == 1
+                    ? Localization.CoreText.L("Report.IntakeItemCountOne")
+                    : Localization.CoreText.L("Report.IntakeItemCountMany", g.Count);
+                sb.Append("<tr><td><strong>").Append(E(g.Area)).Append("</strong></td><td><span class=\"tag tag-na\">")
+                  .Append(E(countText)).Append("</span></td></tr>");
             }
             sb.Append("</tbody></table>");
         }
 
         if (brand?.WarrantyFooter is { Length: > 0 } warranty)
-            sb.Append("<div class=\"warranty\">").Append(E(warranty)).Append("</div>");
+            sb.Append("<div class=\"warranty\" data-testid=\"intake-report-warranty\"><strong>").Append(E(Localization.CoreText.L("Report.WarrantyLabel"))).Append("</strong> ").Append(E(warranty)).Append("</div>");
+
+        sb.Append("<p class=\"meta\">").Append(E(brand?.ShopName is { Length: > 0 } footerShop
+            ? Localization.CoreText.L("Report.PreparedBy", footerShop)
+            : Localization.CoreText.L("Report.GeneratedBy"))).Append("</p>");
 
         sb.Append("</body></html>");
         return sb.ToString();
@@ -477,14 +522,24 @@ public static partial class ClientReport
 
     private static string? ResolveTechnician(string? brandingTech, string? actor)
     {
+        static string CleanTech(string s)
+        {
+            var t = s.Trim();
+            const string aiSuffix = " (AI connector)";
+            if (t.EndsWith(aiSuffix, StringComparison.OrdinalIgnoreCase))
+                t = t[..^aiSuffix.Length].Trim();
+            return t;
+        }
+
         if (!string.IsNullOrWhiteSpace(actor))
         {
-            var trimmed = actor.Trim();
-            if (!string.Equals(trimmed, ServiceActor.Remote, StringComparison.OrdinalIgnoreCase)
+            var trimmed = CleanTech(actor);
+            if (trimmed.Length > 0
+                && !string.Equals(trimmed, ServiceActor.Remote, StringComparison.OrdinalIgnoreCase)
                 && !string.Equals(trimmed, ServiceActor.Local, StringComparison.OrdinalIgnoreCase))
                 return trimmed;
         }
-        return !string.IsNullOrWhiteSpace(brandingTech) ? brandingTech.Trim() : null;
+        return !string.IsNullOrWhiteSpace(brandingTech) ? CleanTech(brandingTech) : null;
     }
 
     private static (string Computer, string Hardware) FormatComputerDetails(string? machine, string? hardwareSummary)

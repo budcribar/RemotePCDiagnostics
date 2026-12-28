@@ -9,14 +9,14 @@ namespace RemotePCDiagnostics.Tests;
 public sealed class IntakeReportTests
 {
     [Fact]
-    public void BuildIntake_IncludesShopBrandingEveryCheckAndRecommendedFixes()
+    public void BuildIntake_IncludesShopBrandingOmitsTurnedOffChecksAndSummarizesServiceScope()
     {
         var branding = new ShopBranding
         {
             ShopName = "Peak PC Repair",
             Phone = "555-0100",
             Email = "help@peakpc.example",
-            TechnicianName = "Alex",
+            TechnicianName = "Alex (AI connector)",
             WarrantyFooter = "90-day workmanship warranty.",
         };
         var checks = new WorkflowCheckItem[]
@@ -24,6 +24,8 @@ public sealed class IntakeReportTests
             new("BatteryPower", "Battery & power plan", DiagnosticStatus.Ok, "Battery health 96%"),
             new("SecurityEssentials", "Security essentials", DiagnosticStatus.Warning, "PUA blocking is off"),
             new("DriveHealth", "Drive health & free space", DiagnosticStatus.Error, "SMART warning on C:"),
+            new("DeveloperSetup", "Developer setup", DiagnosticStatus.Warning, "Skipped: this check is turned off"),
+            new("OfficeAddins", "Outlook & Office add-ins", DiagnosticStatus.NotRun, "Waiting"),
         };
         var state = new WorkflowState
         {
@@ -34,12 +36,14 @@ public sealed class IntakeReportTests
             Fixes =
             [
                 new WorkflowFix("fix-pua", "Turn on PUA blocking", "Blocks adware and junk installers.", "Security", SuggestionRisk.Low, FixSource.Remediation, 1, Undo: UndoSupport.Full),
+                new WorkflowFix("fix-llmnr", "Turn off LLMNR", "Disables legacy local name resolution.", "Security", SuggestionRisk.Low, FixSource.Remediation, 1, Undo: UndoSupport.Full),
+                new WorkflowFix("fix-edge", "Stop Microsoft Edge from starting with Windows", "Microsoft Edge starts by itself.", "Performance & power", SuggestionRisk.Low, FixSource.Remediation, 1, Undo: UndoSupport.Full),
             ],
         };
 
         var html = ClientReport.BuildIntake(state, checks, new DateTimeOffset(2026, 12, 28, 15, 0, 0, TimeSpan.Zero), branding);
 
-        Assert.Equal("FAIL", ClientReport.IntakeVerdict(checks));
+        Assert.Equal("ATTENTION", ClientReport.IntakeVerdict(checks));
         Assert.Contains("Peak PC Repair", html);
         Assert.Contains("PC Intake &amp; Diagnostic Report", html);
         Assert.Contains("CUSTOMER-LAPTOP", html);
@@ -47,18 +51,37 @@ public sealed class IntakeReportTests
         Assert.Contains("Battery health 96%", html);
         Assert.Contains("PUA blocking is off", html);
         Assert.Contains("SMART warning on C:", html);
-        Assert.Contains("Turn on PUA blocking", html);
         Assert.Contains("90-day workmanship warranty.", html);
 
-        var upload = ShopRelayClient.CreateIntakeReportRequest("CUSTOMER-LAPTOP", html, ClientReport.IntakeVerdict(checks));
+        // Turned-off checks are omitted completely from the intake table & counts.
+        Assert.DoesNotContain("Skipped: this check is turned off", html);
+        Assert.DoesNotContain("Developer setup", html);
+        Assert.DoesNotContain("Outlook &amp; Office add-ins", html);
+        Assert.Contains("1 issue(s) and 1 warning(s) found across 3 checks", html);
+
+        // Technician name strips "(AI connector)" on customer-facing reports.
+        Assert.Contains(">Alex<", html);
+        Assert.DoesNotContain("AI connector", html);
+
+        // High-level Recommended Service Scope summarizes areas without leaking DIY instructions.
+        Assert.Contains("Recommended Service Scope", html);
+        Assert.Contains("intake-service-scope", html);
+        Assert.Contains("2 items", html);
+        Assert.Contains("1 item", html);
+        Assert.DoesNotContain("Turn on PUA blocking", html);
+        Assert.DoesNotContain("Turn off LLMNR", html);
+
+        var upload = ShopRelayClient.CreateIntakeReportRequest("CUSTOMER-LAPTOP", html, ClientReport.IntakeVerdict(checks), manufacturerModel: "Dell XPS 15", serialNumber: "SN12345");
         Assert.Equal(ShopRelayClient.KindIntakeReport, upload.Kind);
         Assert.StartsWith("IR-", upload.Id);
-        Assert.Equal("FAIL", upload.Verdict);
+        Assert.Equal("ATTENTION", upload.Verdict);
+        Assert.Equal("Dell XPS 15", upload.ManufacturerModel);
+        Assert.Equal("SN12345", upload.SerialNumber);
         Assert.Equal("PC Intake & Diagnostic Report — CUSTOMER-LAPTOP", upload.Title);
     }
 
     [Fact]
-    public void IntakeVerdict_ReturnsWarnAndPassAppropriately()
+    public void IntakeVerdict_IgnoresTurnedOffChecksAndReturnsWarnAndPassAppropriately()
     {
         var warnChecks = new WorkflowCheckItem[]
         {
@@ -67,10 +90,50 @@ public sealed class IntakeReportTests
         };
         Assert.Equal("WARN", ClientReport.IntakeVerdict(warnChecks));
 
-        var passChecks = new WorkflowCheckItem[]
+        var passWithTurnedOffChecks = new WorkflowCheckItem[]
         {
             new("BatteryPower", "Battery & power plan", DiagnosticStatus.Ok, "Good"),
+            new("DeveloperSetup", "Developer setup", DiagnosticStatus.Warning, "Skipped: this check is turned off"),
         };
-        Assert.Equal("PASS", ClientReport.IntakeVerdict(passChecks));
+        Assert.Equal("PASS", ClientReport.IntakeVerdict(passWithTurnedOffChecks));
+    }
+
+    [Fact]
+    public void BuildIntake_LocalizesAllHeadingsAndLabelsInGerman()
+    {
+        var previous = RemotePCDiagnostics.Core.Localization.SupportedLanguages.CurrentCode;
+        try
+        {
+            RemotePCDiagnostics.Core.Localization.SupportedLanguages.Apply("de");
+            var checks = new WorkflowCheckItem[]
+            {
+                new("BatteryPower", "Battery & power plan", DiagnosticStatus.Ok, "Akku 100%"),
+                new("SecurityEssentials", "Security essentials", DiagnosticStatus.Warning, "PUA aus"),
+            };
+            var state = new WorkflowState
+            {
+                Stage = WorkflowStage.Review,
+                Machine = "RPCDWIN11DE",
+                Fixes =
+                [
+                    new WorkflowFix("fix-pua", "Turn on PUA blocking", "Blocks adware.", "Security", SuggestionRisk.Low, FixSource.Remediation, 1, Undo: UndoSupport.Full),
+                ],
+            };
+            var html = ClientReport.BuildIntake(state, checks, new DateTimeOffset(2026, 12, 28, 15, 0, 0, TimeSpan.Zero));
+            var decoded = System.Net.WebUtility.HtmlDecode(html);
+            Assert.Contains("lang=\"de\"", html);
+            Assert.Contains("PC-Aufnahme- & Diagnosebericht", decoded);
+            Assert.Contains("Nur-Lese-Aufnahme", decoded);
+            Assert.Contains("Diagnoseprüfungen & Ergebnisse", decoded);
+            Assert.Contains("Empfohlener Leistungsumfang", decoded);
+            Assert.Contains("1 Punkt", decoded);
+            Assert.DoesNotContain("PC Intake & Diagnostic Report", decoded);
+            Assert.DoesNotContain("Recommended Service Fixes", decoded);
+            Assert.DoesNotContain("Read-only intake", decoded);
+        }
+        finally
+        {
+            RemotePCDiagnostics.Core.Localization.SupportedLanguages.Apply(previous);
+        }
     }
 }

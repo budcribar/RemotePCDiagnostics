@@ -2354,4 +2354,73 @@ Deshacer cambios requiere el Agente, que solicita aprobación de administrador a
   <data name="Session.RemoteUsersMany" xml:space="preserve">
     <value>{0} usuarios remotos</value>
   </data>
+  <data name="Report.IntakeTitle" xml:space="preserve">
+    <value>Informe de recepción y diagnóstico del PC</value>
+  </data>
+  <data name="Report.DetailScope" xml:space="preserve">
+    <value>Alcance</value>
+  </data>
+  <data name="Report.IntakeScopeValue" xml:space="preserve">
+    <value>Recepción de solo lectura — no se realizaron cambios en este PC</value>
+  </data>
+  <data name="Report.IntakeHeadlineFailed" xml:space="preserve">
+    <value>{0} problema(s) y {1} advertencia(s) en {2} comprobaciones</value>
+  </data>
+  <data name="Report.IntakeHeadlineWarnings" xml:space="preserve">
+    <value>{0} advertencia(s) en {1} comprobaciones</value>
+  </data>
+  <data name="Report.IntakeHeadlineAllPassed" xml:space="preserve">
+    <value>Todas las {0} comprobaciones de recepción superadas</value>
+  </data>
+  <data name="Report.IntakeHeadlineReady" xml:space="preserve">
+    <value>Revisión de recepción lista</value>
+  </data>
+  <data name="Report.IntakePillPassed" xml:space="preserve">
+    <value>{0} Superadas</value>
+  </data>
+  <data name="Report.IntakePillWarnings" xml:space="preserve">
+    <value>{0} Advertencias</value>
+  </data>
+  <data name="Report.IntakePillIssues" xml:space="preserve">
+    <value>{0} Problemas</value>
+  </data>
+  <data name="Report.IntakePillServiceItems" xml:space="preserve">
+    <value>{0} elementos de servicio recomendados</value>
+  </data>
+  <data name="Report.IntakeSectionChecks" xml:space="preserve">
+    <value>Comprobaciones de diagnóstico y resultados</value>
+  </data>
+  <data name="Report.IntakeColCheck" xml:space="preserve">
+    <value>Comprobación</value>
+  </data>
+  <data name="Report.IntakeColStatus" xml:space="preserve">
+    <value>Estado</value>
+  </data>
+  <data name="Report.IntakeColResult" xml:space="preserve">
+    <value>Resultado</value>
+  </data>
+  <data name="Report.IntakeNoChecks" xml:space="preserve">
+    <value>No se registraron comprobaciones de diagnóstico.</value>
+  </data>
+  <data name="Report.IntakeSectionServiceScope" xml:space="preserve">
+    <value>Alcance de servicio recomendado</value>
+  </data>
+  <data name="Report.IntakeServiceScopeLead" xml:space="preserve">
+    <value>Según esta revisión inicial, nuestros técnicos recomiendan atender las siguientes áreas. Contáctenos para aprobar y programar el servicio.</value>
+  </data>
+  <data name="Report.IntakeColArea" xml:space="preserve">
+    <value>Área de servicio</value>
+  </data>
+  <data name="Report.IntakeColItems" xml:space="preserve">
+    <value>Elementos detectados</value>
+  </data>
+  <data name="Report.IntakeItemCountOne" xml:space="preserve">
+    <value>1 elemento</value>
+  </data>
+  <data name="Report.IntakeItemCountMany" xml:space="preserve">
+    <value>{0} elementos</value>
+  </data>
+  <data name="Report.IntakeSectionBenchmark" xml:space="preserve">
+    <value>Línea base de rendimiento</value>
+  </data>
 </root>

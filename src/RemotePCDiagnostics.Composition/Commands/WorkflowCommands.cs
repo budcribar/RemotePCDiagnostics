@@ -3,6 +3,7 @@ using RemotePCDiagnostics.Core;
 using RemotePCDiagnostics.Core.Areas;
 using RemotePCDiagnostics.Core.Benchmarks;
 using RemotePCDiagnostics.Core.Changes;
+using RemotePCDiagnostics.Core.Osquery;
 using RemotePCDiagnostics.Core.Session;
 using RemotePCDiagnostics.Core.Workflow;
 using RemotePCDiagnostics.UI;
@@ -66,6 +67,26 @@ public sealed class WorkflowCommands(
                 if (BusyReason is { } why)
                     return Reply(WorkflowOutcomes.Busy, why);
                 Say(null);
+                if (app.TestSettings?.Settings.Shop is { } shopPlan && flow.RunTests is not null)
+                {
+                    var remoteIntake = shopPlan.EffectiveIntakeTests
+                        .Where(id => TestPlan.TestCatalog.Find(id) is { } t
+                            && t.Place != TestPlan.TestPlace.HandsOn)
+                        .ToList();
+                    if (remoteIntake.Count > 0)
+                    {
+                        var intakePlan = new ServicePlan
+                        {
+                            PresetId = "intake",
+                            Name = "Intake",
+                            Tests = remoteIntake,
+                            BenchmarkTests = shopPlan.IntakeBenchmarkTests is { Count: > 0 } b ? b : null,
+                            StressLength = app.TestSettings.Settings.StressLength,
+                        };
+                        Forget(flow.StartServiceAsync(intakePlan));
+                        return Reply(WorkflowOutcomes.ChecksStarted);
+                    }
+                }
                 Forget(flow.RunChecksAsync(forceRerun: forceRerun));
                 return Reply(WorkflowOutcomes.ChecksStarted);
             }
@@ -153,19 +174,20 @@ public sealed class WorkflowCommands(
         var relayUrl = !string.IsNullOrWhiteSpace(prefs?.RelayServerUrl) ? prefs!.RelayServerUrl : session.ServerUri?.ToString();
         if (!apiKey.StartsWith(ShopRelayClient.ApiKeyPrefix, StringComparison.Ordinal) || !ShopRelayClient.TryParseRelayUri(relayUrl, out var relayUri) || relayUri is null)
             return Reply(WorkflowOutcomes.PublishNotSetUp, "Publishing needs the shop API key and relay URL on RPCD's QA & branding page.");
+        var (model, serial) = ExtractHardwareIdentity();
         ShopReportUploadRequest upload;
         if (s.Stage == WorkflowStage.Review)
         {
             var generated = DateTimeOffset.Now;
             var checks = ResolveIntakeChecks(s);
-            var html = ClientReport.BuildIntake(s, checks, generated, s.Branding ?? prefs?.Branding, app.SimulatedPc);
-            upload = ShopRelayClient.CreateIntakeReportRequest(session.MachineName, html, ClientReport.IntakeVerdict(checks), generated.ToUniversalTime());
+            var html = ClientReport.BuildIntake(s, checks, generated, s.Branding ?? prefs?.Branding, app.SimulatedPc, bench?.Before);
+            upload = ShopRelayClient.CreateIntakeReportRequest(session.MachineName, html, ClientReport.IntakeVerdict(checks), generated.ToUniversalTime(), model, serial);
         }
         else
         {
             var html = s.ReportHtml ?? ClientReport.Build(s, bench?.Before, bench?.After, bench?.Comparison ?? BenchmarkComparison.Build(null, null),
                 s.FinishedUtc?.ToLocalTime() ?? DateTimeOffset.Now, s.Branding ?? prefs?.Branding, app.SimulatedPc);
-            upload = ShopRelayClient.CreateServiceReportRequest(session.MachineName, html, s.FinishedUtc ?? DateTimeOffset.UtcNow);
+            upload = ShopRelayClient.CreateServiceReportRequest(session.MachineName, html, s.FinishedUtc ?? DateTimeOffset.UtcNow, model, serial);
         }
         var relay = app.ShopRelay ?? new ShopRelayClient();
         return await relay.PublishReportAsync(relayUri, apiKey, upload, cancellationToken).ConfigureAwait(false) switch
@@ -211,19 +233,20 @@ public sealed class WorkflowCommands(
         if (s.Stage is not (WorkflowStage.Done or WorkflowStage.Review))
             return Reply(WorkflowOutcomes.NotDone, "Run intake checks (Review) or finish a service run (Done) before publishing a report.");
         var prefs = app.Preferences?.Current;
+        var (model, serial) = ExtractHardwareIdentity();
         ShopReportUploadRequest upload;
         if (s.Stage == WorkflowStage.Review)
         {
             var generated = DateTimeOffset.Now;
             var checks = ResolveIntakeChecks(s);
-            var html = ClientReport.BuildIntake(s, checks, generated, s.Branding ?? prefs?.Branding, app.SimulatedPc);
-            upload = ShopRelayClient.CreateIntakeReportRequest(session.MachineName, html, ClientReport.IntakeVerdict(checks), generated.ToUniversalTime());
+            var html = ClientReport.BuildIntake(s, checks, generated, s.Branding ?? prefs?.Branding, app.SimulatedPc, bench?.Before);
+            upload = ShopRelayClient.CreateIntakeReportRequest(session.MachineName, html, ClientReport.IntakeVerdict(checks), generated.ToUniversalTime(), model, serial);
         }
         else
         {
             var html = s.ReportHtml ?? ClientReport.Build(s, bench?.Before, bench?.After, bench?.Comparison ?? BenchmarkComparison.Build(null, null),
                 s.FinishedUtc?.ToLocalTime() ?? DateTimeOffset.Now, s.Branding ?? prefs?.Branding, app.SimulatedPc);
-            upload = ShopRelayClient.CreateServiceReportRequest(session.MachineName, html, s.FinishedUtc ?? DateTimeOffset.UtcNow);
+            upload = ShopRelayClient.CreateServiceReportRequest(session.MachineName, html, s.FinishedUtc ?? DateTimeOffset.UtcNow, model, serial);
         }
         return Reply("report_built", JsonSerializer.Serialize(upload));
     }
@@ -239,6 +262,24 @@ public sealed class WorkflowCommands(
         var html = HardwareQaCertificate.BuildHtml(snapshot);
         var upload = ShopRelayClient.CreateQaCertificateRequest(snapshot, html);
         return Reply("report_built", JsonSerializer.Serialize(upload));
+    }
+
+    private (string? Model, string? Serial) ExtractHardwareIdentity()
+    {
+        var inv = store.Get(ModuleSlugs.Osquery)?.Report() as HardwareInventory;
+        var sys = inv?.System.Items.FirstOrDefault();
+        if (sys is null) return (null, null);
+        var model = HardwareInventory.VendorModel(sys.HardwareVendor, sys.HardwareModel);
+        if (string.IsNullOrWhiteSpace(model))
+            model = HardwareInventory.VendorModel(sys.BoardVendor, sys.BoardModel);
+        var serial = !string.IsNullOrWhiteSpace(sys.HardwareSerial) ? sys.HardwareSerial.Trim()
+            : !string.IsNullOrWhiteSpace(sys.BoardSerial) ? sys.BoardSerial.Trim()
+            : null;
+        if (serial is not null && (serial.Equals("To be filled by O.E.M.", StringComparison.OrdinalIgnoreCase)
+            || serial.Equals("Default string", StringComparison.OrdinalIgnoreCase)
+            || serial.Equals("None", StringComparison.OrdinalIgnoreCase)))
+            serial = null;
+        return (string.IsNullOrWhiteSpace(model) ? null : model.Trim(), serial);
     }
 
     private IReadOnlyList<WorkflowCheckItem> ResolveIntakeChecks(WorkflowState s)

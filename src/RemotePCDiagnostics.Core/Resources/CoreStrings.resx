@@ -2354,4 +2354,73 @@ Undoing changes needs the Agent, which asks for administrator approval when it s
   <data name="Session.RemoteUsersMany" xml:space="preserve">
     <value>{0} Remote Users</value>
   </data>
+  <data name="Report.IntakeTitle" xml:space="preserve">
+    <value>PC Intake &amp; Diagnostic Report</value>
+  </data>
+  <data name="Report.DetailScope" xml:space="preserve">
+    <value>Scope</value>
+  </data>
+  <data name="Report.IntakeScopeValue" xml:space="preserve">
+    <value>Read-only intake — no changes made to this PC</value>
+  </data>
+  <data name="Report.IntakeHeadlineFailed" xml:space="preserve">
+    <value>{0} issue(s) and {1} warning(s) found across {2} checks</value>
+  </data>
+  <data name="Report.IntakeHeadlineWarnings" xml:space="preserve">
+    <value>{0} warning(s) found across {1} checks</value>
+  </data>
+  <data name="Report.IntakeHeadlineAllPassed" xml:space="preserve">
+    <value>All {0} intake checks passed</value>
+  </data>
+  <data name="Report.IntakeHeadlineReady" xml:space="preserve">
+    <value>Intake review ready</value>
+  </data>
+  <data name="Report.IntakePillPassed" xml:space="preserve">
+    <value>{0} Passed</value>
+  </data>
+  <data name="Report.IntakePillWarnings" xml:space="preserve">
+    <value>{0} Warnings</value>
+  </data>
+  <data name="Report.IntakePillIssues" xml:space="preserve">
+    <value>{0} Issues</value>
+  </data>
+  <data name="Report.IntakePillServiceItems" xml:space="preserve">
+    <value>{0} Recommended Service Items</value>
+  </data>
+  <data name="Report.IntakeSectionChecks" xml:space="preserve">
+    <value>Diagnostic Checks &amp; Results</value>
+  </data>
+  <data name="Report.IntakeColCheck" xml:space="preserve">
+    <value>Check</value>
+  </data>
+  <data name="Report.IntakeColStatus" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="Report.IntakeColResult" xml:space="preserve">
+    <value>Result</value>
+  </data>
+  <data name="Report.IntakeNoChecks" xml:space="preserve">
+    <value>No diagnostic checks recorded.</value>
+  </data>
+  <data name="Report.IntakeSectionServiceScope" xml:space="preserve">
+    <value>Recommended Service Scope</value>
+  </data>
+  <data name="Report.IntakeServiceScopeLead" xml:space="preserve">
+    <value>Based on this intake scan, our technicians recommend addressing the following areas. Contact us to approve and schedule service.</value>
+  </data>
+  <data name="Report.IntakeColArea" xml:space="preserve">
+    <value>Service Area</value>
+  </data>
+  <data name="Report.IntakeColItems" xml:space="preserve">
+    <value>Items Identified</value>
+  </data>
+  <data name="Report.IntakeItemCountOne" xml:space="preserve">
+    <value>1 item</value>
+  </data>
+  <data name="Report.IntakeItemCountMany" xml:space="preserve">
+    <value>{0} items</value>
+  </data>
+  <data name="Report.IntakeSectionBenchmark" xml:space="preserve">
+    <value>Performance Baseline</value>
+  </data>
 </root>

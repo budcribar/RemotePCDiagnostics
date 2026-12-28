@@ -454,18 +454,28 @@ public sealed partial class ShopRelayClient(HttpClient? httpClient = null, ILogg
         return $"IR-{generated.UtcDateTime:yyyyMMdd}-{suffix}";
     }
 
-    public static ShopReportUploadRequest CreateIntakeReportRequest(string machineName, string html, string verdict, DateTimeOffset? generated = null)
+    public static ShopReportUploadRequest CreateIntakeReportRequest(
+        string machineName,
+        string html,
+        string verdict,
+        DateTimeOffset? generated = null,
+        string? manufacturerModel = null,
+        string? serialNumber = null)
     {
         var when = generated ?? DateTimeOffset.UtcNow;
         var hash = ComputeSha256Hex(html);
         var id = BuildIntakeReportId(when, hash);
         var resolvedMachine = string.IsNullOrWhiteSpace(machineName) ? Localization.OsTerminology.Adapt("Windows PC") : machineName.Trim();
+        var model = string.IsNullOrWhiteSpace(manufacturerModel) ? null : manufacturerModel.Trim();
+        var serial = string.IsNullOrWhiteSpace(serialNumber) ? null : serialNumber.Trim();
         return new ShopReportUploadRequest(
             Id: id,
             Kind: KindIntakeReport,
             Title: $"PC Intake & Diagnostic Report — {resolvedMachine}",
             Html: html,
             MachineName: resolvedMachine,
+            ManufacturerModel: model,
+            SerialNumber: serial,
             Verdict: string.IsNullOrWhiteSpace(verdict) ? "INTAKE" : verdict.Trim(),
             VerificationHash: hash);
     }
@@ -499,18 +509,27 @@ public sealed partial class ShopRelayClient(HttpClient? httpClient = null, ILogg
             VerificationHash: snapshot.VerificationHash);
     }
 
-    public static ShopReportUploadRequest CreateServiceReportRequest(string machineName, string html, DateTimeOffset? generated = null)
+    public static ShopReportUploadRequest CreateServiceReportRequest(
+        string machineName,
+        string html,
+        DateTimeOffset? generated = null,
+        string? manufacturerModel = null,
+        string? serialNumber = null)
     {
         var when = generated ?? DateTimeOffset.UtcNow;
         var hash = ComputeSha256Hex(html);
         var id = BuildServiceReportId(when, hash);
         var resolvedMachine = string.IsNullOrWhiteSpace(machineName) ? Localization.OsTerminology.Adapt("Windows PC") : machineName.Trim();
+        var model = string.IsNullOrWhiteSpace(manufacturerModel) ? null : manufacturerModel.Trim();
+        var serial = string.IsNullOrWhiteSpace(serialNumber) ? null : serialNumber.Trim();
         return new ShopReportUploadRequest(
             Id: id,
             Kind: KindServiceReport,
             Title: $"PC Service Report — {resolvedMachine}",
             Html: html,
             MachineName: resolvedMachine,
+            ManufacturerModel: model,
+            SerialNumber: serial,
             Verdict: "COMPLETED",
             VerificationHash: hash);
     }
