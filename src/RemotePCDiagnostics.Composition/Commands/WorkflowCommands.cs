@@ -67,12 +67,18 @@ public sealed class WorkflowCommands(
                 if (BusyReason is { } why)
                     return Reply(WorkflowOutcomes.Busy, why);
                 Say(null);
-                if (app.TestSettings?.Settings.Shop is { } shopPlan && flow.RunTests is not null)
+                await RefreshShopTestPlanAsync(cancellationToken).ConfigureAwait(false);
+                if (app.TestSettings?.Settings.Plan is { } shopPlan && flow.RunTests is not null)
                 {
                     var remoteIntake = shopPlan.EffectiveIntakeTests
                         .Where(id => TestPlan.TestCatalog.Find(id) is { } t
                             && t.Place != TestPlan.TestPlace.HandsOn)
                         .ToList();
+                    if (shopPlan.IntakeBenchmarkTests is { Count: > 0 }
+                        && !remoteIntake.Contains(TestPlan.TestCatalog.Benchmark, StringComparer.OrdinalIgnoreCase))
+                    {
+                        remoteIntake.Add(TestPlan.TestCatalog.Benchmark);
+                    }
                     if (remoteIntake.Count > 0)
                     {
                         var intakePlan = new ServicePlan
@@ -280,6 +286,26 @@ public sealed class WorkflowCommands(
             || serial.Equals("None", StringComparison.OrdinalIgnoreCase)))
             serial = null;
         return (string.IsNullOrWhiteSpace(model) ? null : model.Trim(), serial);
+    }
+
+    private async Task RefreshShopTestPlanAsync(CancellationToken ct)
+    {
+        if (app.TestSettings is null) return;
+        try { app.TestSettings.Reload(); } catch { }
+        var prefs = app.Preferences?.Current;
+        var group = session.Group;
+        var relayUrl = !string.IsNullOrWhiteSpace(prefs?.RelayServerUrl) ? prefs!.RelayServerUrl : session.ServerUri?.ToString();
+        if (string.IsNullOrWhiteSpace(group) || !ShopRelayClient.TryParseRelayUri(relayUrl, out var relayUri) || relayUri is null)
+            return;
+        try
+        {
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            timeout.CancelAfter(TimeSpan.FromSeconds(5));
+            var relay = app.ShopRelay ?? new ShopRelayClient();
+            if (await relay.FetchBrandingAsync(relayUri, group, timeout.Token).ConfigureAwait(false) is ShopRelayBrandingResult.Found found)
+                app.TestSettings.ApplyShopPlan(found.TestPlan);
+        }
+        catch { /* Best effort: keep cached or built-in plan when offline. */ }
     }
 
     private IReadOnlyList<WorkflowCheckItem> ResolveIntakeChecks(WorkflowState s)

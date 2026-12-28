@@ -713,6 +713,7 @@ public sealed class AgentHubWorker(
     private bool _sessionRunning;
     private string _runningSessionId = "";
     private string? _shopGroup = AgentLayout.NormalizeShopGroup(config.Group);
+    private readonly SemaphoreSlim _testPlanSyncSignal = new(0, 1);
     private bool _linkAnnounced;
     private volatile bool _stopAfterSingleSession;
 
@@ -1979,7 +1980,16 @@ public sealed class AgentHubWorker(
     {
         var normalized = AgentLayout.NormalizeShopGroup(group);
         if (normalized is null) return;
-        lock (_stateGate) _shopGroup = normalized;
+        bool changed;
+        lock (_stateGate)
+        {
+            changed = !string.Equals(_shopGroup, normalized, StringComparison.OrdinalIgnoreCase);
+            _shopGroup = normalized;
+        }
+        if (changed && _testPlanSyncSignal.CurrentCount == 0)
+        {
+            try { _testPlanSyncSignal.Release(); } catch (SemaphoreFullException) { }
+        }
     }
 
     private void AnnounceLink(bool connected)
@@ -2038,7 +2048,7 @@ public sealed class AgentHubWorker(
                     catch (OperationCanceledException) { return; }
                     catch (Exception ex) { Log($"Shop test list sync skipped: {ex.Message}"); }
                 }
-                try { await Task.Delay(_options.TestPlanSyncInterval, ct).ConfigureAwait(false); }
+                try { await _testPlanSyncSignal.WaitAsync(_options.TestPlanSyncInterval, ct).ConfigureAwait(false); }
                 catch (OperationCanceledException) { return; }
             }
         }, CancellationToken.None);
