@@ -6,6 +6,7 @@ using Xunit;
 
 namespace RemotePCDiagnostics.Tests;
 
+[Collection("Localization")]
 public sealed class IntakeReportTests
 {
     [Fact]
@@ -101,7 +102,10 @@ public sealed class IntakeReportTests
     [Fact]
     public void BuildIntake_LocalizesAllHeadingsAndLabelsInGerman()
     {
-        var previous = RemotePCDiagnostics.Core.Localization.SupportedLanguages.CurrentCode;
+        var prevCulture = System.Globalization.CultureInfo.CurrentCulture;
+        var prevUiCulture = System.Globalization.CultureInfo.CurrentUICulture;
+        var prevDefaultCulture = System.Globalization.CultureInfo.DefaultThreadCurrentCulture;
+        var prevDefaultUiCulture = System.Globalization.CultureInfo.DefaultThreadCurrentUICulture;
         try
         {
             RemotePCDiagnostics.Core.Localization.SupportedLanguages.Apply("de");
@@ -133,7 +137,11 @@ public sealed class IntakeReportTests
         }
         finally
         {
-            RemotePCDiagnostics.Core.Localization.SupportedLanguages.Apply(previous);
+            System.Globalization.CultureInfo.CurrentCulture = prevCulture;
+            System.Globalization.CultureInfo.CurrentUICulture = prevUiCulture;
+            System.Globalization.CultureInfo.DefaultThreadCurrentCulture = prevDefaultCulture;
+            System.Globalization.CultureInfo.DefaultThreadCurrentUICulture = prevDefaultUiCulture;
+            RemotePCDiagnostics.Core.Localization.SupportedLanguages.ResetActiveCultureForTests();
         }
     }
 }

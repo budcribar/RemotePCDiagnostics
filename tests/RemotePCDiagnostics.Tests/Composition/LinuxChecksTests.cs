@@ -11,6 +11,7 @@ namespace RemotePCDiagnostics.Tests.Composition;
 /// The Linux versions of the OS checks (<see cref="LinuxChecks"/>): their parsers over real tool output (journalctl, coredumpctl,
 /// systemctl, apt, dnf, /proc/acpi/wakeup) as Ubuntu 24.04 and Fedora 41 print it, and the cards they build. They run on any OS.
 /// </summary>
+[Collection("Localization")]
 public sealed class LinuxChecksTests : IDisposable
 {
     private readonly string _root = Directory.CreateTempSubdirectory("rpcd-linux-checks-").FullName;
