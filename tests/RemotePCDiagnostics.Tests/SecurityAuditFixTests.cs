@@ -151,7 +151,7 @@ public sealed class SecurityAuditFixTests
         Assert.Empty(screen.ChecksModules);
 
         var test = TestPlan.TestCatalog.Find(ModuleSlugs.SecurityAudit)!;
-        Assert.Equal(("checks", TestPlan.TestPlace.Checks, "security"), (test.GroupId, test.Place, test.CertItem));
+        Assert.Equal(("os-checks", TestPlan.TestPlace.Checks, "security"), (test.GroupId, test.Place, test.CertItem));
         Assert.All(TestPlan.BuiltInPresets.All, p => Assert.Contains(ModuleSlugs.SecurityAudit, p.Tests));
     }
 

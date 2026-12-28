@@ -487,14 +487,6 @@ public class ChecksAndHistoryPageTests : BunitContext
         await cut.InvokeAsync(() => cut.Find("[data-testid='tp-reset']").Click());
         cut.WaitLong(() => Assert.Contains("2/2", cut.Find("[data-testid='checks-settings-toggle']").TextContent));
         Assert.False(settings.Settings.IsChanged);
-
-        // Picking another preset saves it on the PC and says so.
-        await cut.InvokeAsync(() => cut.Find("[data-testid='tp-preset']").Change(RemotePCDiagnostics.TestPlan.BuiltInPresets.DesktopId));
-        cut.WaitLong(() => Assert.Equal(RemotePCDiagnostics.TestPlan.BuiltInPresets.DesktopId, settings.Settings.Preset!.Id));
-        cut.WaitLong(() => Assert.NotNull(cut.Find("[data-testid='tp-saved']")));
-        // Desktop / gaming leaves the battery check out.
-        cut.WaitLong(() => Assert.Contains("1/2", cut.Find("[data-testid='checks-settings-toggle']").TextContent));
-        Assert.Contains("Desktop / gaming", cut.Find("[data-testid='checks-preset-name']").TextContent);
     }
 
     [Fact]

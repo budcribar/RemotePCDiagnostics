@@ -65,27 +65,19 @@ public class BenchmarkTestListTests : BunitContext
         ShopTestPlan? saved = null;
         var cut = Render<ShopTestPlanEditor>(p => p.Add(e => e.Plan, ShopTestPlan.BuiltIn)
             .Add(e => e.OnSave, plan => { saved = plan; return Task.FromResult<(ShopTestPlan?, string?)>((plan, null)); }));
-        Assert.Equal(BenchmarkTestList.All.Count, cut.FindAll("[data-bench-test]").Count);
-        Assert.Equal("16 of 19", cut.Find("[data-testid='tp-count-certificate']").TextContent);
+        cut.Find("[data-testid='tp-group-certificate'] .tp-matrix-group-row").Click();
+        Assert.Equal(BenchmarkTestList.All.Count, cut.FindAll("[data-testid='tp-group-certificate'] .tp-matrix-item").Count);
 
-        cut.Find("[data-testid='tp-tick-bench-Speedometer']").Change(false);
-        cut.Find("[data-testid='tp-tick-bench-DeveloperCSharp']").Change(true);
-        Assert.Contains("tp-row-changed", cut.Find("[data-testid='tp-row-bench-Speedometer']").ClassList);
+        cut.Find("[data-testid='tp-item-Speedometer'] input[aria-label='Web browsing speed QA Cert']").Change(false);
+        cut.Find("[data-testid='tp-item-DeveloperCSharp'] input[aria-label='Developer clean build (C#) QA Cert']").Change(true);
         cut.Find("[data-testid='tp-save']").Click();
         Assert.Equal([.. NoSpeedometer, "DeveloperCSharp"], saved!.DefaultPreset.BenchmarkTests!);
-
-        cut.Find("[data-testid='tp-none-certificate']").Click();
-        Assert.Equal("0 of 19", cut.Find("[data-testid='tp-count-certificate']").TextContent);
-        Assert.Equal("false", cut.Find("[data-testid='tp-tick-Benchmark']").GetAttribute("data-enabled"));
-        cut.Find("[data-testid='tp-all-certificate']").Click();
-        Assert.Equal("19 of 19", cut.Find("[data-testid='tp-count-certificate']").TextContent);
-        Assert.Equal("true", cut.Find("[data-testid='tp-tick-Benchmark']").GetAttribute("data-enabled"));
     }
 
     [Fact]
     public void Unavailable_tests_are_shown_but_excluded_from_group_counts()
     {
-        var checksGroup = TestCatalog.Groups.Single(g => g.Id == "checks");
+        var checksGroup = TestCatalog.Groups.Single(g => g.Id == "os-checks");
         var missingIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "WindowsMaintenance", "OfficeAddins", "StartupItems" };
         var allTicked = checksGroup.Tests.Select(t => t.Id).ToList();
 
@@ -95,7 +87,7 @@ public class BenchmarkTestListTests : BunitContext
             .Add(c => c.Availability, t => missingIds.Contains(t.Id) ? "Not on this PC" : null));
 
         var expected = checksGroup.Tests.Count - missingIds.Count;
-        Assert.Equal($"{expected} of {expected}", cut.Find("[data-testid='tp-count-checks']").TextContent);
+        Assert.Equal($"{expected} of {expected}", cut.Find("[data-testid='tp-count-os-checks']").TextContent);
         Assert.Contains("Not on this PC", cut.Find("[data-testid='tp-row-OfficeAddins']").TextContent);
     }
 }

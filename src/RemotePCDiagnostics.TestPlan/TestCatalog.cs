@@ -41,10 +41,8 @@ public static class TestCatalog
     public const string Benchmark = "Benchmark";
     public const string WindowsIntegrity = "WindowsIntegrity";
     public const string KeyboardTest = "KeyboardTest";
-    public const string ExternalKeyboardTest = "ExternalKeyboardTest";
     public const string DisplayTest = "DisplayTest";
     public const string PointerTest = "PointerTest";
-    public const string ExternalMouseTest = "ExternalMouseTest";
 
     public static IReadOnlyList<TestGroup> Groups { get; } =
     [
@@ -99,8 +97,6 @@ public static class TestCatalog
         [
             new(KeyboardTest, "Internal keyboard (built-in)", "bench", TestPlace.HandsOn, "keyboard", [KeyboardTest]),
             new(PointerTest, "Touchpad & touchscreen (built-in)", "bench", TestPlace.HandsOn, "pointer", [PointerTest]),
-            new(ExternalKeyboardTest, "External keyboard (USB / Bluetooth)", "bench", TestPlace.HandsOn, null, [ExternalKeyboardTest]),
-            new(ExternalMouseTest, "External mouse (USB / Bluetooth)", "bench", TestPlace.HandsOn, null, [ExternalMouseTest]),
             new(DisplayTest, "Display (dead pixels & uniformity)", "bench", TestPlace.HandsOn, "display", [DisplayTest]),
             new("SpeakerToMic", "Speaker to microphone loopback (automated)", "bench", TestPlace.HandsOn, "audio"),
             new("Webcam", "Webcam capture (automated)", "bench", TestPlace.HandsOn, "webcam"),

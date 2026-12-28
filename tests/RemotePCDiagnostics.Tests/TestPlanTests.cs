@@ -39,8 +39,6 @@ public class TestPlanTests : BunitContext
         Assert.Contains("SoundCheck", BuiltInPresets.Standard.Tests);
         Assert.DoesNotContain("MicToSpeaker", BuiltInPresets.Standard.Tests);
         Assert.DoesNotContain("AudioDevices", BuiltInPresets.Standard.Tests);
-        Assert.DoesNotContain(TestCatalog.ExternalKeyboardTest, BuiltInPresets.Standard.Tests);
-        Assert.DoesNotContain(TestCatalog.ExternalMouseTest, BuiltInPresets.Standard.Tests);
     }
 
     [Fact]

@@ -235,19 +235,20 @@ public sealed class ServicePageTests : BunitContext
         var cut = Page(flow);
 
         Dump("1-choose", cut.Markup);
-        // Step 1: only the shop's configurations, the one for this kind of PC picked.
-        Assert.Contains("is-picked", cut.Find("[data-testid='service-config-laptop']").ClassList);
-        Assert.Contains("5 tests and a QA certificate", cut.Find("[data-testid='service-config-laptop']").TextContent); // only what this PC can run
-        Assert.DoesNotContain("certificate", cut.Find("[data-testid='service-config-quick']").TextContent);
+        // Step 1: the shop's standard configuration is picked.
+        Assert.Contains("is-picked", cut.Find("[data-testid='service-config-standard']").ClassList);
+        Assert.Contains("6 tests and a QA certificate", cut.Find("[data-testid='service-config-standard']").TextContent); // only what this PC can run
         Assert.Empty(cut.FindAll("[data-testid='service-modify-list']"));
         Dump("1-choose", cut.Markup);
 
         cut.Press("[data-testid='service-modify']");
-        cut.Press("[data-testid='tp-group-toggle-checks']");
+        cut.Press("[data-testid='tp-group-toggle-hw-checks']");
         cut.Set("[data-testid='tp-tick-Sound']", false);
-        cut.WaitForAssertion(() => Assert.Contains("4 tests", cut.Find("[data-testid='service-config-laptop']").TextContent));
+        cut.WaitForAssertion(() => Assert.Contains("5 tests", cut.Find("[data-testid='service-config-standard']").TextContent));
         Assert.NotNull(cut.Find("[data-testid='service-undo-changes']"));
         Dump("2-modify", cut.Markup);
+        cut.Press("[data-testid='tp-group-toggle-bench']");
+        cut.Set("[data-testid='tp-tick-UsbPortCheck']", false);
         cut.Press("[data-testid='tp-group-toggle-certificate']");
         cut.Set("[data-testid='tp-tick-Benchmark']", false);
 

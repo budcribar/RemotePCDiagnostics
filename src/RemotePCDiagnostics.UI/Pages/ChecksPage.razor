@@ -467,8 +467,8 @@
     private void ToggleChecksPanel() => _checksOpen = !_checksOpen;
 
 
-    private static readonly string[] CheckPickerGroups = ["checks", "long-scans"];
-    private static readonly string[] StressPickerGroups = ["stress", "long-scans"];
+    private static readonly string[] CheckPickerGroups = ["hw-checks", "os-checks", "deep-scans"];
+    private static readonly string[] StressPickerGroups = ["stress", "deep-scans"];
 
     private Task SaveTests(RemotePCDiagnostics.TestPlan.PcTestSettings next)
     {
