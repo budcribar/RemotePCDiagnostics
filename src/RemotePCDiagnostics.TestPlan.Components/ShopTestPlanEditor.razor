@@ -1,5 +1,5 @@
-@* The portal's Test defaults editor: the shop's presets, their ticks and the QA settings. Changes stay a draft, clearly marked, until
-   Save; Discard drops them. After a save it shows when, by whom, the version, and how many PCs have it (RolloutText from the host). *@
+@* The portal's Test defaults editor: one uniform 6-row collapsible table with Intake and QA Cert columns (no presets).
+   Changes stay a draft until Save; Discard drops them. *@
 <div class="tp-editor" data-testid="tp-editor" data-dirty="@(IsDirty ? "true" : "false")" data-revision="@Plan.Revision">
     <div class="tp-savebar @(IsDirty ? "is-dirty" : "")" data-testid="tp-savebar" role="status">
         @if (IsDirty)
@@ -30,122 +30,157 @@
         {
             <span class="tp-rollout" data-testid="tp-rollout"> · @RolloutText</span>
         }
+        @if (!ReadOnly)
+        {
+            <button type="button" class="tp-link tp-restore-right" data-testid="tp-restore" @onclick="RestoreDefaults">Reset to defaults</button>
+        }
         @if (_error is not null)
         {
             <span class="tp-error" role="alert" data-testid="tp-error">@_error</span>
         }
     </div>
 
-    <div class="tp-presets" data-testid="tp-presets">
-        <label class="tp-preset-label">
-            <span>Preset</span>
-            <select data-testid="tp-preset" value="@_selectedId" @onchange="e => Select(e.Value?.ToString())">
-                @foreach (var p in _draft.Presets)
-                {
-                    <option value="@p.Id">@p.Name@(IsDefault(p) ? " (default)" : "")@(PresetDirty(p) ? " •" : "")</option>
-                }
-            </select>
-        </label>
-        @if (!ReadOnly)
-        {
-            <button type="button" class="tp-btn" data-testid="tp-new" disabled="@(_draft.Presets.Count >= TestPlanRules.MaxPresets)" @onclick="NewPreset">New preset</button>
-            <button type="button" class="tp-btn" data-testid="tp-duplicate" disabled="@(Selected is null || _draft.Presets.Count >= TestPlanRules.MaxPresets)" @onclick="Duplicate">Duplicate</button>
-            <button type="button" class="tp-btn" data-testid="tp-make-default" disabled="@(Selected is null || IsDefault(Selected))" @onclick="MakeDefault">Make default</button>
-            <button type="button" class="tp-btn tp-btn-danger" data-testid="tp-delete" disabled="@(Selected is null || _draft.Presets.Count <= 1)" @onclick="Delete">Delete</button>
-            <button type="button" class="tp-link" data-testid="tp-restore" @onclick="RestoreBuiltIns">Restore built-in presets</button>
-        }
-    </div>
-
-    @if (Selected is { } sel)
+    @if (QaPreset is { } qa)
     {
-        <div class="tp-preset-edit">
-            <label class="tp-name">
-                <span>Name</span>
-                <input type="text" data-testid="tp-name" maxlength="@TestPlanRules.MaxNameLength" value="@sel.Name" disabled="@ReadOnly"
-                       @onchange="e => Rename(e.Value?.ToString())" />
-            </label>
-            <span class="tp-seg" role="group" aria-label="Stress test length">
-                <button type="button" class="@(sel.StressLength == StressLength.Short ? "on" : "")" data-testid="tp-stress-short" disabled="@ReadOnly"
-                        aria-pressed="@(sel.StressLength == StressLength.Short ? "true" : "false")" @onclick="() => SetLength(StressLength.Short)">Short stress tests</button>
-                <button type="button" class="@(sel.StressLength == StressLength.Extended ? "on" : "")" data-testid="tp-stress-extended" disabled="@ReadOnly"
-                        aria-pressed="@(sel.StressLength == StressLength.Extended ? "true" : "false")" @onclick="() => SetLength(StressLength.Extended)">Extended</button>
-            </span>
-            <label class="tp-name">
-                <span>Pick automatically for</span>
-                <select data-testid="tp-auto-for" disabled="@ReadOnly" value="@(sel.AutoFor ?? "")" @onchange="e => SetAutoFor(e.Value?.ToString())">
-                    <option value="">No PCs</option>
-                    <option value="@PcKinds.Laptop">Laptops</option>
-                    <option value="@PcKinds.Desktop">Desktops</option>
-                    <option value="@PcKinds.Gaming">Gaming PCs</option>
-                </select>
-            </label>
-            <label class="tp-name">
-                <input type="checkbox" data-testid="tp-make-certificate" disabled="@ReadOnly" checked="@sel.MakeCertificate"
-                       @onchange="e => ChangeSelected(p => p with { MakeCertificate = e.Value is true })" />
-                <span>Make a QA certificate</span>
-            </label>
-            <span class="tp-count" data-testid="tp-total">@sel.Tests.Count of @TestCatalog.All.Count tests</span>
+        <div class="tp-summary-bar" data-testid="tp-summary">
+            <div class="tp-summary-counts">
+                <span class="tp-pill" data-testid="tp-intake-total">Intake: <strong>@TotalIntakeCount</strong></span>
+                <span class="tp-pill" data-testid="tp-qa-total">QA Cert: <strong>@TotalQaCount</strong></span>
+            </div>
+            <div class="tp-summary-opts">
+                <span class="tp-seg" role="group" aria-label="Stress test length">
+                    <button type="button" class="@(qa.StressLength == StressLength.Short ? "on" : "")" data-testid="tp-stress-short" disabled="@ReadOnly"
+                            aria-pressed="@(qa.StressLength == StressLength.Short ? "true" : "false")" @onclick="() => SetLength(StressLength.Short)">Short stress</button>
+                    <button type="button" class="@(qa.StressLength == StressLength.Extended ? "on" : "")" data-testid="tp-stress-extended" disabled="@ReadOnly"
+                            aria-pressed="@(qa.StressLength == StressLength.Extended ? "true" : "false")" @onclick="() => SetLength(StressLength.Extended)">Extended</button>
+                </span>
+                <label class="tp-field tp-field-inline">
+                    <span>Re-check after fixes</span>
+                    <select data-testid="tp-skip" disabled="@ReadOnly" value="@_draft.SkipPassing" @onchange="e => Change(p => p with { SkipPassing = SkipPassingModes.Normalize(e.Value?.ToString()) })">
+                        <option value="@SkipPassingModes.Interactive">Skip passing bench tests</option>
+                        <option value="@SkipPassingModes.InteractiveAndLong">Skip passing bench &amp; deep scans</option>
+                        <option value="@SkipPassingModes.All">Skip all passing</option>
+                        <option value="@SkipPassingModes.None">Re-run everything</option>
+                    </select>
+                </label>
+            </div>
         </div>
-        <TestChecklist Ticked="sel.Tests" CertificateTicked="sel.EffectiveCertificateTests" Baseline="@SavedPreset(sel.Id)?.Tests"
-                       BenchmarkTicked="sel.EffectiveBenchmarkTests" BenchmarkBaseline="@SavedPreset(sel.Id)?.EffectiveBenchmarkTests"
-                       Disabled="ReadOnly" OnChange="TicksChanged" OnCertificateChange="CertificateTicksChanged" />
-    }
 
-    <section class="tp-group tp-qa" data-testid="tp-qa-settings">
-        <header class="tp-group-head"><strong class="tp-group-title">After the fixes</strong></header>
-        <label class="tp-field">
-            <span>When the PC is checked again, skip tests that already passed</span>
-            <select data-testid="tp-skip" disabled="@ReadOnly" value="@_draft.SkipPassing" @onchange="e => Change(p => p with { SkipPassing = SkipPassingModes.Normalize(e.Value?.ToString()) })">
-                <option value="@SkipPassingModes.Interactive">Hands-on tests</option>
-                <option value="@SkipPassingModes.InteractiveAndLong">Hands-on and long tests (stress, self-test, cooling, DISM/SFC)</option>
-                <option value="@SkipPassingModes.All">All passing tests</option>
-                <option value="@SkipPassingModes.None">Nothing (re-run everything ticked)</option>
-            </select>
-        </label>
-    </section>
+        <div class="tp-matrix" data-testid="tp-matrix">
+            <div class="tp-matrix-head">
+                <div class="tp-matrix-col-name">
+                    <span>Test category</span>
+                    <button type="button" class="tp-link" data-testid="tp-expand-all" @onclick="ToggleExpandAll">
+                        @(_openGroups.Count == TestCatalog.Groups.Count ? "Collapse all" : "Expand all")
+                    </button>
+                </div>
+                <div class="tp-matrix-col-check">Intake</div>
+                <div class="tp-matrix-col-check">QA Cert</div>
+            </div>
+
+            @foreach (var g in TestCatalog.Groups)
+            {
+                var isBenchGroup = g.Id == "certificate";
+                var isOpen = _openGroups.Contains(g.Id);
+                var items = isBenchGroup
+                    ? BenchmarkTestList.All.Select(b => (Id: b.Id, Title: b.Title, IsBench: true)).ToList()
+                    : g.Tests.Select(t => (Id: t.Id, Title: t.Title, IsBench: false)).ToList();
+                var inCount = items.Count(x => x.IsBench ? IsBenchIntake(x.Id) : IsTestIntake(x.Id));
+                var qaCount = items.Count(x => x.IsBench ? IsBenchQa(x.Id) : IsTestQa(x.Id));
+                var inAll = inCount == items.Count;
+                var qaAll = qaCount == items.Count;
+
+                <div class="tp-matrix-group" data-testid="tp-group-@g.Id">
+                    <div class="tp-matrix-group-row" @onclick="() => ToggleGroup(g.Id)">
+                        <div class="tp-matrix-col-name">
+                            <span class="tp-caret" aria-hidden="true">@(isOpen ? "▾" : "▸")</span>
+                            <span class="tp-group-meta">
+                                <strong class="tp-group-title">@g.Title</strong>
+                                <span class="tp-group-sub">@g.Note</span>
+                            </span>
+                        </div>
+                        <div class="tp-matrix-col-check" @onclick:stopPropagation="true">
+                            <input type="checkbox" aria-label="@($"{g.Title} Intake")" disabled="@ReadOnly" checked="@inAll"
+                                   @onchange="_ => ToggleGroupColumn(g.Id, isBenchGroup, isIntake: true, !inAll)" />
+                            <span class="tp-count">@inCount/@items.Count</span>
+                        </div>
+                        <div class="tp-matrix-col-check" @onclick:stopPropagation="true">
+                            <input type="checkbox" aria-label="@($"{g.Title} QA Cert")" disabled="@ReadOnly" checked="@qaAll"
+                                   @onchange="_ => ToggleGroupColumn(g.Id, isBenchGroup, isIntake: false, !qaAll)" />
+                            <span class="tp-count">@qaCount/@items.Count</span>
+                        </div>
+                    </div>
+
+                    @if (isOpen)
+                    {
+                        <div class="tp-matrix-children">
+                            @foreach (var item in items)
+                            {
+                                var inOn = item.IsBench ? IsBenchIntake(item.Id) : IsTestIntake(item.Id);
+                                var qaOn = item.IsBench ? IsBenchQa(item.Id) : IsTestQa(item.Id);
+                                <div class="tp-matrix-item @(!inOn && !qaOn ? "is-muted" : "")" data-testid="tp-item-@item.Id">
+                                    <div class="tp-matrix-col-name tp-item-name">@item.Title</div>
+                                    <div class="tp-matrix-col-check">
+                                        <input type="checkbox" aria-label="@($"{item.Title} Intake")" disabled="@ReadOnly" checked="@inOn"
+                                               @onchange="e => SetItem(item.Id, item.IsBench, isIntake: true, e.Value is true)" />
+                                    </div>
+                                    <div class="tp-matrix-col-check">
+                                        <input type="checkbox" aria-label="@($"{item.Title} QA Cert")" disabled="@ReadOnly" checked="@qaOn"
+                                               @onchange="e => SetItem(item.Id, item.IsBench, isIntake: false, e.Value is true)" />
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    }
 </div>
 
 @code {
-    /// <summary>The shop's saved plan. A new value (after a save, or a reload) replaces the draft when it has no unsaved changes.</summary>
     [Parameter, EditorRequired] public ShopTestPlan Plan { get; set; } = ShopTestPlan.BuiltIn;
-
-    /// <summary>Saves the draft. Returns the saved plan (with its new revision and stamp), or an error to show.</summary>
     [Parameter] public Func<ShopTestPlan, Task<(ShopTestPlan? Saved, string? Error)>>? OnSave { get; set; }
-
-    /// <summary>Raised when the draft gains or loses unsaved changes, so the host can guard navigation.</summary>
     [Parameter] public EventCallback<bool> OnDirtyChanged { get; set; }
-
-    /// <summary>"12 of 14 PCs have version 4 · 2 waiting": the host counts the PCs.</summary>
     [Parameter] public string? RolloutText { get; set; }
-
     [Parameter] public Func<DateTimeOffset, string>? FormatTime { get; set; }
     [Parameter] public bool ReadOnly { get; set; }
 
     private ShopTestPlan _draft = ShopTestPlan.BuiltIn;
     private ShopTestPlan? _lastPlan;
-    private string? _selectedId;
+    private readonly HashSet<string> _openGroups = new(StringComparer.OrdinalIgnoreCase);
     private bool _saving, _justSaved, _wasDirty;
     private string? _error;
 
     public bool IsDirty => !_draft.SameContent(Plan.Normalized());
+    private TestPreset? QaPreset => _draft.DefaultPreset;
 
-    private TestPreset? Selected => _draft.Find(_selectedId) ?? _draft.Presets.FirstOrDefault();
-    private TestPreset? SavedPreset(string id) => Plan.Normalized().Find(id);
-    private bool IsDefault(TestPreset p) => string.Equals(p.Id, _draft.DefaultPresetId, StringComparison.OrdinalIgnoreCase);
-    private bool PresetDirty(TestPreset p) => SavedPreset(p.Id) is not { } s || s.Name != p.Name || !s.SameTests(p);
+    private int TotalIntakeCount => _draft.EffectiveIntakeTests.Count(id => !string.Equals(id, TestCatalog.Benchmark, StringComparison.OrdinalIgnoreCase)) + _draft.IntakeBenchmarkTests.Count;
+    private int TotalQaCount => (QaPreset?.Tests.Count(id => !string.Equals(id, TestCatalog.Benchmark, StringComparison.OrdinalIgnoreCase)) ?? 0) + (QaPreset?.EffectiveBenchmarkTests.Count ?? 0);
+
+    private bool IsTestIntake(string id) => _draft.EffectiveIntakeTests.Contains(id, StringComparer.OrdinalIgnoreCase);
+    private bool IsTestQa(string id) => QaPreset?.Has(id) == true;
+    private bool IsBenchIntake(string id) => _draft.IntakeBenchmarkTests.Contains(id, StringComparer.OrdinalIgnoreCase);
+    private bool IsBenchQa(string id) => QaPreset?.EffectiveBenchmarkTests.Contains(id, StringComparer.OrdinalIgnoreCase) == true;
 
     protected override void OnParametersSet()
     {
         if (ReferenceEquals(_lastPlan, Plan)) return;
-        var dirty = _lastPlan is not null && IsDirtyAgainst(_lastPlan);
+        var dirty = _lastPlan is not null && !_draft.SameContent(_lastPlan.Normalized());
         _lastPlan = Plan;
         if (!dirty) _draft = Plan.Normalized();
-        if (_draft.Find(_selectedId) is null) _selectedId = _draft.DefaultPresetId;
     }
 
-    private bool IsDirtyAgainst(ShopTestPlan plan) => !_draft.SameContent(plan.Normalized());
+    private void ToggleGroup(string id)
+    {
+        if (!_openGroups.Remove(id)) _openGroups.Add(id);
+    }
 
-    private void Select(string? id) => _selectedId = _draft.Find(id)?.Id ?? _selectedId;
+    private void ToggleExpandAll()
+    {
+        if (_openGroups.Count == TestCatalog.Groups.Count) _openGroups.Clear();
+        else foreach (var g in TestCatalog.Groups) _openGroups.Add(g.Id);
+    }
 
     private Task Change(Func<ShopTestPlan, ShopTestPlan> change)
     {
@@ -156,148 +191,125 @@
         return NotifyDirty();
     }
 
-    private Task ChangeSelected(Func<TestPreset, TestPreset> change) =>
-        Selected is { } sel ? Change(p => p with { Presets = p.Presets.Select(x => x.Id == sel.Id ? change(x) : x).ToList() }) : Task.CompletedTask;
-
-    private Task TicksChanged(IReadOnlyDictionary<string, bool> ticks) => ChangeSelected(p =>
-    {
-        var (changes, benchmark) = BenchmarkTestList.Split(ticks, p.EffectiveBenchmarkTests);
-        var set = new HashSet<string>(p.Tests, StringComparer.OrdinalIgnoreCase);
-        var certSet = p.CertificateTests is not null ? new HashSet<string>(p.EffectiveCertificateTests, StringComparer.OrdinalIgnoreCase) : null;
-        foreach (var (id, on) in changes)
+    private Task ChangeQaPreset(Func<TestPreset, TestPreset> change) =>
+        Change(plan =>
         {
-            if (on)
+            var current = plan.DefaultPreset;
+            var updated = change(current);
+            return plan with { Presets = [updated], DefaultPresetId = updated.Id };
+        });
+
+    private Task SetLength(StressLength length) => ChangeQaPreset(p => p with { StressLength = length });
+
+    private Task SetItem(string id, bool isBench, bool isIntake, bool on)
+    {
+        if (isIntake)
+        {
+            if (isBench)
             {
-                if (set.Add(id) && certSet is not null && TestCatalog.Find(id)?.CertItem is not null)
-                    certSet.Add(id);
+                return Change(p =>
+                {
+                    var set = new HashSet<string>(p.IntakeBenchmarkTests, StringComparer.OrdinalIgnoreCase);
+                    if (on) set.Add(id); else set.Remove(id);
+                    return p with { IntakeBenchmarkTests = BenchmarkTestList.Normalize(set) };
+                });
             }
-            else
+            return Change(p =>
             {
-                set.Remove(id);
-                certSet?.Remove(id);
-            }
+                var set = new HashSet<string>(p.EffectiveIntakeTests, StringComparer.OrdinalIgnoreCase);
+                if (on) set.Add(id); else set.Remove(id);
+                return p with { IntakeTests = TestCatalog.Normalize(set) };
+            });
         }
-        return p with
-        {
-            Tests = TestCatalog.Normalize(set),
-            CertificateTests = certSet is null ? null : TestCatalog.Normalize(certSet),
-            BenchmarkTests = benchmark ?? p.BenchmarkTests,
-        };
-    });
 
-    private Task CertificateTicksChanged(IReadOnlyDictionary<string, bool> changes) => ChangeSelected(p =>
-    {
-        var certSet = new HashSet<string>(p.EffectiveCertificateTests, StringComparer.OrdinalIgnoreCase);
-        foreach (var (id, on) in changes)
+        if (isBench)
         {
-            if (on && p.Has(id)) certSet.Add(id);
-            else certSet.Remove(id);
+            return ChangeQaPreset(p =>
+            {
+                var set = new HashSet<string>(p.EffectiveBenchmarkTests, StringComparer.OrdinalIgnoreCase);
+                if (on) set.Add(id); else set.Remove(id);
+                var norm = BenchmarkTestList.Normalize(set);
+                var tests = new HashSet<string>(p.Tests, StringComparer.OrdinalIgnoreCase);
+                if (norm.Count > 0) tests.Add(TestCatalog.Benchmark); else tests.Remove(TestCatalog.Benchmark);
+                var normTests = TestCatalog.Normalize(tests);
+                return p with { Tests = normTests, CertificateTests = normTests, BenchmarkTests = norm };
+            });
         }
-        return p with { CertificateTests = TestCatalog.Normalize(certSet) };
-    });
-
-    private Task Rename(string? name)
-    {
-        var clean = TestPlanRules.CleanName(name);
-        return clean.Length == 0 ? Task.CompletedTask : ChangeSelected(p => p with { Name = clean });
-    }
-
-    private Task SetLength(StressLength length) => ChangeSelected(p => p with { StressLength = length });
-
-    /// <summary>Gives the selected preset this kind of PC, and takes it from the preset that had it.</summary>
-    private Task SetAutoFor(string? kind)
-    {
-        var auto = PcKinds.Normalize(kind);
-        return Selected is not { } sel ? Task.CompletedTask : Change(p => p with
+        return ChangeQaPreset(p =>
         {
-            Presets = p.Presets.Select(x => x.Id == sel.Id ? x with { AutoFor = auto } : auto is not null && x.AutoFor == auto ? x with { AutoFor = null } : x).ToList(),
+            var tests = new HashSet<string>(p.Tests, StringComparer.OrdinalIgnoreCase);
+            if (on) tests.Add(id); else tests.Remove(id);
+            var normTests = TestCatalog.Normalize(tests);
+            return p with { Tests = normTests, CertificateTests = normTests };
         });
     }
 
-    private Task MakeDefault() => Selected is { } sel ? Change(p => p with { DefaultPresetId = sel.Id }) : Task.CompletedTask;
-
-    private Task NewPreset() => AddPreset(new TestPreset { Name = UniqueName("New preset"), Tests = BuiltInPresets.Standard.Tests });
-
-    private Task Duplicate() => Selected is { } sel ? AddPreset(sel with { Id = "", AutoFor = null, Name = UniqueName(sel.Name + " copy") }) : Task.CompletedTask;
-
-    private async Task AddPreset(TestPreset preset)
+    private Task ToggleGroupColumn(string groupId, bool isBenchGroup, bool isIntake, bool on)
     {
-        var id = TestPlanRules.IdFromName(preset.Name);
-        var unique = id;
-        for (var n = 2; _draft.Find(unique) is not null; n++) unique = $"{id}-{n}";
-        await Change(p => p with { Presets = [.. p.Presets, preset with { Id = unique }] });
-        _selectedId = unique;
-    }
-
-    private string UniqueName(string name)
-    {
-        name = TestPlanRules.CleanName(name);
-        var candidate = name;
-        for (var n = 2; _draft.Presets.Any(p => string.Equals(p.Name, candidate, StringComparison.OrdinalIgnoreCase)); n++)
-            candidate = TestPlanRules.CleanName($"{name} {n}");
-        return candidate;
-    }
-
-    private async Task Delete()
-    {
-        if (Selected is not { } sel || _draft.Presets.Count <= 1) return;
-        await Change(p => p with
+        if (isBenchGroup)
         {
-            Presets = p.Presets.Where(x => x.Id != sel.Id).ToList(),
-            DefaultPresetId = IsDefault(sel) ? p.Presets.First(x => x.Id != sel.Id).Id : p.DefaultPresetId,
+            var all = on ? BenchmarkTestList.All.Select(b => b.Id).ToList() : [];
+            if (isIntake)
+                return Change(p => p with { IntakeBenchmarkTests = all });
+            return ChangeQaPreset(p =>
+            {
+                var tests = new HashSet<string>(p.Tests, StringComparer.OrdinalIgnoreCase);
+                if (on) tests.Add(TestCatalog.Benchmark); else tests.Remove(TestCatalog.Benchmark);
+                var normTests = TestCatalog.Normalize(tests);
+                return p with { Tests = normTests, CertificateTests = normTests, BenchmarkTests = all };
+            });
+        }
+
+        var groupIds = TestCatalog.Group(groupId)?.Tests.Select(t => t.Id).ToList() ?? [];
+        if (isIntake)
+        {
+            return Change(p =>
+            {
+                var set = new HashSet<string>(p.EffectiveIntakeTests, StringComparer.OrdinalIgnoreCase);
+                foreach (var id in groupIds) { if (on) set.Add(id); else set.Remove(id); }
+                return p with { IntakeTests = TestCatalog.Normalize(set) };
+            });
+        }
+        return ChangeQaPreset(p =>
+        {
+            var set = new HashSet<string>(p.Tests, StringComparer.OrdinalIgnoreCase);
+            foreach (var id in groupIds) { if (on) set.Add(id); else set.Remove(id); }
+            var normTests = TestCatalog.Normalize(set);
+            return p with { Tests = normTests, CertificateTests = normTests };
         });
-        _selectedId = _draft.DefaultPresetId;
     }
 
-    /// <summary>Adds back any built-in preset that was deleted, and resets the ones that are still there to their built-in ticks.</summary>
-    private Task RestoreBuiltIns() => Change(p =>
-    {
-        // The built-in ones take their kinds of PC back.
-        var list = p.Presets.Where(x => BuiltInPresets.All.All(b => b.Id != x.Id)).Select(x => BuiltInPresets.All.Any(b => b.AutoFor == x.AutoFor) ? x with { AutoFor = null } : x).ToList();
-        return p with { Presets = [.. BuiltInPresets.All, .. list] };
-    });
+    private Task RestoreDefaults() => Change(p => ShopTestPlan.BuiltIn with { Revision = p.Revision, UpdatedAt = p.UpdatedAt, UpdatedBy = p.UpdatedBy });
 
     private Task Discard()
     {
         _draft = Plan.Normalized();
-        if (_draft.Find(_selectedId) is null) _selectedId = _draft.DefaultPresetId;
         _error = null;
+        _justSaved = false;
         return NotifyDirty();
     }
 
     private async Task SaveAsync()
     {
-        if (OnSave is null || _saving || ReadOnly) return;
+        if (ReadOnly || _saving || OnSave is null) return;
         _saving = true;
         _error = null;
         try
         {
-            var (saved, error) = await OnSave(_draft with { Revision = Plan.Revision });
-            if (saved is null)
-            {
-                _error = error ?? "Couldn't save. Your changes are still here; try Save again.";
-                return;
-            }
-            _lastPlan = Plan = saved;
-            _draft = saved.Normalized();
+            var (saved, error) = await OnSave(_draft);
+            if (error is not null) { _error = error; return; }
+            if (saved is not null) { Plan = saved; _lastPlan = saved; _draft = saved.Normalized(); }
             _justSaved = true;
-        }
-        catch (Exception ex)
-        {
-            _error = "Couldn't save: " + ex.Message;
-        }
-        finally
-        {
-            _saving = false;
             await NotifyDirty();
         }
+        finally { _saving = false; }
     }
 
-    private async Task NotifyDirty()
+    private Task NotifyDirty()
     {
         var dirty = IsDirty;
-        if (dirty == _wasDirty) return;
+        if (dirty == _wasDirty) return Task.CompletedTask;
         _wasDirty = dirty;
-        await OnDirtyChanged.InvokeAsync(dirty);
+        return OnDirtyChanged.InvokeAsync(dirty);
     }
 }

@@ -83,7 +83,7 @@ public sealed record TestPreset
         return this with
         {
             Tests = [.. Tests, .. take.Select(t => t.Id)],
-            CertificateTests = CertificateTests is null ? null : [.. CertificateTests, .. take.Where(t => t.CertItem is not null).Select(t => t.Id)],
+            CertificateTests = CertificateTests is null ? null : [.. CertificateTests, .. take.Where(t => template is not null ? template.IsOnCertificate(t.Id) : t.CertItem is not null).Select(t => t.Id)],
         };
     }
 
@@ -121,6 +121,15 @@ public sealed record ShopTestPlan
     /// <summary>The preset every PC follows until a technician picks another one or changes a tick on that PC.</summary>
     public string DefaultPresetId { get; init; } = BuiltInPresets.StandardId;
     public IReadOnlyList<TestPreset> Presets { get; init; } = BuiltInPresets.All;
+
+    /// <summary>Tests run during Intake (<c>run_intake_tests</c> / Service intake). Null uses <see cref="BuiltInPresets.DefaultIntakeTests"/>.</summary>
+    public IReadOnlyList<string>? IntakeTests { get; init; }
+
+    /// <summary>Benchmark sub-tests run during Intake (empty by default).</summary>
+    public IReadOnlyList<string> IntakeBenchmarkTests { get; init; } = [];
+
+    [JsonIgnore]
+    public IReadOnlyList<string> EffectiveIntakeTests => IntakeTests ?? BuiltInPresets.DefaultIntakeTests;
 
     public string SkipPassing { get; init; } = SkipPassingModes.Interactive;
 
@@ -171,11 +180,16 @@ public sealed record ShopTestPlan
         }
         if (presets.Count == 0) presets.AddRange(BuiltInPresets.All);
         var def = presets.FirstOrDefault(p => string.Equals(p.Id, DefaultPresetId, StringComparison.OrdinalIgnoreCase)) ?? presets[0];
+        var normIntake = IntakeTests is null ? null : TestCatalog.Normalize(IntakeTests);
+        if (normIntake is not null && normIntake.SequenceEqual(BuiltInPresets.DefaultIntakeTests, StringComparer.OrdinalIgnoreCase))
+            normIntake = null;
         return this with
         {
-            SchemaVersion = 1,
+            SchemaVersion = 2,
             Presets = presets,
             DefaultPresetId = def.Id,
+            IntakeTests = normIntake,
+            IntakeBenchmarkTests = BenchmarkTestList.Normalize(IntakeBenchmarkTests),
             SkipPassing = SkipPassingModes.Normalize(SkipPassing),
             KnownTests = TestCatalog.KnownIds,
             UpdatedBy = string.IsNullOrWhiteSpace(UpdatedBy) ? null : UpdatedBy.Trim(),
@@ -411,34 +425,51 @@ public sealed record PcTestSettings
     }
 }
 
-/// <summary>The built-in presets: the starting templates a new shop gets, and what "Restore built-in presets" adds back.</summary>
+/// <summary>The built-in defaults: one clean shop test plan for Intake, QA Cert, and Performance Benchmarks.</summary>
 public static class BuiltInPresets
 {
     public const string StandardId = "standard", LaptopId = "laptop", DesktopId = "desktop", QuickId = "quick";
 
-    private static readonly string[] AllChecks = TestCatalog.Group("checks")!.Tests.Select(t => t.Id).ToArray();
+    private static readonly string[] AllChecks = TestCatalog.All.Where(t => t.Place == TestPlace.Checks).Select(t => t.Id).ToArray();
 
+    /// <summary>Default Intake list: all 12 Hardware checks, all 11 Windows/Apps/Security checks, DISM/SFC, and quick Cooling.</summary>
+    public static IReadOnlyList<string> DefaultIntakeTests { get; } = TestCatalog.Normalize([
+        .. AllChecks,
+        TestCatalog.WindowsIntegrity,
+        "Cooling",
+    ]);
+
+    /// <summary>Default QA Cert list: all 12 Hardware, 8 Windows/Security, 3 Deep scans, 7 Stress tests, 11 Bench tests, and Benchmark.</summary>
     private static readonly string[] StandardTests =
     [
-        .. AllChecks,
-        TestCatalog.WindowsIntegrity, "DriveSelfTest",
-        "CpuStress", "MemoryTest", "DiskSpeed", "GpuStress", "GpuMemory", "NetworkTest",
-        "SpeakerToMic", "Webcam",
+        // Hardware & device checks (12/12)
+        "Osquery", "Sensors", "DeviceSensors", "DeviceDrivers", "UsbPorts", "Displays",
+        "BiosFirmware", "DriveHealth", "BatteryPower", "SleepWake", "Network", "Sound",
+        // Windows, apps & security checks (8/11)
+        "ResourceHogs", "Services", "Crashes", "WindowsMaintenance", "Programs",
+        "StartupItems", "SecurityEssentials", "SecurityAudit",
+        // Deep scans (3/4)
+        TestCatalog.WindowsIntegrity, "DriveSelfTest", "Cooling",
+        // Stress tests (7/8)
+        "CpuStress", "MemoryTest", "DiskSpeed", "GpuStress", "GpuMemory", "NetworkTest", "NpuTest",
+        // Bench & peripheral tests (11/15)
+        TestCatalog.KeyboardTest, TestCatalog.PointerTest, TestCatalog.DisplayTest,
+        "SpeakerToMic", "Webcam", "ChargerReplug", "UsbPortCheck", "DisplayOutputCheck",
+        "EthernetPort", "FingerprintReader", "SoundCheck",
+        // Performance benchmark
         TestCatalog.Benchmark,
     ];
 
-    public static TestPreset Standard { get; } = new() { Id = StandardId, Name = "RPCD standard", AutoFor = PcKinds.Desktop, Tests = TestCatalog.Normalize(StandardTests) };
+    public static TestPreset Standard { get; } = new()
+    {
+        Id = StandardId,
+        Name = "RPCD standard",
+        Tests = TestCatalog.Normalize(StandardTests),
+        CertificateTests = TestCatalog.Normalize(StandardTests),
+        MakeCertificate = true,
+    };
 
-    public static IReadOnlyList<TestPreset> All { get; } =
-    [
-        Standard,
-        new() { Id = LaptopId, Name = "Laptop refurbisher", AutoFor = PcKinds.Laptop,
-            Tests = TestCatalog.Normalize([.. StandardTests, TestCatalog.KeyboardTest, TestCatalog.DisplayTest, TestCatalog.PointerTest, "ChargerReplug", "FingerprintReader"]) },
-        new() { Id = DesktopId, Name = "Desktop / gaming", AutoFor = PcKinds.Gaming,
-            Tests = TestCatalog.Normalize([.. StandardTests.Where(id => id is not ("BatteryPower" or "Webcam" or "SleepWake")), "Cooling"]) },
-        new() { Id = QuickId, Name = "Quick intake", MakeCertificate = false,
-            Tests = TestCatalog.Normalize([.. AllChecks, TestCatalog.WindowsIntegrity]) },
-    ];
+    public static IReadOnlyList<TestPreset> All { get; } = [Standard];
 }
 
 public static class TestPlanRules

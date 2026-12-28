@@ -249,7 +249,8 @@ public sealed partial class ShopRelayClient(HttpClient? httpClient = null, ILogg
             return new ShopReportPublishResult.InvalidRequest("invalid_id");
 
         if (!string.Equals(request.Kind, KindQaCertificate, StringComparison.Ordinal)
-            && !string.Equals(request.Kind, KindServiceReport, StringComparison.Ordinal))
+            && !string.Equals(request.Kind, KindServiceReport, StringComparison.Ordinal)
+            && !string.Equals(request.Kind, KindIntakeReport, StringComparison.Ordinal))
             return new ShopReportPublishResult.InvalidRequest("invalid_kind");
 
         if (string.IsNullOrWhiteSpace(request.Html))
@@ -443,7 +444,7 @@ public sealed partial class ShopRelayClient(HttpClient? httpClient = null, ILogg
         return $"SR-{generated.UtcDateTime:yyyyMMdd}-{suffix}";
     }
 
-    public const string KindIntakeReport = "intake-report";
+    public const string KindIntakeReport = "intake_report";
 
     public static string BuildIntakeReportId(DateTimeOffset generated, string sha256Hex)
     {

@@ -795,16 +795,20 @@ public class WorkflowTests
         var commands = new RemotePCDiagnostics.Commands.WorkflowCommands(flow, new ChecksScreenState(diag, results), diag, results, null,
             new RemotePCDiagnostics.UI.AppServices(BenchQa: qa), new SessionContext(SessionMode.Remote));
 
-        var guided = await commands.QaRunAsync(new(["hardware", "keyboard"]), CancellationToken.None);
+        var onlyGuided = await commands.QaRunAsync(new(["keyboard"]), CancellationToken.None);
         var unknown = await commands.QaRunAsync(new(["nope"]), CancellationToken.None);
         var none = await Commands(flow).QaRunAsync(new(), CancellationToken.None);
 
-        Assert.Equal("needs_person", guided.Outcome);
-        Assert.Equal(["keyboard"], guided.Refused!);
+        Assert.Equal("needs_person", onlyGuided.Outcome);
+        Assert.Equal(["keyboard"], onlyGuided.Refused!);
         Assert.Equal("unknown_item", unknown.Outcome);
         Assert.Equal("unavailable", none.Outcome);
         Assert.False((await commands.QaStateAsync(new(), CancellationToken.None)).Running);
         Assert.Equal("not_running", (await commands.QaStopAsync(new(), CancellationToken.None)).Outcome);
+
+        var mixed = await commands.QaRunAsync(new(["hardware", "keyboard"]), CancellationToken.None);
+        Assert.Equal("qa_started", mixed.Outcome);
+        Assert.Equal(["hardware"], mixed.Items);
     }
 
     [Fact]

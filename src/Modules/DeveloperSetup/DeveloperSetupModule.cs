@@ -33,6 +33,15 @@ public sealed class DeveloperSetupModule(
 
         progress.ReportStep(1, 5, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.Dev.Tools"));
         var toolchains = await probe.DetectToolchainsAsync(ct).ConfigureAwait(false);
+        if (toolchains.Count == 0)
+        {
+            return new AreaReport(
+                [new("toolchains", "Developer toolchains", AreaLevel.Neutral, "No developer toolchains installed",
+                    "Skipped automatically because no developer SDKs or compilers were detected on this PC.",
+                    ["Toolchain", "Version"], [])],
+                "No developer toolchains installed — skipped.",
+                DiagnosticStatus.Ok);
+        }
 
         progress.ReportStep(2, 5, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.Dev.Temp"));
         var freeGb = probe.ReadTempVolumeFreeGb();

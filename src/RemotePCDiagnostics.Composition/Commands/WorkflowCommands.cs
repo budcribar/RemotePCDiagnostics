@@ -105,6 +105,8 @@ public sealed class WorkflowCommands(
                 return Reply(WorkflowOutcomes.CancelRequested);
             case "publish":
                 return await PublishAsync(cancellationToken).ConfigureAwait(false);
+            case "publish_qa":
+                return await PublishQaAsync(cancellationToken).ConfigureAwait(false);
             case "undo" or "redo":
                 return Change(request.Action.Trim().ToLowerInvariant(), request.FixId?.Trim() ?? "");
             default:
@@ -173,6 +175,32 @@ public sealed class WorkflowCommands(
         };
     }
 
+    private async Task<WorkflowActReply> PublishQaAsync(CancellationToken cancellationToken)
+    {
+        var prefs = app.Preferences?.Current;
+        var apiKey = prefs?.ShopApiKey?.Trim() ?? "";
+        var relayUrl = !string.IsNullOrWhiteSpace(prefs?.RelayServerUrl) ? prefs!.RelayServerUrl : session.ServerUri?.ToString();
+        if (!apiKey.StartsWith(ShopRelayClient.ApiKeyPrefix, StringComparison.Ordinal) || !ShopRelayClient.TryParseRelayUri(relayUrl, out var relayUri) || relayUri is null)
+            return Reply(WorkflowOutcomes.PublishNotSetUp, "Publishing needs the shop API key and relay URL on RPCD's QA & branding page.");
+        var draft = app.Workflow is not null ? QaDraftStore.Default.Load() : null;
+        var stage = draft?.Stage ?? HardwareQaStage.Final;
+        var snapshot = HardwareQaCertificate.Capture(store, session.MachineName, DateTimeOffset.Now,
+            prefs?.Branding, physicalQa: app.PhysicalQa?.Current, simulated: app.SimulatedPc, stage: stage, draft: draft,
+            beforeBenchmark: bench?.Before, afterBenchmark: bench?.After);
+        var html = HardwareQaCertificate.BuildHtml(snapshot);
+        var upload = ShopRelayClient.CreateQaCertificateRequest(snapshot, html);
+        var relay = app.ShopRelay ?? new ShopRelayClient();
+        return await relay.PublishReportAsync(relayUri, apiKey, upload, cancellationToken).ConfigureAwait(false) switch
+        {
+            ShopReportPublishResult.Published p => Reply(WorkflowOutcomes.Published, p.Url),
+            ShopReportPublishResult.Unauthorized => Reply(WorkflowOutcomes.PublishFailed, L("Workflow.PublishUnauthorized")),
+            ShopReportPublishResult.PaymentRequired => Reply(WorkflowOutcomes.PublishFailed, L("Workflow.PublishPaymentRequired")),
+            ShopReportPublishResult.InvalidRequest inv => Reply(WorkflowOutcomes.PublishFailed, L("Workflow.PublishInvalidRequest", inv.Error)),
+            ShopReportPublishResult.NetworkError net => Reply(WorkflowOutcomes.PublishFailed, L("Workflow.PublishNetworkError", net.Message)),
+            _ => Reply(WorkflowOutcomes.PublishFailed),
+        };
+    }
+
     private IReadOnlyList<WorkflowCheckItem> ResolveIntakeChecks(WorkflowState s)
     {
         if (flow.CheckItems.Count > 0)
@@ -229,16 +257,19 @@ public sealed class WorkflowCommands(
         }
 
         var known = HardwareQaCertificate.AllSelectableItemIds.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var remoteSkip = BenchQaRunner.GuidedItemIds
+            .Concat(["audio", "webcam"])
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
         List<string> items;
         if (request.Items is { } asked)
         {
-            items = asked.Select(i => i?.Trim() ?? "").ToList();
-            var unknown = items.Where(i => !known.Contains(i)).ToList();
+            var requested = asked.Select(i => i?.Trim() ?? "").ToList();
+            var unknown = requested.Where(i => !known.Contains(i)).ToList();
             if (unknown.Count > 0)
                 return Done(WorkflowOutcomes.UnknownItem, [], unknown, "These are not QA items.");
-            var guided = items.Where(i => BenchQaRunner.GuidedItemIds.Contains(i, StringComparer.OrdinalIgnoreCase)).ToList();
-            if (guided.Count > 0)
-                return Done(WorkflowOutcomes.NeedsPerson, [], guided, "These items wait for a person at the PC, so they can't run remotely.");
+            items = requested.Where(i => !remoteSkip.Contains(i)).ToList();
+            if (items.Count == 0 && requested.Count > 0)
+                return Done(WorkflowOutcomes.NeedsPerson, [], requested, "All requested QA items require someone at the PC and were skipped remotely.");
         }
         else
         {
@@ -248,9 +279,7 @@ public sealed class WorkflowCommands(
                 app.Preferences?.Current.Branding, physicalQa: app.PhysicalQa?.Current, simulated: app.SimulatedPc, stage: effectiveStage, draft: draft,
                 beforeBenchmark: bench?.Before, afterBenchmark: bench?.After);
             var resolved = ShopQaDefaults.ResolveSelection(ShopQaDefaults.From(app.TestSettings?.Settings), ShopQaDefaults.StatusMapFrom(snap));
-            items = resolved
-                .Where(i => !BenchQaRunner.GuidedItemIds.Contains(i, StringComparer.OrdinalIgnoreCase))
-                .ToList();
+            items = resolved.Where(i => !remoteSkip.Contains(i)).ToList();
             if (items.Count == 0 && resolved.Count > 0)
                 return Done(WorkflowOutcomes.NeedsPerson, [], resolved.ToList(), "This shop's default QA list only contains interactive bench tests; pass items explicitly to run remotely.");
         }

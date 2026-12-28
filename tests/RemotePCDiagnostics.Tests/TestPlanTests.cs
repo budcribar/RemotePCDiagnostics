@@ -24,15 +24,23 @@ public class TestPlanTests : BunitContext
     }
 
     [Fact]
-    public void Built_in_presets_tick_known_tests_and_quick_intake_runs_no_stress()
+    public void Built_in_defaults_cover_intake_and_qa_cleanly_without_stress_on_intake()
     {
-        Assert.Equal([BuiltInPresets.StandardId, BuiltInPresets.LaptopId, BuiltInPresets.DesktopId, BuiltInPresets.QuickId],
-            BuiltInPresets.All.Select(p => p.Id));
-        foreach (var p in BuiltInPresets.All)
-            Assert.All(p.Tests, id => Assert.NotNull(TestCatalog.Find(id)));
-        var quick = BuiltInPresets.All.Single(p => p.Id == BuiltInPresets.QuickId);
-        Assert.DoesNotContain(quick.Tests, id => TestCatalog.Find(id)!.Place == TestPlace.Stress);
-        Assert.Contains(TestCatalog.KeyboardTest, BuiltInPresets.All.Single(p => p.Id == BuiltInPresets.LaptopId).Tests);
+        Assert.Equal([BuiltInPresets.StandardId], BuiltInPresets.All.Select(p => p.Id));
+        Assert.All(BuiltInPresets.Standard.Tests, id => Assert.NotNull(TestCatalog.Find(id)));
+        Assert.All(BuiltInPresets.DefaultIntakeTests, id => Assert.NotNull(TestCatalog.Find(id)));
+        Assert.DoesNotContain(BuiltInPresets.DefaultIntakeTests, id => TestCatalog.Find(id)!.Place == TestPlace.Stress);
+        Assert.DoesNotContain(BuiltInPresets.DefaultIntakeTests, id => TestCatalog.Find(id)!.Place == TestPlace.HandsOn);
+        Assert.Contains(TestCatalog.WindowsIntegrity, BuiltInPresets.DefaultIntakeTests);
+        Assert.Contains("Cooling", BuiltInPresets.DefaultIntakeTests);
+        Assert.Contains("BiosFirmware", BuiltInPresets.Standard.Tests);
+        Assert.Contains("SleepWake", BuiltInPresets.Standard.Tests);
+        Assert.Contains("NetworkTest", BuiltInPresets.Standard.Tests);
+        Assert.Contains("SoundCheck", BuiltInPresets.Standard.Tests);
+        Assert.DoesNotContain("MicToSpeaker", BuiltInPresets.Standard.Tests);
+        Assert.DoesNotContain("AudioDevices", BuiltInPresets.Standard.Tests);
+        Assert.DoesNotContain(TestCatalog.ExternalKeyboardTest, BuiltInPresets.Standard.Tests);
+        Assert.DoesNotContain(TestCatalog.ExternalMouseTest, BuiltInPresets.Standard.Tests);
     }
 
     [Fact]
@@ -68,27 +76,20 @@ public class TestPlanTests : BunitContext
         Assert.Equal("RPCD standard", pc.DisplayName);
         Assert.False(pc.IsChanged);
 
-        var quick = pc.WithPreset(BuiltInPresets.QuickId);
-        Assert.Equal(BuiltInPresets.QuickId, quick.Preset!.Id);
-        Assert.False(quick.IsOn("CpuStress"));
-
-        var changed = quick.WithTest("CpuStress", true);
+        var changed = pc.WithTest("Sound", false);
         Assert.True(changed.IsChanged);
-        Assert.True(changed.IsOn("CpuStress"));
+        Assert.False(changed.IsOn("Sound"));
 
-        // Unticking it again matches the preset: no longer "changed".
-        Assert.False(changed.WithTest("CpuStress", false).IsChanged);
+        // Ticking it back matches the preset: no longer "changed".
+        Assert.False(changed.WithTest("Sound", true).IsChanged);
 
-        var longer = quick.WithStressLength(StressLength.Extended);
+        var longer = pc.WithStressLength(StressLength.Extended);
         Assert.True(longer.IsChanged);
         Assert.Equal(StressLength.Extended, longer.StressLength);
 
         var reset = changed.WithStressLength(StressLength.Extended).Reset();
         Assert.False(reset.IsChanged);
-        Assert.Equal(BuiltInPresets.QuickId, reset.Preset!.Id);
-
-        // Picking the shop default is stored as "follow the default", so a new default reaches the PC.
-        Assert.Null(quick.WithPreset(BuiltInPresets.StandardId).PresetId);
+        Assert.Equal(BuiltInPresets.StandardId, reset.Preset!.Id);
     }
 
     [Fact]
@@ -209,16 +210,16 @@ public class TestPlanTests : BunitContext
         Assert.Contains("saved 10:00 AM by Bud", cut.Find("[data-testid='tp-version']").TextContent);
         Assert.Contains("12 of 14 PCs", cut.Find("[data-testid='tp-rollout']").TextContent);
 
-        // Rename the default preset and untick a test: unsaved, with Save and Discard.
-        await cut.InvokeAsync(() => cut.Find("[data-testid='tp-name']").Change("Our standard"));
-        await cut.InvokeAsync(() => cut.Find("[data-testid='tp-tick-Sound']").Change(false));
+        // Groups start collapsed; expand hw-checks and untick Sound on QA Cert: unsaved, with Save and Discard.
+        Assert.Empty(cut.FindAll("[data-testid='tp-item-Sound']"));
+        await cut.InvokeAsync(() => cut.Find("[data-testid='tp-group-hw-checks'] .tp-matrix-group-row").Click());
+        await cut.InvokeAsync(() => cut.Find("[data-testid='tp-item-Sound'] input[aria-label='Sound devices QA Cert']").Change(false));
         Assert.Equal("true", cut.Find("[data-testid='tp-editor']").GetAttribute("data-dirty"));
         Assert.NotNull(cut.Find("[data-testid='tp-dirty']"));
 
         await cut.InvokeAsync(() => cut.Find("[data-testid='tp-save']").Click());
         Assert.NotNull(sent);
         Assert.Equal(3, sent!.Revision);
-        Assert.Equal("Our standard", sent.DefaultPreset.Name);
         Assert.DoesNotContain("Sound", sent.DefaultPreset.Tests);
         cut.WaitForAssertion(() => Assert.NotNull(cut.Find("[data-testid='tp-saved']")));
         Assert.Contains("Version 4", cut.Find("[data-testid='tp-version']").TextContent);
@@ -226,18 +227,16 @@ public class TestPlanTests : BunitContext
     }
 
     [Fact]
-    public async Task Editor_adds_renames_deletes_and_discards_presets_and_shows_save_errors()
+    public async Task Editor_toggles_intake_and_qa_discards_and_shows_save_errors()
     {
         var cut = Render<ShopTestPlanEditor>(p => p
             .Add(x => x.Plan, ShopTestPlan.BuiltIn)
             .Add(x => x.OnSave, _ => Task.FromResult<(ShopTestPlan?, string?)>((null, "Someone else saved a newer version."))));
         Assert.Contains("Built-in defaults", cut.Find("[data-testid='tp-version']").TextContent);
 
-        await cut.InvokeAsync(() => cut.Find("[data-testid='tp-new']").Click());
-        Assert.Equal(5, cut.FindAll("[data-testid='tp-preset'] option").Count);
-        await cut.InvokeAsync(() => cut.Find("[data-testid='tp-make-default']").Click());
-        await cut.InvokeAsync(() => cut.Find("[data-testid='tp-delete']").Click());
-        Assert.Equal(4, cut.FindAll("[data-testid='tp-preset'] option").Count);
+        await cut.InvokeAsync(() => cut.Find("[data-testid='tp-expand-all']").Click());
+        Assert.NotNull(cut.Find("[data-testid='tp-item-Sound']"));
+        await cut.InvokeAsync(() => cut.Find("[data-testid='tp-item-Sound'] input[aria-label='Sound devices Intake']").Change(false));
 
         await cut.InvokeAsync(() => cut.Find("[data-testid='tp-skip']").Change(SkipPassingModes.None));
         await cut.InvokeAsync(() => cut.Find("[data-testid='tp-save']").Click());
@@ -271,7 +270,7 @@ public class TestPlanTests : BunitContext
     }
 
     [Fact]
-    public async Task Editor_toggles_per_test_certificate_selection_and_Capture_renders_generic_rows()
+    public async Task Editor_toggles_per_test_qa_selection_and_Capture_renders_rows()
     {
         ShopTestPlan? sent = null;
         var cut = Render<ShopTestPlanEditor>(p => p
@@ -282,15 +281,9 @@ public class TestPlanTests : BunitContext
                 return Task.FromResult<(ShopTestPlan?, string?)>((plan with { Revision = 1 }, null));
             }));
 
-        // BiosFirmware is ticked in Standard but not on the certificate by default; Sensors is on by default.
-        Assert.Equal("false", cut.Find("[data-testid='tp-cert-BiosFirmware']").GetAttribute("data-on-certificate"));
-        Assert.Equal("true", cut.Find("[data-testid='tp-cert-Sensors']").GetAttribute("data-on-certificate"));
-
-        await cut.InvokeAsync(() => cut.Find("[data-testid='tp-cert-BiosFirmware']").Click());
-        await cut.InvokeAsync(() => cut.Find("[data-testid='tp-cert-Sensors']").Click());
+        await cut.InvokeAsync(() => cut.Find("[data-testid='tp-group-hw-checks'] .tp-matrix-group-row").Click());
+        await cut.InvokeAsync(() => cut.Find("[data-testid='tp-item-Sensors'] input[aria-label='Temperatures & fans QA Cert']").Change(false));
         Assert.Equal("true", cut.Find("[data-testid='tp-editor']").GetAttribute("data-dirty"));
-        Assert.Equal("true", cut.Find("[data-testid='tp-cert-BiosFirmware']").GetAttribute("data-on-certificate"));
-        Assert.Equal("false", cut.Find("[data-testid='tp-cert-Sensors']").GetAttribute("data-on-certificate"));
 
         await cut.InvokeAsync(() => cut.Find("[data-testid='tp-save']").Click());
         Assert.NotNull(sent);
@@ -328,19 +321,7 @@ public class TestPlanTests : BunitContext
     public void A_PC_follows_the_shops_preset_for_its_kind_until_someone_picks_one()
     {
         var laptop = new PcTestSettings { PcKind = PcKinds.Laptop };
-        Assert.Equal(BuiltInPresets.LaptopId, laptop.Preset!.Id);
-        Assert.Equal(BuiltInPresets.DesktopId, (laptop with { PcKind = PcKinds.Gaming }).Preset!.Id);
-        Assert.Equal(BuiltInPresets.StandardId, (laptop with { PcKind = PcKinds.Desktop }).Preset!.Id);
-        Assert.Equal(BuiltInPresets.StandardId, (laptop with { PcKind = null }).Preset!.Id);
-
-        // The shop's default is now a choice of its own on a laptop, and picking the laptop preset means "follow the shop" again.
-        var picked = laptop.WithPreset(BuiltInPresets.StandardId);
-        Assert.Equal(BuiltInPresets.StandardId, picked.PresetId);
-        Assert.Null(picked.WithPreset(BuiltInPresets.LaptopId).PresetId);
-
-        // A shop list saved before this has no kinds: every PC stays on the shop's default.
-        var old = Plan(1, new TestPreset { Id = "a", Name = "A", Tests = ["Sound"] }, new TestPreset { Id = "laptop", Name = "Laptop", Tests = ["Osquery"] });
-        Assert.Equal("a", laptop.WithShop(old).Preset!.Id);
+        Assert.Equal(BuiltInPresets.StandardId, laptop.Preset!.Id);
 
         // Nothing for gaming: the desktops' preset. Two presets for laptops: the first one keeps it.
         var shop = Plan(2, new TestPreset { Id = "a", Name = "A" }, new TestPreset { Id = "d", Name = "D", AutoFor = "Desktop" },
@@ -375,7 +356,7 @@ public class TestPlanTests : BunitContext
             await Task.Delay(20, Xunit.TestContext.Current.CancellationToken);
         }
         Assert.Equal(PcKinds.Laptop, settings.Settings.PcKind);
-        Assert.Equal("Laptop refurbisher", settings.Settings.DisplayName);
+        Assert.Equal("RPCD standard", settings.Settings.DisplayName);
 
         // A picker drawn earlier doesn't take it away.
         settings.Replace(new PcTestSettings());
@@ -396,31 +377,32 @@ public class TestPlanTests : BunitContext
     }
 
     [Fact]
-    public async Task Editor_moves_a_kind_of_PC_from_one_preset_to_another_and_sets_the_certificate()
+    public async Task Editor_saves_stress_length_and_benchmark_selections()
     {
         ShopTestPlan? sent = null;
         var cut = Render<ShopTestPlanEditor>(p => p
             .Add(x => x.Plan, ShopTestPlan.BuiltIn)
             .Add(x => x.OnSave, plan => { sent = plan; return Task.FromResult<(ShopTestPlan?, string?)>((plan with { Revision = 1 }, null)); }));
-        await cut.InvokeAsync(() => cut.Find("[data-testid='tp-auto-for']").Change(PcKinds.Laptop)); // RPCD standard is selected
-        await cut.InvokeAsync(() => cut.Find("[data-testid='tp-make-certificate']").Change(false));
+        await cut.InvokeAsync(() => cut.Find("[data-testid='tp-stress-extended']").Click());
+        await cut.InvokeAsync(() => cut.Find("[data-testid='tp-group-certificate'] .tp-matrix-group-row").Click());
+        await cut.InvokeAsync(() => cut.Find("[data-testid='tp-item-BootTime'] input[aria-label='Start-up time Intake']").Change(true));
         await cut.InvokeAsync(() => cut.Find("[data-testid='tp-save']").Click());
-        Assert.Equal(BuiltInPresets.StandardId, sent!.PresetFor(PcKinds.Laptop).Id);
-        Assert.Null(sent.Find(BuiltInPresets.LaptopId)!.AutoFor);
-        Assert.False(sent.Find(BuiltInPresets.StandardId)!.MakeCertificate);
+        Assert.Equal(StressLength.Extended, sent!.DefaultPreset.StressLength);
+        Assert.Contains("BootTime", sent.IntakeBenchmarkTests);
     }
 
     /// <summary>The shop's list as the portal saved it on Dec 16: no record of the tests it knew, and no add-ins or startup check.</summary>
     private static ShopTestPlan SavedBeforeTheNewChecks()
     {
         string[] added = ["OfficeAddins", "StartupItems", "FingerprintReader"];
+        var allChecks = TestCatalog.All.Where(t => t.Place == TestPlace.Checks).Select(t => t.Id);
         return new ShopTestPlan
         {
             Revision = 5,
             Presets =
             [
-                .. BuiltInPresets.All.Select(p => p with { Tests = p.Tests.Except(added).ToList() }),
-                new TestPreset { Id = "mine", Name = "Mine", Tests = TestCatalog.Group("checks")!.Tests.Select(t => t.Id).Except([.. added, "Sound"]).ToList() },
+                .. BuiltInPresets.All.Select(p => p with { Tests = p.Tests.Except(added).ToList(), CertificateTests = p.CertificateTests?.Except(added).ToList() }),
+                new TestPreset { Id = "mine", Name = "Mine", Tests = allChecks.Except([.. added, "Sound"]).ToList() },
                 new TestPreset { Id = "network-only", Name = "Network only", Tests = ["Network"] },
             ],
         };
@@ -432,7 +414,6 @@ public class TestPlanTests : BunitContext
         var store = new MemoryTestSettingsStore();
         ShopTestPlanSync.Apply(store, SavedBeforeTheNewChecks());
         var app = new TestSettingsService(store);
-        Assert.True(app.IsEnabled("OfficeAddins"));
         Assert.True(app.IsEnabled("StartupItems"));
         Assert.False(app.Settings.IsChanged);
 
@@ -441,7 +422,6 @@ public class TestPlanTests : BunitContext
         Assert.True(plan.Find("mine")!.Has("StartupItems"));
         Assert.False(plan.Find("mine")!.Has("Sound"));
         Assert.Equal(["Network"], plan.Find("network-only")!.Tests);
-        Assert.Equal([BuiltInPresets.LaptopId], plan.Presets.Where(p => p.Has("FingerprintReader")).Select(p => p.Id));
     }
 
     [Fact]
@@ -474,7 +454,7 @@ public class TestPlanTests : BunitContext
         saved = saved with { Presets = saved.Presets.Select(p => p with { Tests = p.Tests.Where(id => id != "StartupItems").ToList() }).ToList() };
         var back = TestPlanJson.Deserialize<ShopTestPlan>(TestPlanJson.Serialize(saved.Normalized()))!.Normalized();
         Assert.DoesNotContain(back.Presets, p => p.Has("StartupItems"));
-        Assert.True(back.DefaultPreset.Has("OfficeAddins"));
+        Assert.True(back.DefaultPreset.Has("Programs"));
 
         // On one PC, also the first change on a PC that never saved anything.
         foreach (var start in new[] { null, new PcTestSettings().WithShop(SavedBeforeTheNewChecks()) })
@@ -483,7 +463,7 @@ public class TestPlanTests : BunitContext
             new TestSettingsService(store).SetEnabled("StartupItems", false);
             var pc = PcTestSettingsJson.FromJson(PcTestSettingsJson.ToJson(store.Saved!))!;
             Assert.False(pc.IsOn("StartupItems"));
-            Assert.True(pc.IsOn("OfficeAddins"));
+            Assert.True(pc.IsOn("Programs"));
             Assert.False(pc.WithShop(SavedBeforeTheNewChecks()).Normalized().IsOn("StartupItems"));
         }
     }
