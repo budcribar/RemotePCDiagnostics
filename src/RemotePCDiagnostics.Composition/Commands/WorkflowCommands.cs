@@ -107,6 +107,10 @@ public sealed class WorkflowCommands(
                 return await PublishAsync(cancellationToken).ConfigureAwait(false);
             case "publish_qa":
                 return await PublishQaAsync(cancellationToken).ConfigureAwait(false);
+            case "build_report":
+                return BuildReportReply();
+            case "build_qa":
+                return BuildQaReply();
             case "undo" or "redo":
                 return Change(request.Action.Trim().ToLowerInvariant(), request.FixId?.Trim() ?? "");
             default:
@@ -199,6 +203,42 @@ public sealed class WorkflowCommands(
             ShopReportPublishResult.NetworkError net => Reply(WorkflowOutcomes.PublishFailed, L("Workflow.PublishNetworkError", net.Message)),
             _ => Reply(WorkflowOutcomes.PublishFailed),
         };
+    }
+
+    private WorkflowActReply BuildReportReply()
+    {
+        var s = flow.State;
+        if (s.Stage is not (WorkflowStage.Done or WorkflowStage.Review))
+            return Reply(WorkflowOutcomes.NotDone, "Run intake checks (Review) or finish a service run (Done) before publishing a report.");
+        var prefs = app.Preferences?.Current;
+        ShopReportUploadRequest upload;
+        if (s.Stage == WorkflowStage.Review)
+        {
+            var generated = DateTimeOffset.Now;
+            var checks = ResolveIntakeChecks(s);
+            var html = ClientReport.BuildIntake(s, checks, generated, s.Branding ?? prefs?.Branding, app.SimulatedPc);
+            upload = ShopRelayClient.CreateIntakeReportRequest(session.MachineName, html, ClientReport.IntakeVerdict(checks), generated.ToUniversalTime());
+        }
+        else
+        {
+            var html = s.ReportHtml ?? ClientReport.Build(s, bench?.Before, bench?.After, bench?.Comparison ?? BenchmarkComparison.Build(null, null),
+                s.FinishedUtc?.ToLocalTime() ?? DateTimeOffset.Now, s.Branding ?? prefs?.Branding, app.SimulatedPc);
+            upload = ShopRelayClient.CreateServiceReportRequest(session.MachineName, html, s.FinishedUtc ?? DateTimeOffset.UtcNow);
+        }
+        return Reply("report_built", JsonSerializer.Serialize(upload));
+    }
+
+    private WorkflowActReply BuildQaReply()
+    {
+        var prefs = app.Preferences?.Current;
+        var draft = app.Workflow is not null ? QaDraftStore.Default.Load() : null;
+        var stage = draft?.Stage ?? HardwareQaStage.Final;
+        var snapshot = HardwareQaCertificate.Capture(store, session.MachineName, DateTimeOffset.Now,
+            prefs?.Branding, physicalQa: app.PhysicalQa?.Current, simulated: app.SimulatedPc, stage: stage, draft: draft,
+            beforeBenchmark: bench?.Before, afterBenchmark: bench?.After);
+        var html = HardwareQaCertificate.BuildHtml(snapshot);
+        var upload = ShopRelayClient.CreateQaCertificateRequest(snapshot, html);
+        return Reply("report_built", JsonSerializer.Serialize(upload));
     }
 
     private IReadOnlyList<WorkflowCheckItem> ResolveIntakeChecks(WorkflowState s)
