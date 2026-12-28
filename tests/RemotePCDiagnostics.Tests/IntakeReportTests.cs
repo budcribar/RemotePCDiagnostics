@@ -22,9 +22,9 @@ public sealed class IntakeReportTests
         };
         var checks = new WorkflowCheckItem[]
         {
-            new("BatteryPower", "Battery & power plan", DiagnosticStatus.Ok, "Battery health 96%"),
-            new("SecurityEssentials", "Security essentials", DiagnosticStatus.Warning, "PUA blocking is off"),
-            new("DriveHealth", "Drive health & free space", DiagnosticStatus.Error, "SMART warning on C:"),
+            new("BatteryPower", "BatteryPower", DiagnosticStatus.Ok, "Battery health 96%"),
+            new("SecurityEssentials", "SecurityEssentials", DiagnosticStatus.Warning, "PUA blocking is off"),
+            new("DriveHealth", "DriveHealth", DiagnosticStatus.Error, "SMART warning on C:"),
             new("DeveloperSetup", "Developer setup", DiagnosticStatus.Warning, "Skipped: this check is turned off"),
             new("OfficeAddins", "Outlook & Office add-ins", DiagnosticStatus.NotRun, "Waiting"),
         };
@@ -52,6 +52,11 @@ public sealed class IntakeReportTests
         Assert.Contains("Battery health 96%", html);
         Assert.Contains("PUA blocking is off", html);
         Assert.Contains("SMART warning on C:", html);
+        // Raw check IDs are replaced with friendly localized module titles even in English.
+        Assert.DoesNotContain(">BatteryPower<", html);
+        Assert.DoesNotContain(">SecurityEssentials<", html);
+        Assert.DoesNotContain(">DriveHealth<", html);
+        Assert.Contains("Security essentials", html);
         Assert.Contains("90-day workmanship warranty.", html);
 
         // Turned-off checks are omitted completely from the intake table & counts.

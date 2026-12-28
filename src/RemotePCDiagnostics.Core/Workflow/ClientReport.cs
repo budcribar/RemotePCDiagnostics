@@ -377,19 +377,22 @@ public static partial class ClientReport
           .Append(".hero.same{background:#fffbeb;border-color:#fde68a}.hero.worse{background:#fef2f2;border-color:#fecaca}.hero strong{font-size:20px;display:block;margin-bottom:4px}")
           .Append(".summary-pills{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}")
           .Append(".tech-notes{background:#f8fafc;border:1px solid #cbd5e1;border-left:4px solid #2563eb;border-radius:8px;padding:12px 16px;margin:16px 0;white-space:pre-line}")
-          .Append(".scope-lead{color:#4b5563;font-size:14px;margin:0 0 12px}")
-          .Append(".warranty{background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;padding:12px 16px;margin:24px 0 8px;font-size:14px}")
-          .Append("table{border-collapse:collapse;width:100%;font-size:14px;background:#fff;border:1px solid #e5e7eb;border-radius:8px;overflow:hidden}")
-          .Append("th,td{text-align:left;padding:10px 12px;border-bottom:1px solid #e5e7eb;vertical-align:top}")
+          .Append(".scope-lead{color:#4b5563;font-size:14px;margin:0 0 10px}")
+          .Append(".scope-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;margin-bottom:8px}")
+          .Append(".scope-item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;font-size:13px}")
+          .Append(".warranty{background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;padding:12px 16px;margin:20px 0 8px;font-size:14px}")
+          .Append("table{border-collapse:collapse;width:100%;font-size:13.5px;background:#fff;border:1px solid #e5e7eb;border-radius:8px;overflow:hidden}")
+          .Append("th,td{text-align:left;padding:7px 10px;border-bottom:1px solid #e5e7eb;vertical-align:top}")
           .Append("tr:last-child td{border-bottom:none}")
-          .Append("thead th{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.03em;color:#4b5563;background:#f9fafb}")
+          .Append("thead th{font-size:11.5px;font-weight:600;text-transform:uppercase;letter-spacing:.03em;color:#4b5563;background:#f9fafb}")
           .Append("tbody tr:nth-child(even){background:#fcfcfd}")
-          .Append(".tag{display:inline-block;font-size:12px;font-weight:600;line-height:1.5;border-radius:999px;padding:1px 9px;border:1px solid;white-space:nowrap}")
+          .Append(".tag{display:inline-block;font-size:11.5px;font-weight:600;line-height:1.4;border-radius:999px;padding:1px 8px;border:1px solid;white-space:nowrap}")
           .Append(".tag-pass{color:#065f46;background:#d1fae5;border-color:#34d399}")
           .Append(".tag-warn{color:#92400e;background:#fef3c7;border-color:#f59e0b}")
           .Append(".tag-fail{color:#991b1b;background:#fee2e2;border-color:#f87171}")
           .Append(".tag-na{color:#374151;background:#f3f4f6;border-color:#9ca3af}")
-          .Append("@media print{body{margin:0}.hero,.details-card,.tech-notes,.warranty{break-inside:avoid}.tag{-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style></head><body>");
+          .Append("@page{margin:0.4in 0.45in}")
+          .Append("@media print{body{margin:0;padding:0;max-width:none;font-size:10.5px;line-height:1.25}h1{font-size:17px;margin:0 0 6px}h2{font-size:12.5px;margin:10px 0 4px;padding-bottom:2px}.meta{font-size:10px}.shop-header{padding-bottom:6px;margin-bottom:8px;gap:10px}.shop-logo{max-height:34px}.shop-name{font-size:15px}.details-card{padding:6px 10px;gap:4px 12px;margin:0 0 8px}.detail-label{font-size:9px}.detail-value{font-size:10.5px}.hero{padding:7px 11px;margin:8px 0}.hero strong{font-size:13px;margin-bottom:2px}.summary-pills{gap:5px;margin-top:4px}.tech-notes{padding:6px 10px;margin:8px 0}table{font-size:10px}th,td{padding:2.5px 6px}thead th{font-size:9.5px}.tag{font-size:9.5px;padding:0 6px}.scope-lead{font-size:10px;margin:0 0 5px}.scope-grid{grid-template-columns:repeat(3,1fr);gap:4px}.scope-item{padding:3.5px 7px;font-size:10px;border-radius:5px}.warranty{padding:6px 10px;margin:8px 0 4px;font-size:10px}.hero,.details-card,.tech-notes,.warranty,.scope-grid{break-inside:avoid}.tag,.scope-item,.hero,.details-card{-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style></head><body>");
 
         if (brand?.HasHeader == true)
         {
@@ -495,18 +498,16 @@ public static partial class ClientReport
 
             sb.Append("<h2>").Append(E(Localization.CoreText.L("Report.IntakeSectionServiceScope"))).Append("</h2>");
             sb.Append("<p class=\"scope-lead\">").Append(E(Localization.CoreText.L("Report.IntakeServiceScopeLead"))).Append("</p>");
-            sb.Append("<table data-testid=\"intake-service-scope\"><thead><tr><th>")
-              .Append(E(Localization.CoreText.L("Report.IntakeColArea"))).Append("</th><th>")
-              .Append(E(Localization.CoreText.L("Report.IntakeColItems"))).Append("</th></tr></thead><tbody>");
+            sb.Append("<div class=\"scope-grid\" data-testid=\"intake-service-scope\">");
             foreach (var g in areaGroups)
             {
                 var countText = g.Count == 1
                     ? Localization.CoreText.L("Report.IntakeItemCountOne")
                     : Localization.CoreText.L("Report.IntakeItemCountMany", g.Count);
-                sb.Append("<tr><td><strong>").Append(E(g.Area)).Append("</strong></td><td><span class=\"tag tag-na\">")
-                  .Append(E(countText)).Append("</span></td></tr>");
+                sb.Append("<div class=\"scope-item\"><strong>").Append(E(g.Area)).Append("</strong><span class=\"tag tag-na\">")
+                  .Append(E(countText)).Append("</span></div>");
             }
-            sb.Append("</tbody></table>");
+            sb.Append("</div>");
         }
 
         if (brand?.WarrantyFooter is { Length: > 0 } warranty)

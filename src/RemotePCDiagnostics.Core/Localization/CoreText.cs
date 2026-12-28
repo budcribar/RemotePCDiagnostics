@@ -24,10 +24,9 @@ public static class CoreText
     public static string ModuleName(string? slug, string fallback)
     {
         if (string.IsNullOrWhiteSpace(slug)) return OsTerminology.Adapt(fallback);
-        if (!string.IsNullOrWhiteSpace(fallback)
-            && SupportedLanguages.CurrentCode.Equals(SupportedLanguages.DefaultCode, StringComparison.OrdinalIgnoreCase))
-            return OsTerminology.Adapt(fallback);
         var found = Resources.GetString($"Module.{slug}", SupportedLanguages.ActiveCulture);
-        return OsTerminology.Adapt(string.IsNullOrWhiteSpace(found) ? fallback : found);
+        if (!string.IsNullOrWhiteSpace(found))
+            return OsTerminology.Adapt(found);
+        return OsTerminology.Adapt(fallback);
     }
 }
