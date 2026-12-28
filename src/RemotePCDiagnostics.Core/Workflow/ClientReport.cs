@@ -319,6 +319,162 @@ public static partial class ClientReport
         return RedundantCantBeUndone().Replace(text, "").Trim();
     }
 
+    /// <summary>Verdict code for an intake report: FAIL when any check errored, WARN when any check warned, else PASS.</summary>
+    public static string IntakeVerdict(IReadOnlyList<WorkflowCheckItem> checks)
+    {
+        if (checks.Any(c => c.Status == DiagnosticStatus.Error)) return "FAIL";
+        if (checks.Any(c => c.Status == DiagnosticStatus.Warning)) return "WARN";
+        return "PASS";
+    }
+
+    /// <summary>
+    /// Shop-branded, print-ready PC Intake &amp; Diagnostic Report HTML generated from the workflow's Review stage
+    /// (read-only intake checks + recommended fixes preview, before any changes are made to the PC).
+    /// </summary>
+    public static string BuildIntake(WorkflowState s, IReadOnlyList<WorkflowCheckItem> checks, DateTimeOffset generated, ShopBranding? branding = null, bool simulated = false)
+    {
+        var brand = (branding ?? s.Branding)?.Normalized();
+        const string reportTitle = "PC Intake & Diagnostic Report";
+        var pageTitle = brand?.ShopName is { Length: > 0 } sn ? $"{sn} – {reportTitle} – {s.Machine}" : $"{reportTitle} – {s.Machine}";
+        var (computerText, hardwareText) = FormatComputerDetails(s.Machine, s.HardwareSummary);
+        var techDisplay = ResolveTechnician(brand?.TechnicianName, s.Actor);
+
+        var passed = checks.Count(c => c.Status == DiagnosticStatus.Ok);
+        var warnings = checks.Count(c => c.Status == DiagnosticStatus.Warning);
+        var failed = checks.Count(c => c.Status == DiagnosticStatus.Error);
+        var total = checks.Count;
+        var heroKind = failed > 0 ? " worse" : warnings > 0 ? " same" : "";
+        var headline = failed > 0
+            ? $"{failed} {(failed == 1 ? "issue" : "issues")} and {warnings} {(warnings == 1 ? "warning" : "warnings")} found across {total} checks"
+            : warnings > 0
+                ? $"{warnings} {(warnings == 1 ? "warning" : "warnings")} found across {total} checks"
+                : total > 0
+                    ? $"All {total} intake checks passed"
+                    : "Intake review ready";
+
+        var sb = new StringBuilder();
+        sb.Append("<!DOCTYPE html><html lang=\"").Append(E(Localization.SupportedLanguages.CurrentCode)).Append("\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">")
+          .Append("<title>").Append(E(pageTitle)).Append("</title><style>")
+          .Append("body{font-family:Segoe UI,\"Yu Gothic UI\",Meiryo,system-ui,sans-serif;color:#1f2937;max-width:920px;margin:32px auto;padding:0 20px;line-height:1.5}")
+          .Append("h1{font-size:26px;margin:0 0 12px;color:#111827}h2{font-size:18px;margin:28px 0 10px;border-bottom:1px solid #e5e7eb;padding-bottom:6px;color:#111827}")
+          .Append(".meta{color:#6b7280;font-size:13px}")
+          .Append(".shop-header{display:flex;align-items:center;gap:16px;padding-bottom:14px;margin-bottom:18px;border-bottom:2px solid #e5e7eb}")
+          .Append(".shop-logo{max-height:56px;max-width:180px;object-fit:contain;border-radius:6px}.shop-name{font-size:20px;font-weight:700;color:#111827}")
+          .Append(".details-card{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px 20px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:14px 18px;margin:0 0 20px}")
+          .Append(".detail-item{min-width:0}.detail-label{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:#64748b;margin-bottom:2px}.detail-value{font-size:14px;font-weight:500;color:#111827;word-break:break-word}")
+          .Append(".hero{background:#ecfdf5;border:1px solid #a7f3d0;border-radius:12px;padding:16px 20px;margin:20px 0}")
+          .Append(".hero.same{background:#fffbeb;border-color:#fde68a}.hero.worse{background:#fef2f2;border-color:#fecaca}.hero strong{font-size:20px;display:block;margin-bottom:4px}")
+          .Append(".summary-pills{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}")
+          .Append(".tech-notes{background:#f8fafc;border:1px solid #cbd5e1;border-left:4px solid #2563eb;border-radius:8px;padding:12px 16px;margin:16px 0;white-space:pre-line}")
+          .Append(".warranty{background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;padding:12px 16px;margin:24px 0 8px;font-size:14px}")
+          .Append("table{border-collapse:collapse;width:100%;font-size:14px;background:#fff;border:1px solid #e5e7eb;border-radius:8px;overflow:hidden}")
+          .Append("th,td{text-align:left;padding:10px 12px;border-bottom:1px solid #e5e7eb;vertical-align:top}")
+          .Append("tr:last-child td{border-bottom:none}")
+          .Append("thead th{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.03em;color:#4b5563;background:#f9fafb}")
+          .Append("tbody tr:nth-child(even){background:#fcfcfd}")
+          .Append(".tag{display:inline-block;font-size:12px;font-weight:600;line-height:1.5;border-radius:999px;padding:1px 9px;border:1px solid;white-space:nowrap}")
+          .Append(".tag-pass{color:#065f46;background:#d1fae5;border-color:#34d399}")
+          .Append(".tag-warn{color:#92400e;background:#fef3c7;border-color:#f59e0b}")
+          .Append(".tag-fail{color:#991b1b;background:#fee2e2;border-color:#f87171}")
+          .Append(".tag-na{color:#374151;background:#f3f4f6;border-color:#9ca3af}")
+          .Append(".tag-reinstall{color:#1e3a8a;background:#dbeafe;border-color:#60a5fa}")
+          .Append("@media print{body{margin:0}.hero,.details-card,.tech-notes,.warranty{break-inside:avoid}.tag{-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style></head><body>");
+
+        if (brand?.HasHeader == true)
+        {
+            sb.Append("<header class=\"shop-header\" data-testid=\"intake-report-shop-header\">");
+            if (brand.SafeLogoDataUri is { } logo)
+                sb.Append("<img class=\"shop-logo\" src=\"").Append(E(logo)).Append("\" alt=\"").Append(E(brand.ShopName ?? "Shop logo")).Append("\">");
+            sb.Append("<div>");
+            if (brand.ShopName is { Length: > 0 } shop)
+                sb.Append("<div class=\"shop-name\">").Append(E(shop)).Append("</div>");
+            var contacts = HardwareQaCertificate.BuildContactParts(brand);
+            if (contacts.Count > 0)
+                sb.Append("<div class=\"meta\">").Append(string.Join(" · ", contacts)).Append("</div>");
+            sb.Append("</div></header>");
+        }
+
+        sb.Append("<h1>").Append(E(reportTitle)).Append("</h1>");
+        if (simulated)
+            sb.Append(SimulatedStamp.Html("intake-report-simulated-stamp"));
+
+        sb.Append("<section class=\"details-card\" data-testid=\"intake-report-details\">");
+        void IntakeDetail(string label, string value)
+        {
+            sb.Append("<div class=\"detail-item\"><div class=\"detail-label\">").Append(E(label))
+              .Append("</div><div class=\"detail-value\">").Append(E(value)).Append("</div></div>");
+        }
+        if (!string.IsNullOrWhiteSpace(computerText)) IntakeDetail(Localization.CoreText.L("Report.DetailComputer"), computerText);
+        if (!string.IsNullOrWhiteSpace(hardwareText)) IntakeDetail(Localization.CoreText.L("Report.DetailHardware"), hardwareText);
+        IntakeDetail(Localization.CoreText.L("Report.DetailDate"), generated.ToString("dddd, MMMM d, yyyy h:mm tt", System.Globalization.CultureInfo.InvariantCulture));
+        if (!string.IsNullOrWhiteSpace(techDisplay)) IntakeDetail(Localization.CoreText.L("Report.DetailServicedBy"), techDisplay);
+        IntakeDetail("Scope", "Read-only intake — no changes made to this PC");
+        sb.Append("</section>");
+
+        sb.Append("<div class=\"hero").Append(heroKind).Append("\" data-testid=\"intake-report-hero\"><strong>").Append(E(headline)).Append("</strong>")
+          .Append("<div class=\"summary-pills\">")
+          .Append("<span class=\"tag tag-pass\">").Append(passed).Append(" Passed</span>")
+          .Append("<span class=\"tag tag-warn\">").Append(warnings).Append(" Warnings</span>")
+          .Append("<span class=\"tag tag-fail\">").Append(failed).Append(" Failed</span>")
+          .Append("<span class=\"tag tag-na\">").Append(s.Fixes.Count).Append(" Suggested Fixes</span>")
+          .Append("</div></div>");
+
+        if (brand?.TechnicianNotes is { Length: > 0 } techNotes)
+            sb.Append("<div class=\"tech-notes\"><strong>").Append(E(Localization.CoreText.L("Report.TechnicianNotes"))).Append("</strong><div>").Append(E(techNotes)).Append("</div></div>");
+
+        // Section 1: Every intake check & result
+        sb.Append("<h2>Diagnostic Checks &amp; Results</h2>");
+        if (checks.Count > 0)
+        {
+            sb.Append("<table data-testid=\"intake-checks-table\"><thead><tr><th>Check</th><th>Status</th><th>Result</th></tr></thead><tbody>");
+            foreach (var c in checks.OrderBy(c => c.Status == DiagnosticStatus.Error ? 0 : c.Status == DiagnosticStatus.Warning ? 1 : c.Status == DiagnosticStatus.Ok ? 2 : 3))
+            {
+                var (cls, statusText) = c.Status switch
+                {
+                    DiagnosticStatus.Ok => ("tag-pass", Localization.CoreText.L("Status.Pass")),
+                    DiagnosticStatus.Warning => ("tag-warn", Localization.CoreText.L("Status.Warning")),
+                    DiagnosticStatus.Error => ("tag-fail", Localization.CoreText.L("Status.Fail")),
+                    _ => ("tag-na", Localization.CoreText.L("Status.Skipped")),
+                };
+                var checkName = Localization.CoreText.ModuleName(c.Id, c.Title);
+                sb.Append("<tr><td><strong>").Append(E(checkName)).Append("</strong></td><td><span class=\"tag ").Append(cls).Append("\">").Append(E(statusText))
+                  .Append("</span></td><td>").Append(E(c.Message)).Append("</td></tr>");
+            }
+            sb.Append("</tbody></table>");
+        }
+        else
+        {
+            sb.Append("<p class=\"meta\">No diagnostic checks recorded.</p>");
+        }
+
+        // Section 2: Recommended fixes preview
+        if (s.Fixes.Count > 0)
+        {
+            sb.Append("<h2>Recommended Service Fixes</h2>");
+            sb.Append("<table data-testid=\"intake-fixes-table\"><thead><tr><th>Area</th><th>Recommended Fix</th><th>Reversibility</th></tr></thead><tbody>");
+            foreach (var f in s.Fixes)
+            {
+                var (tagCls, tagText) = f.Undo switch
+                {
+                    Changes.UndoSupport.Full => ("tag-pass", "Undoable"),
+                    Changes.UndoSupport.Reinstall => ("tag-reinstall", "Reinstall from Store"),
+                    Changes.UndoSupport.None => ("tag-fail", "Permanent"),
+                    _ => ("tag-na", "No undo needed"),
+                };
+                sb.Append("<tr><td>").Append(E(FixCatalog.LocalizedArea(f.Area))).Append("</td><td><strong>").Append(E(f.Title))
+                  .Append("</strong>").Append(string.IsNullOrWhiteSpace(f.Why) ? "" : $"<div class=\"meta\">{E(CleanDetail(f.Why))}</div>")
+                  .Append("</td><td><span class=\"tag ").Append(tagCls).Append("\">").Append(E(tagText)).Append("</span></td></tr>");
+            }
+            sb.Append("</tbody></table>");
+        }
+
+        if (brand?.WarrantyFooter is { Length: > 0 } warranty)
+            sb.Append("<div class=\"warranty\">").Append(E(warranty)).Append("</div>");
+
+        sb.Append("</body></html>");
+        return sb.ToString();
+    }
+
     private static string? ResolveTechnician(string? brandingTech, string? actor)
     {
         if (!string.IsNullOrWhiteSpace(actor))

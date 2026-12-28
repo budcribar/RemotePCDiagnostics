@@ -136,20 +136,31 @@ public sealed class WorkflowCommands(
         return Reply(WorkflowOutcomes.ChangeStarted);
     }
 
-    /// <summary>Publish Hosted Service Report, as the page's button: the same client report HTML, uploaded with the shop API key.</summary>
+    /// <summary>Publish Hosted Service Report (Done) or Hosted Intake Report (Review), uploaded with the shop API key.</summary>
     private async Task<WorkflowActReply> PublishAsync(CancellationToken cancellationToken)
     {
         var s = flow.State;
-        if (s.Stage != WorkflowStage.Done)
-            return Reply(WorkflowOutcomes.NotDone, "Only a finished service run's report can be published.");
+        if (s.Stage is not (WorkflowStage.Done or WorkflowStage.Review))
+            return Reply(WorkflowOutcomes.NotDone, "Run intake checks (Review) or finish a service run (Done) before publishing a report.");
         var prefs = app.Preferences?.Current;
         var apiKey = prefs?.ShopApiKey?.Trim() ?? "";
         var relayUrl = !string.IsNullOrWhiteSpace(prefs?.RelayServerUrl) ? prefs!.RelayServerUrl : session.ServerUri?.ToString();
         if (!apiKey.StartsWith(ShopRelayClient.ApiKeyPrefix, StringComparison.Ordinal) || !ShopRelayClient.TryParseRelayUri(relayUrl, out var relayUri) || relayUri is null)
             return Reply(WorkflowOutcomes.PublishNotSetUp, "Publishing needs the shop API key and relay URL on RPCD's QA & branding page.");
-        var html = s.ReportHtml ?? ClientReport.Build(s, bench?.Before, bench?.After, bench?.Comparison ?? BenchmarkComparison.Build(null, null),
-            s.FinishedUtc?.ToLocalTime() ?? DateTimeOffset.Now, s.Branding ?? prefs?.Branding, app.SimulatedPc);
-        var upload = ShopRelayClient.CreateServiceReportRequest(session.MachineName, html, s.FinishedUtc ?? DateTimeOffset.UtcNow);
+        ShopReportUploadRequest upload;
+        if (s.Stage == WorkflowStage.Review)
+        {
+            var generated = DateTimeOffset.Now;
+            var checks = ResolveIntakeChecks(s);
+            var html = ClientReport.BuildIntake(s, checks, generated, s.Branding ?? prefs?.Branding, app.SimulatedPc);
+            upload = ShopRelayClient.CreateIntakeReportRequest(session.MachineName, html, ClientReport.IntakeVerdict(checks), generated.ToUniversalTime());
+        }
+        else
+        {
+            var html = s.ReportHtml ?? ClientReport.Build(s, bench?.Before, bench?.After, bench?.Comparison ?? BenchmarkComparison.Build(null, null),
+                s.FinishedUtc?.ToLocalTime() ?? DateTimeOffset.Now, s.Branding ?? prefs?.Branding, app.SimulatedPc);
+            upload = ShopRelayClient.CreateServiceReportRequest(session.MachineName, html, s.FinishedUtc ?? DateTimeOffset.UtcNow);
+        }
         var relay = app.ShopRelay ?? new ShopRelayClient();
         return await relay.PublishReportAsync(relayUri, apiKey, upload, cancellationToken).ConfigureAwait(false) switch
         {
@@ -160,6 +171,19 @@ public sealed class WorkflowCommands(
             ShopReportPublishResult.NetworkError net => Reply(WorkflowOutcomes.PublishFailed, L("Workflow.PublishNetworkError", net.Message)),
             _ => Reply(WorkflowOutcomes.PublishFailed),
         };
+    }
+
+    private IReadOnlyList<WorkflowCheckItem> ResolveIntakeChecks(WorkflowState s)
+    {
+        if (flow.CheckItems.Count > 0)
+            return flow.CheckItems;
+        if (s.Service?.First is { Count: > 0 } first)
+            return first.Select(t => new WorkflowCheckItem(t.Id, t.Title, t.Status, t.Message)).ToList();
+        return store.Snapshot.Values
+            .Where(r => r.Status != DiagnosticStatus.NotRun)
+            .OrderBy(r => r.ModuleName, StringComparer.OrdinalIgnoreCase)
+            .Select(r => new WorkflowCheckItem(r.ModuleName, r.ModuleName, r.Status, r.Message))
+            .ToList();
     }
 
     // ---- QA certificate run ---------------------------------------------------------------------------------------------

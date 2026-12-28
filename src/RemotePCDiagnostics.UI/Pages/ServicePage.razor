@@ -249,11 +249,16 @@ else
             <div class="sp-go">
                 <button type="button" class="btn btn-primary sp-big" data-testid="wf-go" data-busy-reason="@BusyReason" title="@BusyReason" disabled="@(_starting || Flow.Busy || BusyReason is not null)" @onclick="Start">
                     @(approved == 0 && s.Service is not null ? L("Service.MakeReports") : approved == 1 ? L("Service.FixSingular", approved) : L("Service.FixPlural", approved))</button>
+                @if (CanPublish)
+                {
+                    <button type="button" class="btn btn-outline" data-testid="publish-intake-report" disabled="@_publishing" @onclick="() => PublishIntakeReportAsync(s)">@L("Service.Publish")</button>
+                }
                 @if (approved > 0 || s.Service is null)
                 {
                     <span class="meta">@L(measures ? "Service.RestartsTwice" : "Service.RestartsOnce") @(_signIn is { AlreadyAutomatic: true, SignInNotice: false } ? L("Service.CarriesOn") : L("Service.SignInAfterRestart"))</span>
                 }
             </div>
+            @if (_published is { } intakeUrl) { <p class="notice" data-testid="published-intake-url"><a href="@intakeUrl" target="_blank" rel="noopener">@intakeUrl</a></p> }
             @* Here, not at the top: the list above is long, so the button is usually the only thing in view. *@
             @if (_startError is { } startError) { <p class="notice notice-error" role="alert" data-testid="wf-start-error">@startError</p> }
             <button type="button" class="linklike sp-link" data-testid="wf-start-over" disabled="@Flow.Busy" @onclick="NewService">@L("Service.New")</button>
@@ -423,6 +428,34 @@ else
 
     private string? RelayUrl => App.Preferences?.Current.RelayServerUrl is { Length: > 0 } url ? url : Session.ServerUri?.ToString();
     private bool CanPublish => App.Preferences?.Current.ShopApiKey?.Trim().StartsWith(ShopRelayClient.ApiKeyPrefix, StringComparison.Ordinal) == true && ShopRelayClient.TryParseRelayUri(RelayUrl, out _);
+
+    private async Task PublishIntakeReportAsync(WorkflowState s)
+    {
+        if (_publishing || !ShopRelayClient.TryParseRelayUri(RelayUrl, out var relay) || relay is null) return;
+        _publishing = true;
+        _published = null;
+        try
+        {
+            var generated = DateTimeOffset.Now;
+            var checks = Flow.CheckItems.Count > 0
+                ? Flow.CheckItems
+                : Flow.CurrentResults.Select(t => new WorkflowCheckItem(t.Id, t.Title, t.Status, t.Message)).ToList();
+            var html = ClientReport.BuildIntake(s, checks, generated, s.Branding ?? App.Preferences?.Current.Branding, App.SimulatedPc);
+            var upload = ShopRelayClient.CreateIntakeReportRequest(Session.MachineName, html, ClientReport.IntakeVerdict(checks), generated.ToUniversalTime());
+            var result = await (App.ShopRelay ?? new ShopRelayClient()).PublishReportAsync(relay, App.Preferences!.Current.ShopApiKey!.Trim(), upload);
+            _message = result switch
+            {
+                ShopReportPublishResult.Published => null,
+                ShopReportPublishResult.Unauthorized => L("Workflow.PublishUnauthorized"),
+                ShopReportPublishResult.PaymentRequired => L("Workflow.PublishPaymentRequired"),
+                ShopReportPublishResult.InvalidRequest bad => L("Workflow.PublishInvalidRequest", bad.Error),
+                ShopReportPublishResult.NetworkError net => L("Workflow.PublishNetworkError", net.Message),
+                _ => L("Qa.PublishErrorFailed", ""),
+            };
+            _published = (result as ShopReportPublishResult.Published)?.Url;
+        }
+        finally { _publishing = false; }
+    }
 
     private async Task PublishReportAsync(WorkflowState s)
     {

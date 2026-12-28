@@ -443,6 +443,32 @@ public sealed partial class ShopRelayClient(HttpClient? httpClient = null, ILogg
         return $"SR-{generated.UtcDateTime:yyyyMMdd}-{suffix}";
     }
 
+    public const string KindIntakeReport = "intake-report";
+
+    public static string BuildIntakeReportId(DateTimeOffset generated, string sha256Hex)
+    {
+        var suffix = !string.IsNullOrWhiteSpace(sha256Hex) && sha256Hex.Length >= 6
+            ? sha256Hex[..6].ToUpperInvariant()
+            : "000000";
+        return $"IR-{generated.UtcDateTime:yyyyMMdd}-{suffix}";
+    }
+
+    public static ShopReportUploadRequest CreateIntakeReportRequest(string machineName, string html, string verdict, DateTimeOffset? generated = null)
+    {
+        var when = generated ?? DateTimeOffset.UtcNow;
+        var hash = ComputeSha256Hex(html);
+        var id = BuildIntakeReportId(when, hash);
+        var resolvedMachine = string.IsNullOrWhiteSpace(machineName) ? Localization.OsTerminology.Adapt("Windows PC") : machineName.Trim();
+        return new ShopReportUploadRequest(
+            Id: id,
+            Kind: KindIntakeReport,
+            Title: $"PC Intake & Diagnostic Report — {resolvedMachine}",
+            Html: html,
+            MachineName: resolvedMachine,
+            Verdict: string.IsNullOrWhiteSpace(verdict) ? "INTAKE" : verdict.Trim(),
+            VerificationHash: hash);
+    }
+
     public static ShopReportUploadRequest CreateQaCertificateRequest(HardwareQaSnapshot snapshot, string html)
     {
         ArgumentNullException.ThrowIfNull(snapshot);
