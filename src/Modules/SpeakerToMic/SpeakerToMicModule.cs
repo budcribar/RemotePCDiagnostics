@@ -14,7 +14,7 @@ public sealed class SpeakerToMicModule(IAudioIo io, ILogger? log = null, IAudioS
 
     public override string Name => ModuleName;
     public override Guid Id => ModuleIds.SpeakerToMic;
-    public override string DisplayName => "Speaker to microphone test";
+    public override string DisplayName => global::RemotePCDiagnostics.Core.Localization.CoreText.ModuleName(Name, "Speaker to microphone test");
 
     protected override async Task<DiagnosticResult> RunCoreAsync(IProgress<string>? progress, CancellationToken ct)
     {

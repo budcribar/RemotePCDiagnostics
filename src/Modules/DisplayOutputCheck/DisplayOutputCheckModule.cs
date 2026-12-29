@@ -19,7 +19,7 @@ public sealed class DisplayOutputCheckModule(IDisplaySource displays, ILogger? l
 
     public override string Name => ModuleSlugs.DisplayOutputCheck;
     public override Guid Id => ModuleIds.DisplayOutputCheck;
-    public override string DisplayName => "Video output check";
+    public override string DisplayName => global::RemotePCDiagnostics.Core.Localization.CoreText.ModuleName(Name, "Video output check");
 
     public DisplayOutputCheckReport Live { get { lock (Gate) return _live; } }
 

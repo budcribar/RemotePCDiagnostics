@@ -10,7 +10,7 @@ public sealed class NetworkTestModule(IPinger pinger, IGatewayResolver gateway, 
     public const string ModuleName = ModuleSlugs.NetworkTest;
     public override string Name => ModuleName;
     public override Guid Id => ModuleIds.NetworkTest;
-    public override string DisplayName => "Network stability test";
+    public override string DisplayName => global::RemotePCDiagnostics.Core.Localization.CoreText.ModuleName(Name, "Network stability test");
     protected override LiveProgress? DescribeProgress(NetworkTestProgress p) => new(LiveProgress.OfTotal(p), p.Fraction,
         string.IsNullOrWhiteSpace(p.Step) ? null : [p.Step]);
     string IStressSuiteModule.SuiteName => "Network";

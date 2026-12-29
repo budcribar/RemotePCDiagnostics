@@ -13,7 +13,7 @@ public sealed class MemoryTestModule(IMemoryInfo memory, IMemTestHelperLauncher 
     public const string ModuleName = ModuleSlugs.MemoryTest;
     public override string Name => ModuleName;
     public override Guid Id => ModuleIds.MemoryTest;
-    public override string DisplayName => "Memory test";
+    public override string DisplayName => global::RemotePCDiagnostics.Core.Localization.CoreText.ModuleName(Name, "Memory test");
     protected override LiveProgress? DescribeProgress(MemoryTestProgress p) => new(LiveProgress.OfTotal(p), p.Fraction,
         [$"Testing {Osquery.HardwareInventory.FormatBytes(p.TestBytes)}", p.Pass == 1 ? "1 full round done" : $"{p.Pass} full rounds done"],
         p.Errors > 0 ? $"Problems found so far: {p.Errors:N0}" : null);

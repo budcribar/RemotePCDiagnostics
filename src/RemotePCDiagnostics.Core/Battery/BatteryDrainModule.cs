@@ -24,7 +24,7 @@ public sealed class BatteryDrainModule(
     public const string ModuleName = ModuleSlugs.BatteryDrain;
     public override string Name => ModuleName;
     public override Guid Id => ModuleIds.BatteryDrain;
-    public override string DisplayName => "Battery drain & runtime test";
+    public override string DisplayName => global::RemotePCDiagnostics.Core.Localization.CoreText.ModuleName(Name, "Battery drain & runtime test");
     protected override string FailedMessage => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Failure.BatteryDrain");
     public bool IncludeInRunAll => false;
 

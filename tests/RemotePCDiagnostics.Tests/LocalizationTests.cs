@@ -350,6 +350,23 @@ public sealed partial class LocalizationTests
         }
     }
 
+    /// <summary>23 tests had a translated name nobody used: the module returned its English name directly, so a German PC showed "CPU stress test".</summary>
+    [Fact]
+    public void A_module_with_a_translated_name_shows_it()
+    {
+        var src = Path.Combine(FindRepoRoot(), "src");
+        var names = LoadResx(Path.Combine(src, "RemotePCDiagnostics.Core", "Resources", "CoreStrings.resx"))
+            .Where(r => r.Key.StartsWith("Module.", StringComparison.Ordinal)).Select(r => r.Value).ToHashSet(StringComparer.Ordinal);
+        const string englishOnly = "string DisplayName => \"";
+        var separator = Path.DirectorySeparatorChar;
+        var untranslated = Directory.EnumerateFiles(src, "*Module.cs", SearchOption.AllDirectories)
+            .Where(f => !f.Contains($"{separator}obj{separator}", StringComparison.Ordinal) && !f.Contains($"{separator}Linux{separator}", StringComparison.Ordinal))
+            .SelectMany(File.ReadLines, (file, line) => (File: Path.GetFileName(file), Start: line.IndexOf(englishOnly, StringComparison.Ordinal), Line: line))
+            .Where(l => l.Start >= 0 && names.Contains(l.Line[(l.Start + englishOnly.Length)..].Split('"')[0]))
+            .Select(l => l.File).ToList();
+        Assert.Empty(untranslated);
+    }
+
     [Fact]
     public void AppxManifest_template_declares_all_tier1_languages()
     {

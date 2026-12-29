@@ -71,7 +71,7 @@ public sealed class DiskSurfaceScanModule(IWmiSource wmi, IDiskScanSource scans,
     public const string ModuleName = ModuleSlugs.DiskSurfaceScan;
     public override string Name => ModuleName;
     public override Guid Id => ModuleIds.DiskSurfaceScan;
-    public override string DisplayName => "Disk surface scan";
+    public override string DisplayName => global::RemotePCDiagnostics.Core.Localization.CoreText.ModuleName(Name, "Disk surface scan");
     protected override string FailedMessage => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Failure.DiskSurfaceScan");
     public bool IncludeInRunAll => false;
 

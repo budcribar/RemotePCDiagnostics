@@ -21,7 +21,7 @@ public sealed class WifiConnectModule(IWifiRadioSource radio, IWifiConnector wif
 
     public override string Name => ModuleSlugs.WifiConnect;
     public override Guid Id => ModuleIds.WifiConnect;
-    public override string DisplayName => "Wi-Fi connect test";
+    public override string DisplayName => global::RemotePCDiagnostics.Core.Localization.CoreText.ModuleName(Name, "Wi-Fi connect test");
     public WifiConnectSettings Settings { get; } = new();
 
     public Task<WifiRadioReading> ScanAsync(CancellationToken ct) => radio.ReadAsync(scan: true, ct);

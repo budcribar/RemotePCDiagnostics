@@ -11,7 +11,7 @@ public sealed class SoundCheckModule(IAudioIo io, ILogger? log = null, IAudioSta
 
     public override string Name => ModuleSlugs.SoundCheck;
     public override Guid Id => ModuleIds.SoundCheck;
-    public override string DisplayName => "Sound check (left and right)";
+    public override string DisplayName => global::RemotePCDiagnostics.Core.Localization.CoreText.ModuleName(Name, "Sound check (left and right)");
 
     protected override async Task<DiagnosticResult> RunCoreAsync(IProgress<string>? progress, CancellationToken ct)
     {

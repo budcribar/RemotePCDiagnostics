@@ -20,7 +20,7 @@ public sealed class WindowsMemoryTestModule(
 
     public string Name => ModuleName;
     public Guid Id => ModuleIds.WindowsMemoryTest;
-    public string DisplayName => "Windows memory test";
+    public string DisplayName => global::RemotePCDiagnostics.Core.Localization.CoreText.ModuleName(Name, "Windows memory test");
     public string? Description => "Schedules Windows Memory Diagnostic to test all RAM before Windows boots, then reports the result after restart.";
 
     public event EventHandler<DiagnosticResult>? Updated;

@@ -22,7 +22,7 @@ public sealed class FingerprintReaderModule(
 
     public override string Name => ModuleSlugs.FingerprintReader;
     public override Guid Id => ModuleIds.FingerprintReader;
-    public override string DisplayName => "Fingerprint reader test";
+    public override string DisplayName => global::RemotePCDiagnostics.Core.Localization.CoreText.ModuleName(Name, "Fingerprint reader test");
 
     public Task<ModuleDetection> DetectAsync(CancellationToken ct = default)
     {

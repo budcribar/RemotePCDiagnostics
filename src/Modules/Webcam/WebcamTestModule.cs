@@ -26,7 +26,7 @@ public sealed class WebcamTestModule(IWebcamIo io, ILogger? log = null, IRegistr
 
     public override string Name => ModuleName;
     public override Guid Id => ModuleIds.Webcam;
-    public override string DisplayName => "Webcam test";
+    public override string DisplayName => global::RemotePCDiagnostics.Core.Localization.CoreText.ModuleName(Name, "Webcam test");
     public string? DeviceId { get; set; }
     public TimeSpan Duration { get; set; } = DefaultDuration;
 

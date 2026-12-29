@@ -11,7 +11,7 @@ public sealed class DiskSpeedModule(IDiskTestFileSystem fs, ISensorProvider sens
     public const string ModuleName = ModuleSlugs.DiskSpeed;
     public override string Name => ModuleName;
     public override Guid Id => ModuleIds.DiskSpeed;
-    public override string DisplayName => "Disk speed test";
+    public override string DisplayName => global::RemotePCDiagnostics.Core.Localization.CoreText.ModuleName(Name, "Disk speed test");
     protected override LiveProgress? DescribeProgress(DiskSpeedProgress p) => new(p.PhaseText + "…", p.Fraction,
         [$"{LiveProgress.Clock(p.Elapsed)} so far · at most {LiveProgress.Clock(p.Duration)}"]);
     string IStressSuiteModule.SuiteName => "Disk";
