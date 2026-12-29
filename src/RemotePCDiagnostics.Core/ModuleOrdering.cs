@@ -109,8 +109,9 @@ public static class ModuleOrdering
         r is { Status: DiagnosticStatus.Ok or DiagnosticStatus.Warning, Cancelled: false, Payload: not (DependencyGate or ModuleAvailability) };
 
     /// <summary>The result recorded for a module that was skipped or blocked.</summary>
+    // Has its own run ID like any other result: the portal only reports a result it can tie to the run it asked for.
     public static DiagnosticResult GateResult(string moduleName, DependencyGate gate) =>
-        new(moduleName, DiagnosticStatus.Warning, $"{gate.Kind}: {gate.Reason}", DateTimeOffset.Now, gate);
+        new(moduleName, DiagnosticStatus.Warning, $"{gate.Kind}: {gate.Reason}", DateTimeOffset.Now, gate) { RunId = Guid.NewGuid() };
 
     private static IEnumerable<Guid> Before(ModuleDescriptor d) => d.DependsOn.Concat(d.RunAfter);
 
