@@ -95,7 +95,7 @@ public static class DeviceSensorAnalysis
         if (noSensors)
         {
             var lid = devices.Devices.FirstOrDefault(d => d.IsLid);
-            return new(cards, "No motion, light or presence sensors on this PC" + (lid is { ProblemCode: 0 } ? " (lid switch working)" : ""),
+            return new(cards, Localization.CoreText.L("Summary.DeviceSensorsNone") + (lid is { ProblemCode: 0 } ? " (lid switch working)" : ""),
                 lid is { ProblemCode: not 0 } ? DiagnosticStatus.Warning : DiagnosticStatus.Ok) { NotOnThisPc = lid is null or { ProblemCode: 0 } };
         }
         var status = AreaReport.Worst(cards.Select(c => c.ErrorText is not null ? AreaLevel.Warning : c.Level));

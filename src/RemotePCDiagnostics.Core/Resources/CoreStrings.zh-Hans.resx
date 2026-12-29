@@ -2423,4 +2423,49 @@
   <data name="Report.IntakeSectionBenchmark" xml:space="preserve">
     <value>性能基准</value>
   </data>
+  <data name="Summary.BiosUpToDate" xml:space="preserve">
+    <value>BIOS 已是最新</value>
+  </data>
+  <data name="Summary.CoolingUnavailable" xml:space="preserve">
+    <value>此电脑不可用：未报告 CPU 温度或风扇转速</value>
+  </data>
+  <data name="Summary.CrashesNone" xml:space="preserve">
+    <value>过去 {0} 天内没有崩溃、蓝屏或意外重启</value>
+  </data>
+  <data name="Summary.DevicesAllWorking" xml:space="preserve">
+    <value>所有设备运行正常</value>
+  </data>
+  <data name="Summary.DeviceSensorsNone" xml:space="preserve">
+    <value>此电脑上没有运动、光线或存在传感器</value>
+  </data>
+  <data name="Summary.DevSetupSkipped" xml:space="preserve">
+    <value>未安装开发工具链 — 已跳过。</value>
+  </data>
+  <data name="Summary.OfficeNotInstalled" xml:space="preserve">
+    <value>未安装经典版 Outlook、Word、Excel 和 PowerPoint</value>
+  </data>
+  <data name="Summary.SecurityAudit" xml:space="preserve">
+    <value>{0} 项失败，{1} 项警告，{2} 项通过</value>
+  </data>
+  <data name="Summary.SecurityAuditListed" xml:space="preserve">
+    <value> · 安全基础中另列 {0} 项</value>
+  </data>
+  <data name="Summary.SecurityAuditOneWarning" xml:space="preserve">
+    <value>{0} 项失败，1 项警告，{1} 项通过</value>
+  </data>
+  <data name="Summary.ServicesRunningAllAuto" xml:space="preserve">
+    <value>{0} 项运行中 · 所有自动服务均在运行</value>
+  </data>
+  <data name="Summary.ServicesRunningStoppedAuto" xml:space="preserve">
+    <value>{0} 项运行中 · {1} 项自动服务未运行</value>
+  </data>
+  <data name="Summary.ServicesRunningStoppedAutoOne" xml:space="preserve">
+    <value>{0} 项运行中 · 1 项自动服务未运行</value>
+  </data>
+  <data name="Summary.SfcRebootPending" xml:space="preserve">
+    <value>由于系统修复正在等待重启，SFC 未运行。请重启电脑后再运行 SFC。</value>
+  </data>
+  <data name="Summary.SoundNoProblems" xml:space="preserve">
+    <value>未发现音频问题</value>
+  </data>
 </root>

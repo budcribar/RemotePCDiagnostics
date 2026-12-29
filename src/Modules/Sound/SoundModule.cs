@@ -150,7 +150,7 @@ public sealed class SoundModule(IAudioStateSource audio, IServiceSource services
         var status = AreaReport.Worst(cards.Select(c => c.ErrorText is not null ? AreaLevel.Warning : c.Level));
         var summary = problems.Count > 0 ? $"{AreaModuleBase.Plural(problems.Count, "sound problem")}: {problems[0].Values[0].ToLowerInvariant()}"
             : unread.Count > 0 ? $"{string.Join(" and ", unread)} couldn't be read"
-            : "No sound problems found";
+            : global::RemotePCDiagnostics.Core.Localization.CoreText.L("Summary.SoundNoProblems");
         return new AreaReport(cards, summary, status);
     }
 

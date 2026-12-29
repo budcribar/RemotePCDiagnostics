@@ -2423,4 +2423,49 @@ L'annulation nécessite l'Agent, qui demande une approbation administrateur au d
   <data name="Report.IntakeSectionBenchmark" xml:space="preserve">
     <value>Référence de performances</value>
   </data>
+  <data name="Summary.BiosUpToDate" xml:space="preserve">
+    <value>BIOS à jour</value>
+  </data>
+  <data name="Summary.CoolingUnavailable" xml:space="preserve">
+    <value>Non disponible sur ce PC : aucune température CPU ni vitesse de ventilateur signalée</value>
+  </data>
+  <data name="Summary.CrashesNone" xml:space="preserve">
+    <value>Aucun plantage, écran bleu ou redémarrage inattendu au cours des {0} derniers jours</value>
+  </data>
+  <data name="Summary.DevicesAllWorking" xml:space="preserve">
+    <value>Tous les périphériques fonctionnent</value>
+  </data>
+  <data name="Summary.DeviceSensorsNone" xml:space="preserve">
+    <value>Aucun capteur de mouvement, de lumière ou de présence sur ce PC</value>
+  </data>
+  <data name="Summary.DevSetupSkipped" xml:space="preserve">
+    <value>Aucune chaîne d'outils de développement installée — ignoré.</value>
+  </data>
+  <data name="Summary.OfficeNotInstalled" xml:space="preserve">
+    <value>Outlook classique, Word, Excel et PowerPoint ne sont pas installés</value>
+  </data>
+  <data name="Summary.SecurityAudit" xml:space="preserve">
+    <value>{0} échecs, {1} avertissements, {2} réussis</value>
+  </data>
+  <data name="Summary.SecurityAuditListed" xml:space="preserve">
+    <value> · {0} autres dans Essentiels de sécurité</value>
+  </data>
+  <data name="Summary.SecurityAuditOneWarning" xml:space="preserve">
+    <value>{0} échecs, 1 avertissement, {1} réussis</value>
+  </data>
+  <data name="Summary.ServicesRunningAllAuto" xml:space="preserve">
+    <value>{0} en cours · tous les services automatiques actifs</value>
+  </data>
+  <data name="Summary.ServicesRunningStoppedAuto" xml:space="preserve">
+    <value>{0} en cours · {1} services automatiques arrêtés</value>
+  </data>
+  <data name="Summary.ServicesRunningStoppedAutoOne" xml:space="preserve">
+    <value>{0} en cours · 1 service automatique arrêté</value>
+  </data>
+  <data name="Summary.SfcRebootPending" xml:space="preserve">
+    <value>SFC ne s'est pas exécuté car une réparation système attend un redémarrage. Redémarrez le PC puis relancez SFC.</value>
+  </data>
+  <data name="Summary.SoundNoProblems" xml:space="preserve">
+    <value>Aucun problème audio détecté</value>
+  </data>
 </root>

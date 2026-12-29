@@ -2423,4 +2423,49 @@ Deshacer cambios requiere el Agente, que solicita aprobación de administrador a
   <data name="Report.IntakeSectionBenchmark" xml:space="preserve">
     <value>Línea base de rendimiento</value>
   </data>
+  <data name="Summary.BiosUpToDate" xml:space="preserve">
+    <value>BIOS actualizado</value>
+  </data>
+  <data name="Summary.CoolingUnavailable" xml:space="preserve">
+    <value>No disponible en este PC: no informa temperatura de CPU ni velocidad de ventilador</value>
+  </data>
+  <data name="Summary.CrashesNone" xml:space="preserve">
+    <value>Sin bloqueos, pantallas azules ni reinicios inesperados en los últimos {0} días</value>
+  </data>
+  <data name="Summary.DevicesAllWorking" xml:space="preserve">
+    <value>Todos los dispositivos funcionan correctamente</value>
+  </data>
+  <data name="Summary.DeviceSensorsNone" xml:space="preserve">
+    <value>No hay sensores de movimiento, luz ni presencia en este PC</value>
+  </data>
+  <data name="Summary.DevSetupSkipped" xml:space="preserve">
+    <value>No hay herramientas de desarrollo instaladas — omitido.</value>
+  </data>
+  <data name="Summary.OfficeNotInstalled" xml:space="preserve">
+    <value>Outlook clásico, Word, Excel y PowerPoint no están instalados</value>
+  </data>
+  <data name="Summary.SecurityAudit" xml:space="preserve">
+    <value>{0} con errores, {1} advertencias, {2} correctos</value>
+  </data>
+  <data name="Summary.SecurityAuditListed" xml:space="preserve">
+    <value> · {0} más en Aspectos básicos de seguridad</value>
+  </data>
+  <data name="Summary.SecurityAuditOneWarning" xml:space="preserve">
+    <value>{0} con errores, 1 advertencia, {1} correctos</value>
+  </data>
+  <data name="Summary.ServicesRunningAllAuto" xml:space="preserve">
+    <value>{0} en ejecución · todos los servicios automáticos activos</value>
+  </data>
+  <data name="Summary.ServicesRunningStoppedAuto" xml:space="preserve">
+    <value>{0} en ejecución · {1} servicios automáticos detenidos</value>
+  </data>
+  <data name="Summary.ServicesRunningStoppedAutoOne" xml:space="preserve">
+    <value>{0} en ejecución · 1 servicio automático detenido</value>
+  </data>
+  <data name="Summary.SfcRebootPending" xml:space="preserve">
+    <value>SFC no se ejecutó porque una reparación del sistema espera un reinicio. Reinicie el PC y vuelva a ejecutar SFC.</value>
+  </data>
+  <data name="Summary.SoundNoProblems" xml:space="preserve">
+    <value>No se encontraron problemas de audio</value>
+  </data>
 </root>

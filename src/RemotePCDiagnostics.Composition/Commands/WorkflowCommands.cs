@@ -57,7 +57,7 @@ public sealed class WorkflowCommands(
                 var forceRerun = false;
                 if (request.StartOver && stage == WorkflowStage.Review)
                 {
-                    flow.DismissParkedReview();
+                    flow.Reset();
                     forceRerun = true;
                 }
                 else if (request.StartOver && stage is WorkflowStage.Done or WorkflowStage.Cancelled or WorkflowStage.Failed)

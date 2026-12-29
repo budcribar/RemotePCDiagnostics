@@ -2423,4 +2423,49 @@ Desfazer alterações requer o Agente, que solicita aprovação de administrador
   <data name="Report.IntakeSectionBenchmark" xml:space="preserve">
     <value>Linha de Base de Desempenho</value>
   </data>
+  <data name="Summary.BiosUpToDate" xml:space="preserve">
+    <value>BIOS atualizado</value>
+  </data>
+  <data name="Summary.CoolingUnavailable" xml:space="preserve">
+    <value>Não disponível neste PC: sem leitura de temperatura da CPU ou velocidade da ventoinha</value>
+  </data>
+  <data name="Summary.CrashesNone" xml:space="preserve">
+    <value>Nenhuma falha, tela azul ou reinicialização inesperada nos últimos {0} dias</value>
+  </data>
+  <data name="Summary.DevicesAllWorking" xml:space="preserve">
+    <value>Todos os dispositivos funcionando</value>
+  </data>
+  <data name="Summary.DeviceSensorsNone" xml:space="preserve">
+    <value>Nenhum sensor de movimento, luz ou presença neste PC</value>
+  </data>
+  <data name="Summary.DevSetupSkipped" xml:space="preserve">
+    <value>Nenhuma ferramenta de desenvolvimento instalada — ignorado.</value>
+  </data>
+  <data name="Summary.OfficeNotInstalled" xml:space="preserve">
+    <value>Outlook clássico, Word, Excel e PowerPoint não estão instalados</value>
+  </data>
+  <data name="Summary.SecurityAudit" xml:space="preserve">
+    <value>{0} com falha, {1} avisos, {2} aprovados</value>
+  </data>
+  <data name="Summary.SecurityAuditListed" xml:space="preserve">
+    <value> · mais {0} em Essenciais de segurança</value>
+  </data>
+  <data name="Summary.SecurityAuditOneWarning" xml:space="preserve">
+    <value>{0} com falha, 1 aviso, {1} aprovados</value>
+  </data>
+  <data name="Summary.ServicesRunningAllAuto" xml:space="preserve">
+    <value>{0} em execução · todos os serviços automáticos ativos</value>
+  </data>
+  <data name="Summary.ServicesRunningStoppedAuto" xml:space="preserve">
+    <value>{0} em execução · {1} serviços automáticos parados</value>
+  </data>
+  <data name="Summary.ServicesRunningStoppedAutoOne" xml:space="preserve">
+    <value>{0} em execução · 1 serviço automático parado</value>
+  </data>
+  <data name="Summary.SfcRebootPending" xml:space="preserve">
+    <value>O SFC não foi executado porque um reparo do sistema aguarda reinicialização. Reinicie o PC e execute o SFC novamente.</value>
+  </data>
+  <data name="Summary.SoundNoProblems" xml:space="preserve">
+    <value>Nenhum problema de som encontrado</value>
+  </data>
 </root>

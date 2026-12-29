@@ -2423,4 +2423,49 @@ Zum Rückgängigmachen ist der Agent erforderlich, der beim Start eine Administr
   <data name="Report.IntakeSectionBenchmark" xml:space="preserve">
     <value>Leistungs-Basiswerte</value>
   </data>
+  <data name="Summary.BiosUpToDate" xml:space="preserve">
+    <value>BIOS ist aktuell</value>
+  </data>
+  <data name="Summary.CoolingUnavailable" xml:space="preserve">
+    <value>Auf diesem PC nicht verfügbar: Es werden keine CPU-Temperatur oder Lüfterdrehzahl gemeldet</value>
+  </data>
+  <data name="Summary.CrashesNone" xml:space="preserve">
+    <value>Keine Abstürze, Bluescreens oder unerwarteten Neustarts in den letzten {0} Tagen</value>
+  </data>
+  <data name="Summary.DevicesAllWorking" xml:space="preserve">
+    <value>Alle Geräte funktionieren einwandfrei</value>
+  </data>
+  <data name="Summary.DeviceSensorsNone" xml:space="preserve">
+    <value>Keine Bewegungs-, Licht- oder Präsenzsensoren auf diesem PC</value>
+  </data>
+  <data name="Summary.DevSetupSkipped" xml:space="preserve">
+    <value>Keine Entwickler-Toolchains installiert — übersprungen.</value>
+  </data>
+  <data name="Summary.OfficeNotInstalled" xml:space="preserve">
+    <value>Klassisches Outlook, Word, Excel und PowerPoint sind nicht installiert</value>
+  </data>
+  <data name="Summary.SecurityAudit" xml:space="preserve">
+    <value>{0} fehlgeschlagen, {1} Warnungen, {2} bestanden</value>
+  </data>
+  <data name="Summary.SecurityAuditListed" xml:space="preserve">
+    <value> · {0} weitere unter Sicherheitsgrundlagen aufgeführt</value>
+  </data>
+  <data name="Summary.SecurityAuditOneWarning" xml:space="preserve">
+    <value>{0} fehlgeschlagen, 1 Warnung, {1} bestanden</value>
+  </data>
+  <data name="Summary.ServicesRunningAllAuto" xml:space="preserve">
+    <value>{0} aktiv · alle automatischen Dienste laufen</value>
+  </data>
+  <data name="Summary.ServicesRunningStoppedAuto" xml:space="preserve">
+    <value>{0} aktiv · {1} automatische Dienste nicht aktiv</value>
+  </data>
+  <data name="Summary.ServicesRunningStoppedAutoOne" xml:space="preserve">
+    <value>{0} aktiv · 1 automatischer Dienst nicht aktiv</value>
+  </data>
+  <data name="Summary.SfcRebootPending" xml:space="preserve">
+    <value>SFC wurde nicht ausgeführt, da eine Systemreparatur auf einen Neustart wartet. Starten Sie den PC neu und führen Sie SFC erneut aus.</value>
+  </data>
+  <data name="Summary.SoundNoProblems" xml:space="preserve">
+    <value>Keine Audioprobleme gefunden</value>
+  </data>
 </root>

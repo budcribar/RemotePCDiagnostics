@@ -147,7 +147,7 @@ public sealed class CoolingTestModule(
             var s = await Take(CoolingRules.Idle).ConfigureAwait(false);
             idle.Add(s);
             if (idle.Count == ProbeSamples && idle.All(x => x.CpuC is null && x.FanRpm is null))
-                return new AreaReport([], "Not available on this PC: it reports no CPU temperature or fan speed", DiagnosticStatus.Warning) { NotOnThisPc = true };
+                return new AreaReport([], Localization.CoreText.L("Summary.CoolingUnavailable"), DiagnosticStatus.Warning) { NotOnThisPc = true };
             Report($"Heat at low load: {Clock(s.At)} of {Clock(idleEnd)}", s);
             if (s.At >= idleEnd - 1e-6) break;
             await clk.DelayAsync(_r.SampleEvery, ct).ConfigureAwait(false);

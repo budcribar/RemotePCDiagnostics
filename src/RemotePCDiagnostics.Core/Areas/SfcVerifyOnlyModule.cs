@@ -156,7 +156,7 @@ public sealed class SfcVerifyOnlyModule(SystemCommandRunner commands) : WindowsI
         if (ContainsAny(output, ServicingBusyPhrases))
             return "SFC did not run because another servicing or repair operation is running (for example a DISM scan or Windows Update). Run SFC again when it has finished.";
         if (ContainsAny(output, RepairPendingPhrases) || exitCode == WindowsRepair.RebootRequiredExitCode)
-            return "SFC did not run because a system repair is waiting for a restart. Restart the PC, then run SFC again.";
+            return Localization.CoreText.L("Summary.SfcRebootPending");
         if (ContainsAny(output, AdminRequiredPhrases))
             return "SFC did not run because it needs administrator rights. " + ElevationService.AdminRepairHint;
         if (ContainsAny(output, ServiceStartFailedPhrases))

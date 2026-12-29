@@ -175,7 +175,7 @@ public sealed class BiosFirmwareModule(IBiosUpdateService? bios = null, SystemCo
                 DiagnosticStatus.Ok,
                 "Up to date",
                 UpToDateMeta(latest, current, prov),
-                "BIOS up to date"),
+                global::RemotePCDiagnostics.Core.Localization.CoreText.L("Summary.BiosUpToDate")),
             BiosCheckStatus.UnsupportedHardware => (
                 AreaLevel.Neutral,
                 DiagnosticStatus.Ok,

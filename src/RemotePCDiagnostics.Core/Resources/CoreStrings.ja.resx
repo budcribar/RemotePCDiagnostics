@@ -2423,4 +2423,49 @@
   <data name="Report.IntakeSectionBenchmark" xml:space="preserve">
     <value>パフォーマンス基準値</value>
   </data>
+  <data name="Summary.BiosUpToDate" xml:space="preserve">
+    <value>BIOS は最新です</value>
+  </data>
+  <data name="Summary.CoolingUnavailable" xml:space="preserve">
+    <value>この PC では利用できません：CPU 温度やファン速度が報告されません</value>
+  </data>
+  <data name="Summary.CrashesNone" xml:space="preserve">
+    <value>過去 {0} 日間にクラッシュ、ブルースクリーン、または予期しない再起動はありません</value>
+  </data>
+  <data name="Summary.DevicesAllWorking" xml:space="preserve">
+    <value>すべてのデバイスが正常に動作しています</value>
+  </data>
+  <data name="Summary.DeviceSensorsNone" xml:space="preserve">
+    <value>この PC にはモーション、照度、または人感センサーがありません</value>
+  </data>
+  <data name="Summary.DevSetupSkipped" xml:space="preserve">
+    <value>開発ツールチェーンがインストールされていません — スキップしました。</value>
+  </data>
+  <data name="Summary.OfficeNotInstalled" xml:space="preserve">
+    <value>従来の Outlook、Word、Excel、PowerPoint はインストールされていません</value>
+  </data>
+  <data name="Summary.SecurityAudit" xml:space="preserve">
+    <value>{0} 件失敗、{1} 件警告、{2} 件合格</value>
+  </data>
+  <data name="Summary.SecurityAuditListed" xml:space="preserve">
+    <value> · セキュリティの基本にさらに {0} 件</value>
+  </data>
+  <data name="Summary.SecurityAuditOneWarning" xml:space="preserve">
+    <value>{0} 件失敗、1 件警告、{1} 件合格</value>
+  </data>
+  <data name="Summary.ServicesRunningAllAuto" xml:space="preserve">
+    <value>{0} 件実行中 · すべての自動サービスが実行中</value>
+  </data>
+  <data name="Summary.ServicesRunningStoppedAuto" xml:space="preserve">
+    <value>{0} 件実行中 · {1} 件の自動サービスが停止中</value>
+  </data>
+  <data name="Summary.ServicesRunningStoppedAutoOne" xml:space="preserve">
+    <value>{0} 件実行中 · 1 件の自動サービスが停止中</value>
+  </data>
+  <data name="Summary.SfcRebootPending" xml:space="preserve">
+    <value>システム修復の再起動待ちのため SFC は実行されませんでした。PC を再起動してから SFC を再実行してください。</value>
+  </data>
+  <data name="Summary.SoundNoProblems" xml:space="preserve">
+    <value>サウンドの問題は見つかりませんでした</value>
+  </data>
 </root>

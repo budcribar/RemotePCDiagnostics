@@ -19,7 +19,7 @@ public static class OfficeAddinReport
     public static AreaReport Build(OfficeAddinReading r, OutlookDataFiles files, DateTimeOffset now)
     {
         if (r.Error is not null) return AreaReport.Unreadable("Couldn't read the Office settings on this PC.");
-        if (r.Apps.Count == 0) return AreaReport.NoSuchHardware("Classic Outlook, Word, Excel and PowerPoint aren't installed");
+        if (r.Apps.Count == 0) return AreaReport.NoSuchHardware(Localization.CoreText.L("Summary.OfficeNotInstalled"));
 
         var cards = new List<AreaCard> { AddinsCard(r) };
         if (r.Apps.Contains(OfficeAddins.Outlook))

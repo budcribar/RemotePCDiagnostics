@@ -145,7 +145,7 @@ public sealed class DeviceDriversModule(IDeviceDriverSource source, SystemComman
             var level = faulting.Count > 0 ? faulting.Max(p => p.Level)
                 : disabled.Count > 0 ? AreaLevel.Neutral
                 : AreaLevel.Ok;
-            var headline = ordered.Count == 0 ? "All devices working"
+            var headline = ordered.Count == 0 ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Summary.DevicesAllWorking")
                 : faulting.Count > 0 && disabled.Count > 0 ? $"{Plural(faulting.Count, "device")} with a problem, {disabled.Count} disabled"
                 : faulting.Count > 0 ? $"{Plural(faulting.Count, "device")} with a problem"
                 : $"{Plural(disabled.Count, "disabled device")}";
@@ -174,7 +174,7 @@ public sealed class DeviceDriversModule(IDeviceDriverSource source, SystemComman
                     new(RemediationKind.ScanHardwareChanges, "Scan for hardware changes"),
                 ]));
 
-            parts.Add(ordered.Count == 0 ? "All devices working"
+            parts.Add(ordered.Count == 0 ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Summary.DevicesAllWorking")
                 : faulting.Count > 0 && disabled.Count > 0 ? $"{Plural(faulting.Count, "device problem")}, {disabled.Count} disabled"
                 : faulting.Count > 0 ? $"{Plural(faulting.Count, "device problem")}"
                 : $"{Plural(disabled.Count, "disabled device")}");

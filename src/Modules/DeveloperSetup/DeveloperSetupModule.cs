@@ -39,7 +39,7 @@ public sealed class DeveloperSetupModule(
                 [new("toolchains", "Developer toolchains", AreaLevel.Neutral, "No developer toolchains installed",
                     "Skipped automatically because no developer SDKs or compilers were detected on this PC.",
                     ["Toolchain", "Version"], [])],
-                "No developer toolchains installed — skipped.",
+                global::RemotePCDiagnostics.Core.Localization.CoreText.L("Summary.DevSetupSkipped"),
                 DiagnosticStatus.Ok);
         }
 

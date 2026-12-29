@@ -2423,4 +2423,49 @@ Undoing changes needs the Agent, which asks for administrator approval when it s
   <data name="Report.IntakeSectionBenchmark" xml:space="preserve">
     <value>Performance Baseline</value>
   </data>
+  <data name="Summary.BiosUpToDate" xml:space="preserve">
+    <value>BIOS up to date</value>
+  </data>
+  <data name="Summary.CoolingUnavailable" xml:space="preserve">
+    <value>Not available on this PC: it reports no CPU temperature or fan speed</value>
+  </data>
+  <data name="Summary.CrashesNone" xml:space="preserve">
+    <value>No crashes, blue screens or unexpected restarts in the last {0} days</value>
+  </data>
+  <data name="Summary.DevicesAllWorking" xml:space="preserve">
+    <value>All devices working</value>
+  </data>
+  <data name="Summary.DeviceSensorsNone" xml:space="preserve">
+    <value>No motion, light or presence sensors on this PC</value>
+  </data>
+  <data name="Summary.DevSetupSkipped" xml:space="preserve">
+    <value>No developer toolchains installed — skipped.</value>
+  </data>
+  <data name="Summary.OfficeNotInstalled" xml:space="preserve">
+    <value>Classic Outlook, Word, Excel and PowerPoint aren't installed</value>
+  </data>
+  <data name="Summary.SecurityAudit" xml:space="preserve">
+    <value>{0} failed, {1} warnings, {2} passed</value>
+  </data>
+  <data name="Summary.SecurityAuditListed" xml:space="preserve">
+    <value> · {0} more listed under Security essentials</value>
+  </data>
+  <data name="Summary.SecurityAuditOneWarning" xml:space="preserve">
+    <value>{0} failed, 1 warning, {1} passed</value>
+  </data>
+  <data name="Summary.ServicesRunningAllAuto" xml:space="preserve">
+    <value>{0} running · all automatic services running</value>
+  </data>
+  <data name="Summary.ServicesRunningStoppedAuto" xml:space="preserve">
+    <value>{0} running · {1} automatic services not running</value>
+  </data>
+  <data name="Summary.ServicesRunningStoppedAutoOne" xml:space="preserve">
+    <value>{0} running · 1 automatic service not running</value>
+  </data>
+  <data name="Summary.SfcRebootPending" xml:space="preserve">
+    <value>SFC did not run because a system repair is waiting for a restart. Restart the PC, then run SFC again.</value>
+  </data>
+  <data name="Summary.SoundNoProblems" xml:space="preserve">
+    <value>No sound problems found</value>
+  </data>
 </root>

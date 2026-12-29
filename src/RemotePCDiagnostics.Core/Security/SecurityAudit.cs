@@ -94,8 +94,11 @@ public sealed record SecurityAuditReport(IReadOnlyList<AuditFinding> Findings, s
 
     public string Summary => Findings.Count == 0
         ? "The audit finished but returned no results."
-        : $"{Failed} failed, {Warnings} {(Warnings == 1 ? "warning" : "warnings")}, {Passed} passed" + (NotChecked > 0 ? $", {NotChecked} not checked" : "")
-          + (ListedInEssentials.Count is var listed and > 0 ? $" · {listed} more listed under Security essentials" : "");
+        : (Warnings == 1
+            ? Localization.CoreText.L("Summary.SecurityAuditOneWarning", Failed, Passed)
+            : Localization.CoreText.L("Summary.SecurityAudit", Failed, Warnings, Passed))
+          + (NotChecked > 0 ? $", {NotChecked} not checked" : "")
+          + (ListedInEssentials.Count is var listed and > 0 ? Localization.CoreText.L("Summary.SecurityAuditListed", listed) : "");
 }
 
 /// <summary>Whether an organization manages this PC: joined to a domain or Microsoft Entra ID, enrolled in MDM, or an Enterprise/Education edition.</summary>

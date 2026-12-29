@@ -92,7 +92,11 @@ public sealed class ServicesModule(IServiceSource source, ILogger? log = null) :
             new("all", "All services", AreaLevel.Neutral, AreaModuleBase.Plural(all.Count, "service"), "Every service on this PC",
                 cols, byName.Select(s => Row(s, s.IsRunning ? AreaLevel.Ok : s.IsAutomatic ? AreaLevel.Warning : AreaLevel.Neutral)).ToList()),
         };
-        var summary = $"{running.Count} running" + (stoppedAuto.Count > 0 ? $" · {AreaModuleBase.Plural(stoppedAuto.Count, "automatic service")} not running" : " · all automatic services running");
+        var summary = stoppedAuto.Count == 0
+            ? Localization.CoreText.L("Summary.ServicesRunningAllAuto", running.Count)
+            : stoppedAuto.Count == 1
+                ? Localization.CoreText.L("Summary.ServicesRunningStoppedAutoOne", running.Count)
+                : Localization.CoreText.L("Summary.ServicesRunningStoppedAuto", running.Count, stoppedAuto.Count);
         // Stopped automatic services are common and usually harmless, so they don't turn the whole area amber.
         return new(cards, summary, DiagnosticStatus.Ok);
     }

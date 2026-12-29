@@ -568,7 +568,7 @@ public sealed class CrashesModule(SystemCommandRunner commands, bool includeSyst
     public static string CombinedSummary(IReadOnlyList<(DiagnosticStatus Status, string Summary, bool Clean)> sections)
     {
         var findings = sections.Where(x => !x.Clean).Select(x => x.Summary).ToList();
-        return findings.Count == 0 ? $"No crashes, blue screens or unexpected restarts in the last {Days} days" : string.Join(" · ", findings);
+        return findings.Count == 0 ? Localization.CoreText.L("Summary.CrashesNone", Days) : string.Join(" · ", findings);
     }
 
     private static string BuildReportSummary(
