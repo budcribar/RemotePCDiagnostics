@@ -245,10 +245,7 @@ public sealed class AgentChangeJournal : IChangeJournal, IDisposable
         if (string.IsNullOrEmpty(path)) return false;
         try
         {
-            if (createDir && Path.GetDirectoryName(path) is { Length: > 0 } dir) Directory.CreateDirectory(dir);
-            var tmp = path + ".tmp";
-            File.WriteAllText(tmp, json);
-            File.Move(tmp, path, overwrite: true);
+            AtomicFile.WriteAllText(path, json, createDirectory: createDir);
             return true;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

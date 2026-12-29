@@ -468,10 +468,7 @@ public sealed class FileDeveloperSampleStore(string path, ILogger? log = null) :
             var current = Load();
             var list = current.Samples.Concat([sample]).TakeLast(DeveloperSampleHistory.MaxStoredSamples).ToList();
             var updated = new DeveloperSampleHistory(DeveloperSampleHistory.CurrentSchemaVersion, list);
-            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            var tmp = path + ".tmp";
-            File.WriteAllText(tmp, updated.ToJson());
-            File.Move(tmp, path, overwrite: true);
+            AtomicFile.WriteAllText(path, updated.ToJson(), createDirectory: true);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

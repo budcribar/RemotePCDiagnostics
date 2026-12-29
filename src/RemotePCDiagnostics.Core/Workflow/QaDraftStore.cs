@@ -279,10 +279,7 @@ public sealed class QaDraftStore(string? path = null, ILogger? log = null)
         if (path is null) return;
         try
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            var tmp = path + ".tmp";
-            File.WriteAllText(tmp, JsonSerializer.Serialize(draft, Json));
-            File.Move(tmp, path, overwrite: true);
+            AtomicFile.WriteAllText(path, JsonSerializer.Serialize(draft, Json), createDirectory: true);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

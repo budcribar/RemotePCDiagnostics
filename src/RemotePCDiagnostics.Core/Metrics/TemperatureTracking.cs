@@ -111,10 +111,7 @@ public sealed class SensorPeakTracker
         if (_path is null) return;
         try
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
-            var tmp = _path + ".tmp";
-            File.WriteAllText(tmp, JsonSerializer.Serialize(_state, Json));
-            File.Move(tmp, _path, overwrite: true);
+            AtomicFile.WriteAllText(_path, JsonSerializer.Serialize(_state, Json), createDirectory: true);
         }
         catch (Exception ex) { _log.Warn($"[metrics] temp peak tracker not saved: {ex.Message}"); }
     }

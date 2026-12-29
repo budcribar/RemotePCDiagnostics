@@ -202,11 +202,7 @@ public static class BenignEventCatalog
         var clean = Sanitize(rules, forCustom: true);
         lock (CustomGate)
         {
-            var dir = Path.GetDirectoryName(target);
-            if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
-            var tmp = target + ".tmp";
-            File.WriteAllText(tmp, ToJson(clean));
-            File.Move(tmp, target, overwrite: true);
+            AtomicFile.WriteAllText(target, ToJson(clean), createDirectory: true);
             _cachedCustomPath = target;
             _cachedCustomWriteUtc = File.GetLastWriteTimeUtc(target);
             _cachedCustomRules = clean;

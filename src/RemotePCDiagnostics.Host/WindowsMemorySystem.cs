@@ -1202,10 +1202,7 @@ public sealed partial class WindowsMemorySystem(ILogger? log = null, IAdminSetti
     public void WriteBrowserLocalState(BrowserKind kind, string json)
     {
         if (IsBrowserRunning(kind)) throw new InvalidOperationException("Browser is running");
-        var path = LocalStatePath(kind);
-        var tmp = path + ".rpd-tmp";
-        File.WriteAllText(tmp, json);
-        File.Move(tmp, path, overwrite: true);
+        AtomicFile.WriteAllText(LocalStatePath(kind), json);
     }
 
     public void OpenUri(string uri)

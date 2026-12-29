@@ -43,10 +43,7 @@ public static class EventReviews
             var state = Read();
             if (reviewed) state.UnionWith(keys);
             else state.ExceptWith(keys);
-            Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
-            var temp = FilePath + ".tmp";
-            File.WriteAllText(temp, JsonSerializer.Serialize(state));
-            File.Move(temp, FilePath, overwrite: true);
+            AtomicFile.WriteAllText(FilePath, JsonSerializer.Serialize(state), createDirectory: true);
         }
     }
 }

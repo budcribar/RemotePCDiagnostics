@@ -140,11 +140,7 @@ public sealed class VendorDriverInstallLog
         if (string.IsNullOrWhiteSpace(_persistPath)) return;
         try
         {
-            var dir = Path.GetDirectoryName(_persistPath);
-            if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
-            var tmp = $"{_persistPath}.{Guid.NewGuid():N}.tmp";
-            File.WriteAllText(tmp, JsonSerializer.Serialize(_records, Json));
-            File.Move(tmp, _persistPath, overwrite: true);
+            AtomicFile.WriteAllText(_persistPath, JsonSerializer.Serialize(_records, Json), createDirectory: true);
         }
         catch (Exception ex)
         {

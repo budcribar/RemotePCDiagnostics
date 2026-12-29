@@ -744,12 +744,7 @@ internal sealed class RpcdRemoteUpdater : IRpcdHubUpdater, IDisposable
                 return;
             if (done.Stage == parsed.Stage && done.Terminal == parsed.Terminal)
                 return;
-            var dir = Path.GetDirectoryName(path);
-            if (!string.IsNullOrEmpty(dir))
-                Directory.CreateDirectory(dir);
-            var temp = path + ".seal.tmp";
-            File.WriteAllText(temp, done.ToJson());
-            File.Move(temp, path, overwrite: true);
+            RemotePCDiagnostics.Core.AtomicFile.WriteAllText(path, done.ToJson(), createDirectory: true);
             log?.Invoke($"[rpcd-update] Recorded {done.Stage} after install.");
             if (done.Terminal)
             {

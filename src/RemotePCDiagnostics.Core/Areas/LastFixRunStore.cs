@@ -36,11 +36,7 @@ public sealed class FileLastFixRunStore(string path, ILogger? log = null) : ILas
     {
         try
         {
-            var dir = Path.GetDirectoryName(path);
-            if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
-            var tmp = $"{path}.{Guid.NewGuid():N}.tmp";
-            File.WriteAllText(tmp, JsonSerializer.Serialize(result, Json));
-            File.Move(tmp, path, overwrite: true);
+            AtomicFile.WriteAllText(path, JsonSerializer.Serialize(result, Json), createDirectory: true);
         }
         catch (Exception ex)
         {

@@ -152,11 +152,7 @@ public sealed class ResultStorePersistence(string path, ILogger? log = null, Tim
                         entries.Add(entry);
                 }
 
-                var dir = Path.GetDirectoryName(path);
-                if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
-                var tmp = $"{path}.{Guid.NewGuid():N}.tmp";
-                File.WriteAllText(tmp, JsonSerializer.Serialize(new SavedResultsFile(1, entries), Json));
-                File.Move(tmp, path, overwrite: true);
+                AtomicFile.WriteAllText(path, JsonSerializer.Serialize(new SavedResultsFile(1, entries), Json), createDirectory: true);
             }
             catch (Exception ex)
             {

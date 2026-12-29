@@ -225,10 +225,7 @@ public sealed class AgentBatteryDrainPower(IPowerPlanValues plan, string journal
     {
         try
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(journalPath)!);
-            var tmp = journalPath + ".tmp";
-            File.WriteAllText(tmp, JsonSerializer.Serialize(j));
-            File.Move(tmp, journalPath, overwrite: true);
+            AtomicFile.WriteAllText(journalPath, JsonSerializer.Serialize(j), createDirectory: true);
             return true;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

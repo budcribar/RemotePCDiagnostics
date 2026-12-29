@@ -1467,7 +1467,7 @@ public sealed partial class MicrosoftSurfaceBiosUpdateProvider : IBiosUpdateProv
 
             try
             {
-                File.Move(filePath, candidate, overwrite: true);
+                AtomicFile.MoveWithRetry(filePath, candidate, overwrite: true);
                 msiPath = candidate;
                 return true;
             }

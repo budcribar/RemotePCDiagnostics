@@ -109,10 +109,7 @@ public sealed class HomeAgentLicense
     {
         try
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
-            var temp = _path + ".tmp";
-            File.WriteAllText(temp, json, Encoding.UTF8);
-            File.Move(temp, _path, overwrite: true);
+            AtomicFile.WriteAllText(_path, json, Encoding.UTF8, createDirectory: true);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

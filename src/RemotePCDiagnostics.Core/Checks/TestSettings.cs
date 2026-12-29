@@ -31,10 +31,7 @@ public sealed class FileTestSettingsStore(string path, ILogger? log = null) : IT
     {
         try
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            var tmp = path + ".tmp";
-            File.WriteAllText(tmp, PcTestSettingsJson.ToJson(settings));
-            File.Move(tmp, path, overwrite: true);
+            AtomicFile.WriteAllText(path, PcTestSettingsJson.ToJson(settings), createDirectory: true);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { log.Warn($"Test settings write failed: {ex.Message}"); }
     }

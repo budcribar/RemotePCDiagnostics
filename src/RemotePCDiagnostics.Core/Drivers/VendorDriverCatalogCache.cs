@@ -172,11 +172,7 @@ public sealed class VendorDriverCatalogCache
         if (_diskDirectory is null || string.IsNullOrWhiteSpace(content)) return;
         try
         {
-            Directory.CreateDirectory(_diskDirectory);
-            var path = DiskPath(key);
-            var temp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
-            File.WriteAllText(temp, content, Encoding.UTF8);
-            File.Move(temp, path, overwrite: true);
+            AtomicFile.WriteAllText(DiskPath(key), content, Encoding.UTF8, createDirectory: true);
         }
         catch
         {

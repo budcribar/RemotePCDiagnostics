@@ -112,8 +112,6 @@ public sealed class FileHistoryStore : ILogSink, IHistoryStore
     {
         var lines = File.ReadAllLines(FilePath);
         if (lines.Length <= MaxLines) return;
-        var tmp = FilePath + ".tmp";
-        File.WriteAllLines(tmp, lines[^MaxLines..]);
-        File.Move(tmp, FilePath, overwrite: true);
+        AtomicFile.WriteAllText(FilePath, string.Join(Environment.NewLine, lines[^MaxLines..]) + Environment.NewLine);
     }
 }

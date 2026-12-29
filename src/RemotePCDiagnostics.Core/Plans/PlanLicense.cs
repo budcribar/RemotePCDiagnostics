@@ -137,12 +137,6 @@ public sealed class PlanLicenseFile(string path) : IPlanLicenseStore
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; }
     }
 
-    public void Write(string json)
-    {
-        Directory.CreateDirectory(System.IO.Path.GetDirectoryName(Path)!);
-        // Write then move, so a crash never leaves half a license.
-        var temp = Path + ".tmp";
-        File.WriteAllText(temp, json, Encoding.UTF8);
-        File.Move(temp, Path, overwrite: true);
-    }
+    public void Write(string json) =>
+        AtomicFile.WriteAllText(Path, json, Encoding.UTF8, createDirectory: true);
 }

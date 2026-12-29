@@ -75,9 +75,7 @@ public sealed class AgentStateFile(IElevatedCommandBridge agent, string name, st
                         }
                         return true;
                     }
-                    var tmp = fallbackPath + ".tmp";
-                    File.WriteAllText(tmp, json);
-                    File.Move(tmp, fallbackPath, overwrite: true);
+                    AtomicFile.WriteAllText(fallbackPath, json);
                     return true;
                 }
             }

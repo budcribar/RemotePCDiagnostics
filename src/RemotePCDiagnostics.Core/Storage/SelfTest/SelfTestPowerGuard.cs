@@ -126,13 +126,8 @@ public sealed class SelfTestPowerGuard(ISelfTestPowerSystem power, string journa
         }
     }
 
-    private void Save(SelfTestPowerJournal journal)
-    {
-        Directory.CreateDirectory(Path.GetDirectoryName(journalPath)!);
-        var temp = journalPath + ".tmp";
-        File.WriteAllText(temp, JsonSerializer.Serialize(journal));
-        File.Move(temp, journalPath, overwrite: true);
-    }
+    private void Save(SelfTestPowerJournal journal) =>
+        AtomicFile.WriteAllText(journalPath, JsonSerializer.Serialize(journal), createDirectory: true);
 }
 
 /// <summary>The Agent's power plan and power request on Windows (powrprof, kernel32).</summary>

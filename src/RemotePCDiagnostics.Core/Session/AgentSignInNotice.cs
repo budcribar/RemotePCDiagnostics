@@ -148,7 +148,8 @@ public sealed class AgentSignInNotice(ISignInNoticeStore store, string journalPa
                 JsonSerializer.Serialize(file, journal);
                 file.Flush(flushToDisk: true);
             }
-            File.Move(temp, journalPath, overwrite: true);
+            try { AtomicFile.MoveWithRetry(temp, journalPath, overwrite: true); }
+            finally { try { if (File.Exists(temp)) File.Delete(temp); } catch { } }
             return ReadJournal() is { } read && journal.Values.All(v => read.Values.TryGetValue(v.Key, out var saved) && saved == v.Value);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

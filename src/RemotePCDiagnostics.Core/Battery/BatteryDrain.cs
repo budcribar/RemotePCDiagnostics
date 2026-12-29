@@ -204,10 +204,7 @@ public sealed class FileBatteryDrainLogStore(string? path = null, ILogger? log =
         try
         {
             if (run is null) { if (File.Exists(Path)) File.Delete(Path); return; }
-            Directory.CreateDirectory(System.IO.Path.GetDirectoryName(Path)!);
-            var tmp = Path + ".tmp";
-            File.WriteAllText(tmp, run.ToJson());
-            File.Move(tmp, Path, overwrite: true);
+            AtomicFile.WriteAllText(Path, run.ToJson(), createDirectory: true);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { log.Warn($"[battery-drain] Couldn't save {Path}: {ex.Message}"); }
     }

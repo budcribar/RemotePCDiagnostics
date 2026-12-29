@@ -178,12 +178,9 @@ public static class AlertSettingsFile
 
     public static void Save(string path, AlertSettings settings)
     {
-        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        var tmp = path + ".tmp";
         var json = JsonSerializer.SerializeToNode(settings)!.AsObject();
         json[FormatKey] = Format;
-        File.WriteAllText(tmp, json.ToJsonString());
-        File.Move(tmp, path, overwrite: true);
+        AtomicFile.WriteAllText(path, json.ToJsonString(), createDirectory: true);
     }
 }
 
@@ -441,10 +438,7 @@ public sealed class AgentAlertBook
         if (_path is null) return;
         try
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
-            var tmp = _path + ".tmp";
-            File.WriteAllText(tmp, JsonSerializer.Serialize(_state, Json));
-            File.Move(tmp, _path, overwrite: true);
+            AtomicFile.WriteAllText(_path, JsonSerializer.Serialize(_state, Json), createDirectory: true);
         }
         catch (Exception ex) { _log.Warn($"[alerts] alert file not saved: {ex.Message}"); }
     }

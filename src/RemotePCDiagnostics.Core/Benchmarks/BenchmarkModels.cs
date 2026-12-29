@@ -369,10 +369,7 @@ public sealed class FileBenchmarkStore(string path, ILogger? log = null) : IBenc
     {
         try
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            var tmp = path + ".tmp";
-            File.WriteAllText(tmp, state.ToJson());
-            File.Move(tmp, path, overwrite: true);
+            AtomicFile.WriteAllText(path, state.ToJson(), createDirectory: true);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { log.Warn($"Benchmark state write failed: {ex.Message}"); }
     }

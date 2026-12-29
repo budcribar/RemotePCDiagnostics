@@ -99,12 +99,7 @@ internal static class AgentMachineSnapshot
         try
         {
             var path = AgentLayout.InstanceClaimPath();
-            var dir = Path.GetDirectoryName(path);
-            if (!string.IsNullOrEmpty(dir))
-                Directory.CreateDirectory(dir);
-            var temp = path + ".tmp";
-            File.WriteAllText(temp, AgentInstanceClaim.Format(claim));
-            File.Move(temp, path, overwrite: true);
+            RemotePCDiagnostics.Core.AtomicFile.WriteAllText(path, AgentInstanceClaim.Format(claim), createDirectory: true);
         }
         catch
         {

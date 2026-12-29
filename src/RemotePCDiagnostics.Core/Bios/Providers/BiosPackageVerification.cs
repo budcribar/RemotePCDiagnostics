@@ -802,7 +802,7 @@ public static class BiosPackageVerification
 
             try
             {
-                File.Move(filePath, renamed, overwrite: true);
+                AtomicFile.MoveWithRetry(filePath, renamed, overwrite: true);
                 executablePath = renamed;
                 return true;
             }

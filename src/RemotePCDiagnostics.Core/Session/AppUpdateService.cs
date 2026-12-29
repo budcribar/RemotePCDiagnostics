@@ -464,7 +464,7 @@ public static class AppUpdateInstaller
                     throw new InvalidOperationException("Update installer failed SHA-256 verification.");
             }
 
-            File.Move(tempPath, targetPath, overwrite: true);
+            await AtomicFile.MoveWithRetryAsync(tempPath, targetPath, ct, overwrite: true).ConfigureAwait(false);
             // A Linux package can't carry an Authenticode signature: it is trusted by the release's SHA-256 alone (docs/linux.md).
             if (fileName.EndsWith(".deb", StringComparison.OrdinalIgnoreCase))
                 return targetPath;

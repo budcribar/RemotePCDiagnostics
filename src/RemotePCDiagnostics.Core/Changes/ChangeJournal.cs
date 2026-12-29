@@ -182,10 +182,7 @@ public sealed class FileChangeJournal : MemoryChangeJournal
     {
         try
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
-            var tmp = _path + ".tmp";
-            File.WriteAllText(tmp, JsonSerializer.Serialize(Items, Json));
-            File.Move(tmp, _path, overwrite: true);
+            AtomicFile.WriteAllText(_path, JsonSerializer.Serialize(Items, Json), createDirectory: true);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { _log.Warn($"Change journal write failed: {ex.Message}"); }
     }

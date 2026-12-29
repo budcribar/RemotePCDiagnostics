@@ -100,10 +100,7 @@ public sealed class FilePreferencesStore(string path, ILogger? log = null) : IPr
     {
         try
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            var tmp = path + ".tmp";
-            File.WriteAllText(tmp, JsonSerializer.Serialize(p, Json));
-            File.Move(tmp, path, overwrite: true);
+            AtomicFile.WriteAllText(path, JsonSerializer.Serialize(p, Json), createDirectory: true);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { log.Warn("[prefs] couldn't save preferences: " + ex.Message); }
     }

@@ -125,7 +125,8 @@ public static class AgentPaths
         WriteNewFile(tempPath, contents);
         if (OperatingSystem.IsWindows())
             TryApplyUsersCanReadFileAcl(tempPath);
-        File.Move(tempPath, path, overwrite: true);
+        try { RemotePCDiagnostics.Core.AtomicFile.MoveWithRetry(tempPath, path, overwrite: true); }
+        finally { try { if (File.Exists(tempPath)) File.Delete(tempPath); } catch { } }
         if (OperatingSystem.IsWindows())
             TryApplyUsersCanReadFileAcl(path);
     }
@@ -245,12 +246,7 @@ public static class AgentPaths
             WriteAdminOnlyDataFile(path, json);
             return;
         }
-        var dir = Path.GetDirectoryName(path);
-        if (!string.IsNullOrEmpty(dir))
-            Directory.CreateDirectory(dir);
-        var temp = path + ".tmp";
-        File.WriteAllText(temp, json);
-        File.Move(temp, path, overwrite: true);
+        RemotePCDiagnostics.Core.AtomicFile.WriteAllText(path, json, createDirectory: true);
     }
 
     public static AgentLastUpdateRecord? TryLoadLastUpdate()
@@ -363,7 +359,8 @@ public static class AgentPaths
         }
 
         File.WriteAllText(tempPath, contents);
-        File.Move(tempPath, path, overwrite: true);
+        try { RemotePCDiagnostics.Core.AtomicFile.MoveWithRetry(tempPath, path, overwrite: true); }
+        finally { try { if (File.Exists(tempPath)) File.Delete(tempPath); } catch { } }
 
         if (OperatingSystem.IsWindows())
         {

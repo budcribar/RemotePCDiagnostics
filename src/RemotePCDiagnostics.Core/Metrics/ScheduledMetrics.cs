@@ -152,10 +152,7 @@ public sealed class MetricsOutbox
         if (_path is null) return;
         try
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
-            var tmp = _path + ".tmp";
-            File.WriteAllText(tmp, JsonSerializer.Serialize(_state, Json));
-            File.Move(tmp, _path, overwrite: true);
+            AtomicFile.WriteAllText(_path, JsonSerializer.Serialize(_state, Json), createDirectory: true);
         }
         catch (Exception ex) { _log.Warn($"[metrics] outbox not saved: {ex.Message}"); }
     }
@@ -179,13 +176,8 @@ public static class MetricsScheduleFile
         return MetricsSchedule.Default;
     }
 
-    public static void Save(string path, MetricsSchedule schedule)
-    {
-        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        var tmp = path + ".tmp";
-        File.WriteAllText(tmp, JsonSerializer.Serialize(schedule));
-        File.Move(tmp, path, overwrite: true);
-    }
+    public static void Save(string path, MetricsSchedule schedule) =>
+        AtomicFile.WriteAllText(path, JsonSerializer.Serialize(schedule), createDirectory: true);
 }
 
 /// <summary>Why a scheduled pass is not run now.</summary>
