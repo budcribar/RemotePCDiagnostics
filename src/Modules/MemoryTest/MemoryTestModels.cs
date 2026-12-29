@@ -42,8 +42,8 @@ public sealed record MemoryTestReport(
     [JsonIgnore] public string PassedText =>
         TestBytes > 0
             ? (Passes == 1
-                ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Summary.MemoryTestPassedOne", TotalBytes > 0 ? StressText.Gb(TestBytes).Replace(" GB", "") + " / " + StressText.Gb(TotalBytes) : StressText.Gb(TestBytes))
-                : global::RemotePCDiagnostics.Core.Localization.CoreText.L("Summary.MemoryTestPassedMany", TotalBytes > 0 ? StressText.Gb(TestBytes).Replace(" GB", "") + " / " + StressText.Gb(TotalBytes) : StressText.Gb(TestBytes), Passes))
+                ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Summary.MemoryTestPassedOne", TotalBytes > 0 ? StressText.Gb(TestBytes).Replace(" GB", "") + " of " + StressText.Gb(TotalBytes) : StressText.Gb(TestBytes))
+                : global::RemotePCDiagnostics.Core.Localization.CoreText.L("Summary.MemoryTestPassedMany", TotalBytes > 0 ? StressText.Gb(TestBytes).Replace(" GB", "") + " of " + StressText.Gb(TotalBytes) : StressText.Gb(TestBytes), Passes))
             : global::RemotePCDiagnostics.Core.Localization.CoreText.L("Summary.StressPassed");
 
     public string Headline => Outcome switch
