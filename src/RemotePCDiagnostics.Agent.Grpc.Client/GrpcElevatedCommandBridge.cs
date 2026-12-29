@@ -483,7 +483,7 @@ public sealed class GrpcElevatedCommandBridge : IElevatedCommandBridge, IAgentDo
                     SetLastError(toolResult.StdErr);
                 return toolResult;
             }
-            catch (RpcException ex) when (ex.StatusCode == StatusCode.Cancelled)
+            catch (RpcException ex) when (ex.StatusCode == StatusCode.Cancelled || ct.IsCancellationRequested)
             {
                 var err = OperationOutcomeMapper.FromRpcException(ex).Error;
                 SetLastError(err);
@@ -514,7 +514,7 @@ public sealed class GrpcElevatedCommandBridge : IElevatedCommandBridge, IAgentDo
                 }
             }
         }
-        catch (RpcException ex) when (ex.StatusCode == StatusCode.Cancelled)
+        catch (RpcException ex) when (ex.StatusCode == StatusCode.Cancelled || ct.IsCancellationRequested)
         {
             var err = OperationOutcomeMapper.FromRpcException(ex).Error;
             SetLastError(err);
@@ -526,7 +526,7 @@ public sealed class GrpcElevatedCommandBridge : IElevatedCommandBridge, IAgentDo
             return null;
         }
 
-        var mapped = OperationOutcomeMapper.FromOutcome(cursor.Outcome);
+        var mapped = OperationOutcomeMapper.FromOutcome(cursor.Outcome, ct);
         if (!mapped.Ok)
             SetLastError(GetBestError(mapped));
 
@@ -755,7 +755,7 @@ public sealed class GrpcElevatedCommandBridge : IElevatedCommandBridge, IAgentDo
                     stdout.Add(update.OutputLine);
             }
         }
-        catch (RpcException ex) when (ex.StatusCode == StatusCode.Cancelled)
+        catch (RpcException ex) when (ex.StatusCode == StatusCode.Cancelled || ct.IsCancellationRequested)
         {
             var err = OperationOutcomeMapper.FromRpcException(ex).Error;
             SetLastError(err);
@@ -767,7 +767,7 @@ public sealed class GrpcElevatedCommandBridge : IElevatedCommandBridge, IAgentDo
             return null;
         }
 
-        var mapped = OperationOutcomeMapper.FromOutcome(cursor.Outcome);
+        var mapped = OperationOutcomeMapper.FromOutcome(cursor.Outcome, ct);
         if (!mapped.Ok)
             SetLastError(GetBestError(mapped));
         var detail = OperationOutcomeMapper.GetDetail(mapped.RawOutcome, o => o.SecurityAudit);
@@ -1012,7 +1012,7 @@ public sealed class GrpcElevatedCommandBridge : IElevatedCommandBridge, IAgentDo
             using var cancelOnAgent = CancelOnAgentWith(ct, opId);
             routed = await GrpcAgentActionRouter.RunAsync(_client, opId, script, timeout, outputLine, ct).ConfigureAwait(false);
         }
-        catch (RpcException ex) when (ex.StatusCode == StatusCode.Cancelled)
+        catch (RpcException ex) when (ex.StatusCode == StatusCode.Cancelled || ct.IsCancellationRequested)
         {
             var err = OperationOutcomeMapper.FromRpcException(ex).Error;
             SetLastError(err);
@@ -1034,7 +1034,7 @@ public sealed class GrpcElevatedCommandBridge : IElevatedCommandBridge, IAgentDo
             return new ProcessResult(SystemCommandRunner.AgentFailedExitCode, "", msg);
         }
 
-        var mapped = OperationOutcomeMapper.FromOutcome(routed.Outcome);
+        var mapped = OperationOutcomeMapper.FromOutcome(routed.Outcome, ct);
         if (!mapped.Ok)
             SetLastError(GetBestError(mapped));
 

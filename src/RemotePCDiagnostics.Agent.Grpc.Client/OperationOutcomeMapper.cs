@@ -115,6 +115,20 @@ public static class OperationOutcomeMapper
     }
 
     /// <summary>
+    /// <see cref="FromOutcome(OperationOutcome?)"/> for a call its caller can cancel. Cancelling also tells the Agent to stop, and its
+    /// "cancelled" answer can arrive before the call itself ends: that is a cancellation, not a failed result. Work that finished
+    /// anyway keeps its result.
+    /// </summary>
+    /// <exception cref="OperationCanceledException">The caller cancelled and the Agent stopped the operation.</exception>
+    public static BridgeOutcome FromOutcome(OperationOutcome? outcome, CancellationToken ct)
+    {
+        var mapped = FromOutcome(outcome);
+        if (ct.IsCancellationRequested && (outcome?.Result is null || mapped.ErrorKind == BridgeErrorKind.OperationCancelled))
+            throw new OperationCanceledException(mapped.Error, ct);
+        return mapped;
+    }
+
+    /// <summary>
     /// Maps a gRPC <see cref="Status"/> (request never started) into a <see cref="BridgeOutcome"/>.
     /// </summary>
     public static BridgeOutcome FromGrpcStatus(Status status)
