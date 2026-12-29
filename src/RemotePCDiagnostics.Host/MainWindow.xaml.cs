@@ -116,27 +116,33 @@ public partial class MainWindow : Window
                     _ = Task.Run(async () =>
                     {
                         await App.PrepareMachineThroughAgentAsync(elevation).ConfigureAwait(false);
+                        // Reload all Agent-backed state before resuming either workflow or standalone benchmark passes,
+                        // so a resumed workflow never reads stale/unloaded test settings or overwrites benchmarks.json before Before is loaded.
+                        var workflow = provider.GetRequiredService<RemotePCDiagnostics.Core.Workflow.WorkflowService>();
+                        var benchmarks = provider.GetRequiredService<RemotePCDiagnostics.Core.Benchmarks.BenchmarkService>();
+                        var workflowReloaded = false;
+                        var benchmarksReloaded = false;
+                        try { provider.GetRequiredService<RemotePCDiagnostics.Core.Checks.TestSettingsService>().Reload(); }
+                        catch (Exception ex) { Logger.Warn($"Test settings reload through the Agent failed: {ex.Message}"); }
+                        try { benchmarksReloaded = benchmarks.Reload(); }
+                        catch (Exception ex) { Logger.Warn($"Benchmark state reload through the Agent failed: {ex.Message}"); }
+                        try { workflowReloaded = workflow.Reload(); }
+                        catch (Exception ex) { Logger.Warn($"Workflow state reload through the Agent failed: {ex.Message}"); }
                         // Side by side: either can run for a while once it resumes.
                         await Task.WhenAll(Task.Run(async () =>
                         {
                             try
                             {
-                                var workflow = provider.GetRequiredService<RemotePCDiagnostics.Core.Workflow.WorkflowService>();
-                                if (workflow.Reload()) await workflow.ResumeAsync().ConfigureAwait(false);
+                                if (workflowReloaded) await workflow.ResumeAsync().ConfigureAwait(false);
                             }
                             catch (Exception ex) { Logger.Warn($"Workflow resume after the Agent connected failed: {ex.Message}"); }
                         }), Task.Run(async () =>
                         {
                             try
                             {
-                                var benchmarks = provider.GetRequiredService<RemotePCDiagnostics.Core.Benchmarks.BenchmarkService>();
-                                if (benchmarks.Reload()) await benchmarks.ResumeAfterRestartAsync().ConfigureAwait(false);
+                                if (benchmarksReloaded) await benchmarks.ResumeAfterRestartAsync().ConfigureAwait(false);
                             }
-                            catch (Exception ex) { Logger.Warn($"Benchmark state reload through the Agent failed: {ex.Message}"); }
-                        }), Task.Run(() =>
-                        {
-                            try { provider.GetRequiredService<RemotePCDiagnostics.Core.Checks.TestSettingsService>().Reload(); }
-                            catch (Exception ex) { Logger.Warn($"Test settings reload through the Agent failed: {ex.Message}"); }
+                            catch (Exception ex) { Logger.Warn($"Benchmark resume after the Agent connected failed: {ex.Message}"); }
                         })).ConfigureAwait(false);
                     });
                     if (provider.GetService<ISensorProvider>() is LhmSensorProvider lhm)

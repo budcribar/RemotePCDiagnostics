@@ -122,13 +122,22 @@ if (elevation is not null)
             return;
         _ = Task.Run(async () =>
         {
+            var workflow = services.GetRequiredService<RemotePCDiagnostics.Core.Workflow.WorkflowService>();
+            var benchmarks = services.GetRequiredService<RemotePCDiagnostics.Core.Benchmarks.BenchmarkService>();
+            var workflowReloaded = false;
+            var benchmarksReloaded = false;
+            try { services.GetRequiredService<RemotePCDiagnostics.Core.Checks.TestSettingsService>().Reload(); }
+            catch (Exception ex) { Log($"[Warning] Test settings reload after Agent connected failed: {ex.Message}"); }
+            try { benchmarksReloaded = benchmarks.Reload(); }
+            catch (Exception ex) { Log($"[Warning] Benchmark reload after Agent connected failed: {ex.Message}"); }
+            try { workflowReloaded = workflow.Reload(); }
+            catch (Exception ex) { Log($"[Warning] Workflow reload after Agent connected failed: {ex.Message}"); }
             await Task.WhenAll(
                 Task.Run(async () =>
                 {
                     try
                     {
-                        var workflow = services.GetRequiredService<RemotePCDiagnostics.Core.Workflow.WorkflowService>();
-                        if (workflow.Reload()) await workflow.ResumeAsync().ConfigureAwait(false);
+                        if (workflowReloaded) await workflow.ResumeAsync().ConfigureAwait(false);
                     }
                     catch (Exception ex) { Log($"[Warning] Workflow resume after Agent connected failed: {ex.Message}"); }
                 }),
@@ -136,15 +145,9 @@ if (elevation is not null)
                 {
                     try
                     {
-                        var benchmarks = services.GetRequiredService<RemotePCDiagnostics.Core.Benchmarks.BenchmarkService>();
-                        if (benchmarks.Reload()) await benchmarks.ResumeAfterRestartAsync().ConfigureAwait(false);
+                        if (benchmarksReloaded) await benchmarks.ResumeAfterRestartAsync().ConfigureAwait(false);
                     }
                     catch (Exception ex) { Log($"[Warning] Benchmark resume after Agent connected failed: {ex.Message}"); }
-                }),
-                Task.Run(() =>
-                {
-                    try { services.GetRequiredService<RemotePCDiagnostics.Core.Checks.TestSettingsService>().Reload(); }
-                    catch (Exception ex) { Log($"[Warning] Test settings reload after Agent connected failed: {ex.Message}"); }
                 })).ConfigureAwait(false);
         });
     }

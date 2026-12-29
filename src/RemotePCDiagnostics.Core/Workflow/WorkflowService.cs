@@ -450,6 +450,13 @@ public sealed partial class WorkflowService(
                     await SettleAsync(token).ConfigureAwait(false);
                     Save(s => s with { Stage = WorkflowStage.AfterBenchmark });
                     Note(Localization.CoreText.L("Workflow.RunningAfterBenchmark"));
+                    // Reload saved benchmark state if the app started before the Agent pipe connected; otherwise
+                    // UseServiceBenchmarkTestsAsync would persist settings over benchmarks.json with Before = null.
+                    if (bench.Before is null)
+                    {
+                        bench.Reload();
+                        if (bench.Before is null) LogWarn("after benchmark: no saved before baseline found in benchmark state");
+                    }
                     await UseServiceBenchmarkTestsAsync(token).ConfigureAwait(false);
                     await RunAfterBenchmarkAsync(token).ConfigureAwait(false);
                 }

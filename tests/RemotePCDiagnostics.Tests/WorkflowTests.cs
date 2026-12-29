@@ -532,6 +532,64 @@ public class WorkflowTests
         finally { Directory.Delete(folder, recursive: true); }
     }
 
+    private sealed class GatedWorkflowStore(IWorkflowStore inner) : IWorkflowStore
+    {
+        public bool Connected { get; set; }
+        public WorkflowState? Load() => Connected ? inner.Load() : null;
+        public void Save(WorkflowState state) { if (Connected) inner.Save(state); }
+    }
+
+    private sealed class GatedBenchmarkStore(IBenchmarkStore inner) : IBenchmarkStore
+    {
+        public bool Connected { get; set; }
+        public BenchmarkState? Load() => Connected ? inner.Load() : null;
+        public void Save(BenchmarkState state) { if (Connected) inner.Save(state); }
+    }
+
+    [Fact]
+    public async Task ResumeAfterRestart_ReloadsBenchmarkBaselineBeforeAfterPassWhenAgentConnectsLate()
+    {
+        var folder = Path.Combine(Path.GetTempPath(), "rpd-workflow-late-bench-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        try
+        {
+            var workflowPath = Path.Combine(folder, "workflow.json");
+            var benchmarkPath = Path.Combine(folder, "benchmarks.json");
+            var first = Make(new FileWorkflowStore(workflowPath), new FileBenchmarkStore(benchmarkPath));
+            await first.Flow.RunChecksAsync();
+            Assert.Null(await first.Flow.StartAsync());
+
+            var second = Make(new FileWorkflowStore(workflowPath), new FileBenchmarkStore(benchmarkPath), first.Sys);
+            second.Sys.Uptime = TimeSpan.Zero;
+            await second.Flow.ResumeAsync();
+            Assert.Equal(WorkflowStage.RestartAfter, second.Flow.State.Stage);
+            Assert.NotNull(new FileBenchmarkStore(benchmarkPath).Load()!.Before);
+
+            // Simulate the app starting after RestartAfter BEFORE the Agent pipe connects:
+            // both WorkflowService and BenchmarkService construct with empty in-memory state.
+            var gatedWf = new GatedWorkflowStore(new FileWorkflowStore(workflowPath));
+            var gatedBench = new GatedBenchmarkStore(new FileBenchmarkStore(benchmarkPath));
+            var third = Make(gatedWf, gatedBench, first.Sys, new Probes { ProgramMs = 200 });
+            Assert.Equal(WorkflowStage.Idle, third.Flow.State.Stage);
+            Assert.False(third.Flow.CanReuseBeforeBenchmark);
+
+            // Agent connects, and workflow.Reload() -> ResumeAsync() runs without an explicit bench.Reload() first.
+            gatedWf.Connected = true;
+            gatedBench.Connected = true;
+            Assert.True(third.Flow.Reload());
+            await third.Flow.ResumeAsync();
+
+            Assert.Equal(WorkflowStage.Done, third.Flow.State.Stage);
+            var saved = new FileBenchmarkStore(benchmarkPath).Load()!;
+            Assert.NotNull(saved.Before);
+            Assert.NotNull(saved.After);
+            Assert.Equal(300, saved.Before!.Get(BenchmarkKind.ProgramStart)!.Median);
+            Assert.Equal(200, saved.After!.Get(BenchmarkKind.ProgramStart)!.Median);
+            Assert.Contains("Program start time", third.Sys.Report);
+        }
+        finally { Directory.Delete(folder, recursive: true); }
+    }
+
     [Fact]
     public async Task Resume_WithoutARealRestart_Waits()
     {
