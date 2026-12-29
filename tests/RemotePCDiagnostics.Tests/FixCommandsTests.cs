@@ -65,6 +65,20 @@ public class FixCommandsTests
         Assert.Null(rig.Remediation.Running);
     }
 
+    /// <summary>The AI connector only got "Nothing will be deleted." for a file another program had already deleted.</summary>
+    [Fact]
+    public async Task Deleting_a_file_that_is_already_gone_says_so()
+    {
+        var gone = Path.Combine(Path.GetTempPath(), $"rpcd-gone-{Guid.NewGuid():N}.bin");
+        var rig = await BuildAsync(ReportWith(new AreaAction(RemediationKind.DeleteLargeFile, "Delete", gone)));
+
+        var refused = await rig.Commands.ApplyAsync(new ApplyFixRequest("Displays", "DeleteLargeFile", gone), CancellationToken.None);
+
+        Assert.Equal(FixOutcomes.NotAllowed, refused.Outcome);
+        Assert.Contains("no longer exists", refused.Message);
+        Assert.Contains("Nothing will be deleted.", refused.Message);
+    }
+
     [Fact]
     public async Task A_fix_with_choices_needs_an_offered_enabled_choice_and_runs_on_it()
     {

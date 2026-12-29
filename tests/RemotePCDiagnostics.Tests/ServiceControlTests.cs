@@ -122,6 +122,20 @@ public class ServiceControlTests
         Assert.Contains("protected by Windows", p.Warning);
     }
 
+    /// <summary>The Services check's result still says RUNNING right after RPCD stopped a service, and starting it again was refused until the next check.</summary>
+    [Fact]
+    public async Task A_service_stopped_here_can_be_started_again_before_the_next_check()
+    {
+        var (svc, be, _) = Make();
+        be.States["Spooler"] = ServiceState.Running;
+        var fromLastCheck = Svc("Spooler", "Print Spooler", "RUNNING");
+        Assert.False(svc.Plan(fromLastCheck, ServiceAction.Start).Allowed);
+        Assert.True((await svc.ExecuteAsync(fromLastCheck, ServiceAction.Stop)).Success);
+
+        Assert.True(svc.Plan(fromLastCheck, ServiceAction.Start).Allowed);
+        Assert.True((await svc.ExecuteAsync(fromLastCheck, ServiceAction.Start)).Success);
+    }
+
     [Fact]
     public async Task Execute_Protected_RefusedWithoutCallingBackend()
     {
