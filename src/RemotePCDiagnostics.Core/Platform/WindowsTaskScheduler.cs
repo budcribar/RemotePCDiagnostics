@@ -16,6 +16,7 @@ public static class WindowsTaskScheduler
     private const int TaskStateDisabled = 1;
     private const int ErrorFileNotFound = unchecked((int)0x80070002);
     private const int ErrorPathNotFound = unchecked((int)0x80070003);
+    private const int ErrorAccessDenied = unchecked((int)0x80070005);
 
     /// <summary>Maps Task Scheduler <c>TASK_STATE</c> enum values to the same names PowerShell's <c>Get-ScheduledTask</c> prints.</summary>
     public static string FormatTaskState(int state) => state switch
@@ -48,7 +49,14 @@ public static class WindowsTaskScheduler
             dynamic service = serviceObj;
             rootObj = service.GetFolder("\\");
             dynamic root = rootObj;
-            root.RegisterTask(taskName, taskXml, TaskCreateOrUpdate, user, null, TaskLogonInteractiveToken, null);
+            root.RegisterTask(taskName, taskXml, TaskCreateOrUpdate, user, Type.Missing, TaskLogonInteractiveToken, Type.Missing);
+        }
+        catch (Exception ex) when (IsAccessDenied(ex))
+        {
+            // Inside a LocalSystem .NET service whose process COM security was already initialized (e.g. by WMI),
+            // in-process Schedule.Service COM can return E_ACCESSDENIED (0x80070005). Fall back to schtasks.exe,
+            // which runs in a fresh process with default Task Scheduler COM security.
+            RegisterTaskViaSchtasks(taskName, taskXml);
         }
         finally
         {
@@ -84,12 +92,74 @@ public static class WindowsTaskScheduler
                 return true;
             }
         }
+        catch (Exception ex) when (IsAccessDenied(ex))
+        {
+            return RemoveTaskViaSchtasks(taskName);
+        }
         finally
         {
             SafeReleaseCom(checkObj);
             SafeReleaseCom(rootObj);
             SafeReleaseCom(serviceObj);
         }
+    }
+
+    internal static bool IsAccessDenied(Exception ex) =>
+        ex is UnauthorizedAccessException || ex.HResult == ErrorAccessDenied;
+
+    [SupportedOSPlatform("windows")]
+    private static void RegisterTaskViaSchtasks(string taskName, string taskXml)
+    {
+        var xmlWithDecl = taskXml.TrimStart().StartsWith("<?xml", StringComparison.OrdinalIgnoreCase)
+            ? taskXml
+            : "<?xml version=\"1.0\" encoding=\"UTF-16\"?>\r\n" + taskXml;
+        var tmpFile = Path.Combine(Path.GetTempPath(), "rpcd-task-" + Guid.NewGuid().ToString("N") + ".xml");
+        try
+        {
+            File.WriteAllText(tmpFile, xmlWithDecl, System.Text.Encoding.Unicode);
+            var (exitCode, stdErr) = RunSchtasks("/Create", "/TN", taskName, "/XML", tmpFile, "/F");
+            if (exitCode != 0)
+                throw new InvalidOperationException(string.IsNullOrWhiteSpace(stdErr) ? $"schtasks /Create failed with exit code {exitCode}." : stdErr.Trim());
+        }
+        finally
+        {
+            try { File.Delete(tmpFile); } catch { }
+        }
+    }
+
+    [SupportedOSPlatform("windows")]
+    private static bool RemoveTaskViaSchtasks(string taskName)
+    {
+        var (exitCode, _) = RunSchtasks("/Delete", "/TN", taskName, "/F");
+        if (exitCode == 0) return true;
+        var (queryExit, _) = RunSchtasks("/Query", "/TN", taskName);
+        return queryExit != 0;
+    }
+
+    [SupportedOSPlatform("windows")]
+    private static (int ExitCode, string StdErr) RunSchtasks(params string[] args)
+    {
+        var exe = Path.Combine(Environment.SystemDirectory, "schtasks.exe");
+        var psi = new System.Diagnostics.ProcessStartInfo(exe)
+        {
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+        };
+        foreach (var arg in args) psi.ArgumentList.Add(arg);
+        using var proc = System.Diagnostics.Process.Start(psi)
+            ?? throw new InvalidOperationException("Couldn't start schtasks.exe.");
+        var stdErrTask = proc.StandardError.ReadToEndAsync();
+        var stdOutTask = proc.StandardOutput.ReadToEndAsync();
+        if (!proc.WaitForExit(15_000))
+        {
+            try { proc.Kill(entireProcessTree: true); } catch { }
+            throw new TimeoutException("schtasks.exe timed out.");
+        }
+        var err = stdErrTask.GetAwaiter().GetResult();
+        var outText = stdOutTask.GetAwaiter().GetResult();
+        return (proc.ExitCode, string.IsNullOrWhiteSpace(err) ? outText : err);
     }
 
     /// <summary>A missing task or folder, however COM reports it.</summary>
