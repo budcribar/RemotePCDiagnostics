@@ -161,6 +161,26 @@ public class WifiRadioTests
     }
 
     [Theory]
+    [InlineData(null, false)]
+    [InlineData(22, true)]
+    [InlineData(43, true)]
+    public async Task A_PC_that_never_had_Wi_Fi_shows_nothing_about_it_but_a_disabled_or_broken_card_still_counts(int? problemCode, bool shown)
+    {
+        var source = new FakeNetworkSource(problems: problemCode is { } code ? [new("Intel(R) Wi-Fi 6 AX201 160MHz", code)] : [], adapters:
+            [new NetworkAdapter("Ethernet", "Microsoft Hyper-V Network Adapter", "Microsoft", "aa:bb", "2", true, true, null, null, null, null, null, null, null)],
+            ip: new([new("Ethernet", "", "192.168.1.20", "192.168.1.1", "1.1.1.1")], false, ""));
+        var netsh = new ScriptedLauncher((_, _) => new(1, "Der Dienst für die automatische WLAN-Konfiguration (wlansvc) wird nicht ausgeführt.", ""));
+        var module = new NetworkModule(source, new SystemCommandRunner(netsh), includeWifiAndIpConfig: true, offline: true,
+            radio: new FakeRadio(new([], ServiceRunning: false)));
+
+        var r = await module.RefreshAsync(null);
+
+        var wifiCards = Assert.IsType<AreaReport>(r.Payload).Cards.Where(c => c.Id.StartsWith("wifi", StringComparison.Ordinal)).ToList();
+        Assert.Equal(shown, wifiCards.Count > 0);
+        Assert.Equal(shown ? DiagnosticStatus.Error : DiagnosticStatus.Ok, r.Status);
+    }
+
+    [Theory]
     [InlineData(2412, "2.4 GHz", 1)]
     [InlineData(2484, "2.4 GHz", 14)]
     [InlineData(5180, "5 GHz", 36)]
@@ -324,12 +344,12 @@ public class WifiRadioTests
         public Task<WifiRadioReading> ReadAsync(bool scan, CancellationToken ct) { if (scan) Scans++; return Task.FromResult(reading); }
     }
 
-    private sealed class FakeNetworkSource(IReadOnlyList<WifiDeviceProblem>? problems, IReadOnlyList<NetworkAdapter>? adapters = null) : INetworkSource
+    private sealed class FakeNetworkSource(IReadOnlyList<WifiDeviceProblem>? problems, IReadOnlyList<NetworkAdapter>? adapters = null, IpConfigSnapshot? ip = null) : INetworkSource
     {
         public bool ProblemsAsked { get; private set; }
         public Task<IReadOnlyList<NetworkAdapter>?> ReadAdaptersAsync(CancellationToken ct) => Task.FromResult<IReadOnlyList<NetworkAdapter>?>(
             adapters ?? [new NetworkAdapter("Wi-Fi", "Intel(R) Wi-Fi 6E AX211", "Intel", "aa:bb", "7", true, true, null, null, null, null, null, null, null)]);
-        public Task<IpConfigSnapshot?> ReadIpConfigAsync(CancellationToken ct) => Task.FromResult<IpConfigSnapshot?>(new([], false, ""));
+        public Task<IpConfigSnapshot?> ReadIpConfigAsync(CancellationToken ct) => Task.FromResult<IpConfigSnapshot?>(ip ?? new([], false, ""));
         public Task<IReadOnlyList<WifiDeviceProblem>?> ReadWifiDeviceProblemsAsync(CancellationToken ct) { ProblemsAsked = true; return Task.FromResult(problems); }
     }
 
