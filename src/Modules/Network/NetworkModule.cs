@@ -48,7 +48,7 @@ public sealed class NetworkModule(INetworkSource source, SystemCommandRunner? co
             (wlanRes, ipSnap) = await ReadWifiAndIpAsync(ct).ConfigureAwait(false);
         }
         var isRealLinux = OperatingSystem.IsLinux() && !Simulation.SimulationMode.IsOn && (commands is null || !commands.IsScripted);
-        var wlanOk = wlanRes is { ExitCode: 0 };
+        var wlanOk = WifiConfigModule.WlanAnswered(wlanRes);
         var ipOk = ipSnap is { Adapters.Count: > 0 };
         var gateway = ipSnap is null ? null : WifiConfigModule.PrimaryAdapter(ipSnap)?.Gateway;
         // Start independent stages (event history, reachability probes, Wi-Fi radio scan) in parallel with the DNS comparison.

@@ -282,6 +282,18 @@ public sealed class WifiComparisonMetricsAlertsTests : IDisposable
         Assert.NotNull(WifiConfigModule.Build(null, wlanOk: false, ip).Cards.Single(c => c.Id == "wifi").ErrorText);
     }
 
+    [Theory]
+    [InlineData("The Wireless AutoConfig Service (wlansvc) is not running.")]
+    [InlineData("Der Dienst für die automatische WLAN-Konfiguration (wlansvc) wird nicht ausgeführt.")]
+    public void A_stopped_wireless_service_means_no_wifi_not_a_failed_read(string netsh)
+    {
+        Assert.True(WifiConfigModule.WlanAnswered(new(1, netsh, "")));
+        Assert.Null(WifiConfigModule.ParseNetshWlan(netsh));
+        Assert.True(WifiConfigModule.WlanAnswered(new(0, "", "")));
+        Assert.False(WifiConfigModule.WlanAnswered(new(1, "Access is denied.", "")));
+        Assert.False(WifiConfigModule.WlanAnswered(null));
+    }
+
     [Fact]
     public void Exported_report_carries_the_Wifi_cards_facts()
     {
