@@ -44,6 +44,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="RemotePCDiagnostics.Agent.Core.Tests" />
+    <InternalsVisibleTo Include="RemotePCDiagnostics.Tests" />
   </ItemGroup>
   <!-- The Store package the service pipe trusts: pass -p:RpcdStorePublisher="CN=..." (the Partner Center Publisher). Unset: any of RPCD's own package names. -->
   <ItemGroup Condition="'$(RpcdStorePublisher)' != ''">

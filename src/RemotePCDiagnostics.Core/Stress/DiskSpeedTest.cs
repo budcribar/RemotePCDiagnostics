@@ -41,7 +41,7 @@ public sealed class DiskSpeedTest(IDiskTestFileSystem fs, ISensorProvider sensor
 
     private sealed class State
     {
-        public volatile int Stop;
+        public int Stop;
         public volatile DiskSpeedPhase Phase = DiskSpeedPhase.Preparing;
         public double PhaseFraction;
         public double? DriveTemp, Fan, MaxDriveTemp;
@@ -118,9 +118,10 @@ public sealed class DiskSpeedTest(IDiskTestFileSystem fs, ISensorProvider sensor
             cleaned = DeleteTestFile(path, folder);
         }
 
+        var stopReason = Volatile.Read(ref st.Stop);
         var outcome = errors > 0 ? DiskSpeedOutcome.DataErrors
-            : st.Stop == StopHot ? DiskSpeedOutcome.Overheated
-            : st.Stop == StopUser || cancellationToken.IsCancellationRequested ? DiskSpeedOutcome.StoppedByUser
+            : stopReason == StopHot ? DiskSpeedOutcome.Overheated
+            : stopReason == StopUser || cancellationToken.IsCancellationRequested ? DiskSpeedOutcome.StoppedByUser
             : failed ? DiskSpeedOutcome.Failed
             : verified == 0 || IsSlow(o, sw, sr, rr) ? DiskSpeedOutcome.SlowDrive
             : DiskSpeedOutcome.Passed;
@@ -133,8 +134,8 @@ public sealed class DiskSpeedTest(IDiskTestFileSystem fs, ISensorProvider sensor
     {
         bool Halt()
         {
-            if (st.Stop != StopNone) return true;
-            if (ct.IsCancellationRequested) { st.Stop = StopUser; return true; }
+            if (Volatile.Read(ref st.Stop) != StopNone) return true;
+            if (ct.IsCancellationRequested) { Interlocked.CompareExchange(ref st.Stop, StopUser, StopNone); return true; }
             return clk.Elapsed - start >= duration;
         }
 
@@ -167,7 +168,7 @@ public sealed class DiskSpeedTest(IDiskTestFileSystem fs, ISensorProvider sensor
             stream.Write(buf.Span);
             tw += clk.Elapsed - t0;
             written = off + block;
-            st.PhaseFraction = (double)written / size;
+            Volatile.Write(ref st.PhaseFraction, (double)written / size);
         }
         if (!Halt()) { var t1 = clk.Elapsed; stream.Flush(); tw += clk.Elapsed - t1; }
         double? seqW = MBps(written, tw);
@@ -183,7 +184,7 @@ public sealed class DiskSpeedTest(IDiskTestFileSystem fs, ISensorProvider sensor
             tr += clk.Elapsed - t0;
             for (int p = 0; p < pagesPerBlock && !Halt(); p++) Verify(buf.Span.Slice(p * PageBytes, PageBytes), off / PageBytes + p, 0);
             read = off + block;
-            st.PhaseFraction = (double)read / written;
+            Volatile.Write(ref st.PhaseFraction, (double)read / written);
         }
         double? seqR = MBps(read, tr);
 
@@ -208,7 +209,7 @@ public sealed class DiskSpeedTest(IDiskTestFileSystem fs, ISensorProvider sensor
                 stream.Write(page);
                 trw += clk.Elapsed - t0;
                 gen1.Add(pi); ops++;
-                st.PhaseFraction = budget > TimeSpan.Zero ? Math.Min(1, (clk.Elapsed - phaseStart) / budget) : 1;
+                Volatile.Write(ref st.PhaseFraction, budget > TimeSpan.Zero ? Math.Min(1, (clk.Elapsed - phaseStart) / budget) : 1);
             }
             randW = Iops(ops, trw);
 
@@ -223,7 +224,7 @@ public sealed class DiskSpeedTest(IDiskTestFileSystem fs, ISensorProvider sensor
                 trr += clk.Elapsed - t0;
                 Verify(page, pi, gen1.Contains(pi) ? 1 : 0);
                 ops++;
-                st.PhaseFraction = budget > TimeSpan.Zero ? Math.Min(1, (clk.Elapsed - phaseStart) / budget) : 1;
+                Volatile.Write(ref st.PhaseFraction, budget > TimeSpan.Zero ? Math.Min(1, (clk.Elapsed - phaseStart) / budget) : 1);
             }
             randR = Iops(ops, trr);
         }
@@ -240,10 +241,10 @@ public sealed class DiskSpeedTest(IDiskTestFileSystem fs, ISensorProvider sensor
                 var (temp, fan, critical, what) = ReadSensors();
                 st.DriveTemp = temp; st.Fan = fan;
                 if (temp is { } t) st.MaxDriveTemp = Math.Max(st.MaxDriveTemp ?? t, t);
-                if (critical && st.Stop == StopNone) { st.Stop = StopHot; log.Warn($"Disk speed: abort, critical temperature: {what}"); }
+                if (critical && Interlocked.CompareExchange(ref st.Stop, StopHot, StopNone) == StopNone) { log.Warn($"Disk speed: abort, critical temperature: {what}"); }
             }
-            if (user.IsCancellationRequested && st.Stop == StopNone) st.Stop = StopUser;
-            progress?.Report(new DiskSpeedProgress(st.Phase, clk.Elapsed - start, duration, st.PhaseFraction, st.DriveTemp, st.Fan, sensorsOk));
+            if (user.IsCancellationRequested) Interlocked.CompareExchange(ref st.Stop, StopUser, StopNone);
+            progress?.Report(new DiskSpeedProgress(st.Phase, clk.Elapsed - start, duration, Volatile.Read(ref st.PhaseFraction), st.DriveTemp, st.Fan, sensorsOk));
             try { await clk.DelayAsync(o.SampleInterval, stop).ConfigureAwait(false); }
             catch (OperationCanceledException) { return; }
         }

@@ -29,6 +29,7 @@ internal sealed class AgentPowerEvents : IDisposable
     private readonly Action? _onSuspend;
     private readonly Action<string>? _log;
     private readonly DeviceNotifyCallbackRoutine? _callback;
+    private readonly object _gate = new();
     private IntPtr _registration;
     private DateTimeOffset? _suspendedAtUtc;
     private bool _disposed;
@@ -66,7 +67,11 @@ internal sealed class AgentPowerEvents : IDisposable
     /// <summary>Invoked by <see cref="AgentWindowsService.OnPowerEvent"/> when running under SCM.</summary>
     public void HandleSuspend()
     {
-        _suspendedAtUtc = DateTimeOffset.UtcNow;
+        lock (_gate)
+        {
+            if (_disposed) return;
+            _suspendedAtUtc = DateTimeOffset.UtcNow;
+        }
         try { _onSuspend?.Invoke(); }
         catch (Exception ex) { _log?.Invoke($"[keep-awake] Suspend notification error: {ex.Message}"); }
     }
@@ -74,9 +79,14 @@ internal sealed class AgentPowerEvents : IDisposable
     /// <summary>Invoked by <see cref="AgentWindowsService.OnPowerEvent"/> on <c>ResumeAutomatic</c> / <c>ResumeSuspend</c>.</summary>
     public void HandleResume()
     {
+        DateTimeOffset? prev;
+        lock (_gate)
+        {
+            if (_disposed) return;
+            prev = _suspendedAtUtc;
+            _suspendedAtUtc = null;
+        }
         TimeSpan? slept = null;
-        var prev = _suspendedAtUtc;
-        _suspendedAtUtc = null;
         if (prev is { } s)
         {
             var diff = DateTimeOffset.UtcNow - s;
@@ -88,7 +98,10 @@ internal sealed class AgentPowerEvents : IDisposable
 
     private uint OnPowerNotification(IntPtr context, uint type, IntPtr setting)
     {
-        if (_disposed) return 0;
+        lock (_gate)
+        {
+            if (_disposed) return 0;
+        }
         if (type == PbtApmSuspend)
             HandleSuspend();
         else if (type is PbtApmResumeAutomatic or PbtApmResumeSuspend)
@@ -98,12 +111,17 @@ internal sealed class AgentPowerEvents : IDisposable
 
     public void Dispose()
     {
-        if (_disposed) return;
-        _disposed = true;
-        if (_registration != IntPtr.Zero)
+        IntPtr reg;
+        lock (_gate)
         {
-            try { PowerUnregisterSuspendResumeNotification(_registration); } catch { }
+            if (_disposed) return;
+            _disposed = true;
+            reg = _registration;
             _registration = IntPtr.Zero;
+        }
+        if (reg != IntPtr.Zero)
+        {
+            try { PowerUnregisterSuspendResumeNotification(reg); } catch { }
         }
     }
 

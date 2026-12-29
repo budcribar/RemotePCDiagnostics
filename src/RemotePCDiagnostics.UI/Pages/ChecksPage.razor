@@ -351,10 +351,18 @@
 
     private void OnRunEnded(object? sender, string moduleName) => OnScreenChanged();
 
+    private readonly object _throttleGate = new();
     private UiRenderThrottle? _screenThrottle;
+    private bool _disposed;
     private void OnScreenChanged()
     {
-        (_screenThrottle ??= new UiRenderThrottle(InvokeAsync, StateHasChanged, TimeSpan.FromMilliseconds(200))).Trigger();
+        UiRenderThrottle? throttle;
+        lock (_throttleGate)
+        {
+            if (_disposed) return;
+            throttle = _screenThrottle ??= new UiRenderThrottle(InvokeAsync, StateHasChanged, TimeSpan.FromMilliseconds(200));
+        }
+        throttle.Trigger();
     }
 
     private string? _dragCheckId;
@@ -370,8 +378,6 @@
 
     public override void Dispose()
     {
-        _screenThrottle?.Dispose();
-        _screenThrottle = null;
         Screen.Changed -= OnScreenChanged;
         Nav.LocationChanged -= OnLocationChanged;
         if (App.TestSettings is { } checks) checks.Changed -= OnScreenChanged;
@@ -380,6 +386,14 @@
         if (App.Workflow is { } flow) flow.Changed -= OnScreenChanged;
         Diagnostics.RunEnded -= OnRunEnded;
         if (_recorder is { } recorder) recorder.Changed -= OnScreenChanged;
+        UiRenderThrottle? throttle;
+        lock (_throttleGate)
+        {
+            _disposed = true;
+            throttle = _screenThrottle;
+            _screenThrottle = null;
+        }
+        throttle?.Dispose();
         base.Dispose();
     }
 

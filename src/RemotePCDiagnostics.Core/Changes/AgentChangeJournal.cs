@@ -181,9 +181,13 @@ public sealed class AgentChangeJournal : IChangeJournal, IDisposable
 
     private void OnConnectionChanged()
     {
-        var now = _agent.IsConnected;
-        var connectedNow = now && !_wasConnected;
-        _wasConnected = now;
+        bool connectedNow;
+        lock (_gate)
+        {
+            var now = _agent.IsConnected;
+            connectedNow = now && !_wasConnected;
+            _wasConnected = now;
+        }
         if (connectedNow) _ = Task.Run(() => SyncAsync());
     }
 

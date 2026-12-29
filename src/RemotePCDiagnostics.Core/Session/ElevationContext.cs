@@ -208,7 +208,7 @@ public sealed class ElevationService : IElevationContext, IElevatedCommandBridge
         ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
         await _enableGate.WaitAsync(ct).ConfigureAwait(false);
         try { return await StartAgentServiceAsync(ct).ConfigureAwait(false); }
-        finally { _enableGate.Release(); }
+        finally { try { _enableGate.Release(); } catch (ObjectDisposedException) { } }
     }
 
     /// <summary>Starts the stopped service as the signed-in user and waits for its pipe. Call with the gate held.</summary>
@@ -406,7 +406,7 @@ public sealed class ElevationService : IElevationContext, IElevatedCommandBridge
         }
         finally
         {
-            _enableGate.Release();
+            try { _enableGate.Release(); } catch (ObjectDisposedException) { }
         }
     }
 
@@ -775,6 +775,10 @@ public sealed class ElevationService : IElevationContext, IElevatedCommandBridge
                             failureLogged = false;
                     }
                 }
+                catch (ObjectDisposedException)
+                {
+                    return;
+                }
                 catch (Exception ex)
                 {
                     if (!quiet)
@@ -783,7 +787,7 @@ public sealed class ElevationService : IElevationContext, IElevatedCommandBridge
                 finally
                 {
                     if (entered)
-                        _enableGate.Release();
+                        try { _enableGate.Release(); } catch (ObjectDisposedException) { }
                 }
             }
             try { await Task.Delay(TimeSpan.FromSeconds(2)).ConfigureAwait(false); }
@@ -821,7 +825,7 @@ public sealed class ElevationService : IElevationContext, IElevatedCommandBridge
     /// </summary>
     private async Task TryReturnToKeptPipeAsync(string pipeName)
     {
-        if (Volatile.Read(ref _keptPipeOnlyReads) != 0) return;
+        if (Volatile.Read(ref _disposed) != 0 || Volatile.Read(ref _keptPipeOnlyReads) != 0) return;
         IElevatedCommandBridge? current;
         string? currentPipeName;
         lock (_stateLock)
@@ -832,7 +836,14 @@ public sealed class ElevationService : IElevationContext, IElevatedCommandBridge
         if (current is null || string.Equals(currentPipeName, pipeName, StringComparison.OrdinalIgnoreCase)
             || current.StartedBiosJob)
             return;
-        if (!await _enableGate.WaitAsync(0).ConfigureAwait(false)) return;
+        try
+        {
+            if (!await _enableGate.WaitAsync(0).ConfigureAwait(false)) return;
+        }
+        catch (ObjectDisposedException)
+        {
+            return;
+        }
         try
         {
             IElevatedCommandBridge back;
@@ -880,7 +891,7 @@ public sealed class ElevationService : IElevationContext, IElevatedCommandBridge
         }
         finally
         {
-            _enableGate.Release();
+            try { _enableGate.Release(); } catch (ObjectDisposedException) { }
         }
     }
 

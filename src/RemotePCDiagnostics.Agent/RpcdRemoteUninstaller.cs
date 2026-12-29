@@ -91,8 +91,7 @@ internal sealed class RpcdRemoteUninstaller : IDisposable
             _waitCts = null;
         }
 
-        try { toCancel?.Cancel(); } catch { }
-        try { toCancel?.Dispose(); } catch { }
+        try { toCancel?.Cancel(); } catch (ObjectDisposedException) { } catch { }
         return snapshot;
     }
 
@@ -119,6 +118,8 @@ internal sealed class RpcdRemoteUninstaller : IDisposable
         CancellationTokenSource waitCts;
         lock (_gate)
         {
+            if (_disposed)
+                return;
             if (_latest is not null && !_latest.Terminal)
             {
                 // Already waiting or uninstalling; return current snapshot.
@@ -126,7 +127,6 @@ internal sealed class RpcdRemoteUninstaller : IDisposable
                 _ = reportAsync(existing, ct);
                 return;
             }
-            _waitCts?.Dispose();
             _waitCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
             waitCts = _waitCts;
             _latest = MakeProgress(requestId, "waiting", "Checking whether RPCD is idle.", terminal: false, error: "", targets);
@@ -196,7 +196,6 @@ internal sealed class RpcdRemoteUninstaller : IDisposable
                 }
                 _waitCts = null;
             }
-            waitCts.Dispose();
 
             var detail = DescribeTargets(targets);
             var starting = SetLatest(MakeProgress(requestId, "uninstalling", detail, terminal: false, error: "", targets));
@@ -232,6 +231,12 @@ internal sealed class RpcdRemoteUninstaller : IDisposable
         }
         finally
         {
+            lock (_gate)
+            {
+                if (ReferenceEquals(_waitCts, waitCts))
+                    _waitCts = null;
+            }
+            try { waitCts.Dispose(); } catch { }
             try { busyLock?.Dispose(); } catch { }
         }
     }
@@ -650,15 +655,14 @@ internal sealed class RpcdRemoteUninstaller : IDisposable
 
     public void Dispose()
     {
-        if (_disposed) return;
-        _disposed = true;
         CancellationTokenSource? toCancel;
         lock (_gate)
         {
+            if (_disposed) return;
+            _disposed = true;
             toCancel = _waitCts;
             _waitCts = null;
         }
-        try { toCancel?.Cancel(); } catch { }
-        try { toCancel?.Dispose(); } catch { }
+        try { toCancel?.Cancel(); } catch (ObjectDisposedException) { } catch { }
     }
 }

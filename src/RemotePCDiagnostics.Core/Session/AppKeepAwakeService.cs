@@ -37,7 +37,9 @@ public sealed class AppKeepAwakeService : IDisposable
         _fallback = fallbackCoordinator ?? new AwakeCoordinator(log: log, startBackgroundTimer: startBackgroundPoll);
         _fallback.Changed += snap =>
         {
-            if (!_usingAgent)
+            bool usingAgent;
+            lock (_gate) usingAgent = _usingAgent;
+            if (!usingAgent)
                 UpdateCurrent(snap);
         };
         if (startBackgroundPoll)
@@ -196,7 +198,10 @@ public sealed class AppKeepAwakeService : IDisposable
 
     public async Task RefreshStatusAsync(CancellationToken ct = default)
     {
-        if (_disposed) return;
+        lock (_gate)
+        {
+            if (_disposed) return;
+        }
         var bridge = TryGetBridge();
         if (bridge is { IsConnected: true })
         {
@@ -205,12 +210,19 @@ public sealed class AppKeepAwakeService : IDisposable
                 var snap = await bridge.GetAwakeStatusAsync(ct).ConfigureAwait(false);
                 if (snap is not null)
                 {
-                    if (!_usingAgent)
+                    List<AwakeLeaseRequest>? allDesired = null;
+                    lock (_gate)
                     {
-                        _usingAgent = true;
+                        if (_disposed) return;
+                        if (!_usingAgent)
+                        {
+                            _usingAgent = true;
+                            allDesired = [.. _desired.Values];
+                        }
+                    }
+                    if (allDesired is not null)
+                    {
                         // Re-sync all desired leases onto the Agent and release fallback leases.
-                        List<AwakeLeaseRequest> allDesired;
-                        lock (_gate) allDesired = [.. _desired.Values];
                         foreach (var l in allDesired)
                         {
                             _fallback.Release(l.WorkId);
@@ -224,12 +236,19 @@ public sealed class AppKeepAwakeService : IDisposable
             catch { }
         }
 
-        if (_usingAgent)
+        List<AwakeLeaseRequest>? fallbackDesired = null;
+        lock (_gate)
         {
-            _usingAgent = false;
-            List<AwakeLeaseRequest> allDesired;
-            lock (_gate) allDesired = [.. _desired.Values];
-            foreach (var l in allDesired)
+            if (_disposed) return;
+            if (_usingAgent)
+            {
+                _usingAgent = false;
+                fallbackDesired = [.. _desired.Values];
+            }
+        }
+        if (fallbackDesired is not null)
+        {
+            foreach (var l in fallbackDesired)
                 _fallback.Acquire(l);
         }
         UpdateCurrent(_fallback.Evaluate());
@@ -301,19 +320,31 @@ public sealed class AppKeepAwakeService : IDisposable
                     var snap = await bridge.AcquireAwakeLeaseAsync(request).ConfigureAwait(false);
                     if (snap is not null)
                     {
-                        _usingAgent = true;
+                        lock (_gate)
+                        {
+                            if (_disposed) return;
+                            _usingAgent = true;
+                        }
                         _fallback.Release(request.WorkId);
                         UpdateCurrent(snap);
                         return;
                     }
                 }
                 catch (Exception ex) { _log?.Invoke($"[keep-awake] Agent lease acquire failed: {ex.Message}"); }
-                _usingAgent = false;
+                lock (_gate)
+                {
+                    if (_disposed) return;
+                    _usingAgent = false;
+                }
                 UpdateCurrent(_fallback.Acquire(request));
             });
             return;
         }
-        _usingAgent = false;
+        lock (_gate)
+        {
+            if (_disposed) return;
+            _usingAgent = false;
+        }
         UpdateCurrent(_fallback.Acquire(request));
     }
 
