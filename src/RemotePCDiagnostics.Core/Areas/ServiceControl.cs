@@ -142,8 +142,8 @@ public sealed class ServiceActionService(IServiceControlBackend backend, ISessio
 
     public ServiceActionPlan Plan(ServiceInfo s, ServiceAction action)
     {
-        var opts = OptionsFor(s);
-        var allowed = IsActionAllowed(opts, action);
+        // A service just stopped here still shows as running in the check's last result, so a refusal looks at the service itself first.
+        (s, var opts, var allowed) = RefreshOptionsIfStale(s, action);
         var what = s.Description.Length > 0 ? $"{s.Label}: {s.Description}" : $"{s.Label} is a Windows service.";
         var deps = GetRunningDependentsSafe(s.Name, action);
         var happen = DescribeAction(s.Label, action);

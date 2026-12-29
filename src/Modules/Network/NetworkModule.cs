@@ -48,7 +48,7 @@ public sealed class NetworkModule(INetworkSource source, SystemCommandRunner? co
             (wlanRes, ipSnap) = await ReadWifiAndIpAsync(ct).ConfigureAwait(false);
         }
         var isRealLinux = OperatingSystem.IsLinux() && !Simulation.SimulationMode.IsOn && (commands is null || !commands.IsScripted);
-        var wlanOk = wlanRes is { ExitCode: 0 };
+        var wlanOk = WifiConfigModule.WlanAnswered(wlanRes);
         var ipOk = ipSnap is { Adapters.Count: > 0 };
         var gateway = ipSnap is null ? null : WifiConfigModule.PrimaryAdapter(ipSnap)?.Gateway;
         // Start independent stages (event history, reachability probes, Wi-Fi radio scan) in parallel with the DNS comparison.
@@ -81,8 +81,11 @@ public sealed class NetworkModule(INetworkSource source, SystemCommandRunner? co
             ? await WifiConfigModule.ReadBandContextAsync(commands, wifi.Ssid, ct).ConfigureAwait(false)
             : null;
         var wifiRep = wlanOk || ipOk ? WifiConfigModule.Build(wifi, wlanOk, ipSnap, dns, connectedAdapters, bandContext, locationOff: WifiConfigModule.IsLocationRefusal(wlanRes)) : null;
-        // Without commands netsh wasn't asked, so there is no Wi-Fi card to show (rather than one saying it couldn't be read).
-        var combinedCards = (wifiRep?.Cards ?? []).Where(c => commands is not null || c.Id != "wifi").Concat(radioList).Concat(baseReport.Cards)
+        // Without commands netsh wasn't asked, so there is no Wi-Fi card to show (rather than one saying it couldn't be read). A PC without
+        // a Wi-Fi adapter gets none either, as a PC without an NPU gets no NPU test. One that is there but off or broken is on radioList.
+        var noWifiAdapter = wlanOk && wifi is null && !hasWifiHardware && radioReading is not null && radioList.Count == 0;
+        var showWifiCard = commands is not null && !noWifiAdapter;
+        var combinedCards = (wifiRep?.Cards ?? []).Where(c => showWifiCard || c.Id != "wifi").Concat(radioList).Concat(baseReport.Cards)
             .Concat(new[] { await history.ConfigureAwait(false), await probes.ConfigureAwait(false) }.OfType<AreaCard>()).ToList();
         var combinedStatus = AreaReport.Worst(combinedCards.Select(c => c.ErrorText is not null ? AreaLevel.Warning : c.Level));
         var combinedSummary = wifiRep is null ? baseReport.Summary : $"{wifiRep.Summary} · {baseReport.Summary}";

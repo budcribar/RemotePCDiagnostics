@@ -140,6 +140,7 @@ service AgentControl {
   // App removal, audit, updates and module host
   // --------------------------------------------------------------------------
   rpc RemoveAppx(RemoveAppxRequest) returns (OperationOutcome);
+  rpc KeepReinstalledAppx(KeepReinstalledAppxRequest) returns (OperationOutcome);
   rpc RunUninstaller(RunUninstallerRequest) returns (OperationOutcome);
   rpc SetScheduledTask(SetScheduledTaskRequest) returns (OperationOutcome);
   rpc SetTaskWakeToRun(TaskWakeToRunRequest) returns (OperationOutcome);
@@ -2065,6 +2066,13 @@ message AppxPackageRef {
 }
 
 message RemoveAppxRequest {
+  string operation_id = 1;
+  repeated AppxPackageRef packages = 2;
+}
+
+// After undo reinstalled removed Store apps: takes them off Windows' list of removed apps (Deprovisioned), from which Windows
+// removes them again at the first sign-in after an update. Its own call: an Agent from before it must not take it for a removal.
+message KeepReinstalledAppxRequest {
   string operation_id = 1;
   repeated AppxPackageRef packages = 2;
 }

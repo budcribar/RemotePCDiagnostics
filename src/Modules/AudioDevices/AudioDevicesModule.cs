@@ -14,7 +14,7 @@ public sealed class AudioDevicesModule(IAudioIo io, ILogger? log = null, IAudioS
 
     public override string Name => ModuleSlugs.AudioDevices;
     public override Guid Id => ModuleIds.AudioDevices;
-    public override string DisplayName => AudioDevicesTest.DisplayName;
+    public override string DisplayName => global::RemotePCDiagnostics.Core.Localization.CoreText.ModuleName(Name, AudioDevicesTest.DisplayName);
 
     /// <summary>The device being played or recorded now; null when idle.</summary>
     public string? BusyId => Volatile.Read(ref _busyId);

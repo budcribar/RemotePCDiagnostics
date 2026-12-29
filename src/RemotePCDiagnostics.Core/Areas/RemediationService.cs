@@ -3126,6 +3126,8 @@ public sealed class RemediationService(
         {
             return new(action, $"Delete {name}?", $"Refused: {path} is a protected system or virtual disk file.", "", "This file cannot be deleted from here.", false);
         }
+        if (DiskSpaceModule.IsProgramFilePath(path))
+            return new(action, $"Delete {name}?", $"Refused: {path} belongs to an installed program.", "", "Uninstall the program instead.", false);
 
         var files = LargeFiles;
         if (!files.Exists(path))
@@ -3153,6 +3155,8 @@ public sealed class RemediationService(
         {
             return new(false, "Protected system and virtual disk (.vhdx) files cannot be deleted from here.");
         }
+        if (DiskSpaceModule.IsProgramFilePath(path))
+            return new(false, "This file belongs to an installed program. Uninstall the program instead.");
         var files = LargeFiles;
         if (!files.Exists(path))
             return new(false, $"File no longer exists: {path}");

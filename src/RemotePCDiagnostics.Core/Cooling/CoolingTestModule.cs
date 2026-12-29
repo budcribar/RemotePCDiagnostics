@@ -63,7 +63,7 @@ public sealed class CoolingTestModule(
 
     public override string Name => ModuleName;
     public override Guid Id => ModuleIds.Cooling;
-    public override string DisplayName => "Cooling test";
+    public override string DisplayName => global::RemotePCDiagnostics.Core.Localization.CoreText.ModuleName(Name, "Cooling test");
     public bool IncludeInRunAll => false;
     protected override string FailedMessage => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Failure.CoolingTest");
 

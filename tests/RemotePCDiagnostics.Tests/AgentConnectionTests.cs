@@ -96,6 +96,29 @@ public sealed class AgentConnectionTests
         Assert.False(helper.Bridge.Restricted);
     }
 
+    /// <summary>
+    /// After a PC restart the resumed app's own pipe ends with the launcher that started it. When the relay then restarted, the copy that
+    /// reconnected waited for that pipe for good, and most checks said they couldn't read the PC.
+    /// </summary>
+    [Fact]
+    public async Task A_copy_whose_own_pipe_is_gone_uses_the_Agent_service()
+    {
+        var pipe = NewEndpoint("service");
+        await using var service = await GrpcTestHarness.StartAsync(new() { ProcessLauncher = new Launcher() }, endpointAddress: pipe);
+        var asked = new ConcurrentQueue<string>();
+        using var app = new ElevationService(new SessionContext(SessionMode.Local), canStartHelper: false, initialPipeName: "rpd-admin-gone",
+            bridgeConnector: (name, timeout, ct) =>
+            {
+                asked.Enqueue(name);
+                return name == pipe ? ConnectAsync(name, timeout, ct) : throw new IOException("no such pipe");
+            },
+            localServicePipe: () => pipe);
+
+        await Eventually(() => app.ConnectedPipeName == pipe, "The app never reached the Agent service.");
+
+        Assert.Equal(["rpd-admin-gone", "rpd-admin-gone", pipe], asked.Take(3)); // its own pipe first, and not after one slow answer
+    }
+
     [Fact]
     public async Task The_app_stays_on_the_helper_when_the_service_only_serves_reads()
     {

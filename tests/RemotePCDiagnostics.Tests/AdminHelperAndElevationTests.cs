@@ -190,6 +190,7 @@ public sealed class AdminHelperAndElevationTests
             "/rpcd.agent.v1.AgentControl/SyncSystemTime",
             "/rpcd.agent.v1.AgentControl/ManageShutdown",
             "/rpcd.agent.v1.AgentControl/RemoveAppx",
+            "/rpcd.agent.v1.AgentControl/KeepReinstalledAppx",
             "/rpcd.agent.v1.AgentControl/RunUninstaller",
             "/rpcd.agent.v1.AgentControl/SetScheduledTask",
             "/rpcd.agent.v1.AgentControl/SetTaskWakeToRun",
@@ -735,6 +736,18 @@ public sealed class AdminHelperAndElevationTests
         Assert.True(psi.RedirectStandardInput);
         Assert.True(psi.RedirectStandardOutput);
         Assert.True(psi.RedirectStandardError);
+    }
+
+    [Fact]
+    public async Task PowerShell_output_keeps_its_umlauts()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Windows PowerShell's code page.");
+        SystemProcessLauncher.TryGetWindowsOemEncoding(); // once code pages are registered, .NET's own default is the ANSI one
+
+        var r = await new SystemProcessLauncher().RunAsync(@"C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe",
+            ["-NoProfile", "-NonInteractive", "-Command", "[string][char]0xFC + [char]0xE4"], TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+
+        Assert.Equal("\u00FC\u00E4", r.StdOut.Trim());
     }
 
     private static async Task<bool> WaitUntilAsync(Func<bool> ready, TimeSpan timeout)

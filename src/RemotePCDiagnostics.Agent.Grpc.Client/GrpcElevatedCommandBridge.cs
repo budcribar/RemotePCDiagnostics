@@ -898,6 +898,28 @@ public sealed class GrpcElevatedCommandBridge : IElevatedCommandBridge, IAgentDo
         }
     }
 
+    public async Task<AppRemovalAgent.Result> KeepReinstalledAppxAsync(
+        IReadOnlyList<RemovableAppx> apps,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(apps);
+        try
+        {
+            var req = new KeepReinstalledAppxRequest { OperationId = Guid.NewGuid().ToString("N") };
+            foreach (var app in apps)
+                req.Packages.Add(new AppxPackageRef { Name = app.Name, PublisherId = app.PublisherId });
+            var mapped = OperationOutcomeMapper.FromOutcome(await _client.KeepReinstalledAppxAsync(req, cancellationToken: ct).ConfigureAwait(false));
+            if (!mapped.Ok) SetLastError(GetBestError(mapped));
+            return new AppRemovalAgent.Result(Ok: mapped.Ok, Error: mapped.Ok ? null : GetBestError(mapped));
+        }
+        catch (RpcException ex)
+        {
+            var err = OperationOutcomeMapper.FromRpcException(ex).Error;
+            SetLastError(err);
+            return new AppRemovalAgent.Result(Ok: false, Error: err, ExitCode: -1);
+        }
+    }
+
     public async Task<AppRemovalAgent.Result> RunUninstallerAsync(UninstallCommand command, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(command);

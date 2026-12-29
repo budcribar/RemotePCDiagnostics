@@ -522,6 +522,9 @@ public sealed class ElevationService : IElevationContext, IElevatedCommandBridge
     public Task<AppRemovalAgent.Result> RemoveAppxPackagesAsync(IReadOnlyList<RemovableAppx> apps, CancellationToken ct = default) =>
         ConnectedClient().RemoveAppxPackagesAsync(apps, ct);
 
+    public Task<AppRemovalAgent.Result> KeepReinstalledAppxAsync(IReadOnlyList<RemovableAppx> apps, CancellationToken ct = default) =>
+        ConnectedClient().KeepReinstalledAppxAsync(apps, ct);
+
     public Task<AppRemovalAgent.Result> RunUninstallerAsync(UninstallCommand command, CancellationToken ct = default) =>
         ConnectedClient().RunUninstallerAsync(command, ct);
 
@@ -732,6 +735,7 @@ public sealed class ElevationService : IElevationContext, IElevatedCommandBridge
         var loops = 0;
         // With no Agent installed (Store edition) this pipe never answers: say so once, not on every 2 s retry.
         var failureLogged = false;
+        var unanswered = 0;
         // The pipe drops before Windows reports the service as stopped, so a later change of state is announced here.
         var lastState = _agentService?.State;
         while (Volatile.Read(ref _disposed) == 0)
@@ -773,6 +777,11 @@ public sealed class ElevationService : IElevationContext, IElevatedCommandBridge
                         }
                         else if (answered)
                             failureLogged = false;
+                        unanswered = answered ? 0 : unanswered + 1;
+                        if (unanswered >= UseServicePipeAfter && _localServicePipe() is { } servicePipe
+                            && !string.Equals(servicePipe, pipeName, StringComparison.OrdinalIgnoreCase)
+                            && await TryConnectPipeAsync(servicePipe, TimeSpan.FromMilliseconds(500), CancellationToken.None, logFailure: false).ConfigureAwait(false))
+                            _log?.Info($"[elevation] Using the Agent service's pipe '{servicePipe}' instead of '{pipeName}'.");
                     }
                 }
                 catch (ObjectDisposedException)
@@ -794,6 +803,13 @@ public sealed class ElevationService : IElevationContext, IElevatedCommandBridge
             catch { return; }
         }
     }
+
+    /// <summary>
+    /// The app started for a session gets a pipe of its own. After a PC restart that pipe belongs to the launcher that started the app and
+    /// ends with it, so a copy started again to reconnect to the relay would wait for it for good. After this many tries without an answer
+    /// it goes to the Agent service's own pipe, as an app started from its desktop icon does.
+    /// </summary>
+    internal const int UseServicePipeAfter = 2;
 
     /// <summary>The keep-alive loop runs every 2 s; it looks for the kept pipe again every this many loops while on the helper.</summary>
     internal static int ReturnToPipeEveryLoops { get; set; } = 5;

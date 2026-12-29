@@ -67,7 +67,7 @@ public sealed class FixCommands(
 
         var plan = remediation.Plan(action);
         if (!plan.Allowed)
-            return Reply(FixOutcomes.NotAllowed, action.Target, plan.Title, plan.Warning ?? plan.WhatWillHappen);
+            return Reply(FixOutcomes.NotAllowed, action.Target, plan.Title, WhyNotAllowed(plan));
         if (remediation.Running is { } other)
             return Reply(FixOutcomes.FixRunning, action.Target, plan.Title, $"{other.Title} is still running.");
 
@@ -239,6 +239,10 @@ public sealed class FixCommands(
             return new(FixOutcomes.FixFailed, res.Message);
         return new(request.Cancel ? FixOutcomes.Cancelled : FixOutcomes.RestartRequested, res.Message);
     }
+
+    /// <summary>Why RPCD won't run a fix. A refused delete has its reason in WhatItIs ("… no longer exists.") and only its effect in Warning.</summary>
+    internal static string WhyNotAllowed(RemediationPlan plan) =>
+        plan.WhatWillHappen.Length == 0 ? $"{plan.WhatItIs} {plan.Warning}".Trim() : plan.Warning ?? plan.WhatWillHappen;
 
     private static string? PanelOf(string? checkId) =>
         Is(checkId?.Trim(), ModuleSlugs.ResourceHogs) ? ModuleSlugs.ResourceHogs : Is(checkId?.Trim(), ModuleSlugs.DriveHealth) ? ModuleSlugs.DriveHealth : null;

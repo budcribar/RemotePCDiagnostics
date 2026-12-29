@@ -14,7 +14,7 @@ public sealed class MicToSpeakerModule(IAudioIo io, ILogger? log = null, IAudioS
 
     public override string Name => ModuleName;
     public override Guid Id => ModuleIds.MicToSpeaker;
-    public override string DisplayName => "Microphone to speaker test";
+    public override string DisplayName => global::RemotePCDiagnostics.Core.Localization.CoreText.ModuleName(Name, "Microphone to speaker test");
     public TimeSpan Duration { get; set; } = DefaultDuration;
     public float Gain { get; set; } = AudioMath.MaxMonitorGain;
 

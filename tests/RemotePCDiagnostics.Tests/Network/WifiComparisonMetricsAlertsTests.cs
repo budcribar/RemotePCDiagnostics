@@ -234,6 +234,27 @@ public sealed class WifiComparisonMetricsAlertsTests : IDisposable
         Assert.Null(Assert.Single(await probe.MeasureAsync(CancellationToken.None)).InstanceKey);
     }
 
+    /// <summary>Hyper-V's virtual router never answers pings: each scheduled run of a VM warned of 100% router loss while the internet was fine.</summary>
+    [Theory]
+    [InlineData(true, false, false)]
+    [InlineData(false, false, true)]
+    [InlineData(true, true, true)] // metered: the internet isn't asked, so nothing says the router works
+    public async Task NetworkMetricsProbe_ARouterThatIgnoresPings_IsOnlyLossWhenTheInternetIsGoneToo(bool internetAnswers, bool metered, bool loss)
+    {
+        var probe = new NetworkMetricsProbe(
+            getGateway: () => new DefaultGateway("172.22.192.1", Wired: true),
+            isMetered: () => metered,
+            pingBurst: (target, count, _, _) => Task.FromResult<PingBurstResult?>(
+                internetAnswers && target.ToString() != "172.22.192.1" ? new PingBurstResult(count, count, 8) : new PingBurstResult(count, 0, null)),
+            readWifi: () => null);
+
+        var res = Assert.Single(await probe.MeasureAsync(CancellationToken.None));
+
+        Assert.Equal(loss ? DiagnosticStatus.Warning : DiagnosticStatus.Ok, res.Status);
+        Assert.Equal(loss, res.Message.StartsWith("Router 100% loss", StringComparison.Ordinal));
+        Assert.Equal(loss, ((IKeyMetrics)res.Payload!).KeyMetrics!.Any(m => m.Id == "gateway_loss_pct"));
+    }
+
     /// <summary>Windows 11 24H2+ with location off: the signal and link speed are still read, the network isn't named (seen on a real PC, Dec 26).</summary>
     [Fact]
     public async Task NetworkMetricsProbe_WithLocationOff_KeepsSignalAndLinkSpeed_WithoutANetwork()
@@ -280,6 +301,18 @@ public sealed class WifiComparisonMetricsAlertsTests : IDisposable
         Assert.Equal(AreaLevel.Warning, off.Level);
         Assert.Equal("Windows location is off", off.Headline);
         Assert.NotNull(WifiConfigModule.Build(null, wlanOk: false, ip).Cards.Single(c => c.Id == "wifi").ErrorText);
+    }
+
+    [Theory]
+    [InlineData("The Wireless AutoConfig Service (wlansvc) is not running.")]
+    [InlineData("Der Dienst für die automatische WLAN-Konfiguration (wlansvc) wird nicht ausgeführt.")]
+    public void A_stopped_wireless_service_means_no_wifi_not_a_failed_read(string netsh)
+    {
+        Assert.True(WifiConfigModule.WlanAnswered(new(1, netsh, "")));
+        Assert.Null(WifiConfigModule.ParseNetshWlan(netsh));
+        Assert.True(WifiConfigModule.WlanAnswered(new(0, "", "")));
+        Assert.False(WifiConfigModule.WlanAnswered(new(1, "Access is denied.", "")));
+        Assert.False(WifiConfigModule.WlanAnswered(null));
     }
 
     [Fact]

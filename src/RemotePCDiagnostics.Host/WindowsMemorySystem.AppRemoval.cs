@@ -174,6 +174,14 @@ public sealed partial class WindowsMemorySystem
         return r.Left;
     }
 
+    public async Task<bool> KeepReinstalledAsync(RemovableAppx app, CancellationToken ct)
+    {
+        if (!StoreReinstall.CanReinstall(app)) return false;
+        var r = await AskAgentAsync("keep " + app.FamilyName, b => b.KeepReinstalledAppxAsync([app], CancellationToken.None), ct).ConfigureAwait(false);
+        if (r is not null) Log($"Keep {app.FamilyName} (Agent): ok={r.Ok} {r.Error}");
+        return r?.Ok == true;
+    }
+
     public async Task<ActionOutcome> RunUninstallerAsync(UninstallCommand command, CancellationToken ct)
     {
         if (!AppRemoval.IsAllowedCommand(command)) { Log("Refused uninstall: " + command.Display); return new(false, "That uninstaller isn't one this app may run."); }

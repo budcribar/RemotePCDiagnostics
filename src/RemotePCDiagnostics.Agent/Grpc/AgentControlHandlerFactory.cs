@@ -383,6 +383,20 @@ public static class AgentControlHandlerFactory
                 };
             },
 
+            KeepReinstalledAppxAsync = (req, _) =>
+            {
+                var r = AppRemovalAgent.KeepReinstalled(req.Packages.Select(p => (p.Name, p.PublisherId)).ToList());
+                return Task.FromResult(new OperationOutcome
+                {
+                    Result = new OperationResult
+                    {
+                        Ok = r.Ok,
+                        ErrorCode = r.Ok ? ErrorCode.Unspecified : ErrorCode.Failed,
+                        Error = r.Error ?? string.Empty
+                    }
+                });
+            },
+
             RunUninstallerAsync = async (req, ct) =>
             {
                 var cmd = new UninstallCommand(req.Msi, req.Path, req.Arguments.ToArray());

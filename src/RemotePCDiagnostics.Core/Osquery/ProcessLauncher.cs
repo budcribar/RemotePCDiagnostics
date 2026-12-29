@@ -143,6 +143,7 @@ public sealed class SystemProcessLauncher : IProcessLauncher
         "vssadmin.exe", "sc.exe", "net.exe", "dism.exe", "bcdedit.exe",
         "chkdsk.exe", "ipconfig.exe", "arp.exe", "route.exe", "ping.exe",
         "schtasks.exe", "reg.exe", "manage-bde.exe", "secedit.exe",
+        "powershell.exe", // Windows PowerShell writes redirected output in its hidden console's code page, which is the OEM one
     };
 
     private static bool IsWindowsOemConsoleTool(string? leaf) =>

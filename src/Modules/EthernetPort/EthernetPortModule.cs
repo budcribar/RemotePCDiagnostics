@@ -17,7 +17,7 @@ public sealed class EthernetPortModule(INicHardwareSource hardware, IEthernetPor
 
     public override string Name => ModuleSlugs.EthernetPort;
     public override Guid Id => ModuleIds.EthernetPort;
-    public override string DisplayName => "Ethernet port test";
+    public override string DisplayName => global::RemotePCDiagnostics.Core.Localization.CoreText.ModuleName(Name, "Ethernet port test");
     public EthernetPortSettings Settings { get; } = new();
 
     public async Task<IReadOnlyList<EthernetPortChoice>> ListPortsAsync(CancellationToken ct) =>

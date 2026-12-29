@@ -452,7 +452,7 @@ public static partial class DiagnosticQuerySupport
                         ["samples"] = sampleArr,
                         ["deltaPrivateMB"] = delta,
                         ["slopeMBPerHour"] = slope,
-                        ["leakSuspect"] = monotonic && slope > 50.0,
+                        ["leakSuspect"] = IsLeakSuspect(monotonic, pts.Count, delta),
                     };
                 }
                 root["trend"] = trendObj;
@@ -461,6 +461,12 @@ public static partial class DiagnosticQuerySupport
         });
         return Ok(json);
     }
+
+    /// <summary>
+    /// The samples cover at most 15 seconds, so an ordinary fluctuation of 0.1 MB already extrapolates to 90 MB an hour. Only steady growth
+    /// over at least three samples that is large in itself points to a leak.
+    /// </summary>
+    public static bool IsLeakSuspect(bool neverShrank, int samples, double deltaMb) => neverShrank && samples >= 3 && deltaMb >= 10;
 
     private static string ShortHash(string value)
     {

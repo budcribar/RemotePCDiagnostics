@@ -25,7 +25,7 @@ public sealed class WifiConfigModule(SystemCommandRunner commands) : AreaModuleB
     {
         progress?.Report(global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.Network.Wifi"));
         var wlanRes = await commands.RunAsync(Netsh, ["wlan", "show", "interfaces"], ct).ConfigureAwait(false);
-        var wlanOk = wlanRes is { ExitCode: 0 };
+        var wlanOk = WlanAnswered(wlanRes);
         var wifi = wlanOk ? ParseNetshWlan(wlanRes!.StdOut) : null;
         var bandContext = wifi is { Connected: true } && Is24Ghz(wifi)
             ? await ReadBandContextAsync(commands, wifi.Ssid, ct).ConfigureAwait(false)
@@ -47,6 +47,16 @@ public sealed class WifiConfigModule(SystemCommandRunner commands) : AreaModuleB
 
         return Build(wifi, wlanOk, ipSnap, bandContext: bandContext, locationOff: IsLocationRefusal(wlanRes));
     }
+
+    private const string WlanServiceName = "(wlansvc)";
+
+    /// <summary>
+    /// Whether netsh answered. A PC without Wi-Fi usually has the wireless service stopped: netsh then ends with code 1 and says so in
+    /// Windows' language, always naming the service. That is "no Wi-Fi", not a failed read.
+    /// </summary>
+    public static bool WlanAnswered(Osquery.ProcessResult? result) =>
+        result is { ExitCode: 0 }
+        || (result is not null && (result.StdOut + result.StdErr).Contains(WlanServiceName, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>
     /// Whether netsh failed because Windows location is off (Windows 11 24H2 and later). Its text is translated, but the Settings
@@ -322,7 +332,7 @@ public sealed class WifiConfigModule(SystemCommandRunner commands) : AreaModuleB
         if (string.IsNullOrWhiteSpace(stdout))
             return null;
         if (stdout.Contains("There is no wireless interface on the system", StringComparison.OrdinalIgnoreCase)
-            || stdout.Contains("The Wireless AutoConfig Service (wlansvc) is not running", StringComparison.OrdinalIgnoreCase))
+            || stdout.Contains(WlanServiceName, StringComparison.OrdinalIgnoreCase))
             return null;
 
         var fields = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);

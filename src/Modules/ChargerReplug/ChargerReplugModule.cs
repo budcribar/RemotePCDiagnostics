@@ -12,7 +12,7 @@ public sealed class ChargerReplugModule(IPowerLineSource power, ILogger? log = n
 
     public override string Name => ModuleSlugs.ChargerReplug;
     public override Guid Id => ModuleIds.ChargerReplug;
-    public override string DisplayName => "Charger replug test";
+    public override string DisplayName => global::RemotePCDiagnostics.Core.Localization.CoreText.ModuleName(Name, "Charger replug test");
 
     private const int TransitionConfirmPolls = 2;
 

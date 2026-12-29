@@ -25,7 +25,7 @@ public sealed class GpuMemoryModule(
 
     public override string Name => ModuleName;
     public override Guid Id => ModuleIds.GpuMemory;
-    public override string DisplayName => "Graphics memory (VRAM) test";
+    public override string DisplayName => global::RemotePCDiagnostics.Core.Localization.CoreText.ModuleName(Name, "Graphics memory (VRAM) test");
     public bool IncludeInRunAll => false;
     protected override string FailedMessage => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Failure.GpuMemory");
 

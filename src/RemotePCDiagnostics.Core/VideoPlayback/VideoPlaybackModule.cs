@@ -26,7 +26,7 @@ public sealed class VideoPlaybackModule(
 
     public override string Name => ModuleName;
     public override Guid Id => ModuleIds.VideoPlayback;
-    public override string DisplayName => "Video playback test";
+    public override string DisplayName => global::RemotePCDiagnostics.Core.Localization.CoreText.ModuleName(Name, "Video playback test");
     public bool IncludeInRunAll => false;
     protected override string FailedMessage => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Failure.VideoPlayback");
 

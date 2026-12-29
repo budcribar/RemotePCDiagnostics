@@ -54,6 +54,16 @@ public class StoreReinstallTests
                 ForUser.Add(AppRemoval.Packages.Single(p => p.StoreId == command.StoreId).FamilyName);
             return Task.FromResult(WingetResult);
         }
+        /// <summary>Family names taken off Windows' list of removed apps.</summary>
+        public List<string> Kept = [];
+        public bool KeepFails;
+        public Task<bool> KeepReinstalledAsync(RemovableAppx app, CancellationToken ct)
+        {
+            if (KeepFails) return Task.FromResult(false);
+            Assert.Contains(app.FamilyName, ForUser); // only once it's installed again
+            Kept.Add(app.FamilyName);
+            return Task.FromResult(true);
+        }
         public Task<bool?> IsStorePackageInstalledAsync(RemovableAppx app, CancellationToken ct) =>
             Task.FromResult(CheckFails == true ? null : (bool?)ForUser.Contains(app.FamilyName));
         public Task<string?> GetScheduledTaskStateAsync(string path, CancellationToken ct) =>
@@ -96,6 +106,59 @@ public class StoreReinstallTests
     }
     private static UndoService Undo(MemoryChangeJournal j, Sys sys) => new(j, new SystemCommandRunner(new ScriptedLauncher((_, _) => ScriptedLauncher.Ok(""))), sys);
 
+    // ---- Windows removes apps it has listed as removed again after an update ----
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Reinstall_TakesTheAppOffWindowsListOfRemovedApps(bool alreadyInstalled)
+    {
+        var app = AppRemoval.Packages.Single(p => p.Id == "todo");
+        var sys = new Sys();
+        if (alreadyInstalled) sys.ForUser.Add(app.FamilyName);
+
+        var r = await StoreReinstall.ReinstallAsync(sys, app.FamilyName, null, CancellationToken.None);
+
+        Assert.True(r.Success);
+        Assert.Equal([app.FamilyName], sys.Kept);
+        Assert.DoesNotContain(StoreReinstall.MayGoAgain, r.Message);
+    }
+
+    [Fact]
+    public async Task Reinstall_SaysWindowsMayRemoveItAgain_WhenTheListCouldNotBeChanged()
+    {
+        var r = await StoreReinstall.ReinstallAsync(new Sys { KeepFails = true }, "Microsoft.Todos_" + Ms, null, CancellationToken.None);
+
+        Assert.True(r.Success);
+        Assert.EndsWith(StoreReinstall.MayGoAgain, r.Message);
+    }
+
+    [Fact]
+    public async Task Reinstall_LeavesTheListAlone_WhenTheAppDidNotComeBack()
+    {
+        var sys = new Sys { WingetInstallsNothing = true };
+
+        var r = await StoreReinstall.ReinstallAsync(sys, "Microsoft.Todos_" + Ms, null, CancellationToken.None);
+
+        Assert.False(r.Success);
+        Assert.Empty(sys.Kept);
+    }
+
+    [Fact]
+    public void Agent_TakesOnlyAllowlistedPackagesOffTheList()
+    {
+        var app = AppRemoval.Packages.Single(p => p.Id == "todo");
+        var deleted = new List<string>();
+
+        Assert.True(AppRemovalAgent.KeepReinstalled([(app.Name, app.PublisherId)], deleted.Add).Ok);
+        Assert.Equal([app.FamilyName], deleted);
+
+        Assert.False(AppRemovalAgent.KeepReinstalled([(app.Name, app.PublisherId), ("Some.App", "abc")], deleted.Add).Ok);
+        Assert.False(AppRemovalAgent.KeepReinstalled([], deleted.Add).Ok);
+        Assert.Equal([app.FamilyName], deleted);
+        Assert.False(AppRemovalAgent.KeepReinstalled([(app.Name, app.PublisherId)], _ => throw new UnauthorizedAccessException("denied")).Ok);
+    }
+
     // ---- the allowlist's Store ids ----
 
     [Fact]
@@ -104,7 +167,7 @@ public class StoreReinstallTests
         var expected = new Dictionary<string, string>
         {
             ["journal"] = "9N318R854RHH", ["clipchamp"] = "9P1J8S7CCWWT", ["power-automate"] = "9NFTCH6J7FHV", ["bing-news"] = "9WZDNCRFHVFW",
-            ["bing-weather"] = "9WZDNCRFJ3Q2", ["todo"] = "9NBLGGH5R558", ["feedback-hub"] = "9NBLGGH4R32N", ["solitaire"] = "9WZDNCRFHWD2",
+            ["bing-weather"] = "9WZDNCRFJ3Q2", ["todo"] = "9NBLGGH5R558", ["feedback-hub"] = "9NBLGGH4R32N",
             ["xbox-app"] = "9MV0B5HZVK9Z", ["get-help"] = "9PKDZBMV1H3T", ["xbox-gamebar"] = "9NZKPSTSNW4P", ["xbox-identity"] = "9WZDNCRD1HKW",
         };
         Assert.Equal(expected.OrderBy(x => x.Key), AppRemoval.Packages.Where(p => p.StoreId is not null).ToDictionary(p => p.Id, p => p.StoreId!).OrderBy(x => x.Key));
@@ -112,7 +175,7 @@ public class StoreReinstallTests
         Assert.Equal(expected.Count, expected.Values.Distinct().Count());
         // Retired apps, Narrator add-ons, the Xbox overlays / TCUI / Edge Game Assist and unconfirmed listings stay permanent.
         foreach (var id in new[] { "mail-calendar", "maps", "people", "devhome", "mixed-reality", "dropbox-oem", "narrator-word", "narrator-ppt",
-                     "narrator-owa", "narrator-excel", "narrator-outlook", "xbox-overlay", "xbox-speech", "xbox-tcui", "xbox-edge-gameassist" })
+                     "narrator-owa", "narrator-excel", "narrator-outlook", "xbox-overlay", "xbox-speech", "xbox-tcui", "xbox-edge-gameassist", "solitaire" })
         {
             Assert.Null(AppRemoval.PackageById(id)!.StoreId);
             Assert.False(StoreReinstall.CanReinstall(AppRemoval.PackageById(id)!));

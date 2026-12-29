@@ -73,6 +73,7 @@ public sealed class AgentControlHandlers
 
     // App removal, audit, updates, module host
     public Func<RemoveAppxRequest, CancellationToken, Task<OperationOutcome>>? RemoveAppxAsync { get; init; }
+    public Func<KeepReinstalledAppxRequest, CancellationToken, Task<OperationOutcome>>? KeepReinstalledAppxAsync { get; init; }
     public Func<RunUninstallerRequest, CancellationToken, Task<OperationOutcome>>? RunUninstallerAsync { get; init; }
     public Func<SetScheduledTaskRequest, CancellationToken, Task<OperationOutcome>>? SetScheduledTaskAsync { get; init; }
     public Func<TaskWakeToRunRequest, CancellationToken, Task<OperationOutcome>>? SetTaskWakeToRunAsync { get; init; }

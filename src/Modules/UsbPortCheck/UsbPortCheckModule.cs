@@ -17,7 +17,7 @@ public sealed class UsbPortCheckModule(IUsbTreeSource usb, ILogger? log = null, 
 
     public override string Name => ModuleSlugs.UsbPortCheck;
     public override Guid Id => ModuleIds.UsbPortCheck;
-    public override string DisplayName => "USB port check";
+    public override string DisplayName => global::RemotePCDiagnostics.Core.Localization.CoreText.ModuleName(Name, "USB port check");
 
     /// <summary>What the check has seen so far in this watch (the page follows it while the run is going).</summary>
     public UsbPortCheckReport Live { get { lock (Gate) return _live; } }

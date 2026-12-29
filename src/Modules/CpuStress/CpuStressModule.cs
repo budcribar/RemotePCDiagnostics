@@ -8,7 +8,7 @@ public sealed class CpuStressModule(ISensorProvider sensors, ILogger? log = null
     public const string ModuleName = ModuleSlugs.CpuStress;
     public override string Name => ModuleName;
     public override Guid Id => ModuleIds.CpuStress;
-    public override string DisplayName => "CPU stress test";
+    public override string DisplayName => global::RemotePCDiagnostics.Core.Localization.CoreText.ModuleName(Name, "CPU stress test");
     string IStressSuiteModule.SuiteName => "CPU";
 
     /// <summary>Optional overrides (tests).</summary>

@@ -196,6 +196,8 @@ public interface IAppManagementSystem
     /// elevated and never as SYSTEM, and waits up to <see cref="StoreReinstall.Timeout"/>.
     /// </summary>
     Task<WingetResult> RunWingetAsync(WingetCommand command, CancellationToken ct) => Task.FromResult(WingetResult.NotStarted("Not supported on this PC."));
+    /// <summary>Takes a reinstalled package off Windows' list of removed apps (admin), so the next Windows update doesn't remove it again. False = couldn't.</summary>
+    Task<bool> KeepReinstalledAsync(RemovableAppx app, CancellationToken ct) => Task.FromResult(false);
     /// <summary>The allowlisted package (exact name + publisher id) is installed for the signed-in account (Get-AppxPackage); null = couldn't tell.</summary>
     Task<bool?> IsStorePackageInstalledAsync(RemovableAppx app, CancellationToken ct) => Task.FromResult<bool?>(null);
 }

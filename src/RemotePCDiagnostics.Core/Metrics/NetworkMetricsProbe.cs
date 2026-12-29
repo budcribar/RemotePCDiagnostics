@@ -92,13 +92,16 @@ public sealed class NetworkMetricsProbe
         }
 
         // 2. Default gateway ping burst (router latency & loss)
+        KeyMetric? unansweredRouter = null;
+        var routerPart = summaryParts.Count;
         if (IPAddress.TryParse(gateway?.Address?.Trim(), out var gwIp))
         {
             var gwBurst = await SafePingAsync(gwIp, ct).ConfigureAwait(false);
             if (gwBurst is { Sent: > 0 })
             {
                 var loss = gwBurst.LossPercent;
-                metrics.Add(new KeyMetric(GatewayLossPctId, "Router packet loss", loss, "%", MetricTrend.LowerIsBetter));
+                var routerLoss = new KeyMetric(GatewayLossPctId, "Router packet loss", loss, "%", MetricTrend.LowerIsBetter);
+                metrics.Add(routerLoss);
                 if (gwBurst.MedianMs is { } ms)
                 {
                     var roundedMs = Math.Round(ms, 1);
@@ -107,9 +110,9 @@ public sealed class NetworkMetricsProbe
                 }
                 else
                 {
-                    summaryParts.Add($"Router {loss.ToString("0.#", CultureInfo.InvariantCulture)}% loss");
+                    unansweredRouter = routerLoss; // the internet ping below tells an unreachable router from one that ignores pings
                 }
-                if (loss >= 50) warn = true;
+                if (loss >= 50 && unansweredRouter is null) warn = true;
             }
         }
 
@@ -134,6 +137,17 @@ public sealed class NetworkMetricsProbe
                     summaryParts.Add($"Internet {loss.ToString("0.#", CultureInfo.InvariantCulture)}% loss");
                 }
                 if (loss >= 50) warn = true;
+            }
+        }
+
+        if (unansweredRouter is not null)
+        {
+            if (metrics.Any(m => m.Id == InternetPingMsId))
+                metrics.Remove(unansweredRouter); // the internet answered through it (Hyper-V's virtual router never answers), so nothing is lost
+            else
+            {
+                warn = true;
+                summaryParts.Insert(routerPart, "Router 100% loss");
             }
         }
 

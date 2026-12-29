@@ -36,7 +36,7 @@ public sealed class NpuTestModule(INpuIo io, ILogger? log = null, ISensorProvide
 
     public override string Name => ModuleName;
     public override Guid Id => ModuleIds.NpuTest;
-    public override string DisplayName => "NPU (AI accelerator) test";
+    public override string DisplayName => global::RemotePCDiagnostics.Core.Localization.CoreText.ModuleName(Name, "NPU (AI accelerator) test");
     protected override string CancelledMessage => "The NPU test was cancelled.";
     public NpuTestSettings Settings { get; } = new();
 

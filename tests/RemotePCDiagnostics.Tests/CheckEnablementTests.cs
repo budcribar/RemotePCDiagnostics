@@ -125,6 +125,7 @@ public class CheckEnablementTests
         Assert.NotEqual("Critical", ResultEventLogger.Outcome(skipped));
         Assert.Equal("Skipped", ResultEventLogger.Outcome(skipped));
         Assert.True(CheckEnableRules.IsTurnedOff(skipped));
+        Assert.NotNull(skipped.RunId); // without one the portal answers stale_result instead of check_skipped
         Assert.Equal(DiagnosticStatus.Ok, all.Single(r => r.ModuleName == battery.Name).Status);
 
         var again = await diag.RunAsync(os.Name);
