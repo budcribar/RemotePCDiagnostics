@@ -40,6 +40,14 @@ public class DiagnosticsQueryCommandsTests
         return (new LinuxDiagnosticsQueryCommands(runner, paths), launcher);
     }
 
+    [Theory]
+    [InlineData(true, 2, 1.4, false)]  // 1.4 MB in three seconds is not a leak, though it extrapolates to over 1 GB an hour
+    [InlineData(true, 4, 0.1, false)]
+    [InlineData(false, 4, 40, false)]
+    [InlineData(true, 4, 40, true)]
+    public void Only_large_steady_growth_is_a_leak_suspect(bool neverShrank, int samples, double deltaMb, bool suspect) =>
+        Assert.Equal(suspect, DiagnosticQuerySupport.IsLeakSuspect(neverShrank, samples, deltaMb));
+
     [Fact]
     public void DiagnosticQuerySupport_CapsWholeRowsUnder64KiB_MasksPaths_AndRedactsSecrets()
     {
