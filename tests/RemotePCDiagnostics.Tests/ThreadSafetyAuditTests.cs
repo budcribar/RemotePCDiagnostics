@@ -155,6 +155,28 @@ public sealed class ThreadSafetyAuditTests
         Assert.False(store.Load()!.IsOn(sound));
     }
 
+    [Fact]
+    public void Rpcd3_TestSettingsService_ReadWhileAChangeIsBeingSaved_KeepsTheChange()
+    {
+        var store = new SavingHookStore(new PcTestSettings());
+        var svc = new TestSettingsService(store);
+        var net = TestCatalog.ForModule(ModuleSlugs.Network)!.Id;
+        svc.SetEnabled(ModuleSlugs.Network, true);
+
+        // The file still holds the older settings while the change is on its way to it.
+        store.BeforeSaved = () => svc.Reload();
+        svc.SetEnabled(ModuleSlugs.Network, false);
+
+        Assert.False(svc.Settings.IsOn(net));
+        Assert.False(store.Load()!.IsOn(net));
+
+        // Reads count again once it is saved.
+        store.BeforeSaved = null;
+        store.Save(store.Load()!.WithTest(net, true));
+        Assert.True(svc.Reload());
+        Assert.True(svc.Settings.IsOn(net));
+    }
+
     // ---- RPCD-4: ThreadBatteryDrainLoad.Stop ----
 
     [Fact]
@@ -360,6 +382,13 @@ public sealed class ThreadSafetyAuditTests
     {
         public PcTestSettings? Load() { Thread.Sleep(2); return saved; }
         public void Save(PcTestSettings settings) { Thread.Sleep(2); saved = settings; }
+    }
+
+    private sealed class SavingHookStore(PcTestSettings saved) : ITestSettingsStore
+    {
+        public Action? BeforeSaved { get; set; }
+        public PcTestSettings? Load() => saved;
+        public void Save(PcTestSettings settings) { BeforeSaved?.Invoke(); saved = settings; }
     }
 
     private sealed class SlowMemorySystem(Func<CancellationToken, Task<MemorySnapshot>> capture) : IMemorySystem
