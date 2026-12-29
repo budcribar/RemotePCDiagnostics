@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Text.Json;
 using Google.Protobuf.WellKnownTypes;
 using Grpc.Core;
@@ -159,14 +160,25 @@ public static class AgentControlHandlerFactory
                     return ParseDefenderStatus(json);
                 },
 
-            ReadStateAsync = (name, ct) =>
+            ReadStateAsync = async (name, ct) =>
             {
                 ValidateStateFileName(name);
                 var path = Path.Combine(stateFolder, name);
-                if (!File.Exists(path))
-                    return Task.FromResult<string?>(null);
+                var gate = GetStateFileLock(path);
+                await gate.WaitAsync(ct).ConfigureAwait(false);
+                try
+                {
+                    if (!File.Exists(path))
+                        return null;
 
-                return File.ReadAllTextAsync(path, ct)!;
+                    await using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 4096, useAsync: true);
+                    using var reader = new StreamReader(fs);
+                    return await reader.ReadToEndAsync(ct).ConfigureAwait(false);
+                }
+                finally
+                {
+                    gate.Release();
+                }
             },
 
             WriteStateAsync = async (name, contents, ct) =>
@@ -176,9 +188,18 @@ public static class AgentControlHandlerFactory
 
                 if (contents is null)
                 {
-                    if (File.Exists(path))
-                        File.Delete(path);
-                    return OkOutcome($"Deleted {name}");
+                    var deleteGate = GetStateFileLock(path);
+                    await deleteGate.WaitAsync(ct).ConfigureAwait(false);
+                    try
+                    {
+                        if (File.Exists(path))
+                            File.Delete(path);
+                        return OkOutcome($"Deleted {name}");
+                    }
+                    finally
+                    {
+                        deleteGate.Release();
+                    }
                 }
 
                 if (!Directory.Exists(stateFolder))
@@ -202,17 +223,21 @@ public static class AgentControlHandlerFactory
                     return RefusedOutcome(invalidReason);
                 }
 
+                var gate = GetStateFileLock(path);
+                await gate.WaitAsync(ct).ConfigureAwait(false);
                 try
                 {
-                    var tempPath = $"{path}.{Guid.NewGuid():N}.tmp";
-                    await File.WriteAllTextAsync(tempPath, contents, ct).ConfigureAwait(false);
-                    File.Move(tempPath, path, overwrite: true);
+                    await WriteStateFileAtomicallyAsync(path, contents, deps.Log, name, ct).ConfigureAwait(false);
                     return OkOutcome($"Wrote {name}");
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException)
                 {
                     deps.Log?.LogWarning("[state] WriteState('{Name}') failed: {Error}", name, ex.Message);
                     throw;
+                }
+                finally
+                {
+                    gate.Release();
                 }
             },
 
@@ -1272,5 +1297,69 @@ public static class AgentControlHandlerFactory
         if (status.OwnerPid.HasValue) proto.OwnerPid = status.OwnerPid.Value;
         if (status.SleptMinutes.HasValue) proto.SleptMinutes = status.SleptMinutes.Value;
         return proto;
+    }
+
+    private static readonly ConcurrentDictionary<string, SemaphoreSlim> StateFileLocks = new(StringComparer.OrdinalIgnoreCase);
+
+    private static SemaphoreSlim GetStateFileLock(string path) =>
+        StateFileLocks.GetOrAdd(Path.GetFullPath(path), static _ => new SemaphoreSlim(1, 1));
+
+    /// <summary>
+    /// Atomically replaces <paramref name="path"/> via a unique temp file, retrying transient Windows
+    /// <see cref="File.Move(string, string, bool)"/> failures (e.g. Defender/filter-driver scans or concurrent readers
+    /// causing <c>FileNotFoundException</c> / <c>IOException</c> / <c>UnauthorizedAccessException</c>), falling back to
+    /// an in-place write if atomic rename remains blocked, and always deleting any leftover <c>.tmp</c> file.
+    /// </summary>
+    public static async Task WriteStateFileAtomicallyAsync(
+        string path,
+        string contents,
+        ILogger? log,
+        string name,
+        CancellationToken ct,
+        Action<string, string>? moveFile = null)
+    {
+        var mover = moveFile ?? (static (src, dst) => File.Move(src, dst, overwrite: true));
+        var tempPath = $"{path}.{Guid.NewGuid():N}.tmp";
+        try
+        {
+            await File.WriteAllTextAsync(tempPath, contents, ct).ConfigureAwait(false);
+            Exception? lastMoveError = null;
+            int[] backoffMs = [25, 50, 100, 150, 250];
+            for (var attempt = 0; attempt <= backoffMs.Length; attempt++)
+            {
+                try
+                {
+                    if (!File.Exists(tempPath))
+                        await File.WriteAllTextAsync(tempPath, contents, ct).ConfigureAwait(false);
+                    mover(tempPath, path);
+                    return;
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    lastMoveError = ex;
+                    if (attempt < backoffMs.Length)
+                        await Task.Delay(backoffMs[attempt], ct).ConfigureAwait(false);
+                }
+            }
+
+            // Fallback: write directly in-place so a filter-driver rename quirk never drops benchmark/workflow state.
+            log?.LogWarning("[state] WriteState('{Name}') atomic rename failed after retries ({Error}); writing directly.", name, lastMoveError?.Message);
+            await using var fs = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.Read, 4096, useAsync: true);
+            await using var writer = new StreamWriter(fs);
+            await writer.WriteAsync(contents.AsMemory(), ct).ConfigureAwait(false);
+            await writer.FlushAsync(ct).ConfigureAwait(false);
+        }
+        finally
+        {
+            try
+            {
+                if (File.Exists(tempPath))
+                    File.Delete(tempPath);
+            }
+            catch
+            {
+                // Best-effort cleanup of orphaned temp file.
+            }
+        }
     }
 }

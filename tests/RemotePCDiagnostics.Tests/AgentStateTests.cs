@@ -215,6 +215,72 @@ public sealed class AgentStateTests : IDisposable
         Assert.Contains(log.Messages, m => m.Contains(ElevationService.AdminRepairHint, StringComparison.Ordinal));
     }
 
+    [Fact]
+    public async Task Concurrent_state_reads_and_writes_succeed_and_leave_no_tmp_files()
+    {
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        var (server, task, client) = await StartAsync(_folder, cts.Token);
+        using (server)
+        {
+            using (client)
+            {
+                var benchStore = new AgentBenchmarkStore(new AgentStateFile(client, ProtectedState.BenchmarksFile));
+                var run = new BenchmarkRun(
+                    BenchmarkPhase.Before,
+                    DateTimeOffset.UtcNow,
+                    new BenchmarkConditions(false, null),
+                    [new BenchmarkMeasurement(BenchmarkKind.ProgramStart, [310, 300, 305])]);
+                var stateWithBefore = new BenchmarkState(new BenchmarkSettings(), Before: run);
+
+                var ops = Enumerable.Range(0, 20).Select(i => Task.Run(async () =>
+                {
+                    if (i % 2 == 0)
+                    {
+                        var ok = await client.WriteStateFileAsync(ProtectedState.BenchmarksFile, stateWithBefore.ToJson(), cts.Token);
+                        Assert.True(ok, client.LastCommandError);
+                    }
+                    else
+                    {
+                        var r = await client.ReadStateFileAsync(ProtectedState.BenchmarksFile, cts.Token);
+                        Assert.True(r.Ok);
+                    }
+                }, cts.Token));
+                await Task.WhenAll(ops);
+
+                var loaded = benchStore.Load();
+                Assert.NotNull(loaded?.Before);
+                Assert.Equal(305, loaded!.Before!.Get(BenchmarkKind.ProgramStart)!.Median);
+                Assert.Empty(Directory.GetFiles(_folder, "*.tmp"));
+            }
+            await task;
+        }
+    }
+
+    [Fact]
+    public async Task WriteStateFileAtomically_falls_back_to_direct_write_and_cleans_up_tmp_when_move_fails()
+    {
+        var path = Path.Combine(_folder, ProtectedState.BenchmarksFile);
+        var json = new BenchmarkState(new BenchmarkSettings()).ToJson();
+        var moveAttempts = 0;
+
+        await AgentControlHandlerFactory.WriteStateFileAtomicallyAsync(
+            path,
+            json,
+            log: null,
+            ProtectedState.BenchmarksFile,
+            CancellationToken.None,
+            moveFile: (src, _) =>
+            {
+                moveAttempts++;
+                throw new FileNotFoundException("Simulated filter-driver rename failure", src);
+            });
+
+        Assert.Equal(6, moveAttempts);
+        Assert.True(File.Exists(path));
+        Assert.Equal(json, await File.ReadAllTextAsync(path));
+        Assert.Empty(Directory.GetFiles(_folder, "*.tmp"));
+    }
+
     private sealed class CapturingLogger : Microsoft.Extensions.Logging.ILogger
     {
         public List<string> Messages { get; } = [];
