@@ -18,19 +18,44 @@ internal sealed class WindowsMlAiTokensRunner(INpuIo npu, ILogger? log = null) :
     /// <summary>Windows ML needs Windows 11 24H2.</summary>
     private static bool HasWindowsMl => OperatingSystem.IsWindowsVersionAtLeast(10, 0, 26100);
 
+    private static bool IsSoftwareAdapter(DxCoreAdapterRow a) =>
+        string.IsNullOrWhiteSpace(a.Description)
+        || a.Description.Contains("Microsoft Basic Render", StringComparison.OrdinalIgnoreCase)
+        || a.Description.Contains("Microsoft Basic Display", StringComparison.OrdinalIgnoreCase)
+        || a.Description.Contains("WARP", StringComparison.OrdinalIgnoreCase);
+
+    private bool HasHardwareGpu()
+    {
+        try
+        {
+            var adapters = DxCore.ListAdapters();
+            var hw = adapters.Any(a => a.SupportsGraphics && !a.IsNpuHardwareType && !IsSoftwareAdapter(a));
+            if (!hw)
+                log?.Info($"[benchmark] AI GPU skipped: no hardware GPU adapter found (DXCore: {string.Join(", ", adapters.Select(a => a.Description))}).");
+            return hw;
+        }
+        catch (Exception ex)
+        {
+            log?.Warn($"[benchmark] DXCore GPU check failed: {ex.Message}");
+            return true;
+        }
+    }
+
     public async Task<IReadOnlyList<AiAcceleratorKind>> DetectAsync(CancellationToken ct)
     {
         if (!HasWindowsMl) return [];
+        var found = new List<AiAcceleratorKind>(2);
+        if (HasHardwareGpu()) found.Add(AiAcceleratorKind.Gpu);
         try
         {
             var npus = await Task.Run(npu.ListDevices, ct).WaitAsync(DetectionTimeout, ct).ConfigureAwait(false);
-            if (npus.Count > 0) return [AiAcceleratorKind.Gpu, AiAcceleratorKind.Npu];
+            if (npus.Count > 0) found.Add(AiAcceleratorKind.Npu);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             log?.Warn($"[benchmark] NPU lookup failed, AI NPU test left out: {ex.Message}");
         }
-        return [AiAcceleratorKind.Gpu];
+        return found;
     }
 
     public Task<AiTokensBenchmarkResult?> RunAsync(AiAcceleratorKind target, TimeSpan phaseBudget, CancellationToken ct) =>
@@ -40,6 +65,8 @@ internal sealed class WindowsMlAiTokensRunner(INpuIo npu, ILogger? log = null) :
     {
         if (!HasWindowsMl)
             return new AiTokensBenchmarkResult(target, Succeeded: false, Note: "Requires Windows 11 24H2 or newer (Windows ML).");
+        if (target == AiAcceleratorKind.Gpu && !HasHardwareGpu())
+            return new AiTokensBenchmarkResult(target, Succeeded: false, Note: "No hardware GPU adapter found (software renderer only).");
 
         ct.ThrowIfCancellationRequested();
         try
