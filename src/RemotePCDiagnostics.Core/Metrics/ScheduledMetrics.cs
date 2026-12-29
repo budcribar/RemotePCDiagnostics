@@ -64,6 +64,7 @@ public sealed class MetricsOutbox
     private readonly ILogger? _log;
     private readonly object _gate = new();
     private State _state = new(1, []);
+    private bool _unread;
 
     private sealed record State(long NextSeq, List<MetricsRunRecord> Runs);
 
@@ -128,10 +129,11 @@ public sealed class MetricsOutbox
 
     private void Load()
     {
-        if (_path is null || !File.Exists(_path)) return;
+        if (_path is null) return;
         try
         {
-            var saved = JsonSerializer.Deserialize<State>(File.ReadAllText(_path), Json);
+            if (AtomicFile.ReadAllTextOrNull(_path) is not { } text) return;
+            var saved = JsonSerializer.Deserialize<State>(text, Json);
             if (saved?.Runs is not null)
             {
                 var runs = saved.Runs.Where(r => r is not null && r.Seq > 0 && !string.IsNullOrEmpty(r.RunId)).OrderBy(r => r.Seq).ToList();
@@ -142,17 +144,23 @@ public sealed class MetricsOutbox
         catch (Exception ex)
         {
             // A damaged outbox is set aside, not fatal: the next pass starts a new one.
-            _log.Warn($"[metrics] outbox unreadable, starting a new one: {ex.Message}");
-            try { File.Move(_path, _path + ".bad", overwrite: true); } catch { }
+            if (ex is not (IOException or UnauthorizedAccessException) && AtomicFile.SetAside(_path))
+            {
+                _log.Warn($"[metrics] outbox damaged, starting a new one: {ex.Message}");
+                return;
+            }
+            // Still locked after the retries: the file is probably fine, so it's left for the next start instead of being replaced.
+            _unread = true;
+            _log.Warn($"[metrics] outbox couldn't be read; it's left as it is and nothing is saved until the Agent restarts: {ex.Message}");
         }
     }
 
     private void SaveNoLock()
     {
-        if (_path is null) return;
+        if (_path is null || _unread) return;
         try
         {
-            AtomicFile.WriteAllText(_path, JsonSerializer.Serialize(_state, Json), createDirectory: true);
+            AtomicFile.WriteAllText(_path, JsonSerializer.Serialize(_state, Json), createDirectory: true, flushToDisk: true);
         }
         catch (Exception ex) { _log.Warn($"[metrics] outbox not saved: {ex.Message}"); }
     }

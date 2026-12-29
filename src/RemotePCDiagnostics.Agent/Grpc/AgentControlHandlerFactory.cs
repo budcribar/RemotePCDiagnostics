@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using System.Text.Json;
 using Google.Protobuf.WellKnownTypes;
 using Grpc.Core;
@@ -164,21 +163,7 @@ public static class AgentControlHandlerFactory
             {
                 ValidateStateFileName(name);
                 var path = Path.Combine(stateFolder, name);
-                var gate = GetStateFileLock(path);
-                await gate.WaitAsync(ct).ConfigureAwait(false);
-                try
-                {
-                    if (!File.Exists(path))
-                        return null;
-
-                    await using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 4096, useAsync: true);
-                    using var reader = new StreamReader(fs);
-                    return await reader.ReadToEndAsync(ct).ConfigureAwait(false);
-                }
-                finally
-                {
-                    gate.Release();
-                }
+                return await AtomicFile.ReadAllTextOrNullAsync(path, ct).ConfigureAwait(false);
             },
 
             WriteStateAsync = async (name, contents, ct) =>
@@ -188,7 +173,7 @@ public static class AgentControlHandlerFactory
 
                 if (contents is null)
                 {
-                    var deleteGate = GetStateFileLock(path);
+                    var deleteGate = AtomicFile.LockFor(path);
                     await deleteGate.WaitAsync(ct).ConfigureAwait(false);
                     try
                     {
@@ -223,8 +208,6 @@ public static class AgentControlHandlerFactory
                     return RefusedOutcome(invalidReason);
                 }
 
-                var gate = GetStateFileLock(path);
-                await gate.WaitAsync(ct).ConfigureAwait(false);
                 try
                 {
                     await WriteStateFileAtomicallyAsync(path, contents, deps.Log, name, ct).ConfigureAwait(false);
@@ -235,19 +218,14 @@ public static class AgentControlHandlerFactory
                     deps.Log?.LogWarning("[state] WriteState('{Name}') failed: {Error}", name, ex.Message);
                     throw;
                 }
-                finally
-                {
-                    gate.Release();
-                }
             },
 
             ListJournalEntriesAsync = journalFactory is null
                 ? null
                 : _ =>
                 {
-                    var journal = journalFactory();
                     var response = new JournalListResponse();
-                    foreach (var record in journal.All)
+                    foreach (var record in WithJournal(journalFactory, journal => journal.All))
                         response.Records.Add(ToProto(record));
                     return Task.FromResult(response);
                 },
@@ -263,9 +241,11 @@ public static class AgentControlHandlerFactory
                     if (string.IsNullOrWhiteSpace(record.Target))
                         throw new RpcException(new Status(StatusCode.InvalidArgument, "record.target is required."));
 
-                    var journal = journalFactory();
-                    journal.Add(FromProto(record));
-                    return Task.FromResult(OkOutcome("Added journal entry"));
+                    return Task.FromResult(WithJournal(journalFactory, journal =>
+                    {
+                        journal.Add(FromProto(record));
+                        return OkOutcome("Added journal entry");
+                    }));
                 },
 
             RemoveJournalEntryAsync = journalFactory is null
@@ -275,9 +255,11 @@ public static class AgentControlHandlerFactory
                     if (!Guid.TryParse(changeId, out var id))
                         throw new RpcException(new Status(StatusCode.InvalidArgument, "change_id must be a valid GUID."));
 
-                    var journal = journalFactory();
-                    journal.Remove(id);
-                    return Task.FromResult(OkOutcome("Removed journal entry"));
+                    return Task.FromResult(WithJournal(journalFactory, journal =>
+                    {
+                        journal.Remove(id);
+                        return OkOutcome("Removed journal entry");
+                    }));
                 },
 
             GetAwakeStatusAsync = deps.AwakeCoordinator is null
@@ -1299,67 +1281,36 @@ public static class AgentControlHandlerFactory
         return proto;
     }
 
-    private static readonly ConcurrentDictionary<string, SemaphoreSlim> StateFileLocks = new(StringComparer.OrdinalIgnoreCase);
-
-    private static SemaphoreSlim GetStateFileLock(string path) =>
-        StateFileLocks.GetOrAdd(Path.GetFullPath(path), static _ => new SemaphoreSlim(1, 1));
-
     /// <summary>
-    /// Atomically replaces <paramref name="path"/> via a unique temp file, retrying transient Windows
-    /// <see cref="File.Move(string, string, bool)"/> failures (e.g. Defender/filter-driver scans or concurrent readers
-    /// causing <c>FileNotFoundException</c> / <c>IOException</c> / <c>UnauthorizedAccessException</c>), falling back to
-    /// an in-place write if atomic rename remains blocked, and always deleting any leftover <c>.tmp</c> file.
+    /// Replaces a state file as <see cref="AtomicFile"/> does, under the same per-path lock as the Agent's own stores, and logs when it
+    /// had to write in place.
     /// </summary>
-    public static async Task WriteStateFileAtomicallyAsync(
+    public static Task WriteStateFileAtomicallyAsync(
         string path,
         string contents,
         ILogger? log,
         string name,
         CancellationToken ct,
-        Action<string, string>? moveFile = null)
-    {
-        var mover = moveFile ?? (static (src, dst) => File.Move(src, dst, overwrite: true));
-        var tempPath = $"{path}.{Guid.NewGuid():N}.tmp";
-        try
-        {
-            await File.WriteAllTextAsync(tempPath, contents, ct).ConfigureAwait(false);
-            Exception? lastMoveError = null;
-            int[] backoffMs = [25, 50, 100, 150, 250];
-            for (var attempt = 0; attempt <= backoffMs.Length; attempt++)
-            {
-                try
-                {
-                    if (!File.Exists(tempPath))
-                        await File.WriteAllTextAsync(tempPath, contents, ct).ConfigureAwait(false);
-                    mover(tempPath, path);
-                    return;
-                }
-                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-                {
-                    lastMoveError = ex;
-                    if (attempt < backoffMs.Length)
-                        await Task.Delay(backoffMs[attempt], ct).ConfigureAwait(false);
-                }
-            }
+        Action<string, string>? moveFile = null) =>
+        AtomicFile.WriteAllTextAsync(path, contents, ct, moveFile: moveFile, onDirectWrite: error =>
+            log?.LogWarning("[state] WriteState('{Name}') atomic rename failed after retries ({Error}); writing directly.", name, error.Message));
 
-            // Fallback: write directly in-place so a filter-driver rename quirk never drops benchmark/workflow state.
-            log?.LogWarning("[state] WriteState('{Name}') atomic rename failed after retries ({Error}); writing directly.", name, lastMoveError?.Message);
-            await using var fs = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.Read, 4096, useAsync: true);
-            await using var writer = new StreamWriter(fs);
-            await writer.WriteAsync(contents.AsMemory(), ct).ConfigureAwait(false);
-            await writer.FlushAsync(ct).ConfigureAwait(false);
-        }
-        finally
+    /// <summary>One journal request at a time: each reads the file, changes it and saves it, so two at once would drop a record.</summary>
+    private static readonly object JournalGate = new();
+
+    /// <summary>
+    /// Runs one request on the saved undo journal. The file is read again each time, because an app with administrator rights can write
+    /// it too. Throws when it couldn't be read or saved, so the app keeps the change and sends it again instead of believing it's saved.
+    /// </summary>
+    private static T WithJournal<T>(Func<IChangeJournal> open, Func<IChangeJournal, T> use)
+    {
+        lock (JournalGate)
         {
-            try
-            {
-                if (File.Exists(tempPath))
-                    File.Delete(tempPath);
-            }
-            catch
-            {
-                // Best-effort cleanup of orphaned temp file.
-            }
+            var journal = open();
+            var result = use(journal);
+            return journal is FileChangeJournal { Problem: { } problem }
+                ? throw new RpcException(new Status(StatusCode.Internal, problem))
+                : result;
         }
     }
 }

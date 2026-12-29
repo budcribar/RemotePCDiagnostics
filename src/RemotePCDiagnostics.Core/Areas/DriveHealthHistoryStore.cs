@@ -66,7 +66,8 @@ public sealed class DriveHealthHistoryStore(string? path = null, ILogger? log = 
                 modified = true;
             }
 
-            if (modified && path is not null)
+            // An unread file (_cache is null) is tried again next time, never saved over.
+            if (modified && path is not null && _cache is not null)
                 SaveHistoryLocked(data);
         }
     }
@@ -101,8 +102,7 @@ public sealed class DriveHealthHistoryStore(string? path = null, ILogger? log = 
     {
         try
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(path!)!);
-            File.WriteAllText(path!, JsonSerializer.Serialize(data));
+            AtomicFile.WriteAllText(path!, JsonSerializer.Serialize(data), createDirectory: true, flushToDisk: true);
         }
         catch (Exception ex)
         {
@@ -301,19 +301,24 @@ public sealed class DriveHealthHistoryStore(string? path = null, ILogger? log = 
     private Dictionary<string, List<DriveHealthRecord>> LoadLocked()
     {
         if (_cache is not null) return _cache;
-        if (path is not null && File.Exists(path))
+        var empty = new Dictionary<string, List<DriveHealthRecord>>(StringComparer.OrdinalIgnoreCase);
+        if (path is null) return _cache = empty;
+        try
         {
-            try
-            {
-                var text = File.ReadAllText(path);
-                var loaded = JsonSerializer.Deserialize<Dictionary<string, List<DriveHealthRecord>>>(text);
-                if (loaded is not null) return _cache = loaded;
-            }
-            catch (Exception ex)
-            {
-                log.Info($"[drive-history] load failed: {ex.Message}");
-            }
+            if (AtomicFile.ReadAllTextOrNull(path) is { } text
+                && JsonSerializer.Deserialize<Dictionary<string, List<DriveHealthRecord>>>(text) is { } loaded)
+                return _cache = loaded;
+            return _cache = empty;
         }
-        return _cache = new Dictionary<string, List<DriveHealthRecord>>(StringComparer.OrdinalIgnoreCase);
+        catch (JsonException ex)
+        {
+            log.Warn($"[drive-history] file is damaged: {ex.Message}");
+            return AtomicFile.SetAside(path) ? _cache = empty : empty;
+        }
+        catch (Exception ex)
+        {
+            log.Info($"[drive-history] load failed: {ex.Message}");
+            return empty;
+        }
     }
 }

@@ -1202,7 +1202,8 @@ public sealed partial class WindowsMemorySystem(ILogger? log = null, IAdminSetti
     public void WriteBrowserLocalState(BrowserKind kind, string json)
     {
         if (IsBrowserRunning(kind)) throw new InvalidOperationException("Browser is running");
-        AtomicFile.WriteAllText(LocalStatePath(kind), json);
+        // The browser's own file: it holds the key to the saved passwords, so it's replaced whole or not at all.
+        AtomicFile.WriteAllText(LocalStatePath(kind), json, flushToDisk: true, directWrite: false);
     }
 
     public void OpenUri(string uri)

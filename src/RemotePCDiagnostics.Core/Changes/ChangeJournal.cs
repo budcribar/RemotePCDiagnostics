@@ -125,6 +125,10 @@ public sealed class FileChangeJournal : MemoryChangeJournal
     internal static readonly JsonSerializerOptions Json = new() { WriteIndented = true, Converters = { new JsonStringEnumConverter() } };
     private readonly string _path;
     private readonly ILogger? _log;
+    private bool _unread;
+
+    /// <summary>Why the file doesn't hold what this journal holds: it couldn't be read, or the last save failed. Null when it does.</summary>
+    public string? Problem { get; private set; }
 
     public static string DefaultPath() =>
         ProtectedState.PathFor(ProtectedState.ChangesFile);
@@ -138,7 +142,7 @@ public sealed class FileChangeJournal : MemoryChangeJournal
         _path = path; _log = log;
         try
         {
-            if (File.Exists(path) && JsonSerializer.Deserialize<List<ChangeRecord>>(File.ReadAllText(path), Json) is { } loaded)
+            if (AtomicFile.ReadAllTextOrNull(path) is { } text && JsonSerializer.Deserialize<List<ChangeRecord>>(text, Json) is { } loaded)
             {
                 var bootCutoff = CurrentBootUtc().AddMinutes(-1);
                 var kept = loaded.Where(x => !(x.Kind == ChangeKind.ServiceRunning && x.TimeUtc < bootCutoff)).ToList();
@@ -148,7 +152,20 @@ public sealed class FileChangeJournal : MemoryChangeJournal
                 if (kept.Count != loaded.Count || upgraded.Changed) Persist();
             }
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException) { log.Warn($"Change journal read failed: {ex.Message}"); }
+        catch (JsonException ex)
+        {
+            // Its undo records may still be readable by hand, so a new journal never replaces it.
+            if (AtomicFile.SetAside(path)) log.Warn($"Change journal is damaged; kept as {Path.GetFileName(path)}.bad, starting a new one: {ex.Message}");
+            else MarkUnread(ex);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { MarkUnread(ex); }
+
+        void MarkUnread(Exception ex)
+        {
+            _unread = true;
+            Problem = $"The undo journal couldn't be read: {ex.Message}";
+            log.Warn($"Change journal read failed: {ex.Message}");
+        }
     }
 
     // Temporary pre-release migration: upgrades legacy NotUndoable "appx|<family>|<guid>" records
@@ -180,10 +197,20 @@ public sealed class FileChangeJournal : MemoryChangeJournal
 
     protected override void Persist()
     {
+        if (_unread)
+        {
+            _log.Warn("Change journal not saved: the saved one couldn't be read, and saving would replace its records.");
+            return;
+        }
         try
         {
-            AtomicFile.WriteAllText(_path, JsonSerializer.Serialize(Items, Json), createDirectory: true);
+            AtomicFile.WriteAllText(_path, JsonSerializer.Serialize(Items, Json), createDirectory: true, flushToDisk: true);
+            Problem = null;
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { _log.Warn($"Change journal write failed: {ex.Message}"); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Problem = $"The undo journal couldn't be saved: {ex.Message}";
+            _log.Warn($"Change journal write failed: {ex.Message}");
+        }
     }
 }

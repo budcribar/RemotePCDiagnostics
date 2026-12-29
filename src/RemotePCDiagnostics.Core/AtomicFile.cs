@@ -70,13 +70,19 @@ public static class AtomicFile
     /// retrying transient <see cref="File.Move(string, string, bool)"/> failures, falling back to an in-place write if
     /// atomic rename remains blocked, and always deleting any leftover <c>.tmp</c> file.
     /// </summary>
+    /// <param name="flushToDisk">Waits until Windows has the new text on the disk before it replaces the old file, so a crash or power
+    /// loss right after can't leave an empty file. For records that can't be made again; it costs a disk write, so not on every save.</param>
+    /// <param name="directWrite">False for a file that must never be half written (another app's settings): the save throws instead of
+    /// falling back to the in-place write.</param>
     public static void WriteAllText(
         string path,
         string contents,
         Encoding? encoding = null,
         bool createDirectory = false,
         Action<string>? beforeMove = null,
-        Action<string, string>? moveFile = null)
+        Action<string, string>? moveFile = null,
+        bool flushToDisk = false,
+        bool directWrite = true)
     {
         if (createDirectory && Path.GetDirectoryName(path) is { Length: > 0 } dir)
             Directory.CreateDirectory(dir);
@@ -88,7 +94,7 @@ public static class AtomicFile
         var tempPath = $"{path}.{Guid.NewGuid():N}.tmp";
         try
         {
-            File.WriteAllText(tempPath, contents, enc);
+            WriteText(tempPath, contents, enc, flushToDisk);
             beforeMove?.Invoke(tempPath);
 
             for (var attempt = 0; attempt <= SyncBackoffMs.Length; attempt++)
@@ -97,7 +103,7 @@ public static class AtomicFile
                 {
                     if (!File.Exists(tempPath))
                     {
-                        File.WriteAllText(tempPath, contents, enc);
+                        WriteText(tempPath, contents, enc, flushToDisk);
                         beforeMove?.Invoke(tempPath);
                     }
                     mover(tempPath, path);
@@ -107,14 +113,13 @@ public static class AtomicFile
                 {
                     if (attempt < SyncBackoffMs.Length)
                         Thread.Sleep(SyncBackoffMs[attempt]);
+                    else if (!directWrite)
+                        throw;
                 }
             }
 
             // Fallback: write directly in-place so a filter-driver rename quirk never drops state.
-            using var fs = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.Read);
-            using var writer = new StreamWriter(fs, enc);
-            writer.Write(contents);
-            writer.Flush();
+            WriteText(path, contents, enc, flushToDisk);
         }
         finally
         {
@@ -130,7 +135,8 @@ public static class AtomicFile
         CancellationToken ct = default,
         Encoding? encoding = null,
         bool createDirectory = false,
-        Action<string, string>? moveFile = null)
+        Action<string, string>? moveFile = null,
+        Action<Exception>? onDirectWrite = null)
     {
         if (createDirectory && Path.GetDirectoryName(path) is { Length: > 0 } dir)
             Directory.CreateDirectory(dir);
@@ -144,6 +150,7 @@ public static class AtomicFile
         {
             await File.WriteAllTextAsync(tempPath, contents, enc, ct).ConfigureAwait(false);
 
+            Exception? lastError = null;
             for (var attempt = 0; attempt <= AsyncBackoffMs.Length; attempt++)
             {
                 try
@@ -155,22 +162,71 @@ public static class AtomicFile
                 }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
                 {
+                    lastError = ex;
                     if (attempt < AsyncBackoffMs.Length)
                         await Task.Delay(AsyncBackoffMs[attempt], ct).ConfigureAwait(false);
                 }
             }
 
-            // Fallback: write directly in-place so a filter-driver rename quirk never drops state.
+            // Fallback: write directly in-place so a filter-driver rename quirk never drops state. Opening the file empties it, so from
+            // here a cancelled caller no longer stops the write: that would leave half a file.
+            ct.ThrowIfCancellationRequested();
+            onDirectWrite?.Invoke(lastError!);
             await using var fs = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.Read, 4096, useAsync: true);
             await using var writer = new StreamWriter(fs, enc);
-            await writer.WriteAsync(contents.AsMemory(), ct).ConfigureAwait(false);
-            await writer.FlushAsync(ct).ConfigureAwait(false);
+            await writer.WriteAsync(contents.AsMemory(), CancellationToken.None).ConfigureAwait(false);
+            await writer.FlushAsync(CancellationToken.None).ConfigureAwait(false);
         }
         finally
         {
             TryDeleteTemp(tempPath);
             gate.Release();
         }
+    }
+
+    /// <summary>
+    /// The text of <paramref name="path"/>, or null when there is no such file. A file another program has open (a virus scan) is tried
+    /// again for a moment; one that stays locked throws, so the caller can tell "couldn't read it" from "nothing saved".
+    /// </summary>
+    public static string? ReadAllTextOrNull(string path, Func<string, string>? readFile = null)
+    {
+        var read = readFile ?? ReadShared;
+        var gate = LockFor(path);
+        gate.Wait();
+        try
+        {
+            for (var attempt = 0; ; attempt++)
+            {
+                try { return read(path); }
+                catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException) { return null; }
+                catch (IOException) when (attempt < SyncBackoffMs.Length) { Thread.Sleep(SyncBackoffMs[attempt]); }
+            }
+        }
+        finally { gate.Release(); }
+    }
+
+    /// <summary>Renames a file whose text can't be used to <c>.bad</c>, so it can be looked at and the next save doesn't replace it.
+    /// False when it couldn't be renamed: it's still in place, so don't save over it.</summary>
+    public static bool SetAside(string path)
+    {
+        try { MoveWithRetry(path, path + ".bad"); return true; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return false; }
+    }
+
+    private static string ReadShared(string path)
+    {
+        using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        using var reader = new StreamReader(fs);
+        return reader.ReadToEnd();
+    }
+
+    private static void WriteText(string path, string contents, Encoding encoding, bool flushToDisk)
+    {
+        using var fs = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.Read);
+        using var writer = new StreamWriter(fs, encoding);
+        writer.Write(contents);
+        writer.Flush();
+        if (flushToDisk) fs.Flush(flushToDisk: true);
     }
 
     /// <summary>Reads <paramref name="path"/> under the same per-path lock with <see cref="FileShare.ReadWrite"/> | <see cref="FileShare.Delete"/>.</summary>
