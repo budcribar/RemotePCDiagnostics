@@ -236,14 +236,19 @@ public sealed class MemorySuggestionService(IMemorySystem sys, ServicesModule? s
     private readonly List<UndoEntry> _undo = [];
     private readonly List<SuggestionResult> _recent = [];
 
+    private bool _scanning;
+    private string? _busy;
+    private long _totalFreedBytes;
+    private long _storageFreedBytes;
+
     public event Action? Changed;
     public MemorySnapshot? Snapshot { get; private set; }
     public IReadOnlyList<MemorySuggestion> Suggestions { get; private set; } = [];
-    public bool Scanning { get; private set; }
+    public bool Scanning { get { lock (_gate) return _scanning; } }
     public CheckProgress? ScanProgress { get; private set; }
-    public string? Busy { get; private set; }
+    public string? Busy { get { lock (_gate) return _busy; } }
     public string? ScanError { get; private set; }
-    public long TotalFreedBytes { get; private set; }
+    public long TotalFreedBytes { get { lock (_gate) return _totalFreedBytes; } }
     /// <summary>Last storage scan (<see cref="ScanStorageAsync"/>); not part of the memory scan because it sizes big folders.</summary>
     public IReadOnlyList<StorageCleanupItem> StorageItems { get; private set; } = [];
     /// <summary>One "Delete" suggestion per storage cleanup category found (kept apart from the memory suggestions).</summary>
@@ -253,7 +258,7 @@ public sealed class MemorySuggestionService(IMemorySystem sys, ServicesModule? s
     public bool StorageScanned { get; private set; }
     public string? StorageError { get; private set; }
     /// <summary>Disk space freed by storage cleanups this session.</summary>
-    public long StorageFreedBytes { get; private set; }
+    public long StorageFreedBytes { get { lock (_gate) return _storageFreedBytes; } }
     private readonly SemaphoreSlim _storageGate = new(1, 1);
     private System.Collections.Immutable.ImmutableArray<UndoEntry> _undosSnapshot = [];
     private System.Collections.Immutable.ImmutableArray<SuggestionResult> _recentSnapshot = [];
@@ -290,8 +295,8 @@ public sealed class MemorySuggestionService(IMemorySystem sys, ServicesModule? s
     {
         lock (_gate)
         {
-            if (Scanning) return;
-            Scanning = true;
+            if (_scanning) return;
+            _scanning = true;
         }
         ScanError = null; Raise();
         try
@@ -310,7 +315,7 @@ public sealed class MemorySuggestionService(IMemorySystem sys, ServicesModule? s
             LogWarn("Scan failed: " + ex);
             ScanError = "Couldn't read what's using memory on this PC.";
         }
-        finally { Scanning = false; ScanProgress = null; Raise(); }
+        finally { lock (_gate) _scanning = false; ScanProgress = null; Raise(); }
     }
 
     private void PruneStaleServiceRunningEntries(MemorySnapshot snap, IReadOnlyList<ServiceInfo> svcList)
@@ -371,7 +376,7 @@ public sealed class MemorySuggestionService(IMemorySystem sys, ServicesModule? s
             var size = Storage.StorageCleanupEngine.SizeText(r.BytesFreed);
             var what = r.FilesRemoved > 0 ? $"{MemoryText.Plural((int)Math.Min(r.FilesRemoved, int.MaxValue), "file")} deleted, {size} freed" : $"{size} freed";
             Journal(ChangeKind.NotUndoable, $"{c.Id}:{Guid.NewGuid():N}", null, $"{c.Title}: {what} (can't be undone)");
-            lock (_gate) StorageFreedBytes += r.BytesFreed;
+            lock (_gate) _storageFreedBytes += r.BytesFreed;
         }
         SetStorage(StorageItems.Where(i => i.Id != c.Id).ToList()); // what's left is in use or newer than the rule allows
         return new(r.FilesRemoved > 0 || r.BytesFreed > 0 || r.FilesSkipped == 0, r.Message, FreedDiskBytes: Math.Max(0, r.BytesFreed), RemovedFiles: Math.Max(0, r.FilesRemoved));
@@ -406,7 +411,7 @@ public sealed class MemorySuggestionService(IMemorySystem sys, ServicesModule? s
                 if (!deferred && before is not null && after is not null)
                 {
                     var delta = MemoryFeedback.Freed(before, after);
-                    lock (_gate) TotalFreedBytes += Math.Max(0, delta);
+                    lock (_gate) _totalFreedBytes += Math.Max(0, delta);
                     if (delta >= MemoryFeedback.MeasurableBytes) freedMemory = delta; // the same threshold as the "Freed about" wording
                 }
             }
@@ -415,7 +420,7 @@ public sealed class MemorySuggestionService(IMemorySystem sys, ServicesModule? s
             if (a.Type is not (MemoryActionType.OpenSettings or MemoryActionType.CleanStorage)) await ScanAsync(ct).ConfigureAwait(false);
             return r;
         }
-        finally { Busy = null; Raise(); }
+        finally { lock (_gate) _busy = null; Raise(); }
     }
 
     /// <summary>Takes the one change that may run at a time: the portal's and the person's can come in together.</summary>
@@ -423,8 +428,8 @@ public sealed class MemorySuggestionService(IMemorySystem sys, ServicesModule? s
     {
         lock (_gate)
         {
-            if (Busy is not null) return false;
-            Busy = id;
+            if (_busy is not null) return false;
+            _busy = id;
             return true;
         }
     }
@@ -434,7 +439,7 @@ public sealed class MemorySuggestionService(IMemorySystem sys, ServicesModule? s
         if (!TryBegin(u.Id)) return new(u.Id, false, "Another change is still running.", DateTime.Now);
         Raise();
         try { return await UndoCoreAsync(u, ct).ConfigureAwait(false); }
-        finally { Busy = null; Raise(); }
+        finally { lock (_gate) _busy = null; Raise(); }
     }
 
     private async Task<SuggestionResult> UndoCoreAsync(UndoEntry u, CancellationToken ct)

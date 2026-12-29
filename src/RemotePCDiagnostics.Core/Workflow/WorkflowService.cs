@@ -151,10 +151,13 @@ public sealed partial class WorkflowService(
 
     private async Task RunChecksAsync(ServicePlan? plan, bool forceRerun, CancellationToken ct)
     {
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
         lock (_gate)
         {
             if (Busy || State.IsRunning) return;
             _workflowBusy = true;
+            // Together with busy: a cancel that sees the run always has something to cancel.
+            _cts = cts;
             _completedChangeKeys.Clear();
         }
         // The Windows integrity orchestrator isn't in Run all, but the workflow needs it to decide on repairs.
@@ -175,11 +178,10 @@ public sealed partial class WorkflowService(
         Save(_ => new WorkflowState { Stage = WorkflowStage.Checking, Actor = Actor, Service = plan });
         // The checks of this run are the ones ticked now; a service has its own list (UseForService).
         using var list = plan is null ? diag.HoldTestList() : null;
-        using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        _cts = cts;
         var token = cts.Token;
         try
         {
+            token.ThrowIfCancellationRequested();
             Note(Localization.CoreText.L("Workflow.RunningAllChecks"));
             if (plan is not null) await RunServiceTestsAsync(plan, plan.Tests, token).ConfigureAwait(false);
             foreach (var m in plan is null ? modules : [])
@@ -247,6 +249,8 @@ public sealed partial class WorkflowService(
                 Note(Localization.CoreText.L("Workflow.StorageCheckSummary", stMsg, CompletedChecksCount, TotalChecksCount));
                 suggestions = [.. memory.Suggestions, .. memory.StorageSuggestions];
             }
+            // The last check may finish normally although the workflow was cancelled while it ran.
+            token.ThrowIfCancellationRequested();
             if (plan is not null) SaveFirstCheck();
             SaveReview(suggestions, State.Service, plan is null ? null : modules.Select(m => m.Name).ToHashSet(StringComparer.OrdinalIgnoreCase));
             Note(Localization.CoreText.L("Workflow.ChecksFinished", State.Fixes.Count));
@@ -264,8 +268,11 @@ public sealed partial class WorkflowService(
         }
         finally
         {
-            if (ReferenceEquals(_cts, cts)) _cts = null;
-            lock (_gate) _workflowBusy = false;
+            lock (_gate)
+            {
+                if (ReferenceEquals(_cts, cts)) _cts = null;
+                _workflowBusy = false;
+            }
             Raise();
         }
     }
@@ -440,20 +447,27 @@ public sealed partial class WorkflowService(
     public async Task ResumeAsync(CancellationToken ct = default)
     {
         WorkflowStage stage;
+        TaskCompletionSource resuming;
+        var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
         lock (_gate)
         {
             stage = State.Stage;
-            if (!State.IsRunning || Busy) return;
+            if (!State.IsRunning || Busy)
+            {
+                cts.Dispose();
+                return;
+            }
             if (stage is WorkflowStage.RestartBefore or WorkflowStage.RestartAfter && !RestartHappened(Clock.GetUtcNow()))
             {
+                cts.Dispose();
                 Note(Localization.CoreText.L("Workflow.WaitingForRestart"));
                 return;
             }
             _workflowBusy = true;
+            _resuming = resuming = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            _cts = cts;
         }
-        _resuming = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        _cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        var token = _cts.Token;
+        var token = cts.Token;
         if (stage is WorkflowStage.RestartBefore or WorkflowStage.RestartAfter)
         {
             var booted = DateTimeOffset.UtcNow - sys.Uptime;
@@ -524,7 +538,17 @@ public sealed partial class WorkflowService(
         }
         catch (OperationCanceledException) { Log("resume cancelled"); }
         catch (Exception ex) { LogWarn("resume failed: " + ex); await FailAsync("Something went wrong while continuing the workflow.", CancellationToken.None).ConfigureAwait(false); }
-        finally { lock (_gate) _workflowBusy = false; _cts?.Dispose(); _cts = null; _resuming?.TrySetResult(); Raise(); }
+        finally
+        {
+            lock (_gate)
+            {
+                _workflowBusy = false;
+                if (ReferenceEquals(_cts, cts)) _cts = null;
+            }
+            cts.Dispose();
+            resuming.TrySetResult();
+            Raise();
+        }
     }
 
     private bool _benchReportSyncHooked;
@@ -786,10 +810,17 @@ public sealed partial class WorkflowService(
     {
         var wasRunning = State.IsRunning;
         var restartPending = State.Stage is WorkflowStage.RestartBefore or WorkflowStage.RestartAfter;
-        try { if (_cts is not null) await _cts.CancelAsync().ConfigureAwait(false); } catch (ObjectDisposedException) { }
+        CancellationTokenSource? cts;
+        TaskCompletionSource? resuming;
+        lock (_gate)
+        {
+            cts = _cts;
+            resuming = _resuming;
+        }
+        try { if (cts is not null) await cts.CancelAsync().ConfigureAwait(false); } catch (ObjectDisposedException) { }
         try { bench.Stop(); } catch { }
         // Let a running step finish recording what it did before the report is written.
-        if (_resuming is { } r) try { await r.Task.WaitAsync(TimeSpan.FromSeconds(60), CancellationToken.None).ConfigureAwait(false); } catch (TimeoutException) { Log("cancel: the running step didn't stop in time"); }
+        if (resuming is { } r) try { await r.Task.WaitAsync(TimeSpan.FromSeconds(60), CancellationToken.None).ConfigureAwait(false); } catch (TimeoutException) { Log("cancel: the running step didn't stop in time"); }
         try { await sys.AbortRestartAsync(CancellationToken.None).ConfigureAwait(false); } catch (Exception ex) { LogWarn("abort restart: " + ex.Message); }
         await CleanupAsync(CancellationToken.None).ConfigureAwait(false);
         Save(s => s with { Stage = WorkflowStage.Cancelled, RestartAborted = s.RestartAborted || restartPending });

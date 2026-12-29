@@ -171,17 +171,19 @@ public sealed class ThreadBatteryDrainLoad(ILogger? log = null) : IBatteryDrainL
 
     public void Stop()
     {
+        CancellationTokenSource? stop;
         List<Thread> threads;
         lock (_gate)
         {
             if (_stop is null) return;
-            _stop.Cancel();
+            stop = _stop;
+            _stop = null;
             threads = [.. _threads];
             _threads.Clear();
-            _stop.Dispose();
-            _stop = null;
         }
+        stop.Cancel();
         foreach (var t in threads) t.Join(TimeSpan.FromSeconds(5));
+        stop.Dispose();
         log.Info("[battery-drain] Load stopped.");
     }
 

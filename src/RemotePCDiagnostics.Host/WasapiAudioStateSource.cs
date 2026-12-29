@@ -54,12 +54,10 @@ public sealed class WasapiAudioStateSource(ILogger? log = null, TimeSpan? probeT
             {
                 foreach (var dev in all)
                 {
-                    using (dev)
-                    {
-                        ct.ThrowIfCancellationRequested();
-                        var info = await ReadEndpointAsync(dev, defaults, ct).ConfigureAwait(false);
-                        if (info is not null) endpoints.Add(info);
-                    }
+                    using var lease = new SharedDeviceLease(dev);
+                    ct.ThrowIfCancellationRequested();
+                    var info = await ReadEndpointAsync(dev, lease, defaults, ct).ConfigureAwait(false);
+                    if (info is not null) endpoints.Add(info);
                 }
             }
             var sessions = ReadSessions(en, endpoints);
@@ -73,7 +71,7 @@ public sealed class WasapiAudioStateSource(ILogger? log = null, TimeSpan? probeT
         }
     }, ct);
 
-    private async Task<AudioEndpointInfo?> ReadEndpointAsync(MMDevice dev, Dictionary<string, List<string>> defaults, CancellationToken ct)
+    private async Task<AudioEndpointInfo?> ReadEndpointAsync(MMDevice dev, SharedDeviceLease lease, Dictionary<string, List<string>> defaults, CancellationToken ct)
     {
         string id;
         try { id = dev.ID; } catch (Exception ex) { Warn("endpoint id: " + ex.Message); return null; }
@@ -111,13 +109,17 @@ public sealed class WasapiAudioStateSource(ILogger? log = null, TimeSpan? probeT
             EnhancementsDisabled = sysFx is null ? null : sysFx == 1,
         };
         if (roles.Count == 0) return info;
-        var (outcome, hr) = await ProbeAsync(dev, ct).ConfigureAwait(false);
+        var (outcome, hr) = await ProbeAsync(dev, lease, name, ct).ConfigureAwait(false);
         return info with { Probe = outcome, ProbeHResult = hr };
     }
 
     /// <summary>Opens the endpoint in shared mode (no Start), on a worker thread with a timeout: a hung audio service never hangs the check.</summary>
-    private async Task<(AudioProbeOutcome, int?)> ProbeAsync(MMDevice dev, CancellationToken ct)
+    private async Task<(AudioProbeOutcome, int?)> ProbeAsync(MMDevice dev, SharedDeviceLease lease, string deviceName, CancellationToken ct)
     {
+        if (!lease.TryAddRef())
+            return (AudioProbeOutcome.Failed, null);
+
+        // Do not pass ct to Task.Run so the body always executes and releases its ref on dev.
         var probe = Task.Run(() =>
         {
             try
@@ -138,17 +140,49 @@ public sealed class WasapiAudioStateSource(ILogger? log = null, TimeSpan? probeT
                     AUDCLNT_E_ENDPOINT_CREATE_FAILED => AudioProbeOutcome.EndpointCreateFailed,
                     _ => AudioProbeOutcome.Failed,
                 };
-                Warn($"probe of '{Safe(() => dev.FriendlyName, "?")}' failed: 0x{hr:X8} {ex.Message}");
+                Warn($"probe of '{deviceName}' failed: 0x{hr:X8} {ex.Message}");
                 return (outcome, (int?)hr);
             }
-        }, ct);
+            finally
+            {
+                lease.Dispose();
+            }
+        });
         var finished = await Task.WhenAny(probe, Task.Delay(_probeTimeout, ct)).ConfigureAwait(false);
         ct.ThrowIfCancellationRequested();
         if (finished == probe) return await probe.ConfigureAwait(false);
         // Abandoned, never awaited: a hung audio service can hold the call for minutes.
+        // The probe task owns its lease ref and disposes dev once the COM call unwinds.
         _ = probe.ContinueWith(t => _ = t.Exception, TaskScheduler.Default);
-        Warn($"probe of '{Safe(() => dev.FriendlyName, "?")}' timed out after {_probeTimeout.TotalSeconds:0} s");
+        Warn($"probe of '{deviceName}' timed out after {_probeTimeout.TotalSeconds:0} s");
         return (AudioProbeOutcome.TimedOut, null);
+    }
+
+    /// <summary>
+    /// Ref-counted disposal wrapper so a timed-out background COM probe never accesses a disposed <see cref="MMDevice"/>:
+    /// whichever owner (the caller or the background probe) finishes last disposes the underlying resource once.
+    /// </summary>
+    internal sealed class SharedDeviceLease(IDisposable resource) : IDisposable
+    {
+        private int _refs = 1;
+
+        public bool TryAddRef()
+        {
+            while (true)
+            {
+                var current = Volatile.Read(ref _refs);
+                if (current <= 0) return false;
+                if (Interlocked.CompareExchange(ref _refs, current + 1, current) == current) return true;
+            }
+        }
+
+        public void Dispose()
+        {
+            if (Interlocked.Decrement(ref _refs) == 0)
+            {
+                try { resource.Dispose(); } catch { }
+            }
+        }
     }
 
     /// <summary>The apps with a session on each active default device (the Volume mixer per device), for the muted-app and device-busy rows.</summary>

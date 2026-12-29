@@ -93,6 +93,8 @@ public sealed class TestSettingsService
     private PcTestSettings _state;
     /// <summary>Goes up when a change is made and again when it is saved: a read that saw another number at its start may be of the older file.</summary>
     private int _stateVersion;
+    /// <summary>True while a change is on its way to the file: a read now may still get the older file, so none is taken.</summary>
+    private bool _saving;
     /// <summary>True once the saved file was read: what this app has is then safe to save even when the next read fails.</summary>
     private volatile bool _haveRead;
 
@@ -174,7 +176,7 @@ public sealed class TestSettingsService
     {
         lock (_gate)
         {
-            if (_stateVersion != version) return false;
+            if (_saving || _stateVersion != version) return false;
             _state = saved;
             _stateVersion++; // a read that began before this one is older
             return true;
@@ -233,9 +235,10 @@ public sealed class TestSettingsService
                 if (PcTestSettingsJson.ToJson(next) == PcTestSettingsJson.ToJson(_state)) return;
                 _state = next;
                 _stateVersion++;
+                _saving = true;
             }
-            if (_haveRead) _store.Save(next);
-            lock (_gate) _stateVersion++;
+            try { if (_haveRead) _store.Save(next); }
+            finally { lock (_gate) { _stateVersion++; _saving = false; } }
         }
         Raise();
     }
