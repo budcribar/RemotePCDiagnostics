@@ -1467,20 +1467,20 @@ public sealed class AgentHubWorker(
         if (string.IsNullOrWhiteSpace(cancel.RequestId))
             return;
 
-        CancellationTokenSource? toCancel = null;
-        lock (_stateGate)
-        {
-            if (string.Equals(_activeRequestId, cancel.RequestId, StringComparison.OrdinalIgnoreCase))
-            {
-                toCancel = _activeLaunchCts;
-            }
-        }
+        if (ActiveCts(cancel.RequestId) is not { } toCancel)
+            return;
+        Log($"Cancelling launch request {cancel.RequestId}.");
+        try { toCancel.Cancel(); } catch { }
+        // The launch may have become a running session (with its own token) between looking the token up and cancelling it, and have
+        // seen no end request yet: cancel the session's too, or the app would stay open.
+        if (ActiveCts(cancel.RequestId) is { } now && !ReferenceEquals(now, toCancel))
+            try { now.Cancel(); } catch { }
+    }
 
-        if (toCancel is not null)
-        {
-            Log($"Cancelling launch request {cancel.RequestId}.");
-            try { toCancel.Cancel(); } catch { }
-        }
+    private CancellationTokenSource? ActiveCts(string requestId)
+    {
+        lock (_stateGate)
+            return string.Equals(_activeRequestId, requestId, StringComparison.OrdinalIgnoreCase) ? _activeLaunchCts : null;
     }
 
     private async Task ExecuteLaunchCoreAsync(

@@ -20,7 +20,8 @@ public sealed class ChecksCommands(
     TestSettingsService? checkSettings,
     Func<AreaReport?, AreaReport?>? offerableFixes = null,
     Func<string>? activityJson = null,
-    RecordChecksRun? recorder = null) : IChecksCommands
+    RecordChecksRun? recorder = null,
+    Func<string?>? busyReason = null) : IChecksCommands
 {
     public Task<ChecksList> ListAsync(ListChecksRequest request, CancellationToken cancellationToken) =>
         Task.FromResult(new ChecksList(Choices(), ActiveProfiles(), Presets(), Rows()));
@@ -62,7 +63,7 @@ public sealed class ChecksCommands(
         if (ids is null && request.Profile is null && !quick)
         {
             var allSteps = modules.Select(m => m.Name).ToList();
-            return Start(() => screen.RunAllChecksAsync(), runAll: true, allSteps);
+            return Start(null, allSteps);
         }
 
         List<string> wanted;
@@ -98,16 +99,25 @@ public sealed class ChecksCommands(
 
         // Run exactly those checks this time; the PC's ticks (its shop preset) stay as they are.
         var steps = modules.Where(m => wanted.Contains(m.Name, StringComparer.OrdinalIgnoreCase)).Select(m => m.Name).ToList();
-        return Start(() => screen.RunGroupAsync(CheckGroup.Checks, only: steps), runAll: false, steps, message);
+        return Start(steps, steps, message);
     }
 
-    /// <summary>Starts the run and answers once it has started: RunGroupAsync marks the group running before its first await.</summary>
-    private Task<RunChecksReply> Start(Func<Task> run, bool runAll, IReadOnlyList<string> steps, string? message = null)
+    /// <summary>Starts the run (<paramref name="only"/> null: Run all) and answers whether this request is the one that started it. A QA check,
+    /// the service workflow or a benchmark going refuses it, as it disables the page's Run.</summary>
+    private Task<RunChecksReply> Start(IReadOnlyList<string>? only, IReadOnlyList<string> steps, string? message = null)
     {
-        var task = run();
-        _ = task.ContinueWith(t => _ = t.Exception, TaskContinuationOptions.OnlyOnFaulted);
-        if (screen.RunningGroup == CheckGroup.Checks || task.IsCompletedSuccessfully)
-            return Done(new RunChecksReply(ChecksOutcomes.ChecksStarted, runAll, steps, Message: message));
+        lock (Core.Workflow.RunGate.StartLock)
+        {
+            if (!screen.IsBusy && busyReason?.Invoke() is { } why)
+                return Done(new RunChecksReply(ChecksOutcomes.Busy, false, [], Message: why));
+            if (screen.TryStartGroup(CheckGroup.Checks, out var run, allModules: only is null, only: only))
+            {
+                _ = run.ContinueWith(t => _ = t.Exception, TaskContinuationOptions.OnlyOnFaulted);
+                return Done(new RunChecksReply(ChecksOutcomes.ChecksStarted, only is null, steps, Message: message));
+            }
+        }
+        if (!screen.IsBusy && steps.Count == 0)
+            return Done(new RunChecksReply(ChecksOutcomes.NothingToRun, false, [], Message: "No check to run."));
         return Done(new RunChecksReply(ChecksOutcomes.Running, screen.IsRunAll, screen.RemainingSteps(), Message: "A run started first; nothing was started."));
     }
 
@@ -193,17 +203,21 @@ public sealed class ChecksCommands(
             return new RunCheckReply(ChecksOutcomes.Unavailable, module.Name, Message: "This check is on neither the Checks nor the Stress tests page.");
         // The app's own background read (the hardware inventory at launch): nobody asked for that run, so this request takes it over and
         // waits for its result. Refusing it made a hardware check fail when it came right after a session started.
-        var joinsBackgroundRun = diagnostics.IsBackgroundAutoRun(module.Name);
-        if (diagnostics.IsRunning(module.Name) && !joinsBackgroundRun)
-            return new RunCheckReply(ChecksOutcomes.Running, module.Name, RunIdOf(module.Name), Message: "This check is already running.");
-        var canRunBesideScan = !joinsBackgroundRun && !screen.CanRunSingle(module) && CanRunQuickBesideLongScan(module);
-        if (!joinsBackgroundRun && !canRunBesideScan && !screen.CanRunSingle(module))
-            return new RunCheckReply(ChecksOutcomes.Busy, module.Name, BlockedBy: screen.BlockingIntegrityScan(module)?.Name,
-                Message: "A run or a stress test is going; nothing was started.");
-
-        // DiagnosticsService marks the run (and its run id) before RunSingleAsync's first await, so the id is there on return.
         var sw = System.Diagnostics.Stopwatch.StartNew();
-        var task = joinsBackgroundRun || canRunBesideScan ? diagnostics.RunAsync(module.Name, null, CancellationToken.None) : screen.RunSingleAsync(module);
+        Task task;
+        lock (Core.Workflow.RunGate.StartLock)
+        {
+            var joinsBackgroundRun = diagnostics.IsBackgroundAutoRun(module.Name);
+            if (diagnostics.IsRunning(module.Name) && !joinsBackgroundRun)
+                return new RunCheckReply(ChecksOutcomes.Running, module.Name, RunIdOf(module.Name), Message: "This check is already running.");
+            var canRunBesideScan = !joinsBackgroundRun && !screen.CanRunSingle(module) && CanRunQuickBesideLongScan(module);
+            if (!joinsBackgroundRun && !canRunBesideScan && !screen.CanRunSingle(module))
+                return new RunCheckReply(ChecksOutcomes.Busy, module.Name, BlockedBy: screen.BlockingIntegrityScan(module)?.Name,
+                    Message: "A run or a stress test is going; nothing was started.");
+
+            // DiagnosticsService marks the run (and its run id) before RunSingleAsync's first await, so the id is there on return.
+            task = joinsBackgroundRun || canRunBesideScan ? diagnostics.RunAsync(module.Name, null, CancellationToken.None) : screen.RunSingleAsync(module);
+        }
         _ = task.ContinueWith(t => _ = t.Exception, TaskContinuationOptions.OnlyOnFaulted);
         var runId = RunIdOf(module.Name) ?? store.Get(module.Name).RunId;
 
@@ -274,10 +288,14 @@ public sealed class ChecksCommands(
         if (recorder is null || !recorder.IsAvailable)
             return Done(new RecordStartReply(ChecksOutcomes.RecordUnavailable,
                 "This computer's Remote PC Diagnostics can't record the checks (it is a simulated PC or a replay)."));
-        if (recorder.IsRunning || screen.IsBusy || diagnostics.IsAnyStressRunning)
-            return Done(new RecordStartReply(ChecksOutcomes.Running, "A recording or run is already going on this computer."));
-        if (!recorder.TryStart(request.UploadLink, out var run))
-            return Done(new RecordStartReply(ChecksOutcomes.RecordRefused, recorder.Message));
+        Task run;
+        lock (Core.Workflow.RunGate.StartLock)
+        {
+            if (recorder.IsRunning || screen.IsBusy || diagnostics.IsAnyStressRunning)
+                return Done(new RecordStartReply(ChecksOutcomes.Running, "A recording or run is already going on this computer."));
+            if (!recorder.TryStart(request.UploadLink, out run))
+                return Done(new RecordStartReply(ChecksOutcomes.RecordRefused, recorder.Message));
+        }
         _ = run.ContinueWith(t => _ = t.Exception, TaskContinuationOptions.OnlyOnFaulted);
         return Done(new RecordStartReply(ChecksOutcomes.RecordingStarted, recorder.Message));
     }

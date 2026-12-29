@@ -211,6 +211,7 @@ public sealed class AgentAlertBook
     private readonly ILogger? _log;
     private readonly object _gate = new();
     private State _state = new(1, 0, []);
+    private bool _unread;
 
     private sealed record State(long NextSeq, long AckedThrough, List<AlertRecord> Alerts);
 
@@ -406,10 +407,11 @@ public sealed class AgentAlertBook
 
     private void Load()
     {
-        if (_path is null || !File.Exists(_path)) return;
+        if (_path is null) return;
         try
         {
-            var saved = JsonSerializer.Deserialize<State>(File.ReadAllText(_path), Json);
+            if (AtomicFile.ReadAllTextOrNull(_path) is not { } text) return;
+            var saved = JsonSerializer.Deserialize<State>(text, Json);
             if (saved?.Alerts is not null)
             {
                 var alerts = saved.Alerts.Where(a => a is not null && a.Seq > 0 && !string.IsNullOrEmpty(a.AlertId) && !string.IsNullOrEmpty(a.Kind))
@@ -427,18 +429,24 @@ public sealed class AgentAlertBook
         }
         catch (Exception ex)
         {
-            _log.Warn($"[alerts] alert file unreadable, starting a new one: {ex.Message}");
-            try { File.Move(_path, _path + ".bad", overwrite: true); } catch { }
+            if (ex is not (IOException or UnauthorizedAccessException) && AtomicFile.SetAside(_path))
+            {
+                _log.Warn($"[alerts] alert file damaged, starting a new one: {ex.Message}");
+                return;
+            }
+            // Still locked after the retries: the file is probably fine, so it's left for the next start instead of being replaced.
+            _unread = true;
+            _log.Warn($"[alerts] alert file couldn't be read; it's left as it is and nothing is saved until the Agent restarts: {ex.Message}");
         }
     }
 
     private void SaveNoLock()
     {
         RefreshSnapshotsNoLock();
-        if (_path is null) return;
+        if (_path is null || _unread) return;
         try
         {
-            AtomicFile.WriteAllText(_path, JsonSerializer.Serialize(_state, Json), createDirectory: true);
+            AtomicFile.WriteAllText(_path, JsonSerializer.Serialize(_state, Json), createDirectory: true, flushToDisk: true);
         }
         catch (Exception ex) { _log.Warn($"[alerts] alert file not saved: {ex.Message}"); }
     }

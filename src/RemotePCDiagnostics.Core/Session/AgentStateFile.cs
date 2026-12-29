@@ -22,21 +22,28 @@ public sealed class AgentStateFile(IElevatedCommandBridge agent, string name, st
     private static readonly TimeSpan PipeTimeout = TimeSpan.FromSeconds(5);
 
     /// <summary>The file's JSON, or null when there is none or it couldn't be read.</summary>
-    public string? Read()
+    public string? Read() => TryRead(out var json) ? json : null;
+
+    /// <summary>False when the file couldn't be read just now; true with null when there is none.</summary>
+    public bool TryRead(out string? json)
     {
+        json = null;
+        var agentFailed = false;
         if (agent.IsConnected)
         {
             try
             {
                 using var cts = new CancellationTokenSource(PipeTimeout);
                 var r = Task.Run(() => agent.ReadStateFileAsync(name, cts.Token)).GetAwaiter().GetResult();
-                if (r.Ok) return r.Json;
+                if (r.Ok) { json = r.Json; return true; }
             }
             catch (Exception ex) { log.Warn($"[state] The Agent couldn't read {name}: {ex.Message}"); }
+            agentFailed = true;
         }
-        if (string.IsNullOrEmpty(fallbackPath)) return null;
-        try { return File.Exists(fallbackPath) ? File.ReadAllText(fallbackPath) : null; }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; }
+        if (string.IsNullOrEmpty(fallbackPath)) return false;
+        // Opening it (rather than File.Exists, which says "no" for a folder this user can't open) tells "none" from "not allowed".
+        try { json = AtomicFile.ReadAllTextOrNull(fallbackPath); return json is not null || !agentFailed; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return false; }
     }
 
     /// <summary>Saves the JSON (null deletes the file). False when it couldn't be saved.</summary>
@@ -116,5 +123,12 @@ public sealed class AgentTestSettingsStore(AgentStateFile file) : ITestSettingsS
         : this(new AgentStateFile(agent, ProtectedState.TestSettingsFile, FileTestSettingsStore.DefaultPath(), log)) { }
 
     public PcTestSettings? Load() => PcTestSettingsJson.FromJson(file.Read());
+
+    public bool TryLoad(out PcTestSettings? settings)
+    {
+        var read = file.TryRead(out var json);
+        settings = PcTestSettingsJson.FromJson(json);
+        return read;
+    }
     public void Save(PcTestSettings settings) => file.Write(PcTestSettingsJson.ToJson(settings));
 }

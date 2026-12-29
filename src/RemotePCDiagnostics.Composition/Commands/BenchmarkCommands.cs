@@ -33,9 +33,13 @@ public sealed class BenchmarkCommands(BenchmarkService bench, BenchmarkUploader?
                     case "after": phase = BenchmarkPhase.After; break;
                     default: return Reply(BenchmarkOutcomes.InvalidArgument, "Pass must be before or after.");
                 }
-                if (bench.BlockFor(phase, request.Restart) is { } block)
-                    return Reply(BenchmarkOutcomes.Blocked, block.Reason, block.Setting);
-                var start = bench.BeginPassAsync(phase, request.Restart);
+                Task<BenchmarkPassStart> start;
+                lock (Core.Workflow.RunGate.StartLock)
+                {
+                    if (bench.BlockFor(phase, request.Restart) is { } block)
+                        return Reply(BenchmarkOutcomes.Blocked, block.Reason, block.Setting);
+                    start = bench.BeginPassAsync(phase, request.Restart);
+                }
                 _ = start.ContinueWith(t => _ = t.Exception, TaskContinuationOptions.OnlyOnFaulted);
                 // A pass runs for minutes and a restart pass waits for Windows: answer once it started, or with the refusal it gave at once.
                 if (await Task.WhenAny(start, Task.Delay(StartWait, CancellationToken.None)).ConfigureAwait(false) == start && start.IsCompletedSuccessfully
@@ -73,17 +77,15 @@ public sealed class BenchmarkCommands(BenchmarkService bench, BenchmarkUploader?
                     wanted.Add(kind);
                 }
                 // Tests this PC can't run keep their saved choice, as the page's checkboxes leave them.
-                var enabled = bench.Settings.Enabled.Where(k => !bench.IsKindAvailable(k)).Concat(wanted).Distinct().ToList();
-                bench.UpdateSettings(bench.Settings with { Enabled = enabled });
-                return Reply(BenchmarkOutcomes.TestsSet);
+                return Reply(bench.UpdateSettings(s => s with { Enabled = s.Enabled.Where(k => !bench.IsKindAvailable(k)).Concat(wanted).Distinct().ToList() })
+                    ? BenchmarkOutcomes.TestsSet : BenchmarkOutcomes.Busy);
             }
             case "set_runs":
                 if (request.Runs is not (1 or 3 or 5))
                     return Reply(BenchmarkOutcomes.InvalidArgument, "Runs must be 1, 3 or 5.");
                 if (Busy)
                     return Reply(BenchmarkOutcomes.Busy);
-                bench.UpdateSettings(bench.Settings with { Runs = request.Runs.Value });
-                return Reply(BenchmarkOutcomes.RunsSet);
+                return Reply(bench.UpdateSettings(s => s with { Runs = request.Runs.Value }) ? BenchmarkOutcomes.RunsSet : BenchmarkOutcomes.Busy);
             case "upload":
             {
                 if (Busy)

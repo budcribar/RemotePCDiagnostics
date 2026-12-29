@@ -199,9 +199,15 @@ public sealed class AgentChangeJournal : IChangeJournal, IDisposable
         try
         {
             List<ChangeRecord>? loaded;
-            if (File.Exists(path))
+            if (AtomicFile.ReadAllTextOrNull(path) is { } text)
             {
-                loaded = JsonSerializer.Deserialize<List<ChangeRecord>>(File.ReadAllText(path), FileChangeJournal.Json) ?? [];
+                try { loaded = JsonSerializer.Deserialize<List<ChangeRecord>>(text, FileChangeJournal.Json) ?? []; }
+                catch (JsonException ex) when (isUserFallback && AtomicFile.SetAside(path))
+                {
+                    // This app's own file: nobody else repairs it. The state folder's journal is the Agent's to set aside.
+                    _log.Warn($"[undo] The undo journal is damaged; kept as {Path.GetFileName(path)}.bad, starting a new one: {ex.Message}");
+                    loaded = [];
+                }
                 var bootCutoff = MemoryChangeJournal.CurrentBootUtc().AddMinutes(-1);
                 loaded = loaded.Where(x => !(x.Kind == ChangeKind.ServiceRunning && x.TimeUtc < bootCutoff)).ToList();
             }
@@ -245,7 +251,7 @@ public sealed class AgentChangeJournal : IChangeJournal, IDisposable
         if (string.IsNullOrEmpty(path)) return false;
         try
         {
-            AtomicFile.WriteAllText(path, json, createDirectory: createDir);
+            AtomicFile.WriteAllText(path, json, createDirectory: createDir, flushToDisk: true);
             return true;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

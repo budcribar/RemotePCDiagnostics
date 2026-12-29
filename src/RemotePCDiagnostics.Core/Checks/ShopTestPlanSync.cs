@@ -27,16 +27,25 @@ public static class ShopTestPlanSync
         return Apply(store, found.TestPlan, log);
     }
 
-    /// <summary>Saves <paramref name="plan"/> (null: the shop has none) into the PC's settings when it differs. Returns the saved version.</summary>
+    /// <summary>
+    /// Saves <paramref name="plan"/> (null: the shop has none) into the PC's settings when it differs. Returns the saved version. One step
+    /// with reading them: the app saves the PC's own ticks into the same file, and a tick saved in between must stay. Settings that couldn't
+    /// be read are left alone; the next sync tries again.
+    /// </summary>
     public static long Apply(ITestSettingsStore store, ShopTestPlan? plan, ILogger? log = null)
     {
-        var current = store.Load() ?? new PcTestSettings();
-        var next = current.WithShop(plan).Normalized();
-        if (PcTestSettingsJson.ToJson(next) != PcTestSettingsJson.ToJson(current.Normalized()))
+        PcTestSettings? changed = null;
+        long revision = 0;
+        var saved = store.Update(settings =>
         {
-            store.Save(next);
-            log.Info($"[tests] Shop test list version {next.Plan.Revision} saved ({next.Plan.Presets.Count} presets, this PC follows {next.DisplayName}).");
-        }
-        return next.Shop?.Revision ?? 0;
+            var current = settings ?? new PcTestSettings();
+            var next = current.WithShop(plan).Normalized();
+            revision = next.Shop?.Revision ?? 0;
+            return changed = PcTestSettingsJson.ToJson(next) != PcTestSettingsJson.ToJson(current.Normalized()) ? next : null;
+        });
+        if (!saved) return SavedRevision(store);
+        if (changed is { } list)
+            log.Info($"[tests] Shop test list version {list.Plan.Revision} saved ({list.Plan.Presets.Count} presets, this PC follows {list.DisplayName}).");
+        return revision;
     }
 }

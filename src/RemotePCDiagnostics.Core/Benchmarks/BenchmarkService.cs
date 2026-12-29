@@ -247,7 +247,39 @@ public sealed class BenchmarkService(BenchmarkRunner runner, IBenchmarkStore sto
     private void Log(string m) => log.Info("[benchmark] " + m);
     private void LogWarn(string m) => log.Warn("[benchmark] " + m);
     private void Raise() { try { Changed?.Invoke(); } catch (Exception ex) { LogWarn("Changed handler failed: " + ex.Message); } }
-    private void Save(BenchmarkState s) { lock (_gate) _state = s; store.Save(s); Raise(); }
+    private readonly object _saveGate = new();
+
+    /// <summary>Changes the state from what it is now (two changes at once both stay) and saves it.</summary>
+    private void Save(Func<BenchmarkState, BenchmarkState> change)
+    {
+        lock (_gate) _state = change(_state);
+        SaveLatest();
+        Raise();
+    }
+
+    /// <summary>As <see cref="Save"/>, unless a pass runs or waits: a pass that started just before keeps its state. False when it did.</summary>
+    private bool SaveWhenIdle(Func<BenchmarkState, BenchmarkState> change, bool orExperiment = false)
+    {
+        lock (_gate)
+        {
+            if (Running is not null || Settling is not null || (orExperiment && ExperimentRunning)) return false;
+            _state = change(_state);
+        }
+        SaveLatest();
+        Raise();
+        return true;
+    }
+
+    /// <summary>Saves the state as it is now, one save at a time, so the file always ends up with the latest change.</summary>
+    private void SaveLatest()
+    {
+        lock (_saveGate)
+        {
+            BenchmarkState s;
+            lock (_gate) s = _state;
+            store.Save(s);
+        }
+    }
 
     /// <summary>
     /// Reads the saved state again: the app reads it through the Agent, which may connect after the service was made. Does nothing while a
@@ -267,12 +299,15 @@ public sealed class BenchmarkService(BenchmarkRunner runner, IBenchmarkStore sto
         return true;
     }
 
-    public void UpdateSettings(BenchmarkSettings s)
+    public void UpdateSettings(BenchmarkSettings s) => UpdateSettings(_ => s);
+
+    /// <summary>Changes the settings from what they are now, so two changes at once (tests and runs per test) both stay. False, with nothing
+    /// changed, while a pass runs or waits: it keeps the settings it started with.</summary>
+    public bool UpdateSettings(Func<BenchmarkSettings, BenchmarkSettings> change) => SaveWhenIdle(state =>
     {
-        if (Running is not null || Settling is not null) return;
-        var enabled = s.Enabled.Where(k => !IsKnownUnavailable(k)).Distinct().ToList();
-        Save(_state with { Settings = s with { Runs = Math.Clamp(s.Runs, 1, 5), Enabled = enabled } });
-    }
+        var s = change(state.Settings);
+        return state with { Settings = s with { Runs = Math.Clamp(s.Runs, 1, 5), Enabled = s.Enabled.Where(k => !IsKnownUnavailable(k)).Distinct().ToList() } };
+    });
 
     /// <summary>True when this PC can run the test of the shop's test list.</summary>
     public bool CanRunTest(TestPlan.BenchmarkTestInfo test) => IsKindAvailable(Enum.Parse<BenchmarkKind>(test.Id));
@@ -287,7 +322,7 @@ public sealed class BenchmarkService(BenchmarkRunner runner, IBenchmarkStore sto
         // Whether these can run here is only known once someone has looked.
         if (kinds.Any(k => (Benchmarks.IsDeveloperKind(k) || Benchmarks.IsAiKind(k)) && !IsKindAvailable(k)))
             await RefreshDeveloperEnvironmentAsync(ct).ConfigureAwait(false);
-        UpdateSettings(Settings with { Goal = BenchmarkGoals.TuneUp, Enabled = kinds.Where(IsKindAvailable).ToList() });
+        UpdateSettings(s => s with { Goal = BenchmarkGoals.TuneUp, Enabled = kinds.Where(IsKindAvailable).ToList() });
     }
 
     public BenchmarkBlock? BlockFor(BenchmarkPhase phase, bool restart) => BenchmarkStartRules.Block(
@@ -350,10 +385,10 @@ public sealed class BenchmarkService(BenchmarkRunner runner, IBenchmarkStore sto
     /// <summary>Starts a new comparison session: forgets active Before/After results while keeping settings and saved baselines.</summary>
     public void Clear()
     {
-        if (Running is not null || Settling is not null) return;
+        if (!SaveWhenIdle(s => new BenchmarkState(s.Settings, SavedBaselines: s.SavedBaselines))) return;
         Message = null;
         LastExperiment = null;
-        Save(new BenchmarkState(Settings, SavedBaselines: _state.SavedBaselines));
+        Raise();
     }
 
     public void Stop() { try { _cts?.Cancel(); } catch (ObjectDisposedException) { } }
@@ -363,7 +398,7 @@ public sealed class BenchmarkService(BenchmarkRunner runner, IBenchmarkStore sto
     /// False also drops a pass waiting for a restart: the person chose to run now instead.</param>
     public async Task<BenchmarkRun?> RunAsync(BenchmarkPhase phase, CancellationToken ct = default, DateTimeOffset? bootsSince = null, bool? restartChoice = null)
     {
-        BenchmarkState? commit = null;
+        var changed = false;
         lock (_gate)
         {
             // One admission rule for every caller (the page, the service workflow, a resume): never beside a developer action or experiment.
@@ -375,7 +410,7 @@ public sealed class BenchmarkService(BenchmarkRunner runner, IBenchmarkStore sto
                 if (next != _state)
                 {
                     _state = next;
-                    commit = next;
+                    changed = true;
                 }
             }
             Running = phase;
@@ -384,7 +419,7 @@ public sealed class BenchmarkService(BenchmarkRunner runner, IBenchmarkStore sto
         var cts = _cts;
         try
         {
-            if (commit is not null) store.Save(commit);
+            if (changed) SaveLatest();
             Message = null;
             Raise();
             var settings = Settings;
@@ -397,11 +432,11 @@ public sealed class BenchmarkService(BenchmarkRunner runner, IBenchmarkStore sto
             // A stopped pass that measured nothing replaces nothing: the earlier before/after pair stays.
             var measuredSomething = run.Completed || run.Measurements.Any(m => m.Median is not null);
             if (!measuredSomething)
-                Save(phase == BenchmarkPhase.Before ? _state with { RunBeforeOnStartup = false } : _state);
+                Save(s => phase == BenchmarkPhase.Before ? s with { RunBeforeOnStartup = false } : s);
             else
-                Save(phase == BenchmarkPhase.Before
-                    ? _state with { Before = run, After = null, ActiveBaselineId = null, RunBeforeOnStartup = false }
-                    : _state with { After = run });
+                Save(s => phase == BenchmarkPhase.Before
+                    ? s with { Before = run, After = null, ActiveBaselineId = null, RunBeforeOnStartup = false }
+                    : s with { After = run });
             Message = run.Completed ? null
                 : measuredSomething ? Localization.CoreText.L("Bench.StoppedPartial")
                 : Localization.CoreText.L("Bench.StoppedNone");
@@ -432,7 +467,8 @@ public sealed class BenchmarkService(BenchmarkRunner runner, IBenchmarkStore sto
         if (Running is not null || Settling is not null) return new(false, Localization.CoreText.L("Bench.AlreadyRunning"));
         var previous = _state;
         // The restart choice is saved with the pending pass, in one write, before Windows is asked to restart.
-        Save(new BenchmarkState(Settings with { RestartBeforeAfter = true }, RunBeforeOnStartup: true, RestartRequestedUtc: Clock.GetUtcNow(), SavedBaselines: _state.SavedBaselines));
+        if (!SaveWhenIdle(s => new BenchmarkState(s.Settings with { RestartBeforeAfter = true }, RunBeforeOnStartup: true, RestartRequestedUtc: Clock.GetUtcNow(), SavedBaselines: s.SavedBaselines)))
+            return new(false, Localization.CoreText.L("Bench.AlreadyRunning"));
         if (store.Load() is not { RunBeforeOnStartup: true }) return RestartNotSaved(previous);
         var r = await ScheduleRestartAsync(previous, ct).ConfigureAwait(false);
         Message = r.Success ? Localization.CoreText.L("Bench.RestartBeforeMessage") : r.Message;
@@ -447,7 +483,8 @@ public sealed class BenchmarkService(BenchmarkRunner runner, IBenchmarkStore sto
         if (Running is not null || Settling is not null) return new(false, Localization.CoreText.L("Bench.AlreadyRunning"));
         if (Before is null) return new(false, Localization.CoreText.L("Bench.RunBeforeFirst"));
         var previous = _state;
-        Save(_state with { Settings = _state.Settings with { RestartBeforeAfter = true }, RunAfterOnStartup = true, RestartRequestedUtc = Clock.GetUtcNow() });
+        if (!SaveWhenIdle(s => s with { Settings = s.Settings with { RestartBeforeAfter = true }, RunAfterOnStartup = true, RestartRequestedUtc = Clock.GetUtcNow() }))
+            return new(false, Localization.CoreText.L("Bench.AlreadyRunning"));
         if (store.Load() is not { RunAfterOnStartup: true }) return RestartNotSaved(previous);
         var r = await ScheduleRestartAsync(previous, ct).ConfigureAwait(false);
         Message = r.Success ? Localization.CoreText.L("Bench.RestartAfterMessage") : r.Message;
@@ -467,11 +504,11 @@ public sealed class BenchmarkService(BenchmarkRunner runner, IBenchmarkStore sto
         }
         catch
         {
-            Save(previous);
+            Save(_ => previous);
             throw;
         }
         if (r.Success) _restartScheduledAt = Clock.GetUtcNow();
-        else Save(previous);
+        else Save(_ => previous);
         return r;
     }
 
@@ -479,7 +516,7 @@ public sealed class BenchmarkService(BenchmarkRunner runner, IBenchmarkStore sto
     public async Task<RemediationResult> CancelPendingRestartAsync(CancellationToken ct = default)
     {
         _restartScheduledAt = null;
-        Save(_state with { RunBeforeOnStartup = false, RunAfterOnStartup = false, RestartRequestedUtc = null });
+        Save(s => s with { RunBeforeOnStartup = false, RunAfterOnStartup = false, RestartRequestedUtc = null });
         var r = remediation is not null
             ? await remediation.ExecuteAsync(new AreaAction(RemediationKind.CancelScheduledRestart, "Cancel scheduled restart"), ct).ConfigureAwait(false)
             : new RemediationResult(true, "Cancelled the scheduled benchmark restart.");
@@ -523,7 +560,7 @@ public sealed class BenchmarkService(BenchmarkRunner runner, IBenchmarkStore sto
         var phase = BeforePendingRestart ? BenchmarkPhase.Before : BenchmarkPhase.After;
         var since = BeforePendingRestart ? _state.RestartRequestedUtc : null;
         var label = phase == BenchmarkPhase.Before ? "before" : "after";
-        void Forget() => Save(phase == BenchmarkPhase.Before ? _state with { RunBeforeOnStartup = false } : _state with { RunAfterOnStartup = false });
+        void Forget() => Save(s => phase == BenchmarkPhase.Before ? s with { RunBeforeOnStartup = false } : s with { RunAfterOnStartup = false });
 
         var wait = Settings.SettleAfterRestart;
         CancellationTokenSource settleCts;
@@ -915,13 +952,11 @@ public sealed class BenchmarkService(BenchmarkRunner runner, IBenchmarkStore sto
     {
         var cleanName = string.IsNullOrWhiteSpace(name) ? SuggestRunName(run) : name.Trim();
         var item = new SavedBenchmarkBaseline(Guid.NewGuid().ToString("N")[..12], cleanName, DateTimeOffset.UtcNow, run);
-        var next = new List<SavedBenchmarkBaseline> { item };
-        next.AddRange(_state.Baselines.Take(19));
-        Save(_state with
+        Save(s => s with
         {
             Before = run,
-            After = clearAfter ? null : _state.After,
-            SavedBaselines = next,
+            After = clearAfter ? null : s.After,
+            SavedBaselines = [item, .. s.Baselines.Take(19)],
             ActiveBaselineId = item.Id,
         });
         if (clearAfter) LastExperiment = null;
@@ -937,37 +972,39 @@ public sealed class BenchmarkService(BenchmarkRunner runner, IBenchmarkStore sto
         var enabled = found.Run.EnabledKinds is { Count: > 0 } ek
             ? ek.ToList()
             : found.Run.Measurements.Select(m => m.Kind).Distinct().ToList();
-        var settings = enabled.Count > 0
-            ? _state.Settings with { Goal = BenchmarkGoals.Normalize(found.Run.Goal), Enabled = enabled }
-            : _state.Settings with { Goal = BenchmarkGoals.Normalize(found.Run.Goal) };
         LastExperiment = null;
         Message = null;
-        Save(_state with
+        return SaveWhenIdle(s => s with
         {
-            Settings = settings,
+            Settings = enabled.Count > 0
+                ? s.Settings with { Goal = BenchmarkGoals.Normalize(found.Run.Goal), Enabled = enabled }
+                : s.Settings with { Goal = BenchmarkGoals.Normalize(found.Run.Goal) },
             Before = found.Run,
             After = null,
             ActiveBaselineId = found.Id,
             RunBeforeOnStartup = false,
             RunAfterOnStartup = false,
-        });
-        return true;
+        }, orExperiment: true);
     }
 
     /// <summary>Deletes a saved baseline by id; clears active Before/After if it was currently loaded.</summary>
     public bool DeleteSavedBaseline(string id)
     {
         if (Running is not null || Settling is not null || ExperimentRunning) return false;
-        var remaining = _state.Baselines.Where(b => !string.Equals(b.Id, id, StringComparison.Ordinal)).ToList();
-        if (remaining.Count == _state.Baselines.Count) return false;
-        var wasActive = string.Equals(_state.ActiveBaselineId, id, StringComparison.Ordinal);
-        Save(_state with
-        {
-            SavedBaselines = remaining,
-            ActiveBaselineId = wasActive ? null : _state.ActiveBaselineId,
-            Before = wasActive ? null : _state.Before,
-            After = wasActive ? null : _state.After,
-        });
+        var state = _state;
+        if (!state.Baselines.Any(b => string.Equals(b.Id, id, StringComparison.Ordinal))) return false;
+        var wasActive = false;
+        if (!SaveWhenIdle(s =>
+            {
+                wasActive = string.Equals(s.ActiveBaselineId, id, StringComparison.Ordinal);
+                return s with
+                {
+                    SavedBaselines = s.Baselines.Where(b => !string.Equals(b.Id, id, StringComparison.Ordinal)).ToList(),
+                    ActiveBaselineId = wasActive ? null : s.ActiveBaselineId,
+                    Before = wasActive ? null : s.Before,
+                    After = wasActive ? null : s.After,
+                };
+            }, orExperiment: true)) return false;
         if (wasActive) LastExperiment = null;
         return true;
     }
@@ -978,7 +1015,7 @@ public sealed class BenchmarkService(BenchmarkRunner runner, IBenchmarkStore sto
         if (Running is not null || Settling is not null || ExperimentRunning) return;
         LastExperiment = null;
         Message = null;
-        Save(_state with { After = null, RunAfterOnStartup = false });
+        SaveWhenIdle(s => s with { After = null, RunAfterOnStartup = false }, orExperiment: true);
     }
 
     /// <summary>
@@ -1147,7 +1184,7 @@ public sealed class BenchmarkService(BenchmarkRunner runner, IBenchmarkStore sto
 
             // 1. Before benchmark (runs on current SDK/standard drive)
             beforeRun = await runner.RunAsync(BenchmarkPhase.Before, settings, null, prog, cts.Token).ConfigureAwait(false);
-            Save(_state with { Before = beforeRun, After = null, RunBeforeOnStartup = false, RunAfterOnStartup = false });
+            Save(s => s with { Before = beforeRun, After = null, RunBeforeOnStartup = false, RunAfterOnStartup = false });
             WriteEvent(beforeRun);
             if (!beforeRun.Completed || cts.IsCancellationRequested)
             {
@@ -1307,7 +1344,7 @@ public sealed class BenchmarkService(BenchmarkRunner runner, IBenchmarkStore sto
     private async Task<BenchmarkRun> RunAfterPhaseAsync(BenchmarkSettings afterSettings, IProgress<string> prog, CancellationToken ct)
     {
         var afterRun = await runner.RunAsync(BenchmarkPhase.After, afterSettings, null, prog, ct).ConfigureAwait(false);
-        Save(_state with { After = afterRun, RunAfterOnStartup = false });
+        Save(s => s with { After = afterRun, RunAfterOnStartup = false });
         WriteEvent(afterRun);
         return afterRun;
     }

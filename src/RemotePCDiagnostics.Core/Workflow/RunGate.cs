@@ -11,6 +11,12 @@ public enum RunKind { Checks, Stress, Qa, Workflow, Benchmark }
 /// </summary>
 public static class RunGate
 {
+    /// <summary>
+    /// Held by a portal message from its "is anything running?" check until its run is marked as started. Messages are handled side by
+    /// side, so without it two of them (checks and a benchmark, say) could both find the PC free. Never held across an await.
+    /// </summary>
+    public static object StartLock { get; } = new();
+
     /// <summary>Why <paramref name="self"/> can't start now ("Checks need to stop or finish first."), or null when nothing else runs.</summary>
     public static string? BusyReason(RunKind self, ChecksScreenState? screen, DiagnosticsService diag, BenchQaRunner? qa, WorkflowService? flow,
         Benchmarks.BenchmarkService? bench = null)

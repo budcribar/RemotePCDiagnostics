@@ -285,7 +285,8 @@ public static class RpcdComposition
             () => AgentExports.Activity(RemotePCDiagnostics.UI.AppActivity.Snapshot(sp.GetRequiredService<DiagnosticsService>(),
                 sp.GetRequiredService<ChecksScreenState>(), sp.GetRequiredService<RemotePCDiagnostics.Core.Benchmarks.BenchmarkService>(),
                 sp.GetRequiredService<RemotePCDiagnostics.UI.AppServices>())),
-            sp.GetService<RemotePCDiagnostics.Core.Recording.RecordChecksRun>()));
+            sp.GetService<RemotePCDiagnostics.Core.Recording.RecordChecksRun>(),
+            () => PageBusyReason(sp, RemotePCDiagnostics.Core.Workflow.RunKind.Checks)));
         services.AddSingleton<RemotePCDiagnostics.Commands.IBenchmarkCommands>(sp => new RemotePCDiagnostics.Commands.BenchmarkCommands(
             sp.GetRequiredService<RemotePCDiagnostics.Core.Benchmarks.BenchmarkService>(), sp.GetService<RemotePCDiagnostics.UI.BenchmarkUploader>()));
         services.AddSingleton<RemotePCDiagnostics.Commands.IWorkflowCommands>(sp => new RemotePCDiagnostics.Commands.WorkflowCommands(
@@ -310,7 +311,8 @@ public static class RpcdComposition
                     ? new RemotePCDiagnostics.Commands.LinuxDiagnosticsQueryCommands(sp.GetRequiredService<SystemCommandRunner>())
                     : new RemotePCDiagnostics.Commands.UnsupportedDiagnosticsQueryCommands(platform.Kind));
         services.AddSingleton<RemotePCDiagnostics.Commands.IStressCommands>(sp => new RemotePCDiagnostics.Commands.StressCommands(
-            sp.GetRequiredService<DiagnosticsService>(), sp.GetRequiredService<ResultStore>(), sp.GetRequiredService<ChecksScreenState>()));
+            sp.GetRequiredService<DiagnosticsService>(), sp.GetRequiredService<ResultStore>(), sp.GetRequiredService<ChecksScreenState>(),
+            () => PageBusyReason(sp, RemotePCDiagnostics.Core.Workflow.RunKind.Stress)));
         services.AddSingleton<RemotePCDiagnostics.Commands.IFixCommands>(sp => new RemotePCDiagnostics.Commands.FixCommands(
             sp.GetRequiredService<DiagnosticsService>(), sp.GetRequiredService<ResultStore>(), sp.GetRequiredService<ChecksScreenState>(),
             sp.GetService<RemediationService>(),
@@ -407,6 +409,14 @@ public static class RpcdComposition
             catch { }
         }
         return loader;
+    }
+
+    /// <summary>What disables Run on the Checks or Stress tests page now (<see cref="RemotePCDiagnostics.Core.Workflow.RunGate"/>), for the portal's start requests.</summary>
+    private static string? PageBusyReason(IServiceProvider sp, RemotePCDiagnostics.Core.Workflow.RunKind kind)
+    {
+        var app = sp.GetRequiredService<RemotePCDiagnostics.UI.AppServices>();
+        return RemotePCDiagnostics.Core.Workflow.RunGate.BusyReason(kind, sp.GetRequiredService<ChecksScreenState>(), sp.GetRequiredService<DiagnosticsService>(),
+            app.BenchQa, app.Workflow, app.Benchmarks);
     }
 
     /// <summary>A logger whose category is the type's full name (shown as its short name on each line).</summary>
