@@ -73,6 +73,7 @@ public static class DomainSnapshotReaders
             ManageShutdownAsync = handlers.ManageShutdownAsync,
 
             RemoveAppxAsync = handlers.RemoveAppxAsync,
+            KeepReinstalledAppxAsync = handlers.KeepReinstalledAppxAsync,
             RunUninstallerAsync = handlers.RunUninstallerAsync,
             SetScheduledTaskAsync = handlers.SetScheduledTaskAsync,
             SetTaskWakeToRunAsync = handlers.SetTaskWakeToRunAsync,

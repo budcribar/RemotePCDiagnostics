@@ -274,6 +274,27 @@ public sealed class GrpcElevatedCommandBridgeCompleteTests
     }
 
     [Fact]
+    public async Task KeepReinstalledAppx_NamesThePackages_AndReportsAnOlderAgent()
+    {
+        var invoker = new FakeCallInvoker();
+        KeepReinstalledAppxRequest? sent = null;
+        invoker.OnUnary<KeepReinstalledAppxRequest, OperationOutcome>("/rpcd.agent.v1.AgentControl/KeepReinstalledAppx", req =>
+        {
+            sent = req;
+            return new OperationOutcome { Result = new OperationResult { Ok = true } };
+        });
+        RemovableAppx[] apps = [new("id", "Pkg", "pub", "Label", default, "what", "lose")];
+
+        Assert.True((await new GrpcElevatedCommandBridge(new AgentControl.AgentControlClient(invoker)).KeepReinstalledAppxAsync(apps)).Ok);
+        Assert.Equal("Pkg", Assert.Single(sent!.Packages).Name);
+        Assert.Equal("pub", sent.Packages[0].PublisherId);
+
+        invoker.OnUnary<KeepReinstalledAppxRequest, OperationOutcome>("/rpcd.agent.v1.AgentControl/KeepReinstalledAppx",
+            _ => throw new RpcException(new Status(StatusCode.Unimplemented, "unknown")));
+        Assert.False((await new GrpcElevatedCommandBridge(new AgentControl.AgentControlClient(invoker)).KeepReinstalledAppxAsync(apps)).Ok);
+    }
+
+    [Fact]
     public async Task RemoveAppx_WhenAllRemoved_ReturnsEmptyNonNullLeftList()
     {
         var invoker = new FakeCallInvoker();

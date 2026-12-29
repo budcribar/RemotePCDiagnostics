@@ -522,6 +522,9 @@ public sealed class ElevationService : IElevationContext, IElevatedCommandBridge
     public Task<AppRemovalAgent.Result> RemoveAppxPackagesAsync(IReadOnlyList<RemovableAppx> apps, CancellationToken ct = default) =>
         ConnectedClient().RemoveAppxPackagesAsync(apps, ct);
 
+    public Task<AppRemovalAgent.Result> KeepReinstalledAppxAsync(IReadOnlyList<RemovableAppx> apps, CancellationToken ct = default) =>
+        ConnectedClient().KeepReinstalledAppxAsync(apps, ct);
+
     public Task<AppRemovalAgent.Result> RunUninstallerAsync(UninstallCommand command, CancellationToken ct = default) =>
         ConnectedClient().RunUninstallerAsync(command, ct);
 

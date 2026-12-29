@@ -374,6 +374,17 @@ public sealed partial class AgentControlGrpcService : AgentControl.AgentControlB
             ct => handler(request.Clone(), ct)).ConfigureAwait(false);
     }
 
+    public override async Task<OperationOutcome> KeepReinstalledAppx(KeepReinstalledAppxRequest request, ServerCallContext context)
+    {
+        OperationTracker.ValidateOperationId(request.OperationId);
+        var handler = _handlers.KeepReinstalledAppxAsync ?? throw Unimplemented("KeepReinstalledAppx");
+        return await RunUnaryOperationAsync(
+            request.OperationId,
+            OperationRequestHash.Compute(request),
+            context,
+            ct => handler(request.Clone(), ct)).ConfigureAwait(false);
+    }
+
     public override async Task<OperationOutcome> RunUninstaller(RunUninstallerRequest request, ServerCallContext context)
     {
         OperationTracker.ValidateOperationId(request.OperationId);

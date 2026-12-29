@@ -132,6 +132,9 @@ public interface IElevatedCommandBridge
     /// </summary>
     Task<AppRemovalAgent.Result> RemoveAppxPackagesAsync(IReadOnlyList<RemovableAppx> apps, CancellationToken ct = default) =>
         throw new NotSupportedException("The Agent can't remove apps.");
+    /// <summary>After undo reinstalled them: <see cref="AppRemovalAgent.KeepReinstalled"/>.</summary>
+    Task<AppRemovalAgent.Result> KeepReinstalledAppxAsync(IReadOnlyList<RemovableAppx> apps, CancellationToken ct = default) =>
+        throw new NotSupportedException("The Agent can't keep reinstalled apps.");
     Task<AppRemovalAgent.Result> RunUninstallerAsync(UninstallCommand command, CancellationToken ct = default) =>
         throw new NotSupportedException("The Agent can't run uninstallers.");
     Task<AppRemovalAgent.Result> SetScheduledTaskEnabledAsync(string path, bool enabled, CancellationToken ct = default) =>

@@ -170,7 +170,7 @@ public static class StoreReinstall
             return new(false, "That app isn't one this app reinstalls, so it was left as is. Reinstall it from the Microsoft Store if needed.");
         }
         if (await sys.IsStorePackageInstalledAsync(app, ct).ConfigureAwait(false) == true)
-            return new(true, $"{app.Label} is already installed for the signed-in account.");
+            return new(true, $"{app.Label} is already installed for the signed-in account.{await KeepAsync().ConfigureAwait(false)}");
 
         var r = await sys.RunWingetAsync(cmd, ct).ConfigureAwait(false);
         log.Info($"Reinstall {app.FamilyName}: {cmd.Display} → {(r.Started ? r.ExitCode?.ToString(CultureInfo.InvariantCulture) ?? "no exit code" : "not started")} {r.Problem}");
@@ -179,6 +179,12 @@ public static class StoreReinstall
         var back = await sys.IsStorePackageInstalledAsync(app, ct).ConfigureAwait(false);
         if (back != true)
             return new(false, $"{FailedMessage(app.Label)} ({(back is null ? "Windows couldn't confirm it's installed" : "Windows doesn't show it installed afterwards")}.)");
-        return new(true, $"{app.Label} reinstalled from the Microsoft Store for the signed-in account. Its old settings and data weren't restored.");
+        return new(true, $"{app.Label} reinstalled from the Microsoft Store for the signed-in account. Its old settings and data weren't restored.{await KeepAsync().ConfigureAwait(false)}");
+
+        // Without this Windows removes the app again at the first sign-in after its next update.
+        async Task<string> KeepAsync() => await sys.KeepReinstalledAsync(app, ct).ConfigureAwait(false) ? "" : " " + MayGoAgain;
     }
+
+    /// <summary>Added when the reinstalled app is still on Windows' list of removed apps.</summary>
+    public const string MayGoAgain = "Windows may remove it again after its next update.";
 }

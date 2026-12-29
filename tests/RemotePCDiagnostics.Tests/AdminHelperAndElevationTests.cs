@@ -190,6 +190,7 @@ public sealed class AdminHelperAndElevationTests
             "/rpcd.agent.v1.AgentControl/SyncSystemTime",
             "/rpcd.agent.v1.AgentControl/ManageShutdown",
             "/rpcd.agent.v1.AgentControl/RemoveAppx",
+            "/rpcd.agent.v1.AgentControl/KeepReinstalledAppx",
             "/rpcd.agent.v1.AgentControl/RunUninstaller",
             "/rpcd.agent.v1.AgentControl/SetScheduledTask",
             "/rpcd.agent.v1.AgentControl/SetTaskWakeToRun",

@@ -55,6 +55,7 @@ public sealed class ReadOnlyOpsInterceptorTests
         "SyncSystemTime",
         "ManageShutdown",
         "RemoveAppx",
+        "KeepReinstalledAppx",
         "RunUninstaller",
         "SetScheduledTask",
         "SetTaskWakeToRun",

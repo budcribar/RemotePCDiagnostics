@@ -767,6 +767,8 @@ field rpcd.agent.v1.KeepAwakeSnapshot.3 repeated string reasons
 field rpcd.agent.v1.KeepAwakeSnapshot.4 google.protobuf.Timestamp since
 field rpcd.agent.v1.KeepAwakeSnapshot.5 google.protobuf.Timestamp cap_at
 field rpcd.agent.v1.KeepAwakeSnapshot.6 optional string released_because
+field rpcd.agent.v1.KeepReinstalledAppxRequest.1 string operation_id
+field rpcd.agent.v1.KeepReinstalledAppxRequest.2 repeated rpcd.agent.v1.AppxPackageRef packages
 field rpcd.agent.v1.LinuxHardeningRequest.1 string operation_id
 field rpcd.agent.v1.LinuxHardeningRequest.2 oneof(action) string sysctl_key
 field rpcd.agent.v1.LinuxHardeningRequest.3 oneof(action) rpcd.agent.v1.LinuxSshSetting ssh_setting
@@ -1357,6 +1359,7 @@ message rpcd.agent.v1.InstallFirmwareRequest
 message rpcd.agent.v1.InstalledUpdateInfo
 message rpcd.agent.v1.JournalListResponse
 message rpcd.agent.v1.KeepAwakeSnapshot
+message rpcd.agent.v1.KeepReinstalledAppxRequest
 message rpcd.agent.v1.LinuxFwupdUpdate
 message rpcd.agent.v1.LinuxHardeningRequest
 message rpcd.agent.v1.LinuxPackageActionRequest
@@ -1494,6 +1497,7 @@ rpc rpcd.agent.v1.AgentControl/GetUpdateStatus(rpcd.agent.v1.UpdateStatusRequest
 rpc rpcd.agent.v1.AgentControl/InstallDotNetSdk(rpcd.agent.v1.InstallDotNetSdkRequest) returns (stream rpcd.agent.v1.OperationUpdate)
 rpc rpcd.agent.v1.AgentControl/InstallFirmware(rpcd.agent.v1.InstallFirmwareRequest) returns (stream rpcd.agent.v1.OperationUpdate)
 rpc rpcd.agent.v1.AgentControl/InstallOsUpdates(rpcd.agent.v1.OsUpdateRequest) returns (stream rpcd.agent.v1.OperationUpdate)
+rpc rpcd.agent.v1.AgentControl/KeepReinstalledAppx(rpcd.agent.v1.KeepReinstalledAppxRequest) returns (rpcd.agent.v1.OperationOutcome)
 rpc rpcd.agent.v1.AgentControl/ListAllUsersPackages(rpcd.agent.v1.ListAllUsersPackagesRequest) returns (rpcd.agent.v1.OperationOutcome)
 rpc rpcd.agent.v1.AgentControl/ListJournalEntries(rpcd.agent.v1.ListJournalEntriesRequest) returns (rpcd.agent.v1.JournalListResponse)
 rpc rpcd.agent.v1.AgentControl/ListRestorePoints(rpcd.agent.v1.ListRestorePointsRequest) returns (rpcd.agent.v1.RestorePointsResponse)

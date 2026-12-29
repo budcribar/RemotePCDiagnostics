@@ -38,6 +38,41 @@ public static class AppRemovalAgent
         return new(left is not null, left is null ? (r.TimedOut ? "Removing the packages timed out." : "The removal didn't finish. " + r.StdErr.Trim()) : null, left, r.ExitCode);
     }
 
+    private const string DeprovisionedKey = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Appx\AppxAllUserStore\Deprovisioned";
+
+    /// <summary>
+    /// Takes reinstalled allowlisted packages off Windows' list of removed ones. Removing an app for every account puts it there, installing
+    /// it from the Store doesn't take it off, and at the first sign-in after a Windows update Windows removes everything on that list again.
+    /// </summary>
+    /// <param name="deleteMark">Deletes a package family's key under the list (tests); null uses the registry.</param>
+    public static Result KeepReinstalled(IReadOnlyList<(string Name, string PublisherId)> requested, Action<string>? deleteMark = null)
+    {
+        var apps = new List<RemovableAppx>();
+        foreach (var (name, publisher) in requested)
+        {
+            if (AppRemoval.FindPackage(name, publisher) is not { } app) return new(false, $"{name}_{publisher} isn't a package this app reinstalls.");
+            apps.Add(app);
+        }
+        if (apps.Count == 0) return new(false, "No packages were named.");
+        try
+        {
+            foreach (var app in apps) (deleteMark ?? DeleteDeprovisionedMark)(app.FamilyName);
+            return new(true);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException or PlatformNotSupportedException)
+        {
+            return new(false, ex.Message, ExitCode: -1);
+        }
+    }
+
+    private static void DeleteDeprovisionedMark(string familyName)
+    {
+        if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException("Only Windows keeps a list of removed Store apps.");
+        using var root = Microsoft.Win32.RegistryKey.OpenBaseKey(Microsoft.Win32.RegistryHive.LocalMachine, Microsoft.Win32.RegistryView.Registry64);
+        using var list = root.OpenSubKey(DeprovisionedKey, writable: true);
+        list?.DeleteSubKey(familyName, throwOnMissingSubKey: false);
+    }
+
     /// <summary>Runs an uninstaller <see cref="AppRemoval.IsAllowedCommand"/> accepts, and waits for it to finish.</summary>
     /// <param name="machineEntries">The machine's Uninstall entries named by a product code (tests); null reads the registry.</param>
     public static async Task<Result> RunUninstallerAsync(IProcessLauncher launcher, UninstallCommand command, CancellationToken ct, IReadOnlyList<string>? roots = null,
