@@ -2468,4 +2468,139 @@
   <data name="Summary.SoundNoProblems" xml:space="preserve">
     <value>未发现音频问题</value>
   </data>
+  <data name="Bench.Unit.Processes" xml:space="preserve">
+    <value>个进程</value>
+  </data>
+  <data name="Bench.Unit.PagesPerSec" xml:space="preserve">
+    <value>页/秒</value>
+  </data>
+  <data name="Bench.Unit.Points" xml:space="preserve">
+    <value>分</value>
+  </data>
+  <data name="Bench.Unit.Score" xml:space="preserve">
+    <value>分</value>
+  </data>
+  <data name="Bench.Unit.Apps" xml:space="preserve">
+    <value>个应用</value>
+  </data>
+  <data name="Bench.Unit.Services" xml:space="preserve">
+    <value>个服务</value>
+  </data>
+  <data name="Bench.Unit.Tasks" xml:space="preserve">
+    <value>个任务</value>
+  </data>
+  <data name="Summary.SecurityAuditFailed" xml:space="preserve">
+    <value>无法在此电脑上完成安全审计。请重试。</value>
+  </data>
+  <data name="Summary.CrashOne" xml:space="preserve">
+    <value>1次崩溃</value>
+  </data>
+  <data name="Summary.CrashMany" xml:space="preserve">
+    <value>{0}次崩溃</value>
+  </data>
+  <data name="Summary.FreezeOne" xml:space="preserve">
+    <value>1次卡死</value>
+  </data>
+  <data name="Summary.FreezeMany" xml:space="preserve">
+    <value>{0}次卡死</value>
+  </data>
+  <data name="Summary.CrashesMost" xml:space="preserve">
+    <value>过去{2}天内{0}、{1} · 最多：{3}</value>
+  </data>
+  <data name="Summary.EventLogRange" xml:space="preserve">
+    <value>过去{0}天：{1}</value>
+  </data>
+  <data name="Summary.EventLogWindowsErrors" xml:space="preserve">
+    <value>{0}个Windows错误</value>
+  </data>
+  <data name="Summary.EventLogAppErrors" xml:space="preserve">
+    <value>{0}个应用错误</value>
+  </data>
+  <data name="Summary.EventLogBenign" xml:space="preserve">
+    <value>{0}个可能无害</value>
+  </data>
+  <data name="Summary.DriversCountOne" xml:space="preserve">
+    <value>1个驱动程序</value>
+  </data>
+  <data name="Summary.DriversCountMany" xml:space="preserve">
+    <value>{0}个驱动程序</value>
+  </data>
+  <data name="Summary.UsbDevicesCountOne" xml:space="preserve">
+    <value>1个USB设备</value>
+  </data>
+  <data name="Summary.UsbDevicesCountMany" xml:space="preserve">
+    <value>{0}个USB设备</value>
+  </data>
+  <data name="Summary.DriveFreeOn" xml:space="preserve">
+    <value>{1}可用{0}</value>
+  </data>
+  <data name="Summary.BatteryHealth" xml:space="preserve">
+    <value>电池健康度 {0}%</value>
+  </data>
+  <data name="Summary.BatteryCharged" xml:space="preserve">
+    <value>已充电 {0}%</value>
+  </data>
+  <data name="Summary.RamInUse" xml:space="preserve">
+    <value>内存已用 {0}%</value>
+  </data>
+  <data name="Summary.TopMemory" xml:space="preserve">
+    <value>最高内存：{0} ({1})</value>
+  </data>
+  <data name="Summary.LastUpdate" xml:space="preserve">
+    <value>上次更新 {0}</value>
+  </data>
+  <data name="Summary.CpuStressPassedOne" xml:space="preserve">
+    <value>通过：1个线程运行{0}，无错误</value>
+  </data>
+  <data name="Summary.CpuStressPassedMany" xml:space="preserve">
+    <value>通过：{0}个线程运行{1}，无错误</value>
+  </data>
+  <data name="Summary.StressPeakTemp" xml:space="preserve">
+    <value>，峰值 {0}°C</value>
+  </data>
+  <data name="Summary.MemoryTestPassedOne" xml:space="preserve">
+    <value>通过：已测试{0}，1轮，无错误</value>
+  </data>
+  <data name="Summary.MemoryTestPassedMany" xml:space="preserve">
+    <value>通过：已测试{0}，{1}轮，无错误</value>
+  </data>
+  <data name="Summary.StressPassed" xml:space="preserve">
+    <value>通过</value>
+  </data>
+  <data name="Summary.DiskSpeedPassed" xml:space="preserve">
+    <value>通过：{0}</value>
+  </data>
+  <data name="Summary.DiskSpeedRead" xml:space="preserve">
+    <value>读取 {0}</value>
+  </data>
+  <data name="Summary.DiskSpeedWrite" xml:space="preserve">
+    <value>写入 {0}</value>
+  </data>
+  <data name="Summary.DiskSpeedVerified" xml:space="preserve">
+    <value>数据已校验</value>
+  </data>
+  <data name="Summary.NetworkStable" xml:space="preserve">
+    <value>稳定</value>
+  </data>
+  <data name="Summary.VideoPlaybackPassed" xml:space="preserve">
+    <value>通过：{0}，丢帧率 {1}%，GPU硬件解码</value>
+  </data>
+  <data name="Summary.EdidProblemOne" xml:space="preserve">
+    <value>1个EDID问题</value>
+  </data>
+  <data name="Summary.EdidProblemMany" xml:space="preserve">
+    <value>{0}个EDID问题</value>
+  </data>
+  <data name="Summary.WakeDeviceOne" xml:space="preserve">
+    <value>1个唤醒设备</value>
+  </data>
+  <data name="Summary.WakeDeviceMany" xml:space="preserve">
+    <value>{0}个唤醒设备</value>
+  </data>
+  <data name="Summary.NetworkActive" xml:space="preserve">
+    <value>活动：{0} ({1})</value>
+  </data>
+  <data name="Summary.NetworkNoErrors" xml:space="preserve">
+    <value> · 无错误</value>
+  </data>
 </root>

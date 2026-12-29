@@ -236,7 +236,7 @@ public static class UsbAnalysis
                 // The same device is a Device Manager problem too: that check reinstalls its driver and graded it first.
                 RunCheck = driverProblems > 0 ? new AreaCheckLink(ModuleSlugs.DeviceDrivers, "Device Manager & drivers") : null,
             });
-        parts.Add(problems > 0 ? $"{Plural(problems, "USB problem")}" : $"{Plural(count, "USB device")}");
+        parts.Add(problems > 0 ? $"{Plural(problems, "USB problem")}" : count == 1 ? Localization.CoreText.L("Summary.UsbDevicesCountOne") : Localization.CoreText.L("Summary.UsbDevicesCountMany", count));
     }
 
     private static void AddSpeed(List<AreaCard> cards, List<string> parts, IReadOnlyList<UsbDeviceView> devices)

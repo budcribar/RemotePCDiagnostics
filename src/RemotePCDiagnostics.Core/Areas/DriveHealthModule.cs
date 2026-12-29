@@ -578,7 +578,7 @@ public sealed class DriveHealthModule(IDriveSource drives, IRetrimHistory? retri
         {
             cards.Insert(0, DiskSpaceModule.BuildDriveCapacityCard(volumes.All, CapacityCardId));
             var free = HardwareInventory.FormatBytes(volumes.All.Sum(v => v.FreeBytes));
-            freePart = volumes.All.Count == 1 ? $" · {free} free on {volumes.All[0].Letter}" : $" · {free} free across {volumes.All.Count} volumes";
+            freePart = volumes.All.Count == 1 ? $" · {Localization.CoreText.L("Summary.DriveFreeOn", free, volumes.All[0].Letter)}" : $" · {free} free across {volumes.All.Count} volumes";
             // A nearly full volume on no known drive (Windows gave no drive letters): the capacity card alone carries its warning.
             if (volumes.Unassigned.Where(v => v.IsLowOnSpace).Select(v => v.Letter).ToList() is { Count: > 0 } adrift)
                 freePart += $" · {string.Join(", ", adrift)} nearly full";

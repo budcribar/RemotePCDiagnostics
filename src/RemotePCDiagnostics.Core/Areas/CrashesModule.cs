@@ -578,7 +578,9 @@ public sealed class CrashesModule(SystemCommandRunner commands, bool includeSyst
         if (totalCount == 0) return NoAppCrashesSummary;
         if (recentCount == 0) return $"No crashes in the last {RecentDays} days ({older} older)";
         if (repeatApp is not null) return $"{repeatApp.Key} crashed {repeatApp.Count()} times in the last {RecentDays} days";
-        return $"{AreaModuleBase.Plural(crashCount, "crash", "crashes")}, {AreaModuleBase.Plural(hangCount, "freeze")} in the last {Days} days · most: {top!.Key}";
+        var crashText = crashCount == 1 ? Localization.CoreText.L("Summary.CrashOne") : Localization.CoreText.L("Summary.CrashMany", crashCount);
+        var freezeText = hangCount == 1 ? Localization.CoreText.L("Summary.FreezeOne") : Localization.CoreText.L("Summary.FreezeMany", hangCount);
+        return Localization.CoreText.L("Summary.CrashesMost", crashText, freezeText, Days, top!.Key);
     }
 
     public async Task<string> FindHangEvidenceAsync(IReadOnlyList<HangOccurrence> occurrences, CancellationToken ct)

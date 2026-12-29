@@ -66,6 +66,7 @@ public static class FixCatalog
         [ModuleSlugs.SecurityEssentials] = "Security",
         [ModuleSlugs.DismScanHealth] = RepairArea, [ModuleSlugs.SfcVerifyOnly] = RepairArea,
         [ModuleSlugs.Sound] = "Sound", [ModuleSlugs.OfficeAddins] = "Performance & power",
+        [ModuleSlugs.WindowsMaintenance] = "Windows maintenance",
     };
 
     public static string LocalizedArea(string areaKey) => areaKey switch
@@ -82,6 +83,7 @@ public static class FixCatalog
         "Sound" => Localization.CoreText.L("Fix.Area.Sound"),
         "Remove apps" => Localization.CoreText.L("Fix.Area.RemoveApps"),
         "Windows extras" => Localization.CoreText.L("Fix.Area.WindowsExtras"),
+        "Windows maintenance" or "Windows-Wartung" => Localization.CoreText.L("Module.WindowsMaintenance"),
         _ => areaKey,
     };
 

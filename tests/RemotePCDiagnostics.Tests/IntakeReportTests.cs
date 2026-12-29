@@ -100,8 +100,16 @@ public sealed class IntakeReportTests
         {
             new("BatteryPower", "Battery & power plan", DiagnosticStatus.Ok, "Good"),
             new("DeveloperSetup", "Developer setup", DiagnosticStatus.Warning, "Skipped: this check is turned off"),
+            new("GpuStress", "Graphics (GPU) stress test", DiagnosticStatus.Warning, "No graphics chip could be tested"),
+            new("DriveSelfTest", "Drive self-test", DiagnosticStatus.Warning, "Not supported: Disk 0: Msft Virtual Disk"),
+            new("Cooling", "Cooling test", DiagnosticStatus.Warning, "Not available on this PC: it reports no CPU temperature or fan speed"),
         };
         Assert.Equal("PASS", ClientReport.IntakeVerdict(passWithTurnedOffChecks));
+        var html = ClientReport.BuildIntake(new WorkflowState { Stage = WorkflowStage.Review, Machine = "VM-1" }, passWithTurnedOffChecks, new DateTimeOffset(2026, 12, 28, 15, 0, 0, TimeSpan.Zero));
+        Assert.DoesNotContain("No graphics chip could be tested", html);
+        Assert.DoesNotContain("Not supported:", html);
+        Assert.DoesNotContain("Not available on this PC", html);
+        Assert.Contains("intake-passed-grid", html);
     }
 
     [Fact]

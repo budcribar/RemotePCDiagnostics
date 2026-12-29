@@ -262,7 +262,7 @@
         foreach (var o in s.Outcomes)
         {
             var (areaKey, areaName) = fixById.TryGetValue(o.FixId, out var fix) && !string.IsNullOrWhiteSpace(fix.Area)
-                ? (fix.GroupKey, fix.Area)
+                ? (fix.GroupKey, FixCatalog.LocalizedArea(fix.GroupKey))
                 : ("Other", L("Shared.WorkflowReportBox.OtherArea"));
             if (o.Skipped) { rows.Add(new(areaKey, areaName, "Skipped", "none", L("Shared.WorkflowReportBox.Skipped"), o.FixId, o.Title, o.Message, null)); continue; }
             var lines = ReportItems.For(s, o);

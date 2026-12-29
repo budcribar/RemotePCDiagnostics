@@ -195,10 +195,11 @@ else
                     <div class="card sp-fixes">
                         @if (s.Fixes.Count > 8)
                         {
+                            var areaLabel = FixCatalog.LocalizedArea(key);
                             <div class="sp-area">
-                                <input type="checkbox" aria-label="@g.First().Area" checked="@g.Any(f => s.IsApproved(f.Id))" @onchange="e => TickArea(g, e.Value is true)" />
+                                <input type="checkbox" aria-label="@areaLabel" checked="@g.Any(f => s.IsApproved(f.Id))" @onchange="e => TickArea(g, e.Value is true)" />
                                 <button type="button" data-testid="wf-area-toggle" data-area-key="@key" aria-expanded="@(open ? "true" : "false")" @onclick="() => ToggleArea(key)">
-                                    <strong>@g.First().Area</strong><span class="meta">@L("Workflow.AreaTickedCount", g.Count(f => s.IsApproved(f.Id)), g.Count())</span><span class="wf-caret" aria-hidden="true">@(open ? "▾" : "▸")</span>
+                                    <strong>@areaLabel</strong><span class="meta">@L("Workflow.AreaTickedCount", g.Count(f => s.IsApproved(f.Id)), g.Count())</span><span class="wf-caret" aria-hidden="true">@(open ? "▾" : "▸")</span>
                                 </button>
                             </div>
                         }

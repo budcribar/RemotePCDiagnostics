@@ -238,7 +238,7 @@ public static class DisplayAnalysis
             bad > 0 ? "A missing or damaged EDID usually means a bad cable, adapter or KVM switch: the system may pick the wrong resolution"
                 : "The identity block each monitor sends over the cable: its name, native mode and checksum",
             ["Display", "Connected by", "Version", "Size", "EDID"], rows));
-        if (bad > 0) parts.Add(Plural(bad, "EDID problem"));
+        if (bad > 0) parts.Add(bad == 1 ? Localization.CoreText.L("Summary.EdidProblemOne") : Localization.CoreText.L("Summary.EdidProblemMany", bad));
     }
 
     private static void AddOutputs(List<AreaCard> cards, List<string> parts, DisplaySnapshot s)

@@ -2468,4 +2468,139 @@ Undoing changes needs the Agent, which asks for administrator approval when it s
   <data name="Summary.SoundNoProblems" xml:space="preserve">
     <value>No sound problems found</value>
   </data>
+  <data name="Bench.Unit.Processes" xml:space="preserve">
+    <value>processes</value>
+  </data>
+  <data name="Bench.Unit.PagesPerSec" xml:space="preserve">
+    <value>pages/s</value>
+  </data>
+  <data name="Bench.Unit.Points" xml:space="preserve">
+    <value>points</value>
+  </data>
+  <data name="Bench.Unit.Score" xml:space="preserve">
+    <value>score</value>
+  </data>
+  <data name="Bench.Unit.Apps" xml:space="preserve">
+    <value>apps</value>
+  </data>
+  <data name="Bench.Unit.Services" xml:space="preserve">
+    <value>services</value>
+  </data>
+  <data name="Bench.Unit.Tasks" xml:space="preserve">
+    <value>tasks</value>
+  </data>
+  <data name="Summary.SecurityAuditFailed" xml:space="preserve">
+    <value>The security audit couldn&apos;t finish on this PC. Please try again.</value>
+  </data>
+  <data name="Summary.CrashOne" xml:space="preserve">
+    <value>1 crash</value>
+  </data>
+  <data name="Summary.CrashMany" xml:space="preserve">
+    <value>{0} crashes</value>
+  </data>
+  <data name="Summary.FreezeOne" xml:space="preserve">
+    <value>1 freeze</value>
+  </data>
+  <data name="Summary.FreezeMany" xml:space="preserve">
+    <value>{0} freezes</value>
+  </data>
+  <data name="Summary.CrashesMost" xml:space="preserve">
+    <value>{0}, {1} in the last {2} days · most: {3}</value>
+  </data>
+  <data name="Summary.EventLogRange" xml:space="preserve">
+    <value>Last {0} days: {1}</value>
+  </data>
+  <data name="Summary.EventLogWindowsErrors" xml:space="preserve">
+    <value>{0} Windows errors</value>
+  </data>
+  <data name="Summary.EventLogAppErrors" xml:space="preserve">
+    <value>{0} app errors</value>
+  </data>
+  <data name="Summary.EventLogBenign" xml:space="preserve">
+    <value>{0} likely benign</value>
+  </data>
+  <data name="Summary.DriversCountOne" xml:space="preserve">
+    <value>1 driver</value>
+  </data>
+  <data name="Summary.DriversCountMany" xml:space="preserve">
+    <value>{0} drivers</value>
+  </data>
+  <data name="Summary.UsbDevicesCountOne" xml:space="preserve">
+    <value>1 USB device</value>
+  </data>
+  <data name="Summary.UsbDevicesCountMany" xml:space="preserve">
+    <value>{0} USB devices</value>
+  </data>
+  <data name="Summary.DriveFreeOn" xml:space="preserve">
+    <value>{0} free on {1}</value>
+  </data>
+  <data name="Summary.BatteryHealth" xml:space="preserve">
+    <value>Battery health {0}%</value>
+  </data>
+  <data name="Summary.BatteryCharged" xml:space="preserve">
+    <value>{0}% charged</value>
+  </data>
+  <data name="Summary.RamInUse" xml:space="preserve">
+    <value>RAM {0}% in use</value>
+  </data>
+  <data name="Summary.TopMemory" xml:space="preserve">
+    <value>top memory: {0} ({1})</value>
+  </data>
+  <data name="Summary.LastUpdate" xml:space="preserve">
+    <value>last update {0}</value>
+  </data>
+  <data name="Summary.CpuStressPassedOne" xml:space="preserve">
+    <value>Passed: 1 thread for {0}, no errors</value>
+  </data>
+  <data name="Summary.CpuStressPassedMany" xml:space="preserve">
+    <value>Passed: {0} threads for {1}, no errors</value>
+  </data>
+  <data name="Summary.StressPeakTemp" xml:space="preserve">
+    <value>, peak {0}°C</value>
+  </data>
+  <data name="Summary.MemoryTestPassedOne" xml:space="preserve">
+    <value>Passed: {0} tested, 1 pass, no errors</value>
+  </data>
+  <data name="Summary.MemoryTestPassedMany" xml:space="preserve">
+    <value>Passed: {0} tested, {1} passes, no errors</value>
+  </data>
+  <data name="Summary.StressPassed" xml:space="preserve">
+    <value>Passed</value>
+  </data>
+  <data name="Summary.DiskSpeedPassed" xml:space="preserve">
+    <value>Passed: {0}</value>
+  </data>
+  <data name="Summary.DiskSpeedRead" xml:space="preserve">
+    <value>read {0}</value>
+  </data>
+  <data name="Summary.DiskSpeedWrite" xml:space="preserve">
+    <value>write {0}</value>
+  </data>
+  <data name="Summary.DiskSpeedVerified" xml:space="preserve">
+    <value>data verified</value>
+  </data>
+  <data name="Summary.NetworkStable" xml:space="preserve">
+    <value>Stable</value>
+  </data>
+  <data name="Summary.VideoPlaybackPassed" xml:space="preserve">
+    <value>Passed: {0}, {1}% of frames dropped, decoded on the graphics chip</value>
+  </data>
+  <data name="Summary.EdidProblemOne" xml:space="preserve">
+    <value>1 EDID problem</value>
+  </data>
+  <data name="Summary.EdidProblemMany" xml:space="preserve">
+    <value>{0} EDID problems</value>
+  </data>
+  <data name="Summary.WakeDeviceOne" xml:space="preserve">
+    <value>1 wake device</value>
+  </data>
+  <data name="Summary.WakeDeviceMany" xml:space="preserve">
+    <value>{0} wake devices</value>
+  </data>
+  <data name="Summary.NetworkActive" xml:space="preserve">
+    <value>Active: {0} ({1})</value>
+  </data>
+  <data name="Summary.NetworkNoErrors" xml:space="preserve">
+    <value> · no errors</value>
+  </data>
 </root>

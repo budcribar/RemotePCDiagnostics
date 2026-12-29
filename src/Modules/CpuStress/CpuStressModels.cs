@@ -43,8 +43,10 @@ public sealed record CpuStressReport(
 
     /// <summary>"Passed: 8 threads for 5 min, no errors, peak 78°C": what ran, so a pass says more than "Passed".</summary>
     [JsonIgnore] public string PassedText =>
-        $"Passed: {Threads} {(Threads == 1 ? "thread" : "threads")} for {StressText.Minutes(Ran)}, no errors"
-        + (MaxCpuTemperatureC is { } t ? $", peak {t:0}°C" : "");
+        (Threads == 1
+            ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Summary.CpuStressPassedOne", StressText.Minutes(Ran))
+            : global::RemotePCDiagnostics.Core.Localization.CoreText.L("Summary.CpuStressPassedMany", Threads, StressText.Minutes(Ran)))
+        + (MaxCpuTemperatureC is { } t ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Summary.StressPeakTemp", $"{t:0}") : "");
 
     public string Headline => Outcome switch
     {

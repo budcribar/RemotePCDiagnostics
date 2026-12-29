@@ -201,7 +201,7 @@ public sealed class DeviceDriversModule(IDeviceDriverSource source, SystemComman
                     [null, null, null, null, OsqueryDates.SortKey(d.Date)])).ToList(),
                 EmptyText: "No drivers were reported."));
 
-            parts.Add(Plural(distinct.Count, "driver") + (unsigned.Count > 0 ? $" ({unsigned.Count} unsigned)" : ""));
+            parts.Add((distinct.Count == 1 ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Summary.DriversCountOne") : global::RemotePCDiagnostics.Core.Localization.CoreText.L("Summary.DriversCountMany", distinct.Count)) + (unsigned.Count > 0 ? $" ({unsigned.Count} unsigned)" : ""));
         }
 
         var status = AreaReport.Worst(cards.Select(c => c.ErrorText is not null ? AreaLevel.Warning : c.Level));

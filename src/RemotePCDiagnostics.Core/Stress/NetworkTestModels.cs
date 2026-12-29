@@ -212,7 +212,7 @@ public sealed record NetworkTestReport(
 
     public string Headline => Outcome switch
     {
-        NetworkTestOutcome.Stable => "Stable",
+        NetworkTestOutcome.Stable => Localization.CoreText.L("Summary.NetworkStable"),
         NetworkTestOutcome.SomeLoss => "Some packet loss",
         NetworkTestOutcome.Unstable => "Unstable connection",
         NetworkTestOutcome.NoInternet => "No internet connection",

@@ -241,7 +241,7 @@ public sealed class NetworkModule(INetworkSource source, SystemCommandRunner? co
         var summary = (connected == 0 ? "Not connected to a network" : $"{connected} of {AreaModuleBase.Plural(list.Count, "adapter")} connected")
             + (errored > 0 ? $" · {errored} with errors"
                : list.Any(a => a.Errors > 0) ? " · errors within normal range"
-               : list.Any(a => a.HasCounters) ? " · no errors" : "");
+               : list.Any(a => a.HasCounters) ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Summary.NetworkNoErrors") : "");
         var status = errored > 0 || connected == 0 ? DiagnosticStatus.Warning : DiagnosticStatus.Ok;
         var metrics = new List<KeyMetric> { new("net.connected", "Adapters connected", connected, "", MetricTrend.HigherIsBetter) };
         foreach (var a in list)

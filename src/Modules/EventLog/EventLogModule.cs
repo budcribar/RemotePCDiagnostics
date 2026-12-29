@@ -223,13 +223,13 @@ public sealed partial class EventLogModule(SystemCommandRunner commands, bool ex
 
         var summary = system is not null && app is not null && all.Count == 0 && benign.Count == 0
             ? $"No errors in the last {Days} days"
-            : $"Last {Days} days: " + string.Join(", ", new[]
+            : global::RemotePCDiagnostics.Core.Localization.CoreText.L("Summary.EventLogRange", Days, string.Join(", ", new[]
             {
                 critical.Count > 0 ? AreaModuleBase.Plural(critical.Count, "critical problem") : null,
-                systemReal is not null ? $"{systemReal.Count(e => e.Level == 2)} Windows errors" : "couldn't read Windows errors",
-                appReal is not null ? $"{appReal.Count(e => e.Level == 2)} app errors" : "couldn't read app errors",
-                benign.Count > 0 ? $"{benign.Count} likely benign" : null,
-            }.Where(x => x is not null));
+                systemReal is not null ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Summary.EventLogWindowsErrors", systemReal.Count(e => e.Level == 2)) : "couldn't read Windows errors",
+                appReal is not null ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Summary.EventLogAppErrors", appReal.Count(e => e.Level == 2)) : "couldn't read app errors",
+                benign.Count > 0 ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Summary.EventLogBenign", benign.Count) : null,
+            }.Where(x => x is not null)));
         var status = critical.Count > 0 || repeated.Count > 0 || system is null || app is null ? DiagnosticStatus.Warning : DiagnosticStatus.Ok;
         return new(cards, summary, status);
     }

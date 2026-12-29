@@ -105,7 +105,7 @@ public sealed class WifiConfigModule(SystemCommandRunner commands) : AreaModuleB
         if (ipSnap is { Adapters.Count: > 0 })
         {
             var primary = ipSnap.Adapters.FirstOrDefault(a => !string.IsNullOrWhiteSpace(a.Gateway)) ?? ipSnap.Adapters[0];
-            return $"Active: {primary.Alias} ({(string.IsNullOrWhiteSpace(primary.IPv4) ? "no IPv4" : primary.IPv4)})";
+            return Localization.CoreText.L("Summary.NetworkActive", primary.Alias, string.IsNullOrWhiteSpace(primary.IPv4) ? "no IPv4" : primary.IPv4);
         }
         return connectedAdapters > 0 ? "Connected, but IP details couldn't be read" : "No active network connection";
     }

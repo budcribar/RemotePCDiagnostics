@@ -247,7 +247,7 @@ public sealed class SecurityAuditModule : OnDemandModuleBase, IHardwareGatedModu
             catch (Exception ex)
             {
                 LogError($"SecurityAudit: failed to start PowerShell: {ex}");
-                return Result(DiagnosticStatus.Error, FailedMessage, null);
+                return Result(DiagnosticStatus.Error, Localization.CoreText.L("Summary.SecurityAuditFailed"), null);
             }
             var pr = run.Process;
             var head = pr.StdOut.Length > 2048 ? pr.StdOut[..2048] : pr.StdOut;
@@ -258,19 +258,19 @@ public sealed class SecurityAuditModule : OnDemandModuleBase, IHardwareGatedModu
             if (run.ReportCsv is not { } csv)
             {
                 LogWarn($"SecurityAudit: no report produced (inAgent={inAgent})");
-                return Result(DiagnosticStatus.Error, FailedMessage, null);
+                return Result(DiagnosticStatus.Error, Localization.CoreText.L("Summary.SecurityAuditFailed"), null);
             }
             IReadOnlyList<AuditFinding> findings;
             try { findings = HardeningKittyCsv.Parse(csv); }
             catch (FormatException ex)
             {
                 LogWarn($"SecurityAudit: report unreadable: {ex.Message}");
-                return Result(DiagnosticStatus.Error, FailedMessage, null);
+                return Result(DiagnosticStatus.Error, Localization.CoreText.L("Summary.SecurityAuditFailed"), null);
             }
             if (findings.Count == 0)
             {
                 LogWarn("SecurityAudit: report had no rows");
-                return Result(DiagnosticStatus.Error, FailedMessage, null);
+                return Result(DiagnosticStatus.Error, Localization.CoreText.L("Summary.SecurityAuditFailed"), null);
             }
             var profile = PcProfile.Parse(pr.StdOut);
             // The Agent has administrator rights, so nothing is skipped there; the app's own run skips the checks that need them.

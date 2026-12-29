@@ -279,7 +279,7 @@ public sealed class ResourceHogsModule(IResourceHogsSource source, TimeSpan? sam
                         : "There's enough free memory."]),
                 ],
                 Note: "\"Usable\" can be less than the installed memory: Windows sets some aside, for example for built-in graphics."));
-            parts.Add($"RAM {mu.UsedPercent}% in use");
+            parts.Add(global::RemotePCDiagnostics.Core.Localization.CoreText.L("Summary.RamInUse", mu.UsedPercent));
             if (CommitCard(mu) is { } commit) cards.Add(commit);
         }
 
@@ -361,7 +361,7 @@ public sealed class ResourceHogsModule(IResourceHogsSource source, TimeSpan? sam
                 Note: "Cumulative CPU time and disk read/write since each app started."));
 
             if (topMem is not null)
-                parts.Add($"top memory: {topMem.Name} ({HardwareInventory.FormatBytes(topMem.MemoryBytes)})");
+                parts.Add(global::RemotePCDiagnostics.Core.Localization.CoreText.L("Summary.TopMemory", topMem.Name, HardwareInventory.FormatBytes(topMem.MemoryBytes)));
         }
 
         if (defenderScan is not null)

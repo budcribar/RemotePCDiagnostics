@@ -113,7 +113,7 @@ public sealed class ProgramsModule(IProgramsSource source, Func<DateOnly>? today
             cards.Add(new("updates", "Windows updates", level, headline, meta, ["Update", "Type", "Installed"], rows,
                 Note: "Windows lists the main updates here; some feature and driver updates aren't included.",
                 Actions: [new(RemediationKind.CheckAndInstallWindowsUpdates, "Check & install updates")]));
-            parts.Add(updates.Count == 0 ? "no updates found" : latest is null ? AreaModuleBase.Plural(updates.Count, "update") : $"last update {Ago(age!.Value)}");
+            parts.Add(updates.Count == 0 ? "no updates found" : latest is null ? AreaModuleBase.Plural(updates.Count, "update") : global::RemotePCDiagnostics.Core.Localization.CoreText.L("Summary.LastUpdate", Ago(age!.Value)));
         }
 
         // Installed programs

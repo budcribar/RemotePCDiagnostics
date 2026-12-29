@@ -197,7 +197,7 @@ public sealed class VideoPlaybackModule(
         return r.Outcome switch
         {
             VideoPlaybackOutcome.Passed when r.Streams.Any(s => Stuttered(s, o)) => $"Passed with some stutter: {what}, {r.DroppedPercent:0.#}% of frames dropped, decoded on the graphics chip",
-            VideoPlaybackOutcome.Passed => $"Passed: {what}, {r.DroppedPercent:0.#}% of frames dropped, decoded on the graphics chip",
+            VideoPlaybackOutcome.Passed => Localization.CoreText.L("Summary.VideoPlaybackPassed", what, $"{r.DroppedPercent:0.#}"),
             VideoPlaybackOutcome.SoftwareDecode => $"Decoded on the processor, not the graphics chip: {what}, {r.DroppedPercent:0.#}% of frames dropped",
             VideoPlaybackOutcome.TooManyDropped => $"Failed: stream {worst?.Index} dropped {worst?.DroppedPercent:0.#}% of its frames (over {o.DropFailPercent:0}%) with {what}",
             VideoPlaybackOutcome.DecoderCrashed => $"Failed: the video decoder failed during playback ({what})",

@@ -2468,4 +2468,139 @@
   <data name="Summary.SoundNoProblems" xml:space="preserve">
     <value>サウンドの問題は見つかりませんでした</value>
   </data>
+  <data name="Bench.Unit.Processes" xml:space="preserve">
+    <value>プロセス</value>
+  </data>
+  <data name="Bench.Unit.PagesPerSec" xml:space="preserve">
+    <value>ページ/秒</value>
+  </data>
+  <data name="Bench.Unit.Points" xml:space="preserve">
+    <value>ポイント</value>
+  </data>
+  <data name="Bench.Unit.Score" xml:space="preserve">
+    <value>スコア</value>
+  </data>
+  <data name="Bench.Unit.Apps" xml:space="preserve">
+    <value>アプリ</value>
+  </data>
+  <data name="Bench.Unit.Services" xml:space="preserve">
+    <value>サービス</value>
+  </data>
+  <data name="Bench.Unit.Tasks" xml:space="preserve">
+    <value>タスク</value>
+  </data>
+  <data name="Summary.SecurityAuditFailed" xml:space="preserve">
+    <value>このPCでセキュリティ監査を完了できませんでした。もう一度お試しください。</value>
+  </data>
+  <data name="Summary.CrashOne" xml:space="preserve">
+    <value>クラッシュ1件</value>
+  </data>
+  <data name="Summary.CrashMany" xml:space="preserve">
+    <value>クラッシュ{0}件</value>
+  </data>
+  <data name="Summary.FreezeOne" xml:space="preserve">
+    <value>フリーズ1件</value>
+  </data>
+  <data name="Summary.FreezeMany" xml:space="preserve">
+    <value>フリーズ{0}件</value>
+  </data>
+  <data name="Summary.CrashesMost" xml:space="preserve">
+    <value>過去{2}日間で{0}、{1} · 最多: {3}</value>
+  </data>
+  <data name="Summary.EventLogRange" xml:space="preserve">
+    <value>過去{0}日間: {1}</value>
+  </data>
+  <data name="Summary.EventLogWindowsErrors" xml:space="preserve">
+    <value>Windowsエラー{0}件</value>
+  </data>
+  <data name="Summary.EventLogAppErrors" xml:space="preserve">
+    <value>アプリエラー{0}件</value>
+  </data>
+  <data name="Summary.EventLogBenign" xml:space="preserve">
+    <value>問題なし推定{0}件</value>
+  </data>
+  <data name="Summary.DriversCountOne" xml:space="preserve">
+    <value>ドライバー1件</value>
+  </data>
+  <data name="Summary.DriversCountMany" xml:space="preserve">
+    <value>ドライバー{0}件</value>
+  </data>
+  <data name="Summary.UsbDevicesCountOne" xml:space="preserve">
+    <value>USBデバイス1台</value>
+  </data>
+  <data name="Summary.UsbDevicesCountMany" xml:space="preserve">
+    <value>USBデバイス{0}台</value>
+  </data>
+  <data name="Summary.DriveFreeOn" xml:space="preserve">
+    <value>{1}の空き容量 {0}</value>
+  </data>
+  <data name="Summary.BatteryHealth" xml:space="preserve">
+    <value>バッテリー状態 {0}%</value>
+  </data>
+  <data name="Summary.BatteryCharged" xml:space="preserve">
+    <value>充電 {0}%</value>
+  </data>
+  <data name="Summary.RamInUse" xml:space="preserve">
+    <value>RAM使用率 {0}%</value>
+  </data>
+  <data name="Summary.TopMemory" xml:space="preserve">
+    <value>最大メモリ: {0} ({1})</value>
+  </data>
+  <data name="Summary.LastUpdate" xml:space="preserve">
+    <value>最終更新 {0}</value>
+  </data>
+  <data name="Summary.CpuStressPassedOne" xml:space="preserve">
+    <value>合格: 1スレッド {0}、エラーなし</value>
+  </data>
+  <data name="Summary.CpuStressPassedMany" xml:space="preserve">
+    <value>合格: {0}スレッド {1}、エラーなし</value>
+  </data>
+  <data name="Summary.StressPeakTemp" xml:space="preserve">
+    <value>、最高 {0}°C</value>
+  </data>
+  <data name="Summary.MemoryTestPassedOne" xml:space="preserve">
+    <value>合格: {0}テスト済み、1パス、エラーなし</value>
+  </data>
+  <data name="Summary.MemoryTestPassedMany" xml:space="preserve">
+    <value>合格: {0}テスト済み、{1}パス、エラーなし</value>
+  </data>
+  <data name="Summary.StressPassed" xml:space="preserve">
+    <value>合格</value>
+  </data>
+  <data name="Summary.DiskSpeedPassed" xml:space="preserve">
+    <value>合格: {0}</value>
+  </data>
+  <data name="Summary.DiskSpeedRead" xml:space="preserve">
+    <value>読込 {0}</value>
+  </data>
+  <data name="Summary.DiskSpeedWrite" xml:space="preserve">
+    <value>書込 {0}</value>
+  </data>
+  <data name="Summary.DiskSpeedVerified" xml:space="preserve">
+    <value>データ検証済み</value>
+  </data>
+  <data name="Summary.NetworkStable" xml:space="preserve">
+    <value>安定</value>
+  </data>
+  <data name="Summary.VideoPlaybackPassed" xml:space="preserve">
+    <value>合格: {0}、フレーム落ち {1}%、GPUハードウェアデコード</value>
+  </data>
+  <data name="Summary.EdidProblemOne" xml:space="preserve">
+    <value>EDID問題1件</value>
+  </data>
+  <data name="Summary.EdidProblemMany" xml:space="preserve">
+    <value>EDID問題{0}件</value>
+  </data>
+  <data name="Summary.WakeDeviceOne" xml:space="preserve">
+    <value>スリープ解除デバイス1台</value>
+  </data>
+  <data name="Summary.WakeDeviceMany" xml:space="preserve">
+    <value>スリープ解除デバイス{0}台</value>
+  </data>
+  <data name="Summary.NetworkActive" xml:space="preserve">
+    <value>アクティブ: {0} ({1})</value>
+  </data>
+  <data name="Summary.NetworkNoErrors" xml:space="preserve">
+    <value> · エラーなし</value>
+  </data>
 </root>

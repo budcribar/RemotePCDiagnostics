@@ -319,12 +319,29 @@ public static partial class ClientReport
         return RedundantCantBeUndone().Replace(text, "").Trim();
     }
 
-    /// <summary>Returns true for checks that were turned off / skipped and should be omitted from intake reports and verdicts.</summary>
-    private static bool IsTurnedOffCheck(WorkflowCheckItem c) =>
-        c.Status == DiagnosticStatus.NotRun
-        || (!string.IsNullOrWhiteSpace(c.Message)
-            && (c.Message.Contains("this check is turned off", StringComparison.OrdinalIgnoreCase)
-                || c.Message.StartsWith("Skipped:", StringComparison.OrdinalIgnoreCase)));
+    /// <summary>Returns true for checks that were turned off, skipped, or could not run because the hardware is unsupported/absent on this PC.</summary>
+    private static bool IsTurnedOffCheck(WorkflowCheckItem c)
+    {
+        if (c.Status == DiagnosticStatus.NotRun) return true;
+        if (string.IsNullOrWhiteSpace(c.Message)) return false;
+        var msg = c.Message.Trim();
+        if (msg.Contains("this check is turned off", StringComparison.OrdinalIgnoreCase)
+            || msg.StartsWith("Skipped:", StringComparison.OrdinalIgnoreCase)
+            || msg.StartsWith("Not supported:", StringComparison.OrdinalIgnoreCase)
+            || msg.StartsWith("Not available on this PC", StringComparison.OrdinalIgnoreCase)
+            || msg.Contains("No graphics chip could be tested", StringComparison.OrdinalIgnoreCase)
+            || msg.Contains("No temperature or fan sensors", StringComparison.OrdinalIgnoreCase)
+            || msg.Contains("Keine Temperatur- oder Lüftersensoren", StringComparison.OrdinalIgnoreCase))
+            return true;
+
+        // Also match localized unavailable / skipped messages for the active culture.
+        var coolingUnavailable = Localization.CoreText.L("Summary.CoolingUnavailable");
+        var devSetupSkipped = Localization.CoreText.L("Summary.DevSetupSkipped");
+        var deviceSensorsNone = Localization.CoreText.L("Summary.DeviceSensorsNone");
+        return string.Equals(msg, coolingUnavailable, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(msg, devSetupSkipped, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(msg, deviceSensorsNone, StringComparison.OrdinalIgnoreCase);
+    }
 
     /// <summary>Verdict code for an intake report: ATTENTION when any active check errored, WARN when any warned, else PASS.</summary>
     public static string IntakeVerdict(IReadOnlyList<WorkflowCheckItem> checks)
@@ -382,9 +399,19 @@ public static partial class ClientReport
           .Append(".scope-lead{color:#4b5563;font-size:13px;margin:0 0 8px}")
           .Append(".scope-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px;margin-bottom:6px}")
           .Append(".scope-item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:7px;font-size:13px}")
+          .Append(".passed-heading{font-size:12px;font-weight:600;color:#065f46;margin:10px 0 4px}")
+          .Append(".passed-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 10px;margin-bottom:4px}")
+          .Append(".passed-item{display:flex;align-items:baseline;gap:6px;padding:4px 8px;background:#f9fafb;border:1px solid #e5e7eb;border-radius:6px;font-size:12px;min-width:0}")
+          .Append(".passed-item .ok-mark{color:#059669;font-weight:700;flex:0 0 auto}")
+          .Append(".passed-item .passed-body{min-width:0;overflow-wrap:anywhere}")
+          .Append(".passed-item strong{color:#111827}")
+          .Append(".bench-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:6px;margin-bottom:4px}")
+          .Append(".bench-item{padding:6px 10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:7px;min-width:0}")
+          .Append(".bench-label{font-size:11px;color:#4b5563;line-height:1.25;margin-bottom:2px}")
+          .Append(".bench-val{font-size:14px;font-weight:700;color:#111827;line-height:1.2}")
           .Append(".warranty{background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;padding:8px 12px;margin:14px 0 6px;font-size:13px}")
           .Append("table{border-collapse:collapse;width:100%;font-size:13px;background:#fff;border:1px solid #e5e7eb;border-radius:8px;overflow:hidden}")
-          .Append("th,td{text-align:left;padding:6px 10px;border-bottom:1px solid #e5e7eb;vertical-align:top}")
+          .Append("th,td{text-align:left;padding:5px 9px;border-bottom:1px solid #e5e7eb;vertical-align:top}")
           .Append("tr:last-child td{border-bottom:none}")
           .Append("thead th{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.03em;color:#4b5563;background:#f9fafb}")
           .Append("tbody tr:nth-child(even){background:#fcfcfd}")
@@ -393,8 +420,8 @@ public static partial class ClientReport
           .Append(".tag-warn{color:#92400e;background:#fef3c7;border-color:#f59e0b}")
           .Append(".tag-fail{color:#991b1b;background:#fee2e2;border-color:#f87171}")
           .Append(".tag-na{color:#374151;background:#f3f4f6;border-color:#9ca3af}")
-          .Append("@page{margin:0.4in 0.45in}")
-          .Append("@media print{body{margin:0;padding:0;max-width:none;font-size:10.5px;line-height:1.25}h1{font-size:15px}h2{font-size:12px;margin:9px 0 4px;padding-bottom:2px}.meta{font-size:9.5px}.masthead{padding-bottom:6px;margin-bottom:6px}.shop-logo{max-height:32px}.shop-name{font-size:14px}.details-bar{padding:4px 8px;margin:0 0 6px;font-size:10px}.hero{padding:6px 10px;margin:0 0 6px}.hero strong{font-size:12px}.summary-pills{gap:4px}.tech-notes{padding:5px 9px;margin:6px 0;font-size:10px}table{font-size:10px}th,td{padding:2.5px 6px}thead th{font-size:9.5px}.tag{font-size:9.5px;padding:0 6px}.scope-lead{font-size:10px;margin:0 0 4px}.scope-grid{grid-template-columns:repeat(3,1fr);gap:4px}.scope-item{padding:3px 7px;font-size:10px;border-radius:5px}.warranty{padding:5px 9px;margin:8px 0 4px;font-size:10px}.hero,.details-bar,.tech-notes,.warranty,.scope-grid{break-inside:avoid}.tag,.scope-item,.hero,.details-bar{-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style></head><body>");
+          .Append("@page{margin:0.35in 0.4in}")
+          .Append("@media print{body{margin:0;padding:0;max-width:none;font-size:10px;line-height:1.22}h1{font-size:14.5px}h2{font-size:11.5px;margin:8px 0 4px;padding-bottom:2px}.meta{font-size:9px}.masthead{padding-bottom:5px;margin-bottom:5px}.shop-logo{max-height:30px}.shop-name{font-size:13.5px}.details-bar{padding:4px 8px;margin:0 0 5px;font-size:9.5px}.hero{padding:5px 9px;margin:0 0 5px}.hero strong{font-size:11.5px}.summary-pills{gap:4px}.tech-notes{padding:5px 8px;margin:5px 0;font-size:9.5px}table{font-size:9.5px}th,td{padding:2px 6px}thead th{font-size:9px}.tag{font-size:9px;padding:0 5px}.passed-heading{font-size:9.5px;margin:6px 0 3px}.passed-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 6px}.passed-item{padding:2px 6px;font-size:9px;border-radius:4px}.bench-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}.bench-item{padding:3px 6px;border-radius:5px}.bench-label{font-size:8.5px;margin-bottom:1px}.bench-val{font-size:10.5px}.scope-lead{font-size:9.5px;margin:0 0 3px}.scope-grid{grid-template-columns:repeat(3,1fr);gap:3px}.scope-item{padding:2.5px 6px;font-size:9.5px;border-radius:4px}.warranty{padding:4px 8px;margin:6px 0 3px;font-size:9.5px}.hero,.details-bar,.tech-notes,.warranty,.scope-grid,.bench-grid{break-inside:avoid}.tag,.scope-item,.passed-item,.bench-item,.hero,.details-bar{-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style></head><body>");
 
         sb.Append("<header class=\"masthead\" data-testid=\"intake-report-shop-header\">");
         if (brand?.HasHeader == true)
@@ -442,52 +469,74 @@ public static partial class ClientReport
         if (brand?.TechnicianNotes is { Length: > 0 } techNotes)
             sb.Append("<div class=\"tech-notes\"><strong>").Append(E(Localization.CoreText.L("Report.TechnicianNotes"))).Append("</strong><div>").Append(E(techNotes)).Append("</div></div>");
 
-        // Section 1: Active intake checks & results (turned-off checks omitted)
+        // Section 1: Active intake checks & results (turned-off and hardware-unavailable checks omitted).
+        // Issues & warnings get full detail rows; passing checks are condensed into a compact 2-column grid.
         sb.Append("<h2>").Append(E(Localization.CoreText.L("Report.IntakeSectionChecks"))).Append("</h2>");
         if (activeChecks.Count > 0)
         {
-            sb.Append("<table data-testid=\"intake-checks-table\"><thead><tr><th>")
-              .Append(E(Localization.CoreText.L("Report.IntakeColCheck"))).Append("</th><th>")
-              .Append(E(Localization.CoreText.L("Report.IntakeColStatus"))).Append("</th><th>")
-              .Append(E(Localization.CoreText.L("Report.IntakeColResult"))).Append("</th></tr></thead><tbody>");
-            foreach (var c in activeChecks.OrderBy(c => c.Status == DiagnosticStatus.Error ? 0 : c.Status == DiagnosticStatus.Warning ? 1 : c.Status == DiagnosticStatus.Ok ? 2 : 3))
+            var attentionChecks = activeChecks
+                .Where(c => c.Status is DiagnosticStatus.Error or DiagnosticStatus.Warning)
+                .OrderBy(c => c.Status == DiagnosticStatus.Error ? 0 : 1)
+                .ToList();
+            var passedChecks = activeChecks
+                .Where(c => c.Status == DiagnosticStatus.Ok)
+                .ToList();
+
+            if (attentionChecks.Count > 0)
             {
-                var (cls, statusText) = c.Status switch
+                sb.Append("<table data-testid=\"intake-checks-table\"><thead><tr><th>")
+                  .Append(E(Localization.CoreText.L("Report.IntakeColCheck"))).Append("</th><th>")
+                  .Append(E(Localization.CoreText.L("Report.IntakeColStatus"))).Append("</th><th>")
+                  .Append(E(Localization.CoreText.L("Report.IntakeColResult"))).Append("</th></tr></thead><tbody>");
+                foreach (var c in attentionChecks)
                 {
-                    DiagnosticStatus.Ok => ("tag-pass", Localization.CoreText.L("Status.Pass")),
-                    DiagnosticStatus.Warning => ("tag-warn", Localization.CoreText.L("Status.Warning")),
-                    DiagnosticStatus.Error => ("tag-fail", Localization.CoreText.L("Status.Fail")),
-                    _ => ("tag-na", Localization.CoreText.L("Status.Skipped")),
-                };
-                var checkName = Localization.CoreText.ModuleName(c.Id, c.Title);
-                sb.Append("<tr><td><strong>").Append(E(checkName)).Append("</strong></td><td><span class=\"tag ").Append(cls).Append("\">").Append(E(statusText))
-                  .Append("</span></td><td>").Append(E(c.Message)).Append("</td></tr>");
+                    var (cls, statusText) = c.Status == DiagnosticStatus.Error
+                        ? ("tag-fail", Localization.CoreText.L("Status.Fail"))
+                        : ("tag-warn", Localization.CoreText.L("Status.Warning"));
+                    var checkName = Localization.CoreText.ModuleName(c.Id, c.Title);
+                    sb.Append("<tr><td><strong>").Append(E(checkName)).Append("</strong></td><td><span class=\"tag ").Append(cls).Append("\">").Append(E(statusText))
+                      .Append("</span></td><td>").Append(E(c.Message)).Append("</td></tr>");
+                }
+                sb.Append("</tbody></table>");
             }
-            sb.Append("</tbody></table>");
+
+            if (passedChecks.Count > 0)
+            {
+                sb.Append("<div class=\"passed-heading\">✓ ").Append(E(Localization.CoreText.L("Report.IntakePillPassed", passedChecks.Count))).Append("</div>");
+                sb.Append("<div class=\"passed-grid\" data-testid=\"intake-passed-grid\">");
+                foreach (var c in passedChecks)
+                {
+                    var checkName = Localization.CoreText.ModuleName(c.Id, c.Title);
+                    sb.Append("<div class=\"passed-item\"><span class=\"ok-mark\">✓</span><div class=\"passed-body\"><strong>")
+                      .Append(E(checkName)).Append("</strong>");
+                    if (!string.IsNullOrWhiteSpace(c.Message))
+                        sb.Append(" <span class=\"meta\">· ").Append(E(c.Message)).Append("</span>");
+                    sb.Append("</div></div>");
+                }
+                sb.Append("</div>");
+            }
         }
         else
         {
             sb.Append("<p class=\"meta\">").Append(E(Localization.CoreText.L("Report.IntakeNoChecks"))).Append("</p>");
         }
 
-        // Section 2: Performance baseline (if benchmark ran during intake)
+        // Section 2: Compact Performance baseline KPI grid (if benchmark ran during intake)
         if (baselineBenchmark is { Measurements.Count: > 0 })
         {
             var measured = baselineBenchmark.Measurements.Where(m => m.Median is not null).ToList();
             if (measured.Count > 0)
             {
                 sb.Append("<h2>").Append(E(Localization.CoreText.L("Report.IntakeSectionBenchmark"))).Append("</h2>");
-                sb.Append("<table data-testid=\"intake-benchmark-table\"><thead><tr><th>")
-                  .Append(E(Localization.CoreText.L("Report.ColMeasured"))).Append("</th><th>")
-                  .Append(E(Localization.CoreText.L("Report.ColResult"))).Append("</th></tr></thead><tbody>");
+                sb.Append("<div class=\"bench-grid\" data-testid=\"intake-benchmark-table\">");
                 foreach (var m in measured)
                 {
                     var info = Core.Benchmarks.Benchmarks.All.FirstOrDefault(b => b.Kind == m.Kind);
                     if (info is null) continue;
-                    sb.Append("<tr><td><strong>").Append(E(info.Title)).Append("</strong><div class=\"meta\">").Append(E(info.ClientMeaning))
-                      .Append("</div></td><td>").Append(E(info.Show(m.Median!.Value))).Append("</td></tr>");
+                    sb.Append("<div class=\"bench-item\"><div class=\"bench-label\">").Append(E(info.Title))
+                      .Append("</div><div class=\"bench-val\">").Append(E(info.Show(m.Median!.Value))).Append("</div></div>");
                 }
-                sb.Append("</tbody></table>");
+                sb.Append("</div>");
             }
         }
 
@@ -495,7 +544,7 @@ public static partial class ClientReport
         if (s.Fixes.Count > 0)
         {
             var areaGroups = s.Fixes
-                .GroupBy(f => FixCatalog.LocalizedArea(string.IsNullOrWhiteSpace(f.Area) ? Localization.CoreText.L("Report.CategoryGeneral") : f.Area), StringComparer.OrdinalIgnoreCase)
+                .GroupBy(f => FixCatalog.LocalizedArea(string.IsNullOrWhiteSpace(f.GroupKey) ? Localization.CoreText.L("Report.CategoryGeneral") : f.GroupKey), StringComparer.OrdinalIgnoreCase)
                 .Select(g => (Area: g.Key, Count: g.Count()))
                 .OrderByDescending(g => g.Count)
                 .ThenBy(g => g.Area, StringComparer.OrdinalIgnoreCase)

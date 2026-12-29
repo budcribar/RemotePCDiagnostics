@@ -71,10 +71,10 @@ public sealed record DiskSpeedReport(
         get
         {
             var parts = new List<string>(3);
-            if (SequentialReadMBps is { } r) parts.Add($"read {StressText.MBps(r)}");
-            if (SequentialWriteMBps is { } w) parts.Add($"write {StressText.MBps(w)}");
-            parts.Add("data verified");
-            return "Passed: " + string.Join(", ", parts);
+            if (SequentialReadMBps is { } r) parts.Add(Localization.CoreText.L("Summary.DiskSpeedRead", StressText.MBps(r)));
+            if (SequentialWriteMBps is { } w) parts.Add(Localization.CoreText.L("Summary.DiskSpeedWrite", StressText.MBps(w)));
+            parts.Add(Localization.CoreText.L("Summary.DiskSpeedVerified"));
+            return Localization.CoreText.L("Summary.DiskSpeedPassed", string.Join(", ", parts));
         }
     }
 

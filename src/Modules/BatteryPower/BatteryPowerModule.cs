@@ -208,7 +208,7 @@ public sealed class BatteryPowerModule(IBatteryPowerSource source, ILogger? log 
             var errorCard = cards.TakeLast(batteries.Count).FirstOrDefault(c => c.Level == AreaLevel.Error);
             parts.Add(errorCard is not null ? errorCard.Headline
                 : dischargingOnAc ? "Plugged in, discharging"
-                : b0.HealthPercent is { } h2 ? $"Battery health {h2}%" + (b0.PercentRemaining is { } pr ? $" · {pr}% charged" : "") : "Battery present");
+                : b0.HealthPercent is { } h2 ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Summary.BatteryHealth", h2) + (b0.PercentRemaining is { } pr ? " · " + global::RemotePCDiagnostics.Core.Localization.CoreText.L("Summary.BatteryCharged", pr) : "") : "Battery present");
             if (batteries.Count > 1) parts.Add($"{batteries.Count} batteries");
         }
 

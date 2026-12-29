@@ -291,7 +291,7 @@ public sealed class SleepWakeModule(SystemCommandRunner commands, Plugins.IHostQ
         }).ToList();
         var networkArmed = f.WakeArmed.Count(IsNetworkDevice);
         var level = rows.Any(r => r.Level == AreaLevel.Warning) ? AreaLevel.Warning : AreaLevel.Ok;
-        if (f.WakeArmed.Count > 0) parts.Add(AreaModuleBase.Plural(f.WakeArmed.Count, "wake device"));
+        if (f.WakeArmed.Count > 0) parts.Add(f.WakeArmed.Count == 1 ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Summary.WakeDeviceOne") : global::RemotePCDiagnostics.Core.Localization.CoreText.L("Summary.WakeDeviceMany", f.WakeArmed.Count));
         return new("devices", Title, level,
             f.WakeArmed.Count == 0 ? "Only the power button wakes the PC" : AreaModuleBase.Plural(f.WakeArmed.Count, "device") + " can wake the PC",
             networkArmed > 0 ? $"{AreaModuleBase.Plural(networkArmed, "network adapter")} among them" : "Keyboard, mouse and other devices",
