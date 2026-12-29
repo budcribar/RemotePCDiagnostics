@@ -16,7 +16,7 @@ public sealed class WindowsPipeSecurityTests
     /// Checking who calls must not leave the caller's identity on the work the request starts: undoing a change ran as the signed-in
     /// person instead of as the Agent, and Windows refused it.
     /// </summary>
-    [Fact]
+    [Fact(Timeout = 30_000)]
     public async Task Inspecting_the_caller_leaves_no_impersonation_on_the_work_that_follows()
     {
         Assert.SkipUnless(OperatingSystem.IsWindows(), "Impersonates a Windows named-pipe client.");
@@ -28,8 +28,8 @@ public sealed class WindowsPipeSecurityTests
         await using var client = new NamedPipeClientStream(".", name, PipeDirection.InOut, PipeOptions.Asynchronous);
         await Task.WhenAll(server.WaitForConnectionAsync(ct), client.ConnectAsync(ct));
         // Windows lets the server act as the client only after it has read something from it.
-        await client.WriteAsync(new byte[] { 1 }, ct);
-        await server.ReadExactlyAsync(new byte[1], ct);
+        // Both at once: the pipe has no buffer, so a write ends only when the other side reads it.
+        await Task.WhenAll(client.WriteAsync(new byte[] { 1 }, ct).AsTask(), server.ReadExactlyAsync(new byte[1], ct).AsTask());
 
         var peer = PeerIdentity.InspectNamedPipeWithImpersonation(server, PeerIdentity.InspectNamedPipeBasic(server));
         var laterWork = await Task.Run(IsImpersonating, ct);
