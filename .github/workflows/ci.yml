@@ -69,7 +69,7 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup-rpcd
       - name: Test workflow, saved-state resume, and client reports
         run: dotnet test --project tests/RemotePCDiagnostics.Tests/RemotePCDiagnostics.Tests.csproj -c Release --filter-class "RemotePCDiagnostics.Tests.WorkflowTests" --report-xunit-trx --report-xunit-trx-filename workflow.trx --results-directory artifacts/workflow-tests
@@ -83,7 +83,7 @@ jobs:
           "Service workflow tests: $($counts.passed) passed"
       - name: Upload workflow test results
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: service-workflow-results
           path: artifacts/workflow-tests/
@@ -96,7 +96,7 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup-rpcd
 
       - name: Restore
@@ -166,7 +166,7 @@ jobs:
         run: dotnet test --solution RemotePCDiagnostics.sln -c Release --no-build --report-xunit-trx --results-directory artifacts/test-results
 
       # Browser-only checks against the UI source (no Host needed), so they run here instead of in the smoke job.
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 20
 
@@ -224,7 +224,7 @@ jobs:
       # Logs and test results only (no binaries), and only when the job failed.
       - name: Upload logs
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ci-logs-build-test
           path: |
@@ -246,11 +246,11 @@ jobs:
       contents: read
       id-token: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup-rpcd
       - name: Sign in to Artifact Signing (main and v* tags)
         if: env.SIGN_RELEASE == 'true'
-        uses: azure/login@v2
+        uses: azure/login@v3
         with:
           client-id: ${{ vars.AZURE_CLIENT_ID }}
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
@@ -460,7 +460,7 @@ jobs:
 
       - name: Upload Windows installer
         if: env.PUBLISH_ARTIFACTS == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: RemotePCDiagnostics-Setup-win-x64
           path: |
@@ -472,7 +472,7 @@ jobs:
       # Logs and test results only (no binaries), and only when the job failed.
       - name: Upload logs
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ci-logs-installer
           path: |
@@ -492,11 +492,11 @@ jobs:
       contents: read
       id-token: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup-rpcd
       - name: Sign in to Artifact Signing (main and v* tags)
         if: env.SIGN_RELEASE == 'true'
-        uses: azure/login@v2
+        uses: azure/login@v3
         with:
           client-id: ${{ vars.AZURE_CLIENT_ID }}
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
@@ -598,7 +598,7 @@ jobs:
 
       - name: Upload Windows ARM64 installer and Fleet Agent
         if: env.PUBLISH_ARTIFACTS == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: RemotePCDiagnostics-Arm64
           path: |
@@ -622,7 +622,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup-rpcd
       - name: Build Microsoft Store MSIX package (win-arm64)
         shell: pwsh
@@ -653,7 +653,7 @@ jobs:
 
       - name: Upload Microsoft Store MSIX package (win-arm64)
         if: env.PUBLISH_ARTIFACTS == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: RemotePCDiagnostics-Msix-win-arm64
           path: |
@@ -675,11 +675,11 @@ jobs:
       contents: read
       id-token: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup-rpcd
       - name: Sign in to Artifact Signing (main and v* tags)
         if: env.SIGN_RELEASE == 'true'
-        uses: azure/login@v2
+        uses: azure/login@v3
         with:
           client-id: ${{ vars.AZURE_CLIENT_ID }}
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
@@ -937,7 +937,7 @@ jobs:
 
       - name: Upload TestShop demo bundle installer
         if: env.PUBLISH_ARTIFACTS == 'true' || env.FULL_RELEASE != 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: RemotePCDiagnostics-TestShop-Setup-win-x64
           path: |
@@ -955,7 +955,7 @@ jobs:
       # Logs and test results only (no binaries), and only when the job failed.
       - name: Upload logs
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ci-logs-testshop
           path: |
@@ -975,11 +975,11 @@ jobs:
       contents: read
       id-token: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup-rpcd
       - name: Sign in to Artifact Signing (main and v* tags)
         if: env.SIGN_RELEASE == 'true'
-        uses: azure/login@v2
+        uses: azure/login@v3
         with:
           client-id: ${{ vars.AZURE_CLIENT_ID }}
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
@@ -1088,7 +1088,7 @@ jobs:
           "Built ARM64 TestShop, Setup, and Agent MSI installers."
 
       - name: Upload ARM64 TestShop demo bundle installer
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: RemotePCDiagnostics-TestShop-Setup-win-arm64
           path: |
@@ -1103,7 +1103,7 @@ jobs:
 
       - name: Upload logs
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ci-logs-testshop-arm64
           path: |
@@ -1123,11 +1123,11 @@ jobs:
       contents: read
       id-token: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup-rpcd
       - name: Sign in to Artifact Signing (main and v* tags)
         if: env.SIGN_RELEASE == 'true'
-        uses: azure/login@v2
+        uses: azure/login@v3
         with:
           client-id: ${{ vars.AZURE_CLIENT_ID }}
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
@@ -1267,7 +1267,7 @@ jobs:
 
       - name: Upload standalone MSP Fleet Agent
         if: env.PUBLISH_ARTIFACTS == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: RemotePCDiagnostics-Agent-win-x64
           path: |
@@ -1284,9 +1284,9 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 20
 
@@ -1415,7 +1415,7 @@ jobs:
 
       - name: Upload Microsoft Store MSIX package
         if: env.PUBLISH_ARTIFACTS == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: RemotePCDiagnostics-Msix-win-x64
           path: |
@@ -1521,7 +1521,7 @@ jobs:
 
       - name: Upload Partner Center Store screenshots (1920x1080)
         if: env.FULL_RELEASE == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: partner-center-screenshots
           path: artifacts/store-screenshots/*.png
@@ -1531,7 +1531,7 @@ jobs:
       # Logs and test results only (no binaries), and only when the job failed.
       - name: Upload logs
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ci-logs-smoke
           path: |
@@ -1551,11 +1551,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           path: RemotePCDiagnostics
 
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 11.0.x
 
@@ -1622,7 +1622,7 @@ jobs:
             (cd artifacts/app-release && sha256sum "$name" > "$name.sha256" && sha256sum --check --strict "$name.sha256")
           done
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: RemotePCDiagnostics-Linux-x64
           path: |
@@ -1631,7 +1631,7 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: RemotePCDiagnostics-Linux-arm64
           path: |
@@ -1640,7 +1640,7 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: RemotePCDiagnostics-Simulator-linux-x64
           path: |
@@ -1649,7 +1649,7 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: RemotePCDiagnostics-Simulator-linux-arm64
           path: |
@@ -1670,55 +1670,55 @@ jobs:
       contents: write
     steps:
       - name: Download Windows installer artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: RemotePCDiagnostics-Setup-win-x64
           path: release-assets
 
       - name: Download Windows ARM64 installer and Fleet Agent artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: RemotePCDiagnostics-Arm64
           path: release-assets
 
       - name: Download TestShop demo bundle artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: RemotePCDiagnostics-TestShop-Setup-win-x64
           path: release-assets
 
       - name: Download Microsoft Store MSIX artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: RemotePCDiagnostics-Msix-win-x64
           path: release-assets
 
       - name: Download Microsoft Store MSIX artifact (win-arm64)
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: RemotePCDiagnostics-Msix-win-arm64
           path: release-assets
 
       - name: Download standalone MSP Fleet Agent artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: RemotePCDiagnostics-Agent-win-x64
           path: release-assets
 
       - name: Download Linux Simulator package artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: RemotePCDiagnostics-Simulator-linux-x64
           path: release-assets
 
       - name: Download Linux Simulator package artifact (linux-arm64)
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: RemotePCDiagnostics-Simulator-linux-arm64
           path: release-assets
 
       - name: Download Linux app package artifacts (linux-x64, linux-arm64)
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           pattern: RemotePCDiagnostics-Linux-*
           merge-multiple: true
@@ -1854,13 +1854,13 @@ jobs:
       contents: write
     steps:
       - name: Download TestShop x64 demo bundle artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: RemotePCDiagnostics-TestShop-Setup-win-x64
           path: release-assets
 
       - name: Download TestShop ARM64 demo bundle artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: RemotePCDiagnostics-TestShop-Setup-win-arm64
           path: release-assets
@@ -1868,19 +1868,19 @@ jobs:
       # The release notes below name this run's build version, and a Linux simulated PC's update installs the package found next to
       # them: without this the prerelease kept the last full release's .deb, so an update to 1.4.0-ci.2501.1 reinstalled an older build.
       - name: Download Linux Simulator package artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: RemotePCDiagnostics-Simulator-linux-x64
           path: release-assets
 
       - name: Download Linux Simulator package artifact (linux-arm64)
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: RemotePCDiagnostics-Simulator-linux-arm64
           path: release-assets
 
       - name: Download Linux app package artifacts (linux-x64, linux-arm64)
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           pattern: RemotePCDiagnostics-Linux-*
           merge-multiple: true

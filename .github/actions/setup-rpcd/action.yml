@@ -3,7 +3,7 @@ description: Installs the .NET SDK and makes sure the PeakSWC.RemoteBlazorWebVie
 runs:
   using: composite
   steps:
-    - uses: actions/setup-dotnet@v4
+    - uses: actions/setup-dotnet@v6
       with:
         dotnet-version: 11.0.x
 
