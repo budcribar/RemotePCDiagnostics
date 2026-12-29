@@ -36,47 +36,47 @@ internal static class GrpcElevatedToolRouter
             case "ipconfig.exe":
             case "netsh.exe":
                 if (TryMapNetworkTool(operationId, leaf, args, timeoutMs) is { } netReq)
-                    return (true, ToProcessResult(await client.RunNetworkToolAsync(netReq, cancellationToken: ct).ConfigureAwait(false)), null);
+                    return (true, ToProcessResult(await client.RunNetworkToolAsync(netReq, cancellationToken: ct).ConfigureAwait(false), ct), null);
                 return (false, null, $"Unsupported {leaf} arguments.");
 
             case "powercfg.exe":
                 if (TryMapHibernationSetting(operationId, args) is { } hiberReq)
-                    return (true, ToProcessResult(await client.ApplySystemSettingAsync(hiberReq, cancellationToken: ct).ConfigureAwait(false)), null);
+                    return (true, ToProcessResult(await client.ApplySystemSettingAsync(hiberReq, cancellationToken: ct).ConfigureAwait(false), ct), null);
                 if (TryMapPowerCfg(operationId, args, timeoutMs) is { } pwrReq)
-                    return (true, ToProcessResult(await client.RunPowerCfgAsync(pwrReq, cancellationToken: ct).ConfigureAwait(false)), null);
+                    return (true, ToProcessResult(await client.RunPowerCfgAsync(pwrReq, cancellationToken: ct).ConfigureAwait(false), ct), null);
                 return (false, null, "Unsupported powercfg.exe arguments.");
 
             case "wevtutil.exe":
                 if (TryMapEventLogQuery(operationId, args, timeoutMs) is { } evtReq)
-                    return (true, ToProcessResult(await client.QueryEventLogAsync(evtReq, cancellationToken: ct).ConfigureAwait(false)), null);
+                    return (true, ToProcessResult(await client.QueryEventLogAsync(evtReq, cancellationToken: ct).ConfigureAwait(false), ct), null);
                 return (false, null, "Unsupported wevtutil.exe arguments.");
 
             case "pnputil.exe":
                 if (TryMapPnpTool(operationId, args, timeoutMs) is { } pnpReq)
-                    return (true, ToProcessResult(await client.RunPnpToolAsync(pnpReq, cancellationToken: ct).ConfigureAwait(false)), null);
+                    return (true, ToProcessResult(await client.RunPnpToolAsync(pnpReq, cancellationToken: ct).ConfigureAwait(false), ct), null);
                 return (false, null, "Unsupported pnputil.exe arguments.");
 
             case "shutdown.exe":
             case "shutdown":
                 if (TryMapShutdown(operationId, leaf, args) is { } shutdownReq)
-                    return (true, ToProcessResult(await client.ManageShutdownAsync(shutdownReq, cancellationToken: ct).ConfigureAwait(false)), null);
+                    return (true, ToProcessResult(await client.ManageShutdownAsync(shutdownReq, cancellationToken: ct).ConfigureAwait(false), ct), null);
                 return (false, null, $"Unsupported {leaf} arguments.");
 
             case "tpmtool.exe":
                 if (args.Count == 1 && args[0].Equals("getdeviceinformation", StringComparison.OrdinalIgnoreCase))
-                    return (true, ToProcessResult(await client.GetSystemInfoToolAsync(WithTimeout(new SystemInfoToolRequest { OperationId = operationId, Tool = SystemInfoToolRequest.Types.Tool.TpmDeviceInfo }, timeoutMs), cancellationToken: ct).ConfigureAwait(false)), null);
+                    return (true, ToProcessResult(await client.GetSystemInfoToolAsync(WithTimeout(new SystemInfoToolRequest { OperationId = operationId, Tool = SystemInfoToolRequest.Types.Tool.TpmDeviceInfo }, timeoutMs), cancellationToken: ct).ConfigureAwait(false), ct), null);
                 return (false, null, "Unsupported tpmtool.exe arguments.");
 
             case "dsregcmd.exe":
                 if (args.Count == 1 && args[0].Equals("/status", StringComparison.OrdinalIgnoreCase))
-                    return (true, ToProcessResult(await client.GetSystemInfoToolAsync(WithTimeout(new SystemInfoToolRequest { OperationId = operationId, Tool = SystemInfoToolRequest.Types.Tool.DsregcmdStatus }, timeoutMs), cancellationToken: ct).ConfigureAwait(false)), null);
+                    return (true, ToProcessResult(await client.GetSystemInfoToolAsync(WithTimeout(new SystemInfoToolRequest { OperationId = operationId, Tool = SystemInfoToolRequest.Types.Tool.DsregcmdStatus }, timeoutMs), cancellationToken: ct).ConfigureAwait(false), ct), null);
                 return (false, null, "Unsupported dsregcmd.exe arguments.");
 
             case "w32tm.exe":
                 if (args.Count == 3 && args[0].Equals("/query", StringComparison.OrdinalIgnoreCase))
-                    return (true, ToProcessResult(await client.GetSystemInfoToolAsync(WithTimeout(new SystemInfoToolRequest { OperationId = operationId, Tool = SystemInfoToolRequest.Types.Tool.W32TmQueryStatus }, timeoutMs), cancellationToken: ct).ConfigureAwait(false)), null);
+                    return (true, ToProcessResult(await client.GetSystemInfoToolAsync(WithTimeout(new SystemInfoToolRequest { OperationId = operationId, Tool = SystemInfoToolRequest.Types.Tool.W32TmQueryStatus }, timeoutMs), cancellationToken: ct).ConfigureAwait(false), ct), null);
                 if (args.Count == 2 && args[0].Equals("/resync", StringComparison.OrdinalIgnoreCase) && args[1].Equals("/force", StringComparison.OrdinalIgnoreCase))
-                    return (true, ToProcessResult(await client.SyncSystemTimeAsync(new SyncSystemTimeRequest { OperationId = operationId, Mode = SyncSystemTimeRequest.Types.Mode.ResyncNow }, cancellationToken: ct).ConfigureAwait(false)), null);
+                    return (true, ToProcessResult(await client.SyncSystemTimeAsync(new SyncSystemTimeRequest { OperationId = operationId, Mode = SyncSystemTimeRequest.Types.Mode.ResyncNow }, cancellationToken: ct).ConfigureAwait(false), ct), null);
                 return (false, null, "Unsupported w32tm.exe arguments.");
 
             case "cleanmgr.exe":
@@ -98,7 +98,7 @@ internal static class GrpcElevatedToolRouter
 
             case "ufw":
                 if (args is ["--force", "enable"])
-                    return (true, ToProcessResult(await client.EnableFirewallAsync(new EnableFirewallRequest { OperationId = operationId }, cancellationToken: ct).ConfigureAwait(false)), null);
+                    return (true, ToProcessResult(await client.EnableFirewallAsync(new EnableFirewallRequest { OperationId = operationId }, cancellationToken: ct).ConfigureAwait(false), ct), null);
                 return (false, null, "Unsupported ufw arguments.");
 
             case "apt-get":
@@ -115,17 +115,17 @@ internal static class GrpcElevatedToolRouter
 
             case "smartctl":
                 if (TryMapSmartCtl(operationId, args, timeoutMs) is { } smartReq)
-                    return (true, ToProcessResult(await client.RunSmartCtlAsync(smartReq, cancellationToken: ct).ConfigureAwait(false)), null);
+                    return (true, ToProcessResult(await client.RunSmartCtlAsync(smartReq, cancellationToken: ct).ConfigureAwait(false), ct), null);
                 return (false, null, "Unsupported smartctl arguments.");
 
             case "dd":
                 if (TryMapSurfaceSample(operationId, args, timeoutMs) is { } ddReq)
-                    return (true, ToProcessResult(await client.SampleBlockDeviceSurfaceAsync(ddReq, cancellationToken: ct).ConfigureAwait(false)), null);
+                    return (true, ToProcessResult(await client.SampleBlockDeviceSurfaceAsync(ddReq, cancellationToken: ct).ConfigureAwait(false), ct), null);
                 return (false, null, "Unsupported dd arguments.");
 
             case "fwupdmgr":
                 if (args is ["refresh"])
-                    return (true, ToProcessResult(await client.RefreshFirmwareCatalogAsync(new RefreshFirmwareCatalogRequest { OperationId = operationId }, cancellationToken: ct).ConfigureAwait(false)), null);
+                    return (true, ToProcessResult(await client.RefreshFirmwareCatalogAsync(new RefreshFirmwareCatalogRequest { OperationId = operationId }, cancellationToken: ct).ConfigureAwait(false), ct), null);
                 if (args.Count >= 1 && args[0] == "update")
                 {
                     var req = new InstallFirmwareRequest
@@ -142,7 +142,7 @@ internal static class GrpcElevatedToolRouter
 
             case "timedatectl":
                 if (args is ["set-ntp", "true"])
-                    return (true, ToProcessResult(await client.SyncSystemTimeAsync(new SyncSystemTimeRequest { OperationId = operationId, Mode = SyncSystemTimeRequest.Types.Mode.EnableNtp }, cancellationToken: ct).ConfigureAwait(false)), null);
+                    return (true, ToProcessResult(await client.SyncSystemTimeAsync(new SyncSystemTimeRequest { OperationId = operationId, Mode = SyncSystemTimeRequest.Types.Mode.EnableNtp }, cancellationToken: ct).ConfigureAwait(false), ct), null);
                 return (false, null, "Unsupported timedatectl arguments.");
 
             default:
@@ -339,7 +339,7 @@ internal static class GrpcElevatedToolRouter
         CancellationToken ct)
     {
         if (args is ["reboot", "--firmware-setup"])
-            return UnaryAsync(client.ManageShutdownAsync(new ShutdownRequest { OperationId = operationId, RestartToFirmwareSetup = new Empty() }, cancellationToken: ct));
+            return UnaryAsync(client.ManageShutdownAsync(new ShutdownRequest { OperationId = operationId, RestartToFirmwareSetup = new Empty() }, cancellationToken: ct), ct);
 
         if (args is ["enable", "--now", "dnf-automatic.timer"])
         {
@@ -371,7 +371,7 @@ internal static class GrpcElevatedToolRouter
                     OperationId = operationId,
                     ServiceName = unit,
                     State = action,
-                }, cancellationToken: ct));
+                }, cancellationToken: ct), ct);
             }
         }
 
@@ -517,8 +517,8 @@ internal static class GrpcElevatedToolRouter
         return req;
     }
 
-    private static async Task<ProcessResult> UnaryAsync(AsyncUnaryCall<OperationOutcome> call)
-        => ToProcessResult(await call.ConfigureAwait(false));
+    private static async Task<ProcessResult> UnaryAsync(AsyncUnaryCall<OperationOutcome> call, CancellationToken ct)
+        => ToProcessResult(await call.ConfigureAwait(false), ct);
 
     private static async Task<ProcessResult> StreamAsync(
         string operationId,
@@ -549,7 +549,7 @@ internal static class GrpcElevatedToolRouter
             }
         }
 
-        var mapped = OperationOutcomeMapper.FromOutcome(cursor.Outcome);
+        var mapped = OperationOutcomeMapper.FromOutcome(cursor.Outcome, ct);
         var combinedStdOut = stdout.Count > 0 ? string.Join(Environment.NewLine, stdout) : mapped.StdOut;
         var stdErr = !string.IsNullOrEmpty(mapped.StdErr) ? mapped.StdErr : (mapped.Ok ? "" : mapped.Error);
         return new ProcessResult(
@@ -559,9 +559,9 @@ internal static class GrpcElevatedToolRouter
             TimedOut: mapped.ErrorKind == BridgeErrorKind.OperationTimedOut);
     }
 
-    private static ProcessResult ToProcessResult(OperationOutcome outcome)
+    private static ProcessResult ToProcessResult(OperationOutcome outcome, CancellationToken ct)
     {
-        var mapped = OperationOutcomeMapper.FromOutcome(outcome);
+        var mapped = OperationOutcomeMapper.FromOutcome(outcome, ct);
         var stdErr = !string.IsNullOrEmpty(mapped.StdErr) ? mapped.StdErr : (mapped.Ok ? "" : mapped.Error);
         return new ProcessResult(
             ExitCode: mapped.ExitCode ?? (mapped.Ok ? 0 : -1),

@@ -115,6 +115,63 @@ public sealed class GrpcElevatedCommandBridgeParityTests
         }
     }
 
+    /// <summary>The Agent's "cancelled" answer can beat the end of the cancelled call: still a cancellation, not a failed result.</summary>
+    [Theory]
+    [InlineData("audit")]
+    [InlineData("script")]
+    [InlineData("repair")]
+    [InlineData("tool")]
+    public async Task An_agents_cancelled_answer_after_the_caller_cancelled_is_a_cancellation(string call)
+    {
+        using var cts = new CancellationTokenSource();
+        using var bridge = new GrpcElevatedCommandBridge(new AgentControl.AgentControlClient(
+            AnswersAfter(cts.Cancel, new OperationResult { Ok = false, ErrorCode = ErrorCode.Cancelled, Error = "cancelled" })));
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => CallAsync(bridge, call, cts.Token));
+    }
+
+    [Theory]
+    [InlineData("audit")]
+    [InlineData("script")]
+    [InlineData("repair")]
+    [InlineData("tool")]
+    public async Task Work_that_finished_as_the_caller_cancelled_keeps_its_result(string call)
+    {
+        using var cts = new CancellationTokenSource();
+        using var bridge = new GrpcElevatedCommandBridge(new AgentControl.AgentControlClient(
+            AnswersAfter(cts.Cancel, new OperationResult { Ok = true, ExitCode = 0, StdOut = "done" })));
+
+        Assert.Equal(0, (await CallAsync(bridge, call, cts.Token))?.ExitCode);
+    }
+
+    private static async Task<RemotePCDiagnostics.Core.Osquery.ProcessResult?> CallAsync(GrpcElevatedCommandBridge bridge, string call, CancellationToken ct) => call switch
+    {
+        "audit" => (await bridge.RunSecurityAuditAsync(TimeSpan.FromMinutes(1), ct))?.Process,
+        "script" => await bridge.RunAgentScriptAsync(new AdminPipeScript(AgentScripts.OptimizeVolume, ["C"]), TimeSpan.FromMinutes(1), ct),
+        "repair" => await bridge.RunElevatedAsync("sfc.exe", ["/scannow"], TimeSpan.FromMinutes(1), ct),
+        _ => await bridge.RunElevatedAsync("ipconfig.exe", ["/flushdns"], TimeSpan.FromMinutes(1), ct),
+    };
+
+    private static FakeCallInvoker AnswersAfter(Action before, OperationResult result)
+    {
+        const string service = "/rpcd.agent.v1.AgentControl/";
+        var invoker = new FakeCallInvoker();
+        invoker.OnUnary<CancelOperationRequest, CancelOperationResponse>(service + "CancelOperation",
+            _ => new CancelOperationResponse { Outcome = CancelOutcome.Accepted });
+        invoker.OnUnary<NetworkToolRequest, OperationOutcome>(service + "RunNetworkTool", _ => { before(); return new OperationOutcome { Result = result }; });
+        invoker.OnServerStream<SecurityAuditRequest, OperationUpdate>(service + "RunSecurityAudit", r => Stream(r.OperationId));
+        invoker.OnServerStream<SystemFileRepairRequest, OperationUpdate>(service + "RunSystemFileRepair", r => Stream(r.OperationId));
+        invoker.OnServerStream<OptimizeVolumesRequest, OperationUpdate>(service + "OptimizeVolumes", r => Stream(r.OperationId));
+        return invoker;
+
+        async IAsyncEnumerable<OperationUpdate> Stream(string opId)
+        {
+            await Task.Yield();
+            before();
+            yield return new OperationUpdate { OperationId = opId, Sequence = 1, Stage = OperationStage.Completed, Outcome = new OperationOutcome { Result = result } };
+        }
+    }
+
     private sealed class FakeCallInvoker : CallInvoker
     {
         private readonly Dictionary<string, Func<object, object>> _unaryHandlers = new(StringComparer.Ordinal);
