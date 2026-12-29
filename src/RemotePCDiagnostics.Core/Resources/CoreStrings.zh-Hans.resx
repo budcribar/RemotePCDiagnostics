@@ -2603,4 +2603,67 @@
   <data name="Summary.NetworkNoErrors" xml:space="preserve">
     <value> · 无错误</value>
   </data>
+  <data name="Summary.DisplayOne" xml:space="preserve">
+    <value>1台显示器</value>
+  </data>
+  <data name="Summary.DisplayMany" xml:space="preserve">
+    <value>{0}台显示器</value>
+  </data>
+  <data name="Summary.DisplayIssueOne" xml:space="preserve">
+    <value>1个显示问题</value>
+  </data>
+  <data name="Summary.DisplayIssueMany" xml:space="preserve">
+    <value>{0}个显示问题</value>
+  </data>
+  <data name="Summary.NoSleep" xml:space="preserve">
+    <value>无睡眠</value>
+  </data>
+  <data name="Summary.SleepBlockerOne" xml:space="preserve">
+    <value>1个睡眠阻止项</value>
+  </data>
+  <data name="Summary.SleepBlockerMany" xml:space="preserve">
+    <value>{0}个睡眠阻止项</value>
+  </data>
+  <data name="Summary.AdaptersConnectedOne" xml:space="preserve">
+    <value>1个适配器中已连接{0}个</value>
+  </data>
+  <data name="Summary.AdaptersConnectedMany" xml:space="preserve">
+    <value>{1}个适配器中已连接{0}个</value>
+  </data>
+  <data name="Summary.SecurityAllGood" xml:space="preserve">
+    <value>所有关键安全设置正常</value>
+  </data>
+  <data name="Summary.SecurityWorthChangingOne" xml:space="preserve">
+    <value>1项建议更改的设置</value>
+  </data>
+  <data name="Summary.SecurityWorthChangingMany" xml:space="preserve">
+    <value>{0}项建议更改的设置</value>
+  </data>
+  <data name="Summary.SecurityFixableHere" xml:space="preserve">
+    <value>（{0}项可在此修复）</value>
+  </data>
+  <data name="Summary.EncryptionPaused" xml:space="preserve">
+    <value>{0}的加密已暂停</value>
+  </data>
+  <data name="Summary.PuaOff" xml:space="preserve">
+    <value>潜在不受欢迎应用阻止已关闭</value>
+  </data>
+  <data name="Summary.NetworkProtectionOff" xml:space="preserve">
+    <value>网络保护已关闭</value>
+  </data>
+  <data name="Summary.AgoToday" xml:space="preserve">
+    <value>今天</value>
+  </data>
+  <data name="Summary.AgoYesterday" xml:space="preserve">
+    <value>昨天</value>
+  </data>
+  <data name="Summary.ProgramsCountOne" xml:space="preserve">
+    <value>1个程序</value>
+  </data>
+  <data name="Summary.ProgramsCountMany" xml:space="preserve">
+    <value>{0}个程序</value>
+  </data>
+  <data name="Summary.UptimeUp" xml:space="preserve">
+    <value>已运行 {0}</value>
+  </data>
 </root>

@@ -2603,4 +2603,67 @@ Zum Rückgängigmachen ist der Agent erforderlich, der beim Start eine Administr
   <data name="Summary.NetworkNoErrors" xml:space="preserve">
     <value> · keine Fehler</value>
   </data>
+  <data name="Summary.DisplayOne" xml:space="preserve">
+    <value>1 Bildschirm</value>
+  </data>
+  <data name="Summary.DisplayMany" xml:space="preserve">
+    <value>{0} Bildschirme</value>
+  </data>
+  <data name="Summary.DisplayIssueOne" xml:space="preserve">
+    <value>1 Bildschirmproblem</value>
+  </data>
+  <data name="Summary.DisplayIssueMany" xml:space="preserve">
+    <value>{0} Bildschirmprobleme</value>
+  </data>
+  <data name="Summary.NoSleep" xml:space="preserve">
+    <value>Kein Ruhezustand</value>
+  </data>
+  <data name="Summary.SleepBlockerOne" xml:space="preserve">
+    <value>1 Ruhezustand-Blocker</value>
+  </data>
+  <data name="Summary.SleepBlockerMany" xml:space="preserve">
+    <value>{0} Ruhezustand-Blocker</value>
+  </data>
+  <data name="Summary.AdaptersConnectedOne" xml:space="preserve">
+    <value>{0} von 1 Adapter verbunden</value>
+  </data>
+  <data name="Summary.AdaptersConnectedMany" xml:space="preserve">
+    <value>{0} von {1} Adaptern verbunden</value>
+  </data>
+  <data name="Summary.SecurityAllGood" xml:space="preserve">
+    <value>Alle wichtigen Sicherheitseinstellungen sind in Ordnung</value>
+  </data>
+  <data name="Summary.SecurityWorthChangingOne" xml:space="preserve">
+    <value>1 Einstellung sollte geändert werden</value>
+  </data>
+  <data name="Summary.SecurityWorthChangingMany" xml:space="preserve">
+    <value>{0} Einstellungen sollten geändert werden</value>
+  </data>
+  <data name="Summary.SecurityFixableHere" xml:space="preserve">
+    <value> ({0} hier behebbar)</value>
+  </data>
+  <data name="Summary.EncryptionPaused" xml:space="preserve">
+    <value>Verschlüsselung von {0} ist pausiert</value>
+  </data>
+  <data name="Summary.PuaOff" xml:space="preserve">
+    <value>Blockierung unerwünschter Apps ist aus</value>
+  </data>
+  <data name="Summary.NetworkProtectionOff" xml:space="preserve">
+    <value>Netzwerkschutz ist aus</value>
+  </data>
+  <data name="Summary.AgoToday" xml:space="preserve">
+    <value>heute</value>
+  </data>
+  <data name="Summary.AgoYesterday" xml:space="preserve">
+    <value>gestern</value>
+  </data>
+  <data name="Summary.ProgramsCountOne" xml:space="preserve">
+    <value>1 Programm</value>
+  </data>
+  <data name="Summary.ProgramsCountMany" xml:space="preserve">
+    <value>{0} Programme</value>
+  </data>
+  <data name="Summary.UptimeUp" xml:space="preserve">
+    <value>Laufzeit {0}</value>
+  </data>
 </root>

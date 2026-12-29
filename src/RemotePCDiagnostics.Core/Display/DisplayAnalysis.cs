@@ -216,8 +216,8 @@ public static class DisplayAnalysis
         cards.Add(new("displays", "Displays", warn > 0 ? AreaLevel.Warning : AreaLevel.Ok, headline, meta,
             ["Display", "Connected by", "Resolution", "Refresh rate", "Scaling", "HDR", "Graphics", "Status"], rows,
             EmptyText: "No display detected. On a PC with no monitor, the checks still run; plug one in to test its outputs.", PreserveRowOrder: true));
-        parts.Add(monitors.Count == 0 ? "No display" : active == monitors.Count ? Plural(monitors.Count, "display") : $"{active} of {Plural(monitors.Count, "display")} in use");
-        if (warn > 0) parts.Add(Plural(warn, "display issue"));
+        parts.Add(monitors.Count == 0 ? "No display" : active == monitors.Count ? (monitors.Count == 1 ? Localization.CoreText.L("Summary.DisplayOne") : Localization.CoreText.L("Summary.DisplayMany", monitors.Count)) : $"{active} of {Plural(monitors.Count, "display")} in use");
+        if (warn > 0) parts.Add(warn == 1 ? Localization.CoreText.L("Summary.DisplayIssueOne") : Localization.CoreText.L("Summary.DisplayIssueMany", warn));
     }
 
     private static void AddEdid(List<AreaCard> cards, List<string> parts, DisplaySnapshot s)

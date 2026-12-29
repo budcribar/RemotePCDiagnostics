@@ -2603,4 +2603,67 @@ Desfazer alterações requer o Agente, que solicita aprovação de administrador
   <data name="Summary.NetworkNoErrors" xml:space="preserve">
     <value> · sem erros</value>
   </data>
+  <data name="Summary.DisplayOne" xml:space="preserve">
+    <value>1 tela</value>
+  </data>
+  <data name="Summary.DisplayMany" xml:space="preserve">
+    <value>{0} telas</value>
+  </data>
+  <data name="Summary.DisplayIssueOne" xml:space="preserve">
+    <value>1 problema de tela</value>
+  </data>
+  <data name="Summary.DisplayIssueMany" xml:space="preserve">
+    <value>{0} problemas de tela</value>
+  </data>
+  <data name="Summary.NoSleep" xml:space="preserve">
+    <value>Sem suspensão</value>
+  </data>
+  <data name="Summary.SleepBlockerOne" xml:space="preserve">
+    <value>1 bloqueio de suspensão</value>
+  </data>
+  <data name="Summary.SleepBlockerMany" xml:space="preserve">
+    <value>{0} bloqueios de suspensão</value>
+  </data>
+  <data name="Summary.AdaptersConnectedOne" xml:space="preserve">
+    <value>{0} de 1 adaptador conectado</value>
+  </data>
+  <data name="Summary.AdaptersConnectedMany" xml:space="preserve">
+    <value>{0} de {1} adaptadores conectados</value>
+  </data>
+  <data name="Summary.SecurityAllGood" xml:space="preserve">
+    <value>Todas as principais configurações de segurança estão corretas</value>
+  </data>
+  <data name="Summary.SecurityWorthChangingOne" xml:space="preserve">
+    <value>1 configuração recomendada para alterar</value>
+  </data>
+  <data name="Summary.SecurityWorthChangingMany" xml:space="preserve">
+    <value>{0} configurações recomendadas para alterar</value>
+  </data>
+  <data name="Summary.SecurityFixableHere" xml:space="preserve">
+    <value> ({0} podem ser corrigidas aqui)</value>
+  </data>
+  <data name="Summary.EncryptionPaused" xml:space="preserve">
+    <value>A criptografia de {0} está pausada</value>
+  </data>
+  <data name="Summary.PuaOff" xml:space="preserve">
+    <value>Bloqueio de apps indesejados desativado</value>
+  </data>
+  <data name="Summary.NetworkProtectionOff" xml:space="preserve">
+    <value>Proteção de rede desativada</value>
+  </data>
+  <data name="Summary.AgoToday" xml:space="preserve">
+    <value>hoje</value>
+  </data>
+  <data name="Summary.AgoYesterday" xml:space="preserve">
+    <value>ontem</value>
+  </data>
+  <data name="Summary.ProgramsCountOne" xml:space="preserve">
+    <value>1 programa</value>
+  </data>
+  <data name="Summary.ProgramsCountMany" xml:space="preserve">
+    <value>{0} programas</value>
+  </data>
+  <data name="Summary.UptimeUp" xml:space="preserve">
+    <value>Ativo há {0}</value>
+  </data>
 </root>

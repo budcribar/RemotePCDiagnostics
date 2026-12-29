@@ -2603,4 +2603,67 @@ L'annulation nécessite l'Agent, qui demande une approbation administrateur au d
   <data name="Summary.NetworkNoErrors" xml:space="preserve">
     <value> · aucune erreur</value>
   </data>
+  <data name="Summary.DisplayOne" xml:space="preserve">
+    <value>1 écran</value>
+  </data>
+  <data name="Summary.DisplayMany" xml:space="preserve">
+    <value>{0} écrans</value>
+  </data>
+  <data name="Summary.DisplayIssueOne" xml:space="preserve">
+    <value>1 problème d&apos;affichage</value>
+  </data>
+  <data name="Summary.DisplayIssueMany" xml:space="preserve">
+    <value>problèmes d&apos;affichage ({0})</value>
+  </data>
+  <data name="Summary.NoSleep" xml:space="preserve">
+    <value>Pas de veille</value>
+  </data>
+  <data name="Summary.SleepBlockerOne" xml:space="preserve">
+    <value>1 bloqueur de veille</value>
+  </data>
+  <data name="Summary.SleepBlockerMany" xml:space="preserve">
+    <value>bloqueurs de veille ({0})</value>
+  </data>
+  <data name="Summary.AdaptersConnectedOne" xml:space="preserve">
+    <value>{0} sur 1 adaptateur connecté</value>
+  </data>
+  <data name="Summary.AdaptersConnectedMany" xml:space="preserve">
+    <value>{0} sur {1} adaptateurs connectés</value>
+  </data>
+  <data name="Summary.SecurityAllGood" xml:space="preserve">
+    <value>Tous les paramètres de sécurité essentiels sont bons</value>
+  </data>
+  <data name="Summary.SecurityWorthChangingOne" xml:space="preserve">
+    <value>1 paramètre à modifier</value>
+  </data>
+  <data name="Summary.SecurityWorthChangingMany" xml:space="preserve">
+    <value>{0} paramètres à modifier</value>
+  </data>
+  <data name="Summary.SecurityFixableHere" xml:space="preserve">
+    <value> ({0} corrigeables ici)</value>
+  </data>
+  <data name="Summary.EncryptionPaused" xml:space="preserve">
+    <value>Le chiffrement de {0} est en pause</value>
+  </data>
+  <data name="Summary.PuaOff" xml:space="preserve">
+    <value>Le blocage des applications indésirables est désactivé</value>
+  </data>
+  <data name="Summary.NetworkProtectionOff" xml:space="preserve">
+    <value>La protection réseau est désactivée</value>
+  </data>
+  <data name="Summary.AgoToday" xml:space="preserve">
+    <value>aujourd&apos;hui</value>
+  </data>
+  <data name="Summary.AgoYesterday" xml:space="preserve">
+    <value>hier</value>
+  </data>
+  <data name="Summary.ProgramsCountOne" xml:space="preserve">
+    <value>1 programme</value>
+  </data>
+  <data name="Summary.ProgramsCountMany" xml:space="preserve">
+    <value>{0} programmes</value>
+  </data>
+  <data name="Summary.UptimeUp" xml:space="preserve">
+    <value>Actif {0}</value>
+  </data>
 </root>

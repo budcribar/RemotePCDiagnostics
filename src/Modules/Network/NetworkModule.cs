@@ -238,7 +238,7 @@ public sealed class NetworkModule(INetworkSource source, SystemCommandRunner? co
 
         var connected = list.Count(a => a.IsConnected);
         var errored = list.Count(a => a.Level == AreaLevel.Warning);
-        var summary = (connected == 0 ? "Not connected to a network" : $"{connected} of {AreaModuleBase.Plural(list.Count, "adapter")} connected")
+        var summary = (connected == 0 ? "Not connected to a network" : list.Count == 1 ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Summary.AdaptersConnectedOne", connected) : global::RemotePCDiagnostics.Core.Localization.CoreText.L("Summary.AdaptersConnectedMany", connected, list.Count))
             + (errored > 0 ? $" · {errored} with errors"
                : list.Any(a => a.Errors > 0) ? " · errors within normal range"
                : list.Any(a => a.HasCounters) ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Summary.NetworkNoErrors") : "");

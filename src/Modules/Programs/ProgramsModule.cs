@@ -130,12 +130,12 @@ public sealed class ProgramsModule(IProgramsSource source, Func<DateOnly>? today
                 list.Select(p => new AreaRow(AreaLevel.Neutral, [p.Name, p.Version, p.Publisher, FormatDate(p.InstalledOn)],
                     [null, null, null, DateKey(p.InstalledOn)])).ToList(),
                 EmptyText: list.Count == 0 ? "No installed programs were found." : null));
-            parts.Add(AreaModuleBase.Plural(list.Count, "program"));
+            parts.Add(list.Count == 1 ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Summary.ProgramsCountOne") : global::RemotePCDiagnostics.Core.Localization.CoreText.L("Summary.ProgramsCountMany", list.Count));
         }
 
         var status = AreaReport.Worst(cards.Select(c => c.ErrorText is not null ? AreaLevel.Warning : c.Level));
         return new(cards, parts.Count > 0 ? string.Join(" · ", parts) : "Some details couldn't be read.", status);
     }
 
-    public static string Ago(int days) => days switch { <= 0 => "today", 1 => "yesterday", < 60 => $"{days} days ago", _ => $"{days / 30} months ago" };
+    public static string Ago(int days) => days switch { <= 0 => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Summary.AgoToday"), 1 => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Summary.AgoYesterday"), < 60 => $"{days} days ago", _ => $"{days / 30} months ago" };
 }

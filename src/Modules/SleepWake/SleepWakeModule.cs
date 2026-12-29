@@ -170,7 +170,7 @@ public sealed class SleepWakeModule(SystemCommandRunner commands, Plugins.IHostQ
         var rows = s.Available.Select(a => new AreaRow(AreaLevel.Ok, [a, "Available"]))
             .Concat(s.Unavailable.Select(u => new AreaRow(AreaLevel.Neutral, [u.State, u.Reason.Length > 0 ? $"Not available: {u.Reason}" : "Not available"])))
             .ToList();
-        parts.Add(s.ModernStandby ? "Modern Standby" : s.S3 ? "S3 sleep" : "No sleep");
+        parts.Add(s.ModernStandby ? "Modern Standby" : s.S3 ? "S3 sleep" : global::RemotePCDiagnostics.Core.Localization.CoreText.L("Summary.NoSleep"));
         return new("states", "Sleep states", level, kind,
             s.Hibernate ? "Hibernate available" : "Hibernate not available", ["Sleep state", "Status"], rows,
             Note: !s.AnyStandby
@@ -336,7 +336,7 @@ public sealed class SleepWakeModule(SystemCommandRunner commands, Plugins.IHostQ
         var blocking = requests.Count(r => r.BlocksSleep && !IsOwnProcess(r));
         var rows = requests.Select(r => new AreaRow(r.BlocksSleep && !IsOwnProcess(r) ? AreaLevel.Warning : AreaLevel.Neutral,
             [What(r.Category), $"{SleepWakeParsers.ShortRequester(r.Requester)} ({r.RequesterType.ToLowerInvariant()})", Why(r)])).ToList();
-        if (blocking > 0) parts.Add(AreaModuleBase.Plural(blocking, "sleep blocker"));
+        if (blocking > 0) parts.Add(blocking == 1 ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Summary.SleepBlockerOne") : global::RemotePCDiagnostics.Core.Localization.CoreText.L("Summary.SleepBlockerMany", blocking));
         return new("blockers", Title, blocking > 0 ? AreaLevel.Warning : AreaLevel.Ok,
             blocking > 0 ? $"{AreaModuleBase.Plural(blocking, "app or driver", "apps or drivers")} keeping the PC or screen awake" : "Nothing is stopping the PC from sleeping",
             "Right now", cols, rows,

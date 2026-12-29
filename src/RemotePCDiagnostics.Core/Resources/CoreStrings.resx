@@ -2603,4 +2603,67 @@ Undoing changes needs the Agent, which asks for administrator approval when it s
   <data name="Summary.NetworkNoErrors" xml:space="preserve">
     <value> · no errors</value>
   </data>
+  <data name="Summary.DisplayOne" xml:space="preserve">
+    <value>1 display</value>
+  </data>
+  <data name="Summary.DisplayMany" xml:space="preserve">
+    <value>{0} displays</value>
+  </data>
+  <data name="Summary.DisplayIssueOne" xml:space="preserve">
+    <value>1 display issue</value>
+  </data>
+  <data name="Summary.DisplayIssueMany" xml:space="preserve">
+    <value>{0} display issues</value>
+  </data>
+  <data name="Summary.NoSleep" xml:space="preserve">
+    <value>No sleep</value>
+  </data>
+  <data name="Summary.SleepBlockerOne" xml:space="preserve">
+    <value>1 sleep blocker</value>
+  </data>
+  <data name="Summary.SleepBlockerMany" xml:space="preserve">
+    <value>{0} sleep blockers</value>
+  </data>
+  <data name="Summary.AdaptersConnectedOne" xml:space="preserve">
+    <value>{0} of 1 adapter connected</value>
+  </data>
+  <data name="Summary.AdaptersConnectedMany" xml:space="preserve">
+    <value>{0} of {1} adapters connected</value>
+  </data>
+  <data name="Summary.SecurityAllGood" xml:space="preserve">
+    <value>All key security settings look good</value>
+  </data>
+  <data name="Summary.SecurityWorthChangingOne" xml:space="preserve">
+    <value>1 setting worth changing</value>
+  </data>
+  <data name="Summary.SecurityWorthChangingMany" xml:space="preserve">
+    <value>{0} settings worth changing</value>
+  </data>
+  <data name="Summary.SecurityFixableHere" xml:space="preserve">
+    <value> ({0} can be fixed here)</value>
+  </data>
+  <data name="Summary.EncryptionPaused" xml:space="preserve">
+    <value>Encryption of {0} is paused</value>
+  </data>
+  <data name="Summary.PuaOff" xml:space="preserve">
+    <value>Unwanted app blocking is off</value>
+  </data>
+  <data name="Summary.NetworkProtectionOff" xml:space="preserve">
+    <value>Network protection is off</value>
+  </data>
+  <data name="Summary.AgoToday" xml:space="preserve">
+    <value>today</value>
+  </data>
+  <data name="Summary.AgoYesterday" xml:space="preserve">
+    <value>yesterday</value>
+  </data>
+  <data name="Summary.ProgramsCountOne" xml:space="preserve">
+    <value>1 program</value>
+  </data>
+  <data name="Summary.ProgramsCountMany" xml:space="preserve">
+    <value>{0} programs</value>
+  </data>
+  <data name="Summary.UptimeUp" xml:space="preserve">
+    <value>Up {0}</value>
+  </data>
 </root>

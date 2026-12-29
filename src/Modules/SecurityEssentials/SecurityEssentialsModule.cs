@@ -93,8 +93,9 @@ public sealed class SecurityEssentialsModule(ISecurityEssentialsSource source, I
             cards.Add(ClockCard(clock));
         var issues = cards.Count(c => c.Level is AreaLevel.Warning or AreaLevel.Error);
         var fixable = cards.Count(c => c.Level is AreaLevel.Warning or AreaLevel.Error && c.Actions is { Count: > 0 } acts && acts.Any(a => a.Kind != RemediationKind.OpenSettings));
-        var summary = issues == 0 ? "All key security settings look good"
-            : $"{Plural(issues, "setting")} worth changing" + (fixable > 0 && canFix ? $" ({fixable} can be fixed here)" : "")
+        var summary = issues == 0 ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Summary.SecurityAllGood")
+            : (issues == 1 ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Summary.SecurityWorthChangingOne") : global::RemotePCDiagnostics.Core.Localization.CoreText.L("Summary.SecurityWorthChangingMany", issues))
+              + (fixable > 0 && canFix ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Summary.SecurityFixableHere", fixable) : "")
               + " · " + string.Join(" · ", cards.Where(c => c.Level is AreaLevel.Warning or AreaLevel.Error).Take(3).Select(c => c.Headline));
         return new(cards, summary, AreaReport.Worst(cards.Select(c => c.Level)));
     }
@@ -214,7 +215,7 @@ public sealed class SecurityEssentialsModule(ISecurityEssentialsSource source, I
         {
             DriveProtection.Protected => (AreaLevel.Ok, $"Drive {f.SystemDrive} is encrypted"),
             DriveProtection.Encrypting => (AreaLevel.Ok, $"Drive {f.SystemDrive} is being encrypted"),
-            DriveProtection.Suspended => (AreaLevel.Warning, $"Encryption of {f.SystemDrive} is paused"),
+            DriveProtection.Suspended => (AreaLevel.Warning, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Summary.EncryptionPaused", f.SystemDrive)),
             DriveProtection.NotProtected => (AreaLevel.Warning, $"Drive {f.SystemDrive} isn't encrypted"),
             _ => (AreaLevel.Neutral, "Encryption not reported"),
         };
@@ -421,10 +422,10 @@ public sealed class SecurityEssentialsModule(ISecurityEssentialsSource source, I
             Note: on ? null : fix.WhatHappens + (fix.Caveat is { } c ? " " + c : ""), Actions: on ? null : [Fix(key)]);
     }
 
-    private static AreaCard PuaCard(SecurityFacts f) => DefenderSettingCard(f, "pua", SecurityFixes.Pua, f.Pua, "Unwanted apps are blocked", "Unwanted app blocking is off");
+    private static AreaCard PuaCard(SecurityFacts f) => DefenderSettingCard(f, "pua", SecurityFixes.Pua, f.Pua, "Unwanted apps are blocked", global::RemotePCDiagnostics.Core.Localization.CoreText.L("Summary.PuaOff"));
 
     private static AreaCard NetworkProtectionCard(SecurityFacts f) =>
-        DefenderSettingCard(f, "networkprotection", SecurityFixes.NetworkProtection, f.NetworkProtection, "Dangerous sites are blocked", "Network protection is off");
+        DefenderSettingCard(f, "networkprotection", SecurityFixes.NetworkProtection, f.NetworkProtection, "Dangerous sites are blocked", global::RemotePCDiagnostics.Core.Localization.CoreText.L("Summary.NetworkProtectionOff"));
 
     private static AreaCard CloudProtectionCard(SecurityFacts f)
     {

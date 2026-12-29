@@ -318,7 +318,7 @@ public sealed class ResourceHogsModule(IResourceHogsSource source, TimeSpan? sam
             else if (recommendRestart) uptimeActions.Add(new(RemediationKind.ScheduleCleanRestart, "Restart PC in 60s", ResourceBaselineSnapshot.From(uptime, processes).Encode(), "Clean PC restart"));
             cards.Add(new("uptime", "System uptime", level, $"Up {uptime.FriendlyDuration}", meta, ["Detail", "Value"], rows,
                 Actions: uptimeActions.Count > 0 ? uptimeActions : null));
-            parts.Add($"Up {uptime.FriendlyDuration}" + (longUp ? " (needs restart)" : ""));
+            parts.Add(global::RemotePCDiagnostics.Core.Localization.CoreText.L("Summary.UptimeUp", uptime.FriendlyDuration) + (longUp ? " (needs restart)" : ""));
         }
 
         if (processes is null)

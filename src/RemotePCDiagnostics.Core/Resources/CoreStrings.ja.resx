@@ -2603,4 +2603,67 @@
   <data name="Summary.NetworkNoErrors" xml:space="preserve">
     <value> · エラーなし</value>
   </data>
+  <data name="Summary.DisplayOne" xml:space="preserve">
+    <value>ディスプレイ1台</value>
+  </data>
+  <data name="Summary.DisplayMany" xml:space="preserve">
+    <value>ディスプレイ{0}台</value>
+  </data>
+  <data name="Summary.DisplayIssueOne" xml:space="preserve">
+    <value>ディスプレイ問題1件</value>
+  </data>
+  <data name="Summary.DisplayIssueMany" xml:space="preserve">
+    <value>ディスプレイ問題{0}件</value>
+  </data>
+  <data name="Summary.NoSleep" xml:space="preserve">
+    <value>スリープなし</value>
+  </data>
+  <data name="Summary.SleepBlockerOne" xml:space="preserve">
+    <value>スリープ阻害要因1件</value>
+  </data>
+  <data name="Summary.SleepBlockerMany" xml:space="preserve">
+    <value>スリープ阻害要因{0}件</value>
+  </data>
+  <data name="Summary.AdaptersConnectedOne" xml:space="preserve">
+    <value>アダプター 1台中{0}台接続</value>
+  </data>
+  <data name="Summary.AdaptersConnectedMany" xml:space="preserve">
+    <value>アダプター {1}台中{0}台接続</value>
+  </data>
+  <data name="Summary.SecurityAllGood" xml:space="preserve">
+    <value>主要なセキュリティ設定はすべて正常です</value>
+  </data>
+  <data name="Summary.SecurityWorthChangingOne" xml:space="preserve">
+    <value>変更推奨の設定1件</value>
+  </data>
+  <data name="Summary.SecurityWorthChangingMany" xml:space="preserve">
+    <value>変更推奨の設定{0}件</value>
+  </data>
+  <data name="Summary.SecurityFixableHere" xml:space="preserve">
+    <value> ({0}件はここで修正可能)</value>
+  </data>
+  <data name="Summary.EncryptionPaused" xml:space="preserve">
+    <value>{0}の暗号化が一時停止中</value>
+  </data>
+  <data name="Summary.PuaOff" xml:space="preserve">
+    <value>不要なアプリのブロックが無効</value>
+  </data>
+  <data name="Summary.NetworkProtectionOff" xml:space="preserve">
+    <value>ネットワーク保護が無効</value>
+  </data>
+  <data name="Summary.AgoToday" xml:space="preserve">
+    <value>今日</value>
+  </data>
+  <data name="Summary.AgoYesterday" xml:space="preserve">
+    <value>昨日</value>
+  </data>
+  <data name="Summary.ProgramsCountOne" xml:space="preserve">
+    <value>プログラム1件</value>
+  </data>
+  <data name="Summary.ProgramsCountMany" xml:space="preserve">
+    <value>プログラム{0}件</value>
+  </data>
+  <data name="Summary.UptimeUp" xml:space="preserve">
+    <value>稼働時間 {0}</value>
+  </data>
 </root>
