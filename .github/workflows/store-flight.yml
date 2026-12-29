@@ -38,12 +38,12 @@ jobs:
     runs-on: windows-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
       - name: Setup .NET SDK
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 11.0.x
 
@@ -89,7 +89,7 @@ jobs:
 
       - name: Download MSIX artifact from CI workflow run
         if: steps.prep.outputs.run_id != ''
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: RemotePCDiagnostics-Msix-win-x64
           run-id: ${{ steps.prep.outputs.run_id }}
@@ -100,7 +100,7 @@ jobs:
       # out would stop being offered to ARM64 PCs.
       - name: Download ARM64 MSIX artifact from CI workflow run
         if: steps.prep.outputs.run_id != ''
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: RemotePCDiagnostics-Msix-win-arm64
           run-id: ${{ steps.prep.outputs.run_id }}

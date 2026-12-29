@@ -363,7 +363,9 @@ public sealed class FingerprintReaderTests
         Assert.True((await module.DetectAsync(TestContext.Current.CancellationToken)).Applies);
         var result = await module.RefreshAsync(null, TestContext.Current.CancellationToken);
 
-        Assert.Equal(expected, Assert.IsType<DiagnosticResult<FingerprintReaderReport>>(result).Data.Outcome);
+        var report = Assert.IsType<DiagnosticResult<FingerprintReaderReport>>(result).Data;
+        Assert.NotNull(report);
+        Assert.Equal(expected, report.Outcome);
         Assert.Contains(fragment, result.Message);
     }
 
@@ -380,7 +382,9 @@ public sealed class FingerprintReaderTests
 
         var result = await module.RefreshAsync(new SyncProgress(prompts.Add), TestContext.Current.CancellationToken);
 
-        Assert.Equal(FingerprintOutcome.Blocked, Assert.IsType<DiagnosticResult<FingerprintReaderReport>>(result).Data.Outcome);
+        var report = Assert.IsType<DiagnosticResult<FingerprintReaderReport>>(result).Data;
+        Assert.NotNull(report);
+        Assert.Equal(FingerprintOutcome.Blocked, report.Outcome);
         Assert.Contains("window", result.Message);
         Assert.Contains(prompts, p => p.Contains("Click the RPCD window"));
     }
@@ -402,7 +406,9 @@ public sealed class FingerprintReaderTests
 
         var result = await module.RefreshAsync(null, TestContext.Current.CancellationToken);
 
-        Assert.Equal(expected, Assert.IsType<DiagnosticResult<FingerprintReaderReport>>(result).Data.Outcome);
+        var report = Assert.IsType<DiagnosticResult<FingerprintReaderReport>>(result).Data;
+        Assert.NotNull(report);
+        Assert.Equal(expected, report.Outcome);
     }
 
     [Fact]
@@ -422,7 +428,9 @@ public sealed class FingerprintReaderTests
         source.WindowClosed.Cancel();
         var result = await run;
 
-        Assert.Equal(FingerprintOutcome.Blocked, Assert.IsType<DiagnosticResult<FingerprintReaderReport>>(result).Data.Outcome);
+        var report = Assert.IsType<DiagnosticResult<FingerprintReaderReport>>(result).Data;
+        Assert.NotNull(report);
+        Assert.Equal(FingerprintOutcome.Blocked, report.Outcome);
         Assert.True(source.WindowDisposed);
     }
 
