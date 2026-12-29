@@ -12,6 +12,42 @@ public sealed class WindowsPipeSecurityTests
 {
     private const string Prefix = "/rpcd.agent.v1.AgentControl/";
 
+    /// <summary>
+    /// Checking who calls must not leave the caller's identity on the work the request starts: undoing a change ran as the signed-in
+    /// person instead of as the Agent, and Windows refused it.
+    /// </summary>
+    [Fact]
+    public async Task Inspecting_the_caller_leaves_no_impersonation_on_the_work_that_follows()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Impersonates a Windows named-pipe client.");
+        if (!OperatingSystem.IsWindows()) return;
+
+        var ct = TestContext.Current.CancellationToken;
+        var name = "rpcd-test-" + Guid.NewGuid().ToString("N");
+        await using var server = new NamedPipeServerStream(name, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous);
+        await using var client = new NamedPipeClientStream(".", name, PipeDirection.InOut, PipeOptions.Asynchronous);
+        await Task.WhenAll(server.WaitForConnectionAsync(ct), client.ConnectAsync(ct));
+        // Windows lets the server act as the client only after it has read something from it.
+        await client.WriteAsync(new byte[] { 1 }, ct);
+        await server.ReadExactlyAsync(new byte[1], ct);
+
+        var peer = PeerIdentity.InspectNamedPipeWithImpersonation(server, PeerIdentity.InspectNamedPipeBasic(server));
+        var laterWork = await Task.Run(IsImpersonating, ct);
+
+        Assert.NotNull(peer.IsAdministrator);
+        using var me = WindowsIdentity.GetCurrent();
+        Assert.Contains($"user={me.Name} ", peer.Summary);
+        Assert.False(laterWork);
+        Assert.False(IsImpersonating());
+
+        static bool IsImpersonating()
+        {
+            if (!OperatingSystem.IsWindows()) return false;
+            using var id = WindowsIdentity.GetCurrent(ifImpersonating: true);
+            return id is not null;
+        }
+    }
+
     [Theory]
     [InlineData(true, PeerIdentity.TokenElevationTypeFull, null, true)]
     [InlineData(true, PeerIdentity.TokenElevationTypeDefault, null, true)]
