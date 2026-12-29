@@ -99,6 +99,7 @@ public sealed class NonEnglishWindowsParserTests
     public void DeviceWake_IgnoresGermanKeineAndProtectsVerbundgeraet()
     {
         Assert.Empty(DeviceWake.ParseArmed("KEINE\r\n"));
+        Assert.Empty(DeviceWake.ParseArmed("\r\nKEIN\r\n\r\n"));
         Assert.True(DeviceWake.IsProtectedBusOrHub("USB-Verbundgerät"));
         Assert.False(DeviceWake.CanDisableWake("USB-Verbundgerät"));
     }

@@ -12,7 +12,7 @@ public static class DeviceWake
 
     private static readonly HashSet<string> NoneTokens = new(StringComparer.OrdinalIgnoreCase)
     {
-        "NONE", "NONE.", "KEINE", "KEINE.", "NINGUNO", "NINGUNA", "AUCUN", "AUCUNE",
+        "NONE", "NONE.", "KEIN", "KEINE", "KEINE.", "NINGUNO", "NINGUNA", "AUCUN", "AUCUNE",
         "NENHUM", "NENHUMA", "なし", "无", "無",
     };
 

@@ -518,6 +518,20 @@ public sealed class DiskSpaceModule(
         return IsSystemFilePath(file.FullName, file.Extension, windowsDir);
     }
 
+    /// <summary>
+    /// A file that belongs to an installed program (Program Files) or to Windows' own data (ProgramData\Microsoft, such as Defender's
+    /// definitions). It is listed, because it takes the space, but never offered for deletion: the program is uninstalled instead.
+    /// </summary>
+    public static bool IsProgramFilePath(string fullPath)
+    {
+        var path = fullPath.Replace('/', '\\');
+        if (path.Length < 4 || path[1] != ':' || path[2] != '\\') return false;
+        var belowDrive = path[3..];
+        return belowDrive.StartsWith("Program Files\\", StringComparison.OrdinalIgnoreCase)
+            || belowDrive.StartsWith("Program Files (x86)\\", StringComparison.OrdinalIgnoreCase)
+            || belowDrive.StartsWith("ProgramData\\Microsoft\\", StringComparison.OrdinalIgnoreCase);
+    }
+
     public static bool IsSystemFilePath(string fullPath, string? extension = null, string? windowsDir = null)
     {
         if (string.IsNullOrWhiteSpace(fullPath)) return false;
@@ -775,7 +789,7 @@ public sealed class DiskSpaceModule(
             ],
             SortKeys: [f.Name, f.ActualDiskBytes.ToString("D19"), f.Category, f.LastModifiedUtc.ToString("s"), f.FullPath],
             Detail: $"{f.FullPath}\nSize on disk: {HardwareInventory.FormatBytes(f.ActualDiskBytes)} ({f.ActualDiskBytes:N0} bytes)\nApparent size: {HardwareInventory.FormatBytes(f.SizeBytes)} ({f.SizeBytes:N0} bytes)\nType: {f.Category}\nModified: {f.LastModifiedUtc:yyyy-MM-dd HH:mm:ss} UTC",
-            Actions: [new AreaAction(RemediationKind.DeleteLargeFile, "Delete", f.FullPath, f.Name)],
+            Actions: IsProgramFilePath(f.FullPath) ? [] : [new AreaAction(RemediationKind.DeleteLargeFile, "Delete", f.FullPath, f.Name)],
             FilePath: f.FullPath)).ToList();
 
         cards.Add(new AreaCard(

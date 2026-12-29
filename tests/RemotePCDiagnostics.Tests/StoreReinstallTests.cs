@@ -104,7 +104,7 @@ public class StoreReinstallTests
         var expected = new Dictionary<string, string>
         {
             ["journal"] = "9N318R854RHH", ["clipchamp"] = "9P1J8S7CCWWT", ["power-automate"] = "9NFTCH6J7FHV", ["bing-news"] = "9WZDNCRFHVFW",
-            ["bing-weather"] = "9WZDNCRFJ3Q2", ["todo"] = "9NBLGGH5R558", ["feedback-hub"] = "9NBLGGH4R32N", ["solitaire"] = "9WZDNCRFHWD2",
+            ["bing-weather"] = "9WZDNCRFJ3Q2", ["todo"] = "9NBLGGH5R558", ["feedback-hub"] = "9NBLGGH4R32N",
             ["xbox-app"] = "9MV0B5HZVK9Z", ["get-help"] = "9PKDZBMV1H3T", ["xbox-gamebar"] = "9NZKPSTSNW4P", ["xbox-identity"] = "9WZDNCRD1HKW",
         };
         Assert.Equal(expected.OrderBy(x => x.Key), AppRemoval.Packages.Where(p => p.StoreId is not null).ToDictionary(p => p.Id, p => p.StoreId!).OrderBy(x => x.Key));
@@ -112,7 +112,7 @@ public class StoreReinstallTests
         Assert.Equal(expected.Count, expected.Values.Distinct().Count());
         // Retired apps, Narrator add-ons, the Xbox overlays / TCUI / Edge Game Assist and unconfirmed listings stay permanent.
         foreach (var id in new[] { "mail-calendar", "maps", "people", "devhome", "mixed-reality", "dropbox-oem", "narrator-word", "narrator-ppt",
-                     "narrator-owa", "narrator-excel", "narrator-outlook", "xbox-overlay", "xbox-speech", "xbox-tcui", "xbox-edge-gameassist" })
+                     "narrator-owa", "narrator-excel", "narrator-outlook", "xbox-overlay", "xbox-speech", "xbox-tcui", "xbox-edge-gameassist", "solitaire" })
         {
             Assert.Null(AppRemoval.PackageById(id)!.StoreId);
             Assert.False(StoreReinstall.CanReinstall(AppRemoval.PackageById(id)!));

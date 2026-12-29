@@ -248,6 +248,22 @@ public sealed class DiskSpaceTests : IDisposable
     }
 
     [Theory]
+    [InlineData(@"C:\Program Files (x86)\Microsoft\EdgeCore\159.0.4402.78\msedge.dll", true)]
+    [InlineData(@"C:\Program Files\RemotePCDiagnosticsAgent\RemotePCDiagnostics.Agent.exe", true)]
+    [InlineData(@"c:\programdata\microsoft\Windows Defender\Definition Updates\mpasbase.vdm", true)]
+    [InlineData(@"C:\Users\User\Videos\movie.mp4", false)]
+    [InlineData(@"C:\Users\User\Program Files\movie.mp4", false)]
+    [InlineData(@"C:\Program Files backup\old.zip", false)]
+    public void Files_of_installed_programs_are_never_offered_for_deletion(string path, bool belongsToProgram)
+    {
+        Assert.Equal(belongsToProgram, DiskSpaceModule.IsProgramFilePath(path));
+
+        if (!belongsToProgram) return;
+        var action = new AreaAction(RemediationKind.DeleteLargeFile, "Delete", path, "file");
+        Assert.False(new RemediationService(new SystemCommandRunner(new FakeLauncher())).Plan(action).Allowed);
+    }
+
+    [Theory]
     [InlineData(0x1000L, true)] // FILE_ATTRIBUTE_OFFLINE
     [InlineData(0x00040000L, true)] // FILE_ATTRIBUTE_RECALL_ON_OPEN
     [InlineData(0x00400000L, true)] // FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS

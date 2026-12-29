@@ -182,7 +182,8 @@ public static class AppRemoval
     /// (see <see cref="NeverRemove"/>).
     /// Store ids (undo reinstalls with winget) only where the apps.microsoft.com listing was checked: same app, Microsoft as developer. Retired apps
     /// (Mail and Calendar, Maps, People, Dev Home, Mixed Reality Portal), Narrator's add-ons, the Xbox overlays / TCUI / Edge Game Assist (not sold
-    /// on the Store) and the Dropbox offer (developer couldn't be confirmed) have none: permanent. Get Help (9PKDZBMV1H3T), Game Bar (9NZKPSTSNW4P) and
+    /// on the Store), Solitaire (its listing 9WZDNCRFHWD2 is gone from winget: "no package found", Dec 29 2026) and the Dropbox offer (developer
+    /// couldn't be confirmed) have none: permanent. Get Help (9PKDZBMV1H3T), Game Bar (9NZKPSTSNW4P) and
     /// Xbox Identity Provider (9WZDNCRD1HKW) were added Dec 16 2026 from their apps.microsoft.com listings; undo still confirms the exact family
     /// name with Get-AppxPackage afterwards, so a wrong id can only fail, never report success.
     /// </summary>
@@ -218,7 +219,7 @@ public static class AppRemoval
         Ms("feedback-hub", "Microsoft.WindowsFeedbackHub", "Feedback Hub", AppGroup.Consumer,
             "Feedback Hub sends feedback and bug reports to Microsoft.", "Sending feedback to Microsoft from this PC.", "9NBLGGH4R32N"),
         Ms("solitaire", "Microsoft.MicrosoftSolitaireCollection", "Solitaire Collection", AppGroup.Consumer,
-            "Microsoft Solitaire Collection: card games with ads.", "The Solitaire games (and their saved progress on this PC).", "9WZDNCRFHWD2"),
+            "Microsoft Solitaire Collection: card games with ads.", "The Solitaire games (and their saved progress on this PC)."),
         new("dropbox-oem", "C27EB4BA.DropboxOEM", "xbfy0k16fey96", "Dropbox promotion", AppGroup.Consumer,
             "A Dropbox sign-up offer the PC maker pre-installed (not the Dropbox app itself).", "The pre-installed Dropbox offer. The real Dropbox app, if installed separately, isn't touched."),
         // Ticked when Narrator isn't used: Narrator's add-ons for Office and Outlook on the web (one group). Narrator itself stays.
