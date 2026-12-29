@@ -7,6 +7,7 @@ namespace RemotePCDiagnostics.Core.Platform;
 /// In-process Task Scheduler 2.0 (<c>Schedule.Service</c> COM) operations, replacing PowerShell's
 /// <c>Get-ScheduledTask</c>, <c>Enable/Disable-ScheduledTask</c>, and <c>Register/Unregister-ScheduledTask</c>.
 /// </summary>
+[Simulation.HardwareAccess]
 public static class WindowsTaskScheduler
 {
     // Task Scheduler 2.0 constants from taskschd.h.
