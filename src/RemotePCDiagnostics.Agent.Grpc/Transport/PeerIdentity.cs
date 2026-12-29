@@ -110,15 +110,19 @@ public static class PeerIdentity
         string? userName = null;
         try
         {
+            // Don't read id.Name while acting as the caller: .NET's getter keeps the caller's token in the ExecutionContext, and
+            // everything the request starts afterwards (Task.Run, awaits) would run as the caller instead of as the Agent.
+            SecurityIdentifier? user = null;
             pipe.RunAsClient(() =>
             {
                 if (!OperatingSystem.IsWindows())
                     return;
 
                 using var id = WindowsIdentity.GetCurrent(TokenAccessLevels.Query);
-                userName = id.Name;
+                user = id.User;
                 isAdmin = TokenIsAdministrator(id);
             });
+            userName = AccountName(user);
         }
         catch (Exception ex)
         {
@@ -128,6 +132,14 @@ public static class PeerIdentity
 
         var summary = $"pid={basic.ClientPid?.ToString() ?? "?"} session={basic.ClientSessionId?.ToString() ?? "?"} exe={basic.ClientExePath ?? "?"} pkg={basic.ClientPackageFamilyName ?? "-"} remote={basic.IsRemotePipeClient} user={userName ?? "?"} admin={isAdmin?.ToString() ?? "?"}";
         return basic with { Summary = summary, IsAdministrator = isAdmin };
+    }
+
+    /// <summary>The account's name for the log, or its SID when Windows can't name it.</summary>
+    [SupportedOSPlatform("windows")]
+    private static string? AccountName(SecurityIdentifier? user)
+    {
+        try { return user?.Translate(typeof(NTAccount)).Value; }
+        catch (SystemException) { return user?.Value; }
     }
 
     public static PeerInfo InspectUnixSocket(Socket socket)
