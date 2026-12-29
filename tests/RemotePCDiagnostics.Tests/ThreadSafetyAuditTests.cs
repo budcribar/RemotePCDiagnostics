@@ -97,6 +97,40 @@ public sealed class ThreadSafetyAuditTests
         }
     }
 
+    [Theory]
+    [InlineData("starting")]
+    [InlineData("last check")]
+    public async Task Rpcd2_WorkflowService_CancelIsNotLost(string when)
+    {
+        var ran = 0;
+        Task? cancel = null;
+        WorkflowService wf = null!;
+        var results = new ResultStore();
+        var diag = new DiagnosticsService(results, [
+            new FakeModule(ModuleSlugs.Network, (_, _) =>
+            {
+                ran++;
+                // This check finishes normally although the workflow was cancelled while it ran.
+                if (when == "last check") cancel = wf.CancelAsync();
+                return Task.FromResult(FakeModule.Ok(ModuleSlugs.Network));
+            }),
+        ]);
+        var bench = new BenchmarkService(new BenchmarkRunner(new FakeBenchProbes()), new InMemoryBenchStore());
+        var rem = new RemediationService(new SystemCommandRunner(new ScriptedLauncher((_, _) => ScriptedLauncher.Ok("{}"))));
+        wf = new WorkflowService(diag, results, rem, bench, new StubWorkflowSystem(), new InMemoryWorkflowStore());
+        if (when == "starting")
+            // The first change the run announces is that it is checking.
+            wf.Changed += () => { if (cancel is null && wf.State.Stage == WorkflowStage.Checking) cancel = wf.CancelAsync(); };
+
+        await wf.RunChecksAsync(forceRerun: true).WaitAsync(Soon);
+        Assert.NotNull(cancel);
+        await cancel.WaitAsync(Soon);
+
+        Assert.Equal(WorkflowStage.Cancelled, wf.State.Stage);
+        Assert.False(wf.Busy);
+        Assert.Equal(when == "starting" ? 0 : 1, ran);
+    }
+
     // ---- RPCD-3: TestSettingsService ----
 
     [Fact]

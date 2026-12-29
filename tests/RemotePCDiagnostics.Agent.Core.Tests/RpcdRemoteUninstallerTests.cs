@@ -142,6 +142,85 @@ public class RpcdRemoteUninstallerTests
         Assert.True(reports.Last().Terminal);
     }
 
+    private static UninstallRpcdCommand RemoveApp(string id) => new() { RequestId = id, Approved = true, RemoveApp = true };
+
+    [Fact]
+    public async Task Cancel_just_before_the_waiting_status_is_saved_is_kept_and_the_next_request_runs()
+    {
+        var executed = new List<string>();
+        var request = "a";
+        var cancelled = false;
+        RpcdRemoteUninstaller uninstaller = null!;
+        uninstaller = new RpcdRemoteUninstaller(
+            log: null,
+            holdUpdateLock: () => new DummyLease(),
+            isSessionRunning: () =>
+            {
+                if (cancelled) return false;
+                cancelled = true;
+                uninstaller.Cancel("a");
+                return true;
+            },
+            executeUninstall: (_, _) =>
+            {
+                executed.Add(request);
+                return Task.FromResult(new RpcdRemoteUninstaller.UninstallExecutionResult(true));
+            },
+            waitPollInterval: TimeSpan.FromMilliseconds(5));
+        using var _ = uninstaller;
+
+        await uninstaller.HandleHubAsync(RemoveApp("a"), (_, _) => Task.CompletedTask, CancellationToken.None);
+        Assert.Equal("cancelled", uninstaller.ToProgress("a").Stage);
+        Assert.Empty(executed);
+
+        request = "b";
+        await uninstaller.HandleHubAsync(RemoveApp("b"), (_, _) => Task.CompletedTask, CancellationToken.None);
+        Assert.Equal(["b"], executed);
+        Assert.Equal("succeeded", uninstaller.ToProgress("b").Stage);
+    }
+
+    [Theory]
+    [InlineData("waiting")]
+    [InlineData("uninstalling")]
+    public async Task Lost_connection_ends_the_request_so_the_next_one_runs(string dropAt)
+    {
+        var open = dropAt == "waiting";
+        var executed = 0;
+        using var link = new CancellationTokenSource();
+        using var uninstaller = new RpcdRemoteUninstaller(
+            log: null,
+            holdUpdateLock: () => new DummyLease(),
+            isSessionRunning: () => open,
+            executeUninstall: (_, _) =>
+            {
+                executed++;
+                return Task.FromResult(new RpcdRemoteUninstaller.UninstallExecutionResult(true));
+            },
+            waitPollInterval: TimeSpan.FromMilliseconds(5));
+
+        try
+        {
+            await uninstaller.HandleHubAsync(RemoveApp("a"), (progress, ct) =>
+            {
+                if (progress.Stage == dropAt) link.Cancel();
+                ct.ThrowIfCancellationRequested();
+                return Task.CompletedTask;
+            }, link.Token);
+        }
+        catch (OperationCanceledException) { }
+
+        var lost = uninstaller.ToProgress("a");
+        Assert.True(lost.Terminal);
+        Assert.Equal("failed", lost.Stage);
+        Assert.NotEmpty(lost.Error);
+        Assert.Equal(0, executed);
+
+        open = false;
+        await uninstaller.HandleHubAsync(RemoveApp("b"), (_, _) => Task.CompletedTask, CancellationToken.None);
+        Assert.Equal(1, executed);
+        Assert.Equal("succeeded", uninstaller.ToProgress("b").Stage);
+    }
+
     [Fact]
     public async Task Cancel_stops_an_uninstall_that_is_waiting_for_idle()
     {

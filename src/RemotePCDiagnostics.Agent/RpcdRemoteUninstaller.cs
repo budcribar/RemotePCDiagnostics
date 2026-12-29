@@ -30,6 +30,8 @@ internal sealed class RpcdRemoteUninstaller : IDisposable
 
     private UninstallRpcdProgress? _latest;
     private CancellationTokenSource? _waitCts;
+    /// <summary>The request <see cref="_latest"/> belongs to: only that request may move it on.</summary>
+    private object? _latestOwner;
     private bool _disposed;
 
     public RpcdRemoteUninstaller(
@@ -129,12 +131,14 @@ internal sealed class RpcdRemoteUninstaller : IDisposable
             }
             _waitCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
             waitCts = _waitCts;
+            _latestOwner = waitCts;
             _latest = MakeProgress(requestId, "waiting", "Checking whether RPCD is idle.", terminal: false, error: "", targets);
         }
 
         var deadline = DateTimeOffset.UtcNow + _waitLimit;
         IDisposable? busyLock = null;
         var reportedWaiting = false;
+        var executed = false;
 
         try
         {
@@ -158,7 +162,8 @@ internal sealed class RpcdRemoteUninstaller : IDisposable
 
                 if (DateTimeOffset.UtcNow >= deadline)
                 {
-                    var timedOut = SetLatest(MakeProgress(requestId, "failed", "Timed out waiting for RPCD to become idle.", terminal: true, error: "Timed out waiting for RPCD to become idle.", targets));
+                    if (TryAdvance(waitCts, MakeProgress(requestId, "failed", "Timed out waiting for RPCD to become idle.", terminal: true, error: "Timed out waiting for RPCD to become idle.", targets)) is not { } timedOut)
+                        continue; // Cancelled meanwhile: the top of the loop reports it.
                     await reportAsync(timedOut, ct).ConfigureAwait(false);
                     return;
                 }
@@ -169,7 +174,8 @@ internal sealed class RpcdRemoteUninstaller : IDisposable
                     var waitingDetail = sessionRunning
                         ? "Remote PC Diagnostics is currently open on this PC. Uninstall will run automatically once it closes."
                         : "A diagnostic check, repair, or update is running on this PC. Uninstall will run automatically once it finishes.";
-                    var waiting = SetLatest(MakeProgress(requestId, "waiting", waitingDetail, terminal: false, error: "", targets));
+                    if (TryAdvance(waitCts, MakeProgress(requestId, "waiting", waitingDetail, terminal: false, error: "", targets)) is not { } waiting)
+                        continue; // Cancelled meanwhile: the top of the loop reports it.
                     _log?.Invoke($"[rpcd-uninstall] {requestId}: PC is busy ({(sessionRunning ? "app open" : "update lock held")}); waiting until idle.");
                     await reportAsync(waiting, ct).ConfigureAwait(false);
                 }
@@ -187,18 +193,9 @@ internal sealed class RpcdRemoteUninstaller : IDisposable
             }
 
             // Transition out of waiting: cancel is no longer allowed once uninstall starts.
-            lock (_gate)
-            {
-                if (_latest is not null && _latest.Terminal)
-                {
-                    busyLock.Dispose();
-                    return;
-                }
-                _waitCts = null;
-            }
-
             var detail = DescribeTargets(targets);
-            var starting = SetLatest(MakeProgress(requestId, "uninstalling", detail, terminal: false, error: "", targets));
+            if (TryAdvance(waitCts, MakeProgress(requestId, "uninstalling", detail, terminal: false, error: "", targets)) is not { } starting)
+                return;
             _log?.Invoke($"[rpcd-uninstall] {requestId}: {detail}");
             await reportAsync(starting, ct).ConfigureAwait(false);
 
@@ -211,6 +208,7 @@ internal sealed class RpcdRemoteUninstaller : IDisposable
             {
                 result = new UninstallExecutionResult(false, Error: ex.Message);
             }
+            executed = true;
 
             if (!result.Succeeded)
             {
@@ -235,9 +233,34 @@ internal sealed class RpcdRemoteUninstaller : IDisposable
             {
                 if (ReferenceEquals(_waitCts, waitCts))
                     _waitCts = null;
+                // The relay link dropped (or a report failed) before the uninstall was done. End this request, or every later one
+                // would be answered with it and never run. A finished uninstall that removes the Agent stays "uninstalling".
+                if (!executed && ReferenceEquals(_latestOwner, waitCts) && _latest is { Terminal: false } unfinished)
+                {
+                    var why = unfinished.Stage == "waiting"
+                        ? "The connection was lost before the uninstall started, so nothing was removed. Request it again."
+                        : "The connection was lost while the uninstall was starting. Check this PC, then request it again if needed.";
+                    _latest = MakeProgress(requestId, "failed", why, terminal: true, error: why, targets);
+                }
             }
             try { waitCts.Dispose(); } catch { }
             try { busyLock?.Dispose(); } catch { }
+        }
+    }
+
+    /// <summary>
+    /// Moves a waiting request on, in one step with the check that it is still waiting. Null when it was cancelled (or this was disposed)
+    /// in the meantime, so a cancel is never overwritten. Leaving "waiting" also ends the time it can be cancelled.
+    /// </summary>
+    private UninstallRpcdProgress? TryAdvance(CancellationTokenSource waitCts, UninstallRpcdProgress progress)
+    {
+        lock (_gate)
+        {
+            // Cancel and Dispose take _waitCts away under this lock.
+            if (!ReferenceEquals(_waitCts, waitCts)) return null;
+            if (progress.Stage != "waiting") _waitCts = null;
+            _latest = progress.Clone();
+            return _latest.Clone();
         }
     }
 

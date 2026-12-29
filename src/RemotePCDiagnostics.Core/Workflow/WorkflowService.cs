@@ -151,10 +151,13 @@ public sealed partial class WorkflowService(
 
     private async Task RunChecksAsync(ServicePlan? plan, bool forceRerun, CancellationToken ct)
     {
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
         lock (_gate)
         {
             if (Busy || State.IsRunning) return;
             _workflowBusy = true;
+            // Together with busy: a cancel that sees the run always has something to cancel.
+            _cts = cts;
             _completedChangeKeys.Clear();
         }
         // The Windows integrity orchestrator isn't in Run all, but the workflow needs it to decide on repairs.
@@ -175,11 +178,10 @@ public sealed partial class WorkflowService(
         Save(_ => new WorkflowState { Stage = WorkflowStage.Checking, Actor = Actor, Service = plan });
         // The checks of this run are the ones ticked now; a service has its own list (UseForService).
         using var list = plan is null ? diag.HoldTestList() : null;
-        using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        lock (_gate) _cts = cts;
         var token = cts.Token;
         try
         {
+            token.ThrowIfCancellationRequested();
             Note(Localization.CoreText.L("Workflow.RunningAllChecks"));
             if (plan is not null) await RunServiceTestsAsync(plan, plan.Tests, token).ConfigureAwait(false);
             foreach (var m in plan is null ? modules : [])
@@ -247,6 +249,8 @@ public sealed partial class WorkflowService(
                 Note(Localization.CoreText.L("Workflow.StorageCheckSummary", stMsg, CompletedChecksCount, TotalChecksCount));
                 suggestions = [.. memory.Suggestions, .. memory.StorageSuggestions];
             }
+            // The last check may finish normally although the workflow was cancelled while it ran.
+            token.ThrowIfCancellationRequested();
             if (plan is not null) SaveFirstCheck();
             SaveReview(suggestions, State.Service, plan is null ? null : modules.Select(m => m.Name).ToHashSet(StringComparer.OrdinalIgnoreCase));
             Note(Localization.CoreText.L("Workflow.ChecksFinished", State.Fixes.Count));
