@@ -592,18 +592,27 @@ public sealed class ChecksScreenState
 
     /// <param name="only">Run exactly these modules this time (Admin's run_checks / start_stress_tests), without changing the PC's ticks.</param>
     /// <param name="mode">The stress length for this run only; null uses the PC's (<see cref="Mode"/>).</param>
-    public async Task RunGroupAsync(CheckGroup g, bool allModules = false, IReadOnlyCollection<string>? only = null, StressSuiteMode? mode = null)
+    public Task RunGroupAsync(CheckGroup g, bool allModules = false, IReadOnlyCollection<string>? only = null, StressSuiteMode? mode = null)
     {
+        TryStartGroup(g, out var run, allModules, only, mode);
+        return run;
+    }
+
+    /// <summary><see cref="RunGroupAsync"/> that says whether it started. False: another run was going (or came first), or there was nothing
+    /// to run; <paramref name="run"/> is then already complete.</summary>
+    public bool TryStartGroup(CheckGroup g, out Task run, bool allModules = false, IReadOnlyCollection<string>? only = null, StressSuiteMode? mode = null)
+    {
+        run = Task.CompletedTask;
         var runMode = mode ?? Mode;
         CancellationTokenSource cts;
         List<IDiagnosticModule> selected;
         lock (_gate)
         {
-            if (RunningGroup is not null || _diag.IsStressSuiteRunning || (g == CheckGroup.Stress && _diag.IsAnyStressRunning)) return;
+            if (RunningGroup is not null || _diag.IsStressSuiteRunning || (g == CheckGroup.Stress && _diag.IsAnyStressRunning)) return false;
             selected = (allModules ? Modules(g).Where(m => g != CheckGroup.Checks || m.IncludeInRunAll)
                 : only is not null ? Modules(g).Where(m => only.Contains(m.Name, StringComparer.OrdinalIgnoreCase))
                 : Modules(g).Where(m => Selected(m.Name))).ToList();
-            if (selected.Count == 0) return;
+            if (selected.Count == 0) return false;
             if (g == CheckGroup.Checks)
             {
                 _checkItems.Clear();
@@ -616,7 +625,6 @@ public sealed class ChecksScreenState
                 }
                 _checkItemsSnapshot = [.. _checkItems];
             }
-            if (selected.Count == 0) return;
             RunningGroup = g;
             RunningStressMode = g == CheckGroup.Stress ? runMode : null;
             IsRunAll = allModules;
@@ -627,6 +635,13 @@ public sealed class ChecksScreenState
             _cts = cts = new CancellationTokenSource();
             LastRunNote = null;
         }
+        run = RunStartedGroupAsync(g, selected, allModules, runMode, cts);
+        return true;
+    }
+
+    private async Task RunStartedGroupAsync(CheckGroup g, List<IDiagnosticModule> selected, bool allModules, StressSuiteMode runMode, CancellationTokenSource cts)
+    {
+        using var list = _diag.HoldTestList();
         Raise();
         var errors = new List<string>();
         void Failed(IDiagnosticModule m, Exception ex)
@@ -920,9 +935,16 @@ public sealed class ChecksScreenState
     /// Run selected (the page has no per-test length), unless <paramref name="followPageLength"/> is false because the caller already
     /// set the test's own mode (the AI's graphics memory request names quick or extended). When the module has multiple hardware instances
     /// and an instance is selected, runs only that selected instance.</summary>
-    public async Task RunSingleAsync(IDiagnosticModule m, bool followPageLength = true)
+    public Task RunSingleAsync(IDiagnosticModule m, bool followPageLength = true)
     {
-        if (!CanRunSingle(m)) return;
+        // One start at a time: two requests at once must not both find the PC free. The run is marked before this returns.
+        lock (_startGate) return CanRunSingle(m) ? RunSingleCoreAsync(m, followPageLength) : Task.CompletedTask;
+    }
+
+    private readonly object _startGate = new();
+
+    private async Task RunSingleCoreAsync(IDiagnosticModule m, bool followPageLength)
+    {
         if (followPageLength && m is IStressLengthFollower follower) follower.ApplyStressMode(Mode);
         // A suite test's own length (and mode) is put back after the run, as the suite does, so a run started elsewhere (benchmark,
         // QA) still starts from the test's own settings.

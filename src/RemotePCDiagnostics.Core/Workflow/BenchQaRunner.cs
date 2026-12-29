@@ -247,7 +247,24 @@ public sealed class BenchQaRunner
         CancellationToken ct = default,
         HardwareQaStage? stage = null,
         bool cleanBoot = false) =>
-        Task.Run(() => RunIntakeAsync(selectedItemIds, waitInteractive, ct, stage, cleanBoot), ct);
+        TryStartBenchQa(selectedItemIds, out var run, waitInteractive, ct, stage, cleanBoot) ? run : Task.CompletedTask;
+
+    /// <summary>Starts the run in the background. False when one is already going (or came first): <see cref="IsRunning"/> is set before this
+    /// returns, so of two requests at once only one is told it started.</summary>
+    public bool TryStartBenchQa(
+        IReadOnlyCollection<string> selectedItemIds,
+        out Task run,
+        Func<string, CancellationToken, Task>? waitInteractive = null,
+        CancellationToken ct = default,
+        HardwareQaStage? stage = null,
+        bool cleanBoot = false)
+    {
+        ArgumentNullException.ThrowIfNull(selectedItemIds);
+        run = Task.CompletedTask;
+        if (Interlocked.CompareExchange(ref _running, 1, 0) != 0) return false;
+        run = Task.Run(() => RunStartedAsync(selectedItemIds, waitInteractive, ct, stage, cleanBoot, null), CancellationToken.None);
+        return true;
+    }
 
     public Task RunIntakeAsync(
         bool includeStress = true,
@@ -297,10 +314,21 @@ public sealed class BenchQaRunner
 
         if (Interlocked.CompareExchange(ref _running, 1, 0) != 0)
             return;
+        await RunStartedAsync(selectedItemIds, waitInteractive, ct, stage, cleanBoot, service).ConfigureAwait(false);
+    }
 
+    private async Task RunStartedAsync(IReadOnlyCollection<string> selectedItemIds, Func<string, CancellationToken, Task>? waitInteractive,
+        CancellationToken ct, HardwareQaStage? stage, bool cleanBoot, QaRunOptions? service)
+    {
+        // From the start, so a Stop while the run is still getting ready counts too.
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        lock (_gate) _cts = cts;
+        var token = cts.Token;
+        using var list = diag.HoldTestList();
         try
         {
             LastRunStopped = false;
+            token.ThrowIfCancellationRequested();
         var selected = new HashSet<string>(selectedItemIds, StringComparer.OrdinalIgnoreCase);
 
         var activeDrafts = ActiveDraftStore;
@@ -310,7 +338,7 @@ public sealed class BenchQaRunner
 
         // The certificate measures the benchmark tests of this PC's test list, not whatever the Benchmark page last had ticked.
         if (selected.Contains(BenchmarkItemId) && benchmarks is not null && Tests is { } testList)
-            await benchmarks.UseTestsAsync(testList.Settings.BenchmarkChoice, ct).ConfigureAwait(false);
+            await benchmarks.UseTestsAsync(testList.Settings.BenchmarkChoice, token).ConfigureAwait(false);
         var includeBenchmark = selected.Contains(BenchmarkItemId) && benchmarks is not null && benchmarks.Settings.Enabled.Count > 0;
         var targetBenchPhase = effectiveStage == HardwareQaStage.Intake
             ? Benchmarks.BenchmarkPhase.Before
@@ -348,10 +376,6 @@ public sealed class BenchQaRunner
         IncludeSecurityAudit = includeSecurityAudit;
         IncludeKeyboard = includeKeyboard;
         IncludeDisplay = includeDisplay;
-
-        using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        lock (_gate) _cts = cts;
-        var token = cts.Token;
 
         var runAllBaseChecks = service is null && BaseCheckItems.All(b => selected.Contains(b.ItemId));
         var selectiveBaseSlugs = runAllBaseChecks

@@ -89,12 +89,10 @@ public sealed class WorkflowCommands(
                             BenchmarkTests = shopPlan.IntakeBenchmarkTests is { Count: > 0 } b ? b : null,
                             StressLength = app.TestSettings.Settings.StressLength,
                         };
-                        Forget(flow.StartServiceAsync(intakePlan));
-                        return Reply(WorkflowOutcomes.ChecksStarted);
+                        return StartChecks(() => flow.StartServiceAsync(intakePlan));
                     }
                 }
-                Forget(flow.RunChecksAsync(forceRerun: forceRerun));
-                return Reply(WorkflowOutcomes.ChecksStarted);
+                return StartChecks(() => flow.RunChecksAsync(forceRerun: forceRerun));
             }
             case "set_fixes":
             {
@@ -104,10 +102,7 @@ public sealed class WorkflowCommands(
                 var wanted = (request.FixIds ?? []).ToHashSet(StringComparer.Ordinal);
                 if (wanted.FirstOrDefault(id => !known.Contains(id)) is { } unknown)
                     return Reply(WorkflowOutcomes.UnknownFix, "No fix on the review has the id " + unknown + ".");
-                foreach (var id in known)
-                    if (flow.State.IsApproved(id) != wanted.Contains(id))
-                        flow.SetApproved(id, wanted.Contains(id));
-                return Reply(WorkflowOutcomes.FixesSet);
+                return Reply(flow.SetApproved(wanted) ? WorkflowOutcomes.FixesSet : WorkflowOutcomes.NotInReview);
             }
             case "recommended":
                 if (stage != WorkflowStage.Review)
@@ -118,10 +113,17 @@ public sealed class WorkflowCommands(
             {
                 if (stage != WorkflowStage.Review)
                     return Reply(WorkflowOutcomes.NotInReview);
-                if (BusyReason is { } why)
-                    return Reply(WorkflowOutcomes.Busy, why);
-                Say(null);
-                var error = await flow.StartAsync(CancellationToken.None).ConfigureAwait(false);
+                Task<string?> start;
+                lock (RunGate.StartLock)
+                {
+                    if (BusyReason is { } why)
+                        return Reply(WorkflowOutcomes.Busy, why);
+                    if (flow.Busy)
+                        return Reply(WorkflowOutcomes.InProgress);
+                    Say(null);
+                    start = flow.StartAsync(CancellationToken.None);
+                }
+                var error = await start.ConfigureAwait(false);
                 return error is null ? Reply(WorkflowOutcomes.WorkflowStarted) : Reply(WorkflowOutcomes.StartFailed, error);
             }
             case "cancel":
@@ -143,6 +145,22 @@ public sealed class WorkflowCommands(
             default:
                 return Reply(WorkflowOutcomes.InvalidArgument, "Action must be start_checks, set_fixes, recommended, start, cancel, publish, undo or redo.");
         }
+    }
+
+    /// <summary>Starts the workflow's checks, unless something else started while the shop's test list was being downloaded.</summary>
+    private WorkflowActReply StartChecks(Func<Task> start)
+    {
+        lock (RunGate.StartLock)
+        {
+            if (flow.State.Stage == WorkflowStage.Checking)
+                return Reply(WorkflowOutcomes.Checking);
+            if (flow.Busy || flow.State.Stage != WorkflowStage.Idle)
+                return Reply(WorkflowOutcomes.InProgress);
+            if (BusyReason is { } why)
+                return Reply(WorkflowOutcomes.Busy, why);
+            Forget(start());
+        }
+        return Reply(WorkflowOutcomes.ChecksStarted);
     }
 
     /// <summary>Undo or Redo of one report fix, as its button: offered only when the report offers it and nothing else is changing.</summary>
@@ -392,7 +410,14 @@ public sealed class WorkflowCommands(
         }
         if (items.Count == 0)
             return Done(WorkflowOutcomes.UnknownItem, [], message: "No QA item to run.");
-        Forget(qa.StartBenchQaAsync(items, stage: requestedStage, cleanBoot: request.CleanBoot ?? false));
+        lock (RunGate.StartLock)
+        {
+            if (RunGate.BusyReason(RunKind.Qa, screen, diagnostics, qa, flow, bench) is { } busy)
+                return Done(WorkflowOutcomes.Busy, [], message: busy);
+            if (!qa.TryStartBenchQa(items, out var run, stage: requestedStage, cleanBoot: request.CleanBoot ?? false))
+                return Done(WorkflowOutcomes.Running, qa.RunItemIds, message: "A QA run is already going; nothing was started.");
+            Forget(run);
+        }
         return Done(WorkflowOutcomes.QaStarted, items);
     }
 

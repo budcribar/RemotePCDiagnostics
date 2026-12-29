@@ -41,6 +41,12 @@ public sealed class AuditCommands(DiagnosticsService diagnostics, ResultStore st
     {
         if (Audit is not { } m)
             return Task.FromResult(new AuditRunReply(AuditOutcomes.Unavailable, Message: "There is no security audit on this PC."));
+        // One start at a time: a re-check's settings are for the run it starts, not for a whole audit that came in just before it.
+        lock (Core.Workflow.RunGate.StartLock) return Start(m, request);
+    }
+
+    private Task<AuditRunReply> Start(IDiagnosticModule m, AuditRunRequest request)
+    {
         if (diagnostics.IsRunning(m.Name))
             return Task.FromResult(new AuditRunReply(AuditOutcomes.Running, RunIdOf(m.Name), "The audit is already running."));
         if (diagnostics.IsStressSuiteRunning)

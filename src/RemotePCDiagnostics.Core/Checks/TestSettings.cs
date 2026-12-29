@@ -6,6 +6,23 @@ public interface ITestSettingsStore
 {
     PcTestSettings? Load();
     void Save(PcTestSettings settings);
+
+    /// <summary>
+    /// <see cref="Load"/> that tells "nothing saved yet" (true, null) from "couldn't be read just now" (false): defaults must not be saved
+    /// over settings that are there but couldn't be read.
+    /// </summary>
+    bool TryLoad(out PcTestSettings? settings) { settings = Load(); return true; }
+
+    /// <summary>
+    /// Reads the settings, changes them and saves them as one step, so a save of someone else can't land in between and be lost. The
+    /// change gets null when nothing is saved and returns null to leave it. False: they couldn't be read or saved.
+    /// </summary>
+    bool Update(Func<PcTestSettings?, PcTestSettings?> change)
+    {
+        if (!TryLoad(out var saved)) return false;
+        if (change(saved) is { } next) Save(next);
+        return true;
+    }
 }
 
 /// <summary>Reads and writes <see cref="PcTestSettings"/> as JSON.</summary>
@@ -21,10 +38,23 @@ public sealed class FileTestSettingsStore(string path, ILogger? log = null) : IT
 {
     public static string DefaultPath() => ProtectedState.PathFor(ProtectedState.TestSettingsFile);
 
-    public PcTestSettings? Load()
+    public PcTestSettings? Load() => TryLoad(out var settings) ? settings : null;
+
+    public bool TryLoad(out PcTestSettings? settings)
     {
-        try { return File.Exists(path) ? PcTestSettingsJson.FromJson(File.ReadAllText(path)) : null; }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { log.Warn($"Test settings read failed: {ex.Message}"); return null; }
+        settings = null;
+        try { settings = PcTestSettingsJson.FromJson(AtomicFile.ReadAllTextOrNull(path)); return true; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { log.Warn($"Test settings read failed: {ex.Message}"); return false; }
+    }
+
+    public bool Update(Func<PcTestSettings?, PcTestSettings?> change)
+    {
+        try
+        {
+            AtomicFile.Update(path, json => change(PcTestSettingsJson.FromJson(json)) is { } next ? PcTestSettingsJson.ToJson(next) : null);
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { log.Warn($"Test settings weren't changed: {ex.Message}"); return false; }
     }
 
     public void Save(PcTestSettings settings)
@@ -56,13 +86,20 @@ public sealed class TestSettingsService
 {
     private readonly ITestSettingsStore _store;
     private readonly object _gate = new();
+    /// <summary>Held by a change from reading the saved file until it is saved, so two changes at once (the portal's and the person's) both
+    /// stay. Reads that change nothing don't take it (a slow one at the start must not hold up a tick); they check
+    /// <see cref="_stateVersion"/> instead. Taken before <see cref="_gate"/>.</summary>
+    private readonly object _changeGate = new();
     private PcTestSettings _state;
+    /// <summary>Goes up when a change is made and again when it is saved: a read that saw another number at its start may be of the older file.</summary>
     private int _stateVersion;
+    /// <summary>True once the saved file was read: what this app has is then safe to save even when the next read fails.</summary>
+    private volatile bool _haveRead;
 
     public TestSettingsService(ITestSettingsStore store)
     {
         _store = store;
-        var saved = store.Load();
+        _haveRead = store.TryLoad(out var saved);
         _state = saved ?? new PcTestSettings();
         InitialLoad = Task.FromResult(saved is not null);
     }
@@ -82,7 +119,7 @@ public sealed class TestSettingsService
         }
         else
         {
-            var saved = store.Load();
+            _haveRead = store.TryLoad(out var saved);
             _state = saved ?? new PcTestSettings();
             InitialLoad = Task.FromResult(saved is not null);
         }
@@ -124,29 +161,40 @@ public sealed class TestSettingsService
     /// </summary>
     public bool Reload()
     {
-        var saved = _store.Load();
-        if (saved is null) return false;
-        lock (_gate)
-        {
-            _state = saved;
-            _stateVersion++;
-        }
+        int version;
+        lock (_gate) version = _stateVersion;
+        if (Read() is not { } saved) return false;
+        // A change made meanwhile read the file itself; otherwise take what was read.
+        TakeIfUnchanged(saved, version);
         Raise();
         return true;
+    }
+
+    private bool TakeIfUnchanged(PcTestSettings saved, int version)
+    {
+        lock (_gate)
+        {
+            if (_stateVersion != version) return false;
+            _state = saved;
+            _stateVersion++; // a read that began before this one is older
+            return true;
+        }
+    }
+
+    /// <summary>The saved settings, or null when there are none or they couldn't be read.</summary>
+    private PcTestSettings? Read()
+    {
+        if (!_store.TryLoad(out var saved)) return null;
+        _haveRead = true;
+        return saved;
     }
 
     private bool ReloadIfUnchanged(int expectedVersion)
     {
         PcTestSettings? saved;
-        try { saved = _store.Load(); }
+        try { saved = Read(); }
         catch { return false; }
-        if (saved is null) return false;
-        lock (_gate)
-        {
-            if (_stateVersion != expectedVersion) return false;
-            _state = saved;
-            _stateVersion++;
-        }
+        if (saved is null || !TakeIfUnchanged(saved, expectedVersion)) return false;
         Raise();
         return true;
     }
@@ -168,22 +216,27 @@ public sealed class TestSettingsService
 
     /// <summary>
     /// Changes the settings and saves them. Reads the saved file first: the Agent saves a newly downloaded shop list into the same file,
-    /// so a change made here never puts back an older shop list.
+    /// so a change made here never puts back an older shop list. Settings that are saved but couldn't be read are never saved over with
+    /// the defaults: the change then counts in this app only.
     /// </summary>
     public void Update(Func<PcTestSettings, PcTestSettings> change)
     {
-        PcTestSettings next;
-        PcTestSettings? saved = null;
-        try { saved = _store.Load(); } catch { /* keep what this app has */ }
-        lock (_gate)
+        lock (_changeGate)
         {
-            if (saved is not null) _state = saved;
-            next = change(_state).Normalized();
-            if (PcTestSettingsJson.ToJson(next) == PcTestSettingsJson.ToJson(_state)) return;
-            _state = next;
-            _stateVersion++;
+            PcTestSettings next;
+            PcTestSettings? saved = null;
+            try { saved = Read(); } catch { /* keep what this app has */ }
+            lock (_gate)
+            {
+                if (saved is not null) _state = saved;
+                next = change(_state).Normalized();
+                if (PcTestSettingsJson.ToJson(next) == PcTestSettingsJson.ToJson(_state)) return;
+                _state = next;
+                _stateVersion++;
+            }
+            if (_haveRead) _store.Save(next);
+            lock (_gate) _stateVersion++;
         }
-        _store.Save(next);
         Raise();
     }
 
@@ -203,15 +256,11 @@ public sealed class TestSettingsService
         {
             try
             {
-                var saved = _store.Load();
-                if (saved is null) return;
-                bool changed;
-                lock (_gate)
-                {
-                    changed = PcTestSettingsJson.ToJson(saved) != PcTestSettingsJson.ToJson(_state);
-                    if (changed) _state = saved;
-                }
-                if (changed) Raise();
+                int version;
+                PcTestSettings before;
+                lock (_gate) (version, before) = (_stateVersion, _state);
+                if (Read() is { } saved && PcTestSettingsJson.ToJson(saved) != PcTestSettingsJson.ToJson(before) && TakeIfUnchanged(saved, version))
+                    Raise();
             }
             catch { /* try again next time */ }
         }, null, interval, interval);

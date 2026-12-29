@@ -104,7 +104,7 @@ public sealed partial class WorkflowService(
     public TimeSpan? SettleRemaining { get; private set; }
     public TimeSpan? SettleTotal { get; private set; }
     public double? SettleFraction { get; private set; }
-    public bool Busy { get { lock (_gate) return _workflowBusy || _changeQueueBusy; } }
+    public bool Busy { get { lock (_gate) return _workflowBusy || _changeQueueBusy || _starting; } }
 
     private string Actor => ServiceActor.From(session);
     private void Log(string m) => log.Info("[workflow] " + m);
@@ -115,11 +115,20 @@ public sealed partial class WorkflowService(
 
     private void Save(Func<WorkflowState, WorkflowState> change)
     {
-        WorkflowState s;
-        lock (_gate) { s = _state = change(_state); }
-        store.Save(s);
+        lock (_gate) _state = change(_state);
+        // One save at a time, always the latest state, so the file never ends up with the older of two changes.
+        lock (_saveGate)
+        {
+            WorkflowState s;
+            lock (_gate) s = _state;
+            store.Save(s);
+        }
         Raise();
     }
+
+    private readonly object _saveGate = new();
+    /// <summary>True from the press of Start until the workflow has left the review: nothing else may start or change the ticks meanwhile.</summary>
+    private bool _starting;
 
     private void Note(string line)
     {
@@ -164,6 +173,8 @@ public sealed partial class WorkflowService(
             _checkItemsSnapshot = [.. _checkItems];
         }
         Save(_ => new WorkflowState { Stage = WorkflowStage.Checking, Actor = Actor, Service = plan });
+        // The checks of this run are the ones ticked now; a service has its own list (UseForService).
+        using var list = plan is null ? diag.HoldTestList() : null;
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
         _cts = cts;
         var token = cts.Token;
@@ -285,22 +296,40 @@ public sealed partial class WorkflowService(
 
     public void SetApproved(string id, bool on)
     {
-        if (State.Stage != WorkflowStage.Review) return;
-        Save(s => s with { Approved = on ? s.Approved.Union([id]).ToList() : s.Approved.Where(x => x != id).ToList() });
-        prefs?.RememberFixChoices([(id, on)]);
+        if (SaveReviewTicks(s => on ? s.Approved.Union([id]) : s.Approved.Where(x => x != id)))
+            prefs?.RememberFixChoices([(id, on)]);
+    }
+
+    /// <summary>Ticks exactly <paramref name="ids"/> in one change. False when the review was already left (the workflow was started).</summary>
+    public bool SetApproved(IReadOnlySet<string> ids)
+    {
+        IReadOnlyList<(string Id, bool On)> changed = [];
+        if (!SaveReviewTicks(s =>
+            {
+                changed = s.Fixes.Where(f => s.IsApproved(f.Id) != ids.Contains(f.Id)).Select(f => (f.Id, ids.Contains(f.Id))).ToList();
+                return s.Fixes.Where(f => ids.Contains(f.Id)).Select(f => f.Id);
+            })) return false;
+        if (changed.Count > 0) prefs?.RememberFixChoices(changed);
+        return true;
+    }
+
+    /// <summary>Changes the ticks only while the review is open: once Start was pressed, the fixes that run are the ones ticked then.</summary>
+    private bool SaveReviewTicks(Func<WorkflowState, IEnumerable<string>> approved)
+    {
+        var open = false;
+        Save(s => (open = s.Stage == WorkflowStage.Review && !_starting) ? s with { Approved = approved(s).ToList() } : s);
+        return open;
     }
 
     public void SetAllApproved(bool on)
     {
-        if (State.Stage != WorkflowStage.Review) return;
-        Save(s => s with { Approved = on ? s.Fixes.Select(f => f.Id).ToList() : [] });
+        if (!SaveReviewTicks(s => on ? s.Fixes.Select(f => f.Id) : [])) return;
         prefs?.RememberFixChoices(State.Fixes.Select(f => (f.Id, on)));
     }
 
     public void SetRecommendedApproved()
     {
-        if (State.Stage != WorkflowStage.Review) return;
-        Save(s => s with { Approved = s.Fixes.Where(f => f.DefaultOn).Select(f => f.Id).ToList() });
+        if (!SaveReviewTicks(s => s.Fixes.Where(f => f.DefaultOn).Select(f => f.Id))) return;
         prefs?.ForgetFixChoices(State.Fixes.Select(f => f.Id).ToList()); // back to the defaults, also for next time
     }
 
@@ -322,8 +351,23 @@ public sealed partial class WorkflowService(
     /// </summary>
     public async Task<string?> StartAsync(CancellationToken ct = default, bool reuseExistingBaseline = false)
     {
-        if (State.Stage != WorkflowStage.Review) return Localization.CoreText.L("Workflow.RunChecksFirst");
-        if (Busy) return null;
+        lock (_gate)
+        {
+            if (_state.Stage != WorkflowStage.Review) return Localization.CoreText.L("Workflow.RunChecksFirst");
+            if (Busy) return null;
+            _starting = true; // a second press (here or on the portal) while the Agent sets up the restart must not start it twice
+        }
+        string? error;
+        bool resume;
+        try { (error, resume) = await StartFromReviewAsync(ct, reuseExistingBaseline).ConfigureAwait(false); }
+        finally { lock (_gate) _starting = false; }
+        if (resume) _ = ResumeAsync(CancellationToken.None);
+        return error;
+    }
+
+    /// <summary>Resume: the next step runs now, without a restart first.</summary>
+    private async Task<(string? Error, bool Resume)> StartFromReviewAsync(CancellationToken ct, bool reuseExistingBaseline)
+    {
         if (NothingToFix)
         {
             // Nothing to change, so nothing to restart for: measure the speed once when the service includes it, then write the reports.
@@ -333,15 +377,14 @@ public sealed partial class WorkflowService(
                 ResumeTaskCreated = false, ResumeTaskRemoved = null, Restarts = [], RestartAborted = false, Outcomes = [], ChangesTracked = journal is not null,
                 ReportPath = null, ReportHtml = null,
             });
-            _ = ResumeAsync(CancellationToken.None);
-            return null;
+            return (null, true);
         }
         var signsIn = false;
         try { signsIn = sys.GetRestartSignIn().SignsInBySelf; } catch (Exception ex) { Log("restart sign-in status: " + ex.Message); }
         if (!await sys.RegisterResumeAsync(ct).ConfigureAwait(false))
-            return sys.RegisterResumeError is { Length: > 0 } why
+            return (sys.RegisterResumeError is { Length: > 0 } why
                 ? Localization.CoreText.L("Workflow.ResumeRefused", why.Trim())
-                : Localization.CoreText.L("Workflow.ResumeFailed") + " " + NeedsAgentMessage;
+                : Localization.CoreText.L("Workflow.ResumeFailed") + " " + NeedsAgentMessage, false);
         // A service without the speed test has nothing to measure before the fixes: only the restart after them is left.
         var measures = State.Service?.Benchmark != false;
         var reuseBaseline = !measures || (reuseExistingBaseline && CanReuseBeforeBenchmark);
@@ -355,8 +398,7 @@ public sealed partial class WorkflowService(
             });
             if (measures) Note("Reusing saved Intake baseline benchmark — applying selected fixes without a pre-fix restart.");
             Event(LogLevel.Information, $"Service workflow started ({(measures ? "reusing saved baseline benchmark" : "no benchmark")})\r\nActor: {Actor}\r\nFixes approved: {State.Approved.Count} of {State.Fixes.Count}\r\nWindows signs back in after restarts: {(signsIn ? "yes" : "no, someone signs in")}");
-            _ = ResumeAsync(CancellationToken.None);
-            return null;
+            return (null, true);
         }
         Save(s => s with
         {
@@ -365,7 +407,7 @@ public sealed partial class WorkflowService(
             Outcomes = [], ChangesTracked = journal is not null, ReportPath = null, ReportHtml = null,
         });
         Event(LogLevel.Information, $"Service workflow started\r\nActor: {Actor}\r\nFixes approved: {State.Approved.Count} of {State.Fixes.Count}\r\nWindows signs back in after restarts: {(signsIn ? "yes" : "no, someone signs in")}");
-        return await RestartAsync("Restarting so the before benchmark starts from a fresh boot.", ct).ConfigureAwait(false);
+        return (await RestartAsync("Restarting so the before benchmark starts from a fresh boot.", ct).ConfigureAwait(false), false);
     }
 
     private async Task<string?> RestartAsync(string why, CancellationToken ct)

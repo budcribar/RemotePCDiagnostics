@@ -87,10 +87,36 @@ public static class AtomicFile
         if (createDirectory && Path.GetDirectoryName(path) is { Length: > 0 } dir)
             Directory.CreateDirectory(dir);
 
-        var enc = encoding ?? new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
-        var mover = moveFile ?? (static (src, dst) => File.Move(src, dst, overwrite: true));
         var gate = LockFor(path);
         gate.Wait();
+        try { WriteAllTextNoLock(path, contents, encoding, beforeMove, moveFile, flushToDisk, directWrite); }
+        finally { gate.Release(); }
+    }
+
+    /// <summary>
+    /// Reads <paramref name="path"/>, changes it and saves it as one step: no other save of the file in this process can land in between
+    /// and be lost. <paramref name="change"/> gets null when there is no file, and returns null to leave the file as it is. Throws, with
+    /// nothing saved, when the file couldn't be read.
+    /// </summary>
+    public static void Update(string path, Func<string?, string?> change)
+    {
+        if (Path.GetDirectoryName(path) is { Length: > 0 } dir)
+            Directory.CreateDirectory(dir);
+        var gate = LockFor(path);
+        gate.Wait();
+        try
+        {
+            if (change(ReadAllTextOrNullNoLock(path, ReadShared)) is { } next)
+                WriteAllTextNoLock(path, next, null, null, null, flushToDisk: false, directWrite: true);
+        }
+        finally { gate.Release(); }
+    }
+
+    private static void WriteAllTextNoLock(string path, string contents, Encoding? encoding, Action<string>? beforeMove,
+        Action<string, string>? moveFile, bool flushToDisk, bool directWrite)
+    {
+        var enc = encoding ?? new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
+        var mover = moveFile ?? (static (src, dst) => File.Move(src, dst, overwrite: true));
         var tempPath = $"{path}.{Guid.NewGuid():N}.tmp";
         try
         {
@@ -124,7 +150,6 @@ public static class AtomicFile
         finally
         {
             TryDeleteTemp(tempPath);
-            gate.Release();
         }
     }
 
@@ -190,19 +215,20 @@ public static class AtomicFile
     /// </summary>
     public static string? ReadAllTextOrNull(string path, Func<string, string>? readFile = null)
     {
-        var read = readFile ?? ReadShared;
         var gate = LockFor(path);
         gate.Wait();
-        try
-        {
-            for (var attempt = 0; ; attempt++)
-            {
-                try { return read(path); }
-                catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException) { return null; }
-                catch (IOException) when (attempt < SyncBackoffMs.Length) { Thread.Sleep(SyncBackoffMs[attempt]); }
-            }
-        }
+        try { return ReadAllTextOrNullNoLock(path, readFile ?? ReadShared); }
         finally { gate.Release(); }
+    }
+
+    private static string? ReadAllTextOrNullNoLock(string path, Func<string, string> read)
+    {
+        for (var attempt = 0; ; attempt++)
+        {
+            try { return read(path); }
+            catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException) { return null; }
+            catch (IOException) when (attempt < SyncBackoffMs.Length) { Thread.Sleep(SyncBackoffMs[attempt]); }
+        }
     }
 
     /// <summary>Renames a file whose text can't be used to <c>.bad</c>, so it can be looked at and the next save doesn't replace it.
@@ -229,19 +255,24 @@ public static class AtomicFile
         if (flushToDisk) fs.Flush(flushToDisk: true);
     }
 
-    /// <summary>Reads <paramref name="path"/> under the same per-path lock with <see cref="FileShare.ReadWrite"/> | <see cref="FileShare.Delete"/>.</summary>
+    /// <summary>Async variant of <see cref="ReadAllTextOrNull"/>.</summary>
     public static async Task<string?> ReadAllTextOrNullAsync(string path, CancellationToken ct = default)
     {
         var gate = LockFor(path);
         await gate.WaitAsync(ct).ConfigureAwait(false);
         try
         {
-            if (!File.Exists(path))
-                return null;
-
-            await using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 4096, useAsync: true);
-            using var reader = new StreamReader(fs);
-            return await reader.ReadToEndAsync(ct).ConfigureAwait(false);
+            for (var attempt = 0; ; attempt++)
+            {
+                try
+                {
+                    await using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 4096, useAsync: true);
+                    using var reader = new StreamReader(fs);
+                    return await reader.ReadToEndAsync(ct).ConfigureAwait(false);
+                }
+                catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException) { return null; }
+                catch (IOException) when (attempt < AsyncBackoffMs.Length) { await Task.Delay(AsyncBackoffMs[attempt], ct).ConfigureAwait(false); }
+            }
         }
         finally
         {

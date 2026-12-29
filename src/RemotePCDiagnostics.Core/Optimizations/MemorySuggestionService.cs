@@ -288,8 +288,12 @@ public sealed class MemorySuggestionService(IMemorySystem sys, ServicesModule? s
 
     public async Task ScanAsync(CancellationToken ct = default, IProgress<string>? progress = null)
     {
-        if (Scanning) return;
-        Scanning = true; ScanError = null; Raise();
+        lock (_gate)
+        {
+            if (Scanning) return;
+            Scanning = true;
+        }
+        ScanError = null; Raise();
         try
         {
             var svcList = services is null ? []
@@ -379,8 +383,8 @@ public sealed class MemorySuggestionService(IMemorySystem sys, ServicesModule? s
     public async Task<SuggestionResult> ApplyAsync(MemorySuggestion s, MemoryAction a, CancellationToken ct = default)
     {
         if (!s.Actions.Contains(a) && a.Type != MemoryActionType.ForceCloseApp) return Record(s.Id, new(false, "That action isn't available."), a, null);
-        if (Busy is not null) return new(s.Id, false, "Another change is still running.", DateTime.Now);
-        Busy = s.Id; Raise();
+        if (!TryBegin(s.Id)) return new(s.Id, false, "Another change is still running.", DateTime.Now);
+        Raise();
         try
         {
             var before = SafeRead();
@@ -414,7 +418,26 @@ public sealed class MemorySuggestionService(IMemorySystem sys, ServicesModule? s
         finally { Busy = null; Raise(); }
     }
 
+    /// <summary>Takes the one change that may run at a time: the portal's and the person's can come in together.</summary>
+    private bool TryBegin(string id)
+    {
+        lock (_gate)
+        {
+            if (Busy is not null) return false;
+            Busy = id;
+            return true;
+        }
+    }
+
     public async Task<SuggestionResult> UndoAsync(UndoEntry u, CancellationToken ct = default)
+    {
+        if (!TryBegin(u.Id)) return new(u.Id, false, "Another change is still running.", DateTime.Now);
+        Raise();
+        try { return await UndoCoreAsync(u, ct).ConfigureAwait(false); }
+        finally { Busy = null; Raise(); }
+    }
+
+    private async Task<SuggestionResult> UndoCoreAsync(UndoEntry u, CancellationToken ct)
     {
         lock (_gate) if (!_undo.Contains(u)) return new(u.Id, false, "Nothing to undo.", DateTime.Now);
         ActionOutcome outcome;

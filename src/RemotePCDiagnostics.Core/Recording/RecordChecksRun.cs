@@ -96,7 +96,14 @@ public sealed class RecordChecksRun
             RecordingId = null;
             Set(RecordChecksState.Recording, CoreText.L("RecordChecks.Running"));
             if (!_recording!.Start()) { Finish(RecordChecksState.Failed, CoreText.L("RecordChecks.AlreadyRunning")); return; }
-            try { await _screen.RunAllChecksAsync().ConfigureAwait(false); }
+            if (!_screen.TryStartGroup(CheckGroup.Checks, out var checks, allModules: true))
+            {
+                // Another run came first: its results aren't this recording's.
+                _recording.Cancel();
+                Finish(RecordChecksState.Failed, CoreText.L("RecordChecks.AlreadyRunning"));
+                return;
+            }
+            try { await checks.ConfigureAwait(false); }
             catch { _recording.Cancel(); throw; }
             var results = _screen.ChecksModules.Select(m => _store.Get(m.Name))
                 .Where(r => r is not null && r.Status is not (DiagnosticStatus.NotRun or DiagnosticStatus.Running)).Cast<DiagnosticResult>().ToList();

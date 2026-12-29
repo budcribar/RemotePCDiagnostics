@@ -6,7 +6,7 @@ using RemotePCDiagnostics.Core.Storage;
 namespace RemotePCDiagnostics.Commands;
 
 /// <summary>The app's side of <see cref="IStressCommands"/>: the Stress tests page's ticks, length, Run selected and Cancel, plus DriveSelfTest and GpuMemory.</summary>
-public sealed class StressCommands(DiagnosticsService diagnostics, ResultStore store, ChecksScreenState screen) : IStressCommands
+public sealed class StressCommands(DiagnosticsService diagnostics, ResultStore store, ChecksScreenState screen, Func<string?>? busyReason = null) : IStressCommands
 {
     private const int MaxDisk = 63;
 
@@ -34,11 +34,16 @@ public sealed class StressCommands(DiagnosticsService diagnostics, ResultStore s
         // Run exactly those tests at that length, this time only: the PC's ticks and stress length (its shop preset) stay as they are.
         var order = modules.Where(m => wanted.Contains(m.Name)).ToList();
         var steps = order.Where(m => !ChecksScreenState.IsSeparateStep(m)).Concat(order.Where(ChecksScreenState.IsSeparateStep)).Select(m => m.Name).ToList();
-        var run = screen.RunGroupAsync(CheckGroup.Stress, only: wanted, mode: request.Extended ? StressSuiteMode.Extended : StressSuiteMode.Short);
-        _ = run.ContinueWith(t => _ = t.Exception, TaskContinuationOptions.OnlyOnFaulted);
-        // RunGroupAsync marks the group running before its first await.
-        if (screen.RunningGroup == CheckGroup.Stress || run.IsCompletedSuccessfully)
-            return Done(StressOutcomes.StressStarted, steps, json: State());
+        lock (Core.Workflow.RunGate.StartLock)
+        {
+            if (!Running && busyReason?.Invoke() is { } why)
+                return Done(StressOutcomes.Busy, [], json: State(), message: why);
+            if (screen.TryStartGroup(CheckGroup.Stress, out var run, only: wanted, mode: request.Extended ? StressSuiteMode.Extended : StressSuiteMode.Short))
+            {
+                _ = run.ContinueWith(t => _ = t.Exception, TaskContinuationOptions.OnlyOnFaulted);
+                return Done(StressOutcomes.StressStarted, steps, json: State());
+            }
+        }
         return Done(StressOutcomes.Running, [], json: State(), message: "A run started first; nothing was started.");
     }
 
@@ -89,9 +94,18 @@ public sealed class StressCommands(DiagnosticsService diagnostics, ResultStore s
                 return new DriveSelfTestReply(StressOutcomes.Busy, Message: "A run or a stress test is going; nothing was started.");
         }
 
-        mod.Mode = string.Equals(mode, "extended", StringComparison.OrdinalIgnoreCase) ? SelfTestKind.Extended : SelfTestKind.Short;
-        mod.Disks = wanted;
-        var task = screen.RunSingleAsync(mod);
+        Task task;
+        lock (Core.Workflow.RunGate.StartLock)
+        {
+            // Another request may have started it meanwhile: its mode and disks must stay.
+            if (diagnostics.IsRunning(mod.Name))
+                return new DriveSelfTestReply(StressOutcomes.Running, RunIdOf(mod.Name), "Drive self-test is already running.");
+            if (!screen.CanRunSingle(mod))
+                return new DriveSelfTestReply(StressOutcomes.Busy, Message: "A run or a stress test is going; nothing was started.");
+            mod.Mode = string.Equals(mode, "extended", StringComparison.OrdinalIgnoreCase) ? SelfTestKind.Extended : SelfTestKind.Short;
+            mod.Disks = wanted;
+            task = screen.RunSingleAsync(mod);
+        }
         _ = task.ContinueWith(t => _ = t.Exception, TaskContinuationOptions.OnlyOnFaulted);
         return new DriveSelfTestReply(StressOutcomes.Started, RunIdOf(mod.Name) ?? store.Get(mod.Name).RunId);
     }
@@ -106,13 +120,17 @@ public sealed class StressCommands(DiagnosticsService diagnostics, ResultStore s
         var mod = diagnostics.Modules.OfType<GpuMemoryModule>().FirstOrDefault();
         if (mod is null)
             return Task.FromResult(new GpuMemoryReply(StressOutcomes.Unavailable, Message: "Graphics memory test is not available on this PC."));
-        if (diagnostics.IsRunning(mod.Name))
-            return Task.FromResult(new GpuMemoryReply(StressOutcomes.Running, RunIdOf(mod.Name), "Graphics memory test is already running."));
-        if (!screen.CanRunSingle(mod))
-            return Task.FromResult(new GpuMemoryReply(StressOutcomes.Busy, Message: "A run or a stress test is going; nothing was started."));
+        Task task;
+        lock (Core.Workflow.RunGate.StartLock)
+        {
+            if (diagnostics.IsRunning(mod.Name))
+                return Task.FromResult(new GpuMemoryReply(StressOutcomes.Running, RunIdOf(mod.Name), "Graphics memory test is already running."));
+            if (!screen.CanRunSingle(mod))
+                return Task.FromResult(new GpuMemoryReply(StressOutcomes.Busy, Message: "A run or a stress test is going; nothing was started."));
 
-        mod.Mode = string.Equals(mode, "extended", StringComparison.OrdinalIgnoreCase) ? GpuMemoryMode.Extended : GpuMemoryMode.Quick;
-        var task = screen.RunSingleAsync(mod, followPageLength: false); // the request named the mode: don't let the page's length replace it
+            mod.Mode = string.Equals(mode, "extended", StringComparison.OrdinalIgnoreCase) ? GpuMemoryMode.Extended : GpuMemoryMode.Quick;
+            task = screen.RunSingleAsync(mod, followPageLength: false); // the request named the mode: don't let the page's length replace it
+        }
         _ = task.ContinueWith(t => _ = t.Exception, TaskContinuationOptions.OnlyOnFaulted);
         return Task.FromResult(new GpuMemoryReply(StressOutcomes.Started, RunIdOf(mod.Name) ?? store.Get(mod.Name).RunId));
     }

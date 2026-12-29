@@ -371,9 +371,37 @@ public sealed class DiagnosticsService
     /// <summary>True when <paramref name="moduleName"/> is a diagnostic check that has been turned off on this PC.</summary>
     public bool IsTurnedOff(string moduleName)
     {
-        if (_checks is null) return false;
         var module = _modules.FirstOrDefault(m => string.Equals(m.Name, moduleName, StringComparison.OrdinalIgnoreCase));
-        return module is { IncludeInRunAll: true } && !_checks.IsEnabled(module.Name);
+        return module is not null && IsTurnedOff(module);
+    }
+
+    private bool IsTurnedOff(IDiagnosticModule module)
+    {
+        if (_checks is null || !module.IncludeInRunAll) return false;
+        return _heldTestList.Value is { Ended: false } held ? held.TurnedOff.Contains(module.Name) : !_checks.IsEnabled(module.Name);
+    }
+
+    private readonly AsyncLocal<HeldTestList?> _heldTestList = new();
+
+    /// <summary>
+    /// A run of several checks keeps the test list it started with: the shop can save another list on the portal, or someone can tick
+    /// checks, while it runs, and a check still waiting its turn must not come back Skipped because of that. The next run uses the new
+    /// list. Counts for what the caller runs (its own async flow) until it is disposed; a list already held stays.
+    /// </summary>
+    public IDisposable? HoldTestList()
+    {
+        if (_checks is null || _heldTestList.Value is { Ended: false }) return null;
+        return _heldTestList.Value = new HeldTestList(
+            _modules.Where(m => m.IncludeInRunAll && !_checks.IsEnabled(m.Name)).Select(m => m.Name).ToHashSet(StringComparer.OrdinalIgnoreCase));
+    }
+
+    /// <summary>Ended: work that outlives the run (a timer it started) goes back to the current list.</summary>
+    private sealed class HeldTestList(IReadOnlySet<string> turnedOff) : IDisposable
+    {
+        private volatile bool _ended;
+        public IReadOnlySet<string> TurnedOff => turnedOff;
+        public bool Ended => _ended;
+        public void Dispose() => _ended = true;
     }
 
     public async Task<DiagnosticResult> RunAsync(string moduleName, IProgress<string>? progress = null, CancellationToken ct = default, bool isBackgroundAutoRun = false)
@@ -427,10 +455,11 @@ public sealed class DiagnosticsService
         Catalog.Get(m.Id) ?? new ModuleDescriptor(m.Id, m.Name, m.DisplayName, m.IncludeInRunAll ? ModuleKind.Check : ModuleKind.OnDemand);
 
     /// <summary>Runs <paramref name="modules"/> together in dependency order; results come back in the order given.</summary>
-    private Task<DiagnosticResult[]> RunSetAsync(IReadOnlyList<IDiagnosticModule> modules, CancellationToken ct)
+    private async Task<DiagnosticResult[]> RunSetAsync(IReadOnlyList<IDiagnosticModule> modules, CancellationToken ct)
     {
+        using var list = HoldTestList();
         var tasks = StartSet(modules, null, ct);
-        return Task.WhenAll(modules.Select(m => tasks[m.Id]));
+        return await Task.WhenAll(modules.Select(m => tasks[m.Id])).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -761,7 +790,7 @@ public sealed class DiagnosticsService
     /// <summary>A turned-off diagnostic check is recorded as skipped and not run. Other modules (stress tests, on-demand scans) are unchanged.</summary>
     private DiagnosticResult? TurnedOffResult(IDiagnosticModule module)
     {
-        if (_checks is null || !module.IncludeInRunAll || _checks.IsEnabled(module.Name)) return null;
+        if (!IsTurnedOff(module)) return null;
         var result = CheckEnableRules.SkippedResult(module.Name, module.Id);
         _store.Set(result);
         try { Log.Info($"{module.Name}: {result.Message}"); } catch { }
