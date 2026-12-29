@@ -885,7 +885,9 @@ public sealed class GrpcElevatedCommandBridge : IElevatedCommandBridge, IAgentDo
             return new AppRemovalAgent.Result(
                 Ok: mapped.Ok,
                 Error: mapped.Ok ? null : GetBestError(mapped),
-                Left: detail is not null && detail.Left.Count > 0 ? detail.Left.ToList() : null,
+                Left: mapped.Ok
+                    ? (detail is not null ? detail.Left.ToList() : [])
+                    : (detail is not null && detail.Left.Count > 0 ? detail.Left.ToList() : null),
                 ExitCode: mapped.ExitCode ?? (mapped.Ok ? 0 : -1));
         }
         catch (RpcException ex)

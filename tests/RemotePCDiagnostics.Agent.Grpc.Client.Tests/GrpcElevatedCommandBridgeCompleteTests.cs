@@ -274,6 +274,25 @@ public sealed class GrpcElevatedCommandBridgeCompleteTests
     }
 
     [Fact]
+    public async Task RemoveAppx_WhenAllRemoved_ReturnsEmptyNonNullLeftList()
+    {
+        var invoker = new FakeCallInvoker();
+        invoker.OnUnary<RemoveAppxRequest, OperationOutcome>("/rpcd.agent.v1.AgentControl/RemoveAppx", _ =>
+            new OperationOutcome
+            {
+                Result = new OperationResult { Ok = true, ExitCode = 0 },
+                AppRemoval = new AppRemovalDetail(),
+            });
+
+        using var bridge = new GrpcElevatedCommandBridge(new AgentControl.AgentControlClient(invoker));
+
+        var appx = await bridge.RemoveAppxPackagesAsync([new RemovableAppx("id", "Pkg", "pub", "Label", default, "what", "lose")]);
+        Assert.True(appx.Ok);
+        Assert.NotNull(appx.Left);
+        Assert.Empty(appx.Left);
+    }
+
+    [Fact]
     public async Task MachineTweak_HandlesDefenderReadAndMutations()
     {
         var invoker = new FakeCallInvoker();
