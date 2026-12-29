@@ -438,19 +438,19 @@ public class ChecksAndHistoryPageTests : BunitContext
         Services.GetRequiredService<NavigationManager>().NavigateTo("http://localhost/checks");
         var cut = Render<ChecksPage>();
 
-        Assert.Equal(ModuleSlugs.BatteryPower, cut.Find("[data-testid='checks-detail-title']").TextContent.Trim());
+        Assert.Equal(RemotePCDiagnostics.Core.Localization.CoreText.ModuleName(ModuleSlugs.BatteryPower, ModuleSlugs.BatteryPower), cut.Find("[data-testid='checks-detail-title']").TextContent.Trim());
 
         await cut.InvokeAsync(() => cut.Find("[data-testid='checks-row-batterypower']").KeyDown(new KeyboardEventArgs { Key = "ArrowDown" }));
         cut.WaitForAssertion(() =>
-            Assert.Equal(ModuleSlugs.DriveHealth, cut.Find("[data-testid='checks-detail-title']").TextContent.Trim()));
+            Assert.Equal(RemotePCDiagnostics.Core.Localization.CoreText.ModuleName(ModuleSlugs.DriveHealth, ModuleSlugs.DriveHealth), cut.Find("[data-testid='checks-detail-title']").TextContent.Trim()));
 
         await cut.InvokeAsync(() => cut.Find("[data-testid='checks-row-drivehealth']").KeyDown(new KeyboardEventArgs { Key = "ArrowUp" }));
         cut.WaitForAssertion(() =>
-            Assert.Equal(ModuleSlugs.BatteryPower, cut.Find("[data-testid='checks-detail-title']").TextContent.Trim()));
+            Assert.Equal(RemotePCDiagnostics.Core.Localization.CoreText.ModuleName(ModuleSlugs.BatteryPower, ModuleSlugs.BatteryPower), cut.Find("[data-testid='checks-detail-title']").TextContent.Trim()));
 
         await cut.InvokeAsync(() => cut.Find("[data-testid='checks-row-network']").KeyDown(new KeyboardEventArgs { Key = "Enter" }));
         cut.WaitForAssertion(() =>
-            Assert.Equal(ModuleSlugs.Network, cut.Find("[data-testid='checks-detail-title']").TextContent.Trim()));
+            Assert.Equal(RemotePCDiagnostics.Core.Localization.CoreText.ModuleName(ModuleSlugs.Network, ModuleSlugs.Network), cut.Find("[data-testid='checks-detail-title']").TextContent.Trim()));
     }
 
     [Fact]
