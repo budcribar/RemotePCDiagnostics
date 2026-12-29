@@ -131,8 +131,30 @@ public sealed class SecurityAuditModule : OnDemandModuleBase, IHardwareGatedModu
     {
         Directory.CreateDirectory(Path.GetDirectoryName(reportPath)!);
         var pr = await launcher.RunAsync(powerShellPath, BuildArguments(manifestPath, reportPath, onlyIds), timeout, ct).ConfigureAwait(false);
-        var csv = File.Exists(reportPath) ? await File.ReadAllTextAsync(reportPath, CancellationToken.None).ConfigureAwait(false) : null;
+        var csv = File.Exists(reportPath) ? await ReadReportWithRetryAsync(reportPath).ConfigureAwait(false) : null;
         return new SecurityAuditRun(pr, csv);
+    }
+
+    /// <summary>
+    /// Reads the freshly written HardeningKitty CSV using <see cref="FileShare.ReadWrite"/> | <see cref="FileShare.Delete"/>
+    /// with a short retry loop so transient Defender / temp-scanner locks on <c>C:\WINDOWS\TEMP</c> never abort a completed audit.
+    /// </summary>
+    internal static async Task<string> ReadReportWithRetryAsync(string reportPath)
+    {
+        const int maxAttempts = 8;
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                using var stream = new FileStream(reportPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+                using var reader = new StreamReader(stream, detectEncodingFromByteOrderMarks: true);
+                return await reader.ReadToEndAsync().ConfigureAwait(false);
+            }
+            catch (Exception ex) when (attempt < maxAttempts && (ex is UnauthorizedAccessException or IOException))
+            {
+                await Task.Delay(attempt * 150).ConfigureAwait(false);
+            }
+        }
     }
 
     /// <summary>
