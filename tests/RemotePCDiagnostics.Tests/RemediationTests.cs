@@ -395,7 +395,7 @@ public class RemediationTests
         Assert.Equal(RebootResumeCoordinator.ResumeTaskName, task.TaskName);
         var xml = XDocument.Parse(task.TaskXml);
         Assert.EndsWith(ElevationService.AdminHelperExeName, Text(xml, "Command"));
-        Assert.Equal("--launch -u=https://relay.peakswc.com:34544 -i=bfdffa8b-70ac-4740-bdb1-c7f62a0b598f --post-reboot", Text(xml, "Arguments"));
+        Assert.Equal("--launch -u=https://relay.peakswc.com:34544 -i=bfdffa8b-70ac-4740-bdb1-c7f62a0b598f --requester=Pat%20Lee --post-reboot", Text(xml, "Arguments"));
         Assert.DoesNotContain("RemotePCDiagnostics.Host.exe", task.TaskXml);
         Assert.NotNull(Element(xml, "LogonTrigger"));
         Assert.Equal("HighestAvailable", Text(xml, "RunLevel"));
