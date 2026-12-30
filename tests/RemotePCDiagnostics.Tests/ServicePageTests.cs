@@ -74,11 +74,12 @@ public sealed class ServicePageTests : BunitContext
 
     private IDiagnosticModule Module(string slug) => new FakeModule(slug, async _ => { _ran.Enqueue(slug); await _hold; return _finds.GetValueOrDefault(slug) ?? Area(slug, DiagnosticStatus.Ok); });
 
-    private WorkflowService Make(MemorySuggestionService? memory = null)
+    private WorkflowService Make(MemorySuggestionService? memory = null, bool cooling = false)
     {
         if (_diag is null)
         {
             _diag = new DiagnosticsService(_results, [Module(ModuleSlugs.Osquery), Module(ModuleSlugs.BatteryPower), Module(ModuleSlugs.Sound), Module(ModuleSlugs.Webcam), Module(ModuleSlugs.UsbPortCheck),
+                .. cooling ? (IDiagnosticModule[])[Module(ModuleSlugs.Cooling)] : [],
                 .. memory is null ? (IDiagnosticModule[])[] : [new MemoryScanModule(() => memory), new StorageScanModule(() => memory)]], checks: _tests);
             _bench = new BenchmarkService(new BenchmarkRunner(new Probes(), resolve: (_, _) => Task.CompletedTask), new BenchStore());
             _bench.UpdateSettings(new BenchmarkSettings { Runs = 1, IdleSample = TimeSpan.Zero, CpuSingleRun = TimeSpan.FromMilliseconds(20), CpuMultiRun = TimeSpan.FromMilliseconds(20), DiskRun = TimeSpan.Zero });
@@ -242,6 +243,17 @@ public sealed class ServicePageTests : BunitContext
         await flow.StartServiceAsync(plan with { BenchmarkTests = ["ProgramStart"] }); // an earlier before pass doesn't turn this one into the after pass
         Assert.Equal([BenchmarkKind.ProgramStart], _bench.Before!.EnabledKinds!);
         Assert.Null(_bench.After);
+    }
+
+    [Fact]
+    public async Task Quick_checks_run_before_the_cooling_test_and_the_status_counts_them()
+    {
+        var flow = Make(cooling: true);
+        var said = new ConcurrentQueue<string>();
+        flow.Changed += () => said.Enqueue(flow.Status ?? "");
+        await flow.StartServiceAsync(Plan("Cooling", "Sound", "BatteryPower"));
+        Assert.Equal([ModuleSlugs.BatteryPower, ModuleSlugs.Sound, ModuleSlugs.Cooling], _ran);
+        Assert.Contains(RemotePCDiagnostics.Core.Localization.CoreText.L("Workflow.RunningProgress", 2, 3), said);
     }
 
     [Fact]

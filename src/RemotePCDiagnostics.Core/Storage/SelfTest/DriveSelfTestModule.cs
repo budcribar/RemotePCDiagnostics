@@ -65,6 +65,8 @@ public sealed class DriveSelfTestModule(
         public string? StartError { get; set; }
         public int FailedPolls { get; set; }
         public bool Lost { get; set; }
+        /// <summary>How long the run waited before it stopped a test that didn't finish.</summary>
+        public TimeSpan? StoppedAfter { get; set; }
         public bool Done { get; set; }
         public bool Aborted { get; set; }
         public bool Active => StartError is null && !Done && !Lost;
@@ -157,8 +159,9 @@ public sealed class DriveSelfTestModule(
     private async Task FollowAsync(Dictionary<int, DriveRun> runs, SelfTestKind kind, DateTimeOffset started, IProgress<string>? progress, CancellationToken ct)
     {
         var longest = runs.Values.Where(r => r.Active).Select(r => r.Before.MinutesFor(kind) ?? (kind == SelfTestKind.Short ? 2 : 120)).DefaultIfEmpty(2).Max();
-        // A drive that never reports finishing (firmware that loses the test) mustn't hold the run forever.
-        var giveUpAfter = TimeSpan.FromMinutes(longest * 3 + 30);
+        // A drive that never reports finishing (firmware that loses the test) mustn't hold the run forever. A short test takes minutes, and
+        // a service waits for it: a Samsung NVMe drive stood at 4% until it reset itself 23 minutes later.
+        var giveUpAfter = TimeSpan.FromMinutes(longest * 3 + (kind == SelfTestKind.Short ? 4 : 30));
         while (runs.Values.Any(r => r.Active))
         {
             Report(runs, kind, started, progress);
@@ -183,6 +186,7 @@ public sealed class DriveSelfTestModule(
                 foreach (var run in timedOut)
                 {
                     run.Lost = true;
+                    run.StoppedAfter = giveUpAfter;
                     LogWarn($"[selftest] {run.Before.Label}: timed out after {FormatMinutes(giveUpAfter.TotalMinutes)}; sending abort.");
                 }
                 await AbortRunsAsync(timedOut).ConfigureAwait(false);
@@ -197,7 +201,8 @@ public sealed class DriveSelfTestModule(
         var percent = active.Average(r => (double)(r.Now.PercentDone ?? 0));
         var left = active.Select(r => MinutesLeft(r, kind, started)).Where(m => m is not null).Select(m => m!.Value).DefaultIfEmpty(-1).Max();
         var who = active.Count == 1 ? active[0].Now.Label : $"{active.Count} drives";
-        var eta = left < 0 ? "" : left < 1 ? ", less than a minute left" : $", about {FormatMinutes(left)} left";
+        var overdue = active.Any(r => !r.FollowingOther && r.Before.MinutesFor(kind) is { } est && (_now() - started).TotalMinutes > est);
+        var eta = overdue ? ", taking longer than the drive said" : left < 0 ? "" : left < 1 ? ", less than a minute left" : $", about {FormatMinutes(left)} left";
         var text = $"{Kind(kind, capital: true)} self-test on {who}: {percent:0}% done{eta}";
         progress.ReportStep((int)Math.Round(percent), 100, text);
         RaiseUpdated(new DiagnosticResult<double>(Name, DiagnosticStatus.Running, text, started, percent));
@@ -282,7 +287,9 @@ public sealed class DriveSelfTestModule(
         if (run.StartError is { } startError)
             return new(id, d.Label, AreaLevel.Warning, $"Couldn't start the {what}: {startError}", meta, columns, rows, Note: "Run the test again; if it keeps failing, the drive's controller may not pass the command through.");
         if (run.Lost)
-            return new(id, d.Label, AreaLevel.Warning, $"The {what} didn't report finishing; run it again", meta, columns, rows);
+            return new(id, d.Label, AreaLevel.Warning, run.StoppedAfter is { } after ? $"The {what} was only at {run.Now.PercentDone ?? 0}% after {FormatMinutes(after.TotalMinutes)} and was stopped" : $"The {what} didn't report finishing; run it again", meta, columns, rows,
+                Note: "Some drives stop testing themselves while they are busy. Run the test again when the PC is idle. Drive health shows whether the drive has reported any problems.")
+            { RunCheck = new AreaCheckLink(ModuleSlugs.DriveHealth, "Check drive health") };
         if (thisRun is null)
             return new(id, d.Label, AreaLevel.Warning, $"The {what} ended without a result in the drive's log; run it again", meta, columns, rows);
 
