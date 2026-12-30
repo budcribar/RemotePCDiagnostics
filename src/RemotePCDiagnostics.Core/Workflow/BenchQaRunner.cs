@@ -161,11 +161,13 @@ public sealed class BenchQaRunner
 
     /// <summary>The id printed on the certificate at <see cref="LastSavedCertificatePath"/>. Building it again gives another id (it covers the time).</summary>
     public string? LastSavedCertificateId { get; private set; }
+    public DateTimeOffset? LastSavedCertificateUtc { get; private set; }
 
     private void SaveCertificate(WorkflowService service, HardwareQaStage? stage)
     {
-        LastSavedCertificatePath = service.SaveHardwareQaCertificate(out var saved, out _, prefs?.Current.Branding, physicalQa?.Current, stage: stage);
+        LastSavedCertificatePath = service.SaveHardwareQaCertificate(out var saved, out _, prefs?.Current.Branding, physicalQa?.Current, stage: stage, forService: false);
         LastSavedCertificateId = LastSavedCertificatePath is null ? null : saved.CertificateId;
+        LastSavedCertificateUtc = LastSavedCertificatePath is null ? null : DateTimeOffset.UtcNow;
     }
 
     public bool IncludeStress { get; private set; } = true;

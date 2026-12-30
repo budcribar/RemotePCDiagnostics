@@ -276,17 +276,76 @@ public sealed class ServicePageTests : BunitContext
         Assert.Null(memory.Snapshot);
         Assert.False(memory.StorageScanned);
         Assert.Empty(flow.State.Fixes);
-        cut.WaitForAssertion(() => Assert.Contains(Benchmarks.Info(BenchmarkKind.DiskLatency).Title, cut.Find("[data-testid='service-speed']").TextContent), TimeSpan.FromSeconds(10));
+        await Until(() => flow.State.Stage == WorkflowStage.Done && !flow.Busy); // no Fix step: nobody has to press anything
+        cut.WaitForAssertion(() => Assert.Contains(RemotePCDiagnostics.Core.Localization.CoreText.L("Status.Skipped"), cut.Find("[data-testid='service-step-2']").TextContent), TimeSpan.FromSeconds(10));
         Dump("6-benchmark-only", cut.Markup);
-
-        Assert.Null(await flow.StartAsync());
-        await Until(() => flow.State.Stage == WorkflowStage.Done);
         Assert.Equal(1, passes); // nothing to fix: the first check's numbers count
         Assert.Contains("report-speed-once", flow.State.ReportHtml);
         Assert.Contains(Benchmarks.Info(BenchmarkKind.DiskLatency).Title, flow.State.ReportHtml);
         Assert.DoesNotContain("couldn't be taken", System.Net.WebUtility.HtmlDecode(flow.State.ReportHtml));
         Assert.NotNull(_bench.Before);
         Assert.Empty(_sys.Calls);
+    }
+
+    private static DiagnosticResult OldCooling(DateTimeOffset at)
+    {
+        var area = new AreaReport([RemotePCDiagnostics.Core.Cooling.CoolingJudge.Samples(
+            [new(0, RemotePCDiagnostics.Core.Cooling.CoolingRules.Idle, 45, 5, 1600), new(30, RemotePCDiagnostics.Core.Cooling.CoolingRules.Load, 78, 98, 3400), new(90, RemotePCDiagnostics.Core.Cooling.CoolingRules.Cool, 52, 8, 2200)],
+            RemotePCDiagnostics.Core.Cooling.CoolingRules.Default)], "Old cooling run", DiagnosticStatus.Ok);
+        return new DiagnosticResult<AreaReport>(ModuleSlugs.Cooling, DiagnosticStatus.Ok, area.Summary, at, area);
+    }
+
+    private RemotePCDiagnostics.Commands.WorkflowCommands Portal(WorkflowService flow) => new(flow, new ChecksScreenState(_diag, _results), _diag, _results, _bench,
+        new AppServices(BenchQa: _qa), new SessionContext(SessionMode.Remote));
+
+    [Fact]
+    public async Task Results_from_before_the_service_stay_out_of_its_certificate_and_reports_but_are_kept()
+    {
+        var flow = Make(cooling: true);
+        _qa = new BenchQaRunner(_diag, _results, benchmarks: _bench) { Tests = _tests };
+        flow.RunTests = _qa.RunForServiceAsync;
+        var old = OldCooling(DateTimeOffset.Now.AddDays(-1));
+        _results.Set(old);
+        _results.Set(Area(ModuleSlugs.Sound, DiagnosticStatus.Error));
+        Assert.NotNull(HardwareQaCertificate.Capture(_results, "PC", DateTimeOffset.Now).StressCharts); // the old run has a chart
+
+        await flow.StartServiceAsync(Plan(TestPlan.TestCatalog.Benchmark) with { BenchmarkTests = ["DiskLatency"] });
+        var portal = Portal(flow);
+        var intake = (await portal.ActAsync(new("build_report"), Xunit.TestContext.Current.CancellationToken)).Message!;
+        Assert.DoesNotContain("Something is wrong", intake);
+        Assert.DoesNotContain("Old cooling run", intake);
+
+        await Until(() => flow.State.Stage == WorkflowStage.Done && !flow.Busy);
+        var html = flow.BuildHardwareQaCertificate(out var certificate, out _, stage: HardwareQaStage.Final);
+        Assert.Null(certificate.StressCharts);
+        Assert.NotNull(certificate.Benchmark);
+        Assert.DoesNotContain("qa-items-table", html); // only the speed was measured
+        var published = (await portal.ActAsync(new("build_qa"), Xunit.TestContext.Current.CancellationToken)).Message!;
+        Assert.DoesNotContain("Old cooling run", published);
+        Assert.DoesNotContain("Something is wrong", published);
+        Assert.Same(old, _results.Get(ModuleSlugs.Cooling)); // still on the Stress page
+
+        // The next service doesn't measure the speed: the last one's numbers aren't its own.
+        flow.Reset();
+        await flow.StartServiceAsync(Plan("BatteryPower"));
+        flow.BuildHardwareQaCertificate(out certificate, out _, stage: HardwareQaStage.Intake);
+        Assert.Null(certificate.Benchmark);
+        Assert.Null(certificate.StressCharts);
+        Assert.Null(flow.ReviewBenchmark);
+        Assert.Equal(["BatteryPower"], flow.State.Service!.First.Select(t => t.Id));
+    }
+
+    [Fact]
+    public async Task A_ticked_test_that_did_not_run_does_not_show_its_older_result()
+    {
+        var flow = Make(cooling: true);
+        _results.Set(OldCooling(DateTimeOffset.Now.AddDays(1))); // even when the clock was ahead then
+        flow.RunTests = (_, _, _) => Task.FromResult(true);
+        await flow.StartServiceAsync(Plan("Cooling"));
+        Assert.Empty(flow.State.Service!.First);
+        flow.BuildHardwareQaCertificate(out var certificate, out _, stage: HardwareQaStage.Intake);
+        Assert.Null(certificate.StressCharts);
+        Assert.DoesNotContain(certificate.Items, i => i.Id == "cooling" && i.Status == DiagnosticStatus.Ok);
     }
 
     [Fact]

@@ -90,6 +90,13 @@ public sealed record ServicePlan
     public bool MakeCertificate { get; init; }
     public TestPlan.StressLength StressLength { get; init; } = TestPlan.StressLength.Short;
     public DateTimeOffset StartedUtc { get; init; }
+    /// <summary>
+    /// The results the PC already had when the service started (check, when it ran). They stay on their own pages but aren't about this
+    /// service. Recorded instead of comparing with <see cref="StartedUtc"/>: the service can correct the clock halfway.
+    /// </summary>
+    public IReadOnlyDictionary<string, DateTimeOffset> Earlier { get; init; } = new Dictionary<string, DateTimeOffset>();
+    /// <summary>When the speed measurement the PC already had was taken.</summary>
+    public DateTimeOffset? EarlierBenchmarkUtc { get; init; }
     /// <summary>What the first check found, before anything was changed.</summary>
     public IReadOnlyList<ServiceTest> First { get; init; } = [];
     public DateTimeOffset? FirstFinishedUtc { get; init; }
