@@ -15,14 +15,16 @@ public sealed class BenchmarkUploader
     private readonly BenchmarkService _bench;
     private readonly AppServices _app;
     private readonly ISessionContext _session;
+    private readonly IElevatedCommandBridge? _bridge;
     private readonly ShopRelayClient _fallbackRelay = new();
     private int _uploading;
 
-    public BenchmarkUploader(BenchmarkService bench, AppServices app, ISessionContext session)
+    public BenchmarkUploader(BenchmarkService bench, AppServices app, ISessionContext session, IElevatedCommandBridge? bridge = null)
     {
         _bench = bench;
         _app = app;
         _session = session;
+        _bridge = bridge;
         bench.PassFinished += run =>
         {
             if (run.Measurements.Count > 0 && CanUpload)
@@ -46,13 +48,18 @@ public sealed class BenchmarkUploader
 
     private string ApiKey => _app.Preferences?.Current.ShopApiKey?.Trim() ?? "";
 
-    public bool CanUpload =>
+    private bool HasDirectCredentials =>
         ApiKey.StartsWith(ShopRelayClient.ApiKeyPrefix, StringComparison.Ordinal) && ApiKey.Length > ShopRelayClient.ApiKeyPrefix.Length
         && ShopRelayClient.TryParseRelayUri(RelayServerUrl, out _);
 
+    private bool CanUploadViaAgent => _bridge is { IsConnected: true };
+
+    public bool CanUpload => HasDirectCredentials || CanUploadViaAgent;
+
     public async Task UploadAsync(bool automatic = false)
     {
-        if (!CanUpload || !ShopRelayClient.TryParseRelayUri(RelayServerUrl, out var relayUri) || relayUri is null) return;
+        var direct = HasDirectCredentials && ShopRelayClient.TryParseRelayUri(RelayServerUrl, out var relayUri) && relayUri is not null;
+        if (!direct && !CanUploadViaAgent) return;
         if (Interlocked.CompareExchange(ref _uploading, 1, 0) != 0) return;
         Failed = false;
         Message = automatic ? Localization.UiText.L("BenchUpload.UploadingToShop") : Localization.UiText.L("BenchUpload.ReadingHardware");
@@ -68,7 +75,28 @@ public sealed class BenchmarkUploader
             }
             Message = Localization.UiText.L("BenchUpload.Uploading");
             Raise();
-            var result = await (_app.ShopRelay ?? _fallbackRelay).UploadBenchmarkAsync(relayUri, ApiKey, request);
+            ShopBenchmarkUploadResult? result;
+            if (direct)
+            {
+                ShopRelayClient.TryParseRelayUri(RelayServerUrl, out var directUri);
+                result = await (_app.ShopRelay ?? _fallbackRelay).UploadBenchmarkAsync(directUri!, ApiKey, request);
+            }
+            else
+            {
+                var payloadJson = System.Text.Json.JsonSerializer.Serialize(request, BrowserUploadJson);
+                result = await _bridge!.UploadBenchmarkAsync(payloadJson);
+                if (result is null)
+                {
+                    if (automatic)
+                    {
+                        // Agent is connected locally but not enrolled in a shop (or predates UploadBenchmark): stay quiet on auto-upload.
+                        Message = null;
+                        return;
+                    }
+                    Fail(Localization.UiText.L("BenchUpload.CouldNotUpload", "not_enrolled"));
+                    return;
+                }
+            }
             switch (result)
             {
                 case ShopBenchmarkUploadResult.Uploaded up:

@@ -62,6 +62,16 @@ public sealed partial class AgentControlGrpcService : AgentControl.AgentControlB
             _handlers.GetUpdateStatusAsync is null ? null : ct => _handlers.GetUpdateStatusAsync(request, ct),
             context.CancellationToken);
 
+    public override Task<UploadBenchmarkResponse> UploadBenchmark(UploadBenchmarkRequest request, ServerCallContext context)
+    {
+        if (string.IsNullOrWhiteSpace(request.PayloadJson))
+            throw new RpcException(new Status(StatusCode.InvalidArgument, "payload_json is required."));
+
+        return InvokeReadAsync<UploadBenchmarkResponse>("UploadBenchmark",
+            _handlers.UploadBenchmarkAsync is null ? null : ct => _handlers.UploadBenchmarkAsync(request, ct),
+            context.CancellationToken);
+    }
+
     // ------------------------------------------------------------------------
     // OS-neutral domain reads
     // ------------------------------------------------------------------------

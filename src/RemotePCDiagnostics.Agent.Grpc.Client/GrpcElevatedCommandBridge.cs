@@ -258,6 +258,38 @@ public sealed class GrpcElevatedCommandBridge : IElevatedCommandBridge, IAgentDo
         }
     }
 
+    public async Task<RemotePCDiagnostics.Core.Workflow.ShopBenchmarkUploadResult?> UploadBenchmarkAsync(string payloadJson, CancellationToken ct = default)
+    {
+        try
+        {
+            var resp = await _client.UploadBenchmarkAsync(
+                new UploadBenchmarkRequest { PayloadJson = payloadJson },
+                cancellationToken: ct).ConfigureAwait(false);
+            return resp.Outcome switch
+            {
+                "uploaded" => new RemotePCDiagnostics.Core.Workflow.ShopBenchmarkUploadResult.Uploaded(
+                    resp.HasCompareUrl ? resp.CompareUrl : "",
+                    resp.HasComputers ? resp.Computers : null),
+                "unauthorized" => new RemotePCDiagnostics.Core.Workflow.ShopBenchmarkUploadResult.Unauthorized(),
+                "payment_required" => new RemotePCDiagnostics.Core.Workflow.ShopBenchmarkUploadResult.PaymentRequired(),
+                "invalid_request" => new RemotePCDiagnostics.Core.Workflow.ShopBenchmarkUploadResult.InvalidRequest(resp.HasError ? resp.Error : "invalid_request"),
+                "network_error" => new RemotePCDiagnostics.Core.Workflow.ShopBenchmarkUploadResult.NetworkError(resp.HasError ? resp.Error : "network_error"),
+                "not_enrolled" => null,
+                _ => new RemotePCDiagnostics.Core.Workflow.ShopBenchmarkUploadResult.NetworkError(resp.HasError ? resp.Error : resp.Outcome),
+            };
+        }
+        catch (RpcException ex) when (ex.StatusCode == StatusCode.Unimplemented)
+        {
+            return null;
+        }
+        catch (RpcException ex)
+        {
+            NoteRpcException(ex);
+            SetLastError(OperationOutcomeMapper.FromRpcException(ex).Error);
+            return null;
+        }
+    }
+
     public async Task<CoreDeviceEncryptionSupport?> ReadDeviceEncryptionSupportAsync(CancellationToken ct = default)
     {
         try

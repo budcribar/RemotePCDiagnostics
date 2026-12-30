@@ -42,6 +42,7 @@ public sealed class AgentControlHandlerDependencies
     public Func<CancellationToken, Task<IReadOnlyList<RemotePCDiagnostics.Core.Areas.DriveHealth>?>>? DriveReader { get; init; }
     public Func<CancellationToken, Task<RemotePCDiagnostics.Core.Security.DeviceEncryptionSupport?>>? EncryptionSupportReader { get; init; }
     public Func<(string? MachineId, string? Group)>? EnrollmentReader { get; init; }
+    public Func<string, CancellationToken, Task<UploadBenchmarkResponse>>? BenchmarkUploader { get; init; }
     public string? AppFolder { get; init; }
     public IAgentNativeOps? NativeOps { get; init; }
     public IReadOnlyList<string>? UninstallerRoots { get; init; }
@@ -124,6 +125,9 @@ public static class AgentControlHandlerFactory
                         ? new ProtoRpcdUpdateStatus { RequestId = req.HasRequestId ? req.RequestId : string.Empty, Stage = ProtoRpcdUpdateStage.Idle }
                         : ToProto(status);
                 },
+
+            UploadBenchmarkAsync = (req, ct) =>
+                (deps.BenchmarkUploader ?? AgentControlGrpcRunner.TryUploadBenchmarkAsync)(req.PayloadJson, ct),
 
             ReadSensorsAsync = deps.SensorReader is null
                 ? null

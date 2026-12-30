@@ -1,7 +1,10 @@
 using RemotePCDiagnostics.Core.Areas;
 using RemotePCDiagnostics.Core.Benchmarks;
+using RemotePCDiagnostics.Core.Osquery;
 using RemotePCDiagnostics.Core.Session;
+using RemotePCDiagnostics.Core.Workflow;
 using RemotePCDiagnostics.Legacy;
+using RemotePCDiagnostics.UI;
 
 namespace RemotePCDiagnostics.Tests;
 
@@ -110,6 +113,58 @@ public class BenchmarkReliabilityTests
         // Earlier completed baseline is preserved instead of replaced by the partial run.
         Assert.Equal(completedBefore.TimeUtc, svc.Before?.TimeUtc);
         Assert.True(svc.Before?.Completed);
+    }
+
+    [Fact]
+    public async Task BenchmarkUploader_uses_agent_bridge_when_no_local_shop_api_key_is_set()
+    {
+        var store = new InMemoryBenchmarkStore();
+        var before = new BenchmarkRun(BenchmarkPhase.Before, DateTimeOffset.UtcNow, new(false, 45), [new(BenchmarkKind.CpuSingle, [1500])], Completed: true);
+        store.Save(new BenchmarkState(new BenchmarkSettings(), Before: before));
+        var svc = new BenchmarkService(new BenchmarkRunner(new StubProbes()), store);
+
+        string? capturedPayload = null;
+        var bridge = new FakeUploadBridge(payload =>
+        {
+            capturedPayload = payload;
+            return new ShopBenchmarkUploadResult.Uploaded("https://portal.example/benchmarks", 3);
+        });
+
+        var uploader = new BenchmarkUploader(svc, new AppServices(), new SessionContext(SessionMode.Local), bridge);
+        Assert.True(uploader.CanUpload);
+
+        await uploader.UploadAsync(automatic: true);
+        Assert.False(uploader.Failed);
+        Assert.Equal("https://portal.example/benchmarks", uploader.CompareUrl);
+        Assert.NotNull(capturedPayload);
+        Assert.Contains("\"CpuSingle\"", capturedPayload);
+    }
+
+    [Fact]
+    public async Task BenchmarkUploader_stays_quiet_on_auto_upload_when_agent_not_enrolled()
+    {
+        var store = new InMemoryBenchmarkStore();
+        var before = new BenchmarkRun(BenchmarkPhase.Before, DateTimeOffset.UtcNow, new(false, 45), [new(BenchmarkKind.CpuSingle, [1500])], Completed: true);
+        store.Save(new BenchmarkState(new BenchmarkSettings(), Before: before));
+        var svc = new BenchmarkService(new BenchmarkRunner(new StubProbes()), store);
+        var bridge = new FakeUploadBridge(_ => null);
+
+        var uploader = new BenchmarkUploader(svc, new AppServices(), new SessionContext(SessionMode.Local), bridge);
+        await uploader.UploadAsync(automatic: true);
+
+        Assert.False(uploader.Failed);
+        Assert.Null(uploader.Message);
+    }
+
+    private sealed class FakeUploadBridge(Func<string, ShopBenchmarkUploadResult?> onUpload) : IElevatedCommandBridge
+    {
+        public bool IsConnected => true;
+        public Task<ProcessResult?> RunElevatedAsync(string fileName, IReadOnlyList<string> arguments, TimeSpan timeout, CancellationToken ct, Action<string>? outputLine = null) =>
+            Task.FromResult<ProcessResult?>(null);
+        public Task<Core.Sensors.SensorSnapshot?> ReadSensorsAsync(CancellationToken ct = default) => Task.FromResult<Core.Sensors.SensorSnapshot?>(null);
+        public Task<IReadOnlyList<DriveHealth>?> ReadDrivesAsync(CancellationToken ct = default) => Task.FromResult<IReadOnlyList<DriveHealth>?>(null);
+        public Task<ShopBenchmarkUploadResult?> UploadBenchmarkAsync(string payloadJson, CancellationToken ct = default) =>
+            Task.FromResult(onUpload(payloadJson));
     }
 
     private sealed class InMemoryBenchmarkStore : IBenchmarkStore

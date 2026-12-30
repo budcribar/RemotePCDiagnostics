@@ -302,7 +302,8 @@ public static class RpcdComposition
         services.AddSingleton(sp => new RemotePCDiagnostics.UI.BenchmarkUploader(
             sp.GetRequiredService<RemotePCDiagnostics.Core.Benchmarks.BenchmarkService>(),
             sp.GetRequiredService<RemotePCDiagnostics.UI.AppServices>(),
-            sp.GetRequiredService<ISessionContext>()));
+            sp.GetRequiredService<ISessionContext>(),
+            sp.GetService<IElevatedCommandBridge>()));
         // Typed app messages from Admin over the relay (checks.run, checks.status, ...): the hosts map this on their web view
         // (webView.AppMessages.MapChecksCommands), so Admin runs and reads checks without driving the Checks page.
         services.AddSingleton<RemotePCDiagnostics.Commands.IChecksCommands>(sp => new RemotePCDiagnostics.Commands.ChecksCommands(

@@ -17,6 +17,7 @@ public sealed class ReadOnlyOpsInterceptorTests
         "GetStatus",
         "GetEnrollment",
         "GetUpdateStatus",
+        "UploadBenchmark",
         "ReadHardwareInventory",
         "ReadDeviceDrivers",
         "ReadResourceUsage",
@@ -118,7 +119,7 @@ public sealed class ReadOnlyOpsInterceptorTests
     [Fact]
     public void AllowedMethods_MatchesExpectedCount()
     {
-        Assert.Equal(21, ReadOnlyOpsInterceptor.AllowedMethods.Count);
+        Assert.Equal(22, ReadOnlyOpsInterceptor.AllowedMethods.Count);
         Assert.Equal(
             AgentControl.Descriptor.Methods.Count,
             AllowedMethodNames.Count + ElevatedMethodNames.Count);

@@ -64,6 +64,13 @@ public interface IElevatedCommandBridge
     Task<AgentEnrollmentFacts?> ReadAgentEnrollmentAsync(CancellationToken ct = default) =>
         Task.FromResult<AgentEnrollmentFacts?>(null);
 
+    /// <summary>
+    /// Uploads a serialized benchmark payload through the Agent using its enrolled shop relay URL and API key.
+    /// Returns null when the Agent is not connected, not enrolled, or predates this RPC.
+    /// </summary>
+    Task<ShopBenchmarkUploadResult?> UploadBenchmarkAsync(string payloadJson, CancellationToken ct = default) =>
+        Task.FromResult<ShopBenchmarkUploadResult?>(null);
+
     /// <summary>Why Windows won't turn on automatic Device encryption, read by the Agent. Null when it isn't connected or is too old.</summary>
     Task<Security.DeviceEncryptionSupport?> ReadDeviceEncryptionSupportAsync(CancellationToken ct = default) =>
         Task.FromResult<Security.DeviceEncryptionSupport?>(null);

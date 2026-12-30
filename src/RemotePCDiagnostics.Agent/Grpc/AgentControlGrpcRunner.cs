@@ -65,6 +65,63 @@ public static class AgentControlGrpcRunner
         return cfg is null ? (null, null) : (cfg.MachineId, cfg.Group);
     }
 
+    /// <summary>
+    /// Uploads a serialized <see cref="RemotePCDiagnostics.Core.Benchmarks.BenchmarkUploadRequest"/> to the enrolled shop portal
+    /// using the Agent's own relay URL and API key, without ever exposing the key to the unprivileged UI process.
+    /// </summary>
+    public static async Task<RemotePCDiagnostics.Agent.Grpc.V1.UploadBenchmarkResponse> TryUploadBenchmarkAsync(
+        string payloadJson, CancellationToken ct = default)
+    {
+        var cfg = AgentPaths.TryLoadConfig(out _);
+        if (cfg is null
+            || string.IsNullOrWhiteSpace(cfg.Key)
+            || !cfg.Key.Trim().StartsWith(RemotePCDiagnostics.Core.Workflow.ShopRelayClient.ApiKeyPrefix, StringComparison.Ordinal)
+            || !RemotePCDiagnostics.Core.Workflow.ShopRelayClient.TryParseRelayUri(cfg.Server, out var relayUri)
+            || relayUri is null)
+        {
+            return new RemotePCDiagnostics.Agent.Grpc.V1.UploadBenchmarkResponse { Outcome = "not_enrolled" };
+        }
+
+        RemotePCDiagnostics.Core.Benchmarks.BenchmarkUploadRequest? request;
+        try
+        {
+            request = System.Text.Json.JsonSerializer.Deserialize<RemotePCDiagnostics.Core.Benchmarks.BenchmarkUploadRequest>(
+                payloadJson,
+                new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web));
+        }
+        catch (System.Text.Json.JsonException ex)
+        {
+            return new RemotePCDiagnostics.Agent.Grpc.V1.UploadBenchmarkResponse { Outcome = "invalid_request", Error = ex.Message };
+        }
+
+        if (request is null)
+            return new RemotePCDiagnostics.Agent.Grpc.V1.UploadBenchmarkResponse { Outcome = "invalid_request", Error = "empty_payload" };
+
+        if (!string.IsNullOrWhiteSpace(cfg.MachineId))
+            request = request with { MachineId = cfg.MachineId.Trim() };
+
+        var client = new RemotePCDiagnostics.Core.Workflow.ShopRelayClient();
+        var result = await client.UploadBenchmarkAsync(relayUri, cfg.Key, request, ct).ConfigureAwait(false);
+        return result switch
+        {
+            RemotePCDiagnostics.Core.Workflow.ShopBenchmarkUploadResult.Uploaded up => BuildUploadedResponse(up),
+            RemotePCDiagnostics.Core.Workflow.ShopBenchmarkUploadResult.Unauthorized => new() { Outcome = "unauthorized" },
+            RemotePCDiagnostics.Core.Workflow.ShopBenchmarkUploadResult.PaymentRequired => new() { Outcome = "payment_required" },
+            RemotePCDiagnostics.Core.Workflow.ShopBenchmarkUploadResult.InvalidRequest bad => new() { Outcome = "invalid_request", Error = bad.Error },
+            RemotePCDiagnostics.Core.Workflow.ShopBenchmarkUploadResult.NetworkError net => new() { Outcome = "network_error", Error = net.Message },
+            _ => new() { Outcome = "network_error", Error = "unknown_outcome" },
+        };
+
+        static RemotePCDiagnostics.Agent.Grpc.V1.UploadBenchmarkResponse BuildUploadedResponse(
+            RemotePCDiagnostics.Core.Workflow.ShopBenchmarkUploadResult.Uploaded up)
+        {
+            var resp = new RemotePCDiagnostics.Agent.Grpc.V1.UploadBenchmarkResponse { Outcome = "uploaded" };
+            if (!string.IsNullOrWhiteSpace(up.CompareUrl)) resp.CompareUrl = up.CompareUrl;
+            if (up.Computers is { } c) resp.Computers = c;
+            return resp;
+        }
+    }
+
     internal static Func<RemotePCDiagnostics.Agent.Grpc.V1.UpdateRpcdRequest, Action<int?, string?, RemotePCDiagnostics.Agent.Grpc.V1.RpcdUpdateStatus?>, CancellationToken, Task<RemotePCDiagnostics.Agent.Grpc.V1.OperationOutcome>> CreateRpcdUpdater(
         RpcdRemoteUpdater updater)
     {
