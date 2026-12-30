@@ -51,10 +51,9 @@ public sealed partial class WorkflowService
 
     private async Task RunServiceTestsAsync(ServicePlan plan, IReadOnlyList<string> testIds, CancellationToken ct)
     {
-        var isIntake = string.Equals(plan.PresetId, "intake", StringComparison.OrdinalIgnoreCase);
-        var tests = isIntake ? testIds.ToList() : testIds.Where(id => id != TestCatalog.Benchmark).ToList();
+        var tests = plan.BenchmarkInReview ? testIds.ToList() : testIds.Where(id => id != TestCatalog.Benchmark).ToList();
         if (tests.Count == 0 || RunTests is not { } run) return;
-        if (isIntake && tests.Contains(TestCatalog.Benchmark, StringComparer.OrdinalIgnoreCase))
+        if (tests.Contains(TestCatalog.Benchmark, StringComparer.OrdinalIgnoreCase))
             await UseServiceBenchmarkTestsAsync(ct).ConfigureAwait(false);
         void OnResult(object? sender, DiagnosticResult r)
         {

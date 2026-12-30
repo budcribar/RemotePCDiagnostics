@@ -891,6 +891,65 @@ public class WorkflowTests
         Assert.DoesNotContain("KeyboardTest", ranTests!);
     }
 
+    private static (RemotePCDiagnostics.Commands.WorkflowCommands Commands, WorkflowService Flow, List<string> Ran) IntakeCommands()
+    {
+        var (flow, _, _, _, _) = MakeFull();
+        var ran = new List<string>();
+        flow.RunTests = (tests, _, _) => { ran.Clear(); ran.AddRange(tests); return Task.FromResult(true); };
+        var results = new ResultStore();
+        var diag = new DiagnosticsService(results, []);
+        var settings = new RemotePCDiagnostics.Core.Checks.TestSettingsService(new MemoryTestSettingsStore());
+        settings.ApplyShopPlan(new RemotePCDiagnostics.TestPlan.ShopTestPlan
+        {
+            DefaultPresetId = "speed",
+            Presets = [new RemotePCDiagnostics.TestPlan.TestPreset
+            {
+                Id = "speed", Name = "Speed", Tests = ["DriveHealth", "Benchmark"], BenchmarkTests = [RemotePCDiagnostics.TestPlan.BenchmarkTestList.DefaultIds[0]],
+            }],
+            IntakeTests = ["DriveHealth"],
+            IntakeBenchmarkTests = [RemotePCDiagnostics.TestPlan.BenchmarkTestList.DefaultIds[1]],
+        });
+        return (new RemotePCDiagnostics.Commands.WorkflowCommands(flow, new ChecksScreenState(diag, results), diag, results, null,
+            new RemotePCDiagnostics.UI.AppServices(TestSettings: settings), new SessionContext(SessionMode.Remote)), flow, ran);
+    }
+
+    private static async Task WaitForReviewAsync(WorkflowService flow)
+    {
+        for (var i = 0; i < 500 && (flow.State.Stage != WorkflowStage.Review || flow.Busy); i++) await Task.Delay(10);
+        Assert.Equal(WorkflowStage.Review, flow.State.Stage);
+    }
+
+    [Theory]
+    [InlineData(null, 1)]
+    [InlineData("speed", 0)]
+    public async Task Typed_start_checks_runs_the_benchmark_in_the_review_with_the_chosen_benchmark_tests(string? preset, int benchmarkTest)
+    {
+        var (commands, flow, ran) = IntakeCommands();
+
+        Assert.Equal("checks_started", (await commands.ActAsync(new("start_checks", Preset: preset), CancellationToken.None)).Outcome);
+        await WaitForReviewAsync(flow);
+
+        Assert.Contains("Benchmark", ran);
+        Assert.Equal([RemotePCDiagnostics.TestPlan.BenchmarkTestList.DefaultIds[benchmarkTest]], flow.State.Service!.BenchmarkTests!);
+    }
+
+    [Fact]
+    public async Task Typed_start_over_with_an_unknown_preset_keeps_the_review()
+    {
+        var (commands, flow, _) = IntakeCommands();
+        await commands.ActAsync(new("start_checks"), CancellationToken.None);
+        await WaitForReviewAsync(flow);
+
+        Assert.Equal("workflow_in_progress", (await commands.ActAsync(new("start_checks", Preset: "speed"), CancellationToken.None)).Outcome);
+        Assert.Equal("unknown_preset", (await commands.ActAsync(new("start_checks", StartOver: true, Preset: "typo"), CancellationToken.None)).Outcome);
+        Assert.Equal(WorkflowStage.Review, flow.State.Stage);
+        Assert.Equal("intake", flow.State.Service?.PresetId);
+
+        Assert.Equal("checks_started", (await commands.ActAsync(new("start_checks", StartOver: true, Preset: "speed"), CancellationToken.None)).Outcome);
+        await WaitForReviewAsync(flow);
+        Assert.Equal("speed", flow.State.Service?.PresetId);
+    }
+
     [Fact]
     public async Task Typed_qa_run_is_unavailable_without_the_runner_and_refuses_guided_items()
     {

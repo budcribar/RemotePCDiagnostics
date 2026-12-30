@@ -341,12 +341,15 @@ public sealed class BenchQaRunner
         var selected = new HashSet<string>(selectedItemIds, StringComparer.OrdinalIgnoreCase);
 
         var activeDrafts = ActiveDraftStore;
+        // A service only measures here in its review, before the fixes.
         var effectiveStage = stage
+            ?? (service is not null ? HardwareQaStage.Intake : (HardwareQaStage?)null)
             ?? activeDrafts?.Load()?.Stage
             ?? HardwareQaStage.Final;
 
         // The certificate measures the benchmark tests of this PC's test list, not whatever the Benchmark page last had ticked.
-        if (selected.Contains(BenchmarkItemId) && benchmarks is not null && Tests is { } testList)
+        // A service has its own benchmark tests and has set them already.
+        if (service is null && selected.Contains(BenchmarkItemId) && benchmarks is not null && Tests is { } testList)
             await benchmarks.UseTestsAsync(testList.Settings.BenchmarkChoice, token).ConfigureAwait(false);
         var includeBenchmark = selected.Contains(BenchmarkItemId) && benchmarks is not null && benchmarks.Settings.Enabled.Count > 0;
         var targetBenchPhase = effectiveStage == HardwareQaStage.Intake
