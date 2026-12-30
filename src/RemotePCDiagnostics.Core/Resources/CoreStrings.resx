@@ -3422,6 +3422,27 @@ Undoing changes needs the Agent, which asks for administrator approval when it s
   <data name="Undo.StoppedAgain" xml:space="preserve">
     <value>Stopped again.</value>
   </data>
+  <data name="Undo.SettingRemoved" xml:space="preserve">
+    <value>Setting removed again (back to the Windows default).</value>
+  </data>
+  <data name="Undo.SettingBackTo" xml:space="preserve">
+    <value>Setting back to {0}.</value>
+  </data>
+  <data name="Undo.Reinstalled" xml:space="preserve">
+    <value>{0} reinstalled from the Microsoft Store for the signed-in account. Its old settings and data weren't restored.</value>
+  </data>
+  <data name="Undo.Permanent" xml:space="preserve">
+    <value>Permanent change; Windows has no way to put it back.</value>
+  </data>
+  <data name="Undo.PageFileAuto" xml:space="preserve">
+    <value>Windows will manage the page file size from the next restart.</value>
+  </data>
+  <data name="Undo.PageFileCustom" xml:space="preserve">
+    <value>Custom page file size restored (takes effect after a restart).</value>
+  </data>
+  <data name="Undo.PowerPlan" xml:space="preserve">
+    <value>Previous power plan active again.</value>
+  </data>
   <data name="Undo.TransparencyOn" xml:space="preserve">
     <value>Transparency effects turned back on.</value>
   </data>

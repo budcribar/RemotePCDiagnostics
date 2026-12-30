@@ -194,7 +194,7 @@ public sealed class UndoService(IChangeJournal journal, SystemCommandRunner comm
         switch (c.Kind)
         {
             case ChangeKind.NotUndoable:
-                return new(c, false, "Permanent change; Windows has no way to put it back.", Skipped: true);
+                return new(c, false, Localization.CoreText.L("Undo.Permanent"), Skipped: true);
 
             case ChangeKind.StoreReinstall:
                 // Allowlisted family name only; the Store id comes from the allowlist and must match the journal's. Failure keeps the entry (retry later).
@@ -296,7 +296,7 @@ public sealed class UndoService(IChangeJournal journal, SystemCommandRunner comm
             case ChangeKind.PowerPlan:
                 if (c.Previous is null || !Guid.TryParse(c.Previous, out var g)) return Fail("The original power plan wasn't recorded.");
                 var pr = await commands.RunAsync(SystemCommandRunner.SystemTool("powercfg.exe"), ["/setactive", g.ToString()], ct).ConfigureAwait(false);
-                return pr is { ExitCode: 0 } ? Ok("Previous power plan active again.") : Fail("Couldn't switch the power plan back.");
+                return pr is { ExitCode: 0 } ? Ok(Localization.CoreText.L("Undo.PowerPlan")) : Fail("Couldn't switch the power plan back.");
 
             case ChangeKind.PowerSetting:
                 if (!PowerSettingTarget.TryParse(c.Target, out var psTarget))

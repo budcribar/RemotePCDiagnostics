@@ -3422,6 +3422,27 @@
   <data name="Undo.StoppedAgain" xml:space="preserve">
     <value>已重新停止。</value>
   </data>
+  <data name="Undo.SettingRemoved" xml:space="preserve">
+    <value>已再次删除该设置（恢复为 Windows 默认值）。</value>
+  </data>
+  <data name="Undo.SettingBackTo" xml:space="preserve">
+    <value>设置已恢复为 {0}。</value>
+  </data>
+  <data name="Undo.Reinstalled" xml:space="preserve">
+    <value>已从 Microsoft Store 为当前登录的帐户重新安装 {0}。其旧设置和数据未恢复。</value>
+  </data>
+  <data name="Undo.Permanent" xml:space="preserve">
+    <value>永久性更改；Windows 无法还原。</value>
+  </data>
+  <data name="Undo.PageFileAuto" xml:space="preserve">
+    <value>从下次重启开始，页面文件大小将由 Windows 管理。</value>
+  </data>
+  <data name="Undo.PageFileCustom" xml:space="preserve">
+    <value>已恢复自定义页面文件大小（重启后生效）。</value>
+  </data>
+  <data name="Undo.PowerPlan" xml:space="preserve">
+    <value>之前的电源计划已重新启用。</value>
+  </data>
   <data name="Undo.TransparencyOn" xml:space="preserve">
     <value>已重新开启透明效果。</value>
   </data>

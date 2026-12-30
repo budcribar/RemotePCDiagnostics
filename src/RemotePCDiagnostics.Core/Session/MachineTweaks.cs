@@ -414,8 +414,12 @@ public sealed class AgentMachineTweaks(IElevatedCommandBridge? bridge, ILogger? 
     public void RemoveExtensionBlock(BrowserKind browser, string valueName, string extensionId) =>
         Send(new(AdminPipeTweak.ExtensionBlockRemove, Target: browser.ToString(), Name: valueName, Text: extensionId));
 
-    public Task<ActionOutcome> EnableAutoPageFileAsync(CancellationToken ct) => OutcomeAsync(new(AdminPipeTweak.PageFileAuto), ct);
-    public Task<ActionOutcome> RestorePageFileAsync(string settings, CancellationToken ct) => OutcomeAsync(new(AdminPipeTweak.PageFileRestore, Text: settings), ct);
+    public async Task<ActionOutcome> EnableAutoPageFileAsync(CancellationToken ct) =>
+        InThisLanguage(await OutcomeAsync(new(AdminPipeTweak.PageFileAuto), ct).ConfigureAwait(false), "Undo.PageFileAuto");
+    public async Task<ActionOutcome> RestorePageFileAsync(string settings, CancellationToken ct) =>
+        InThisLanguage(await OutcomeAsync(new(AdminPipeTweak.PageFileRestore, Text: settings), ct).ConfigureAwait(false), "Undo.PageFileCustom");
+    /// <summary>The Agent answers in English: a success says the same in the app's language.</summary>
+    private static ActionOutcome InThisLanguage(ActionOutcome o, string key) => o.Success ? o with { Message = Localization.CoreText.L(key) } : o;
 
     /// <summary>Null without the Agent (or with one from before this): the app then reads what it can itself.</summary>
     public async Task<string?> ReadDefenderAsync(CancellationToken ct)

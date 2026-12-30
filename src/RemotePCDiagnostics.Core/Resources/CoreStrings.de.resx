@@ -3422,6 +3422,27 @@ Zum Rückgängigmachen ist der Agent erforderlich, der beim Start eine Administr
   <data name="Undo.StoppedAgain" xml:space="preserve">
     <value>Wieder beendet.</value>
   </data>
+  <data name="Undo.SettingRemoved" xml:space="preserve">
+    <value>Einstellung wieder entfernt (zurück zum Windows-Standard).</value>
+  </data>
+  <data name="Undo.SettingBackTo" xml:space="preserve">
+    <value>Einstellung wieder auf {0} gesetzt.</value>
+  </data>
+  <data name="Undo.Reinstalled" xml:space="preserve">
+    <value>{0} wurde aus dem Microsoft Store für das angemeldete Konto neu installiert. Die alten Einstellungen und Daten wurden nicht wiederhergestellt.</value>
+  </data>
+  <data name="Undo.Permanent" xml:space="preserve">
+    <value>Dauerhafte Änderung; Windows kann sie nicht zurücknehmen.</value>
+  </data>
+  <data name="Undo.PageFileAuto" xml:space="preserve">
+    <value>Windows verwaltet die Größe der Auslagerungsdatei ab dem nächsten Neustart.</value>
+  </data>
+  <data name="Undo.PageFileCustom" xml:space="preserve">
+    <value>Eigene Größe der Auslagerungsdatei wiederhergestellt (wirksam nach einem Neustart).</value>
+  </data>
+  <data name="Undo.PowerPlan" xml:space="preserve">
+    <value>Vorheriger Energiesparplan wieder aktiv.</value>
+  </data>
   <data name="Undo.TransparencyOn" xml:space="preserve">
     <value>Transparenzeffekte wieder eingeschaltet.</value>
   </data>

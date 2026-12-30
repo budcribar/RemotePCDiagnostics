@@ -48,7 +48,7 @@ public sealed class MachineTweaksPipeTests
                 Assert.True((await app.EnableAutoPageFileAsync(cts.Token)).Success);
                 var restored = await app.RestorePageFileAsync(PageFile, cts.Token);
                 Assert.True(restored.Success, restored.Message);
-                Assert.Equal("restored 1", restored.Message);
+                Assert.Equal("Custom page file size restored (takes effect after a restart).", restored.Message); // the app's words, not the Agent's
                 var defenderStatus = DefenderProbe.Parse(await app.ReadDefenderAsync(cts.Token));
                 Assert.NotNull(defenderStatus);
                 Assert.True(defenderStatus.Active);
@@ -64,7 +64,7 @@ public sealed class MachineTweaksPipeTests
         [
             @"write HKLM\SOFTWARE\Policies\Microsoft\Dsh|AllowNewsAndInterests=0", @"delete HKLM\SOFTWARE\Policies\Microsoft\Edge|StartupBoostEnabled",
             @"key SOFTWARE\Policies\Microsoft\Dsh", @"key SOFTWARE\Policies\Microsoft\Edge", "block Chrome 3 " + Honey, "unblock Edge 1 " + Honey,
-            "pagefile auto", "pagefile restore", "defender read", @"defender remove D:\work | ",
+            "pagefile auto", "pagefile restore 1", "defender read", @"defender remove D:\work | ",
         ], backend.Calls);
     }
 
@@ -203,7 +203,7 @@ public sealed class MachineTweaksPipeTests
         public Task<ActionOutcome> EnableAutoPageFileAsync(CancellationToken ct) { Calls.Add("pagefile auto"); return Task.FromResult(new ActionOutcome(true, "auto")); }
         public Task<ActionOutcome> RestorePageFileAsync(string settings, CancellationToken ct)
         {
-            Calls.Add("pagefile restore");
+            Calls.Add("pagefile restore " + PageFileSettings.TryDecode(settings)!.Count);
             return Task.FromResult(new ActionOutcome(true, "restored " + PageFileSettings.TryDecode(settings)!.Count));
         }
         public Task<string?> ReadDefenderAsync(CancellationToken ct) { Calls.Add("defender read"); return Task.FromResult<string?>(Probe); }

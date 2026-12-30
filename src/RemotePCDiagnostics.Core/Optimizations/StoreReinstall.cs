@@ -178,7 +178,7 @@ public static class StoreReinstall
         var back = await sys.IsStorePackageInstalledAsync(app, ct).ConfigureAwait(false);
         if (back != true)
             return new(false, $"{FailedMessage(app.Label)} ({(back is null ? "Windows couldn't confirm it's installed" : "Windows doesn't show it installed afterwards")}.)");
-        return new(true, $"{app.Label} reinstalled from the Microsoft Store for the signed-in account. Its old settings and data weren't restored.{await KeepAsync().ConfigureAwait(false)}");
+        return new(true, Localization.CoreText.L("Undo.Reinstalled", app.Label) + await KeepAsync().ConfigureAwait(false));
 
         // Without this Windows removes the app again at the first sign-in after its next update.
         async Task<string> KeepAsync() => await sys.KeepReinstalledAsync(app, ct).ConfigureAwait(false) ? "" : " " + MayGoAgain;
