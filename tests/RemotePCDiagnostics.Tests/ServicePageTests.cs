@@ -281,6 +281,27 @@ public sealed class ServicePageTests : BunitContext
         Assert.Equal(DiagnosticStatus.Warning, flow.State.Service!.First.Single(t => t.Id == "Webcam").Status); // the first check stays as it was
     }
 
+    [Fact]
+    public async Task Certificate_is_made_on_the_report_step_from_the_results_there_are()
+    {
+        var flow = Make();
+        await flow.StartServiceAsync(Plan("Osquery") with { MakeCertificate = false });
+        Assert.False(flow.MakeCertificate()); // not before the service is finished
+        Assert.Null(await flow.StartAsync());
+        await Until(() => flow.State.Stage == WorkflowStage.Done && !flow.Busy);
+        _ran.Clear();
+        var cut = Page(flow);
+        Assert.Empty(cut.FindAll("[data-testid='qa-save-html']"));
+        Dump("7-no-certificate", cut.Markup);
+
+        await cut.PressAsync("[data-testid='service-make-certificate']");
+        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("[data-testid='qa-save-html']")), TimeSpan.FromSeconds(10));
+        Assert.Empty(cut.FindAll("[data-testid='service-make-certificate']"));
+        Assert.True(_sys.Saved.ContainsKey(flow.State.Service!.CertificatePath!));
+        Assert.Equal(WorkflowStage.Done, flow.State.Stage);
+        Assert.Empty(_ran);
+    }
+
     private ChecksScreenState _screen = null!;
 
     private IRenderedComponent<ServicePage> Page(WorkflowService flow, IFileSaveDialog? dialog = null)
@@ -319,6 +340,7 @@ public sealed class ServicePageTests : BunitContext
         cut.Set("[data-testid='tp-tick-Sound']", false);
         cut.WaitForAssertion(() => Assert.Contains("5 tests", cut.Find("[data-testid='service-config-standard']").TextContent));
         Assert.NotNull(cut.Find("[data-testid='service-undo-changes']"));
+        Assert.Empty(cut.FindAll("[data-testid='service-make-certificate']")); // chosen on the report step
         Dump("2-modify", cut.Markup);
         cut.Press("[data-testid='tp-group-toggle-bench']");
         cut.Set("[data-testid='tp-tick-UsbPortCheck']", false);
@@ -335,6 +357,9 @@ public sealed class ServicePageTests : BunitContext
         Assert.Single(cut.FindAll("[data-testid='wf-fix']"));
         Assert.NotNull(cut.Find("[data-testid='service-person-Webcam']"));
         Assert.Contains("Fix 1 problem and check again", cut.Find("[data-testid='wf-go']").TextContent);
+        cut.Press("[data-testid='service-intake-view']");
+        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("[data-testid='service-frame']")));
+        cut.Press("[data-testid='service-intake-view']");
         Dump("3-problems", cut.Markup);
 
         // Step 1 can be looked at again, and back.

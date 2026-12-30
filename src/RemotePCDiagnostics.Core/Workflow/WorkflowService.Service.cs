@@ -137,6 +137,16 @@ public sealed partial class WorkflowService
         Save(s => s with { Service = plan with { Last = Results(plan), CertificatePath = path } });
     }
 
+    /// <summary>Makes the QA certificate of a finished service from the results it has; nothing runs again. False when it couldn't be saved.</summary>
+    public bool MakeCertificate()
+    {
+        if (State is not { Stage: WorkflowStage.Done, Service: { } plan }) return false;
+        if (plan.CertificatePath is not null) return true;
+        if (SaveHardwareQaCertificate(physicalQa: PhysicalQa?.Current, stage: HardwareQaStage.Final) is not { } path) return false;
+        Save(s => s.Service is { } now ? s with { Service = now with { CertificatePath = path } } : s);
+        return true;
+    }
+
     /// <summary>Runs one test again from the list of problems (the person changed something) and updates the list. Their ticks stay.</summary>
     public async Task RetestAsync(string testId, CancellationToken ct = default)
     {

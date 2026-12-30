@@ -74,7 +74,7 @@ else
 
 @code {
     private ServiceSetup? _setup;
-    private bool _showFirst, _starting, _adminBusy, _showReport, _showCertificate, _showFirstReport, _isRemoteDisplay, _saving, _publishing;
+    private bool _showFirst, _starting, _adminBusy, _showReport, _showCertificate, _showFirstReport, _isRemoteDisplay, _saving, _publishing, _making;
     private string? _message, _startError, _changeMessage, _published;
     private RestartSignInStatus? _signIn;
     private System.Threading.Timer? _tick;
@@ -187,6 +187,18 @@ else
                     <span>@L("Service.AgentNeeded")</span>
                     <button type="button" class="btn btn-outline" data-testid="wf-enable-admin-btn" disabled="@_adminBusy" @onclick="EnableAdmin">@L("Workflow.EnableAdminRepairMode")</button>
                 </div>
+            }
+            @if (s.Service?.FirstReportPath is { } intake)
+            {
+                var title = CoreText.L("Report.IntakeTitle");
+                <div class="card sp-row" data-testid="service-intake">
+                    <span><strong>@title</strong><span class="meta">@s.Service.FirstFinishedUtc?.ToLocalTime().ToString("g")</span></span>
+                    <span class="sp-actions">
+                        <button type="button" class="btn btn-outline" data-testid="service-intake-view" aria-label="@($"{L("Common.View")}: {title}")" aria-expanded="@(_showFirstReport ? "true" : "false")" @onclick="() => _showFirstReport = !_showFirstReport">@L("Common.View")</button>
+                        <button type="button" class="btn btn-outline" data-testid="service-intake-save" aria-label="@($"{L("Common.Save")}: {title}")" disabled="@_saving" @onclick="() => SaveAsync(intake, Read(intake))">@L("Common.Save")</button>
+                    </span>
+                </div>
+                @if (_showFirstReport) { @Frame(Read(intake), title) }
             }
             @if (s.Fixes.Count > 0)
             {
@@ -337,14 +349,21 @@ else
                         @if (CanPublish) { <button type="button" class="btn btn-outline" data-testid="publish-hosted-report" disabled="@_publishing" @onclick="() => PublishReportAsync(s)">@L("Service.Publish")</button> }
                     </div>
                 </div>
-                @if (certificate is not null)
+                @if (plan is not null)
                 {
-                    <div class="card">
+                    <div class="card" data-testid="service-certificate">
                         <h3>@L("Service.CertificateTitle")</h3><p class="meta">@L("Service.CertificateSub")</p>
                         <div class="sp-actions">
+                        @if (certificate is null)
+                        {
+                            <button type="button" class="btn btn-outline" data-testid="service-make-certificate" disabled="@(_making || Flow.Busy)" @onclick="MakeCertificateAsync">@L("Service.MakeCertificate")</button>
+                        }
+                        else
+                        {
                             <button type="button" class="btn btn-primary" data-testid="qa-save-html" aria-label="@($"{L("Common.Save")}: {L("Service.CertificateTitle")}")" disabled="@_saving" @onclick="() => SaveAsync(certificate, Read(certificate))">@L("Common.Save")</button>
                             <button type="button" class="btn btn-outline" data-testid="service-certificate-view" aria-label="@($"{L("Common.View")}: {L("Service.CertificateTitle")}")" aria-expanded="@(_showCertificate ? "true" : "false")" @onclick="() => { _showCertificate = !_showCertificate; _showReport = false; }">@L("Common.View")</button>
                             @if (_isRemoteDisplay) { <button type="button" class="btn btn-outline" data-testid="publish-hosted-cert" disabled="@_publishing" @onclick="PublishCertificateAsync">@L("Service.Publish")</button> }
+                        }
                         </div>
                     </div>
                 }
@@ -427,6 +446,16 @@ else
     }
 
     /// <summary>At the PC: the Windows Save As dialog. A remote technician's browser saves it instead, as a dialog here would open where they can't see it.</summary>
+    private async Task MakeCertificateAsync()
+    {
+        if (_making) return;
+        _making = true;
+        _message = null;
+        try { if (!await Task.Run(Flow.MakeCertificate)) _message = L("Qa.SaveErrorFailed"); }
+        catch (Exception) { _message = L("Qa.SaveErrorFailed"); }
+        finally { _making = false; }
+    }
+
     private async Task SaveAsync(string? path, string html)
     {
         if (_saving || html.Length == 0) { if (html.Length == 0) _message = L("Qa.SaveErrorFailed"); return; }
