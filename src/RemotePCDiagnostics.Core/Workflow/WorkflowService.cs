@@ -430,7 +430,8 @@ public sealed partial class WorkflowService(
             // The restart has happened: leave the restart stage right away (before settling), so the page stops offering "Restart now"
             // and a second press can't restart the PC again while start-up settles.
             var next = stage == WorkflowStage.RestartBefore ? WorkflowStage.BeforeBenchmark : WorkflowStage.AfterBenchmark;
-            Save(s => s with { Stage = next, Restarts = s.Restarts.Select((r, i) => i == s.Restarts.Count - 1 && r.BootedUtc is null ? r with { BootedUtc = booted } : r).ToList() });
+            Save(s => s with { Stage = next, Restarts = s.Restarts.Select((r, i) => i == s.Restarts.Count - 1 && r.BootedUtc is null ? r with { BootedUtc = booted } : r).ToList(),
+                Outcomes = next == WorkflowStage.AfterBenchmark ? s.Outcomes.Select(AfterRestart).ToList() : s.Outcomes });
             stage = next;
         }
         try
@@ -745,6 +746,31 @@ public sealed partial class WorkflowService(
 
     /// <summary>Retries a restart that was cancelled or didn't happen.</summary>
     /// <summary>True only while the workflow is really waiting for a restart (not once it has restarted and is continuing).</summary>
+    /// <summary>
+    /// A fix's result once the PC has restarted after it: without "Restart the PC to finish", so the report doesn't ask the customer for a
+    /// restart that has already happened.
+    /// </summary>
+    public static FixOutcome AfterRestart(FixOutcome o) => o with
+    {
+        Message = WithoutRestartAdvice(o.Message),
+        Changes = o.Changes?.Select(c => c with { Text = WithoutRestartAdvice(c.Text) }).ToList(),
+    };
+
+    private static string WithoutRestartAdvice(string text)
+    {
+        if (string.IsNullOrEmpty(text)) return text;
+        var cleaned = Localization.CoreText.L("Fix.Outcome.ComponentStoreCleanedDone");
+        text = text.Replace(Localization.CoreText.L("Fix.Outcome.ComponentStoreCleanedReboot"), cleaned, StringComparison.Ordinal)
+            .Replace(Localization.CoreText.L("Fix.Outcome.ComponentStoreCleaned"), cleaned, StringComparison.Ordinal);
+        foreach (var advice in new[]
+                 {
+                     Localization.CoreText.L("Fix.Outcome.RestartToFinish"), Localization.CoreText.L("Fix.Outcome.TakesFullEffectRestart"), Localization.CoreText.L("Fix.Outcome.Deferred"),
+                     "Restart the PC to finish.", "Takes effect after the next restart.", "Takes full effect after a restart.",
+                 })
+            text = text.Replace(advice, "", StringComparison.Ordinal);
+        return text.Trim();
+    }
+
     public bool WaitingForRestart => !Busy && State.Stage is WorkflowStage.RestartBefore or WorkflowStage.RestartAfter && !RestartHappened(Clock.GetUtcNow());
 
     /// <summary>Active 30-second countdown right after <see cref="RestartAsync"/> schedules a workflow reboot.</summary>

@@ -83,18 +83,18 @@ internal sealed class AppRemovalSuggestions(SuggestionContext c)
         catch (Exception ex) when (ex is not OperationCanceledException) { c.Log($"Task {path}: {ex.Message}"); return false; }
     }
 
-    /// <summary>#8: the Xbox packages (permanent), plus Game DVR off, Xbox services to Manual and the cloud-save task off (all undoable).</summary>
+    /// <summary>#8: the Xbox packages (undo reinstalls the ones with a Store id; the others are permanent), plus Game DVR off, Xbox services to Manual and the cloud-save task off (all undoable).</summary>
     internal async Task<ActionOutcome> RemoveXboxAppsAsync(MemorySuggestion s, CancellationToken ct)
     {
         if (c.Snapshot is not { } snap) return new(false, "Scan the PC first.");
         var found = AppRemoval.FoundPackages(snap).Where(f => f.App.Group == AppGroup.Xbox).ToList();
         if (found.Count == 0) return new(false, "The Xbox apps are no longer installed.");
 
-        // Reinstallable only when every package this click tries to remove has a Store id (a mixed removal stays permanent).
-        var reinstall = StoreReinstall.CanReinstallAll(found.Select(f => f.App));
         var left = await c.Sys.RemoveAppxPackagesAsync(found.Select(f => f.App).ToList(), ct).ConfigureAwait(false);
         var removed = left is null ? new List<AppRemoval.FoundPackage>() : found.Where(f => !left.Contains(f.App.FamilyName, StringComparer.OrdinalIgnoreCase)).ToList();
-        foreach (var f in removed) JournalRemoved(f.App, f.Installed.SizeBytes, reinstall);
+        // Each app on its own: the small overlays without a Store id must not make the Xbox app and Game Bar permanent too.
+        foreach (var f in removed) JournalRemoved(f.App, f.Installed.SizeBytes, reinstall: true);
+        var back = removed.Where(f => StoreReinstall.CanReinstall(f.App)).Select(f => f.App.FamilyName).ToList();
 
         var registry = new List<RegistryUndo.Item>();
         foreach (var (setting, whatKey) in new[] { (RegistryAllowlist.GameDvrEnabled, "Change.Setting.GameDvr"), (RegistryAllowlist.AppCaptureEnabled, "Change.Setting.BackgroundGameRecording") })
@@ -124,8 +124,8 @@ internal sealed class AppRemovalSuggestions(SuggestionContext c)
         var xblTask = ScheduledTaskAllowlist.XblGameSave.Folder + ScheduledTaskAllowlist.XblGameSave.Name;
         if (await DisableTaskAsync(xblTask, ct).ConfigureAwait(false)) tasks.Add(xblTask);
 
-        var undo = new AppRemoval.Undo(registry, services, tasks, reinstall && removed.Count > 0 ? removed.Select(f => f.App.FamilyName).ToList() : null);
-        if (!undo.IsEmpty) c.AddUndo(new(s.Id, reinstall && removed.Count > 0 ? "The Xbox apps, Game DVR, Xbox services and the cloud-save task" : "Game DVR, Xbox services and the cloud-save task",
+        var undo = new AppRemoval.Undo(registry, services, tasks, back.Count > 0 ? back : null);
+        if (!undo.IsEmpty) c.AddUndo(new(s.Id, back.Count > 0 ? "The Xbox apps, Game DVR, Xbox services and the cloud-save task" : "Game DVR, Xbox services and the cloud-save task",
             MemoryActionType.RemoveXboxApps, "", undo.Encode()));
 
         var freed = removed.Sum(f => f.Installed.SizeBytes ?? 0);
@@ -133,7 +133,7 @@ internal sealed class AppRemovalSuggestions(SuggestionContext c)
         var parts = new List<string>();
         if (removed.Count > 0) parts.Add(Localization.CoreText.L("Fix.Outcome.RemovedAppsList", string.Join(", ", removed.Select(f => f.App.Label)))
             + (freed > 0 ? " " + Localization.CoreText.L("Fix.Outcome.AboutFreedParen", MemoryText.Size(freed)) : "")
-            + $"; {(reinstall ? AppRemoval.StoreUndoMany : AppRemoval.StoreGetBackMany)}");
+            + $"; {AppRemoval.StoreUndoFor(removed.Select(f => f.App).ToList())}");
         if (notRemoved > 0) parts.Add($"{MemoryText.Plural(notRemoved, "Xbox app")} couldn't be removed ({string.Join(", ", found.Except(removed).Select(f => f.App.Label))}).");
         if (registry.Count > 0) parts.Add(Localization.CoreText.L("Fix.Outcome.GameDvrOff"));
         if (services.Count > 0) parts.Add(Localization.CoreText.L("Fix.Outcome.ServicesStartWhenNeeded", string.Join(", ", services.Select(x => x.Target))));

@@ -3065,6 +3065,9 @@
   <data name="Fix.Outcome.StoreUndo" xml:space="preserve">
     <value>撤销操作将从 Microsoft Store 为当前登录账户重新安装它（需要联网）；其设置和数据不会被恢复。</value>
   </data>
+  <data name="Fix.Outcome.StoreUndoSome" xml:space="preserve">
+    <value>撤销操作将从 Microsoft Store 为当前登录账户重新安装 {0}（需要联网，不恢复设置和数据）。{1} 无法通过撤销重新安装。</value>
+  </data>
   <data name="Fix.Outcome.StoreUndoMany" xml:space="preserve">
     <value>撤销操作将从 Microsoft Store 为当前登录账户重新安装它们（需要联网）；其设置和数据不会被恢复。</value>
   </data>
@@ -3196,6 +3199,9 @@
   </data>
   <data name="Fix.Outcome.RepairRanOutOfTime" xml:space="preserve">
     <value>{0} 在 {1} 分钟后仍未完成，因此已停止。在清理组件存储或安装 Windows 更新后可能会出现这种情况。请重新启动电脑，然后重试。</value>
+  </data>
+  <data name="Fix.Outcome.ComponentStoreCleanedDone" xml:space="preserve">
+    <value>组件存储已清理。</value>
   </data>
   <data name="Fix.Outcome.ComponentStoreCleaned" xml:space="preserve">
     <value>组件存储已清理。再次修复存储前请先重启电脑。</value>

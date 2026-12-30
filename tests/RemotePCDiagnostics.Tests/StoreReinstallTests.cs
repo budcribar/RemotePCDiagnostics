@@ -353,25 +353,24 @@ public class StoreReinstallTests
     }
 
     [Fact]
-    public async Task MixedRemoval_SomeWithoutStoreId_StaysPermanent()
+    public async Task MixedXboxRemoval_ReinstallsTheAppsWithAStoreId_OnlyTheOthersArePermanent()
     {
         var sys = With("Microsoft.GamingApp", "Microsoft.Xbox.TCUI"); // Xbox app has an id, Xbox TCUI doesn't
         var card = Build(sys).Single(x => x.Id == "remove-xbox");
-        Assert.Null(card.Undo);
-        Assert.Equal(AppRemoval.StoreManualChip, card.UndoChip);
-        Assert.Contains(AppRemoval.StoreGetBackMany, card.Why);
-        Assert.Equal(UndoSupport.None, FixCatalog.Build([], [card]).Single().Undo);
+        Assert.Equal(UndoSupport.Reinstall, card.Undo);
+        Assert.Equal(AppRemoval.StoreChip, card.UndoChip);
+        Assert.Contains("Xbox TCUI can't be reinstalled by undo.", card.Why);
+        Assert.Equal(UndoSupport.Reinstall, FixCatalog.Build([], [card]).Single().Undo);
 
         var (j, svc) = Make(sys);
         await svc.ScanAsync();
         var s = svc.Suggestions.Single(x => x.Id == "remove-xbox");
         var r = await svc.ApplyAsync(s, s.Actions[0]);
         Assert.True(r.Success, r.Message);
-        Assert.Contains(AppRemoval.StoreGetBackMany, r.Message);
-        Assert.Equal(2, j.All.Count(c => c.Kind == ChangeKind.NotUndoable));
-        Assert.DoesNotContain(j.All, c => c.Kind == ChangeKind.StoreReinstall);
-        Assert.Contains("reinstall from the Microsoft Store to get it back", j.All.First(c => c.Kind == ChangeKind.NotUndoable).Label);
-        Assert.Null(AppRemoval.Undo.Decode(svc.UndoFor(s.Id)?.Previous).Reinstall); // per-item undo only puts back the settings
+        Assert.Contains("Xbox TCUI can't be reinstalled by undo.", r.Message);
+        Assert.Equal("Microsoft.GamingApp_8wekyb3d8bbwe", Assert.Single(j.All, c => c.Kind == ChangeKind.StoreReinstall).Target);
+        Assert.Contains("Xbox TCUI", Assert.Single(j.All, c => c.Kind == ChangeKind.NotUndoable).Label);
+        Assert.Equal(["Microsoft.GamingApp_8wekyb3d8bbwe"], AppRemoval.Undo.Decode(svc.UndoFor(s.Id)?.Previous).Reinstall);
     }
 
     // ---- apply, journal, undo ----

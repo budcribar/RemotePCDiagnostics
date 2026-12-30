@@ -144,11 +144,19 @@ public static class ChargerCheck
         return list;
     }
 
+    /// <summary>
+    /// The battery Hyper-V shows a virtual machine ("Microsoft Hyper-V Virtual Battery"). It copies the host's state, and saving or moving the
+    /// machine looks like a charger that drops out, so there is no charger to judge.
+    /// </summary>
+    public static bool IsVirtual(BatteryStatus b) =>
+        new[] { b.Model, b.Manufacturer, b.DeviceId, b.InstanceName }.Any(t =>
+            t.Contains("Hyper-V", StringComparison.OrdinalIgnoreCase) || t.Contains("Virtual Battery", StringComparison.OrdinalIgnoreCase));
+
     /// <summary>The card's verdict from the battery readings and <paramref name="reading"/>.</summary>
     public static ChargerState State(IReadOnlyList<BatteryStatus>? batteries, ChargerReading? reading, bool dischargingOnAc, bool heldBackOnAc)
     {
         if (batteries is null) return ChargerState.Unknown;
-        if (batteries.Count == 0) return ChargerState.NotApplicable;
+        if (batteries.Count == 0 || batteries.All(IsVirtual)) return ChargerState.NotApplicable;
         if (reading?.Adapters?.Any(a => a.HasProblem) == true) return ChargerState.NotFunctioning;
         if (!batteries.Any(b => b.IsOnAc)) return ChargerState.OnBattery;
         if (dischargingOnAc) return ChargerState.TooSmall;
@@ -197,8 +205,10 @@ public static class ChargerCheck
         Add("state", "Charger state", StateName(state), level);
         if (state == ChargerState.NotApplicable)
         {
-            Add("power", "Power source", "Wall power (no battery)");
-            return new(CardId, "Charger (AC adapter)", AreaLevel.Neutral, "Not applicable", "This PC has no battery, so it has no charger to test",
+            var virtualPc = batteries is { Count: > 0 };
+            Add("power", "Power source", virtualPc ? "The host computer (virtual battery)" : "Wall power (no battery)");
+            return new(CardId, "Charger (AC adapter)", AreaLevel.Neutral, "Not applicable",
+                virtualPc ? "This is a virtual machine, so it has no charger to test" : "This PC has no battery, so it has no charger to test",
                 ["Detail", "Value"], rows);
         }
 

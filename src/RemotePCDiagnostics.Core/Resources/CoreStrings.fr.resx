@@ -3065,6 +3065,9 @@ L'annulation nécessite l'Agent, qui demande une approbation administrateur au d
   <data name="Fix.Outcome.StoreUndo" xml:space="preserve">
     <value>L'annulation le réinstalle depuis le Microsoft Store pour le compte connecté (connexion Internet requise) ; ses paramètres et données ne sont pas restaurés.</value>
   </data>
+  <data name="Fix.Outcome.StoreUndoSome" xml:space="preserve">
+    <value>L'annulation réinstalle depuis le Microsoft Store pour le compte connecté (connexion Internet requise), sans paramètres ni données : {0}. L'annulation ne peut pas réinstaller : {1}.</value>
+  </data>
   <data name="Fix.Outcome.StoreUndoMany" xml:space="preserve">
     <value>L'annulation les réinstalle depuis le Microsoft Store pour le compte connecté (connexion Internet requise) ; leurs paramètres et données ne sont pas restaurés.</value>
   </data>
@@ -3196,6 +3199,9 @@ L'annulation nécessite l'Agent, qui demande une approbation administrateur au d
   </data>
   <data name="Fix.Outcome.RepairRanOutOfTime" xml:space="preserve">
     <value>{0} travaillait encore après {1} minutes et a donc été arrêté. Cela peut arriver après un nettoyage du magasin de composants ou une mise à jour de Windows. Redémarrez le PC et réessayez.</value>
+  </data>
+  <data name="Fix.Outcome.ComponentStoreCleanedDone" xml:space="preserve">
+    <value>Magasin de composants nettoyé.</value>
   </data>
   <data name="Fix.Outcome.ComponentStoreCleaned" xml:space="preserve">
     <value>Magasin de composants nettoyé. Redémarrez le PC avant de réparer à nouveau le magasin.</value>

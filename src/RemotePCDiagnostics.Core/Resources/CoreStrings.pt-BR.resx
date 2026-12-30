@@ -3065,6 +3065,9 @@ Desfazer alterações requer o Agente, que solicita aprovação de administrador
   <data name="Fix.Outcome.StoreUndo" xml:space="preserve">
     <value>Desfazer reinstala o aplicativo pela Microsoft Store para a conta conectada (requer internet); suas configurações e dados não são restaurados.</value>
   </data>
+  <data name="Fix.Outcome.StoreUndoSome" xml:space="preserve">
+    <value>Desfazer reinstala pela Microsoft Store para a conta conectada (requer internet), sem configurações nem dados: {0}. Desfazer não pode reinstalar: {1}.</value>
+  </data>
   <data name="Fix.Outcome.StoreUndoMany" xml:space="preserve">
     <value>Desfazer os reinstala pela Microsoft Store para a conta conectada (requer internet); suas configurações e dados não são restaurados.</value>
   </data>
@@ -3196,6 +3199,9 @@ Desfazer alterações requer o Agente, que solicita aprovação de administrador
   </data>
   <data name="Fix.Outcome.RepairRanOutOfTime" xml:space="preserve">
     <value>{0} ainda estava trabalhando após {1} minutos e por isso foi interrompido. Isso pode acontecer após uma limpeza do repositório de componentes ou uma atualização do Windows. Reinicie o PC e tente novamente.</value>
+  </data>
+  <data name="Fix.Outcome.ComponentStoreCleanedDone" xml:space="preserve">
+    <value>Repositório de componentes limpo.</value>
   </data>
   <data name="Fix.Outcome.ComponentStoreCleaned" xml:space="preserve">
     <value>Repositório de componentes limpo. Reinicie o PC antes de repará-lo novamente.</value>

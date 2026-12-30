@@ -265,6 +265,8 @@ public class ProcessTreeTests
         Assert.True(ProcessProtection.IsProtected("gnome-shell"));
         Assert.True(ProcessProtection.IsProtected("TiWorker.exe")); // Windows servicing: End task was offered while an update installed
         Assert.True(ProcessProtection.IsProtected("LogonUI.exe"));
+        foreach (var name in new[] { "consent.exe", "msiexec", "DismHost.exe", "MoUsoCoreWorker", "NgcIso.exe", "vmwp", "Secure System" })
+            Assert.True(ProcessProtection.IsProtected(name), name);
         Assert.False(ProcessProtection.IsProtected("chrome"));
     }
 }

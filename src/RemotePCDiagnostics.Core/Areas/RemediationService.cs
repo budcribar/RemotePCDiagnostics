@@ -20,6 +20,11 @@ public static class ProcessProtection
         "WmiPrvSE", "WmiPrvSE.exe", "ctfmon", "ctfmon.exe",
         // Installing or removing Windows files right now (ending it can damage the component store), and the sign-in screen.
         "TiWorker", "TiWorker.exe", "TrustedInstaller", "TrustedInstaller.exe", "LogonUI", "LogonUI.exe",
+        // The rest of Windows' own parts: ending one stops an update or repair halfway, locks the person out, or pulls the plug on a virtual machine.
+        "poqexec", "Dism", "DismHost", "sfc", "msiexec", "UsoClient", "MoUsoCoreWorker", "wuauclt", "wuaucltcore",
+        "consent", "CredentialUIBroker", "userinit", "LockAppHost", "NgcIso", "SgrmBroker", "MpCmdRun", "sppsvc", "SppExtComObj",
+        "AggregatorHost", "backgroundTaskHost", "ShellHost", "SearchProtocolHost", "SearchFilterHost", "WmiApSrv", "Secure System",
+        "vmms", "vmcompute", "vmwp",
         // Service-hosting collector: use its Manual-only service recommendation, never generic End task.
         "StandardCollector.Service", "StandardCollector.Service.exe",
         // Linux / macOS core system and session processes

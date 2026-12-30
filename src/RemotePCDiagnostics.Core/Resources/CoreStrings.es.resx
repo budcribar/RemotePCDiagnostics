@@ -3065,6 +3065,9 @@ Deshacer cambios requiere el Agente, que solicita aprobación de administrador a
   <data name="Fix.Outcome.StoreUndo" xml:space="preserve">
     <value>Al deshacer se reinstala desde Microsoft Store para la cuenta conectada (requiere internet); no se restauran sus ajustes ni datos.</value>
   </data>
+  <data name="Fix.Outcome.StoreUndoSome" xml:space="preserve">
+    <value>Al deshacer se reinstala desde Microsoft Store para la cuenta conectada (requiere internet), sin ajustes ni datos: {0}. No se puede reinstalar al deshacer: {1}.</value>
+  </data>
   <data name="Fix.Outcome.StoreUndoMany" xml:space="preserve">
     <value>Al deshacer se reinstalan desde Microsoft Store para la cuenta conectada (requiere internet); no se restauran sus ajustes ni datos.</value>
   </data>
@@ -3196,6 +3199,9 @@ Deshacer cambios requiere el Agente, que solicita aprobación de administrador a
   </data>
   <data name="Fix.Outcome.RepairRanOutOfTime" xml:space="preserve">
     <value>{0} seguía trabajando después de {1} minutos, por lo que se detuvo. Puede ocurrir después de limpiar el almacén de componentes o de una actualización de Windows. Reinicie el PC e inténtelo de nuevo.</value>
+  </data>
+  <data name="Fix.Outcome.ComponentStoreCleanedDone" xml:space="preserve">
+    <value>Almacén de componentes limpiado.</value>
   </data>
   <data name="Fix.Outcome.ComponentStoreCleaned" xml:space="preserve">
     <value>Almacén de componentes limpiado. Reinicia el PC antes de volver a repararlo.</value>

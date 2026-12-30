@@ -29,6 +29,22 @@ public sealed class ChargerCheckTests
     }
 
     [Fact]
+    public void A_virtual_machines_battery_has_no_charger_to_judge()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var drops = Enumerable.Range(0, 4).SelectMany(i => new[]
+        {
+            new PowerSourceChange(now.AddHours(-i), false), new PowerSourceChange(now.AddHours(-i).AddSeconds(1), true),
+        }).ToList();
+        Assert.Equal("Slow charger", ChargerCheck.Card([OnAc], Reading(changes: drops)).Headline); // a real battery: a loose plug
+
+        var card = ChargerCheck.Card([OnAc with { Model = "Microsoft Hyper-V Virtual Battery", Manufacturer = "Microsoft" }], Reading(changes: drops));
+        Assert.Equal(AreaLevel.Neutral, card.Level);
+        Assert.Equal("Not applicable", card.Headline);
+        Assert.Contains("virtual machine", card.Meta);
+    }
+
+    [Fact]
     public void Plugged_in_and_charging_is_ok_with_the_charge_rate()
     {
         var card = ChargerCheck.Card([OnAc], Reading());

@@ -3065,6 +3065,9 @@ Zum Rückgängigmachen ist der Agent erforderlich, der beim Start eine Administr
   <data name="Fix.Outcome.StoreUndo" xml:space="preserve">
     <value>Rückgängig installiert es aus dem Microsoft Store für das angemeldete Konto neu (Internetverbindung erforderlich); Einstellungen und Daten werden nicht wiederhergestellt.</value>
   </data>
+  <data name="Fix.Outcome.StoreUndoSome" xml:space="preserve">
+    <value>Rückgängig installiert {0} aus dem Microsoft Store für das angemeldete Konto neu (Internetverbindung erforderlich), ohne Einstellungen und Daten. {1} kann Rückgängig nicht neu installieren.</value>
+  </data>
   <data name="Fix.Outcome.StoreUndoMany" xml:space="preserve">
     <value>Rückgängig installiert sie aus dem Microsoft Store für das angemeldete Konto neu (Internetverbindung erforderlich); Einstellungen und Daten werden nicht wiederhergestellt.</value>
   </data>
@@ -3196,6 +3199,9 @@ Zum Rückgängigmachen ist der Agent erforderlich, der beim Start eine Administr
   </data>
   <data name="Fix.Outcome.RepairRanOutOfTime" xml:space="preserve">
     <value>{0} war nach {1} Minuten noch nicht fertig und wurde deshalb beendet. Das kann nach einer Bereinigung des Komponentenspeichers oder einem Windows-Update vorkommen. Starten Sie den PC neu und versuchen Sie es erneut.</value>
+  </data>
+  <data name="Fix.Outcome.ComponentStoreCleanedDone" xml:space="preserve">
+    <value>Komponentenspeicher bereinigt.</value>
   </data>
   <data name="Fix.Outcome.ComponentStoreCleaned" xml:space="preserve">
     <value>Komponentenspeicher bereinigt. Starten Sie den PC neu, bevor Sie den Speicher erneut reparieren.</value>

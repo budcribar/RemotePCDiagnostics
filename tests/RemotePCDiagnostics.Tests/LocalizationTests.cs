@@ -3,7 +3,9 @@ using System.Resources;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using RemotePCDiagnostics.Core;
+using RemotePCDiagnostics.Core.Changes;
 using RemotePCDiagnostics.Core.Localization;
+using RemotePCDiagnostics.Core.Workflow;
 using RemotePCDiagnostics.UI.Localization;
 
 namespace RemotePCDiagnostics.Tests;
@@ -462,6 +464,23 @@ public sealed partial class LocalizationTests
             CultureInfo.DefaultThreadCurrentUICulture = previousDefault;
             CultureInfo.CurrentUICulture = previous;
         }
+    }
+
+    [Fact]
+    public void After_the_restart_results_no_longer_ask_for_one()
+    {
+        try
+        {
+            SupportedLanguages.Apply("de");
+            var restart = CoreText.L("Fix.Outcome.RestartToFinish");
+            var done = WorkflowService.AfterRestart(new FixOutcome("u", "Updates", true, "1 Windows-Update installiert (KB5072033). " + restart,
+                Changes: [new FixChange(Guid.NewGuid(), "Updates: KB5072033 " + restart, UndoSupport.None)]));
+            Assert.Equal("1 Windows-Update installiert (KB5072033).", done.Message);
+            Assert.Equal("Updates: KB5072033", Assert.Single(done.Changes!).Text);
+            Assert.Equal("Komponentenspeicher bereinigt.",
+                WorkflowService.AfterRestart(new FixOutcome("c", "Cleanup", true, CoreText.L("Fix.Outcome.ComponentStoreCleaned"))).Message);
+        }
+        finally { SupportedLanguages.Apply("en-US"); }
     }
 
     [Fact]

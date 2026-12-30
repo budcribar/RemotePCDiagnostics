@@ -3065,6 +3065,9 @@
   <data name="Fix.Outcome.StoreUndo" xml:space="preserve">
     <value>元に戻すと、サインイン中のアカウント向けに Microsoft Store から再インストールされます（インターネット接続が必要）。設定やデータは復元されません。</value>
   </data>
+  <data name="Fix.Outcome.StoreUndoSome" xml:space="preserve">
+    <value>元に戻すと、サインイン中のアカウント向けに Microsoft Store から {0} が再インストールされます（インターネット接続が必要、設定とデータは復元されません）。{1} は元に戻しても再インストールできません。</value>
+  </data>
   <data name="Fix.Outcome.StoreUndoMany" xml:space="preserve">
     <value>元に戻すと、サインイン中のアカウント向けに Microsoft Store から再インストールされます（インターネット接続が必要）。設定やデータは復元されません。</value>
   </data>
@@ -3196,6 +3199,9 @@
   </data>
   <data name="Fix.Outcome.RepairRanOutOfTime" xml:space="preserve">
     <value>{0} は {1} 分経っても終わらなかったため、停止しました。コンポーネント ストアのクリーンアップや Windows の更新の後に起こることがあります。PC を再起動して、もう一度お試しください。</value>
+  </data>
+  <data name="Fix.Outcome.ComponentStoreCleanedDone" xml:space="preserve">
+    <value>コンポーネント ストアをクリーンアップしました。</value>
   </data>
   <data name="Fix.Outcome.ComponentStoreCleaned" xml:space="preserve">
     <value>コンポーネント ストアをクリーンアップしました。再度修復する前に PC を再起動してください。</value>
