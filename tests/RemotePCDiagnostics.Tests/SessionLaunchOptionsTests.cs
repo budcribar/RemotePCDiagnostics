@@ -325,4 +325,19 @@ public class SessionLaunchOptionsTests
         Assert.False(SessionLaunchOptions.Parse([SessionLaunchOptions.GiveControlArg, SessionLaunchOptions.RestartedArg]).GiveControl);
         Assert.True(SessionLaunchOptions.Parse(["-u=https://x.example", $"-i={id}", SessionLaunchOptions.GiveControlArg, SessionLaunchOptions.RestartedArg]).GiveControl);
     }
+
+    [Fact]
+    public void A_long_escaped_technician_name_is_cut_so_the_Agent_still_accepts_the_command_line()
+    {
+        var name = new string('田', 80);
+        var args = SessionLaunchOptions.RestartArguments(new Uri("https://relay.example.com"), Guid.NewGuid(), requester: name);
+        Assert.True(SessionLaunchOptions.IsRestartCommandLine(args));
+        var kept = SessionLaunchOptions.Parse(args).Requester;
+        Assert.False(string.IsNullOrEmpty(kept));
+        Assert.StartsWith(kept, name);
+        var argument = SessionLaunchOptions.RequesterArgument(string.Concat(Enumerable.Repeat("😀", 40)));
+        Assert.True(AgentScripts.IsLaunchArgument(argument));
+        Assert.DoesNotContain("%EF%BF%BD", argument); // no half character
+        Assert.Null(SessionLaunchOptions.RequesterArgument(" "));
+    }
 }

@@ -13,10 +13,12 @@ public sealed record ActiveSessionInfo(
     bool Voice = false,
     bool? Admin = null,
     bool RemoteControl = false,
-    DateTimeOffset? RemoteLeftInControlUtc = null)
+    DateTimeOffset? RemoteLeftInControlUtc = null,
+    string? Requester = null)
 {
     // RemoteControl: the remote user has control now. RemoteLeftInControlUtc: when their page last left while it had control.
     // The Agent reads both when it starts an update, so the app it relaunches hands control back to the technician.
+    // Requester: the name the session was started under, so changes made after the update still carry it.
     public static ActiveSessionInfo? Parse(string? json)
     {
         if (string.IsNullOrWhiteSpace(json)) return null;

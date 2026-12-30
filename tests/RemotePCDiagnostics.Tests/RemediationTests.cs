@@ -365,7 +365,7 @@ public class RemediationTests
         var runner = new SystemCommandRunner(launcher);
         var serverUri = new Uri("https://relay.peakswc.com:34544");
         var sessionId = Guid.Parse("bfdffa8b-70ac-4740-bdb1-c7f62a0b598f");
-        var session = new SessionContext(SessionMode.Remote, serverUri, sessionId);
+        var session = new SessionContext(SessionMode.Remote, serverUri, sessionId, remoteUserName: "Pat Lee");
         var coordinator = new RebootResumeCoordinator(runner, executablePath: @"C:\App\RemotePCDiagnostics.Host.exe");
         var remSvc = new RemediationService(runner, session, rebootResume: coordinator);
 
@@ -387,7 +387,7 @@ public class RemediationTests
         // Verify the resume command line keeps the exact same remote server and session GUID
         Assert.NotNull(coordinator.LastRegisteredCommandLine);
         Assert.Equal(
-            "\"C:\\App\\RemotePCDiagnostics.Host.exe\" -u=https://relay.peakswc.com:34544 -i=bfdffa8b-70ac-4740-bdb1-c7f62a0b598f --post-reboot",
+            "\"C:\\App\\RemotePCDiagnostics.Host.exe\" -u=https://relay.peakswc.com:34544 -i=bfdffa8b-70ac-4740-bdb1-c7f62a0b598f --requester=Pat%20Lee --post-reboot",
             coordinator.LastRegisteredCommandLine);
         // It is registered as a sign-in task (the Agent's script: its launcher, from its own folder, with highest privileges), not as a RunOnce
         // entry, and the restart asks Windows to sign the same user back in (shutdown /g).

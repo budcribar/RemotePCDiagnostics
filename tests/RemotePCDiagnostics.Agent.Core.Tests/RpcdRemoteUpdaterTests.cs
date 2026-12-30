@@ -492,13 +492,14 @@ public class RpcdRemoteUpdaterTests
         var dir = TempDir();
         var path = Path.Combine(dir, "active-session.json");
         File.WriteAllText(path, new ActiveSessionInfo(4242, true, Guid.NewGuid().ToString(), "test-shop", "Remote", now.AddHours(-1),
-            Admin: true, RemoteControl: control, RemoteLeftInControlUtc: leftSecondsAgo is { } s ? now.AddSeconds(s) : null).ToJson());
+            Admin: true, RemoteControl: control, RemoteLeftInControlUtc: leftSecondsAgo is { } s ? now.AddSeconds(s) : null, Requester: "Pat Lee").ToJson());
 
         var args = RpcdRemoteUpdater.RelaunchForActiveSession("https://server.example.com:34544", path, _ => true, now);
 
         Assert.NotNull(args);
         Assert.Equal(giveControl, args.Contains(SessionLaunchOptions.GiveControlArg));
         Assert.Equal(giveControl, SessionLaunchOptions.Parse(args).GiveControl);
+        Assert.Equal("Pat Lee", SessionLaunchOptions.Parse(args).Requester); // changes made after the update still carry the name
     }
 
     [Fact]
