@@ -508,7 +508,7 @@ public sealed record BenchmarkComparison(IReadOnlyList<BenchmarkDelta> Deltas, d
 
             var effectiveWeight = info.Kind == BenchmarkKind.DeveloperCSharp && isBuildGoal ? 2.0 : info.Weight;
             if (effectiveWeight > 0 && maxSpread >= 0.50)
-                noisyTests.Add($"{info.Title} ({Math.Round(maxSpread * 100):0}% spread)");
+                noisyTests.Add($"{info.Title} ({Math.Round(maxSpread * 100).ToString("0", CultureInfo.InvariantCulture)}%)");
 
             var ratio = verdict is BenchmarkVerdict.NoChange or BenchmarkVerdict.Uncertain ? 1.0
                 : info.LowerIsBetter ? (av <= 0 ? MaxRatio : bv / av) : (bv <= 0 ? MaxRatio : av / bv);
@@ -520,7 +520,7 @@ public sealed record BenchmarkComparison(IReadOnlyList<BenchmarkDelta> Deltas, d
 
         var warnings = new List<string>();
         if (noisyTests.Count > 0)
-            warnings.Add($"High run-to-run variance on {string.Join(", ", noisyTests)} — background activity may have affected the results.");
+            warnings.Add(Localization.CoreText.L("Bench.WarnHighVariance", string.Join(", ", noisyTests)));
         if (before?.Conditions is { } bc && after?.Conditions is { } ac)
         {
             if (bc.OnBattery is { } bb && ac.OnBattery is { } ab && bb != ab)

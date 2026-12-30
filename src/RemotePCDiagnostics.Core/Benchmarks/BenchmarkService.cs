@@ -440,7 +440,7 @@ public sealed class BenchmarkService(BenchmarkRunner runner, IBenchmarkStore sto
                     ? s with { Before = run, After = null, ActiveBaselineId = null, RunBeforeOnStartup = false }
                     : s with { After = run });
             Message = run.Completed ? null
-                : keepExisting ? Localization.CoreText.L("Bench.StoppedNone")
+                : keepExisting ? Localization.CoreText.L(measuredSomething ? "Bench.StoppedKeptEarlier" : "Bench.StoppedNone")
                 : measuredSomething ? Localization.CoreText.L("Bench.StoppedPartial")
                 : Localization.CoreText.L("Bench.StoppedNone");
             WriteEvent(run);

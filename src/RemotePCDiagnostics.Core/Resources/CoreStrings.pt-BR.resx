@@ -687,6 +687,12 @@
   <data name="Bench.StoppedPartial" xml:space="preserve">
     <value>Interrompido antes de todos os benchmarks serem concluídos; os concluídos são mantidos.</value>
   </data>
+  <data name="Bench.StoppedKeptEarlier" xml:space="preserve">
+    <value>Interrompido antes de todos os benchmarks serem concluídos; os resultados completos anteriores são mantidos.</value>
+  </data>
+  <data name="Bench.WarnHighVariance" xml:space="preserve">
+    <value>As execuções repetidas destes testes variaram muito: {0}. A atividade em segundo plano pode ter afetado os resultados.</value>
+  </data>
   <data name="Bench.StoppedNone" xml:space="preserve">
     <value>Interrompido antes de qualquer medição; os resultados anteriores são mantidos.</value>
   </data>

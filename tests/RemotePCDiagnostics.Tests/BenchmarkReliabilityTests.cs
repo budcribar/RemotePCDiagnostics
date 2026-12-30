@@ -33,7 +33,7 @@ public class BenchmarkReliabilityTests
         ]);
 
         var cmp = BenchmarkComparison.Build(before, after);
-        Assert.Contains(cmp.Warnings, w => w.Contains("High run-to-run variance", StringComparison.OrdinalIgnoreCase) && w.Contains("107%", StringComparison.Ordinal));
+        Assert.Contains(cmp.Warnings, w => w.Contains("107%", StringComparison.Ordinal));
     }
 
     [Fact]
