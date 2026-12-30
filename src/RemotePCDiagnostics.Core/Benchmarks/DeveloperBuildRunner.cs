@@ -290,6 +290,7 @@ public sealed class DeveloperBuildRunner(
             ? Path.GetDirectoryName(Path.GetFullPath(customPath!))!
             : Path.Combine(tempRoot, $"{DevDriveRules.BuildTempPrefix}{Guid.NewGuid():N}");
         var tempExclusionAdded = false;
+        var buildServersUsed = false;
         string? tempGlobalJsonPath = null;
         string? originalGlobalJson = null;
 
@@ -367,6 +368,7 @@ public sealed class DeveloperBuildRunner(
             var step = 0;
 
             // 1. Restore (timed separately, excluded from build score)
+            buildServersUsed = true;
             progress.ReportStep(++step, totalSteps, "Timing C# restore (kept separate from build score)…");
             var (restoreOk, restoreSecs, restoreFail) = await TimedCommandAsync(dotnet.ExecutablePath, ["restore", projectPath, "--ignore-failed-sources", "-v", "q"], options.EffectiveTimeout, ct, workDir).ConfigureAwait(false);
             if (!restoreOk)
@@ -468,6 +470,12 @@ public sealed class DeveloperBuildRunner(
         }
         finally
         {
+            if (buildServersUsed)
+            {
+                // Shut down MSBuild / Roslyn build servers started during restore/warm builds so they don't hold gigabytes of RAM into subsequent benchmark passes.
+                try { await ShutdownBuildServersAsync(dotnet.ExecutablePath, workDir, CancellationToken.None).ConfigureAwait(false); }
+                catch (Exception ex) { Log("Failed to shut down dotnet build servers: " + ex.Message); }
+            }
             if (tempGlobalJsonPath is not null)
             {
                 try

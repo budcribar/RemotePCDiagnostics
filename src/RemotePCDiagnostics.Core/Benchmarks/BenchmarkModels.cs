@@ -131,7 +131,7 @@ public sealed record BenchmarkSettings
         if (IsEnabled(BenchmarkKind.DiskLatency)) s += Runs * DiskRun.TotalSeconds;
         if (IsEnabled(BenchmarkKind.DnsLookup)) s += Runs * 3;
         if (IsEnabled(BenchmarkKind.Speedometer)) s += 65;
-        if (IsEnabled(BenchmarkKind.DeveloperCSharp)) s += 120;
+        if (IsEnabled(BenchmarkKind.DeveloperCSharp)) s += 240;
         if (IsEnabled(BenchmarkKind.AiGpuTokens)) s += (AiTokensPhaseBudget.TotalSeconds * 2) + 2;
         if (IsEnabled(BenchmarkKind.AiNpuTokens)) s += (AiTokensPhaseBudget.TotalSeconds * 2) + 5;
         return (int)Math.Ceiling(s);
@@ -223,7 +223,7 @@ public static class BuiltInPrograms
 /// <param name="AiIdentity">Provider, precision and chip of an AI tokens/sec result, so unlike runs aren't compared.</param>
 public sealed record BenchmarkMeasurement(BenchmarkKind Kind, IReadOnlyList<double> Samples, string? Note = null, string? Detail = null,
     SpeedometerRunIdentity? RunIdentity = null, DeveloperBuildResult? DeveloperBuild = null,
-    AiTokensRunIdentity? AiIdentity = null)
+    AiTokensRunIdentity? AiIdentity = null, double? Margin = null)
 {
     public double? Median
     {
@@ -462,6 +462,9 @@ public sealed record BenchmarkComparison(IReadOnlyList<BenchmarkDelta> Deltas, d
     public static BenchmarkComparison Build(BenchmarkRun? before, BenchmarkRun? after)
     {
         var deltas = new List<BenchmarkDelta>();
+        var noisyTests = new List<string>();
+        var isBuildGoal = string.Equals(before?.Goal, BenchmarkGoals.Build, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(after?.Goal, BenchmarkGoals.Build, StringComparison.OrdinalIgnoreCase);
         double logSum = 0, weightSum = 0;
         foreach (var info in Benchmarks.All)
         {
@@ -486,7 +489,10 @@ public sealed record BenchmarkComparison(IReadOnlyList<BenchmarkDelta> Deltas, d
             var diff = info.LowerIsBetter ? bv - av : av - bv;           // > 0 means better
             var basis = Math.Max(Math.Abs(bv), 1e-9);
             var rel = diff / basis;
-            var noise = Math.Max(info.MinRelativeChange, Math.Max(b.Spread, a.Spread));
+            var bNoise = Math.Max(b.Spread, b.Margin is > 0 and var bm ? bm / basis : 0);
+            var aNoise = Math.Max(a.Spread, a.Margin is > 0 and var am ? am / Math.Max(Math.Abs(av), 1e-9) : 0);
+            var maxSpread = Math.Max(b.Spread, a.Spread);
+            var noise = Math.Max(info.MinRelativeChange, Math.Max(bNoise, aNoise));
             var small = Math.Abs(diff) < info.MinAbsoluteChange || Math.Abs(rel) < info.MinRelativeChange;
             var verdict = small ? BenchmarkVerdict.NoChange
                 : Math.Abs(rel) < noise ? BenchmarkVerdict.Uncertain
@@ -500,15 +506,21 @@ public sealed record BenchmarkComparison(IReadOnlyList<BenchmarkDelta> Deltas, d
                     a.Detail ?? Localization.CoreText.L("Bench.NoBreakdown"));
             deltas.Add(new(info, bv, av, verdict, pct, note));
 
+            var effectiveWeight = info.Kind == BenchmarkKind.DeveloperCSharp && isBuildGoal ? 2.0 : info.Weight;
+            if (effectiveWeight > 0 && maxSpread >= 0.50)
+                noisyTests.Add($"{info.Title} ({Math.Round(maxSpread * 100):0}% spread)");
+
             var ratio = verdict is BenchmarkVerdict.NoChange or BenchmarkVerdict.Uncertain ? 1.0
                 : info.LowerIsBetter ? (av <= 0 ? MaxRatio : bv / av) : (bv <= 0 ? MaxRatio : av / bv);
             ratio = Math.Clamp(ratio, MinRatio, MaxRatio);
-            logSum += info.Weight * Math.Log(ratio);
-            weightSum += info.Weight;
+            logSum += effectiveWeight * Math.Log(ratio);
+            weightSum += effectiveWeight;
         }
         double? overall = weightSum > 0 ? (Math.Exp(logSum / weightSum) - 1) * 100 : null;
 
         var warnings = new List<string>();
+        if (noisyTests.Count > 0)
+            warnings.Add($"High run-to-run variance on {string.Join(", ", noisyTests)} — background activity may have affected the results.");
         if (before?.Conditions is { } bc && after?.Conditions is { } ac)
         {
             if (bc.OnBattery is { } bb && ac.OnBattery is { } ab && bb != ab)

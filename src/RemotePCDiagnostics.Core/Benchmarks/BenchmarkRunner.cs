@@ -246,7 +246,7 @@ public sealed class BenchmarkRunner(IBenchmarkProbes probes, ILogger? log = null
                     try { res = await probes.RunSpeedometerAsync(settings.SpeedometerTimeout, preferredSpeedometerEngine, ct).ConfigureAwait(false); }
                     catch (Exception ex) when (ex is not OperationCanceledException) { Log("speedometer: " + ex.Message); note = "Speedometer 3 couldn't run"; }
                     if (res is { Succeeded: true, Score: { } score })
-                        list.Add(new(BenchmarkKind.Speedometer, [score], null, res.FormatDetail(), res.ToIdentity()));
+                        list.Add(new(BenchmarkKind.Speedometer, [score], null, res.FormatDetail(), res.ToIdentity(), Margin: res.ConfidenceInterval));
                     else
                         list.Add(new(BenchmarkKind.Speedometer, [], res?.Note ?? note ?? "not available", RunIdentity: res?.ToIdentity()));
                 });
@@ -437,7 +437,7 @@ public sealed class BenchmarkRunner(IBenchmarkProbes probes, ILogger? log = null
             }
             while (sw.Elapsed < duration && !ct.IsCancellationRequested);
             counts[t * 8] = units + (long)(x & 0); // keep x alive
-        }) { IsBackground = true, Priority = ThreadPriority.BelowNormal }).ToList();
+        }) { IsBackground = true, Priority = ThreadPriority.Normal }).ToList();
         workers.ForEach(w => w.Start());
         workers.ForEach(w => w.Join());
         ct.ThrowIfCancellationRequested();
