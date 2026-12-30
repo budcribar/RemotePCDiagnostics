@@ -31,7 +31,7 @@
     @for (var i = 1; i <= 3; i++)
     {
         var n = i;
-        var skipped = n == 2 && step > 2 && Flow.OnlyMeasures;
+        var skipped = n == 2 && step > 2 && s.Fixes.Count == 0 && Flow.OnlyMeasures;
         var done = n < step && !skipped;
         <li class="sp-step @(n == shown ? "is-now" : "") @(done ? "is-done" : "")" aria-current="@(n == shown ? "step" : null)">
             @* Step 1 stays open to look back at; from there, the current step leads back here. *@
@@ -90,7 +90,7 @@ else
     private int StepOf(WorkflowState s) => s.Stage switch
     {
         WorkflowStage.Done => 3,
-        WorkflowStage.Reporting when Flow.OnlyMeasures => 3,
+        WorkflowStage.Reporting when s.Fixes.Count == 0 && Flow.OnlyMeasures => 3,
         WorkflowStage.Review => 2,
         _ => s.IsRunning ? 2 : 1,
     };
@@ -177,7 +177,7 @@ else
     private RenderFragment Problems(WorkflowState s) => __builder =>
     {
         var person = NeedsPerson(s);
-        var total = s.Fixes.Count + person.Count;
+        var total = s.Fixes.Count(f => f.Remediation?.Kind != RemediationKind.CreatePersistentDevDrive) + person.Count; // not having a Dev Drive isn't a problem
         var passed = Flow.CurrentResults.Count(t => t.Status == DiagnosticStatus.Ok);
         var approved = s.Fixes.Count(f => s.IsApproved(f.Id));
         var measures = s.Service?.Benchmark != false;

@@ -132,6 +132,8 @@ public sealed record WorkflowState
     public DateTimeOffset? FinishedUtc { get; init; }
     /// <summary>When the last restart was requested; used to tell whether the PC really restarted.</summary>
     public DateTimeOffset? RestartRequestedUtc { get; init; }
+    /// <summary>The Dev Drive one of the fixes made ("E:\"): the after pass builds there.</summary>
+    public string? NewDevDrive { get; init; }
     /// <summary>When the workflow started, Windows was set to sign the PC back in by itself after each restart (nothing was changed).</summary>
     public bool SignsInAfterRestart { get; init; }
     /// <summary>The "continue after sign-in" scheduled task was created; <see cref="ResumeTaskRemoved"/> = whether it's gone again (null = not tried yet).</summary>

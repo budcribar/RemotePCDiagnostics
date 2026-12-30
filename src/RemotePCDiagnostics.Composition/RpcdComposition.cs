@@ -232,6 +232,13 @@ public static class RpcdComposition
                 PhysicalQa = sp.GetRequiredService<RemotePCDiagnostics.Core.Workflow.PhysicalBenchQaService>(),
                 // Looked up when a check starts: the runner is made from this service.
                 RunTests = (tests, stress, ct) => sp.GetRequiredService<RemotePCDiagnostics.Core.Workflow.BenchQaRunner>().RunForServiceAsync(tests, stress, ct),
+                CompareDns = async ct =>
+                {
+                    if (sp.GetService<INetworkSource>() is not { } network || await network.ReadIpConfigAsync(ct).ConfigureAwait(false) is not { } ip
+                        || WifiConfigModule.PrimaryAdapter(ip) is not { } adapter || DnsSpeedTest.IsPublicAlready(adapter.Dns)) return null;
+                    var times = await new DnsSpeedTest(log: L<DnsSpeedTest>()).CompareAsync(adapter.Dns, ct).ConfigureAwait(false);
+                    return times is null ? null : new(adapter.Alias, adapter.Dns, times);
+                },
             };
             sp.GetRequiredService<UndoService>().Undone += flow.NoteUndone;
             return flow;
