@@ -1738,7 +1738,8 @@
         DiagnosticResult sc, InteractiveExport.SoundCheckHelp help, DiagnosticResult wifi, DiagnosticResult ethernet, DiagnosticResult charger, DiagnosticResult usb, UsbPortCheckReport? usbLive, DiagnosticResult ad, string? adBusyId, DiagnosticResult dv, DisplayOutputCheckReport? dvLive, SensorTestSnapshot sensors,
         DiagnosticResult drain, BatteryDrainModule? drainModule, PointerTestSnapshot pointer, DiagnosticResult fingerprint) =>
         InteractiveExport.ToJson(
-            new InteractiveExport.PageState(_selectedTestId ?? "", _selected, _isBatchRunning, _isRemoteDisplay, Session.Mode == SessionMode.Remote || _hasRemoteSession, _technicianHasControl),
+            new InteractiveExport.PageState(_selectedTestId ?? "", _selected, _isBatchRunning, _isRemoteDisplay, Session.Mode == SessionMode.Remote || _hasRemoteSession, _technicianHasControl)
+                { HiddenTestIds = AllTestIds.Except(VisibleTestIds).ToArray() },
             kb, PersonState(cam), PersonState(s2m), PersonState(m2s), PersonState(sc), help, wifi,
             new InteractiveExport.WifiPane(_wifiNetworks, WifiPicked?.Ssid, _wifiPassword.Length > 0, _wifiDropsSession, _wifiScanning),
             ethernet, new InteractiveExport.EthernetPane(_ethPorts, EthernetPicked?.Name, _ethMode, _ethDropsSession, _ethLoading), charger,

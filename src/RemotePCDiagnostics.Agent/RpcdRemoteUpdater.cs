@@ -678,11 +678,13 @@ internal sealed class RpcdRemoteUpdater : IRpcdHubUpdater, IDisposable
         }
     }
 
-    private RpcdUpdateStatus AttachExitCodes(RpcdUpdateStatus status)
+    internal RpcdUpdateStatus AttachExitCodes(RpcdUpdateStatus status)
     {
         if (status.InstallerExitCode is null)
         {
-            var setup = AgentSelfUpdater.ReadSetupExit(Path.Combine(_stagingDirectory, ScheduledSetup.ExitCodeFileName));
+            // The agent that started Setup deletes the exit file once it has read it, and can be stopped before it saves the result.
+            var setup = AgentSelfUpdater.ReadSetupExit(Path.Combine(_stagingDirectory, ScheduledSetup.ExitCodeFileName))
+                ?? RpcdSetupLog.ReadSetupSuccess(RpcdSetupLog.ReadTail(Path.Combine(_stagingDirectory, RpcdSetupLog.FileName)));
             if (setup is not null)
                 status = status with { InstallerExitCode = setup };
         }

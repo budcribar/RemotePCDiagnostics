@@ -315,6 +315,8 @@ public class BenchQaAndWheaTests
         var decoded = WebUtility.HtmlDecode(sys.SavedHtml!);
         Assert.Contains("CERTIFIED HARDWARE PASS", decoded);
         Assert.Contains("Summit Laptop Refurb", decoded);
+        Assert.NotNull(runner.LastSavedCertificateId);
+        Assert.Contains(runner.LastSavedCertificateId, decoded);
         Assert.Contains("52 keys verified · 6-key rollover", decoded);
         Assert.Contains("6 test patterns inspected", decoded);
     }

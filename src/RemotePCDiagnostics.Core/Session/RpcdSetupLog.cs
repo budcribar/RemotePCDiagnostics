@@ -91,19 +91,58 @@ public static partial class RpcdSetupLog
     [GeneratedRegex(@"msiexec\.exe[\s\S]{0,800}?Process exit code:\s*(-?\d+)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex AgentMsiExit();
 
+    /// <summary>
+    /// 0 when the log ends with a finished install: Inno Setup writes <c>Installation process succeeded.</c> only then, and
+    /// <c>Log closed.</c> as its last line. Null otherwise: a log without both doesn't say how Setup ended.
+    /// </summary>
+    public static int? ReadSetupSuccess(string? logText)
+    {
+        if (string.IsNullOrEmpty(logText))
+            return null;
+        var succeeded = logText.LastIndexOf("Installation process succeeded.", StringComparison.Ordinal);
+        return succeeded >= 0 && logText.LastIndexOf("Log closed.", StringComparison.Ordinal) > succeeded ? 0 : null;
+    }
+
     /// <summary>Masks <paramref name="text"/> and keeps the last <see cref="TailLines"/> lines, capped at <see cref="MaxChars"/>.</summary>
     public static string? Tail(string? text)
     {
         if (string.IsNullOrEmpty(text))
             return null;
         var masked = Mask(text).Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n');
-        var lines = masked.Split('\n');
+        var lines = WithoutCopiedFiles(masked.Split('\n'));
         if (lines.Length > TailLines)
             lines = lines[^TailLines..];
         var tail = string.Join('\n', lines).Trim();
         if (tail.Length > MaxChars)
             tail = tail[^MaxChars..];
         return tail.Length == 0 ? null : tail;
+    }
+
+    /// <summary>
+    /// Leaves out the blocks of files that were copied without trouble. Setup logs about six lines for each of hundreds of files,
+    /// so they filled the whole tail and pushed out what happened before them.
+    /// </summary>
+    private static string[] WithoutCopiedFiles(string[] lines)
+    {
+        var kept = new List<string>(lines.Length);
+        for (var i = 0; i < lines.Length;)
+        {
+            if (!lines[i].Contains("-- File entry --", StringComparison.Ordinal))
+            {
+                kept.Add(lines[i++]);
+                continue;
+            }
+            var end = i + 1;
+            while (end < lines.Length && !lines[end].Contains("Successfully installed the file.", StringComparison.Ordinal)
+                && !lines[end].Contains(" -- ", StringComparison.Ordinal))
+                end++;
+            if (end < lines.Length && lines[end].Contains("Successfully installed the file.", StringComparison.Ordinal))
+                end++;
+            else
+                kept.AddRange(lines[i..end]);
+            i = end;
+        }
+        return [.. kept];
     }
 
     /// <summary>Hides profile paths, email addresses, and credential arguments. The rest of the log is kept.</summary>

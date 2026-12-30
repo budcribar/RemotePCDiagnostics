@@ -65,6 +65,38 @@ public class FixCommandsTests
         Assert.Null(rig.Remediation.Running);
     }
 
+    /// <summary>The Windows integrity check holds DISM's and SFC's results: remote tools got no report from it, so its repairs weren't offered.</summary>
+    [Fact]
+    public async Task Windows_integrity_reports_both_scans_and_its_repair_runs()
+    {
+        var open = new AreaAction(RemediationKind.OpenSettings, "Repair", Display);
+        AreaReport Scan(params AreaAction[] actions) =>
+            new([new AreaCard("integrity", "Scan", AreaLevel.Warning, "", "", [], []).WithActions(actions)], "", DiagnosticStatus.Warning);
+        var dism = new DiagnosticResult(ModuleSlugs.DismScanHealth, DiagnosticStatus.Warning, "repairable", DateTimeOffset.Now, Scan(open));
+        var sfc = new DiagnosticResult(ModuleSlugs.SfcVerifyOnly, DiagnosticStatus.Ok, "clean", DateTimeOffset.Now, Scan());
+        var store = new ResultStore();
+        var diag = new DiagnosticsService(store, [new FakeModule(ModuleSlugs.WindowsIntegrity, _ => Task.FromResult(
+            new DiagnosticResult(ModuleSlugs.WindowsIntegrity, DiagnosticStatus.Warning, "both", DateTimeOffset.Now, new WindowsIntegrityResults(dism, sfc))))]);
+        await diag.RedetectAsync();
+        await diag.RunAsync(ModuleSlugs.WindowsIntegrity);
+        var screen = new ChecksScreenState(diag, store);
+        var opened = new List<string>();
+        var remediation = new RemediationService(new SystemCommandRunner(new ScriptedLauncher((_, _) => new ProcessResult(0, "", "", false))),
+            new SessionContext(SessionMode.Local), openUri: opened.Add);
+
+        var result = await new ChecksCommands(diag, store, screen, null).ResultAsync(new CheckResultRequest(ModuleSlugs.WindowsIntegrity), CancellationToken.None);
+        Assert.NotNull(result.Report);
+        Assert.Contains("\"dismscanhealth\"", result.Report);
+        Assert.Contains("\"sfcverifyonly\"", result.Report);
+        Assert.Contains("OpenSettings", result.Report);
+
+        var reply = await new FixCommands(diag, store, screen, remediation).ApplyAsync(
+            new ApplyFixRequest(ModuleSlugs.WindowsIntegrity, "OpenSettings", Display), CancellationToken.None);
+        Assert.Equal(FixOutcomes.FixStarted, reply.Outcome);
+        await WaitDoneAsync(remediation);
+        Assert.Equal([Display], opened);
+    }
+
     /// <summary>The AI connector only got "Nothing will be deleted." for a file another program had already deleted.</summary>
     [Fact]
     public async Task Deleting_a_file_that_is_already_gone_says_so()

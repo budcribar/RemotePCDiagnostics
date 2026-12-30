@@ -350,9 +350,11 @@ public sealed class WorkflowCommands(
         {
             var draft = app.Workflow is not null ? QaDraftStore.Default.Load() : null;
             var stage = draft?.Stage ?? HardwareQaStage.Final;
-            certificate = HardwareQaCertificate.ToSnapshotJson(HardwareQaCertificate.Capture(store, session.MachineName, DateTimeOffset.Now,
+            var snapshot = HardwareQaCertificate.Capture(store, session.MachineName, DateTimeOffset.Now,
                 app.Preferences?.Current.Branding, physicalQa: app.PhysicalQa?.Current, simulated: app.SimulatedPc, stage: stage, draft: draft,
-                beforeBenchmark: bench?.Before, afterBenchmark: bench?.After));
+                beforeBenchmark: bench?.Before, afterBenchmark: bench?.After);
+            // The id on the certificate the run saved, so what the technician reads out matches the paper.
+            certificate = HardwareQaCertificate.ToSnapshotJson(qa.LastSavedCertificateId is { } saved ? snapshot with { CertificateId = saved } : snapshot);
         }
         return Task.FromResult(new QaStateReply(qa.IsRunning, qa.Status, qa.CompletedItems, qa.RunItemIds, qa.SkippedItemIds, qa.WaitingFor, certificate));
     }

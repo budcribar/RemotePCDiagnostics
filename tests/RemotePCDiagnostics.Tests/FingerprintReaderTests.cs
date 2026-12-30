@@ -330,6 +330,11 @@ public sealed class FingerprintReaderTests
         var sensor = Assert.Single(measured.GetProperty("sensors").EnumerateArray());
         Assert.Equal("Synaptics WBDI", sensor.GetProperty("name").GetString());
         Assert.Equal("Synaptics Incorporated", sensor.GetProperty("manufacturer").GetString());
+
+        // A PC without a reader: the page doesn't list the test, and neither does its data.
+        using var hidden = JsonDocument.Parse(InteractiveExport.ToJson(page with { HiddenTestIds = ["fingerprint"] }, new PhysicalBenchQaSnapshot(),
+            NotRun(ModuleSlugs.Webcam), NotRun(ModuleSlugs.SpeakerToMic), NotRun(ModuleSlugs.MicToSpeaker)));
+        Assert.DoesNotContain(hidden.RootElement.GetProperty("tests").EnumerateArray(), t => t.GetProperty("id").GetString() == "fingerprint");
     }
 
     // HP ZBook, Dec 26: a reader without problems, and WbioSrvc stopped, so WinBio listed no reader and the test was hidden.

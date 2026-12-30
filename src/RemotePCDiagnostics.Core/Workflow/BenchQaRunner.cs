@@ -159,6 +159,15 @@ public sealed class BenchQaRunner
     public int TotalSteps { get; private set; }
     public string? LastSavedCertificatePath { get; private set; }
 
+    /// <summary>The id printed on the certificate at <see cref="LastSavedCertificatePath"/>. Building it again gives another id (it covers the time).</summary>
+    public string? LastSavedCertificateId { get; private set; }
+
+    private void SaveCertificate(WorkflowService service, HardwareQaStage? stage)
+    {
+        LastSavedCertificatePath = service.SaveHardwareQaCertificate(out var saved, out _, prefs?.Current.Branding, physicalQa?.Current, stage: stage);
+        LastSavedCertificateId = LastSavedCertificatePath is null ? null : saved.CertificateId;
+    }
+
     public bool IncludeStress { get; private set; } = true;
     public bool IncludeAudioCamera { get; private set; } = true;
     public bool IncludeSecurityAudit { get; private set; }
@@ -219,7 +228,7 @@ public sealed class BenchQaRunner
         if (cont.RemainingItems.Count == 0)
         {
             if (workflow is not null)
-                LastSavedCertificatePath = workflow.SaveHardwareQaCertificate(prefs?.Current.Branding, physicalQa?.Current, stage: cont.Stage);
+                SaveCertificate(workflow, cont.Stage);
             Status = LastSavedCertificatePath is { Length: > 0 } savedPath
                 ? $"Clean-boot QA benchmark finished · Certificate saved to {savedPath}"
                 : "Clean-boot QA benchmark finished.";
@@ -426,6 +435,7 @@ public sealed class BenchQaRunner
             + peripheralSlugs.Count + securitySlugs.Count + keyboardStep + displayStep + guidedItems.Count + saveStep;
         CompletedSteps = 0;
         LastSavedCertificatePath = null;
+        LastSavedCertificateId = null;
         Status = includeBenchmark
             ? cleanBoot
                 ? "Scheduling clean-boot restart for performance benchmark…"
@@ -703,13 +713,13 @@ public sealed class BenchQaRunner
             {
                 Status = "Saving 1-page Buyer Hardware QA Certificate…";
                 Raise();
-                LastSavedCertificatePath = workflow.SaveHardwareQaCertificate(prefs?.Current.Branding, physicalQa?.Current, stage: effectiveStage);
+                SaveCertificate(workflow, effectiveStage);
                 CompletedSteps = TotalSteps;
             }
 
             Status = LastSavedCertificatePath is { Length: > 0 } savedPath
-                ? $"10-minute QA intake finished · Certificate saved to {savedPath}"
-                : "10-minute QA intake finished.";
+                ? $"QA run finished · Certificate saved to {savedPath}"
+                : "QA run finished.";
             log.Info($"[bench-qa] Finished: cert={LastSavedCertificatePath ?? "(in-memory)"}");
         }
         catch (OperationCanceledException)

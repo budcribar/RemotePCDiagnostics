@@ -28,7 +28,11 @@ public static class InteractiveExport
 
     /// <summary>The page's own view: what this viewer can do and which test pane is open.</summary>
     public sealed record PageState(string SelectedTestId, IReadOnlyCollection<string> CheckedTestIds, bool BatchRunning,
-        bool ThisViewerIsRemote, bool RemoteSessionActive, bool TechnicianHasControl);
+        bool ThisViewerIsRemote, bool RemoteSessionActive, bool TechnicianHasControl)
+    {
+        /// <summary>Tests the page doesn't list because this PC lacks the hardware (a fingerprint reader, motion sensors).</summary>
+        public IReadOnlyCollection<string> HiddenTestIds { get; init; } = [];
+    }
 
     /// <summary>A module result and whether its current verdict was entered by a person (Pass/Fail buttons).</summary>
     public sealed record ModuleState(DiagnosticResult Result, bool PersonEntered);
@@ -78,7 +82,7 @@ public static class InteractiveExport
         technicianHasControl = page.TechnicianHasControl,
         // Only the person at the PC can run these tests; a remote viewer in control must hand control back first.
         personCanRunTests = !page.TechnicianHasControl || !page.RemoteSessionActive,
-        tests = new object[]
+        tests = new object?[]
         {
             KeyboardTest(page, bench),
             DisplayTest(page, bench),
@@ -87,7 +91,7 @@ public static class InteractiveExport
             SpeakerToMicTest(page, speakerToMic),
             MicToSpeakerTest(page, micToSpeaker),
             SoundCheckTest(page, soundCheck ?? new ModuleState(DiagnosticResult.NotRun(ModuleSlugs.SoundCheck), false), help),
-            DeviceSensorTest(page, sensors ?? new SensorTestSnapshot()),
+            page.HiddenTestIds.Contains("devicesensors") ? null : DeviceSensorTest(page, sensors ?? new SensorTestSnapshot()),
             WifiTest(page, wifi ?? DiagnosticResult.NotRun(ModuleSlugs.WifiConnect), wifiPane),
             EthernetTest(page, ethernet ?? DiagnosticResult.NotRun(ModuleSlugs.EthernetPort), ethernetPane),
             ChargerTest(page, charger ?? DiagnosticResult.NotRun(ModuleSlugs.ChargerReplug)),
@@ -96,8 +100,8 @@ public static class InteractiveExport
             AudioDevicesExport(page, audioDevices ?? new ModuleState(DiagnosticResult.NotRun(ModuleSlugs.AudioDevices), false), audioDevicesBusyId),
             DisplayOutputCheckTest(page, displayOutputs ?? new(new ModuleState(DiagnosticResult.NotRun(ModuleSlugs.DisplayOutputCheck), false),
                 Display.DisplayOutputCheckReport.Empty)),
-            FingerprintTest(page, fingerprint ?? DiagnosticResult.NotRun(ModuleSlugs.FingerprintReader)),
-        },
+            page.HiddenTestIds.Contains("fingerprint") ? null : FingerprintTest(page, fingerprint ?? DiagnosticResult.NotRun(ModuleSlugs.FingerprintReader)),
+        }.OfType<object>().ToArray(),
     };
 
     private static string Physical(PhysicalCheckOutcome o) => o switch
