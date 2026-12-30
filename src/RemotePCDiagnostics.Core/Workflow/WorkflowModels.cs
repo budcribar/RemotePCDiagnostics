@@ -87,11 +87,6 @@ public sealed record ServicePlan
     public IReadOnlyList<string> Tests { get; init; } = [];
     /// <summary>The benchmark's own tests (<see cref="TestPlan.BenchmarkTestList"/>). Null: whatever the Benchmark page has ticked (a service saved before this was recorded).</summary>
     public IReadOnlyList<string>? BenchmarkTests { get; init; }
-    /// <summary>
-    /// The benchmark runs with the first check, on the PC as it came in (an intake started from the portal). Off: it only runs around the
-    /// fixes, each time after a restart.
-    /// </summary>
-    public bool BenchmarkInReview { get; init; }
     public bool MakeCertificate { get; init; }
     public TestPlan.StressLength StressLength { get; init; } = TestPlan.StressLength.Short;
     public DateTimeOffset StartedUtc { get; init; }

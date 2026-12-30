@@ -163,12 +163,15 @@ public sealed partial class WorkflowService(
         // The Windows integrity orchestrator isn't in Run all, but the workflow needs it to decide on repairs.
         // A service runs its own tests instead, stress and hands-on ones included.
         var modules = plan is null ? diag.Modules.Where(m => m.IncludeInRunAll || m is IWindowsIntegrityOrchestrator).ToList() : ServiceModules(plan.Tests);
+        var scans = memory is not null && ScansPc(plan);
         lock (_gate)
         {
             _checkItems.Clear();
             foreach (var m in modules)
                 _checkItems.Add(new(m.Name, m.DisplayName, DiagnosticStatus.NotRun, Localization.CoreText.L("Workflow.Waiting")));
-            if (memory is not null)
+            if (plan?.Benchmark == true) // first, as it runs: the PC is still idle and cool
+                _checkItems.Insert(0, new(TestPlan.TestCatalog.Benchmark, TestPlan.TestCatalog.Find(TestPlan.TestCatalog.Benchmark)!.Title, DiagnosticStatus.NotRun, Localization.CoreText.L("Workflow.Waiting")));
+            if (scans)
             {
                 _checkItems.Add(new("MemoryScan", Localization.CoreText.L("Checks.MemoryStartupApps"), DiagnosticStatus.NotRun, Localization.CoreText.L("Workflow.Waiting"), 0, 5));
                 _checkItems.Add(new("StorageScan", Localization.CoreText.L("Checks.StorageCachesLeftovers"), DiagnosticStatus.NotRun, Localization.CoreText.L("Workflow.Waiting"), 0, Storage.StorageCleanupCatalog.All.Count + 3));
@@ -209,7 +212,7 @@ public sealed partial class WorkflowService(
                 Note($"{m.DisplayName}: {r.Message} ({CompletedChecksCount} of {TotalChecksCount})");
             }
             IReadOnlyList<MemorySuggestion> suggestions = [];
-            if (memory is not null)
+            if (scans && memory is not null)
             {
                 token.ThrowIfCancellationRequested();
                 UpdateCheckItem("MemoryScan", item => item with { Status = DiagnosticStatus.Running, Message = Localization.CoreText.L("Workflow.LookingForMemory"), Step = 1, Total = 5 });
@@ -377,10 +380,10 @@ public sealed partial class WorkflowService(
     {
         if (NothingToFix)
         {
-            // Nothing to change, so nothing to restart for: measure the speed once when the service includes it, then write the reports.
+            // Nothing to change, so nothing to restart for: the first check's speed counts (measured now if it couldn't be), then the reports.
             Save(s => s with
             {
-                Stage = s.Service!.Benchmark ? WorkflowStage.BeforeBenchmark : WorkflowStage.Reporting, StartedUtc = DateTimeOffset.UtcNow, Actor = Actor, Error = null,
+                Stage = s.Service!.Benchmark && !MeasuredInFirstCheck ? WorkflowStage.BeforeBenchmark : WorkflowStage.Reporting, StartedUtc = DateTimeOffset.UtcNow, Actor = Actor, Error = null,
                 ResumeTaskCreated = false, ResumeTaskRemoved = null, Restarts = [], RestartAborted = false, Outcomes = [], ChangesTracked = journal is not null,
                 ReportPath = null, ReportHtml = null,
             });

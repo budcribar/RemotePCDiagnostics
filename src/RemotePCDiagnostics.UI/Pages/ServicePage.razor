@@ -19,7 +19,7 @@
 @{
     var s = Flow.State;
     var step = StepOf(s);
-    var firstCheck = _showFirst && s.Service is { First.Count: > 0 } && step > 1;
+    var firstCheck = _showFirst && HasFirst(s) && step > 1;
     var shown = firstCheck ? 1 : step;
 }
 <div class="sp-page">
@@ -34,7 +34,7 @@
         var done = n < step;
         <li class="sp-step @(n == shown ? "is-now" : "") @(done ? "is-done" : "")" aria-current="@(n == shown ? "step" : null)">
             @* Step 1 stays open to look back at; from there, the current step leads back here. *@
-            @if ((n == 1 && step > 1 && s.Service is { First.Count: > 0 } && !firstCheck) || (firstCheck && n == step))
+            @if ((n == 1 && step > 1 && HasFirst(s) && !firstCheck) || (firstCheck && n == step))
             {
                 <button type="button" data-testid="service-step-@n" @onclick="() => _showFirst = n == 1">@StepLabel(n, done)</button>
             }
@@ -81,6 +81,9 @@ else
     private int _renderQueued;
     private bool _disposed;
 
+    /// <summary>There is a first check to look back at; one with only the benchmark has a report and no test rows.</summary>
+    private static bool HasFirst(WorkflowState s) => s.Service is { } plan && (plan.First.Count > 0 || plan.FirstReportPath is not null);
+
     /// <summary>1 check, 2 fix, 3 reports.</summary>
     private static int StepOf(WorkflowState s) => s.Stage switch
     {
@@ -107,6 +110,7 @@ else
         var checking = s.Stage == WorkflowStage.Checking || (s.Stage == WorkflowStage.AfterBenchmark && Bench.Running is null && Bench.Settling is null && Flow.SettleFraction is null && Flow.Rescan is null && items.Count > 0);
         if (checking)
         {
+            if (Bench.Running is not null) return (L("Service.Measuring"), Bench.Progress ?? "", items.Count > 1 ? Flow.CheckProgressFraction : null);
             var now = items.Where(c => c.Status == DiagnosticStatus.Running).Select(c => CoreText.ModuleName(c.Id, c.Title)).FirstOrDefault();
             return (now ?? Flow.Status ?? L("Service.StepCheck"), L("Service.TestsDone", Flow.CompletedChecksCount, Flow.TotalChecksCount), Flow.CheckProgressFraction);
         }
@@ -175,7 +179,7 @@ else
         var approved = s.Fixes.Count(f => s.IsApproved(f.Id));
         var measures = s.Service?.Benchmark != false;
         <section class="sp-section" data-testid="service-problems">
-            <h2 data-testid="service-problem-count">@(total == 0 ? L("Service.NoProblems") : total == 1 ? L("Service.ProblemSingular") : L("Service.ProblemPlural", total))</h2>
+            <h2 data-testid="service-problem-count">@(total == 0 ? L(Flow.CurrentResults.Count == 0 ? "Service.Done" : "Service.NoProblems") : total == 1 ? L("Service.ProblemSingular") : L("Service.ProblemPlural", total))</h2>
             <p class="sp-lead">@string.Join(" ", new[] { passed > 0 ? L("Service.OthersPassed", passed) : null, s.Fixes.Count > 0 ? L("Service.UntickHint") : null }.OfType<string>())</p>
             @if (App.Elevation is { HasAdminCapabilities: false } && !App.NoAgent)
             {
@@ -242,6 +246,17 @@ else
                     <QaGuidedStep Runner="qa" IsRemoteDisplay="_isRemoteDisplay" RemoteSessionActive="@(Session.Mode == SessionMode.Remote || _isRemoteDisplay)" />
                 }
             }
+            @if (s.Service is { Benchmark: true } && Bench.Before is { } speed && speed.TimeUtc >= s.Service.StartedUtc)
+            {
+                <h3>@L("Service.Speed")</h3>
+                <div class="card sp-fixes" data-testid="service-speed">
+                    @foreach (var m in speed.Measurements)
+                    {
+                        var info = Benchmarks.Info(m.Kind);
+                        <div class="sp-result"><span><strong>@info.Title</strong></span><span>@(m.Median is { } value ? info.Show(value) : m.Note ?? "—")</span></div>
+                    }
+                </div>
+            }
             @if (s.Recommendations.Count > 0)
             {
                 <h3>@L("Workflow.ForClientToDo")</h3>
@@ -276,7 +291,7 @@ else
         var found = plan.First.Count(t => t.Status != DiagnosticStatus.Ok);
         <section class="sp-section" data-testid="service-first">
             <h2>@L("Service.FirstTitle")</h2>
-            <p class="sp-lead">@plan.FirstFinishedUtc?.ToLocalTime().ToString("g") · @L("Service.FirstSub", plan.First.Count - found, plan.First.Count)</p>
+            <p class="sp-lead">@plan.FirstFinishedUtc?.ToLocalTime().ToString("g") @if (plan.First.Count > 0) { <text>· @L("Service.FirstSub", plan.First.Count - found, plan.First.Count)</text> }</p>
             <div class="sp-go">
                 <button type="button" class="btn btn-primary" data-testid="service-back" @onclick="() => _showFirst = false">@L("Service.Back")</button>
                 @if (plan.FirstReportPath is { } path)
@@ -286,12 +301,15 @@ else
                 }
             </div>
             @if (_showFirstReport && plan.FirstReportPath is { } file) { @Frame(Read(file), L("Service.FirstTitle")) }
-            <div class="card sp-fixes">
-                @foreach (var t in plan.First.OrderBy(t => t.Status == DiagnosticStatus.Error ? 0 : t.Status == DiagnosticStatus.Warning ? 1 : 2))
-                {
-                    <div class="sp-result"><span><strong>@t.Title</strong><span class="meta">@t.Message</span></span><span class="chip chip-@Chip(t.Status)">@Word(t.Status)</span></div>
-                }
-            </div>
+            @if (plan.First.Count > 0)
+            {
+                <div class="card sp-fixes">
+                    @foreach (var t in plan.First.OrderBy(t => t.Status == DiagnosticStatus.Error ? 0 : t.Status == DiagnosticStatus.Warning ? 1 : 2))
+                    {
+                        <div class="sp-result"><span><strong>@t.Title</strong><span class="meta">@t.Message</span></span><span class="chip chip-@Chip(t.Status)">@Word(t.Status)</span></div>
+                    }
+                </div>
+            }
             @if (!Flow.State.IsRunning)
             {
                 <div class="card sp-row"><span><strong>@L("Service.AgainTitle")</strong><span class="meta">@L("Service.AgainSub")</span></span>
@@ -308,7 +326,7 @@ else
         var left = plan?.Last.Count(t => t.Status != DiagnosticStatus.Ok) ?? 0;
         var certificate = plan?.CertificatePath;
         <section class="sp-section" data-testid="service-reports">
-            <h2 data-testid="service-result">@(plan is null ? L("Service.Done") : left == 0 ? L("Service.AllPass", plan.Last.Count) : L("Service.SomeLeft", left, plan.Last.Count))</h2>
+            <h2 data-testid="service-result">@(plan is null || plan.Last.Count == 0 ? L("Service.Done") : left == 0 ? L("Service.AllPass", plan.Last.Count) : L("Service.SomeLeft", left, plan.Last.Count))</h2>
             @if (s.FinishedUtc is { } fin) { <p class="sp-lead" data-testid="wf-finished">@L("Service.FinishedAt", fin.ToLocalTime().ToString("g"))</p> }
             <div class="sp-cards">
                 <div class="card">

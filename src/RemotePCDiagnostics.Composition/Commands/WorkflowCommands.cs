@@ -146,7 +146,7 @@ public sealed class WorkflowCommands(
                 return (null, Reply(WorkflowOutcomes.NeedsPerson, "That preset has no test that can run without someone at the PC."));
             return (new ServicePlan
             {
-                PresetId = preset.Id, Name = preset.Name, Tests = tests, BenchmarkTests = preset.BenchmarkChoice, BenchmarkInReview = true,
+                PresetId = preset.Id, Name = preset.Name, Tests = tests, BenchmarkTests = preset.BenchmarkChoice,
                 MakeCertificate = preset.MakeCertificate, StressLength = preset.StressLength,
             }, null);
         }
@@ -157,7 +157,7 @@ public sealed class WorkflowCommands(
             intake.Add(TestPlan.TestCatalog.Benchmark);
         return (intake.Count == 0 ? null : new ServicePlan
         {
-            PresetId = "intake", Name = "Intake", Tests = intake, BenchmarkTests = benchmark ?? settings.BenchmarkChoice, BenchmarkInReview = true,
+            PresetId = "intake", Name = "Intake", Tests = intake, BenchmarkTests = benchmark ?? settings.BenchmarkChoice,
             StressLength = settings.StressLength,
         }, null);
     }

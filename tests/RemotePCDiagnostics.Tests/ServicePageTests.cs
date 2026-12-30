@@ -5,6 +5,7 @@ using RemotePCDiagnostics.Core;
 using RemotePCDiagnostics.Core.Areas;
 using RemotePCDiagnostics.Core.Benchmarks;
 using RemotePCDiagnostics.Core.Checks;
+using RemotePCDiagnostics.Core.Optimizations;
 using RemotePCDiagnostics.Core.Session;
 using RemotePCDiagnostics.Core.Workflow;
 using RemotePCDiagnostics.TestPlan;
@@ -73,7 +74,7 @@ public sealed class ServicePageTests : BunitContext
 
     private IDiagnosticModule Module(string slug) => new FakeModule(slug, async _ => { _ran.Enqueue(slug); await _hold; return _finds.GetValueOrDefault(slug) ?? Area(slug, DiagnosticStatus.Ok); });
 
-    private WorkflowService Make()
+    private WorkflowService Make(MemorySuggestionService? memory = null)
     {
         if (_diag is null)
         {
@@ -83,7 +84,7 @@ public sealed class ServicePageTests : BunitContext
         }
         var fixes = new RemediationService(new SystemCommandRunner(new ScriptedLauncher((_, _) => ScriptedLauncher.Ok("{}"))), new SessionContext(SessionMode.Remote),
             settings: new FakeSystemSettings { DefaultDns = "" });
-        var flow = new WorkflowService(_diag, _results, fixes, _bench, _sys, _store, session: new SessionContext(SessionMode.Remote), delay: (_, _) => Task.CompletedTask)
+        var flow = new WorkflowService(_diag, _results, fixes, _bench, _sys, _store, memory, session: new SessionContext(SessionMode.Remote), delay: (_, _) => Task.CompletedTask)
         {
             Tests = _tests,
         };
@@ -91,6 +92,9 @@ public sealed class ServicePageTests : BunitContext
         flow.RunTests = _qa.RunForServiceAsync;
         return flow;
     }
+
+    private static MemorySuggestionService Memory() => new(new ThreadSafetyAuditTests.SlowMemorySystem(_ =>
+        Task.FromResult(new MemorySnapshot(new MemoryReading(16L << 30, 8L << 30), []))), settle: TimeSpan.Zero);
 
     private static ServicePlan Plan(params string[] tests) => new() { Name = "Bench", Tests = tests, MakeCertificate = true };
 
@@ -197,7 +201,7 @@ public sealed class ServicePageTests : BunitContext
         var flow = Make();
         var qa = new BenchQaRunner(_diag, _results, benchmarks: _bench) { Tests = _tests };
         flow.RunTests = qa.RunForServiceAsync;
-        var plan = Plan("BatteryPower", TestPlan.TestCatalog.Benchmark) with { BenchmarkTests = ["DiskLatency"], BenchmarkInReview = true };
+        var plan = Plan("BatteryPower", TestPlan.TestCatalog.Benchmark) with { BenchmarkTests = ["DiskLatency"] };
         await flow.StartServiceAsync(plan);
         Assert.Equal([BenchmarkKind.DiskLatency], _bench.Before!.EnabledKinds!);
 
@@ -205,6 +209,45 @@ public sealed class ServicePageTests : BunitContext
         await flow.StartServiceAsync(plan with { BenchmarkTests = ["ProgramStart"] }); // an earlier before pass doesn't turn this one into the after pass
         Assert.Equal([BenchmarkKind.ProgramStart], _bench.Before!.EnabledKinds!);
         Assert.Null(_bench.After);
+    }
+
+    [Fact]
+    public async Task Only_the_benchmark_ticked_measures_it_once_and_runs_no_checks_or_scans()
+    {
+        Make();
+        var memory = Memory();
+        var flow = Make(memory);
+        var qa = _qa = new BenchQaRunner(_diag, _results, benchmarks: _bench) { Tests = _tests };
+        flow.RunTests = qa.RunForServiceAsync;
+        var passes = 0;
+        var whileMeasuring = new ConcurrentQueue<string>();
+        _bench.PassFinished += _ => passes++;
+        var cut = Page(flow);
+        flow.Changed += () => { if (_bench.Running is not null) whileMeasuring.Enqueue(string.Join(",", flow.CheckItems.Select(c => $"{c.Id} {c.Status}"))); };
+        await flow.StartServiceAsync(Plan(TestPlan.TestCatalog.Benchmark) with { BenchmarkTests = ["DiskLatency"] });
+
+        Assert.Contains("Benchmark Running", whileMeasuring);
+        Assert.Equal(("Benchmark", DiagnosticStatus.Ok), (Assert.Single(flow.CheckItems).Id, flow.CheckItems[0].Status));
+        Assert.Empty(_ran);
+        Assert.Null(memory.Snapshot);
+        Assert.False(memory.StorageScanned);
+        Assert.Empty(flow.State.Fixes);
+        cut.WaitForAssertion(() => Assert.Contains(Benchmarks.Info(BenchmarkKind.DiskLatency).Title, cut.Find("[data-testid='service-speed']").TextContent), TimeSpan.FromSeconds(10));
+        Dump("6-benchmark-only", cut.Markup);
+
+        Assert.Null(await flow.StartAsync());
+        await Until(() => flow.State.Stage == WorkflowStage.Done);
+        Assert.Equal(1, passes); // nothing to fix: the first check's numbers count
+        Assert.NotNull(_bench.Before);
+        Assert.Empty(_sys.Calls);
+    }
+
+    [Fact]
+    public async Task A_service_with_a_PC_check_still_looks_at_memory_and_storage()
+    {
+        var flow = Make(Memory());
+        await flow.StartServiceAsync(Plan("BatteryPower"));
+        Assert.Equal([ModuleSlugs.BatteryPower, "MemoryScan", "StorageScan"], flow.CheckItems.Select(c => c.Id));
     }
 
     [Fact]

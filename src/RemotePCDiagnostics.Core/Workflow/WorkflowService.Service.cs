@@ -33,6 +33,16 @@ public sealed partial class WorkflowService
     /// <summary>Review with nothing ticked: a service goes straight to its reports.</summary>
     private bool NothingToFix => State is { Service: not null, Approved.Count: 0 };
 
+    /// <summary>
+    /// The memory, startup app and storage scans belong to the PC checks: a service with only stress tests, hands-on tests or the
+    /// benchmark ticked doesn't get them.
+    /// </summary>
+    private static bool ScansPc(ServicePlan? plan) =>
+        plan is null || plan.Tests.Any(id => TestCatalog.Find(id) is { Place: TestPlace.Checks });
+
+    /// <summary>This service's first check already measured the benchmark.</summary>
+    private bool MeasuredInFirstCheck => State.Service is { Benchmark: true } plan && CanReuseBeforeBenchmark && bench.Before!.TimeUtc >= plan.StartedUtc;
+
     private List<IDiagnosticModule> ServiceModules(IEnumerable<string> testIds)
     {
         var names = testIds.Where(id => id != TestCatalog.Benchmark).Select(TestCatalog.Find).OfType<TestInfo>().SelectMany(t => t.Modules).ToList();
@@ -51,9 +61,10 @@ public sealed partial class WorkflowService
 
     private async Task RunServiceTestsAsync(ServicePlan plan, IReadOnlyList<string> testIds, CancellationToken ct)
     {
-        var tests = plan.BenchmarkInReview ? testIds.ToList() : testIds.Where(id => id != TestCatalog.Benchmark).ToList();
+        var tests = testIds.ToList();
         if (tests.Count == 0 || RunTests is not { } run) return;
-        if (tests.Contains(TestCatalog.Benchmark, StringComparer.OrdinalIgnoreCase))
+        var measures = tests.Contains(TestCatalog.Benchmark, StringComparer.OrdinalIgnoreCase);
+        if (measures)
             await UseServiceBenchmarkTestsAsync(ct).ConfigureAwait(false);
         void OnResult(object? sender, DiagnosticResult r)
         {
@@ -66,7 +77,24 @@ public sealed partial class WorkflowService
             UpdateCheckItem(e.ModuleName, item => item with { Message = p.Message, Step = p.Step, Total = p.Total });
             Raise();
         }
+        void OnBenchmark()
+        {
+            if (bench.Running is null) return;
+            UpdateCheckItem(TestCatalog.Benchmark, item => item with { Status = DiagnosticStatus.Running, Message = bench.Progress ?? Localization.CoreText.L("Status.Running") });
+            Raise();
+        }
+        void OnBenchmarkDone(BenchmarkRun run)
+        {
+            var ok = run.Measurements.Any(m => m.Median is not null);
+            UpdateCheckItem(TestCatalog.Benchmark, item => item with { Status = ok ? DiagnosticStatus.Ok : DiagnosticStatus.Warning, Message = "" });
+            Raise();
+        }
         Tests?.UseForService(plan.Tests);
+        if (measures)
+        {
+            bench.Changed += OnBenchmark;
+            bench.PassFinished += OnBenchmarkDone;
+        }
         results.Changed += OnResult;
         diag.ProgressChanged += OnProgress;
         try
@@ -77,6 +105,8 @@ public sealed partial class WorkflowService
         {
             diag.ProgressChanged -= OnProgress;
             results.Changed -= OnResult;
+            bench.Changed -= OnBenchmark;
+            bench.PassFinished -= OnBenchmarkDone;
             Tests?.UseForService(null);
         }
         ct.ThrowIfCancellationRequested();
@@ -126,7 +156,7 @@ public sealed partial class WorkflowService
         try
         {
             await RunServiceTestsAsync(plan, [testId], cts.Token).ConfigureAwait(false);
-            IReadOnlyList<MemorySuggestion> suggestions = memory is null ? [] : [.. memory.Suggestions, .. memory.StorageSuggestions];
+            IReadOnlyList<MemorySuggestion> suggestions = memory is null || !ScansPc(plan) ? [] : [.. memory.Suggestions, .. memory.StorageSuggestions];
             SaveReview(suggestions, plan, ServiceModules(plan.Tests).Select(m => m.Name).ToHashSet(StringComparer.OrdinalIgnoreCase));
         }
         catch (OperationCanceledException) { Log("test again cancelled"); }
