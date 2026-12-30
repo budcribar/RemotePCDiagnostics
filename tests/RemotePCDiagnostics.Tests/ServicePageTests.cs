@@ -162,6 +162,38 @@ public sealed class ServicePageTests : BunitContext
         Assert.Empty(_sys.Calls); // no restart
         Assert.Null(flow.State.Service!.CertificatePath);
         Assert.Single(_ran);
+        Assert.DoesNotContain("measurement", flow.State.ReportHtml); // no benchmark in it: nothing about speed
+    }
+
+    [Fact]
+    public async Task Start_needs_a_ticked_test()
+    {
+        var flow = Make();
+        _tests.Update(s => s.WithTests(s.Preset.Tests.ToDictionary(t => t, t => t == "Osquery")));
+        var cut = Page(flow);
+        cut.Press("[data-testid='service-modify']");
+        foreach (var group in cut.FindAll("[data-testid^='tp-group-toggle-']").Select(g => g.GetAttribute("data-testid")).ToList()) cut.Press($"[data-testid='{group}']");
+        foreach (var tick in cut.FindAll("[data-testid^='tp-tick-']").Select(t => t.GetAttribute("data-testid")).ToList())
+            if (cut.FindAll($"[data-testid='{tick}']") is [var box] && box.HasAttribute("checked")) cut.Set($"[data-testid='{tick}']", false);
+        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("[data-testid='service-nothing-ticked']")));
+        Assert.True(cut.Find("[data-testid='wf-start-checks']").HasAttribute("disabled"));
+        cut.Press("[data-testid='service-undo-changes']");
+        cut.WaitForAssertion(() => Assert.False(cut.Find("[data-testid='wf-start-checks']").HasAttribute("disabled")));
+        await Task.CompletedTask;
+    }
+
+    [Fact]
+    public void Fixes_that_failed_are_shown_and_the_report_does_not_say_nothing_was_needed()
+    {
+        var state = new WorkflowState
+        {
+            Stage = WorkflowStage.Done, Machine = "PC", Service = new ServicePlan { Tests = ["Osquery"] },
+            Outcomes = [new FixOutcome("f", "Clean the disk", false, "Access denied")],
+        };
+        _store.Save(state);
+        var cut = Page(Make());
+        Assert.Contains("Access denied", cut.Find("[data-testid='service-failed-fixes']").TextContent);
+        Assert.DoesNotContain("No changes were needed", ClientReport.Build(state, null, null, BenchmarkComparison.Build(null, null), DateTimeOffset.Now));
     }
 
     [Fact]
@@ -238,6 +270,9 @@ public sealed class ServicePageTests : BunitContext
         Assert.Null(await flow.StartAsync());
         await Until(() => flow.State.Stage == WorkflowStage.Done);
         Assert.Equal(1, passes); // nothing to fix: the first check's numbers count
+        Assert.Contains("report-speed-once", flow.State.ReportHtml);
+        Assert.Contains(Benchmarks.Info(BenchmarkKind.DiskLatency).Title, flow.State.ReportHtml);
+        Assert.DoesNotContain("couldn't be taken", System.Net.WebUtility.HtmlDecode(flow.State.ReportHtml));
         Assert.NotNull(_bench.Before);
         Assert.Empty(_sys.Calls);
     }
@@ -331,14 +366,14 @@ public sealed class ServicePageTests : BunitContext
         Dump("1-choose", cut.Markup);
         // Step 1: the shop's standard configuration is picked.
         Assert.Contains("is-picked", cut.Find("[data-testid='service-config-standard']").ClassList);
-        Assert.Contains("6 tests and a QA certificate", cut.Find("[data-testid='service-config-standard']").TextContent); // only what this PC can run
+        Assert.Contains("Tests: 6, and a QA certificate", cut.Find("[data-testid='service-config-standard']").TextContent); // only what this PC can run
         Assert.Empty(cut.FindAll("[data-testid='service-modify-list']"));
         Dump("1-choose", cut.Markup);
 
         cut.Press("[data-testid='service-modify']");
         cut.Press("[data-testid='tp-group-toggle-hw-checks']");
         cut.Set("[data-testid='tp-tick-Sound']", false);
-        cut.WaitForAssertion(() => Assert.Contains("5 tests", cut.Find("[data-testid='service-config-standard']").TextContent));
+        cut.WaitForAssertion(() => Assert.Contains("Tests: 5", cut.Find("[data-testid='service-config-standard']").TextContent));
         Assert.NotNull(cut.Find("[data-testid='service-undo-changes']"));
         Assert.Empty(cut.FindAll("[data-testid='service-make-certificate']")); // chosen on the report step
         Dump("2-modify", cut.Markup);

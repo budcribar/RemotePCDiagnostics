@@ -41,6 +41,10 @@
 
 @code {
     [Parameter] public bool Disabled { get; set; }
+    /// <summary>Another configuration or other ticks.</summary>
+    [Parameter] public EventCallback OnChanged { get; set; }
+    /// <summary>Nothing this PC can run is ticked.</summary>
+    public bool Empty => !Ticked.Any(Offered);
 
     private string? _picked;
     private IReadOnlyList<string>? _tests;
@@ -64,15 +68,16 @@
         BenchmarkTests = BenchmarkChoice,
     };
 
-    private void Pick(TestPreset p) { _picked = p.Id; UndoChanges(); }
-    private void UndoChanges() { _tests = null; _benchmark = null; }
+    private Task Pick(TestPreset p) { _picked = p.Id; return UndoChanges(); }
+    private Task UndoChanges() { _tests = null; _benchmark = null; return OnChanged.InvokeAsync(); }
 
-    private void Change(IReadOnlyDictionary<string, bool> ticks)
+    private Task Change(IReadOnlyDictionary<string, bool> ticks)
     {
         var (changes, benchmark) = BenchmarkTestList.Split(ticks, BenchmarkTicked);
         var set = Ticked.ToHashSet(StringComparer.OrdinalIgnoreCase);
         foreach (var (id, on) in changes) { if (on) set.Add(id); else set.Remove(id); }
         _tests = TestCatalog.Normalize(set);
         _benchmark = benchmark ?? _benchmark;
+        return OnChanged.InvokeAsync();
     }
 }

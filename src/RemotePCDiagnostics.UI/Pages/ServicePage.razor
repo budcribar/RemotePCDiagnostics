@@ -63,10 +63,11 @@ else
     <section class="sp-section" data-testid="service-start">
         <h2>@L("Service.StartTitle")</h2>
         <p class="sp-lead">@L("Service.StartSub")</p>
-        <ServiceSetup @ref="_setup" Disabled="Flow.Busy" />
+        <ServiceSetup @ref="_setup" Disabled="Flow.Busy" OnChanged="StateHasChanged" />
         <div class="sp-go">
-            <button type="button" class="btn btn-primary sp-big" data-testid="wf-start-checks" data-busy-reason="@BusyReason" title="@BusyReason" disabled="@(Flow.Busy || BusyReason is not null)" @onclick="StartCheck">@L("Service.StartCheck")</button>
+            <button type="button" class="btn btn-primary sp-big" data-testid="wf-start-checks" data-busy-reason="@BusyReason" title="@BusyReason" disabled="@(Flow.Busy || BusyReason is not null || _setup is { Empty: true })" @onclick="StartCheck">@L("Service.StartCheck")</button>
             @if (BusyReason is { } why) { <span class="meta run-busy-note" role="status" data-testid="wf-busy">@why</span> }
+            else if (_setup is { Empty: true }) { <span class="meta" role="status" data-testid="service-nothing-ticked">@L("Service.NothingTicked")</span> }
         </div>
     </section>
 }
@@ -371,6 +372,13 @@ else
             @if (_published is { } url) { <p class="notice" data-testid="published-report-url"><a href="@url" target="_blank" rel="noopener noreferrer">@url</a></p> }
             @if (_showCertificate && certificate is not null) { @Frame(Read(certificate), L("Service.CertificateTitle")) }
             @if (_showReport) { <WorkflowReportBox Html="@ReportHtml(s)" MessageChanged="c => _changeMessage = c" /> }
+            @if (s.Outcomes.Where(o => !o.Success && !o.Skipped).ToList() is { Count: > 0 } failed)
+            {
+                <h3>@L("Shared.WorkflowReportBox.CouldNotBeApplied")</h3>
+                <div class="card sp-fixes" data-testid="service-failed-fixes">
+                    @foreach (var f in failed) { <div class="sp-person"><span><strong>@f.Title</strong><span class="meta">@f.Message</span></span></div> }
+                </div>
+            }
             @if (Changes(s) is { Count: > 0 } changes)
             {
                 <div class="card sp-fixes" data-testid="service-changes">
@@ -421,7 +429,7 @@ else
     private void ToggleArea(string key) { if (!_openAreas.Remove(key)) _openAreas.Add(key); }
     private void TickArea(IEnumerable<WorkflowFix> fixes, bool on) { foreach (var f in fixes.ToList()) Flow.SetApproved(f.Id, on); }
 
-    private void StartCheck() { Forget(); if (_setup is { } setup) _ = Flow.StartServiceAsync(setup.Build()); }
+    private void StartCheck() { Forget(); if (_setup is { Empty: false } setup) _ = Flow.StartServiceAsync(setup.Build()); }
     private void RunAgain(ServicePlan plan) { Forget(); Flow.Reset(); _ = Flow.StartServiceAsync(plan); }
     private void NewService() { Forget(); Flow.Reset(); }
     private void Forget() { _message = _startError = null; _published = null; _showFirst = _showFirstReport = _showReport = _showCertificate = false; }

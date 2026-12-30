@@ -24,6 +24,11 @@ public static partial class ClientReport
         bool simulated = false)
     {
         var brand = (branding ?? s.Branding)?.Normalized();
+        // A service without the benchmark says nothing about speed, also when the Benchmark page has an earlier run.
+        var measures = s.Service?.Benchmark != false;
+        if (!measures) before = after = null;
+        // Nothing to fix: measured once, in the first check.
+        var measuredOnce = before is not null && after is null && s.Service is not null && s.Stage == WorkflowStage.Done && s.Approved.Count == 0;
         var applied = s.Outcomes.Where(o => o.Success && !o.Skipped).ToList();
         var fixById = s.Fixes.GroupBy(f => f.Id).ToDictionary(g => g.Key, g => g.First());
         var reportTitle = Localization.CoreText.L("Report.Title");
@@ -93,7 +98,7 @@ public static partial class ClientReport
 
         // 2. Headline — focus only on what was accomplished
         var stopped = s.Stage is WorkflowStage.Cancelled or WorkflowStage.Failed;
-        var heroKind = stopped ? " worse" : cmp.OverallPercent switch { >= 2 => "", <= -2 => " worse", _ => " same" };
+        var heroKind = stopped ? " worse" : before is null || after is null ? " same" : cmp.OverallPercent switch { >= 2 => "", <= -2 => " worse", _ => " same" };
         var headline = s.Stage switch
         {
             WorkflowStage.Cancelled => Localization.CoreText.L("Report.HeadlineStopped"),
@@ -118,7 +123,7 @@ public static partial class ClientReport
               .Append(E(Localization.CoreText.L("Report.ScheduledTaskLeftBody", WorkflowService.ResumeTaskName))).Append("</div>");
 
         // Benchmarks
-        sb.Append("<h2>").Append(E(Localization.CoreText.L("Report.SectionBeforeAfter"))).Append("</h2>");
+        if (measures) sb.Append("<h2>").Append(E(Localization.CoreText.L(measuredOnce ? "Cert.Speed" : "Report.SectionBeforeAfter"))).Append("</h2>");
         if (before is not null && after is not null)
         {
             sb.Append("<table><thead><tr><th>").Append(E(Localization.CoreText.L("Report.ColMeasured")))
@@ -141,7 +146,19 @@ public static partial class ClientReport
             sb.Append("</tbody></table><p class=\"meta\">").Append(E(Localization.CoreText.L("Report.MedianFootnote"))).Append("</p>");
             foreach (var w in cmp.Warnings) sb.Append("<div class=\"note\">").Append(E(w)).Append("</div>");
         }
-        else
+        else if (measuredOnce)
+        {
+            sb.Append("<table data-testid=\"report-speed-once\"><thead><tr><th>").Append(E(Localization.CoreText.L("Report.ColMeasured")))
+              .Append("</th><th>").Append(E(Localization.CoreText.L("Report.ColResult"))).Append("</th></tr></thead><tbody>");
+            foreach (var m in before!.Measurements)
+            {
+                var info = Benchmarks.Benchmarks.Info(m.Kind);
+                sb.Append("<tr><td><strong>").Append(E(info.Title)).Append("</strong><div class=\"meta\">").Append(E(info.ClientMeaning)).Append("</div></td><td>")
+                  .Append(E(m.Median is { } value ? info.Show(value) : m.Note ?? "—")).Append("</td></tr>");
+            }
+            sb.Append("</tbody></table>");
+        }
+        else if (measures)
         {
             sb.Append("<p>").Append(E(before is null
                 ? stopped ? Localization.CoreText.L("Report.NoMeasureStoppedBefore") : Localization.CoreText.L("Report.NoMeasureBeforeFailed")
@@ -149,14 +166,16 @@ public static partial class ClientReport
               .Append("</p>");
         }
 
-        // 5 & 7 (Option B). Sortable Improvements Applied table with Reversibility column
-        sb.Append("<h2>").Append(E(Localization.CoreText.L("Report.SectionImprovements"))).Append("</h2>");
+        // 5 & 7 (Option B). Sortable Improvements Applied table with Reversibility column. Left out when every fix that was tried failed:
+        // "No changes were needed" would be wrong.
+        var allFailed = applied.Count == 0 && s.Outcomes.Any(o => !o.Success && !o.Skipped);
+        if (!allFailed) sb.Append("<h2>").Append(E(Localization.CoreText.L("Report.SectionImprovements"))).Append("</h2>");
         var hasUndoable = false;
         var hasReinstallable = false;
         var hasPermanent = false;
         if (applied.Count == 0)
         {
-            sb.Append("<p>").Append(E(Localization.CoreText.L("Report.NoChangesNeeded"))).Append("</p>");
+            if (!allFailed) sb.Append("<p>").Append(E(Localization.CoreText.L("Report.NoChangesNeeded"))).Append("</p>");
         }
         else
         {
