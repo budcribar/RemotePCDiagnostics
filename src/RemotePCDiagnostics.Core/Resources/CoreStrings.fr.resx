@@ -1589,6 +1589,9 @@ L'annulation nécessite l'Agent, qui demande une approbation administrateur au d
   <data name="Integrity.DismAnalyzeAction" xml:space="preserve">
     <value>Analyser le magasin</value>
   </data>
+  <data name="Integrity.RanOutOfTime" xml:space="preserve">
+    <value>{0} analysait encore après 30 minutes, il n'y a donc pas de résultat. Cela peut arriver après un nettoyage du magasin de composants ou une mise à jour de Windows. Redémarrez le PC et relancez la vérification.</value>
+  </data>
   <data name="Integrity.DismCleanUpAction" xml:space="preserve">
     <value>Nettoyer le magasin</value>
   </data>

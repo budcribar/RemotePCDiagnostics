@@ -62,6 +62,17 @@ public class WindowsIntegrityTests
     }
 
     [Fact]
+    public void A_scan_that_ran_out_of_time_does_not_blame_missing_admin_rights()
+    {
+        foreach (var why in new[] { SfcVerifyOnlyModule.NoResultReason("", null, returned: false, ranOutOfTime: true),
+                     DismScanHealthModule.NoResultReason("", null, returned: false, ranOutOfTime: true) })
+        {
+            Assert.Contains("still scanning after 30 minutes", why);
+            Assert.DoesNotContain("Admin", why);
+        }
+    }
+
+    [Fact]
     public async Task Dism_Clean_IsOk()
     {
         var r = await Run(Dism(new(0, "No component store corruption detected.\nThe operation completed successfully.", "")));

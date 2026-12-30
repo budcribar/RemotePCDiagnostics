@@ -1589,6 +1589,9 @@ Deshacer cambios requiere el Agente, que solicita aprobación de administrador a
   <data name="Integrity.DismAnalyzeAction" xml:space="preserve">
     <value>Analizar almacén</value>
   </data>
+  <data name="Integrity.RanOutOfTime" xml:space="preserve">
+    <value>{0} seguía analizando después de 30 minutos, por lo que no hay resultado. Puede ocurrir después de limpiar el almacén de componentes o de una actualización de Windows. Reinicie el PC y vuelva a ejecutar la comprobación.</value>
+  </data>
   <data name="Integrity.DismCleanUpAction" xml:space="preserve">
     <value>Limpiar almacén</value>
   </data>

@@ -24,6 +24,10 @@ public abstract class WindowsIntegrityModule(SystemCommandRunner commands) : Can
     /// </summary>
     private static readonly SemaphoreSlim ServicingGate = new(1, 1);
     private static string? _runningScan;
+    private static readonly TimeSpan ScanLimit = TimeSpan.FromMinutes(30);
+
+    /// <summary>The last scan was still going when its time ran out, so a missing result is not a failed start.</summary>
+    protected bool RanOutOfTime { get; private set; }
 
     /// <summary>Executable in the Windows system directory ("dism.exe", "sfc.exe").</summary>
     protected abstract string ToolExe { get; }
@@ -64,7 +68,9 @@ public abstract class WindowsIntegrityModule(SystemCommandRunner commands) : Can
             gateTaken = true;
             Volatile.Write(ref _runningScan, DisplayName);
             OnScanStarting();
+            var started = System.Diagnostics.Stopwatch.GetTimestamp();
             result = await RunToolWithProgressAsync(exe, args, progress, scanCt).ConfigureAwait(false);
+            RanOutOfTime = result is null && System.Diagnostics.Stopwatch.GetElapsedTime(started) >= ScanLimit;
             scanCt.ThrowIfCancellationRequested();
         }
         catch (OperationCanceledException) when (scanCt.IsCancellationRequested && !callerCt.IsCancellationRequested)
@@ -95,7 +101,7 @@ public abstract class WindowsIntegrityModule(SystemCommandRunner commands) : Can
         double lastPercent = -1;
         long lastEmitTickMs = 0;
         var started = DateTimeOffset.Now;
-        return commands.RunAsync(exe, args, TimeSpan.FromMinutes(30), scanCt, line =>
+        return commands.RunAsync(exe, args, ScanLimit, scanCt, line =>
         {
             if (scanCt.IsCancellationRequested) return;
             if (!TryAcceptProgressPercent(line, ref lastPercent, ref lastEmitTickMs, out var percent)) return;

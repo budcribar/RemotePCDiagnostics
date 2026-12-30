@@ -1589,6 +1589,9 @@ Desfazer alterações requer o Agente, que solicita aprovação de administrador
   <data name="Integrity.DismAnalyzeAction" xml:space="preserve">
     <value>Analisar repositório</value>
   </data>
+  <data name="Integrity.RanOutOfTime" xml:space="preserve">
+    <value>{0} ainda estava verificando após 30 minutos, portanto não há resultado. Isso pode acontecer após uma limpeza do repositório de componentes ou uma atualização do Windows. Reinicie o PC e execute a verificação novamente.</value>
+  </data>
   <data name="Integrity.DismCleanUpAction" xml:space="preserve">
     <value>Limpar repositório</value>
   </data>

@@ -89,11 +89,13 @@ public sealed class DismScanHealthModule(SystemCommandRunner commands) : Windows
     /// no output) means DISM gave no verdict, so it is recorded as "Couldn't run" with the reason, never as Critical.
     /// </summary>
     protected override string? CouldNotRunReason(string output, RemotePCDiagnostics.Core.Osquery.ProcessResult? result) =>
-        NoResultReason(output, result?.ExitCode, result is not null);
+        NoResultReason(output, result?.ExitCode, result is not null, RanOutOfTime);
 
     /// <summary>Why <c>DISM /ScanHealth</c> gave no verdict. <paramref name="returned"/> false: the tool didn't start or timed out.</summary>
-    public static string NoResultReason(string output, int? exitCode, bool returned = true)
+    public static string NoResultReason(string output, int? exitCode, bool returned = true, bool ranOutOfTime = false)
     {
+        if (ranOutOfTime)
+            return Localization.CoreText.L("Integrity.RanOutOfTime", "DISM");
         if (!returned)
             return "DISM did not start or did not finish within 30 minutes, so no scan result is available. " + ElevationService.AdminRepairHint;
         if (Contains(output, "another servicing") || Contains(output, "0x800700b7") || Contains(output, "0x80070020"))

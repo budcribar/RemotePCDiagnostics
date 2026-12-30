@@ -399,7 +399,7 @@ public sealed class RemediationService(
             "Runs 'dism.exe /English /Online /Cleanup-Image /AnalyzeComponentStore' (a few minutes). Changes nothing on the PC.", AdminNote(), true),
         RemediationKind.CleanUpComponentStore => new(action, Localization.CoreText.L("Fix.Title.CleanUpComponentStore"),
             "Removes older versions of Windows components that newer updates have replaced.",
-            "Runs 'dism.exe /English /Online /Cleanup-Image /StartComponentCleanup' (10–30 minutes). Installed updates can still be uninstalled afterwards. Not undoable.",
+            "Runs 'dism.exe /English /Online /Cleanup-Image /StartComponentCleanup' (10–30 minutes). Installed updates can still be uninstalled afterwards. On some PCs Windows finds damaged files in the store after it: RPCD checks for that when the cleanup ends, and 'Repair system files' puts them back. Not undoable.",
             AdminNote("Restart the PC afterwards, before repairing the store again."), true),
         RemediationKind.RepairComponentStoreFromImage => new(action, "Repair the Windows component store from a Windows image?",
             $"Repairs the component store from '{label}' instead of Windows Update, for when Windows Update doesn't have the files.",
