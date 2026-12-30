@@ -131,6 +131,10 @@ public sealed class DiagnosticsService
     private readonly object _gate = new();
 
     /// <summary>Current sub-step progress of a running module, or null when not running or no progress reported yet.</summary>
+    private readonly ConcurrentDictionary<string, (DateTimeOffset StartedUtc, DateTimeOffset? ProgressUtc)> _runTimes = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>When the running check started and when its progress last changed, so a slow check can be told from a stuck one.</summary>
+    public (DateTimeOffset StartedUtc, DateTimeOffset? ProgressUtc)? GetRunTimes(string moduleName) =>
+        IsRunning(moduleName) && _runTimes.TryGetValue(moduleName, out var t) ? t : null;
     public CheckProgress? GetProgress(string moduleName) => _progress.TryGetValue(moduleName, out var p) ? p : null;
 
     /// <summary>Raised when a running module reports sub-step progress (or finishes, with null).</summary>
@@ -670,6 +674,7 @@ public sealed class DiagnosticsService
             {
                 var runId = Guid.NewGuid();
                 _runIds[module.Name] = runId;
+                _runTimes[module.Name] = (DateTimeOffset.UtcNow, null);
                 if (isBackgroundAutoRun) _backgroundAutoRun.Add(module.Name);
                 else _backgroundAutoRun.Remove(module.Name);
                 if (!silent) MarkRunning(module, runId);
@@ -804,6 +809,8 @@ public sealed class DiagnosticsService
         var trackedProgress = CheckProgressExtensions.Create(cp =>
         {
             if (silent || isAbandoned?.Invoke() == true) return;
+            if (!_progress.TryGetValue(module.Name, out var before) || before != cp)
+                _runTimes.AddOrUpdate(module.Name, _ => (startedAt, DateTimeOffset.UtcNow), (_, t) => (t.StartedUtc, DateTimeOffset.UtcNow));
             _progress[module.Name] = cp;
             if (!string.IsNullOrWhiteSpace(cp.Message))
                 _store.Set(new DiagnosticResult(module.Name, DiagnosticStatus.Running, cp.Message, startedAt) { RunId = runId });

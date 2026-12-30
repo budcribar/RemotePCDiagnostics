@@ -76,19 +76,26 @@ public static class AgentExports
             chosen is null ? a.Choices is null ? V(a.Target) : null : V(a.TargetFor(chosen, optionOn)), canConfirm);
     }
 
-    public sealed record ExportedFixRun(string Kind, string Target, string? Title, string Origin, DateTimeOffset StartedAt, string? Progress);
+    public sealed record ExportedFixRun(string Kind, string Target, string? Title, string Origin, DateTimeOffset StartedAt, string? Progress)
+    {
+        public DateTimeOffset? ProgressAt { get; init; }
+    }
     public sealed record ExportedVendorInf(string InfName, string? PublishedInf, string? DriverVersion, string? ImportOutcome,
         int? ExitCode, bool DeviceUpdated, bool NoDevicesUpdated, bool RebootRequired, string? DeviceId);
     public sealed record ExportedVendorPackage(string PackageId, string? Title, string Outcome, int ExitCode, bool RebootRequired,
         string? Reason, IReadOnlyList<string>? RebootComponents, IReadOnlyList<ExportedVendorInf> Infs);
     public sealed record ExportedFixResult(int Seq, string Kind, string Target, string Origin, string Outcome, string? Message, bool RestartNeeded,
-        bool ReadOnly, DateTimeOffset FinishedAt, IReadOnlyList<ExportedVendorPackage>? Packages = null);
+        bool ReadOnly, DateTimeOffset FinishedAt, IReadOnlyList<ExportedVendorPackage>? Packages = null)
+    {
+        /// <summary>True once every change it made has been undone.</summary>
+        public bool? Undone { get; init; }
+    }
 
     public static string FixState(FixRun? running, FixRunResult? last, ExportedFixDialog? dialog = null) =>
         JsonSerializer.Serialize(BuildFixState(running, last) with { Dialog = dialog }, Json);
 
     public static ExportedFixState BuildFixState(FixRun? running, FixRunResult? last) => new(SchemaVersion,
-        running is null ? null : new(running.Action.Kind.ToString(), V(running.Action.Target) ?? "", V(running.Title), running.Origin, running.StartedUtc, V(running.Progress)),
+        running is null ? null : new(running.Action.Kind.ToString(), V(running.Action.Target) ?? "", V(running.Title), running.Origin, running.StartedUtc, V(running.Progress)) { ProgressAt = running.ProgressUtc },
         last is null ? null : new(last.Seq, last.Action.Kind.ToString(), V(last.Action.Target) ?? "", last.Origin, last.Success ? "succeeded" : "failed",
             T(last.Message), last.RestartNeeded, RemediationService.IsReadOnly(last.Action.Kind), last.FinishedUtc,
             last.Packages is { Count: > 0 } pkgs
@@ -110,12 +117,17 @@ public static class AgentExports
                         i.NoDevicesUpdated,
                         i.RebootRequired,
                         V(i.DeviceId))).ToList())).ToList()
-                : null));
+                : null) { Undone = last.Undone ? true : null });
 
     // ---- Activity ---------------------------------------------------------------------------------------------------------
 
     /// <summary>A check or scan running now. <c>Progress</c> is its latest sub-step, when it reports one.</summary>
-    public sealed record RunningCheck(string Id, string Title, Guid? RunId, CheckProgress? Progress, bool BackgroundAutoRun = false);
+    public sealed record RunningCheck(string Id, string Title, Guid? RunId, CheckProgress? Progress, bool BackgroundAutoRun = false)
+    {
+        public DateTimeOffset? StartedUtc { get; init; }
+        /// <summary>When its progress last changed.</summary>
+        public DateTimeOffset? ProgressUtc { get; init; }
+    }
 
     /// <summary>A group run on the Checks &amp; Tests screen: Run all, the ticked checks, or the ticked stress and separate tests.</summary>
     public sealed record SequenceRun(CheckGroup Group, bool RunAll, GroupRunProgress? Progress, IReadOnlyList<string> Remaining);
@@ -133,7 +145,11 @@ public static class AgentExports
         BenchmarkPhase? BenchmarkRunning = null,
         bool BenchmarkSettling = false,
         string? BenchmarkProgress = null,
-        Session.KeepAwakeSnapshot? KeepAwake = null);
+        Session.KeepAwakeSnapshot? KeepAwake = null)
+    {
+        /// <summary>How the last one-click fix ended.</summary>
+        public FixRunResult? LastFix { get; init; }
+    }
 
     /// <summary>
     /// What is running now (activity-data, on every page): checks and scans, a group run with the steps still to come, the stress
@@ -198,6 +214,17 @@ public static class AgentExports
             fix = BuildFixActivity(s.Fix),
             workflow = workflow is null ? null : new { stage = workflow.Stage.ToString(), busy = workflow.Busy, status = T(workflow.Status) },
             benchmark = BuildBenchmarkActivity(benchmark, s.BenchmarkRunning, s.BenchmarkProgress),
+            lastFix = s.LastFix is { } done ? new
+            {
+                kind = done.Action.Kind.ToString(),
+                target = V(done.Action.Target),
+                origin = V(done.Origin),
+                outcome = done.Success ? "succeeded" : "failed",
+                message = T(done.Message),
+                restartNeeded = done.RestartNeeded,
+                undone = done.Undone,
+                finishedAt = done.FinishedUtc,
+            } : null,
             keepAwake = s.KeepAwake is { } ka ? new
             {
                 held = ka.Held,
@@ -215,6 +242,8 @@ public static class AgentExports
         id = V(c.Id),
         title = V(c.Title),
         runId = c.RunId?.ToString(),
+        startedAt = c.StartedUtc,
+        progressAt = c.ProgressUtc,
         progress = c.Progress is { } cp ? new { step = cp.Step, total = cp.Total, message = T(cp.Message) } : null,
     };
 
@@ -243,6 +272,7 @@ public static class AgentExports
         title = V(f.Title),
         origin = f.Origin,
         startedAt = f.StartedUtc,
+        progressAt = f.ProgressUtc,
         progress = V(f.Progress),
     };
 

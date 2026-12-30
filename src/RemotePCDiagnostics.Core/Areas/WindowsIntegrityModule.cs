@@ -217,7 +217,8 @@ public abstract class WindowsIntegrityModule(SystemCommandRunner commands) : Can
             .Select(match => $"{match.Groups["kind"].Value} · {match.Groups["item"].Value.Trim()}")
             .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         if (findings.Count > 0)
-            return string.Join("\n", findings.Take(8)) + (findings.Count > 8 ? "\nMore entries are available in the excerpt below." : "");
+            return (LastCount(excerpt, "Total Detected Corruption:") is { } total ? $"{total} corrupt files in the store.\n" : "")
+                + string.Join("\n", findings.Take(8)) + (findings.Count > 8 ? "\nMore entries are available in the excerpt below." : "");
 
         var codes = System.Text.RegularExpressions.Regex.Matches(excerpt, @"(?i)\b0x8[0-9a-f]{7}\b", System.Text.RegularExpressions.RegexOptions.None, TimeSpan.FromSeconds(2))
             .Select(match => match.Value).Distinct(StringComparer.OrdinalIgnoreCase).Take(5).ToList();
@@ -226,6 +227,16 @@ public abstract class WindowsIntegrityModule(SystemCommandRunner commands) : Can
             : excerpt.Contains('\n')
                 ? "The CBS excerpt did not identify a specific corrupt file or package. See the log excerpts for context."
                 : excerpt;
+    }
+
+    /// <summary>The number after the last <paramref name="label"/> in a CBS log excerpt, or null.</summary>
+    internal static int? LastCount(string excerpt, string label)
+    {
+        var at = excerpt.LastIndexOf(label, StringComparison.OrdinalIgnoreCase);
+        if (at < 0) return null;
+        var line = excerpt[(at + label.Length)..].TrimStart(' ', '\t');
+        var end = line.IndexOfAny(['\r', '\n']);
+        return int.TryParse((end < 0 ? line : line[..end]).Trim(), out var n) ? n : null;
     }
 
     internal static string ReadLogEvidence(string path, long? offset)

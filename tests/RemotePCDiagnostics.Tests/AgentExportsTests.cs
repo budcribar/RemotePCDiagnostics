@@ -329,6 +329,35 @@ public class AgentExportsTests
     }
 
     [Fact]
+    public void Activity_says_when_a_run_last_moved_and_how_the_last_fix_ended()
+    {
+        var started = DateTimeOffset.Parse("2026-12-30T02:42:55Z");
+        var action = new AreaAction(RemediationKind.EnableSystemProtection, "Turn on", "C:");
+        var snapshot = new AgentExports.ActivitySnapshot(
+            [new AgentExports.RunningCheck("WindowsIntegrity", "Windows files", Guid.NewGuid(), null) { StartedUtc = started, ProgressUtc = started.AddMinutes(1) }],
+            Fix: new FixRun(action, "Turn on System Protection", "WindowsMaintenance", started, "Repair 70% complete") { ProgressUtc = started.AddMinutes(2) })
+        {
+            LastFix = new FixRunResult(1, action, "WindowsMaintenance", true, "Turned on System Protection on C:.", false, started) { Undone = true },
+        };
+
+        using var doc = JsonDocument.Parse(AgentExports.Activity(snapshot));
+        var root = doc.RootElement;
+
+        Assert.Equal(started, root.GetProperty("checks")[0].GetProperty("startedAt").GetDateTimeOffset());
+        Assert.Equal(started.AddMinutes(1), root.GetProperty("checks")[0].GetProperty("progressAt").GetDateTimeOffset());
+        Assert.Equal(started.AddMinutes(2), root.GetProperty("fix").GetProperty("progressAt").GetDateTimeOffset());
+        Assert.Equal("succeeded", root.GetProperty("lastFix").GetProperty("outcome").GetString());
+        Assert.True(root.GetProperty("lastFix").GetProperty("undone").GetBoolean());
+        Assert.Contains("\"undone\":true", AgentExports.FixState(null, snapshot.LastFix));
+    }
+
+    [Theory]
+    [InlineData("a\r\nTotal Detected Corruption:\t4\r\nx\r\n Total Detected Corruption:    32\r\nTotal Repaired", 32)]
+    [InlineData("nothing here", null)]
+    public void The_component_store_count_is_the_last_scans(string excerpt, int? expected) =>
+        Assert.Equal(expected, WindowsIntegrityModule.LastCount(excerpt, "Total Detected Corruption:"));
+
+    [Fact]
     public void Activity_lists_the_stress_tests_still_to_run()
     {
         var progress = new StressSuiteProgress(StressSuiteMode.Short, 2, 3, "Memory",
