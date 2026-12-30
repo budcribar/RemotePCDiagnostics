@@ -3237,7 +3237,7 @@ public sealed class RemediationService(
         var cur = await commands.RunAgentScriptAsync(AgentScripts.Of(AgentScripts.SecurityRead, sf.Key), null, ct).ConfigureAwait(false);
         var prev = cur is { ExitCode: 0 } ? cur.StdOut.Trim() : null;
         return prev is not null && Security.SecurityFixes.ParsePrevious(sf.Key, prev) is not null
-            ? NewChangeRecord(Changes.ChangeKind.SecuritySetting, sf.Key, prev, sf.Done.TrimEnd('.')) : null;
+            ? NewChangeRecord(Changes.ChangeKind.SecuritySetting, sf.Key, prev, sf.Done.TrimEnd('.'), restart: sf.RestartNeeded) : null;
     }
 
     /// <summary>The drive's restore point storage limit before it grows, journaled only when the fix will raise it.</summary>

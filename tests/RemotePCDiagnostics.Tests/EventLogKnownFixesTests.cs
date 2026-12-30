@@ -210,6 +210,22 @@ public sealed class EventLogKnownFixesTests
         Assert.Empty(host.Sets);
     }
 
+    [Theory]
+    [InlineData(RemotePCDiagnostics.Core.Security.SecurityFixes.Hvci, true)]
+    [InlineData(RemotePCDiagnostics.Core.Security.SecurityFixes.Vbs, true)]
+    [InlineData(RemotePCDiagnostics.Core.Security.SecurityFixes.SmbV1, true)]
+    [InlineData(RemotePCDiagnostics.Core.Security.SecurityFixes.Llmnr, false)]
+    public async Task A_security_setting_that_needs_a_restart_says_so_in_its_undo_record(string key, bool restart)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var bridge = new AgentBridge(_ => new ProcessResult(0, "1", ""));
+        var runner = new SystemCommandRunner(new NoLauncher(), elevatedBridge: bridge, isProcessElevated: () => false, scripted: false);
+        var journal = new MemoryChangeJournal();
+        await new RemediationService(runner, journal: journal).ExecuteAsync(
+            new AreaAction(RemediationKind.ApplySecuritySetting, "Fix", key, key), ct);
+        Assert.Equal(restart, Assert.Single(journal.All).NeedsRestart);
+    }
+
     private sealed class NoLauncher : IProcessLauncher
     {
         public Task<ProcessResult> RunAsync(string fileName, IReadOnlyList<string> arguments, TimeSpan timeout, CancellationToken ct) =>
