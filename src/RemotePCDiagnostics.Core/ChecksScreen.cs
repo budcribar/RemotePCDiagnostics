@@ -198,13 +198,11 @@ public sealed class ChecksScreenState
     private readonly ResultStore _store;
     private readonly Preferences.PreferencesService? _prefs;
 
-    private readonly Optimizations.MemorySuggestionService? _memory;
 
-    public ChecksScreenState(DiagnosticsService diag, ResultStore store, Preferences.PreferencesService? prefs = null, Optimizations.MemorySuggestionService? memory = null)
+    public ChecksScreenState(DiagnosticsService diag, ResultStore store, Preferences.PreferencesService? prefs = null)
     {
         _diag = diag;
         _store = store;
-        _memory = memory;
         _prefs = prefs;
         var saved = prefs?.Current;
         // Modules that aren't in the shop's test list (a plugin's check or stress test) keep a selection of their own, for this run only.
@@ -544,7 +542,6 @@ public sealed class ChecksScreenState
 
     /// <summary>
     /// The steps of the running group run that have not started yet, by module name, in run order. Empty when nothing is running.
-    /// On Checks the memory and storage scans that follow the checks are steps too (MemoryScan, StorageScan).
     /// </summary>
     public IReadOnlyList<string> RemainingSteps()
     {
@@ -617,12 +614,6 @@ public sealed class ChecksScreenState
             {
                 _checkItems.Clear();
                 foreach (var m in selected) _checkItems.Add(new(m.Name, m.DisplayName, DiagnosticStatus.NotRun, CoreText.L("Workflow.Waiting")));
-                // Memory and storage cleanup scans only follow a full Run all, not an explicit subset of selected checks.
-                if (allModules && _memory is not null)
-                {
-                    _checkItems.Add(new("MemoryScan", CoreText.L("Checks.MemoryStartupApps"), DiagnosticStatus.NotRun, CoreText.L("Workflow.Waiting"), 0, 5));
-                    _checkItems.Add(new("StorageScan", CoreText.L("Checks.StorageCachesLeftovers"), DiagnosticStatus.NotRun, CoreText.L("Workflow.Waiting"), 0, Storage.StorageCleanupCatalog.All.Count + 3));
-                }
                 _checkItemsSnapshot = [.. _checkItems];
             }
             RunningGroup = g;
@@ -690,8 +681,6 @@ public sealed class ChecksScreenState
                 var first = selected.Where(IsRunFirst).ToList();
                 await RunBatchAsync(first, 1).ConfigureAwait(false);
                 await RunBatchAsync(selected.Where(m => !IsRunFirst(m)).ToList(), MaxConcurrentChecks).ConfigureAwait(false);
-                if (allModules && selected.Count > 0 && !cts.IsCancellationRequested)
-                    await RunMemoryAndStorageScansAsync(cts.Token, errors).ConfigureAwait(false);
             }
             else
             {
@@ -768,49 +757,6 @@ public sealed class ChecksScreenState
     }
 
     /// <summary>Stops the running group (current test is cancelled; remaining ones are not started).</summary>
-    private async Task RunMemoryAndStorageScansAsync(CancellationToken ct, List<string> errors)
-    {
-        if (_memory is null || ct.IsCancellationRequested) return;
-        try
-        {
-            UpdateCheckItem("MemoryScan", item => item with { Status = DiagnosticStatus.Running, Message = CoreText.L("Workflow.LookingForMemory"), Step = 1, Total = 5 });
-            Raise();
-            var memProgress = CheckProgressExtensions.Create(cp =>
-            {
-                UpdateCheckItem("MemoryScan", item => item with { Status = DiagnosticStatus.Running, Message = cp.Message, Step = cp.Step > 0 ? cp.Step : item.Step, Total = cp.Total > 0 ? cp.Total : item.Total });
-                Raise();
-            });
-            if (_memory.Snapshot is null || _memory.ScanError is not null)
-                await _memory.ScanAsync(ct, memProgress).ConfigureAwait(false);
-            var memCount = _memory.Suggestions.Count;
-            var memMsg = memCount == 0 ? CoreText.L("Workflow.NoMemoryIssues") : CoreText.L("Workflow.MemorySuggestions", memCount);
-            UpdateCheckItem("MemoryScan", item => item with { Status = memCount > 0 ? DiagnosticStatus.Warning : DiagnosticStatus.Ok, Message = memMsg, Step = item.Total, Total = item.Total });
-            Raise();
-
-            if (!ct.IsCancellationRequested)
-            {
-                var storageTotal = Storage.StorageCleanupCatalog.All.Count + 3;
-                UpdateCheckItem("StorageScan", item => item with { Status = DiagnosticStatus.Running, Message = CoreText.L("Workflow.MeasuringStorage"), Step = 1, Total = storageTotal });
-                Raise();
-                var storageProgress = CheckProgressExtensions.Create(cp =>
-                {
-                    UpdateCheckItem("StorageScan", item => item with { Status = DiagnosticStatus.Running, Message = cp.Message, Step = cp.Step > 0 ? cp.Step : item.Step, Total = cp.Total > 0 ? cp.Total : item.Total });
-                    Raise();
-                });
-                if (!_memory.StorageScanned || _memory.StorageError is not null)
-                    await _memory.ScanStorageAsync(refresh: true, ct, storageProgress).ConfigureAwait(false);
-                var stCount = _memory.StorageSuggestions.Count;
-                var stMsg = stCount == 0 ? CoreText.L("Workflow.NothingToClean") : CoreText.L("Workflow.CleanupItems", stCount);
-                UpdateCheckItem("StorageScan", item => item with { Status = stCount > 0 ? DiagnosticStatus.Warning : DiagnosticStatus.Ok, Message = stMsg, Step = item.Total, Total = item.Total });
-                Raise();
-            }
-        }
-        catch (Exception ex) when (!(ex is OperationCanceledException && ct.IsCancellationRequested))
-        {
-            lock (_gate) errors.Add(CoreText.L("Checks.MemoryStorageFailed", ex.Message));
-        }
-    }
-
     private readonly List<CancellationTokenSource> _singleRuns = [];
 
     public void Stop()
@@ -835,7 +781,7 @@ public sealed class ChecksScreenState
     /// <summary>
     /// "Run just this" is allowed when this module is not already running, no stress suite is running, and the other Windows
     /// integrity scan is not running. A checks-group run that is only long scans (large files, duplicate files, DISM, SFC,
-    /// or the memory and storage scans that follow Run all) does not block a quick check.
+    /// or the memory and storage scans) does not block a quick check.
     /// </summary>
     public bool CanRunSingle(IDiagnosticModule m)
     {
@@ -849,23 +795,16 @@ public sealed class ChecksScreenState
         if (RunningGroup != CheckGroup.Checks || IsLongScan(m))
             return false;
         var running = _diag.RunningModules;
-        var followUp = MemoryOrStorageScanRunning();
-        var busy = running.Count + (followUp ? 1 : 0);
+        var busy = running.Count;
         if (busy == 0 || busy >= MaxConcurrentChecks)
             return false;
         return running.All(r => IsLongScanName(r.ModuleName));
     }
 
-    private bool MemoryOrStorageScanRunning()
-    {
-        lock (_gate)
-            return _checkItems.Any(item => item.Id is "MemoryScan" or "StorageScan" && item.Status == DiagnosticStatus.Running);
-    }
-
-    private static bool IsLongScan(IDiagnosticModule m) => m is Areas.ICancellableScan;
+    private static bool IsLongScan(IDiagnosticModule m) => m is Areas.ICancellableScan or Optimizations.CleanupScanModule;
 
     private bool IsLongScanName(string name) =>
-        _diag.Modules.FirstOrDefault(m => string.Equals(m.Name, name, StringComparison.OrdinalIgnoreCase)) is Areas.ICancellableScan;
+        _diag.Modules.FirstOrDefault(m => string.Equals(m.Name, name, StringComparison.OrdinalIgnoreCase)) is { } m && IsLongScan(m);
 
     /// <summary>
     /// For a Windows integrity scan: another scan while it runs (from this page, the service workflow or an agent), else null.

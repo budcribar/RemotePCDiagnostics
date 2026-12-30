@@ -22,7 +22,8 @@ public sealed class BuiltInModulesPlugin(IReadOnlySet<Guid>? skip = null) : IMod
 
     /// <summary>The modules compiled into the app, if any.</summary>
     public static IReadOnlyList<Guid> CompiledIn { get; } =
-    [ModuleIds.KeyboardTest, ModuleIds.DisplayTest, ModuleIds.PointerTest, ModuleIds.Benchmark, ModuleIds.WindowsIntegrity];
+    [ModuleIds.KeyboardTest, ModuleIds.DisplayTest, ModuleIds.PointerTest, ModuleIds.Benchmark, ModuleIds.WindowsIntegrity,
+     ModuleIds.MemoryScan, ModuleIds.StorageScan];
 
     /// <summary>The slugs of built-in modules that are neither compiled in nor found as a DLL in <paramref name="folder"/> (the package check).</summary>
     public static IReadOnlyList<string> MissingModuleDlls(string folder)
@@ -43,6 +44,8 @@ public sealed class BuiltInModulesPlugin(IReadOnlySet<Guid>? skip = null) : IMod
             sp.GetRequiredService<RemotePCDiagnostics.Core.Workflow.PhysicalBenchQaService>(), true));
         services.AddSingleton<IDiagnosticModule>(sp => new BenchmarkDiagnosticModule(
             sp.GetRequiredService<RemotePCDiagnostics.Core.Benchmarks.BenchmarkService>(), sp.GetRequiredService<ResultStore>()));
+        services.AddSingleton<IDiagnosticModule>(sp => new RemotePCDiagnostics.Core.Optimizations.MemoryScanModule(sp.GetRequiredService<RemotePCDiagnostics.Core.Optimizations.MemorySuggestionService>));
+        services.AddSingleton<IDiagnosticModule>(sp => new RemotePCDiagnostics.Core.Optimizations.StorageScanModule(sp.GetRequiredService<RemotePCDiagnostics.Core.Optimizations.MemorySuggestionService>));
         if (skip?.Contains(ModuleIds.WindowsIntegrity) != true)
             services.AddSingleton<IDiagnosticModule>(sp => new WindowsIntegrityDiagnosticModule(
                 new DismScanHealthModule(sp.GetRequiredService<SystemCommandRunner>()),

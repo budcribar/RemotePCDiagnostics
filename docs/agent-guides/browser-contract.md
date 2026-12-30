@@ -257,7 +257,7 @@ Every page renders `[data-testid="activity-data"]` (it sits in the layout, outsi
 
 - `busy`: true when anything below is running.
 - `checks`: each check or scan running now: `id`, `title`, `runId`, and `progress` (`step`, `total`, `message`) when it reports one.
-- `sequence`: a group run on Checks & Tests, absent when none: `kind` (`run-all`, `checks` for the ticked checks, `stress-tests` for the ticked stress and separate tests), `index` and `total` (1-based, absent until the first step starts), `current` (display name), and `remaining`, the check IDs not started yet in run order. On Run all, `MemoryScan` and `StorageScan` follow the checks.
+- `sequence`: a group run on Checks & Tests, absent when none: `kind` (`run-all`, `checks` for the ticked checks, `stress-tests` for the ticked stress and separate tests), `index` and `total` (1-based, absent until the first step starts), `current` (display name), and `remaining`, the check IDs not started yet in run order.
 - `stressSuite`: the stress suite while it runs, however it was started: `mode`, `index`, `total`, `current`, and `remaining` (pending test IDs).
 - `fix`: the fix running now (`kind`, `target`, `title`, `origin`, `startedAt`, `progress`).
 - `workflow`: present only for an active stage (`Checking`, `RestartBefore`, `BeforeBenchmark`, `Applying`, `RestartAfter`, `AfterBenchmark`, `Reporting`): `stage`, `busy` (working now, as opposed to waiting for a restart) and `status`. Idle, Review, Done, Cancelled and Failed are left out, including a review parked with `running` false and `busy` false. `update_rpcd` uses the same stages.

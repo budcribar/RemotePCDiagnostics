@@ -432,22 +432,22 @@ public static class BuiltInPresets
 
     private static readonly string[] AllChecks = TestCatalog.All.Where(t => t.Place == TestPlace.Checks).Select(t => t.Id).ToArray();
 
-    /// <summary>Default Intake list: all 12 Hardware checks, all 11 Windows/Apps/Security checks, DISM/SFC, and quick Cooling.</summary>
+    /// <summary>Default Intake list: all 12 Hardware checks, all 13 Windows/Apps/Security checks, DISM/SFC, and quick Cooling.</summary>
     public static IReadOnlyList<string> DefaultIntakeTests { get; } = TestCatalog.Normalize([
         .. AllChecks,
         TestCatalog.WindowsIntegrity,
         "Cooling",
     ]);
 
-    /// <summary>Default QA Cert list: all 12 Hardware, 8 Windows/Security, 3 Deep scans, 7 Stress tests, 11 Bench tests, and Benchmark.</summary>
+    /// <summary>Default QA Cert list: all 12 Hardware, 10 Windows/Security, 3 Deep scans, 7 Stress tests, 11 Bench tests, and Benchmark.</summary>
     private static readonly string[] StandardTests =
     [
         // Hardware & device checks (12/12)
         "Osquery", "Sensors", "DeviceSensors", "DeviceDrivers", "UsbPorts", "Displays",
         "BiosFirmware", "DriveHealth", "BatteryPower", "SleepWake", "Network", "Sound",
-        // Windows, apps & security checks (8/11)
+        // Windows, apps & security checks (10/13)
         "ResourceHogs", "Services", "Crashes", "WindowsMaintenance", "Programs",
-        "StartupItems", "SecurityEssentials", "SecurityAudit",
+        "StartupItems", "MemoryScan", "StorageScan", "SecurityEssentials", "SecurityAudit",
         // Deep scans (3/4)
         TestCatalog.WindowsIntegrity, "DriveSelfTest", "Cooling",
         // Stress tests (7/8)

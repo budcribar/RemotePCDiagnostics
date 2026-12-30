@@ -69,6 +69,8 @@ public class TestRunningVisualTests
         { ModuleSlugs.Crashes, "crashes" },
         { ModuleSlugs.Programs, "programs" },
         { ModuleSlugs.StartupItems, "programs" },
+        { ModuleSlugs.MemoryScan, "resource-hogs" },
+        { ModuleSlugs.StorageScan, "disk-scan" },
         { ModuleSlugs.OfficeAddins, "programs" },
         { ModuleSlugs.DeveloperSetup, "developer-setup" },
         { ModuleSlugs.Webcam, "webcam" },

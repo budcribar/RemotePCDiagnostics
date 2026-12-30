@@ -81,7 +81,7 @@ public sealed class BundledModulesTests : IDisposable
     public void Every_built_in_module_ships_as_its_own_dll()
     {
         var shipped = ModuleDlls().Select(f => ModuleManifest.ReadFromAssembly(File.ReadAllBytes(Dll((string)f[0]))).Manifest.Id).ToHashSet();
-        var compiledIn = new[] { ModuleIds.KeyboardTest, ModuleIds.DisplayTest, ModuleIds.PointerTest, ModuleIds.Benchmark, ModuleIds.WindowsIntegrity };
+        var compiledIn = RemotePCDiagnostics.Composition.BuiltInModulesPlugin.CompiledIn;
         var missing = BuiltInModules.Descriptors.Where(d => !compiledIn.Contains(d.Id) && !shipped.Contains(d.Id)).Select(d => d.Slug).ToList();
         Assert.True(missing.Count == 0, "no DLL for: " + string.Join(", ", missing));
     }

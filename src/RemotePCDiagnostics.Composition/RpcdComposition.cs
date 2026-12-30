@@ -184,8 +184,7 @@ public static class RpcdComposition
             machineId: () => RemotePCDiagnostics.Core.Benchmarks.MachineIdentity.Read(Environment.MachineName),
             overrideTier: PlanOverride()));
         services.AddSingleton(sp => new ChecksScreenState(sp.GetRequiredService<DiagnosticsService>(), sp.GetRequiredService<ResultStore>(),
-            sp.GetRequiredService<RemotePCDiagnostics.Core.Preferences.PreferencesService>(),
-            sp.GetRequiredService<MemorySuggestionService>())
+            sp.GetRequiredService<RemotePCDiagnostics.Core.Preferences.PreferencesService>())
         {
             HasAgent = () => sp.GetService<IElevationContext>() is not { HasAdminCapabilities: false },
             NoAgentRunning = () => sp.GetService<IElevationContext>() is { AgentReady: false },

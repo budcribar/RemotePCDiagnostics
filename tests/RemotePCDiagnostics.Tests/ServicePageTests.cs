@@ -78,7 +78,8 @@ public sealed class ServicePageTests : BunitContext
     {
         if (_diag is null)
         {
-            _diag = new DiagnosticsService(_results, [Module(ModuleSlugs.Osquery), Module(ModuleSlugs.BatteryPower), Module(ModuleSlugs.Sound), Module(ModuleSlugs.Webcam), Module(ModuleSlugs.UsbPortCheck)], checks: _tests);
+            _diag = new DiagnosticsService(_results, [Module(ModuleSlugs.Osquery), Module(ModuleSlugs.BatteryPower), Module(ModuleSlugs.Sound), Module(ModuleSlugs.Webcam), Module(ModuleSlugs.UsbPortCheck),
+                .. memory is null ? (IDiagnosticModule[])[] : [new MemoryScanModule(() => memory), new StorageScanModule(() => memory)]], checks: _tests);
             _bench = new BenchmarkService(new BenchmarkRunner(new Probes(), resolve: (_, _) => Task.CompletedTask), new BenchStore());
             _bench.UpdateSettings(new BenchmarkSettings { Runs = 1, IdleSample = TimeSpan.Zero, CpuSingleRun = TimeSpan.FromMilliseconds(20), CpuMultiRun = TimeSpan.FromMilliseconds(20), DiskRun = TimeSpan.Zero });
         }
@@ -214,7 +215,6 @@ public sealed class ServicePageTests : BunitContext
     [Fact]
     public async Task Only_the_benchmark_ticked_measures_it_once_and_runs_no_checks_or_scans()
     {
-        Make();
         var memory = Memory();
         var flow = Make(memory);
         var qa = _qa = new BenchQaRunner(_diag, _results, benchmarks: _bench) { Tests = _tests };
@@ -243,11 +243,25 @@ public sealed class ServicePageTests : BunitContext
     }
 
     [Fact]
-    public async Task A_service_with_a_PC_check_still_looks_at_memory_and_storage()
+    public async Task Memory_and_storage_scans_run_when_they_are_ticked_like_any_other_test()
     {
-        var flow = Make(Memory());
+        var memory = Memory();
+        var flow = Make(memory);
         await flow.StartServiceAsync(Plan("BatteryPower"));
-        Assert.Equal([ModuleSlugs.BatteryPower, "MemoryScan", "StorageScan"], flow.CheckItems.Select(c => c.Id));
+        Assert.Equal([ModuleSlugs.BatteryPower], flow.CheckItems.Select(c => c.Id));
+        Assert.Null(memory.Snapshot);
+
+        flow.Reset();
+        _tests.SetTest("MemoryScan", false); // off on this PC, on in this service
+        await flow.StartServiceAsync(Plan("MemoryScan"));
+        Assert.Equal(("MemoryScan", DiagnosticStatus.Ok), (Assert.Single(flow.State.Service!.First).Id, flow.State.Service!.First[0].Status));
+        Assert.NotNull(memory.Snapshot);
+        Assert.False(memory.StorageScanned);
+
+        flow.Reset();
+        await flow.StartServiceAsync(Plan("StorageScan"));
+        Assert.Equal(["StorageScan"], flow.CheckItems.Select(c => c.Id));
+        Assert.True(memory.StorageScanned);
     }
 
     [Fact]

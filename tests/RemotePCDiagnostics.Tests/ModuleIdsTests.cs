@@ -68,6 +68,8 @@ public class ModuleIdsTests
         ["PointerTest"] = "6d70a7e1-81a6-4f0b-a1ef-61c5f2c4a103",
         ["Benchmark"] = "6d70a7e1-81a6-4f0b-a1ef-61c5f2c4a104",
         ["WindowsIntegrity"] = "6d70a7e1-81a6-4f0b-a1ef-61c5f2c4a105",
+        ["MemoryScan"] = "c1f0a6de-52b7-4a39-8d14-6e0b9c7a3f51",
+        ["StorageScan"] = "e47b2d90-8c16-4f5a-b3e2-1a9d5c60f8b7",
     };
 
     [Fact]

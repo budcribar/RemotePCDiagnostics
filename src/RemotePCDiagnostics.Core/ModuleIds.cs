@@ -114,6 +114,8 @@ public static class ModuleIds
     public static readonly Guid PointerTest = new("6d70a7e1-81a6-4f0b-a1ef-61c5f2c4a103");
     public static readonly Guid Benchmark = new("6d70a7e1-81a6-4f0b-a1ef-61c5f2c4a104");
     public static readonly Guid WindowsIntegrity = new("6d70a7e1-81a6-4f0b-a1ef-61c5f2c4a105");
+    public static readonly Guid MemoryScan = new("c1f0a6de-52b7-4a39-8d14-6e0b9c7a3f51");
+    public static readonly Guid StorageScan = new("e47b2d90-8c16-4f5a-b3e2-1a9d5c60f8b7");
 
     /// <summary>Every built-in id with its slug (the module's Name). Includes modules that are not registered on every build.</summary>
     public static IReadOnlyDictionary<Guid, string> BuiltIn { get; } = new Dictionary<Guid, string>
@@ -174,6 +176,8 @@ public static class ModuleIds
         [PointerTest] = ModuleSlugs.PointerTest,
         [Benchmark] = ModuleSlugs.Benchmark,
         [WindowsIntegrity] = ModuleSlugs.WindowsIntegrity,
+        [MemoryScan] = ModuleSlugs.MemoryScan,
+        [StorageScan] = ModuleSlugs.StorageScan,
     };
 
     /// <summary>The built-in id for a slug (case-insensitive), or null for an unknown name.</summary>
@@ -266,4 +270,8 @@ public static class ModuleSlugs
     public const string PointerTest = "PointerTest";
     public const string Benchmark = "Benchmark";
     public const string WindowsIntegrity = "WindowsIntegrity";
+    /// <summary>What uses memory and starts with the PC, with clean-up suggestions.</summary>
+    public const string MemoryScan = "MemoryScan";
+    /// <summary>Caches, temporary files and leftovers that can be deleted.</summary>
+    public const string StorageScan = "StorageScan";
 }

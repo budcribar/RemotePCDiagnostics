@@ -648,26 +648,20 @@
   <data name="Checks.ModuleFailed" xml:space="preserve">
     <value>Impossible d’exécuter {0} : {1}</value>
   </data>
-  <data name="Checks.MemoryStorageFailed" xml:space="preserve">
-    <value>Impossible d’exécuter les analyses de mémoire et de stockage : {0}</value>
+  <data name="Checks.CleanupScanFailed" xml:space="preserve">
+    <value>Cette analyse n'a pas pu s'exécuter sur ce PC.</value>
   </data>
-  <data name="Checks.StorageCachesLeftovers" xml:space="preserve">
+  <data name="Module.StorageScan" xml:space="preserve">
     <value>Caches et fichiers restants</value>
   </data>
   <data name="Checks.UnavailableTooltip" xml:space="preserve">
     <value>Indisponible pendant l’exécution d’autres vérifications</value>
   </data>
-  <data name="Checks.MemoryStartupApps" xml:space="preserve">
+  <data name="Module.MemoryScan" xml:space="preserve">
     <value>Mémoire, démarrage et applications</value>
   </data>
   <data name="Checks.StressFailed" xml:space="preserve">
     <value>Impossible d’exécuter les tests de contrainte : {0}</value>
-  </data>
-  <data name="Workflow.MemoryCheckSummary" xml:space="preserve">
-    <value>Mémoire, démarrage et applications : {0} ({1} sur {2} terminés)</value>
-  </data>
-  <data name="Workflow.StorageCheckSummary" xml:space="preserve">
-    <value>Caches et fichiers restants : {0} ({1} sur {2} terminés)</value>
   </data>
   <data name="Bench.AlreadyRunning" xml:space="preserve">
     <value>Un benchmark est déjà en cours d'exécution.</value>

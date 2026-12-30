@@ -392,7 +392,7 @@ public class TestPlanTests : BunitContext
     /// <summary>The shop's list as the portal saved it on Dec 16: no record of the tests it knew, and no add-ins or startup check.</summary>
     private static ShopTestPlan SavedBeforeTheNewChecks()
     {
-        string[] added = ["OfficeAddins", "StartupItems", "FingerprintReader"];
+        string[] added = ["OfficeAddins", "StartupItems", "MemoryScan", "StorageScan", "FingerprintReader"];
         var allChecks = TestCatalog.All.Where(t => t.Place == TestPlace.Checks).Select(t => t.Id);
         return new ShopTestPlan
         {

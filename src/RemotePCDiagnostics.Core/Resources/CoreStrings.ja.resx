@@ -648,26 +648,20 @@
   <data name="Checks.ModuleFailed" xml:space="preserve">
     <value>{0}を実行できませんでした: {1}</value>
   </data>
-  <data name="Checks.MemoryStorageFailed" xml:space="preserve">
-    <value>メモリとストレージのスキャンを実行できませんでした: {0}</value>
+  <data name="Checks.CleanupScanFailed" xml:space="preserve">
+    <value>このPCではこのスキャンを実行できませんでした。</value>
   </data>
-  <data name="Checks.StorageCachesLeftovers" xml:space="preserve">
+  <data name="Module.StorageScan" xml:space="preserve">
     <value>ストレージのキャッシュと残留ファイル</value>
   </data>
   <data name="Checks.UnavailableTooltip" xml:space="preserve">
     <value>ほかのチェック実行中は利用できません</value>
   </data>
-  <data name="Checks.MemoryStartupApps" xml:space="preserve">
+  <data name="Module.MemoryScan" xml:space="preserve">
     <value>メモリ、スタートアップ、アプリ</value>
   </data>
   <data name="Checks.StressFailed" xml:space="preserve">
     <value>ストレステストを実行できませんでした: {0}</value>
-  </data>
-  <data name="Workflow.MemoryCheckSummary" xml:space="preserve">
-    <value>メモリ、スタートアップ、アプリ: {0}（{1}/{2}件完了）</value>
-  </data>
-  <data name="Workflow.StorageCheckSummary" xml:space="preserve">
-    <value>ストレージのキャッシュと残留ファイル: {0}（{1}/{2}件完了）</value>
   </data>
   <data name="Bench.AlreadyRunning" xml:space="preserve">
     <value>ベンチマークは既に実行中です。</value>

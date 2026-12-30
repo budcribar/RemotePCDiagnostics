@@ -33,12 +33,9 @@ public sealed partial class WorkflowService
     /// <summary>Review with nothing ticked: a service goes straight to its reports.</summary>
     private bool NothingToFix => State is { Service: not null, Approved.Count: 0 };
 
-    /// <summary>
-    /// The memory, startup app and storage scans belong to the PC checks: a service with only stress tests, hands-on tests or the
-    /// benchmark ticked doesn't get them.
-    /// </summary>
-    private static bool ScansPc(ServicePlan? plan) =>
-        plan is null || plan.Tests.Any(id => TestCatalog.Find(id) is { Place: TestPlace.Checks });
+    /// <summary>The clean-up suggestions of the scans among <paramref name="modules"/>: a scan that isn't part of the run offers no fixes.</summary>
+    private List<MemorySuggestion> SuggestionsOf(IReadOnlyList<IDiagnosticModule> modules) =>
+        modules.OfType<CleanupScanModule>().Where(m => State.Service is not null || !diag.IsTurnedOff(m.Name)).SelectMany(m => m.Suggestions).ToList();
 
     /// <summary>This service's first check already measured the benchmark.</summary>
     private bool MeasuredInFirstCheck => State.Service is { Benchmark: true } plan && CanReuseBeforeBenchmark && bench.Before!.TimeUtc >= plan.StartedUtc;
@@ -156,8 +153,8 @@ public sealed partial class WorkflowService
         try
         {
             await RunServiceTestsAsync(plan, [testId], cts.Token).ConfigureAwait(false);
-            IReadOnlyList<MemorySuggestion> suggestions = memory is null || !ScansPc(plan) ? [] : [.. memory.Suggestions, .. memory.StorageSuggestions];
-            SaveReview(suggestions, plan, ServiceModules(plan.Tests).Select(m => m.Name).ToHashSet(StringComparer.OrdinalIgnoreCase));
+            var modules = ServiceModules(plan.Tests);
+            SaveReview(SuggestionsOf(modules), plan, modules.Select(m => m.Name).ToHashSet(StringComparer.OrdinalIgnoreCase));
         }
         catch (OperationCanceledException) { Log("test again cancelled"); }
         catch (Exception ex) { LogWarn("test again failed: " + ex); }
