@@ -286,8 +286,16 @@ public sealed class ServicePageTests : BunitContext
         Assert.Contains(Benchmarks.Info(BenchmarkKind.DiskLatency).Title, cut.Find("[data-testid='service-speed']").TextContent);
         Assert.Contains(Benchmarks.Info(BenchmarkKind.DiskLatency).Title, flow.State.ReportHtml);
         Assert.DoesNotContain("couldn't be taken", System.Net.WebUtility.HtmlDecode(flow.State.ReportHtml));
-        Assert.NotNull(_bench.Before);
         Assert.Empty(_sys.Calls);
+
+        // A benchmark somebody runs later has its own numbers: the finished service keeps the ones it measured, also when its report is written again.
+        var measured = _bench.Before!;
+        await _bench.RunAsync(BenchmarkPhase.Before, CancellationToken.None);
+        Assert.NotEqual(measured.TimeUtc, _bench.Before!.TimeUtc);
+        flow.RefreshReportBranding();
+        Assert.Equal(measured.TimeUtc, flow.Speed.Before!.TimeUtc);
+        Assert.Equal(measured.TimeUtc, flow.ReviewBenchmark!.TimeUtc);
+        Assert.Contains("report-speed-once", flow.State.ReportHtml);
     }
 
     private static DiagnosticResult OldCooling(DateTimeOffset at)

@@ -390,7 +390,7 @@ else
                 </div>
             }
             @* Measured once, as there was nothing to fix: no before and after, just the numbers. *@
-            @if (plan is not null && Bench.After is null && Flow.ReviewBenchmark is { } once) { @Speed(once) }
+            @if (plan is not null && Flow.Speed.After is null && Flow.ReviewBenchmark is { } once) { @Speed(once) }
             <button type="button" class="linklike sp-link" data-testid="wf-new" @onclick="NewService">@L("Service.New")</button>
         </section>
     };
@@ -406,8 +406,8 @@ else
                 if (first is { Status: DiagnosticStatus.Ok } && last.Status == DiagnosticStatus.Ok) continue;
                 rows.Add((last.Title, first is null ? CoreText.L("Status.NotRun") : Word(first.Status), Word(last.Status), last.Status == DiagnosticStatus.Ok));
             }
-        if (s.Service?.Benchmark != false && Bench.Before is not null && Bench.After is not null)
-            rows.Add((L("Service.Speed"), L("Service.Measured"), Bench.Comparison.OverallText, Bench.Comparison.OverallPercent is not <= -2));
+        if (s.Service?.Benchmark != false && Flow.Speed is { Before: not null, After: not null } speed)
+            rows.Add((L("Service.Speed"), L("Service.Measured"), speed.Comparison.OverallText, speed.Comparison.OverallPercent is not <= -2));
         return rows;
     }
 
@@ -423,7 +423,7 @@ else
     private static string Read(string path) { try { return File.ReadAllText(path); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return ""; } }
 
     /// <summary>The report exactly as saved; built again only for a run saved by an older version.</summary>
-    private string ReportHtml(WorkflowState s) => s.ReportHtml ?? ClientReport.Build(s, Bench.Before, Bench.After, Bench.Comparison,
+    private string ReportHtml(WorkflowState s) => s.ReportHtml ?? ClientReport.Build(s, Flow.Speed.Before, Flow.Speed.After, Flow.Speed.Comparison,
         s.FinishedUtc?.ToLocalTime() ?? DateTimeOffset.Now, s.Branding ?? App.Preferences?.Current.Branding, App.SimulatedPc);
 
     private string WorkflowJson(WorkflowState s) => WorkflowExport.ToJson(s, Flow.Busy, Flow.WaitingForRestart, Flow.Status ?? (s.Stage == WorkflowStage.Checking ? L("Workflow.RunningChecks") : null),
