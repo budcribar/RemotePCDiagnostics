@@ -550,6 +550,70 @@ public sealed class MemorySuggestionService(IMemorySystem sys, ServicesModule? s
 
     private void AddUndo(UndoEntry u) { lock (_gate) { _undo.RemoveAll(x => x.Id == u.Id && x.Type == u.Type); _undo.Add(u); _undosSnapshot = [.. _undo]; } }
 
+    /// <summary>
+    /// These changes were put back somewhere else (the History page, Undo all, the service report): their suggestions no longer offer Undo.
+    /// A click that changed several things keeps an Undo for the ones that are still changed.
+    /// </summary>
+    public void ForgetUndone(IReadOnlyCollection<ChangeRecord> changes)
+    {
+        var forgotten = false;
+        lock (_gate)
+        {
+            for (var i = _undo.Count - 1; i >= 0; i--)
+            {
+                var left = changes.Aggregate((UndoEntry?)_undo[i], (u, c) => u is null ? null : WithoutChange(u, c));
+                if (left == _undo[i]) continue;
+                forgotten = true;
+                if (left is not null) { _undo[i] = left; continue; }
+                _results.Remove(_undo[i].Id); // "Done: …" is no longer true
+                _undo.RemoveAt(i);
+            }
+            if (forgotten) _undosSnapshot = [.. _undo];
+        }
+        if (forgotten) Raise();
+    }
+
+    /// <summary>What is left to undo of <paramref name="u"/> once <paramref name="c"/> is back: the same entry when it isn't part of it, null when nothing is left.</summary>
+    private static UndoEntry? WithoutChange(UndoEntry u, ChangeRecord c)
+    {
+        bool IsTarget(string target) => string.Equals(target, c.Target, StringComparison.OrdinalIgnoreCase);
+        List<RegistryUndo.Item> Other(IReadOnlyList<RegistryUndo.Item> items) => [.. items.Where(i => !IsTarget(i.Target))];
+        switch (u.Type)
+        {
+            case MemoryActionType.RemoveApp or MemoryActionType.RemoveXboxApps or MemoryActionType.RemoveNarratorAddons:
+                var app = AppRemoval.Undo.Decode(u.Previous);
+                var rest = c.Kind switch
+                {
+                    ChangeKind.RegistryValue => app with { Registry = Other(app.Registry) },
+                    ChangeKind.ServiceStartType => app with { Services = Other(app.Services) },
+                    ChangeKind.ScheduledTask => app with { Tasks = [.. app.Tasks.Where(t => !IsTarget(t))] },
+                    ChangeKind.StoreReinstall => app with { Reinstall = app.Reinstall?.Where(f => !IsTarget(f)).ToList() },
+                    _ => app,
+                };
+                if (rest.IsEmpty) return null;
+                var encoded = rest.Encode();
+                return encoded == app.Encode() ? u : u with { Previous = encoded };
+
+            case MemoryActionType.StopBrowserBackground:
+                if (BrowserBackground.DecodeUndo(u.Previous) is not { } b) return u;
+                var isPref = c.Kind == ChangeKind.BrowserLocalStateValue && BrowserBackground.ParseTarget(c.Target)?.ToString() == u.Target;
+                var registry = c.Kind == ChangeKind.RegistryValue ? Other(b.Registry) : b.Registry;
+                if (!isPref && registry.Count == b.Registry.Count) return u;
+                var pref = b.LocalStateChanged && !isPref;
+                return pref || registry.Count > 0 ? u with { Previous = BrowserBackground.EncodeUndo(new(pref, pref ? b.LocalStatePrevious : null, registry)) } : null;
+
+            default:
+                if (UndoneKind(u.Type) == c.Kind) return IsTarget(u.Target) ? null : u;
+                if (u.Type == MemoryActionType.SetPdfDefaultPrinter && c.Kind == ChangeKind.DefaultPrinter)
+                    return RegistryUndo.Decode(u.Previous).Count == 0 ? null : u with { Target = "" }; // the printer is back, Windows' own setting isn't yet
+                if (c.Kind != ChangeKind.RegistryValue) return u;
+                var items = RegistryUndo.Decode(u.Previous);
+                var left = Other(items);
+                if (left.Count == items.Count) return u;
+                return left.Count > 0 || (u.Type == MemoryActionType.SetPdfDefaultPrinter && u.Target.Length > 0) ? u with { Previous = RegistryUndo.Encode(left) } : null;
+        }
+    }
+
     /// <summary>Hands one clicked action to its suggestion family.</summary>
     private async Task<ActionOutcome> PerformAsync(MemorySuggestion s, MemoryAction a, CancellationToken ct)
     {

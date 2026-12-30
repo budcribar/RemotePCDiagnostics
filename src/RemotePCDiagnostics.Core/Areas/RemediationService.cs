@@ -25,6 +25,8 @@ public static class ProcessProtection
         "consent", "CredentialUIBroker", "userinit", "LockAppHost", "NgcIso", "SgrmBroker", "MpCmdRun", "sppsvc", "SppExtComObj",
         "AggregatorHost", "backgroundTaskHost", "ShellHost", "SearchProtocolHost", "SearchFilterHost", "WmiApSrv", "Secure System",
         "vmms", "vmcompute", "vmwp",
+        // .NET compiling its libraries in the background after an update; it stops by itself.
+        "mscorsvw", "ngen", "ngentask",
         // Service-hosting collector: use its Manual-only service recommendation, never generic End task.
         "StandardCollector.Service", "StandardCollector.Service.exe",
         // Linux / macOS core system and session processes

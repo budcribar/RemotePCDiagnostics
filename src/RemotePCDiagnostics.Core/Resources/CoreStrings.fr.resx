@@ -3407,6 +3407,18 @@ L'annulation nécessite l'Agent, qui demande une approbation administrateur au d
   <data name="Undo.FastStartupRestored" xml:space="preserve">
     <value>Réglage du démarrage rapide rétabli (effet complet après le prochain redémarrage).</value>
   </data>
+  <data name="Undo.StartsWithWindows" xml:space="preserve">
+    <value>Démarre à nouveau avec Windows.</value>
+  </data>
+  <data name="Undo.TaskOn" xml:space="preserve">
+    <value>Tâche planifiée réactivée.</value>
+  </data>
+  <data name="Undo.StartedAgain" xml:space="preserve">
+    <value>De nouveau démarré.</value>
+  </data>
+  <data name="Undo.StoppedAgain" xml:space="preserve">
+    <value>De nouveau arrêté.</value>
+  </data>
   <data name="Undo.TransparencyOn" xml:space="preserve">
     <value>Effets de transparence réactivés.</value>
   </data>

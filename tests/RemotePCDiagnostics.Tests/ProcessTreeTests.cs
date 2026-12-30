@@ -263,6 +263,7 @@ public class ProcessTreeTests
         Assert.Single(apps, a => a.Name == "NetworkManager");
         Assert.True(ProcessProtection.IsProtected("systemd"));
         Assert.True(ProcessProtection.IsProtected("gnome-shell"));
+        Assert.True(ProcessProtection.IsProtected("mscorsvw.exe"));
         Assert.True(ProcessProtection.IsProtected("TiWorker.exe")); // Windows servicing: End task was offered while an update installed
         Assert.True(ProcessProtection.IsProtected("LogonUI.exe"));
         foreach (var name in new[] { "consent.exe", "msiexec", "DismHost.exe", "MoUsoCoreWorker", "NgcIso.exe", "vmwp", "Secure System" })

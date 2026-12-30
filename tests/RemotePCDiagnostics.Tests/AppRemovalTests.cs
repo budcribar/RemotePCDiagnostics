@@ -518,6 +518,32 @@ public class AppRemovalTests
     }
 
     [Fact]
+    public async Task Changes_undone_on_the_History_page_are_no_longer_offered_for_undo_by_their_suggestion()
+    {
+        var sys = new Sys
+        {
+            Packages = [Pkg("Microsoft.GamingApp")], Services = { ["XblGameSave"] = "Automatic" }, Tasks = { [XblTask] = "Ready" },
+        };
+        AllCdmOff(sys);
+        var (j, svc) = Make(sys);
+        await svc.ScanAsync();
+        var s = svc.Suggestions.Single(x => x.Id == "remove-xbox");
+        Assert.True((await svc.ApplyAsync(s, s.Actions[0])).Success);
+
+        svc.ForgetUndone([ChangeRecord.New(ChangeKind.ServiceStartType, "Spooler", "Automatic", "another change", "x")]);
+        Assert.Equal(["XblGameSave"], AppRemoval.Undo.Decode(svc.UndoFor(s.Id)!.Previous).Services.Select(i => i.Target));
+        // One of them: the others can still be undone here.
+        svc.ForgetUndone([j.All.Single(c => c.Kind == ChangeKind.ServiceStartType)]);
+        var left = AppRemoval.Undo.Decode(svc.UndoFor(s.Id)!.Previous);
+        Assert.Empty(left.Services);
+        Assert.Equal([XblTask], left.Tasks);
+        Assert.NotNull(svc.ResultFor(s.Id));
+        svc.ForgetUndone([.. j.All]);
+        Assert.Empty(svc.Undos);
+        Assert.Null(svc.ResultFor(s.Id));
+    }
+
+    [Fact]
     public async Task UndoAll_RestoresXboxSettingsAndTasks_SkipsRemovedApps_RefusesOffListTargets()
     {
         // Xbox TCUI has no Store id, so the removal stays permanent (StoreReinstallTests covers the reinstallable case).

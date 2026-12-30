@@ -3407,6 +3407,18 @@ Deshacer cambios requiere el Agente, que solicita aprobación de administrador a
   <data name="Undo.FastStartupRestored" xml:space="preserve">
     <value>Se restauró el inicio rápido (efecto completo tras el próximo reinicio).</value>
   </data>
+  <data name="Undo.StartsWithWindows" xml:space="preserve">
+    <value>Se inicia de nuevo con Windows.</value>
+  </data>
+  <data name="Undo.TaskOn" xml:space="preserve">
+    <value>Tarea programada activada de nuevo.</value>
+  </data>
+  <data name="Undo.StartedAgain" xml:space="preserve">
+    <value>Iniciado de nuevo.</value>
+  </data>
+  <data name="Undo.StoppedAgain" xml:space="preserve">
+    <value>Detenido de nuevo.</value>
+  </data>
   <data name="Undo.TransparencyOn" xml:space="preserve">
     <value>Efectos de transparencia activados de nuevo.</value>
   </data>

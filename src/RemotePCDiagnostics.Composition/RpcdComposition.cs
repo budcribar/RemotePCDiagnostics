@@ -102,6 +102,7 @@ public static class RpcdComposition
                 audio: sp.GetRequiredService<RemotePCDiagnostics.Core.Audio.AudioFixService>())
             { ForgetCachedReads = () => sp.GetService<RemotePCDiagnostics.Core.DataSources.IWmiSource>()?.Invalidate() };
             undo.Undone += sp.GetRequiredService<RemediationService>().NoteUndone;
+            undo.ChangesUndone += changes => sp.GetRequiredService<MemorySuggestionService>().ForgetUndone(changes);
             undo.ChangesUndone += changes => sp.GetRequiredService<UndoRechecks>().NoteUndone(changes);
             return undo;
         });

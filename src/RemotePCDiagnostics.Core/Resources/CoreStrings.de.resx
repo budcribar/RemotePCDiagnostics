@@ -3407,6 +3407,18 @@ Zum Rückgängigmachen ist der Agent erforderlich, der beim Start eine Administr
   <data name="Undo.FastStartupRestored" xml:space="preserve">
     <value>Einstellung für den Schnellstart wiederhergestellt (voll wirksam nach dem nächsten Neustart).</value>
   </data>
+  <data name="Undo.StartsWithWindows" xml:space="preserve">
+    <value>Startet wieder mit Windows.</value>
+  </data>
+  <data name="Undo.TaskOn" xml:space="preserve">
+    <value>Geplante Aufgabe wieder eingeschaltet.</value>
+  </data>
+  <data name="Undo.StartedAgain" xml:space="preserve">
+    <value>Wieder gestartet.</value>
+  </data>
+  <data name="Undo.StoppedAgain" xml:space="preserve">
+    <value>Wieder beendet.</value>
+  </data>
   <data name="Undo.TransparencyOn" xml:space="preserve">
     <value>Transparenzeffekte wieder eingeschaltet.</value>
   </data>

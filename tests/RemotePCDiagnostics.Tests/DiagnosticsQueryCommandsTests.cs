@@ -193,6 +193,8 @@ public class DiagnosticsQueryCommandsTests
     [InlineData("Git", "x64", null, true, "64-bit")]
     [InlineData("Git", "x64", null, false, "x64")]
     [InlineData("OldTool", "x86", 0x14C, true, "x86")]
+    [InlineData("Microsoft Edge", "x86", 0xAA64, true, "arm64")] // listed by its 32-bit installer
+    [InlineData("OldTool", "user", 0xAA64, true, "user")]
     [InlineData("Spotify", "user", null, true, "user")]
     public void Program_architecture_on_x64_and_arm64_windows(string name, string listedAs, int? machine, bool arm64, string expected) =>
         Assert.Equal(expected, WindowsDiagnosticsQueryCommands.ProgramArchitecture(name, listedAs, machine, arm64));

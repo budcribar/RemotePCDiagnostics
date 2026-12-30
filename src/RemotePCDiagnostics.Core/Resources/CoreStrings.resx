@@ -3407,6 +3407,18 @@ Undoing changes needs the Agent, which asks for administrator approval when it s
   <data name="Undo.FastStartupRestored" xml:space="preserve">
     <value>Fast Startup setting restored (full effect after the next restart).</value>
   </data>
+  <data name="Undo.StartsWithWindows" xml:space="preserve">
+    <value>Starts with Windows again.</value>
+  </data>
+  <data name="Undo.TaskOn" xml:space="preserve">
+    <value>Scheduled task turned back on.</value>
+  </data>
+  <data name="Undo.StartedAgain" xml:space="preserve">
+    <value>Started again.</value>
+  </data>
+  <data name="Undo.StoppedAgain" xml:space="preserve">
+    <value>Stopped again.</value>
+  </data>
   <data name="Undo.TransparencyOn" xml:space="preserve">
     <value>Transparency effects turned back on.</value>
   </data>
