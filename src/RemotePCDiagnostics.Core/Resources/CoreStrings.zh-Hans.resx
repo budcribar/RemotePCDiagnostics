@@ -1589,6 +1589,9 @@
   <data name="Integrity.DismAnalyzeAction" xml:space="preserve">
     <value>分析组件存储</value>
   </data>
+  <data name="Integrity.RanOutOfTime" xml:space="preserve">
+    <value>{0} 在 30 分钟后仍在扫描，因此没有结果。在清理组件存储或安装 Windows 更新后可能会出现这种情况。请重新启动电脑，然后再次运行检查。</value>
+  </data>
   <data name="Integrity.DismCleanUpAction" xml:space="preserve">
     <value>清理组件存储</value>
   </data>

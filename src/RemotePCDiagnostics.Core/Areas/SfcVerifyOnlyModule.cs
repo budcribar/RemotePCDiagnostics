@@ -91,7 +91,7 @@ public sealed class SfcVerifyOnlyModule(SystemCommandRunner commands) : WindowsI
     /// never as Critical.
     /// </summary>
     protected override string? CouldNotRunReason(string output, RemotePCDiagnostics.Core.Osquery.ProcessResult? result) =>
-        NoResultReason(output, result?.ExitCode, result is not null);
+        NoResultReason(output, result?.ExitCode, result is not null, RanOutOfTime);
 
     private static readonly string[] ServicingBusyPhrases =
     [
@@ -149,8 +149,10 @@ public sealed class SfcVerifyOnlyModule(SystemCommandRunner commands) : WindowsI
     ];
 
     /// <summary>Why <c>sfc /verifyonly</c> gave no verdict. <paramref name="returned"/> false: the tool didn't start or timed out.</summary>
-    public static string NoResultReason(string output, int? exitCode, bool returned = true)
+    public static string NoResultReason(string output, int? exitCode, bool returned = true, bool ranOutOfTime = false)
     {
+        if (ranOutOfTime)
+            return Localization.CoreText.L("Integrity.RanOutOfTime", "SFC");
         if (!returned)
             return "SFC did not start or did not finish within 30 minutes, so no scan result is available. " + ElevationService.AdminRepairHint;
         if (ContainsAny(output, ServicingBusyPhrases))

@@ -1589,6 +1589,9 @@ Zum Rückgängigmachen ist der Agent erforderlich, der beim Start eine Administr
   <data name="Integrity.DismAnalyzeAction" xml:space="preserve">
     <value>Speicher analysieren</value>
   </data>
+  <data name="Integrity.RanOutOfTime" xml:space="preserve">
+    <value>{0} war nach 30 Minuten noch nicht fertig, daher gibt es kein Ergebnis. Das kann nach einer Bereinigung des Komponentenspeichers oder einem Windows-Update vorkommen. Starten Sie den PC neu und führen Sie die Prüfung erneut aus.</value>
+  </data>
   <data name="Integrity.DismCleanUpAction" xml:space="preserve">
     <value>Speicher bereinigen</value>
   </data>
