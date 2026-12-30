@@ -54,45 +54,19 @@ public sealed class WorkflowCommands(
             {
                 if (stage == WorkflowStage.Checking)
                     return Reply(WorkflowOutcomes.Checking);
-                var forceRerun = false;
-                if (request.StartOver && stage == WorkflowStage.Review)
-                {
-                    flow.Reset();
-                    forceRerun = true;
-                }
-                else if (request.StartOver && stage is WorkflowStage.Done or WorkflowStage.Cancelled or WorkflowStage.Failed)
-                    flow.Reset();
-                if (flow.State.Stage != WorkflowStage.Idle)
+                // A review or an ended run is dropped only once the new checks can really start, so a mistyped preset doesn't lose it.
+                var dropsRun = request.StartOver
+                    && stage is WorkflowStage.Review or WorkflowStage.Done or WorkflowStage.Cancelled or WorkflowStage.Failed;
+                if (stage != WorkflowStage.Idle && !dropsRun)
                     return Reply(WorkflowOutcomes.InProgress);
                 if (BusyReason is { } why)
                     return Reply(WorkflowOutcomes.Busy, why);
-                Say(null);
                 await RefreshShopTestPlanAsync(cancellationToken).ConfigureAwait(false);
-                if (app.TestSettings?.Settings.Plan is { } shopPlan && flow.RunTests is not null)
-                {
-                    var remoteIntake = shopPlan.EffectiveIntakeTests
-                        .Where(id => TestPlan.TestCatalog.Find(id) is { } t
-                            && t.Place != TestPlan.TestPlace.HandsOn)
-                        .ToList();
-                    if (shopPlan.IntakeBenchmarkTests is { Count: > 0 }
-                        && !remoteIntake.Contains(TestPlan.TestCatalog.Benchmark, StringComparer.OrdinalIgnoreCase))
-                    {
-                        remoteIntake.Add(TestPlan.TestCatalog.Benchmark);
-                    }
-                    if (remoteIntake.Count > 0)
-                    {
-                        var intakePlan = new ServicePlan
-                        {
-                            PresetId = "intake",
-                            Name = "Intake",
-                            Tests = remoteIntake,
-                            BenchmarkTests = shopPlan.IntakeBenchmarkTests is { Count: > 0 } b ? b : null,
-                            StressLength = app.TestSettings.Settings.StressLength,
-                        };
-                        return StartChecks(() => flow.StartServiceAsync(intakePlan));
-                    }
-                }
-                return StartChecks(() => flow.RunChecksAsync(forceRerun: forceRerun));
+                var (plan, refused) = IntakePlan(request.Preset?.Trim());
+                if (refused is not null)
+                    return refused;
+                return StartChecks(() => plan is not null ? flow.StartServiceAsync(plan) : flow.RunChecksAsync(forceRerun: stage == WorkflowStage.Review),
+                    dropsRun ? stage : null);
             }
             case "set_fixes":
             {
@@ -147,17 +121,64 @@ public sealed class WorkflowCommands(
         }
     }
 
-    /// <summary>Starts the workflow's checks, unless something else started while the shop's test list was being downloaded.</summary>
-    private WorkflowActReply StartChecks(Func<Task> start)
+    /// <summary>
+    /// The tests an intake runs with no one at the PC: the named preset's, or the shop's intake list. No plan and no refusal: the shop has
+    /// no list to run, so every check runs.
+    /// </summary>
+    private (ServicePlan? Plan, WorkflowActReply? Refused) IntakePlan(string? wanted)
+    {
+        var named = !string.IsNullOrEmpty(wanted);
+        if (app.TestSettings?.Settings is not { } settings || flow.RunTests is null)
+            return (null, named ? Reply(WorkflowOutcomes.UnknownPreset, "This PC has no shop test plan.") : null);
+        var shopPlan = settings.Plan;
+        static List<string> Remote(IEnumerable<string> tests) =>
+            tests.Where(id => TestPlan.TestCatalog.Find(id) is { } t && t.Place != TestPlan.TestPlace.HandsOn).ToList();
+
+        if (named)
+        {
+            var preset = shopPlan.Find(wanted)
+                ?? shopPlan.Presets.FirstOrDefault(p => string.Equals(p.Name, wanted, StringComparison.OrdinalIgnoreCase));
+            if (preset is null)
+                return (null, Reply(WorkflowOutcomes.UnknownPreset,
+                    $"No test preset matches \"{wanted}\". Available: {string.Join(", ", shopPlan.Presets.Select(p => p.Id))}."));
+            var tests = Remote(preset.Tests);
+            if (tests.Count == 0)
+                return (null, Reply(WorkflowOutcomes.NeedsPerson, "That preset has no test that can run without someone at the PC."));
+            return (new ServicePlan
+            {
+                PresetId = preset.Id, Name = preset.Name, Tests = tests, BenchmarkTests = preset.BenchmarkChoice, BenchmarkInReview = true,
+                MakeCertificate = preset.MakeCertificate, StressLength = preset.StressLength,
+            }, null);
+        }
+
+        var intake = Remote(shopPlan.EffectiveIntakeTests);
+        var benchmark = shopPlan.IntakeBenchmarkTests is { Count: > 0 } b ? b : null;
+        if (benchmark is not null && !intake.Contains(TestPlan.TestCatalog.Benchmark, StringComparer.OrdinalIgnoreCase))
+            intake.Add(TestPlan.TestCatalog.Benchmark);
+        return (intake.Count == 0 ? null : new ServicePlan
+        {
+            PresetId = "intake", Name = "Intake", Tests = intake, BenchmarkTests = benchmark ?? settings.BenchmarkChoice, BenchmarkInReview = true,
+            StressLength = settings.StressLength,
+        }, null);
+    }
+
+    /// <summary>
+    /// Starts the workflow's checks, unless something else started while the shop's test list was being downloaded. A review or an ended
+    /// run still at <paramref name="drop"/> is dropped first.
+    /// </summary>
+    private WorkflowActReply StartChecks(Func<Task> start, WorkflowStage? drop)
     {
         lock (RunGate.StartLock)
         {
             if (flow.State.Stage == WorkflowStage.Checking)
                 return Reply(WorkflowOutcomes.Checking);
-            if (flow.Busy || flow.State.Stage != WorkflowStage.Idle)
+            if (flow.Busy || flow.State.Stage != (drop ?? WorkflowStage.Idle))
                 return Reply(WorkflowOutcomes.InProgress);
             if (BusyReason is { } why)
                 return Reply(WorkflowOutcomes.Busy, why);
+            if (drop is not null)
+                flow.Reset();
+            Say(null);
             Forget(start());
         }
         return Reply(WorkflowOutcomes.ChecksStarted);

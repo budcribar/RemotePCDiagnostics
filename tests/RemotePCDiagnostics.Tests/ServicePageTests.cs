@@ -192,6 +192,22 @@ public sealed class ServicePageTests : BunitContext
     }
 
     [Fact]
+    public async Task A_benchmark_in_the_review_measures_the_services_own_tests_as_the_before_pass()
+    {
+        var flow = Make();
+        var qa = new BenchQaRunner(_diag, _results, benchmarks: _bench) { Tests = _tests };
+        flow.RunTests = qa.RunForServiceAsync;
+        var plan = Plan("BatteryPower", TestPlan.TestCatalog.Benchmark) with { BenchmarkTests = ["DiskLatency"], BenchmarkInReview = true };
+        await flow.StartServiceAsync(plan);
+        Assert.Equal([BenchmarkKind.DiskLatency], _bench.Before!.EnabledKinds!);
+
+        flow.Reset();
+        await flow.StartServiceAsync(plan with { BenchmarkTests = ["ProgramStart"] }); // an earlier before pass doesn't turn this one into the after pass
+        Assert.Equal([BenchmarkKind.ProgramStart], _bench.Before!.EnabledKinds!);
+        Assert.Null(_bench.After);
+    }
+
+    [Fact]
     public async Task Test_again_updates_the_list_and_keeps_the_ticks()
     {
         _finds[ModuleSlugs.BatteryPower] = Area(ModuleSlugs.BatteryPower, DiagnosticStatus.Warning, PowerPlan);
