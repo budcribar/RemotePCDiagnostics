@@ -3410,6 +3410,18 @@ Desfazer alterações requer o Agente, que solicita aprovação de administrador
   <data name="Undo.FastStartupRestored" xml:space="preserve">
     <value>Configuração da Inicialização Rápida restaurada (efeito total após a próxima reinicialização).</value>
   </data>
+  <data name="Undo.StartsWithWindows" xml:space="preserve">
+    <value>Inicia novamente com o Windows.</value>
+  </data>
+  <data name="Undo.TaskOn" xml:space="preserve">
+    <value>Tarefa agendada reativada.</value>
+  </data>
+  <data name="Undo.StartedAgain" xml:space="preserve">
+    <value>Iniciado novamente.</value>
+  </data>
+  <data name="Undo.StoppedAgain" xml:space="preserve">
+    <value>Parado novamente.</value>
+  </data>
   <data name="Undo.TransparencyOn" xml:space="preserve">
     <value>Efeitos de transparência ativados novamente.</value>
   </data>

@@ -517,7 +517,9 @@ public sealed partial class WindowsDiagnosticsQueryCommands
     {
         if (name.Contains("arm64", StringComparison.OrdinalIgnoreCase)) return "arm64";
         if (name.Contains("(x64", StringComparison.OrdinalIgnoreCase) || name.EndsWith(" x64", StringComparison.OrdinalIgnoreCase)) return "x64";
-        if (listedAs != "x64" || !osIsArm64) return listedAs;
+        if (!osIsArm64) return listedAs;
+        if (listedAs == "x86" && exeMachine is 0xAA64 or 0x8664) return exeMachine == 0xAA64 ? "arm64" : "x64"; // Edge: a 32-bit installer, an ARM64 program
+        if (listedAs != "x64") return listedAs;
         return exeMachine switch { 0xAA64 => "arm64", 0x8664 => "x64", _ => "64-bit" };
     }
 

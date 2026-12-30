@@ -3410,6 +3410,18 @@
   <data name="Undo.FastStartupRestored" xml:space="preserve">
     <value>高速スタートアップの設定を元に戻しました (次回の再起動後に完全に有効になります)。</value>
   </data>
+  <data name="Undo.StartsWithWindows" xml:space="preserve">
+    <value>再び Windows と一緒に起動します。</value>
+  </data>
+  <data name="Undo.TaskOn" xml:space="preserve">
+    <value>スケジュールされたタスクを再び有効にしました。</value>
+  </data>
+  <data name="Undo.StartedAgain" xml:space="preserve">
+    <value>再び開始しました。</value>
+  </data>
+  <data name="Undo.StoppedAgain" xml:space="preserve">
+    <value>再び停止しました。</value>
+  </data>
   <data name="Undo.TransparencyOn" xml:space="preserve">
     <value>透明効果をオンに戻しました。</value>
   </data>

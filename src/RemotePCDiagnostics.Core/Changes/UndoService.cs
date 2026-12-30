@@ -251,7 +251,7 @@ public sealed class UndoService(IChangeJournal journal, SystemCommandRunner comm
             case ChangeKind.StartupApp:
                 if (memory is null) return Fail("Not available.");
                 memory.SetStartupApproved(c.Target, c.Previous is null ? null : Convert.FromBase64String(c.Previous));
-                return Ok("Starts with Windows again.");
+                return Ok(Localization.CoreText.L("Undo.StartsWithWindows"));
 
             case ChangeKind.ServiceStartType:
                 if (memory is null || !MemorySuggestionService.StartTypes.Contains(c.Previous)) return Fail("The original setting wasn't recorded.");
@@ -259,7 +259,7 @@ public sealed class UndoService(IChangeJournal journal, SystemCommandRunner comm
                     return Fail("That service is protected and cannot be changed.");
                 memory.SetServiceStartType(c.Target, c.Previous!);
                 ServiceDelayedStart.Restore(memory, c.Target, c.PreviousExtra, log);
-                return Ok($"Start-up type restored to {c.Previous}.");
+                return Ok(Localization.CoreText.L("Undo.ServiceRestored", c.Target, MemorySuggestionService.LocalizeStartType(c.Previous)));
 
             case ChangeKind.ServiceRunning:
                 if (services is null) return Fail("Service control isn't available.");
@@ -270,7 +270,7 @@ public sealed class UndoService(IChangeJournal journal, SystemCommandRunner comm
                 if (c.Previous == "Running") services.Start(c.Target); else services.Stop(c.Target);
                 var target = c.Previous == "Running" ? ServiceState.Running : ServiceState.Stopped;
                 return await services.WaitForStateAsync(c.Target, target, TimeSpan.FromSeconds(30), ct).ConfigureAwait(false)
-                    ? Ok(c.Previous == "Running" ? "Started again." : "Stopped again.") : Fail("Windows didn't confirm the service changed in time.");
+                    ? Ok(Localization.CoreText.L(c.Previous == "Running" ? "Undo.StartedAgain" : "Undo.StoppedAgain")) : Fail("Windows didn't confirm the service changed in time.");
 
             case ChangeKind.BrowserSettings:
                 if (memory is null || c.Previous is null) return Fail("The original setting wasn't recorded.");
@@ -384,7 +384,7 @@ public sealed class UndoService(IChangeJournal journal, SystemCommandRunner comm
                 if (taskState == ScheduledTaskAllowlist.Missing) return Ok("The task no longer exists (it was removed with its app); nothing to turn back on.");
                 if (ScheduledTaskAllowlist.IsEnabledState(taskState)) return Ok("The task is already on.");
                 return ScheduledTaskAllowlist.IsEnabledState(await memory.SetScheduledTaskEnabledAsync(c.Target, true, ct).ConfigureAwait(false))
-                    ? Ok("Scheduled task turned back on.") : Fail("The task wasn't turned back on. " + ElevationService.AdminRepairHint);
+                    ? Ok(Localization.CoreText.L("Undo.TaskOn")) : Fail("The task wasn't turned back on. " + ElevationService.AdminRepairHint);
 
             case ChangeKind.PageFile:
                 if (memory is null || c.Previous is null) return Fail("The original page file size wasn't recorded.");
