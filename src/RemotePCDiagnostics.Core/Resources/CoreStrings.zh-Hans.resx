@@ -49,7 +49,7 @@
     <value>需要注意</value>
   </data>
   <data name="Cert.VerdictIntake" xml:space="preserve">
-    <value>替补摄入快照</value>
+    <value>接机检查快照</value>
   </data>
   <data name="Cert.Issued" xml:space="preserve">
     <value>已签发 {0}</value>
