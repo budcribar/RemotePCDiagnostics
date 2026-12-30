@@ -73,11 +73,16 @@ public sealed class UndoService(IChangeJournal journal, SystemCommandRunner comm
     /// <summary>Raised with the ids of the changes an undo put back, so the service report can mark them undone too.</summary>
     public event Action<IReadOnlyCollection<Guid>>? Undone;
 
-    private void RaiseUndone(IReadOnlyCollection<Guid> ids)
+    /// <summary>Raised with the changes an undo put back, so the checks that show them run again (<see cref="UndoRechecks"/>).</summary>
+    public event Action<IReadOnlyCollection<ChangeRecord>>? ChangesUndone;
+
+    private void RaiseUndone(IReadOnlyCollection<ChangeRecord> changes)
     {
-        if (ids.Count == 0) return;
-        try { Undone?.Invoke(ids); }
+        if (changes.Count == 0) return;
+        try { Undone?.Invoke([.. changes.Select(c => c.Id)]); }
         catch (Exception ex) { LogError($"telling the service report about an undo failed: {ex}"); }
+        try { ChangesUndone?.Invoke(changes); }
+        catch (Exception ex) { LogError($"running the checks again after an undo failed: {ex}"); }
     }
 
     private void ForgetReads()
@@ -140,7 +145,7 @@ public sealed class UndoService(IChangeJournal journal, SystemCommandRunner comm
             Log($"{c.Kind} '{c.Target}': {(r.Success ? "undone" : r.Skipped ? "permanent, skipped" : "failed")} — {r.Message}");
         }
         var all = new UndoAllResult(results);
-        RaiseUndone([.. results.Where(r => r.Success).Select(r => r.Change.Id)]);
+        RaiseUndone([.. results.Where(r => r.Success).Select(r => r.Change)]);
         try
         {
             events?.Invoke(all.Failed > 0 ? LogLevel.Warning : LogLevel.Information,
@@ -170,7 +175,7 @@ public sealed class UndoService(IChangeJournal journal, SystemCommandRunner comm
         }
         finally { ForgetReads(); }
         if (r.Success || r.Skipped) journal.Remove(c.Id);
-        if (r.Success) RaiseUndone([c.Id]);
+        if (r.Success) RaiseUndone([c]);
         Log($"{c.Kind} '{c.Target}': {(r.Success ? "undone" : r.Skipped ? "permanent, skipped" : "failed")} — {r.Message}");
         try
         {

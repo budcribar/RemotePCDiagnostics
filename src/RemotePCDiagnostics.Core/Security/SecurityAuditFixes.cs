@@ -63,6 +63,13 @@ public static class SecurityAuditFixes
         };
     }
 
+    /// <summary>The findings a security setting (<see cref="SecurityFixes"/> key) decides.</summary>
+    public static IReadOnlyList<string> FindingIdsOf(string key) =>
+        [.. KnownIds.Where(id => ForId(id) is { Kind: RemediationKind.ApplySecuritySetting } a && string.Equals(a.Target, key, StringComparison.OrdinalIgnoreCase))];
+
+    private static readonly IReadOnlyList<string> KnownIds =
+        ["1000", "1100", "1103", "1326", "1329", .. FirewallFindingIds, "1601", "1602", "1614", "1620", "1704", "1764", "1765", .. AsrFindingIds, "2203"];
+
     /// <summary>The fix for a finding that failed or has a warning; null for one that passed or wasn't checked.</summary>
     public static AreaAction? For(AuditFinding f) => f.Outcome is AuditOutcome.Failed or AuditOutcome.Warning ? ForId(f.Id) : null;
 

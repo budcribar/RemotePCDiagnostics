@@ -234,6 +234,15 @@ public sealed class MemorySuggestionService(IMemorySystem sys, ServicesModule? s
         MemoryActionType.DisableFastStartup => ChangeKind.FastStartup,
         MemoryActionType.DisableTransparency => ChangeKind.Transparency, MemoryActionType.ReduceHibernateFile => ChangeKind.HiberFileType, _ => null,
     };
+    /// <summary>The kind of change an undo here put back, also for the ones whose undo takes its own journal entry out.</summary>
+    private static ChangeKind? UndoneKind(MemoryActionType t) => t switch
+    {
+        MemoryActionType.AutoManagePageFile or MemoryActionType.IncreasePageFile => ChangeKind.PageFile,
+        MemoryActionType.RemoveApp or MemoryActionType.RemoveXboxApps or MemoryActionType.RemoveNarratorAddons => ChangeKind.StoreReinstall,
+        MemoryActionType.BlockBrowserExtension => ChangeKind.ExtensionBlock,
+        MemoryActionType.StopBrowserBackground => ChangeKind.BrowserLocalStateValue,
+        _ => JournalKind(t),
+    };
     public static readonly string[] StartTypes = ["Automatic", "AutomaticDelayed", "Manual", "Disabled"];
     private readonly TimeSpan _settle = settle ?? TimeSpan.FromSeconds(2.5);
     private readonly object _gate = new();
@@ -247,6 +256,8 @@ public sealed class MemorySuggestionService(IMemorySystem sys, ServicesModule? s
     private long _storageFreedBytes;
 
     public event Action? Changed;
+    /// <summary>Raised with the change an undo from the suggestion list put back, so the checks that show it run again.</summary>
+    public event Action<IReadOnlyCollection<ChangeRecord>>? ChangesUndone;
     public MemorySnapshot? Snapshot { get; private set; }
     public IReadOnlyList<MemorySuggestion> Suggestions { get; private set; } = [];
     public bool Scanning { get { lock (_gate) return _scanning; } }
@@ -483,7 +494,15 @@ public sealed class MemorySuggestionService(IMemorySystem sys, ServicesModule? s
         if (outcome.Success)
         {
             lock (_gate) { _undo.Remove(u); _undosSnapshot = [.. _undo]; }
-            if (JournalKind(u.Type) is { } jk) try { journal?.RemoveLatest(jk, u.Target); } catch { }
+            if (JournalKind(u.Type) is { } jk)
+            {
+                try { journal?.RemoveLatest(jk, u.Target); } catch { }
+            }
+            if (UndoneKind(u.Type) is { } kind)
+            {
+                try { ChangesUndone?.Invoke([ChangeRecord.New(kind, u.Target, u.Previous, u.Label, Actor)]); }
+                catch (Exception ex) { LogError($"running the checks again after an undo failed: {ex}"); }
+            }
         }
         var r = new SuggestionResult(u.Id, outcome.Success, outcome.Success ? Localization.CoreText.L("Fix.UndonePrefix", outcome.Message) : outcome.Message, DateTime.Now, Action: u.Type, Undone: true, DiskRestored: outcome.Success && outcome.DiskRestored, Target: u.Target);
         // History pairs an undo with the fix it reverses by the suggestion ID, and matches this event to the live record by its message.

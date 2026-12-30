@@ -642,7 +642,7 @@ public sealed class WindowsMachineTweaks(ILogger? log = null, IProcessLauncher? 
         }
         catch (Exception ex) when (ex is ManagementException or UnauthorizedAccessException or COMException)
         {
-            Log($"Automatic page file: {ex.Message}");
+            Log($"Automatic page file: {WmiError(ex)}");
             return new ActionOutcome(false, "Windows didn't allow changing the page file setting.");
         }
     }, ct);
@@ -653,12 +653,13 @@ public sealed class WindowsMachineTweaks(ILogger? log = null, IProcessLauncher? 
         try
         {
             SetAutomaticPageFile(false);
+            var scope = PageFileScope();
             foreach (var row in rows)
             {
                 ManagementObject? existing = null;
                 try
                 {
-                    using (var searcher = new ManagementObjectSearcher("SELECT * FROM Win32_PageFileSetting"))
+                    using (var searcher = new ManagementObjectSearcher(scope, new ObjectQuery("SELECT * FROM Win32_PageFileSetting")))
                     using (var results = searcher.Get())
                     {
                         foreach (var o in results.OfType<ManagementObject>())
@@ -669,7 +670,7 @@ public sealed class WindowsMachineTweaks(ILogger? log = null, IProcessLauncher? 
                     }
                     if (existing is null)
                     {
-                        using var cls = new ManagementClass("Win32_PageFileSetting");
+                        using var cls = new ManagementClass(scope, new ManagementPath("Win32_PageFileSetting"), null);
                         existing = cls.CreateInstance();
                         existing["Name"] = row.Name;
                     }
@@ -684,18 +685,43 @@ public sealed class WindowsMachineTweaks(ILogger? log = null, IProcessLauncher? 
         }
         catch (Exception ex) when (ex is ManagementException or UnauthorizedAccessException or COMException)
         {
-            Log($"Restore page file: {ex.Message}");
+            Log($"Restore page file: {WmiError(ex)}");
             return new ActionOutcome(false, "Windows didn't allow restoring the page file setting.");
         }
     }, ct);
 
+    /// <summary>
+    /// Windows changes the page file only for a caller whose "create a pagefile" right is switched on, and WMI switches it on for a call only
+    /// when it is asked to.
+    /// </summary>
+    private static ManagementScope PageFileScope() => new(@"\\.\root\cimv2", new ConnectionOptions { EnablePrivileges = true });
+
     private static void SetAutomaticPageFile(bool automatic)
     {
-        using var searcher = new ManagementObjectSearcher("SELECT * FROM Win32_ComputerSystem");
-        using var results = searcher.Get();
-        foreach (var cs in results.OfType<ManagementObject>())
-            using (cs) { cs["AutomaticManagedPagefile"] = automatic; cs.Put(); }
+        var scope = PageFileScope();
+        using (var searcher = new ManagementObjectSearcher(scope, new ObjectQuery("SELECT * FROM Win32_ComputerSystem")))
+        using (var results = searcher.Get())
+        {
+            foreach (var cs in results.OfType<ManagementObject>())
+                using (cs) { cs["AutomaticManagedPagefile"] = automatic; cs.Put(); }
+        }
+        // Read back: an undo that only looked successful would be forgotten and couldn't be tried again.
+        if (ReadAutomaticPageFile(scope) is { } now && now != automatic)
+            throw new ManagementException($"Windows kept the automatic page file {(now ? "on" : "off")}");
     }
+
+    private static bool? ReadAutomaticPageFile(ManagementScope scope)
+    {
+        using var searcher = new ManagementObjectSearcher(scope, new ObjectQuery("SELECT AutomaticManagedPagefile FROM Win32_ComputerSystem"));
+        using var results = searcher.Get();
+        bool? answer = null;
+        foreach (var cs in results.OfType<ManagementObject>())
+            using (cs) answer ??= cs["AutomaticManagedPagefile"] as bool?;
+        return answer;
+    }
+
+    /// <summary>What Windows answered, with its code, so the log says why.</summary>
+    private static string WmiError(Exception ex) => ex is ManagementException m ? $"{m.ErrorCode}: {m.Message}" : $"0x{ex.HResult:X8}: {ex.Message}";
 
     public async Task<string?> ReadDefenderAsync(CancellationToken ct)
     {
