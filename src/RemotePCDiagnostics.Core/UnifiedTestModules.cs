@@ -245,10 +245,21 @@ public sealed class WindowsIntegrityDiagnosticModule(DismScanHealthModule dism, 
         var sfcResult = await sfc.RefreshAsync(progress, cancellationToken).ConfigureAwait(false);
         return Publish(dismResult, sfcResult);
     }
+    /// <summary>
+    /// The worse of the two, but a scan that couldn't run (SFC with a restart pending) is no verdict on Windows: with one answer in, the
+    /// check is a warning at most for the missing one, never a failure.
+    /// </summary>
+    internal static DiagnosticStatus Combine(DiagnosticResult dism, DiagnosticResult? sfc)
+    {
+        if (sfc is null) return dism.Status;
+        var (dismMissing, sfcMissing) = (CheckRows.IsCouldNotRun(dism), CheckRows.IsCouldNotRun(sfc));
+        if (dismMissing == sfcMissing) return (DiagnosticStatus)Math.Max((int)dism.Status, (int)sfc.Status);
+        return (DiagnosticStatus)Math.Max((int)(dismMissing ? sfc.Status : dism.Status), (int)DiagnosticStatus.Warning);
+    }
+
     private DiagnosticResult Publish(DiagnosticResult dismResult, DiagnosticResult? sfcResult)
     {
-        var status = sfcResult is null ? dismResult.Status
-            : (DiagnosticStatus)Math.Max((int)dismResult.Status, (int)sfcResult.Status);
+        var status = Combine(dismResult, sfcResult);
         var result = new DiagnosticResult(Name, status,
             sfcResult is null ? dismResult.Message : $"DISM: {dismResult.Message} · SFC: {sfcResult.Message}", DateTimeOffset.Now,
             new WindowsIntegrityResults(dismResult, sfcResult)) { Cancelled = dismResult.Cancelled || sfcResult?.Cancelled == true };

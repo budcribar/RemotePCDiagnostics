@@ -211,21 +211,26 @@ public static class RpcdComposition
             HasAgent = () => sp.GetService<IElevationContext>() is not { HasAdminCapabilities: false },
         });
         // Service workflow: checks → tech review → restart → before benchmark → fixes → restart → after benchmark → report.
-        services.AddSingleton(sp => new RemotePCDiagnostics.Core.Workflow.WorkflowService(
-            sp.GetRequiredService<DiagnosticsService>(), sp.GetRequiredService<ResultStore>(), sp.GetRequiredService<RemediationService>(),
-            sp.GetRequiredService<RemotePCDiagnostics.Core.Benchmarks.BenchmarkService>(),
-            sp.GetRequiredService<RemotePCDiagnostics.Core.Workflow.IWorkflowSystem>(),
-            new AgentWorkflowStore(sp.GetRequiredService<IElevatedCommandBridge>(), L<AgentWorkflowStore>()),
-            sp.GetRequiredService<MemorySuggestionService>(), sp.GetRequiredService<ISessionContext>(),
-            (level, text) => logEvent(RemotePCDiagnostics.Core.Logging.LogEventIds.Workflow, level, text), L<RemotePCDiagnostics.Core.Workflow.WorkflowService>(),
-            journal: sp.GetRequiredService<IChangeJournal>(),
-            prefs: sp.GetRequiredService<RemotePCDiagnostics.Core.Preferences.PreferencesService>(),
-            machineEnvironment: sp.GetRequiredService<RemotePCDiagnostics.Core.Platform.IMachineEnvironment>())
+        services.AddSingleton(sp =>
         {
-            Tests = sp.GetService<TestSettingsService>(),
-            PhysicalQa = sp.GetRequiredService<RemotePCDiagnostics.Core.Workflow.PhysicalBenchQaService>(),
-            // Looked up when a check starts: the runner is made from this service.
-            RunTests = (tests, stress, ct) => sp.GetRequiredService<RemotePCDiagnostics.Core.Workflow.BenchQaRunner>().RunForServiceAsync(tests, stress, ct),
+            var flow = new RemotePCDiagnostics.Core.Workflow.WorkflowService(
+                sp.GetRequiredService<DiagnosticsService>(), sp.GetRequiredService<ResultStore>(), sp.GetRequiredService<RemediationService>(),
+                sp.GetRequiredService<RemotePCDiagnostics.Core.Benchmarks.BenchmarkService>(),
+                sp.GetRequiredService<RemotePCDiagnostics.Core.Workflow.IWorkflowSystem>(),
+                new AgentWorkflowStore(sp.GetRequiredService<IElevatedCommandBridge>(), L<AgentWorkflowStore>()),
+                sp.GetRequiredService<MemorySuggestionService>(), sp.GetRequiredService<ISessionContext>(),
+                (level, text) => logEvent(RemotePCDiagnostics.Core.Logging.LogEventIds.Workflow, level, text), L<RemotePCDiagnostics.Core.Workflow.WorkflowService>(),
+                journal: sp.GetRequiredService<IChangeJournal>(),
+                prefs: sp.GetRequiredService<RemotePCDiagnostics.Core.Preferences.PreferencesService>(),
+                machineEnvironment: sp.GetRequiredService<RemotePCDiagnostics.Core.Platform.IMachineEnvironment>())
+            {
+                Tests = sp.GetService<TestSettingsService>(),
+                PhysicalQa = sp.GetRequiredService<RemotePCDiagnostics.Core.Workflow.PhysicalBenchQaService>(),
+                // Looked up when a check starts: the runner is made from this service.
+                RunTests = (tests, stress, ct) => sp.GetRequiredService<RemotePCDiagnostics.Core.Workflow.BenchQaRunner>().RunForServiceAsync(tests, stress, ct),
+            };
+            sp.GetRequiredService<UndoService>().Undone += flow.NoteUndone;
+            return flow;
         });
         services.AddSingleton<RemotePCDiagnostics.Core.Workflow.PhysicalBenchQaService>();
         services.AddSingleton(sp => new RemotePCDiagnostics.Core.Input.PointerTestService(sp.GetService<RemotePCDiagnostics.Core.Input.IPhysicalInputMonitor>()));

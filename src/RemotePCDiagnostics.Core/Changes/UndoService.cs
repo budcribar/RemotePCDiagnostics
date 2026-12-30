@@ -70,6 +70,16 @@ public sealed class UndoService(IChangeJournal journal, SystemCommandRunner comm
     /// instead of an answer kept from before it (<see cref="DataSources.IWmiSource.Invalidate"/>).</summary>
     public Action? ForgetCachedReads { get; init; }
 
+    /// <summary>Raised with the ids of the changes an undo put back, so the service report can mark them undone too.</summary>
+    public event Action<IReadOnlyCollection<Guid>>? Undone;
+
+    private void RaiseUndone(IReadOnlyCollection<Guid> ids)
+    {
+        if (ids.Count == 0) return;
+        try { Undone?.Invoke(ids); }
+        catch (Exception ex) { LogError($"telling the service report about an undo failed: {ex}"); }
+    }
+
     private void ForgetReads()
     {
         try { ForgetCachedReads?.Invoke(); }
@@ -130,6 +140,7 @@ public sealed class UndoService(IChangeJournal journal, SystemCommandRunner comm
             Log($"{c.Kind} '{c.Target}': {(r.Success ? "undone" : r.Skipped ? "permanent, skipped" : "failed")} — {r.Message}");
         }
         var all = new UndoAllResult(results);
+        RaiseUndone([.. results.Where(r => r.Success).Select(r => r.Change.Id)]);
         try
         {
             events?.Invoke(all.Failed > 0 ? LogLevel.Warning : LogLevel.Information,
@@ -159,6 +170,7 @@ public sealed class UndoService(IChangeJournal journal, SystemCommandRunner comm
         }
         finally { ForgetReads(); }
         if (r.Success || r.Skipped) journal.Remove(c.Id);
+        if (r.Success) RaiseUndone([c.Id]);
         Log($"{c.Kind} '{c.Target}': {(r.Success ? "undone" : r.Skipped ? "permanent, skipped" : "failed")} — {r.Message}");
         try
         {

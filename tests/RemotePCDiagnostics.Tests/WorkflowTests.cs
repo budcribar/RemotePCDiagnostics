@@ -925,6 +925,44 @@ public class WorkflowTests
     }
 
     [Fact]
+    public async Task Undo_all_marks_the_service_reports_changes_undone_and_saves_it_again()
+    {
+        var (flow, sys, _, mem, journal) = MakeFull();
+        await flow.RunChecksAsync();
+        Assert.Null(await flow.StartAsync());
+        sys.Uptime = TimeSpan.Zero;
+        await flow.ResumeAsync();
+        await flow.ResumeAsync();
+        Assert.Contains("data-tag=\"Undoable\">", sys.Report);
+
+        var undo = new UndoService(journal, new SystemCommandRunner(new ScriptedLauncher((_, _) => ScriptedLauncher.Ok(""))), mem);
+        undo.Undone += flow.NoteUndone;
+        var result = await undo.UndoAllAsync("test");
+
+        var put = result.Items.Where(i => i.Success).Select(i => i.Change.Id).ToHashSet();
+        Assert.NotEmpty(put);
+        var changes = flow.State.Outcomes.SelectMany(o => o.Changes ?? []).ToList();
+        Assert.Contains(changes, c => put.Contains(c.JournalId));
+        Assert.All(changes, c => Assert.Equal(put.Contains(c.JournalId), c.UndoneUtc is not null));
+        Assert.Equal(flow.State.ReportHtml, sys.Report);
+        Assert.Contains("data-tag=\"Undone\">Undone", sys.Report);
+    }
+
+    [Theory]
+    [InlineData(DiagnosticStatus.Ok, DiagnosticStatus.Warning)]
+    [InlineData(DiagnosticStatus.Warning, DiagnosticStatus.Warning)]
+    [InlineData(DiagnosticStatus.Error, DiagnosticStatus.Error)]
+    public void A_scan_that_could_not_run_does_not_fail_the_integrity_check(DiagnosticStatus dism, DiagnosticStatus expected)
+    {
+        var answered = new DiagnosticResult("DismScanHealth", dism, "answer", DateTimeOffset.Now);
+        var missing = CouldNotRun.Result("SfcVerifyOnly", "A restart is pending.");
+        Assert.Equal(DiagnosticStatus.Error, missing.Status);
+        Assert.Equal(expected, WindowsIntegrityDiagnosticModule.Combine(answered, missing));
+        Assert.Equal(DiagnosticStatus.Error, WindowsIntegrityDiagnosticModule.Combine(missing, missing));
+        Assert.Equal(dism, WindowsIntegrityDiagnosticModule.Combine(answered, null));
+    }
+
+    [Fact]
     public async Task ReportBox_UndoesAWholeFix_ThenRedoesIt_AndRewritesTheReport()
     {
         var (flow, sys, _, mem, journal) = MakeFull();
