@@ -423,6 +423,38 @@ public class TestPlanTests : BunitContext
     }
 
     [Fact]
+    public void A_shops_own_intake_list_gets_the_new_checks_when_it_ticks_most_of_the_older_ones()
+    {
+        string[] added = ["MemoryScan", "StorageScan"];
+        var plan = new ShopTestPlan
+        {
+            IntakeTests = [.. BuiltInPresets.DefaultIntakeTests.Except([.. added, "Sound"]), "CpuStress"],
+            KnownTests = TestCatalog.KnownIds.Except(added).ToList(),
+        };
+        var intake = plan.Normalized();
+        Assert.Contains("MemoryScan", intake.EffectiveIntakeTests);
+        Assert.Contains("StorageScan", intake.EffectiveIntakeTests);
+        Assert.DoesNotContain("Sound", intake.EffectiveIntakeTests);
+        Assert.Contains("CpuStress", intake.EffectiveIntakeTests);
+
+        // Unticked once the list knows them: they stay off.
+        var off = (intake with { IntakeTests = intake.IntakeTests!.Except(added).ToList() }).Normalized();
+        Assert.DoesNotContain("MemoryScan", off.EffectiveIntakeTests);
+
+        // A short list stays as it is.
+        Assert.Equal(["Network"], (plan with { IntakeTests = ["Network"] }).Normalized().EffectiveIntakeTests);
+    }
+
+    [Fact]
+    public void A_new_benchmark_test_joins_an_intake_that_has_a_benchmark_only()
+    {
+        var known = TestCatalog.KnownIds.Where(id => id != BenchmarkTestList.TickId("Speedometer")).ToList();
+        var plan = new ShopTestPlan { IntakeBenchmarkTests = ["BootTime"], KnownTests = known };
+        Assert.Equal(["BootTime", "Speedometer"], plan.Normalized().IntakeBenchmarkTests);
+        Assert.Empty((plan with { IntakeBenchmarkTests = [] }).Normalized().IntakeBenchmarkTests);
+    }
+
+    [Fact]
     public void A_file_an_older_app_saved_gets_the_new_checks_when_it_is_read()
     {
         var old = TestPlanJson.Serialize(new PcTestSettings

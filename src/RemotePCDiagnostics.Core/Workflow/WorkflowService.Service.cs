@@ -66,6 +66,12 @@ public sealed partial class WorkflowService
         void OnResult(object? sender, DiagnosticResult r)
         {
             UpdateCheckItem(r.ModuleName, item => item with { Status = r.Status, Message = r.Message });
+            Counted();
+        }
+        void Counted()
+        {
+            if (State.Stage == WorkflowStage.Checking)
+                Status = Localization.CoreText.L("Workflow.RunningProgress", CompletedChecksCount, TotalChecksCount);
             Raise();
         }
         void OnProgress(object? sender, (string ModuleName, CheckProgress? Progress) e)
@@ -84,9 +90,10 @@ public sealed partial class WorkflowService
         {
             var ok = run.Measurements.Any(m => m.Median is not null);
             UpdateCheckItem(TestCatalog.Benchmark, item => item with { Status = ok ? DiagnosticStatus.Ok : DiagnosticStatus.Warning, Message = "" });
-            Raise();
+            Counted();
         }
         Tests?.UseForService(plan.Tests);
+        Counted();
         if (measures)
         {
             bench.Changed += OnBenchmark;
