@@ -480,9 +480,7 @@ internal sealed class RpcdRemoteUninstaller : IDisposable
         if (string.IsNullOrWhiteSpace(uninstallerExe) || !File.Exists(uninstallerExe))
             return;
 
-        var args = "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART";
-        if (keepAgent) args += " /KEEPAGENT";
-        if (cleanState) args += " /CLEANSTATE";
+        var args = AgentRemoval.DesktopUninstallArguments(keepAgent, cleanState);
 
         log?.Invoke($"[rpcd-uninstall] Running Inno Setup uninstaller: \"{uninstallerExe}\" {args}");
         var (code, output) = RunHiddenProcess(uninstallerExe, args, TimeSpan.FromMinutes(3));

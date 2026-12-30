@@ -122,6 +122,12 @@ public sealed class InstallerConfigTests
         Assert.Contains(@"{commonappdata}\RemotePCDiagnostics", iss);
         Assert.Contains(@"{localappdata}\RemotePCDiagnostics", iss);
         Assert.Contains("/CLEANSTATE", iss);
+        // With /KEEPAGENT the Agent's agent.json stays: only these folders go, never the whole ProgramData folder.
+        var keepAgent = iss.IndexOf("if CmdLineParamExists('/KEEPAGENT') then", StringComparison.Ordinal);
+        var wholeFolder = iss.IndexOf("DelTree(ProgramDataDir, True", StringComparison.Ordinal);
+        Assert.True(keepAgent > 0 && wholeFolder > keepAgent);
+        foreach (var folder in new[] { "state", "logs", "sessions" })
+            Assert.InRange(iss.IndexOf($@"DelTree(ProgramDataDir + '\{folder}'", keepAgent, StringComparison.Ordinal), keepAgent, wholeFolder);
         Assert.Contains("MB_DEFBUTTON2", iss);
 
         // Uninstalling Setup also removes an agent installed by install-agent-*.cmd or Install-Computer.cmd.
