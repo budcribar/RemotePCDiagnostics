@@ -14,7 +14,11 @@ public static class AppActivity
     {
         var checks = diagnostics.RunningModules.Select(run => new AgentExports.RunningCheck(run.ModuleName,
             diagnostics.Modules.FirstOrDefault(m => string.Equals(m.Name, run.ModuleName, StringComparison.OrdinalIgnoreCase))?.DisplayName ?? run.ModuleName,
-            run.RunId, diagnostics.GetProgress(run.ModuleName))).ToList();
+            run.RunId, diagnostics.GetProgress(run.ModuleName))
+            {
+                StartedUtc = diagnostics.GetRunTimes(run.ModuleName)?.StartedUtc,
+                ProgressUtc = diagnostics.GetRunTimes(run.ModuleName)?.ProgressUtc,
+            }).ToList();
         var sequence = screen.RunningGroup is { } group
             ? new AgentExports.SequenceRun(group, screen.IsRunAll, screen.Progress, screen.RemainingSteps())
             : null;
@@ -22,6 +26,9 @@ public static class AppActivity
             ? new AgentExports.WorkflowActivity(workflow.State.Stage, workflow.Busy, workflow.Status)
             : null;
         return new(checks, sequence, diagnostics.IsStressSuiteRunning ? diagnostics.LastStressSuiteProgress : null, app.Remediation?.Running, flow,
-            bench.Running, bench.Settling is not null, bench.Progress, app.KeepAwake?.Current);
+            bench.Running, bench.Settling is not null, bench.Progress, app.KeepAwake?.Current)
+        {
+            LastFix = app.Remediation?.LastRun,
+        };
     }
 }

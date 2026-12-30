@@ -93,12 +93,17 @@ public static class RpcdComposition
             lastRunStore: sp.GetRequiredService<ILastFixRunStore>(),
             memory: sp.GetRequiredService<IMemorySystem>())
         { ForgetCachedReads = () => sp.GetService<RemotePCDiagnostics.Core.DataSources.IWmiSource>()?.Invalidate() });
-        services.AddSingleton(sp => new UndoService(sp.GetRequiredService<IChangeJournal>(), sp.GetRequiredService<SystemCommandRunner>(),
-            sp.GetRequiredService<IMemorySystem>(), sp.GetRequiredService<IServiceControlBackend>(),
-            (level, text) => logEvent(RemotePCDiagnostics.Core.Logging.LogEventIds.Undo, level, text), L<UndoService>(),
-            sp.GetRequiredService<ISystemSettings>(), userEnv: sp.GetRequiredService<IUserEnvironmentStore>(),
-            audio: sp.GetRequiredService<RemotePCDiagnostics.Core.Audio.AudioFixService>())
-        { ForgetCachedReads = () => sp.GetService<RemotePCDiagnostics.Core.DataSources.IWmiSource>()?.Invalidate() });
+        services.AddSingleton(sp =>
+        {
+            var undo = new UndoService(sp.GetRequiredService<IChangeJournal>(), sp.GetRequiredService<SystemCommandRunner>(),
+                sp.GetRequiredService<IMemorySystem>(), sp.GetRequiredService<IServiceControlBackend>(),
+                (level, text) => logEvent(RemotePCDiagnostics.Core.Logging.LogEventIds.Undo, level, text), L<UndoService>(),
+                sp.GetRequiredService<ISystemSettings>(), userEnv: sp.GetRequiredService<IUserEnvironmentStore>(),
+                audio: sp.GetRequiredService<RemotePCDiagnostics.Core.Audio.AudioFixService>())
+            { ForgetCachedReads = () => sp.GetService<RemotePCDiagnostics.Core.DataSources.IWmiSource>()?.Invalidate() };
+            undo.Undone += sp.GetRequiredService<RemediationService>().NoteUndone;
+            return undo;
+        });
         services.AddSingleton(sp =>
         {
             var svc = new RemotePCDiagnostics.Core.DeviceSensors.DeviceSensorTestService(sp.GetService<RemotePCDiagnostics.Core.DeviceSensors.IDeviceSensorSource>());

@@ -79,11 +79,21 @@ public sealed record RemediationResult(
     IReadOnlyList<VendorPackageRunSummary>? Packages = null);
 
 /// <summary>A fix that is running now (started from a page or by a remote agent). It keeps running when its page is left.</summary>
-public sealed record FixRun(AreaAction Action, string Title, string Origin, DateTimeOffset StartedUtc, string? Progress = null);
+public sealed record FixRun(AreaAction Action, string Title, string Origin, DateTimeOffset StartedUtc, string? Progress = null)
+{
+    /// <summary>When <see cref="Progress"/> last changed, so a slow fix can be told from a stuck one. Null until it reports any.</summary>
+    public DateTimeOffset? ProgressUtc { get; init; }
+}
 
 /// <summary>How the last fix started with <see cref="RemediationService.RunTrackedAsync"/> ended. <see cref="Seq"/> grows with every result.</summary>
 public sealed record FixRunResult(int Seq, AreaAction Action, string Origin, bool Success, string Message, bool RestartNeeded, DateTimeOffset FinishedUtc,
-    IReadOnlyList<VendorPackageRunSummary>? Packages = null);
+    IReadOnlyList<VendorPackageRunSummary>? Packages = null)
+{
+    /// <summary>The journaled changes it made that are still in place.</summary>
+    public IReadOnlyList<Guid>? ChangeIds { get; init; }
+    /// <summary>True once every change it made has been undone.</summary>
+    public bool Undone { get; init; }
+}
 
 public sealed record RemediationRecord(
     DateTime When,
@@ -1413,11 +1423,12 @@ public sealed class RemediationService(
         if (ownsProgress)
             RepairProgress = new InlineRunProgress(p =>
             {
-                lock (_gate) { if (_running is not null) _running = _running with { Progress = p }; }
+                lock (_gate) { if (_running is not null) _running = _running.Progress == p ? _running : _running with { Progress = p, ProgressUtc = DateTimeOffset.UtcNow }; }
                 RaiseRunChanged();
             });
         RaiseRunChanged();
         RemediationResult result;
+        var changesBefore = ChangeIds();
         try
         {
             result = await Task.Run(() => ExecuteAsync(action, cts.Token, origin), cts.Token).ConfigureAwait(false);
@@ -1439,7 +1450,10 @@ public sealed class RemediationService(
         lock (_gate)
         {
             _runSeq = Math.Max(_runSeq, _lastRun?.Seq ?? 0) + 1;
-            completed = new(_runSeq, action, origin, result.Success, result.Message, result.RestartNeeded, DateTimeOffset.UtcNow, result.Packages);
+            completed = new(_runSeq, action, origin, result.Success, result.Message, result.RestartNeeded, DateTimeOffset.UtcNow, result.Packages)
+            {
+                ChangeIds = ChangeIds().Except(changesBefore).ToList() is { Count: > 0 } made ? made : null,
+            };
             _lastRun = completed;
             _running = null;
             _runCts = null;
@@ -1447,6 +1461,26 @@ public sealed class RemediationService(
         lastRunStore?.Save(completed);
         RaiseRunChanged();
         return result;
+    }
+
+    private HashSet<Guid> ChangeIds()
+    {
+        try { return journal?.All.Select(c => c.Id).ToHashSet() ?? []; }
+        catch (Exception ex) { LogError($"reading the change journal failed: {ex}"); return []; }
+    }
+
+    /// <summary>Changes were put back (<see cref="Changes.UndoService.Undone"/>): the last fix counts as undone once none of its changes is left.</summary>
+    public void NoteUndone(IReadOnlyCollection<Guid> ids)
+    {
+        FixRunResult updated;
+        lock (_gate)
+        {
+            if (_lastRun is not { ChangeIds: { Count: > 0 } made } last || !made.Any(ids.Contains)) return;
+            var left = made.Where(id => !ids.Contains(id)).ToList();
+            _lastRun = updated = last with { ChangeIds = left.Count > 0 ? left : null, Undone = left.Count == 0 };
+        }
+        lastRunStore?.Save(updated);
+        RaiseRunChanged();
     }
 
     /// <summary>Asks the running fix to stop. Windows may still finish what it started.</summary>

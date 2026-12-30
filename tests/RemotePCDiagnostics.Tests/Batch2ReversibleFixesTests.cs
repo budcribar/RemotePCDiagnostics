@@ -93,6 +93,28 @@ public sealed class Batch2ReversibleFixesTests
     }
 
     [Fact]
+    public async Task The_last_fix_counts_as_undone_once_all_its_changes_are_put_back()
+    {
+        var tweaks = new FakeRegistryTweaks();
+        tweaks.Values[RegistryAllowlist.StorageSenseEnabled.Target] = 0;
+        tweaks.ExistingKeys.Add(RegistryAllowlist.StorageSenseEnabled.Key);
+        var journal = new InMemoryChangeJournal();
+        var svc = new RemediationService(new SystemCommandRunner(), journal: journal, registryTweaks: tweaks)
+            { UpdateLock = new(() => new NoOpHold()) };
+
+        Assert.True((await svc.RunTrackedAsync(new AreaAction(RemediationKind.EnableStorageSense, "Turn on Storage Sense", "", "Storage Sense"), "DriveHealth")).Success);
+        var ids = svc.LastRun!.ChangeIds!;
+        Assert.NotEmpty(ids);
+
+        svc.NoteUndone([Guid.NewGuid()]); // someone else's change
+        Assert.False(svc.LastRun.Undone);
+        svc.NoteUndone([.. ids]);
+        Assert.True(svc.LastRun.Undone);
+    }
+
+    private sealed class NoOpHold : IDisposable { public void Dispose() { } }
+
+    [Fact]
     public async Task StorageSense_FailedWrite_ReturnsFailureAndDoesNotJournal()
     {
         var tweaks = new FakeRegistryTweaks { FailWrite = true };
