@@ -9,6 +9,8 @@ namespace RemotePCDiagnostics.Agent.Core;
 public static class RestartedCopy
 {
     public const string RestartedArg = "--restarted";
+    /// <summary>Marks the copy that Task Scheduler starts at sign-in after a restart (the app's SessionLaunchOptions.PostRebootArg).</summary>
+    public const string PostRebootArg = "--post-reboot";
     private const string IdPrefix = "-i=";
 
     /// <summary>How long the Agent looks for the new copy after the old one exits. It is started before the old one closes.</summary>
@@ -41,6 +43,11 @@ public static class RestartedCopy
         }
         return restarted && sameSession;
     }
+
+    /// <summary>The session id of a copy that goes on with a session after a PC restart or its own restart; null for any other copy, such as one a person opened.</summary>
+    public static string? ResumedSessionId(string? commandLine) =>
+        Tokens(commandLine).Any(t => t.Equals(PostRebootArg, StringComparison.OrdinalIgnoreCase) || t.Equals(RestartedArg, StringComparison.OrdinalIgnoreCase))
+            ? SessionIdFrom(commandLine) : null;
 
     /// <summary>Whitespace-separated tokens with surrounding quotes removed (the app's own arguments hold no spaces).</summary>
     private static IEnumerable<string> Tokens(string? commandLine)
