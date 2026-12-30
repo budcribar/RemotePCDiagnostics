@@ -103,6 +103,7 @@ public static class NetworkDiagnostics
         _ => "Network event"
     };
 
+    public const string ReachabilityCardId = "network-reachability";
     public const string DualStackProbeHost = "speed.cloudflare.com";
     public static readonly TimeSpan Ipv6ProbeTimeout = TimeSpan.FromSeconds(3);
 
@@ -150,7 +151,7 @@ public static class NetworkDiagnostics
             : "";
         note += "ICMP can be blocked even when traffic works. DNS uses the system resolver, which may have a cached answer. Compare this snapshot with event times when investigating earlier drops.";
 
-        return new("network-reachability", "Reachability now", level, headline,
+        return new(ReachabilityCardId, "Reachability now", level, headline,
             "Current snapshot", ["Layer", "Target", "Result"], rows, Note: note);
     }
 

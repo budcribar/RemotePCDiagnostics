@@ -221,11 +221,25 @@ public static class FixCatalog
                 Undo: s.Undo ?? Changes.Undoability.Of(a.Type), DefaultOn: s.DefaultOn, UndoChip: s.UndoChip, AreaKey: s.Category, Details: s.DetailItems));
         }
 
+        // The startup check and the memory scan can both find the same startup app or service: offer it once, as the memory scan does
+        // (it says what the app is using now).
+        var fromMemory = list.Select(StartupChangeOf).OfType<(Changes.ChangeKind, string)>().ToHashSet();
+        list.RemoveAll(f => f.Remediation is { Kind: RemediationKind.DisableStartupItem } a
+            && Startup.StartupFixTarget.Parse(a.Target) is { } t && fromMemory.Contains((t.Kind, t.Name.ToUpperInvariant())));
+
         if (appliedChanges is { Count: > 0 })
             list = list.Where(f => !IsAlreadyApplied(f, appliedChanges)).ToList();
 
         return list.OrderBy(f => f.Order).ThenBy(f => f.Area).ThenBy(f => f.Title, StringComparer.OrdinalIgnoreCase).ToList();
     }
+
+    /// <summary>The startup app or service a memory scan fix changes, or null when it changes something else.</summary>
+    private static (Changes.ChangeKind Kind, string Name)? StartupChangeOf(WorkflowFix f) => f is not { Source: FixSource.Memory, MemoryTarget: { } name } ? null : f.MemoryAction switch
+    {
+        MemoryActionType.DisableStartup => (Changes.ChangeKind.StartupApp, name.ToUpperInvariant()),
+        MemoryActionType.SetServiceManual or MemoryActionType.SetServiceDisabled => (Changes.ChangeKind.ServiceStartType, name.ToUpperInvariant()),
+        _ => null,
+    };
 
     /// <summary>
     /// True when this one-time fix is already recorded as active in the undo journal (not yet undone), so Review does not offer it again.

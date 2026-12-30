@@ -266,6 +266,19 @@ public class WorkflowTests
     }
 
     [Fact]
+    public void Catalog_offers_a_startup_app_once_when_the_startup_check_and_the_memory_scan_both_find_it()
+    {
+        const string app = @"uwp:AgileBits.1Password_amwd9z03whsfe\1PasswordStartup";
+        AreaAction Off(string target) => new(RemediationKind.DisableStartupItem, "Turn off at startup", target, target);
+        var fixes = FixCatalog.Build(
+            [new DiagnosticResult(ModuleSlugs.StartupItems, DiagnosticStatus.Ok, "", DateTimeOffset.Now, Report(Off("app:" + app), Off("app:hklm32:BrotherUpdate")))],
+            [new("startup-1password", "Stop 1Password from starting with Windows", "Uses 267 MB.", null, SuggestionRisk.Low, SuggestionKind.Automated, [],
+                [new MemoryAction(MemoryActionType.DisableStartup, app.ToLowerInvariant(), "Turn off")])]);
+        Assert.Equal(["app:hklm32:BrotherUpdate"], fixes.Where(f => f.Source == FixSource.Remediation).Select(f => f.Remediation!.Target));
+        Assert.Equal("Uses 267 MB.", Assert.Single(fixes, f => f.Source == FixSource.Memory).Why);
+    }
+
+    [Fact]
     public void Catalog_ManualAction_DescribesStartupChangeAndLeavesRunningServiceAlone()
     {
         var suggestion = new MemorySuggestion("sql", "Stop \"SQL Server VSS Writer\"", "Uses 20 MB.", null,

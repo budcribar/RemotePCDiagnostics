@@ -132,6 +132,9 @@ public sealed class Batch3NetworkTests
         var card = NetworkDiagnostics.BuildProbes("192.168.1.1", true, true, true, broken);
         Assert.Equal(AreaLevel.Warning, card.Level);
         Assert.Contains(card.Rows, r => r.Level == AreaLevel.Warning && r.Values[0] == "IPv6 fallback");
+        // The one-line result names the problem instead of saying "no errors" next to a warning.
+        Assert.StartsWith("Broken IPv6 fallback", NetworkModule.LeadWithProblem([card], "1 of 1 adapter connected · no errors"));
+        Assert.Equal("fine", NetworkModule.LeadWithProblem([NetworkDiagnostics.BuildProbes("192.168.1.1", true, true, true)], "fine"));
 
         // No global IPv6 route -> probe skipped, no sockets opened
         var calls = 0;
