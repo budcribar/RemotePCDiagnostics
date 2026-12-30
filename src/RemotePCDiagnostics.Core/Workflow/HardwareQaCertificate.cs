@@ -424,6 +424,12 @@ public static class HardwareQaCertificate
                 benchmarkSummary = savedBench;
         }
 
+        var allowedCertItems = certificateItems is null
+            ? null
+            : new HashSet<string>(certificateItems, StringComparer.OrdinalIgnoreCase);
+        if (allowedCertItems?.Contains("benchmark") == false)
+            benchmarkSummary = null;
+
         var items = new List<HardwareQaItem>
         {
             BuildSimpleItem("hardware", TestNames.ForCertItem("hardware"), hwRes,
@@ -491,10 +497,6 @@ public static class HardwareQaCertificate
             && stage == HardwareQaStage.Final
             && (draft?.IntakeBaselineRecorded == true || string.Equals(draft?.Benchmark?.Mode, "baseline", StringComparison.OrdinalIgnoreCase));
 
-        var allowedCertItems = certificateItems is null
-            ? null
-            : new HashSet<string>(certificateItems, StringComparer.OrdinalIgnoreCase);
-
         if (allowedCertItems is not null)
         {
             foreach (var test in TestPlan.TestCatalog.All)
@@ -552,7 +554,10 @@ public static class HardwareQaCertificate
             };
         }
 
+        // The charts come straight from the latest results, so a list of what belongs on this certificate has to hold for them too.
         var stressCharts = CaptureStressCharts(store, items, draft);
+        if (allowedCertItems is not null)
+            stressCharts.RemoveAll(c => !allowedCertItems.Contains(c.ItemId));
 
         var verdict = ComputeVerdict(items);
         var digestHex = ComputeVerificationHash(when, resolvedMachine, vendorModel, serial, verdict, items, benchmarkSummary);
@@ -800,8 +805,8 @@ public static class HardwareQaCertificate
               .Append(E(SpeedText(bench))).Append("</span><span>").Append(E(Localization.CoreText.L("Cert.SeePage", 2))).Append("</span></div>");
         }
 
-        // Subsystem Verification Table
-        sb.Append("<table data-testid=\"qa-items-table\"><thead><tr><th>").Append(E(Localization.CoreText.L("Cert.ColSubsystem")))
+        // Subsystem Verification Table; none when only the speed was measured
+        if (visibleItems.Count > 0) sb.Append("<table data-testid=\"qa-items-table\"><thead><tr><th>").Append(E(Localization.CoreText.L("Cert.ColSubsystem")))
           .Append("</th><th>").Append(E(Localization.CoreText.L("Cert.ColStatus")))
           .Append("</th><th>").Append(E(Localization.CoreText.L("Cert.ColMeasuredResult"))).Append("</th></tr></thead><tbody>");
         string? currentGroup = null;
@@ -818,7 +823,7 @@ public static class HardwareQaCertificate
               .Append("<td><span class=\"pill ").Append(pillCls).Append("\">").Append(E(pillText)).Append("</span></td>")
               .Append("<td>").Append(E(item.Summary)).Append("</td></tr>");
         }
-        sb.Append("</tbody></table>");
+        if (visibleItems.Count > 0) sb.Append("</tbody></table>");
 
         if (b?.TechnicianNotes is { Length: > 0 } notes)
         {

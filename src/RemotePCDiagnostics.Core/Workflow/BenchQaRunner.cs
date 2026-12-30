@@ -161,11 +161,13 @@ public sealed class BenchQaRunner
 
     /// <summary>The id printed on the certificate at <see cref="LastSavedCertificatePath"/>. Building it again gives another id (it covers the time).</summary>
     public string? LastSavedCertificateId { get; private set; }
+    public DateTimeOffset? LastSavedCertificateUtc { get; private set; }
 
     private void SaveCertificate(WorkflowService service, HardwareQaStage? stage)
     {
-        LastSavedCertificatePath = service.SaveHardwareQaCertificate(out var saved, out _, prefs?.Current.Branding, physicalQa?.Current, stage: stage);
+        LastSavedCertificatePath = service.SaveHardwareQaCertificate(out var saved, out _, prefs?.Current.Branding, physicalQa?.Current, stage: stage, forService: false);
         LastSavedCertificateId = LastSavedCertificatePath is null ? null : saved.CertificateId;
+        LastSavedCertificateUtc = LastSavedCertificatePath is null ? null : DateTimeOffset.UtcNow;
     }
 
     public bool IncludeStress { get; private set; } = true;
@@ -379,6 +381,8 @@ public sealed class BenchQaRunner
                     addedSlugs.Add(slug);
             }
         }
+        // The quick checks before the drive self-test and the cooling test, so a problem shows early instead of after minutes of scans.
+        addedSlugs = [.. addedSlugs.OrderBy(s => TestPlan.TestCatalog.ForModule(s)?.Place is null or TestPlan.TestPlace.Checks ? 0 : 1)];
         var gpuMemory = selected.Contains(GpuMemoryItemId) && diag.CanRun(ModuleSlugs.GpuMemory);
         // Keyboard and display keep their own steps below; the rest of the guided steps follow them in GuidedItemIds order.
         var guidedItems = GuidedItemIds.Where(id => id is not ("keyboard" or "display") && selected.Contains(id) && GuidedCanRun(id)).ToList();

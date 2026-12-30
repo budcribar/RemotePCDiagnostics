@@ -231,6 +231,8 @@ public sealed partial class WorkflowService(
             }
             Raise();
         }
+        // Nothing to choose in the review: straight on to the report.
+        if (State is { Stage: WorkflowStage.Review, Fixes.Count: 0 } && OnlyMeasures && MeasuredInFirstCheck) await StartAsync(CancellationToken.None).ConfigureAwait(false);
     }
 
     /// <summary>The review from the latest results: the fixes to choose from and what was found.</summary>
@@ -1189,9 +1191,10 @@ public sealed partial class WorkflowService(
         ShopBranding? overrideBranding = null,
         PhysicalBenchQaSnapshot? physicalQa = null,
         HardwareQaStage? stage = null,
-        QaDraft? draft = null)
+        QaDraft? draft = null,
+        bool forService = true)
     {
-        html = BuildHardwareQaCertificate(out snapshot, out var path, overrideBranding, physicalQa, stage, draft);
+        html = BuildHardwareQaCertificate(out snapshot, out var path, overrideBranding, physicalQa, stage, draft, forService);
         return path is not null && WriteHardwareQaCertificate(path, html) ? path : null;
     }
 
@@ -1200,21 +1203,23 @@ public sealed partial class WorkflowService(
     /// <see cref="SaveHardwareQaCertificate(ShopBranding?, PhysicalBenchQaSnapshot?, HardwareQaStage?)"/> would put it (null when this
     /// PC has no such folder).
     /// </summary>
+    /// <param name="forService">False for a run of its own (the QA page), also while a finished service is still open.</param>
     public string BuildHardwareQaCertificate(
         out HardwareQaSnapshot snapshot,
         out string? defaultPath,
         ShopBranding? overrideBranding = null,
         PhysicalBenchQaSnapshot? physicalQa = null,
         HardwareQaStage? stage = null,
-        QaDraft? draft = null)
+        QaDraft? draft = null,
+        bool forService = true)
     {
         var when = DateTimeOffset.Now;
         var branding = ResolveBranding(overrideBranding);
         var machine = !string.IsNullOrWhiteSpace(session?.MachineName) ? session.MachineName : State.Machine;
         var activeDraft = draft ?? _qaDrafts?.Load();
         // During a service the certificate is about that service: its tests, and the speed only when it was measured for it.
-        var service = State.Service;
-        var measured = service?.Benchmark != false;
+        var service = forService ? State.Service : null;
+        var measured = service is null || MeasuredFor(service);
         var effectiveStage = stage ?? activeDraft?.Stage ?? HardwareQaStage.Final;
         snapshot = HardwareQaCertificate.Capture(
             results,
@@ -1227,7 +1232,7 @@ public sealed partial class WorkflowService(
             draft: activeDraft,
             beforeBenchmark: measured ? bench.Before : null,
             afterBenchmark: measured ? bench.After : null,
-            certificateItems: service is null ? null : service.Tests.Select(TestPlan.TestCatalog.Find).OfType<TestPlan.TestInfo>().Select(TestPlan.TestCatalog.EffectiveCertItemId).ToList(),
+            certificateItems: service is null ? null : TestsOf(service).Select(TestPlan.TestCatalog.EffectiveCertItemId).ToList(),
             catalog: diag.Catalog,
             changes: service is null ? null : AppliedFixes(State));
         _qaDrafts?.SaveFromSnapshot(snapshot);

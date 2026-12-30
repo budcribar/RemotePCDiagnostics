@@ -37,8 +37,11 @@ public sealed partial class WorkflowService
     private List<MemorySuggestion> SuggestionsOf(IReadOnlyList<IDiagnosticModule> modules) =>
         modules.OfType<CleanupScanModule>().Where(m => State.Service is not null || !diag.IsTurnedOff(m.Name)).SelectMany(m => m.Suggestions).ToList();
 
+    /// <summary>The service only measures the speed: no checks, so never anything to fix, and it goes from the first step to the report.</summary>
+    public bool OnlyMeasures => State.Service is { Benchmark: true, Tests.Count: 1 };
+
     /// <summary>This service's first check already measured the benchmark.</summary>
-    private bool MeasuredInFirstCheck => State.Service is { Benchmark: true } plan && CanReuseBeforeBenchmark && bench.Before!.TimeUtc >= plan.StartedUtc;
+    private bool MeasuredInFirstCheck => State.Service is { } plan && CanReuseBeforeBenchmark && MeasuredFor(plan);
 
     private List<IDiagnosticModule> ServiceModules(IEnumerable<string> testIds)
     {
@@ -52,7 +55,7 @@ public sealed partial class WorkflowService
         if (Busy || State.IsRunning || State.Stage == WorkflowStage.Checking) return Task.CompletedTask;
         _qaDrafts?.Clear(); // rows of an earlier PC visit don't belong on this service's certificate
         var tests = TestCatalog.Normalize(plan.Tests).Where(id => CanTest(TestCatalog.Find(id)!)).ToList();
-        return RunChecksAsync(plan with { Tests = tests, StartedUtc = Clock.GetUtcNow(), First = [], FirstFinishedUtc = null, FirstReportPath = null, Last = [], CertificatePath = null },
+        return RunChecksAsync(plan with { Tests = tests, StartedUtc = Clock.GetUtcNow(), Earlier = Finished(), EarlierBenchmarkUtc = bench.Before?.TimeUtc, First = [], FirstFinishedUtc = null, FirstReportPath = null, Last = [], CertificatePath = null },
             forceRerun: true, ct);
     }
 
@@ -66,6 +69,12 @@ public sealed partial class WorkflowService
         void OnResult(object? sender, DiagnosticResult r)
         {
             UpdateCheckItem(r.ModuleName, item => item with { Status = r.Status, Message = r.Message });
+            Counted();
+        }
+        void Counted()
+        {
+            if (State.Stage == WorkflowStage.Checking)
+                Status = Localization.CoreText.L("Workflow.RunningProgress", CompletedChecksCount, TotalChecksCount);
             Raise();
         }
         void OnProgress(object? sender, (string ModuleName, CheckProgress? Progress) e)
@@ -84,9 +93,10 @@ public sealed partial class WorkflowService
         {
             var ok = run.Measurements.Any(m => m.Median is not null);
             UpdateCheckItem(TestCatalog.Benchmark, item => item with { Status = ok ? DiagnosticStatus.Ok : DiagnosticStatus.Warning, Message = "" });
-            Raise();
+            Counted();
         }
         Tests?.UseForService(plan.Tests);
+        Counted();
         if (measures)
         {
             bench.Changed += OnBenchmark;
@@ -112,8 +122,24 @@ public sealed partial class WorkflowService
     /// <summary>The service's tests as their latest results stand; tests that can't run here or haven't run are left out.</summary>
     private List<ServiceTest> Results(ServicePlan plan) => ServiceModules(plan.Tests)
         .Select(m => (Module: m, Result: results.Get(m.Name)))
-        .Where(x => x.Result.Status is DiagnosticStatus.Ok or DiagnosticStatus.Warning or DiagnosticStatus.Error && !Checks.CheckEnableRules.IsTurnedOff(x.Result))
+        .Where(x => RanFor(plan, x.Result) && x.Result.Status is DiagnosticStatus.Ok or DiagnosticStatus.Warning or DiagnosticStatus.Error && !Checks.CheckEnableRules.IsTurnedOff(x.Result))
         .Select(x => new ServiceTest(TestCatalog.ForModule(x.Module.Name)!.Id, diag.Catalog.DisplayName(x.Module.Name), x.Result.Status, x.Result.Message)).ToList();
+
+    private Dictionary<string, DateTimeOffset> Finished() => results.Snapshot.Values
+        .Where(r => r.InstanceKey is null && r.Status is not (DiagnosticStatus.NotRun or DiagnosticStatus.Running)).DistinctBy(r => r.ModuleName).ToDictionary(r => r.ModuleName, r => r.Timestamp);
+
+    /// <summary>The latest results are kept across runs; one the PC had before the service started isn't about it.</summary>
+    private static bool RanFor(ServicePlan plan, DiagnosticResult r) => !plan.Earlier.TryGetValue(r.ModuleName, out var before) || before != r.Timestamp;
+
+    /// <summary>The before pass was taken for this service, not for an earlier one.</summary>
+    private bool MeasuredFor(ServicePlan plan) => plan.Benchmark && bench.Before is { } b && b.TimeUtc != plan.EarlierBenchmarkUtc;
+
+    /// <summary>The service's tests without the ones that only have a result from before it (skipped this time, or stopped before they ran).</summary>
+    private IEnumerable<TestInfo> TestsOf(ServicePlan plan) => plan.Tests.Select(TestCatalog.Find).OfType<TestInfo>()
+        .Where(t => t.Modules.Select(results.Get).Where(r => r.Status != DiagnosticStatus.NotRun).ToList() is not { Count: > 0 } ran || ran.Any(r => RanFor(plan, r)));
+
+    /// <summary>The speed measured for the open review: null when its service doesn't measure it, whatever was measured before.</summary>
+    public BenchmarkRun? ReviewBenchmark => State.Service is not { } plan || MeasuredFor(plan) ? bench.Before : null;
 
     /// <summary>The service's tests as they stand now; empty without a service.</summary>
     public IReadOnlyList<ServiceTest> CurrentResults => State.Service is { } plan ? Results(plan) : [];

@@ -31,14 +31,15 @@
     @for (var i = 1; i <= 3; i++)
     {
         var n = i;
-        var done = n < step;
+        var skipped = n == 2 && step > 2 && Flow.OnlyMeasures;
+        var done = n < step && !skipped;
         <li class="sp-step @(n == shown ? "is-now" : "") @(done ? "is-done" : "")" aria-current="@(n == shown ? "step" : null)">
             @* Step 1 stays open to look back at; from there, the current step leads back here. *@
             @if ((n == 1 && step > 1 && HasFirst(s) && !firstCheck) || (firstCheck && n == step))
             {
-                <button type="button" data-testid="service-step-@n" @onclick="() => _showFirst = n == 1">@StepLabel(n, done)</button>
+                <button type="button" data-testid="service-step-@n" @onclick="() => _showFirst = n == 1">@StepLabel(n, done, skipped)</button>
             }
-            else { <span data-testid="service-step-@n">@StepLabel(n, done)</span> }
+            else { <span data-testid="service-step-@n">@StepLabel(n, done, skipped)</span> }
         </li>
     }
 </ol>
@@ -86,14 +87,15 @@ else
     private static bool HasFirst(WorkflowState s) => s.Service is { } plan && (plan.First.Count > 0 || plan.FirstReportPath is not null);
 
     /// <summary>1 check, 2 fix, 3 reports.</summary>
-    private static int StepOf(WorkflowState s) => s.Stage switch
+    private int StepOf(WorkflowState s) => s.Stage switch
     {
         WorkflowStage.Done => 3,
+        WorkflowStage.Reporting when Flow.OnlyMeasures => 3,
         WorkflowStage.Review => 2,
         _ => s.IsRunning ? 2 : 1,
     };
 
-    private RenderFragment StepLabel(int n, bool done) => @<text><span class="sp-num" aria-hidden="true">@(done ? "✓" : n.ToString())</span>@L(n == 1 ? "Service.StepCheck" : n == 2 ? "Service.StepFix" : "Service.StepReport")</text>;
+    private RenderFragment StepLabel(int n, bool done, bool skipped) => @<text><span class="sp-num" aria-hidden="true">@(done ? "✓" : skipped ? "–" : n.ToString())</span>@L(n == 1 ? "Service.StepCheck" : n == 2 ? "Service.StepFix" : "Service.StepReport")@if (skipped) { <span class="meta">@CoreText.L("Status.Skipped")</span> }</text>;
 
     private string? BusyReason => RunGate.BusyReason(RunKind.Workflow, Screen, Diagnostics, App.BenchQa, null, Bench);
 
@@ -496,7 +498,7 @@ else
             var checks = Flow.CheckItems.Count > 0
                 ? Flow.CheckItems
                 : Flow.CurrentResults.Select(t => new WorkflowCheckItem(t.Id, t.Title, t.Status, t.Message)).ToList();
-            var html = ClientReport.BuildIntake(s, checks, generated, s.Branding ?? App.Preferences?.Current.Branding, App.SimulatedPc);
+            var html = ClientReport.BuildIntake(s, checks, generated, s.Branding ?? App.Preferences?.Current.Branding, App.SimulatedPc, Flow.ReviewBenchmark);
             var upload = ShopRelayClient.CreateIntakeReportRequest(Session.MachineName, html, ClientReport.IntakeVerdict(checks), generated.ToUniversalTime());
             var result = await (App.ShopRelay ?? new ShopRelayClient()).PublishReportAsync(relay, App.Preferences!.Current.ShopApiKey!.Trim(), upload);
             _message = result switch

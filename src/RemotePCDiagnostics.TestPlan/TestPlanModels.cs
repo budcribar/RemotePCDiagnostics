@@ -135,7 +135,7 @@ public sealed record ShopTestPlan
 
     /// <summary>
     /// Every test that existed when this list was saved, ticked or not. A test that isn't here is newer than the list, not turned off:
-    /// <see cref="Normalized"/> adds it to the presets it belongs in. Null: saved before lists recorded this.
+    /// <see cref="Normalized"/> adds it to the presets and the intake list it belongs in. Null: saved before lists recorded this.
     /// </summary>
     public IReadOnlyList<string>? KnownTests { get; init; }
 
@@ -180,7 +180,8 @@ public sealed record ShopTestPlan
         }
         if (presets.Count == 0) presets.AddRange(BuiltInPresets.All);
         var def = presets.FirstOrDefault(p => string.Equals(p.Id, DefaultPresetId, StringComparison.OrdinalIgnoreCase)) ?? presets[0];
-        var normIntake = IntakeTests is null ? null : TestCatalog.Normalize(IntakeTests);
+        // The intake list is a list like a shop's own preset: it takes the new checks when it ticks most of the older ones.
+        var normIntake = IntakeTests is null ? null : TestCatalog.Normalize([.. IntakeTests, .. added.Where(t => TestPlanRules.TakesNewCheck(IntakeTests, t, added)).Select(t => t.Id)]);
         if (normIntake is not null && normIntake.SequenceEqual(BuiltInPresets.DefaultIntakeTests, StringComparer.OrdinalIgnoreCase))
             normIntake = null;
         return this with
@@ -189,7 +190,8 @@ public sealed record ShopTestPlan
             Presets = presets,
             DefaultPresetId = def.Id,
             IntakeTests = normIntake,
-            IntakeBenchmarkTests = BenchmarkTestList.Normalize(IntakeBenchmarkTests),
+            // Empty stays empty: an intake without a benchmark doesn't get one because a benchmark test was added.
+            IntakeBenchmarkTests = BenchmarkTestList.Normalize(IntakeBenchmarkTests is { Count: > 0 } ? BenchmarkTestList.WithAdded(IntakeBenchmarkTests, KnownTests) : []),
             SkipPassing = SkipPassingModes.Normalize(SkipPassing),
             KnownTests = TestCatalog.KnownIds,
             UpdatedBy = string.IsNullOrWhiteSpace(UpdatedBy) ? null : UpdatedBy.Trim(),

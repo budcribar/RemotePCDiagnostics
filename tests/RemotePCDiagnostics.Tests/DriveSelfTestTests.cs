@@ -457,6 +457,24 @@ public class DriveSelfTestTests
     }
 
     [Fact]
+    public async Task A_short_test_that_stands_still_is_stopped_after_ten_minutes()
+    {
+        var running = Nvme(0, NvmeLog(1, 4));
+        var replay = new RecordingReplay([Call("list", Nvme(0, NvmeLog())), Call("start 0 short", running), Call("status 0", running), Call("abort 0", running)]);
+        var now = new DateTimeOffset(2026, 12, 30, 9, 0, 0, TimeSpan.Zero);
+        var start = now;
+        var module = new DriveSelfTestModule(replay.SelfTest, pollEvery: TimeSpan.FromSeconds(30), delay: (t, _) => { now += t; return Task.CompletedTask; }, now: () => now);
+        var said = new List<string>();
+        module.Updated += (_, r) => said.Add(r.Message);
+        var card = (await RunAsync(module)).Cards.Single();
+        Assert.Equal("The short self-test was only at 4% after 10 min and was stopped", card.Headline);
+        Assert.Equal(AreaLevel.Warning, card.Level);
+        Assert.InRange((now - start).TotalMinutes, 10, 11);
+        Assert.Contains(said, m => m.EndsWith("4% done, taking longer than the drive said", StringComparison.Ordinal));
+        Assert.Contains(said, m => m.EndsWith("min left", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task Nvme_extended_test_passes_and_reports_progress()
     {
         var (module, replay) = Replayed([
@@ -686,7 +704,7 @@ public class DriveSelfTestTests
         Assert.Contains(RecordingReplay.SelfTestKey("abort 0"), replay.Asked);
         var card = Assert.Single(report.Cards);
         Assert.Equal(AreaLevel.Warning, card.Level);
-        Assert.Contains("didn't report finishing", card.Headline);
+        Assert.Contains("only at 10% after 10 min", card.Headline);
     }
 
     [Fact]

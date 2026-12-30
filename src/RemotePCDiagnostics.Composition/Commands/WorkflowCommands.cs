@@ -225,7 +225,7 @@ public sealed class WorkflowCommands(
         {
             var generated = DateTimeOffset.Now;
             var checks = ResolveIntakeChecks(s);
-            var html = ClientReport.BuildIntake(s, checks, generated, s.Branding ?? prefs?.Branding, app.SimulatedPc, bench?.Before);
+            var html = ClientReport.BuildIntake(s, checks, generated, s.Branding ?? prefs?.Branding, app.SimulatedPc, flow.ReviewBenchmark);
             upload = ShopRelayClient.CreateIntakeReportRequest(session.MachineName, html, ClientReport.IntakeVerdict(checks), generated.ToUniversalTime(), model, serial);
         }
         else
@@ -253,11 +253,7 @@ public sealed class WorkflowCommands(
         var relayUrl = !string.IsNullOrWhiteSpace(prefs?.RelayServerUrl) ? prefs!.RelayServerUrl : session.ServerUri?.ToString();
         if (!apiKey.StartsWith(ShopRelayClient.ApiKeyPrefix, StringComparison.Ordinal) || !ShopRelayClient.TryParseRelayUri(relayUrl, out var relayUri) || relayUri is null)
             return Reply(WorkflowOutcomes.PublishNotSetUp, "Publishing needs the shop API key and relay URL on RPCD's QA & branding page.");
-        var draft = app.Workflow is not null ? QaDraftStore.Default.Load() : null;
-        var stage = draft?.Stage ?? HardwareQaStage.Final;
-        var snapshot = HardwareQaCertificate.Capture(store, session.MachineName, DateTimeOffset.Now,
-            prefs?.Branding, physicalQa: app.PhysicalQa?.Current, simulated: app.SimulatedPc, stage: stage, draft: draft,
-            beforeBenchmark: bench?.Before, afterBenchmark: bench?.After);
+        var snapshot = QaSnapshot(prefs?.Branding);
         var html = HardwareQaCertificate.BuildHtml(snapshot);
         var upload = ShopRelayClient.CreateQaCertificateRequest(snapshot, html);
         var relay = app.ShopRelay ?? new ShopRelayClient();
@@ -284,7 +280,7 @@ public sealed class WorkflowCommands(
         {
             var generated = DateTimeOffset.Now;
             var checks = ResolveIntakeChecks(s);
-            var html = ClientReport.BuildIntake(s, checks, generated, s.Branding ?? prefs?.Branding, app.SimulatedPc, bench?.Before);
+            var html = ClientReport.BuildIntake(s, checks, generated, s.Branding ?? prefs?.Branding, app.SimulatedPc, flow.ReviewBenchmark);
             upload = ShopRelayClient.CreateIntakeReportRequest(session.MachineName, html, ClientReport.IntakeVerdict(checks), generated.ToUniversalTime(), model, serial);
         }
         else
@@ -296,14 +292,28 @@ public sealed class WorkflowCommands(
         return Reply("report_built", JsonSerializer.Serialize(upload));
     }
 
+    /// <summary>
+    /// The certificate to publish: the open service's own (only its tests), or everything the QA run and the PC have when there is no
+    /// service or the QA run is newer.
+    /// </summary>
+    private HardwareQaSnapshot QaSnapshot(ShopBranding? branding)
+    {
+        var s = flow.State;
+        if (s is { Service: not null, Stage: WorkflowStage.Done or WorkflowStage.Review } && !(app.BenchQa?.LastSavedCertificateUtc > (s.FinishedUtc ?? s.ReviewedUtc)))
+        {
+            flow.BuildHardwareQaCertificate(out var own, out _, branding, app.PhysicalQa?.Current, s.Stage == WorkflowStage.Done ? HardwareQaStage.Final : HardwareQaStage.Intake);
+            return own;
+        }
+        var draft = app.Workflow is not null ? QaDraftStore.Default.Load() : null;
+        return HardwareQaCertificate.Capture(store, session.MachineName, DateTimeOffset.Now,
+            branding, physicalQa: app.PhysicalQa?.Current, simulated: app.SimulatedPc, stage: draft?.Stage ?? HardwareQaStage.Final, draft: draft,
+            beforeBenchmark: bench?.Before, afterBenchmark: bench?.After);
+    }
+
     private WorkflowActReply BuildQaReply()
     {
         var prefs = app.Preferences?.Current;
-        var draft = app.Workflow is not null ? QaDraftStore.Default.Load() : null;
-        var stage = draft?.Stage ?? HardwareQaStage.Final;
-        var snapshot = HardwareQaCertificate.Capture(store, session.MachineName, DateTimeOffset.Now,
-            prefs?.Branding, physicalQa: app.PhysicalQa?.Current, simulated: app.SimulatedPc, stage: stage, draft: draft,
-            beforeBenchmark: bench?.Before, afterBenchmark: bench?.After);
+        var snapshot = QaSnapshot(prefs?.Branding);
         var html = HardwareQaCertificate.BuildHtml(snapshot);
         var upload = ShopRelayClient.CreateQaCertificateRequest(snapshot, html);
         return Reply("report_built", JsonSerializer.Serialize(upload));
@@ -351,7 +361,7 @@ public sealed class WorkflowCommands(
     {
         if (flow.CheckItems.Count > 0)
             return flow.CheckItems;
-        if (s.Service?.First is { Count: > 0 } first)
+        if (s.Service?.First is { } first) // also when empty: a benchmark-only service has no checks, and older results aren't its own
             return first.Select(t => new WorkflowCheckItem(t.Id, t.Title, t.Status, t.Message)).ToList();
         return store.Snapshot.Values
             .Where(r => r.Status != DiagnosticStatus.NotRun)
