@@ -70,6 +70,31 @@ public sealed class WorkflowCommands(
                 await RefreshShopTestPlanAsync(cancellationToken).ConfigureAwait(false);
                 if (app.TestSettings?.Settings.Plan is { } shopPlan && flow.RunTests is not null)
                 {
+                    if (!string.IsNullOrWhiteSpace(request.Preset))
+                    {
+                        var wanted = request.Preset.Trim();
+                        var preset = shopPlan.Find(wanted)
+                            ?? shopPlan.Presets.FirstOrDefault(p => string.Equals(p.Name, wanted, StringComparison.OrdinalIgnoreCase));
+                        if (preset is null)
+                            return Reply(WorkflowOutcomes.UnknownPreset,
+                                $"No test preset matches \"{wanted}\". Available: {string.Join(", ", shopPlan.Presets.Select(p => p.Id))}.");
+                        var remotePresetTests = preset.Tests
+                            .Where(id => TestPlan.TestCatalog.Find(id) is { } t
+                                && t.Place != TestPlan.TestPlace.HandsOn)
+                            .ToList();
+                        if (remotePresetTests.Count == 0)
+                            return Reply(WorkflowOutcomes.NeedsPerson, "That preset only contains hands-on tests that require someone at the PC.");
+                        var presetPlan = new ServicePlan
+                        {
+                            PresetId = preset.Id,
+                            Name = preset.Name,
+                            Tests = remotePresetTests,
+                            MakeCertificate = preset.MakeCertificate,
+                            StressLength = preset.StressLength,
+                        };
+                        return StartChecks(() => flow.StartServiceAsync(presetPlan));
+                    }
+
                     var remoteIntake = shopPlan.EffectiveIntakeTests
                         .Where(id => TestPlan.TestCatalog.Find(id) is { } t
                             && t.Place != TestPlan.TestPlace.HandsOn)
@@ -91,6 +116,10 @@ public sealed class WorkflowCommands(
                         };
                         return StartChecks(() => flow.StartServiceAsync(intakePlan));
                     }
+                }
+                else if (!string.IsNullOrWhiteSpace(request.Preset))
+                {
+                    return Reply(WorkflowOutcomes.UnknownPreset, "No shop test plan is configured on this PC.");
                 }
                 return StartChecks(() => flow.RunChecksAsync(forceRerun: forceRerun));
             }

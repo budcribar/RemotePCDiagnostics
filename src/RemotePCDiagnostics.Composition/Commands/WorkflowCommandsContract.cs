@@ -55,7 +55,7 @@ public static class WorkflowOutcomes
         Published = "published", PublishFailed = "publish_failed", PublishNotSetUp = "publish_not_set_up", NotDone = "not_done",
         ChangeStarted = "change_started", ActionUnavailable = "action_unavailable", NoReport = "no_report", InvalidArgument = "invalid_argument",
         QaStarted = "qa_started", Running = "running", NeedsPerson = "needs_person", UnknownItem = "unknown_item", Unavailable = "unavailable",
-        Stopping = "stopping";
+        Stopping = "stopping", UnknownPreset = "unknown_preset";
 }
 
 public sealed record WorkflowStateRequest;
@@ -63,7 +63,7 @@ public sealed record WorkflowStateRequest;
 /// <summary>Json: the workflow-data JSON (stage, busy, status, checks, fixes, signIn, reportFixes, canChange, changeMessage, ...).</summary>
 public sealed record WorkflowStateReply(string Json);
 
-public sealed record WorkflowActRequest(string Action, IReadOnlyList<string>? FixIds = null, string? FixId = null, bool StartOver = false);
+public sealed record WorkflowActRequest(string Action, IReadOnlyList<string>? FixIds = null, string? FixId = null, bool StartOver = false, string? Preset = null);
 
 /// <summary>Json: the workflow-data JSON after the action.</summary>
 public sealed record WorkflowActReply(string Outcome, string? Json = null, string? Message = null);

@@ -844,6 +844,54 @@ public class WorkflowTests
     }
 
     [Fact]
+    public async Task Typed_start_checks_resolves_custom_preset_and_rejects_unknown_or_hands_on_only()
+    {
+        var (flow, _, _, _, _) = MakeFull();
+        IReadOnlyCollection<string>? ranTests = null;
+        flow.RunTests = (tests, _, _) => { ranTests = tests; return Task.FromResult(true); };
+        var results = new ResultStore();
+        var diag = new DiagnosticsService(results, []);
+        var testSettings = new RemotePCDiagnostics.Core.Checks.TestSettingsService(new MemoryTestSettingsStore());
+        testSettings.ApplyShopPlan(new RemotePCDiagnostics.TestPlan.ShopTestPlan
+        {
+            DefaultPresetId = "remote-intake",
+            Presets =
+            [
+                new RemotePCDiagnostics.TestPlan.TestPreset
+                {
+                    Id = "remote-intake",
+                    Name = "Remote Intake",
+                    Tests = ["Osquery", "DriveHealth", "KeyboardTest"],
+                    StressLength = RemotePCDiagnostics.TestPlan.StressLength.Extended,
+                    MakeCertificate = true,
+                },
+                new RemotePCDiagnostics.TestPlan.TestPreset
+                {
+                    Id = "bench-only",
+                    Name = "Bench Only",
+                    Tests = ["KeyboardTest"],
+                },
+            ],
+        });
+        var commands = new RemotePCDiagnostics.Commands.WorkflowCommands(flow, new ChecksScreenState(diag, results), diag, results, null,
+            new RemotePCDiagnostics.UI.AppServices(TestSettings: testSettings), new SessionContext(SessionMode.Remote));
+
+        var unknown = await commands.ActAsync(new("start_checks", Preset: "does-not-exist"), CancellationToken.None);
+        Assert.Equal("unknown_preset", unknown.Outcome);
+
+        var benchOnly = await commands.ActAsync(new("start_checks", Preset: "bench-only"), CancellationToken.None);
+        Assert.Equal("needs_person", benchOnly.Outcome);
+
+        var started = await commands.ActAsync(new("start_checks", Preset: "Remote Intake"), CancellationToken.None);
+        Assert.Equal("checks_started", started.Outcome);
+        for (var i = 0; i < 500 && flow.State.Stage != WorkflowStage.Review; i++) await Task.Delay(10);
+        Assert.Equal(WorkflowStage.Review, flow.State.Stage);
+        Assert.Equal("remote-intake", flow.State.Service?.PresetId);
+        Assert.NotNull(ranTests);
+        Assert.DoesNotContain("KeyboardTest", ranTests!);
+    }
+
+    [Fact]
     public async Task Typed_qa_run_is_unavailable_without_the_runner_and_refuses_guided_items()
     {
         var (flow, _, _, _, _) = MakeFull();
