@@ -6,6 +6,7 @@ using RemotePCDiagnostics.Core.VideoPlayback;
 using SharpGen.Runtime;
 using Vortice.Direct3D;
 using Vortice.Direct3D11;
+using Vortice.DXGI;
 using Vortice.MediaFoundation;
 
 namespace RemotePCDiagnostics.Host.Video;
@@ -76,7 +77,9 @@ public sealed class MediaFoundationVideoSource(ILogger? log = null, string? clip
             if (!_started) { MediaFactory.MFStartup(useLightVersion: false).CheckError(); _started = true; }
             var hr = D3D11.D3D11CreateDevice(null, DriverType.Hardware, DeviceCreationFlags.VideoSupport | DeviceCreationFlags.BgraSupport,
                 [FeatureLevel.Level_11_1, FeatureLevel.Level_11_0, FeatureLevel.Level_10_1, FeatureLevel.Level_10_0], out ID3D11Device? device);
-            if (hr.Failure || device is null)
+            // Without a graphics driver Windows still hands out its Basic Render Driver, which is the processor: frames come back as
+            // DXGI surfaces, so the test would say the graphics chip decoded them.
+            if (hr.Failure || device is null || IsSoftware(device))
             {
                 device?.Dispose();
                 throw new VideoPlaybackUnavailableException("No graphics chip with video support is available to this app (Remote Desktop, or only the basic display driver).");
@@ -99,6 +102,13 @@ public sealed class MediaFoundationVideoSource(ILogger? log = null, string? clip
             log.Info($"Video playback: D3D11 device level={device.FeatureLevel}");
             return manager;
         }
+    }
+
+    private static bool IsSoftware(ID3D11Device device)
+    {
+        using var dxgi = device.QueryInterfaceOrNull<IDXGIDevice>();
+        if (dxgi is null || dxgi.GetAdapter(out var adapter).Failure || adapter is null) return false;
+        using (adapter) return adapter.Description.VendorId == GpuAdapterInfo.MicrosoftVendorId;
     }
 
     private ID3D11Device? Device() { lock (_gate) return _device; }

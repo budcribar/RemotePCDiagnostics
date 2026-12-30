@@ -18,11 +18,13 @@ public static class ProcessProtection
         "MsMpEng", "MsMpEng.exe", "SecurityHealthService", "SecurityHealthService.exe",
         "audiodg", "audiodg.exe", "conhost", "conhost.exe", "dllhost", "dllhost.exe",
         "WmiPrvSE", "WmiPrvSE.exe", "ctfmon", "ctfmon.exe",
+        // Installing or removing Windows files right now (ending it can damage the component store), and the sign-in screen.
+        "TiWorker", "TiWorker.exe", "TrustedInstaller", "TrustedInstaller.exe", "LogonUI", "LogonUI.exe",
         // Service-hosting collector: use its Manual-only service recommendation, never generic End task.
         "StandardCollector.Service", "StandardCollector.Service.exe",
         // Linux / macOS core system and session processes
         "systemd", "init", "launchd", "kthreadd",
-        "dbus-daemon", "dbus-broker", "polkitd", "sshd", "NetworkManager",
+        "dbus-daemon", "dbus-broker", "polkitd", "sshd", "sshd-session", "NetworkManager",
         "gdm", "gdm3", "lightdm", "sddm", "gnome-shell", "Xorg", "Xwayland",
         "systemd-journald", "systemd-journal", "systemd-udevd", "systemd-logind",
         "systemd-resolved", "systemd-resolve", "systemd-oomd",
