@@ -5944,7 +5944,7 @@
     <value>L'Agent n'est pas connecté : les réparations qui en ont besoin ne sont pas listées.</value>
   </data>
   <data name="Service.AllPass" xml:space="preserve">
-    <value>Terminé. Les {0} tests sont réussis.</value>
+    <value>Terminé. Tests réussis : {0}, tous.</value>
   </data>
   <data name="Service.Back" xml:space="preserve">
     <value>Retour au service</value>
@@ -6096,11 +6096,14 @@
   <data name="Service.TestAgain" xml:space="preserve">
     <value>Tester à nouveau</value>
   </data>
+  <data name="Service.NothingTicked" xml:space="preserve">
+    <value>Cochez d’abord au moins un test.</value>
+  </data>
   <data name="Service.TestCount" xml:space="preserve">
-    <value>{0} tests</value>
+    <value>Tests : {0}</value>
   </data>
   <data name="Service.TestsAndCertificate" xml:space="preserve">
-    <value>{0} tests et un certificat QA</value>
+    <value>Tests : {0}, et un certificat QA</value>
   </data>
   <data name="Service.TestsDone" xml:space="preserve">
     <value>{0} tests faits sur {1}</value>

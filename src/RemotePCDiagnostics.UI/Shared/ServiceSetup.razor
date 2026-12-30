@@ -16,7 +16,7 @@
             <input type="radio" name="service-config" checked="@picked" disabled="@Disabled" @onchange="() => Pick(p)" />
             <span>
                 <strong>@p.Name</strong>
-                <span class="meta">@L((picked ? _certificate ?? p.MakeCertificate : p.MakeCertificate) ? "Service.TestsAndCertificate" : "Service.TestCount", count)</span>
+                <span class="meta">@L(p.MakeCertificate ? "Service.TestsAndCertificate" : "Service.TestCount", count)</span>
             </span>
         </label>
     }
@@ -36,20 +36,19 @@
                        BenchmarkTitleFor="Core.Benchmarks.ShopBenchmarkTests.Title" BenchmarkVisible="Bench.CanRunTest"
                        Localize="UiText.L"
                        Collapsible="true" InitiallyOpen="Array.Empty<string>()" ShowCertificateChip="false" Disabled="Disabled" OnChange="Change" />
-        <label class="sp-check">
-            <input type="checkbox" data-testid="service-make-certificate" checked="@MakeCertificate" disabled="@Disabled" @onchange="e => _certificate = e.Value is true" />
-            <span>@L("Service.MakeCertificate")</span>
-        </label>
     </div>
 }
 
 @code {
     [Parameter] public bool Disabled { get; set; }
+    /// <summary>Another configuration or other ticks.</summary>
+    [Parameter] public EventCallback OnChanged { get; set; }
+    /// <summary>Nothing this PC can run is ticked.</summary>
+    public bool Empty => !Ticked.Any(Offered);
 
     private string? _picked;
     private IReadOnlyList<string>? _tests;
     private IReadOnlyList<string>? _benchmark;
-    private bool? _certificate;
     private bool _open;
 
     private ShopTestPlan Plan => App.TestSettings?.Settings.Plan ?? ShopTestPlan.BuiltIn;
@@ -58,27 +57,27 @@
     private IReadOnlyList<string> Ticked => _tests ?? Current.Tests;
     private IReadOnlyList<string> BenchmarkChoice => _benchmark ?? Current.BenchmarkChoice;
     private IReadOnlyList<string> BenchmarkTicked => Ticked.Contains(TestCatalog.Benchmark, StringComparer.OrdinalIgnoreCase) ? BenchmarkChoice : [];
-    private bool MakeCertificate => _certificate ?? Current.MakeCertificate;
     private bool Offered(string testId) => TestCatalog.Find(testId) is { } t && Flow.CanTest(t);
-    private bool Changed => MakeCertificate != Current.MakeCertificate || !Ticked.ToHashSet(StringComparer.OrdinalIgnoreCase).SetEquals(Current.Tests)
+    private bool Changed => !Ticked.ToHashSet(StringComparer.OrdinalIgnoreCase).SetEquals(Current.Tests)
         || !BenchmarkTicked.SequenceEqual(Current.EffectiveBenchmarkTests, StringComparer.OrdinalIgnoreCase);
 
     /// <summary>What the service will run, as it stands now.</summary>
     public ServicePlan Build() => new()
     {
-        PresetId = Current.Id, Name = Current.Name, Tests = Ticked.Where(Offered).ToList(), MakeCertificate = MakeCertificate, StressLength = Current.StressLength,
+        PresetId = Current.Id, Name = Current.Name, Tests = Ticked.Where(Offered).ToList(), MakeCertificate = Current.MakeCertificate, StressLength = Current.StressLength,
         BenchmarkTests = BenchmarkChoice,
     };
 
-    private void Pick(TestPreset p) { _picked = p.Id; UndoChanges(); }
-    private void UndoChanges() { _tests = null; _benchmark = null; _certificate = null; }
+    private Task Pick(TestPreset p) { _picked = p.Id; return UndoChanges(); }
+    private Task UndoChanges() { _tests = null; _benchmark = null; return OnChanged.InvokeAsync(); }
 
-    private void Change(IReadOnlyDictionary<string, bool> ticks)
+    private Task Change(IReadOnlyDictionary<string, bool> ticks)
     {
         var (changes, benchmark) = BenchmarkTestList.Split(ticks, BenchmarkTicked);
         var set = Ticked.ToHashSet(StringComparer.OrdinalIgnoreCase);
         foreach (var (id, on) in changes) { if (on) set.Add(id); else set.Remove(id); }
         _tests = TestCatalog.Normalize(set);
         _benchmark = benchmark ?? _benchmark;
+        return OnChanged.InvokeAsync();
     }
 }

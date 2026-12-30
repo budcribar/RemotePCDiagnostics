@@ -6096,6 +6096,9 @@
   <data name="Service.TestAgain" xml:space="preserve">
     <value>再テスト</value>
   </data>
+  <data name="Service.NothingTicked" xml:space="preserve">
+    <value>先にテストを 1 つ以上選択してください。</value>
+  </data>
   <data name="Service.TestCount" xml:space="preserve">
     <value>{0} 件のテスト</value>
   </data>

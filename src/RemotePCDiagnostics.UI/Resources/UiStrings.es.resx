@@ -5944,7 +5944,7 @@
     <value>El Agent no está conectado, así que no aparecen las reparaciones que lo necesitan.</value>
   </data>
   <data name="Service.AllPass" xml:space="preserve">
-    <value>Listo. Las {0} pruebas se superan.</value>
+    <value>Listo. Pruebas superadas: {0}, todas.</value>
   </data>
   <data name="Service.Back" xml:space="preserve">
     <value>Volver al servicio</value>
@@ -6096,11 +6096,14 @@
   <data name="Service.TestAgain" xml:space="preserve">
     <value>Probar de nuevo</value>
   </data>
+  <data name="Service.NothingTicked" xml:space="preserve">
+    <value>Marque primero al menos una prueba.</value>
+  </data>
   <data name="Service.TestCount" xml:space="preserve">
-    <value>{0} pruebas</value>
+    <value>Pruebas: {0}</value>
   </data>
   <data name="Service.TestsAndCertificate" xml:space="preserve">
-    <value>{0} pruebas y un certificado de QA</value>
+    <value>Pruebas: {0}, y un certificado de QA</value>
   </data>
   <data name="Service.TestsDone" xml:space="preserve">
     <value>{0} de {1} pruebas hechas</value>

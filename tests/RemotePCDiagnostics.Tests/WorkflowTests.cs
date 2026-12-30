@@ -103,11 +103,12 @@ public class WorkflowTests
         Func<TimeSpan, CancellationToken, Task>? delay = null, ISystemSettings? settings = null, TestSettingsService? checks = null)
     {
         var results = new ResultStore();
-        var diag = new DiagnosticsService(results, modules, checks: checks);
+        MemorySuggestionService? memory = null;
+        var diag = new DiagnosticsService(results, memorySystem is null ? modules : [.. modules, new MemoryScanModule(() => memory), new StorageScanModule(() => memory)], checks: checks);
         var launcher = new ScriptedLauncher(run ?? ((file, args) => ScriptedLauncher.Ok(args.Any(a => a.Contains("RemovedFiles")) ? """{"RemovedFiles":42,"FreedBytes":524288000}""" : """{"Count":0}""")));
         var rem = new RemediationService(new SystemCommandRunner(launcher), new SessionContext(SessionMode.Remote), journal: journal,
             settings: settings ?? new FakeSystemSettings { DefaultDns = "" });
-        var memory = memorySystem is null ? null : new MemorySuggestionService(memorySystem, session: new SessionContext(SessionMode.Remote), settle: TimeSpan.Zero, remediation: rem, journal: journal);
+        memory = memorySystem is null ? null : new MemorySuggestionService(memorySystem, session: new SessionContext(SessionMode.Remote), settle: TimeSpan.Zero, remediation: rem, journal: journal);
         var probes = benchmarkProbes ?? new Probes();
         var bench = new BenchmarkService(new BenchmarkRunner(probes, resolve: (_, _) => Task.CompletedTask), benchmarkStore ?? new MemBenchStore());
         if (benchmarkStore?.Load() is null)
@@ -296,10 +297,10 @@ public class WorkflowTests
     private static WorkflowService MakeWithMemory(IMemorySystem mem)
     {
         var results = new ResultStore();
-        var diag = new DiagnosticsService(results, [new AreaModule("ResourceHogs", Report(PowerPlan))]);
+        var memory = new MemorySuggestionService(mem, session: new SessionContext(SessionMode.Remote), settle: TimeSpan.Zero);
+        var diag = new DiagnosticsService(results, [new AreaModule("ResourceHogs", Report(PowerPlan)), new MemoryScanModule(() => memory), new StorageScanModule(() => memory)]);
         var rem = new RemediationService(new SystemCommandRunner(new ScriptedLauncher((_, _) => ScriptedLauncher.Ok(""))), new SessionContext(SessionMode.Remote));
         var bench = new BenchmarkService(new BenchmarkRunner(new Probes(), resolve: (_, _) => Task.CompletedTask), new MemBenchStore());
-        var memory = new MemorySuggestionService(mem, session: new SessionContext(SessionMode.Remote), settle: TimeSpan.Zero);
         return new WorkflowService(diag, results, rem, bench, new Sys(), new MemFlowStore(), memory, session: new SessionContext(SessionMode.Remote),
             delay: (_, _) => Task.CompletedTask);
     }

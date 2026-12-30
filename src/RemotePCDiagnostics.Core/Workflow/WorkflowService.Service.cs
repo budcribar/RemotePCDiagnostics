@@ -33,6 +33,13 @@ public sealed partial class WorkflowService
     /// <summary>Review with nothing ticked: a service goes straight to its reports.</summary>
     private bool NothingToFix => State is { Service: not null, Approved.Count: 0 };
 
+    /// <summary>The clean-up suggestions of the scans among <paramref name="modules"/>: a scan that isn't part of the run offers no fixes.</summary>
+    private List<MemorySuggestion> SuggestionsOf(IReadOnlyList<IDiagnosticModule> modules) =>
+        modules.OfType<CleanupScanModule>().Where(m => State.Service is not null || !diag.IsTurnedOff(m.Name)).SelectMany(m => m.Suggestions).ToList();
+
+    /// <summary>This service's first check already measured the benchmark.</summary>
+    private bool MeasuredInFirstCheck => State.Service is { Benchmark: true } plan && CanReuseBeforeBenchmark && bench.Before!.TimeUtc >= plan.StartedUtc;
+
     private List<IDiagnosticModule> ServiceModules(IEnumerable<string> testIds)
     {
         var names = testIds.Where(id => id != TestCatalog.Benchmark).Select(TestCatalog.Find).OfType<TestInfo>().SelectMany(t => t.Modules).ToList();
@@ -51,9 +58,10 @@ public sealed partial class WorkflowService
 
     private async Task RunServiceTestsAsync(ServicePlan plan, IReadOnlyList<string> testIds, CancellationToken ct)
     {
-        var tests = plan.BenchmarkInReview ? testIds.ToList() : testIds.Where(id => id != TestCatalog.Benchmark).ToList();
+        var tests = testIds.ToList();
         if (tests.Count == 0 || RunTests is not { } run) return;
-        if (tests.Contains(TestCatalog.Benchmark, StringComparer.OrdinalIgnoreCase))
+        var measures = tests.Contains(TestCatalog.Benchmark, StringComparer.OrdinalIgnoreCase);
+        if (measures)
             await UseServiceBenchmarkTestsAsync(ct).ConfigureAwait(false);
         void OnResult(object? sender, DiagnosticResult r)
         {
@@ -66,7 +74,24 @@ public sealed partial class WorkflowService
             UpdateCheckItem(e.ModuleName, item => item with { Message = p.Message, Step = p.Step, Total = p.Total });
             Raise();
         }
+        void OnBenchmark()
+        {
+            if (bench.Running is null) return;
+            UpdateCheckItem(TestCatalog.Benchmark, item => item with { Status = DiagnosticStatus.Running, Message = bench.Progress ?? Localization.CoreText.L("Status.Running") });
+            Raise();
+        }
+        void OnBenchmarkDone(BenchmarkRun run)
+        {
+            var ok = run.Measurements.Any(m => m.Median is not null);
+            UpdateCheckItem(TestCatalog.Benchmark, item => item with { Status = ok ? DiagnosticStatus.Ok : DiagnosticStatus.Warning, Message = "" });
+            Raise();
+        }
         Tests?.UseForService(plan.Tests);
+        if (measures)
+        {
+            bench.Changed += OnBenchmark;
+            bench.PassFinished += OnBenchmarkDone;
+        }
         results.Changed += OnResult;
         diag.ProgressChanged += OnProgress;
         try
@@ -77,6 +102,8 @@ public sealed partial class WorkflowService
         {
             diag.ProgressChanged -= OnProgress;
             results.Changed -= OnResult;
+            bench.Changed -= OnBenchmark;
+            bench.PassFinished -= OnBenchmarkDone;
             Tests?.UseForService(null);
         }
         ct.ThrowIfCancellationRequested();
@@ -110,6 +137,16 @@ public sealed partial class WorkflowService
         Save(s => s with { Service = plan with { Last = Results(plan), CertificatePath = path } });
     }
 
+    /// <summary>Makes the QA certificate of a finished service from the results it has; nothing runs again. False when it couldn't be saved.</summary>
+    public bool MakeCertificate()
+    {
+        if (State is not { Stage: WorkflowStage.Done, Service: { } plan }) return false;
+        if (plan.CertificatePath is not null) return true;
+        if (SaveHardwareQaCertificate(physicalQa: PhysicalQa?.Current, stage: HardwareQaStage.Final) is not { } path) return false;
+        Save(s => s.Service is { } now ? s with { Service = now with { CertificatePath = path } } : s);
+        return true;
+    }
+
     /// <summary>Runs one test again from the list of problems (the person changed something) and updates the list. Their ticks stay.</summary>
     public async Task RetestAsync(string testId, CancellationToken ct = default)
     {
@@ -126,8 +163,8 @@ public sealed partial class WorkflowService
         try
         {
             await RunServiceTestsAsync(plan, [testId], cts.Token).ConfigureAwait(false);
-            IReadOnlyList<MemorySuggestion> suggestions = memory is null ? [] : [.. memory.Suggestions, .. memory.StorageSuggestions];
-            SaveReview(suggestions, plan, ServiceModules(plan.Tests).Select(m => m.Name).ToHashSet(StringComparer.OrdinalIgnoreCase));
+            var modules = ServiceModules(plan.Tests);
+            SaveReview(SuggestionsOf(modules), plan, modules.Select(m => m.Name).ToHashSet(StringComparer.OrdinalIgnoreCase));
         }
         catch (OperationCanceledException) { Log("test again cancelled"); }
         catch (Exception ex) { LogWarn("test again failed: " + ex); }

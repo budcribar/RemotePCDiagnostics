@@ -391,7 +391,7 @@ public sealed class ThreadSafetyAuditTests
         public void Save(PcTestSettings settings) { BeforeSaved?.Invoke(); saved = settings; }
     }
 
-    private sealed class SlowMemorySystem(Func<CancellationToken, Task<MemorySnapshot>> capture) : IMemorySystem
+    internal sealed class SlowMemorySystem(Func<CancellationToken, Task<MemorySnapshot>> capture) : IMemorySystem
     {
         public MemoryReading ReadMemory() => new(16L << 30, 8L << 30);
         public Task<MemorySnapshot> CaptureAsync(IReadOnlyList<ServiceInfo> s, CancellationToken ct) => capture(ct);

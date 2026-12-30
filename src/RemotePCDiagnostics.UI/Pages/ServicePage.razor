@@ -19,7 +19,7 @@
 @{
     var s = Flow.State;
     var step = StepOf(s);
-    var firstCheck = _showFirst && s.Service is { First.Count: > 0 } && step > 1;
+    var firstCheck = _showFirst && HasFirst(s) && step > 1;
     var shown = firstCheck ? 1 : step;
 }
 <div class="sp-page">
@@ -34,7 +34,7 @@
         var done = n < step;
         <li class="sp-step @(n == shown ? "is-now" : "") @(done ? "is-done" : "")" aria-current="@(n == shown ? "step" : null)">
             @* Step 1 stays open to look back at; from there, the current step leads back here. *@
-            @if ((n == 1 && step > 1 && s.Service is { First.Count: > 0 } && !firstCheck) || (firstCheck && n == step))
+            @if ((n == 1 && step > 1 && HasFirst(s) && !firstCheck) || (firstCheck && n == step))
             {
                 <button type="button" data-testid="service-step-@n" @onclick="() => _showFirst = n == 1">@StepLabel(n, done)</button>
             }
@@ -63,10 +63,11 @@ else
     <section class="sp-section" data-testid="service-start">
         <h2>@L("Service.StartTitle")</h2>
         <p class="sp-lead">@L("Service.StartSub")</p>
-        <ServiceSetup @ref="_setup" Disabled="Flow.Busy" />
+        <ServiceSetup @ref="_setup" Disabled="Flow.Busy" OnChanged="StateHasChanged" />
         <div class="sp-go">
-            <button type="button" class="btn btn-primary sp-big" data-testid="wf-start-checks" data-busy-reason="@BusyReason" title="@BusyReason" disabled="@(Flow.Busy || BusyReason is not null)" @onclick="StartCheck">@L("Service.StartCheck")</button>
+            <button type="button" class="btn btn-primary sp-big" data-testid="wf-start-checks" data-busy-reason="@BusyReason" title="@BusyReason" disabled="@(Flow.Busy || BusyReason is not null || _setup is { Empty: true })" @onclick="StartCheck">@L("Service.StartCheck")</button>
             @if (BusyReason is { } why) { <span class="meta run-busy-note" role="status" data-testid="wf-busy">@why</span> }
+            else if (_setup is { Empty: true }) { <span class="meta" role="status" data-testid="service-nothing-ticked">@L("Service.NothingTicked")</span> }
         </div>
     </section>
 }
@@ -74,12 +75,15 @@ else
 
 @code {
     private ServiceSetup? _setup;
-    private bool _showFirst, _starting, _adminBusy, _showReport, _showCertificate, _showFirstReport, _isRemoteDisplay, _saving, _publishing;
+    private bool _showFirst, _starting, _adminBusy, _showReport, _showCertificate, _showFirstReport, _isRemoteDisplay, _saving, _publishing, _making;
     private string? _message, _startError, _changeMessage, _published;
     private RestartSignInStatus? _signIn;
     private System.Threading.Timer? _tick;
     private int _renderQueued;
     private bool _disposed;
+
+    /// <summary>There is a first check to look back at; one with only the benchmark has a report and no test rows.</summary>
+    private static bool HasFirst(WorkflowState s) => s.Service is { } plan && (plan.First.Count > 0 || plan.FirstReportPath is not null);
 
     /// <summary>1 check, 2 fix, 3 reports.</summary>
     private static int StepOf(WorkflowState s) => s.Stage switch
@@ -107,6 +111,7 @@ else
         var checking = s.Stage == WorkflowStage.Checking || (s.Stage == WorkflowStage.AfterBenchmark && Bench.Running is null && Bench.Settling is null && Flow.SettleFraction is null && Flow.Rescan is null && items.Count > 0);
         if (checking)
         {
+            if (Bench.Running is not null) return (L("Service.Measuring"), Bench.Progress ?? "", items.Count > 1 ? Flow.CheckProgressFraction : null);
             var now = items.Where(c => c.Status == DiagnosticStatus.Running).Select(c => CoreText.ModuleName(c.Id, c.Title)).FirstOrDefault();
             return (now ?? Flow.Status ?? L("Service.StepCheck"), L("Service.TestsDone", Flow.CompletedChecksCount, Flow.TotalChecksCount), Flow.CheckProgressFraction);
         }
@@ -175,7 +180,7 @@ else
         var approved = s.Fixes.Count(f => s.IsApproved(f.Id));
         var measures = s.Service?.Benchmark != false;
         <section class="sp-section" data-testid="service-problems">
-            <h2 data-testid="service-problem-count">@(total == 0 ? L("Service.NoProblems") : total == 1 ? L("Service.ProblemSingular") : L("Service.ProblemPlural", total))</h2>
+            <h2 data-testid="service-problem-count">@(total == 0 ? L(Flow.CurrentResults.Count == 0 ? "Service.Done" : "Service.NoProblems") : total == 1 ? L("Service.ProblemSingular") : L("Service.ProblemPlural", total))</h2>
             <p class="sp-lead">@string.Join(" ", new[] { passed > 0 ? L("Service.OthersPassed", passed) : null, s.Fixes.Count > 0 ? L("Service.UntickHint") : null }.OfType<string>())</p>
             @if (App.Elevation is { HasAdminCapabilities: false } && !App.NoAgent)
             {
@@ -183,6 +188,18 @@ else
                     <span>@L("Service.AgentNeeded")</span>
                     <button type="button" class="btn btn-outline" data-testid="wf-enable-admin-btn" disabled="@_adminBusy" @onclick="EnableAdmin">@L("Workflow.EnableAdminRepairMode")</button>
                 </div>
+            }
+            @if (s.Service?.FirstReportPath is { } intake)
+            {
+                var title = CoreText.L("Report.IntakeTitle");
+                <div class="card sp-row" data-testid="service-intake">
+                    <span><strong>@title</strong><span class="meta">@s.Service.FirstFinishedUtc?.ToLocalTime().ToString("g")</span></span>
+                    <span class="sp-actions">
+                        <button type="button" class="btn btn-outline" data-testid="service-intake-view" aria-label="@($"{L("Common.View")}: {title}")" aria-expanded="@(_showFirstReport ? "true" : "false")" @onclick="() => _showFirstReport = !_showFirstReport">@L("Common.View")</button>
+                        <button type="button" class="btn btn-outline" data-testid="service-intake-save" aria-label="@($"{L("Common.Save")}: {title}")" disabled="@_saving" @onclick="() => SaveAsync(intake, Read(intake))">@L("Common.Save")</button>
+                    </span>
+                </div>
+                @if (_showFirstReport) { @Frame(Read(intake), title) }
             }
             @if (s.Fixes.Count > 0)
             {
@@ -242,6 +259,17 @@ else
                     <QaGuidedStep Runner="qa" IsRemoteDisplay="_isRemoteDisplay" RemoteSessionActive="@(Session.Mode == SessionMode.Remote || _isRemoteDisplay)" />
                 }
             }
+            @if (s.Service is { Benchmark: true } && Bench.Before is { } speed && speed.TimeUtc >= s.Service.StartedUtc)
+            {
+                <h3>@L("Service.Speed")</h3>
+                <div class="card sp-fixes" data-testid="service-speed">
+                    @foreach (var m in speed.Measurements)
+                    {
+                        var info = Benchmarks.Info(m.Kind);
+                        <div class="sp-result"><span><strong>@info.Title</strong></span><span>@(m.Median is { } value ? info.Show(value) : m.Note ?? "—")</span></div>
+                    }
+                </div>
+            }
             @if (s.Recommendations.Count > 0)
             {
                 <h3>@L("Workflow.ForClientToDo")</h3>
@@ -276,7 +304,7 @@ else
         var found = plan.First.Count(t => t.Status != DiagnosticStatus.Ok);
         <section class="sp-section" data-testid="service-first">
             <h2>@L("Service.FirstTitle")</h2>
-            <p class="sp-lead">@plan.FirstFinishedUtc?.ToLocalTime().ToString("g") · @L("Service.FirstSub", plan.First.Count - found, plan.First.Count)</p>
+            <p class="sp-lead">@plan.FirstFinishedUtc?.ToLocalTime().ToString("g") @if (plan.First.Count > 0) { <text>· @L("Service.FirstSub", plan.First.Count - found, plan.First.Count)</text> }</p>
             <div class="sp-go">
                 <button type="button" class="btn btn-primary" data-testid="service-back" @onclick="() => _showFirst = false">@L("Service.Back")</button>
                 @if (plan.FirstReportPath is { } path)
@@ -286,12 +314,15 @@ else
                 }
             </div>
             @if (_showFirstReport && plan.FirstReportPath is { } file) { @Frame(Read(file), L("Service.FirstTitle")) }
-            <div class="card sp-fixes">
-                @foreach (var t in plan.First.OrderBy(t => t.Status == DiagnosticStatus.Error ? 0 : t.Status == DiagnosticStatus.Warning ? 1 : 2))
-                {
-                    <div class="sp-result"><span><strong>@t.Title</strong><span class="meta">@t.Message</span></span><span class="chip chip-@Chip(t.Status)">@Word(t.Status)</span></div>
-                }
-            </div>
+            @if (plan.First.Count > 0)
+            {
+                <div class="card sp-fixes">
+                    @foreach (var t in plan.First.OrderBy(t => t.Status == DiagnosticStatus.Error ? 0 : t.Status == DiagnosticStatus.Warning ? 1 : 2))
+                    {
+                        <div class="sp-result"><span><strong>@t.Title</strong><span class="meta">@t.Message</span></span><span class="chip chip-@Chip(t.Status)">@Word(t.Status)</span></div>
+                    }
+                </div>
+            }
             @if (!Flow.State.IsRunning)
             {
                 <div class="card sp-row"><span><strong>@L("Service.AgainTitle")</strong><span class="meta">@L("Service.AgainSub")</span></span>
@@ -308,7 +339,7 @@ else
         var left = plan?.Last.Count(t => t.Status != DiagnosticStatus.Ok) ?? 0;
         var certificate = plan?.CertificatePath;
         <section class="sp-section" data-testid="service-reports">
-            <h2 data-testid="service-result">@(plan is null ? L("Service.Done") : left == 0 ? L("Service.AllPass", plan.Last.Count) : L("Service.SomeLeft", left, plan.Last.Count))</h2>
+            <h2 data-testid="service-result">@(plan is null || plan.Last.Count == 0 ? L("Service.Done") : left == 0 ? L("Service.AllPass", plan.Last.Count) : L("Service.SomeLeft", left, plan.Last.Count))</h2>
             @if (s.FinishedUtc is { } fin) { <p class="sp-lead" data-testid="wf-finished">@L("Service.FinishedAt", fin.ToLocalTime().ToString("g"))</p> }
             <div class="sp-cards">
                 <div class="card">
@@ -319,14 +350,21 @@ else
                         @if (CanPublish) { <button type="button" class="btn btn-outline" data-testid="publish-hosted-report" disabled="@_publishing" @onclick="() => PublishReportAsync(s)">@L("Service.Publish")</button> }
                     </div>
                 </div>
-                @if (certificate is not null)
+                @if (plan is not null)
                 {
-                    <div class="card">
+                    <div class="card" data-testid="service-certificate">
                         <h3>@L("Service.CertificateTitle")</h3><p class="meta">@L("Service.CertificateSub")</p>
                         <div class="sp-actions">
+                        @if (certificate is null)
+                        {
+                            <button type="button" class="btn btn-outline" data-testid="service-make-certificate" disabled="@(_making || Flow.Busy)" @onclick="MakeCertificateAsync">@L("Service.MakeCertificate")</button>
+                        }
+                        else
+                        {
                             <button type="button" class="btn btn-primary" data-testid="qa-save-html" aria-label="@($"{L("Common.Save")}: {L("Service.CertificateTitle")}")" disabled="@_saving" @onclick="() => SaveAsync(certificate, Read(certificate))">@L("Common.Save")</button>
                             <button type="button" class="btn btn-outline" data-testid="service-certificate-view" aria-label="@($"{L("Common.View")}: {L("Service.CertificateTitle")}")" aria-expanded="@(_showCertificate ? "true" : "false")" @onclick="() => { _showCertificate = !_showCertificate; _showReport = false; }">@L("Common.View")</button>
                             @if (_isRemoteDisplay) { <button type="button" class="btn btn-outline" data-testid="publish-hosted-cert" disabled="@_publishing" @onclick="PublishCertificateAsync">@L("Service.Publish")</button> }
+                        }
                         </div>
                     </div>
                 }
@@ -334,6 +372,13 @@ else
             @if (_published is { } url) { <p class="notice" data-testid="published-report-url"><a href="@url" target="_blank" rel="noopener noreferrer">@url</a></p> }
             @if (_showCertificate && certificate is not null) { @Frame(Read(certificate), L("Service.CertificateTitle")) }
             @if (_showReport) { <WorkflowReportBox Html="@ReportHtml(s)" MessageChanged="c => _changeMessage = c" /> }
+            @if (s.Outcomes.Where(o => !o.Success && !o.Skipped).ToList() is { Count: > 0 } failed)
+            {
+                <h3>@L("Shared.WorkflowReportBox.CouldNotBeApplied")</h3>
+                <div class="card sp-fixes" data-testid="service-failed-fixes">
+                    @foreach (var f in failed) { <div class="sp-person"><span><strong>@f.Title</strong><span class="meta">@f.Message</span></span></div> }
+                </div>
+            }
             @if (Changes(s) is { Count: > 0 } changes)
             {
                 <div class="card sp-fixes" data-testid="service-changes">
@@ -384,7 +429,7 @@ else
     private void ToggleArea(string key) { if (!_openAreas.Remove(key)) _openAreas.Add(key); }
     private void TickArea(IEnumerable<WorkflowFix> fixes, bool on) { foreach (var f in fixes.ToList()) Flow.SetApproved(f.Id, on); }
 
-    private void StartCheck() { Forget(); if (_setup is { } setup) _ = Flow.StartServiceAsync(setup.Build()); }
+    private void StartCheck() { Forget(); if (_setup is { Empty: false } setup) _ = Flow.StartServiceAsync(setup.Build()); }
     private void RunAgain(ServicePlan plan) { Forget(); Flow.Reset(); _ = Flow.StartServiceAsync(plan); }
     private void NewService() { Forget(); Flow.Reset(); }
     private void Forget() { _message = _startError = null; _published = null; _showFirst = _showFirstReport = _showReport = _showCertificate = false; }
@@ -409,6 +454,16 @@ else
     }
 
     /// <summary>At the PC: the Windows Save As dialog. A remote technician's browser saves it instead, as a dialog here would open where they can't see it.</summary>
+    private async Task MakeCertificateAsync()
+    {
+        if (_making) return;
+        _making = true;
+        _message = null;
+        try { if (!await Task.Run(Flow.MakeCertificate)) _message = L("Qa.SaveErrorFailed"); }
+        catch (Exception) { _message = L("Qa.SaveErrorFailed"); }
+        finally { _making = false; }
+    }
+
     private async Task SaveAsync(string? path, string html)
     {
         if (_saving || html.Length == 0) { if (html.Length == 0) _message = L("Qa.SaveErrorFailed"); return; }

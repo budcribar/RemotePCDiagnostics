@@ -71,6 +71,8 @@ public static class TestCatalog
             new("Programs", "Programs & updates", "os-checks", TestPlace.Checks),
             new("OfficeAddins", "Outlook & Office add-ins", "os-checks", TestPlace.Checks),
             new("StartupItems", "Startup apps & bloatware", "os-checks", TestPlace.Checks),
+            new("MemoryScan", "Memory & startup apps", "os-checks", TestPlace.Checks),
+            new("StorageScan", "Caches & leftovers", "os-checks", TestPlace.Checks),
             new("DeveloperSetup", "Developer setup", "os-checks", TestPlace.Checks),
             new("SecurityEssentials", "Security essentials", "os-checks", TestPlace.Checks),
             new("SecurityAudit", "Windows security & baseline audit", "os-checks", TestPlace.Checks, "security"),

@@ -5,6 +5,7 @@ using RemotePCDiagnostics.Core;
 using RemotePCDiagnostics.Core.Areas;
 using RemotePCDiagnostics.Core.Benchmarks;
 using RemotePCDiagnostics.Core.Checks;
+using RemotePCDiagnostics.Core.Optimizations;
 using RemotePCDiagnostics.Core.Session;
 using RemotePCDiagnostics.Core.Workflow;
 using RemotePCDiagnostics.TestPlan;
@@ -73,17 +74,18 @@ public sealed class ServicePageTests : BunitContext
 
     private IDiagnosticModule Module(string slug) => new FakeModule(slug, async _ => { _ran.Enqueue(slug); await _hold; return _finds.GetValueOrDefault(slug) ?? Area(slug, DiagnosticStatus.Ok); });
 
-    private WorkflowService Make()
+    private WorkflowService Make(MemorySuggestionService? memory = null)
     {
         if (_diag is null)
         {
-            _diag = new DiagnosticsService(_results, [Module(ModuleSlugs.Osquery), Module(ModuleSlugs.BatteryPower), Module(ModuleSlugs.Sound), Module(ModuleSlugs.Webcam), Module(ModuleSlugs.UsbPortCheck)], checks: _tests);
+            _diag = new DiagnosticsService(_results, [Module(ModuleSlugs.Osquery), Module(ModuleSlugs.BatteryPower), Module(ModuleSlugs.Sound), Module(ModuleSlugs.Webcam), Module(ModuleSlugs.UsbPortCheck),
+                .. memory is null ? (IDiagnosticModule[])[] : [new MemoryScanModule(() => memory), new StorageScanModule(() => memory)]], checks: _tests);
             _bench = new BenchmarkService(new BenchmarkRunner(new Probes(), resolve: (_, _) => Task.CompletedTask), new BenchStore());
             _bench.UpdateSettings(new BenchmarkSettings { Runs = 1, IdleSample = TimeSpan.Zero, CpuSingleRun = TimeSpan.FromMilliseconds(20), CpuMultiRun = TimeSpan.FromMilliseconds(20), DiskRun = TimeSpan.Zero });
         }
         var fixes = new RemediationService(new SystemCommandRunner(new ScriptedLauncher((_, _) => ScriptedLauncher.Ok("{}"))), new SessionContext(SessionMode.Remote),
             settings: new FakeSystemSettings { DefaultDns = "" });
-        var flow = new WorkflowService(_diag, _results, fixes, _bench, _sys, _store, session: new SessionContext(SessionMode.Remote), delay: (_, _) => Task.CompletedTask)
+        var flow = new WorkflowService(_diag, _results, fixes, _bench, _sys, _store, memory, session: new SessionContext(SessionMode.Remote), delay: (_, _) => Task.CompletedTask)
         {
             Tests = _tests,
         };
@@ -91,6 +93,9 @@ public sealed class ServicePageTests : BunitContext
         flow.RunTests = _qa.RunForServiceAsync;
         return flow;
     }
+
+    private static MemorySuggestionService Memory() => new(new ThreadSafetyAuditTests.SlowMemorySystem(_ =>
+        Task.FromResult(new MemorySnapshot(new MemoryReading(16L << 30, 8L << 30), []))), settle: TimeSpan.Zero);
 
     private static ServicePlan Plan(params string[] tests) => new() { Name = "Bench", Tests = tests, MakeCertificate = true };
 
@@ -157,6 +162,38 @@ public sealed class ServicePageTests : BunitContext
         Assert.Empty(_sys.Calls); // no restart
         Assert.Null(flow.State.Service!.CertificatePath);
         Assert.Single(_ran);
+        Assert.DoesNotContain("measurement", flow.State.ReportHtml); // no benchmark in it: nothing about speed
+    }
+
+    [Fact]
+    public async Task Start_needs_a_ticked_test()
+    {
+        var flow = Make();
+        _tests.Update(s => s.WithTests(s.Preset.Tests.ToDictionary(t => t, t => t == "Osquery")));
+        var cut = Page(flow);
+        cut.Press("[data-testid='service-modify']");
+        foreach (var group in cut.FindAll("[data-testid^='tp-group-toggle-']").Select(g => g.GetAttribute("data-testid")).ToList()) cut.Press($"[data-testid='{group}']");
+        foreach (var tick in cut.FindAll("[data-testid^='tp-tick-']").Select(t => t.GetAttribute("data-testid")).ToList())
+            if (cut.FindAll($"[data-testid='{tick}']") is [var box] && box.HasAttribute("checked")) cut.Set($"[data-testid='{tick}']", false);
+        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("[data-testid='service-nothing-ticked']")));
+        Assert.True(cut.Find("[data-testid='wf-start-checks']").HasAttribute("disabled"));
+        cut.Press("[data-testid='service-undo-changes']");
+        cut.WaitForAssertion(() => Assert.False(cut.Find("[data-testid='wf-start-checks']").HasAttribute("disabled")));
+        await Task.CompletedTask;
+    }
+
+    [Fact]
+    public void Fixes_that_failed_are_shown_and_the_report_does_not_say_nothing_was_needed()
+    {
+        var state = new WorkflowState
+        {
+            Stage = WorkflowStage.Done, Machine = "PC", Service = new ServicePlan { Tests = ["Osquery"] },
+            Outcomes = [new FixOutcome("f", "Clean the disk", false, "Access denied")],
+        };
+        _store.Save(state);
+        var cut = Page(Make());
+        Assert.Contains("Access denied", cut.Find("[data-testid='service-failed-fixes']").TextContent);
+        Assert.DoesNotContain("No changes were needed", ClientReport.Build(state, null, null, BenchmarkComparison.Build(null, null), DateTimeOffset.Now));
     }
 
     [Fact]
@@ -197,7 +234,7 @@ public sealed class ServicePageTests : BunitContext
         var flow = Make();
         var qa = new BenchQaRunner(_diag, _results, benchmarks: _bench) { Tests = _tests };
         flow.RunTests = qa.RunForServiceAsync;
-        var plan = Plan("BatteryPower", TestPlan.TestCatalog.Benchmark) with { BenchmarkTests = ["DiskLatency"], BenchmarkInReview = true };
+        var plan = Plan("BatteryPower", TestPlan.TestCatalog.Benchmark) with { BenchmarkTests = ["DiskLatency"] };
         await flow.StartServiceAsync(plan);
         Assert.Equal([BenchmarkKind.DiskLatency], _bench.Before!.EnabledKinds!);
 
@@ -205,6 +242,61 @@ public sealed class ServicePageTests : BunitContext
         await flow.StartServiceAsync(plan with { BenchmarkTests = ["ProgramStart"] }); // an earlier before pass doesn't turn this one into the after pass
         Assert.Equal([BenchmarkKind.ProgramStart], _bench.Before!.EnabledKinds!);
         Assert.Null(_bench.After);
+    }
+
+    [Fact]
+    public async Task Only_the_benchmark_ticked_measures_it_once_and_runs_no_checks_or_scans()
+    {
+        var memory = Memory();
+        var flow = Make(memory);
+        var qa = _qa = new BenchQaRunner(_diag, _results, benchmarks: _bench) { Tests = _tests };
+        flow.RunTests = qa.RunForServiceAsync;
+        var passes = 0;
+        var whileMeasuring = new ConcurrentQueue<string>();
+        _bench.PassFinished += _ => passes++;
+        var cut = Page(flow);
+        flow.Changed += () => { if (_bench.Running is not null) whileMeasuring.Enqueue(string.Join(",", flow.CheckItems.Select(c => $"{c.Id} {c.Status}"))); };
+        await flow.StartServiceAsync(Plan(TestPlan.TestCatalog.Benchmark) with { BenchmarkTests = ["DiskLatency"] });
+
+        Assert.Contains("Benchmark Running", whileMeasuring);
+        Assert.Equal(("Benchmark", DiagnosticStatus.Ok), (Assert.Single(flow.CheckItems).Id, flow.CheckItems[0].Status));
+        Assert.Empty(_ran);
+        Assert.Null(memory.Snapshot);
+        Assert.False(memory.StorageScanned);
+        Assert.Empty(flow.State.Fixes);
+        cut.WaitForAssertion(() => Assert.Contains(Benchmarks.Info(BenchmarkKind.DiskLatency).Title, cut.Find("[data-testid='service-speed']").TextContent), TimeSpan.FromSeconds(10));
+        Dump("6-benchmark-only", cut.Markup);
+
+        Assert.Null(await flow.StartAsync());
+        await Until(() => flow.State.Stage == WorkflowStage.Done);
+        Assert.Equal(1, passes); // nothing to fix: the first check's numbers count
+        Assert.Contains("report-speed-once", flow.State.ReportHtml);
+        Assert.Contains(Benchmarks.Info(BenchmarkKind.DiskLatency).Title, flow.State.ReportHtml);
+        Assert.DoesNotContain("couldn't be taken", System.Net.WebUtility.HtmlDecode(flow.State.ReportHtml));
+        Assert.NotNull(_bench.Before);
+        Assert.Empty(_sys.Calls);
+    }
+
+    [Fact]
+    public async Task Memory_and_storage_scans_run_when_they_are_ticked_like_any_other_test()
+    {
+        var memory = Memory();
+        var flow = Make(memory);
+        await flow.StartServiceAsync(Plan("BatteryPower"));
+        Assert.Equal([ModuleSlugs.BatteryPower], flow.CheckItems.Select(c => c.Id));
+        Assert.Null(memory.Snapshot);
+
+        flow.Reset();
+        _tests.SetTest("MemoryScan", false); // off on this PC, on in this service
+        await flow.StartServiceAsync(Plan("MemoryScan"));
+        Assert.Equal(("MemoryScan", DiagnosticStatus.Ok), (Assert.Single(flow.State.Service!.First).Id, flow.State.Service!.First[0].Status));
+        Assert.NotNull(memory.Snapshot);
+        Assert.False(memory.StorageScanned);
+
+        flow.Reset();
+        await flow.StartServiceAsync(Plan("StorageScan"));
+        Assert.Equal(["StorageScan"], flow.CheckItems.Select(c => c.Id));
+        Assert.True(memory.StorageScanned);
     }
 
     [Fact]
@@ -222,6 +314,27 @@ public sealed class ServicePageTests : BunitContext
         Assert.Empty(flow.State.Approved);
         Assert.Equal(DiagnosticStatus.Ok, flow.CurrentResults.Single(t => t.Id == "Webcam").Status);
         Assert.Equal(DiagnosticStatus.Warning, flow.State.Service!.First.Single(t => t.Id == "Webcam").Status); // the first check stays as it was
+    }
+
+    [Fact]
+    public async Task Certificate_is_made_on_the_report_step_from_the_results_there_are()
+    {
+        var flow = Make();
+        await flow.StartServiceAsync(Plan("Osquery") with { MakeCertificate = false });
+        Assert.False(flow.MakeCertificate()); // not before the service is finished
+        Assert.Null(await flow.StartAsync());
+        await Until(() => flow.State.Stage == WorkflowStage.Done && !flow.Busy);
+        _ran.Clear();
+        var cut = Page(flow);
+        Assert.Empty(cut.FindAll("[data-testid='qa-save-html']"));
+        Dump("7-no-certificate", cut.Markup);
+
+        await cut.PressAsync("[data-testid='service-make-certificate']");
+        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("[data-testid='qa-save-html']")), TimeSpan.FromSeconds(10));
+        Assert.Empty(cut.FindAll("[data-testid='service-make-certificate']"));
+        Assert.True(_sys.Saved.ContainsKey(flow.State.Service!.CertificatePath!));
+        Assert.Equal(WorkflowStage.Done, flow.State.Stage);
+        Assert.Empty(_ran);
     }
 
     private ChecksScreenState _screen = null!;
@@ -253,15 +366,16 @@ public sealed class ServicePageTests : BunitContext
         Dump("1-choose", cut.Markup);
         // Step 1: the shop's standard configuration is picked.
         Assert.Contains("is-picked", cut.Find("[data-testid='service-config-standard']").ClassList);
-        Assert.Contains("6 tests and a QA certificate", cut.Find("[data-testid='service-config-standard']").TextContent); // only what this PC can run
+        Assert.Contains("Tests: 6, and a QA certificate", cut.Find("[data-testid='service-config-standard']").TextContent); // only what this PC can run
         Assert.Empty(cut.FindAll("[data-testid='service-modify-list']"));
         Dump("1-choose", cut.Markup);
 
         cut.Press("[data-testid='service-modify']");
         cut.Press("[data-testid='tp-group-toggle-hw-checks']");
         cut.Set("[data-testid='tp-tick-Sound']", false);
-        cut.WaitForAssertion(() => Assert.Contains("5 tests", cut.Find("[data-testid='service-config-standard']").TextContent));
+        cut.WaitForAssertion(() => Assert.Contains("Tests: 5", cut.Find("[data-testid='service-config-standard']").TextContent));
         Assert.NotNull(cut.Find("[data-testid='service-undo-changes']"));
+        Assert.Empty(cut.FindAll("[data-testid='service-make-certificate']")); // chosen on the report step
         Dump("2-modify", cut.Markup);
         cut.Press("[data-testid='tp-group-toggle-bench']");
         cut.Set("[data-testid='tp-tick-UsbPortCheck']", false);
@@ -278,6 +392,9 @@ public sealed class ServicePageTests : BunitContext
         Assert.Single(cut.FindAll("[data-testid='wf-fix']"));
         Assert.NotNull(cut.Find("[data-testid='service-person-Webcam']"));
         Assert.Contains("Fix 1 problem and check again", cut.Find("[data-testid='wf-go']").TextContent);
+        cut.Press("[data-testid='service-intake-view']");
+        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("[data-testid='service-frame']")));
+        cut.Press("[data-testid='service-intake-view']");
         Dump("3-problems", cut.Markup);
 
         // Step 1 can be looked at again, and back.

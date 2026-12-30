@@ -196,6 +196,8 @@ public sealed class CheckConsistencyTests
             modules.Add(new DisplayTestModule(physicalQa, true));
             modules.Add(new PointerTestModule(pointer, physicalQa, true));
             modules.Add(new BenchmarkDiagnosticModule(new ResultStore()));
+            modules.Add(new RemotePCDiagnostics.Core.Optimizations.MemoryScanModule(() => null));
+            modules.Add(new RemotePCDiagnostics.Core.Optimizations.StorageScanModule(() => null));
             modules.Add(new WindowsIntegrityDiagnosticModule(
                 new DismScanHealthModule(sp.GetRequiredService<SystemCommandRunner>()),
                 new SfcVerifyOnlyModule(sp.GetRequiredService<SystemCommandRunner>())));

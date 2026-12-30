@@ -168,11 +168,8 @@ public sealed partial class WorkflowService(
             _checkItems.Clear();
             foreach (var m in modules)
                 _checkItems.Add(new(m.Name, m.DisplayName, DiagnosticStatus.NotRun, Localization.CoreText.L("Workflow.Waiting")));
-            if (memory is not null)
-            {
-                _checkItems.Add(new("MemoryScan", Localization.CoreText.L("Checks.MemoryStartupApps"), DiagnosticStatus.NotRun, Localization.CoreText.L("Workflow.Waiting"), 0, 5));
-                _checkItems.Add(new("StorageScan", Localization.CoreText.L("Checks.StorageCachesLeftovers"), DiagnosticStatus.NotRun, Localization.CoreText.L("Workflow.Waiting"), 0, Storage.StorageCleanupCatalog.All.Count + 3));
-            }
+            if (plan?.Benchmark == true) // first, as it runs: the PC is still idle and cool
+                _checkItems.Insert(0, new(TestPlan.TestCatalog.Benchmark, TestPlan.TestCatalog.Find(TestPlan.TestCatalog.Benchmark)!.Title, DiagnosticStatus.NotRun, Localization.CoreText.L("Workflow.Waiting")));
             _checkItemsSnapshot = [.. _checkItems];
         }
         Save(_ => new WorkflowState { Stage = WorkflowStage.Checking, Actor = Actor, Service = plan });
@@ -189,7 +186,7 @@ public sealed partial class WorkflowService(
                 token.ThrowIfCancellationRequested();
                 // A check turned off on this PC is skipped even when an earlier result is still stored, so the review doesn't keep that result.
                 var existing = !forceRerun && !diag.IsTurnedOff(m.Name) ? results.Get(m.Name) : null;
-                if (existing is not null && IsCompletedResult(existing))
+                if (existing is not null && IsCompletedResult(existing) && m is not CleanupScanModule { Scanned: false })
                 {
                     UpdateCheckItem(m.Name, item => item with { Status = existing.Status, Message = existing.Message, Step = 1, Total = 1 });
                     Note($"{m.DisplayName}: {existing.Message} ({CompletedChecksCount} of {TotalChecksCount})");
@@ -208,51 +205,10 @@ public sealed partial class WorkflowService(
                 UpdateCheckItem(m.Name, item => item with { Status = r.Status, Message = r.Message, Step = item.Total > 0 ? item.Total : 1, Total = item.Total > 0 ? item.Total : 1 });
                 Note($"{m.DisplayName}: {r.Message} ({CompletedChecksCount} of {TotalChecksCount})");
             }
-            IReadOnlyList<MemorySuggestion> suggestions = [];
-            if (memory is not null)
-            {
-                token.ThrowIfCancellationRequested();
-                UpdateCheckItem("MemoryScan", item => item with { Status = DiagnosticStatus.Running, Message = Localization.CoreText.L("Workflow.LookingForMemory"), Step = 1, Total = 5 });
-                Note(Localization.CoreText.L("Workflow.LookingForMemory"));
-                Status = Localization.CoreText.L("Workflow.RunningProgress", CompletedChecksCount, TotalChecksCount);
-                Raise();
-                var memProgress = CheckProgressExtensions.Create(cp =>
-                {
-                    UpdateCheckItem("MemoryScan", item => item with { Status = DiagnosticStatus.Running, Message = cp.Message, Step = cp.Step > 0 ? cp.Step : item.Step, Total = cp.Total > 0 ? cp.Total : item.Total });
-                    Status = Localization.CoreText.L("Workflow.RunningProgress", CompletedChecksCount, TotalChecksCount);
-                    Raise();
-                });
-                if (forceRerun || memory.Snapshot is null || memory.ScanError is not null)
-                    await memory.ScanAsync(token, memProgress).ConfigureAwait(false);
-                var memCount = memory.Suggestions.Count;
-                var memMsg = memCount == 0 ? Localization.CoreText.L("Workflow.NoMemoryIssues") : Localization.CoreText.L("Workflow.MemorySuggestions", memCount);
-                UpdateCheckItem("MemoryScan", item => item with { Status = memCount > 0 ? DiagnosticStatus.Warning : DiagnosticStatus.Ok, Message = memMsg, Step = item.Total, Total = item.Total });
-                Note(Localization.CoreText.L("Workflow.MemoryCheckSummary", memMsg, CompletedChecksCount, TotalChecksCount));
-
-                token.ThrowIfCancellationRequested();
-                Note("Measuring caches and leftovers that can be deleted…");
-                var storageTotal = Storage.StorageCleanupCatalog.All.Count + 3;
-                UpdateCheckItem("StorageScan", item => item with { Status = DiagnosticStatus.Running, Message = Localization.CoreText.L("Workflow.MeasuringStorage"), Step = 1, Total = storageTotal });
-                Status = Localization.CoreText.L("Workflow.RunningProgress", CompletedChecksCount, TotalChecksCount);
-                Raise();
-                var storageProgress = CheckProgressExtensions.Create(cp =>
-                {
-                    UpdateCheckItem("StorageScan", item => item with { Status = DiagnosticStatus.Running, Message = cp.Message, Step = cp.Step > 0 ? cp.Step : item.Step, Total = cp.Total > 0 ? cp.Total : item.Total });
-                    Status = Localization.CoreText.L("Workflow.RunningProgress", CompletedChecksCount, TotalChecksCount);
-                    Raise();
-                });
-                if (forceRerun || !memory.StorageScanned || memory.StorageError is not null)
-                    await memory.ScanStorageAsync(refresh: true, token, storageProgress).ConfigureAwait(false);
-                var stCount = memory.StorageSuggestions.Count;
-                var stMsg = stCount == 0 ? Localization.CoreText.L("Workflow.NothingToClean") : Localization.CoreText.L("Workflow.CleanupItems", stCount);
-                UpdateCheckItem("StorageScan", item => item with { Status = stCount > 0 ? DiagnosticStatus.Warning : DiagnosticStatus.Ok, Message = stMsg, Step = item.Total, Total = item.Total });
-                Note(Localization.CoreText.L("Workflow.StorageCheckSummary", stMsg, CompletedChecksCount, TotalChecksCount));
-                suggestions = [.. memory.Suggestions, .. memory.StorageSuggestions];
-            }
             // The last check may finish normally although the workflow was cancelled while it ran.
             token.ThrowIfCancellationRequested();
             if (plan is not null) SaveFirstCheck();
-            SaveReview(suggestions, State.Service, plan is null ? null : modules.Select(m => m.Name).ToHashSet(StringComparer.OrdinalIgnoreCase));
+            SaveReview(SuggestionsOf(modules), State.Service, plan is null ? null : modules.Select(m => m.Name).ToHashSet(StringComparer.OrdinalIgnoreCase));
             Note(Localization.CoreText.L("Workflow.ChecksFinished", State.Fixes.Count));
         }
         catch (OperationCanceledException)
@@ -377,10 +333,10 @@ public sealed partial class WorkflowService(
     {
         if (NothingToFix)
         {
-            // Nothing to change, so nothing to restart for: measure the speed once when the service includes it, then write the reports.
+            // Nothing to change, so nothing to restart for: the first check's speed counts (measured now if it couldn't be), then the reports.
             Save(s => s with
             {
-                Stage = s.Service!.Benchmark ? WorkflowStage.BeforeBenchmark : WorkflowStage.Reporting, StartedUtc = DateTimeOffset.UtcNow, Actor = Actor, Error = null,
+                Stage = s.Service!.Benchmark && !MeasuredInFirstCheck ? WorkflowStage.BeforeBenchmark : WorkflowStage.Reporting, StartedUtc = DateTimeOffset.UtcNow, Actor = Actor, Error = null,
                 ResumeTaskCreated = false, ResumeTaskRemoved = null, Restarts = [], RestartAborted = false, Outcomes = [], ChangesTracked = journal is not null,
                 ReportPath = null, ReportHtml = null,
             });
