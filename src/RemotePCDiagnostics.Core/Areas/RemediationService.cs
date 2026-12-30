@@ -48,7 +48,11 @@ public sealed record RemediationPlan(
     string WhatItIs,
     string WhatWillHappen,
     string? Warning,
-    bool Allowed);
+    bool Allowed)
+{
+    /// <summary><see cref="Title"/> as a label for lists and reports, without its question marks (？ in Japanese and Chinese, ¿…? in Spanish, " ?" in French).</summary>
+    public string Label() => Title.TrimEnd('?', '\uFF1F', ' ', '\u00A0', '\u202F').TrimStart('\u00BF');
+}
 
 /// <summary>Structured per-package outcome for vendor driver install fixes, exposed on <see cref="FixRunResult"/> without text truncation.</summary>
 public sealed record VendorPackageRunSummary(
@@ -714,7 +718,7 @@ public sealed class RemediationService(
         if (before is not null)
             TryAddJournalRecord(before);
         if (ShouldJournalPermanent(action.Kind, result))
-            TryAddJournalRecord(Changes.Undoability.Permanent($"{action.Kind}:{action.Target}:{Guid.NewGuid():N}", $"{plan.Title.TrimEnd('?')}: {result.Message}", actor, needsRestart: result.RestartNeeded));
+            TryAddJournalRecord(Changes.Undoability.Permanent($"{action.Kind}:{action.Target}:{Guid.NewGuid():N}", $"{plan.Label()}: {result.Message}", actor, needsRestart: result.RestartNeeded));
     }
 
     private static bool ShouldJournalPermanent(RemediationKind kind, RemediationResult result)
@@ -1401,7 +1405,7 @@ public sealed class RemediationService(
         {
             if (_running is not null) return new(false, $"{_running.Title} is still running. Wait for it to finish, or cancel it.");
             _runCts = cts;
-            _running = new(action, Plan(action).Title.TrimEnd('?'), origin, DateTimeOffset.UtcNow);
+            _running = new(action, Plan(action).Label(), origin, DateTimeOffset.UtcNow);
         }
         var ownsProgress = RepairProgress is null;
         if (ownsProgress)
