@@ -341,7 +341,7 @@ public sealed partial class WorkflowService(
             {
                 Stage = s.Service!.Benchmark && !MeasuredInFirstCheck ? WorkflowStage.BeforeBenchmark : WorkflowStage.Reporting, StartedUtc = DateTimeOffset.UtcNow, Actor = Actor, Error = null,
                 ResumeTaskCreated = false, ResumeTaskRemoved = null, Restarts = [], RestartAborted = false, Outcomes = [], ChangesTracked = journal is not null,
-                ReportPath = null, ReportHtml = null,
+                ReportPath = null, ReportHtml = null, Speed = null,
             });
             return (null, true);
         }
@@ -360,7 +360,7 @@ public sealed partial class WorkflowService(
             {
                 Stage = WorkflowStage.Applying, StartedUtc = DateTimeOffset.UtcNow, Actor = Actor, Error = null, SignsInAfterRestart = signsIn,
                 ResumeTaskCreated = true, ResumeTaskRemoved = null, Restarts = [], RestartAborted = false,
-                Outcomes = [], ChangesTracked = journal is not null, ReportPath = null, ReportHtml = null,
+                Outcomes = [], ChangesTracked = journal is not null, ReportPath = null, ReportHtml = null, Speed = null,
             });
             if (measures) Note("Reusing saved Intake baseline benchmark — applying selected fixes without a pre-fix restart.");
             Event(LogLevel.Information, $"Service workflow started ({(measures ? "reusing saved baseline benchmark" : "no benchmark")})\r\nActor: {Actor}\r\nFixes approved: {State.Approved.Count} of {State.Fixes.Count}\r\nWindows signs back in after restarts: {(signsIn ? "yes" : "no, someone signs in")}");
@@ -370,7 +370,7 @@ public sealed partial class WorkflowService(
         {
             Stage = WorkflowStage.RestartBefore, StartedUtc = DateTimeOffset.UtcNow, Actor = Actor, Error = null, SignsInAfterRestart = signsIn,
             ResumeTaskCreated = true, ResumeTaskRemoved = null, Restarts = [], RestartAborted = false,
-            Outcomes = [], ChangesTracked = journal is not null, ReportPath = null, ReportHtml = null,
+            Outcomes = [], ChangesTracked = journal is not null, ReportPath = null, ReportHtml = null, Speed = null,
         });
         Event(LogLevel.Information, $"Service workflow started\r\nActor: {Actor}\r\nFixes approved: {State.Approved.Count} of {State.Fixes.Count}\r\nWindows signs back in after restarts: {(signsIn ? "yes" : "no, someone signs in")}");
         return (await RestartAsync("Restarting so the before benchmark starts from a fresh boot.", ct).ConfigureAwait(false), false);
@@ -526,6 +526,9 @@ public sealed partial class WorkflowService(
             if (run.Phase != BenchmarkPhase.After) return;
             var s = State;
             if (s.Stage != WorkflowStage.Done || s.ReportHtml is null) return;
+            // A new after pass for the same before pass replaces this report's; one that belongs to a later before pass isn't about it.
+            if (bench.Before is not { } before || s.Speed?.Before?.TimeUtc != before.TimeUtc) return;
+            Save(x => x with { Speed = new(before, run) });
             try { RefreshReportBranding(); } catch (Exception ex) { LogWarn("report refresh after benchmark failed: " + ex.Message); }
         };
     }
@@ -1320,20 +1323,25 @@ public sealed partial class WorkflowService(
         return merged.HasAny ? merged : null;
     }
 
+    /// <summary>The speed of this run: as kept with its report, or what is measured so far.</summary>
+    public WorkflowSpeed Speed => State.Speed ?? new(bench.Before, bench.After);
+
     private string? SaveAndStoreReport(DateTimeOffset when, ShopBranding? branding, string? preferredPath = null)
     {
+        if (State.Speed is null) Save(s => s with { Speed = new(bench.Before, bench.After) });
+        var speed = Speed;
         string? path = preferredPath;
         if (string.IsNullOrWhiteSpace(path))
         {
             try { path = sys.ReportFile(when); } catch (Exception ex) { Log("report path: " + ex.Message); path = null; }
         }
-        var html = path is null ? null : ClientReport.Build(State with { ReportPath = path, Branding = branding }, bench.Before, bench.After, bench.Comparison, when, branding, SimulatedPc);
+        var html = path is null ? null : ClientReport.Build(State with { ReportPath = path, Branding = branding }, speed.Before, speed.After, speed.Comparison, when, branding, SimulatedPc);
         if (path is not null)
         {
             try { sys.SaveReport(path, html!); }
             catch (Exception ex) { LogWarn("report save failed: " + ex.Message); path = null; }
         }
-        if (path is null) html = ClientReport.Build(State with { ReportPath = null, Branding = branding }, bench.Before, bench.After, bench.Comparison, when, branding, SimulatedPc);
+        if (path is null) html = ClientReport.Build(State with { ReportPath = null, Branding = branding }, speed.Before, speed.After, speed.Comparison, when, branding, SimulatedPc);
         Save(s => s with { ReportPath = path, ReportHtml = html, Branding = branding });
         return path;
     }

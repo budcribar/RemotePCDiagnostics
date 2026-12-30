@@ -1,3 +1,4 @@
+using RemotePCDiagnostics.Core.Benchmarks;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using RemotePCDiagnostics.Core.Areas;
@@ -109,6 +110,12 @@ public sealed record ServicePlan
     [JsonIgnore] public bool Benchmark => Has(TestPlan.TestCatalog.Benchmark);
 }
 
+/// <summary>The benchmark passes of a finished run.</summary>
+public sealed record WorkflowSpeed(BenchmarkRun? Before, BenchmarkRun? After)
+{
+    [JsonIgnore] public BenchmarkComparison Comparison => BenchmarkComparison.Build(Before, After);
+}
+
 /// <summary>Everything the workflow keeps across restarts (%ProgramData%\RemotePCDiagnostics\state\workflow.json, which only administrators can change). No passwords.</summary>
 public sealed record WorkflowState
 {
@@ -151,6 +158,8 @@ public sealed record WorkflowState
     public string? ReportPath { get; init; }
     /// <summary>The report exactly as saved, so the page shows the same thing as the file.</summary>
     public string? ReportHtml { get; init; }
+    /// <summary>The speed this run measured, kept with its report: a benchmark somebody runs later belongs to the Benchmark page, not to this report.</summary>
+    public WorkflowSpeed? Speed { get; init; }
     public string? Error { get; init; }
     public IReadOnlyList<string> Log { get; init; } = [];
     /// <summary>DISM/SFC repair results and the integrity re-scans after the restart.</summary>

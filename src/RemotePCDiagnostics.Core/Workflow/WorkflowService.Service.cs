@@ -155,14 +155,14 @@ public sealed partial class WorkflowService
     private static bool RanFor(ServicePlan plan, DiagnosticResult r) => !plan.Earlier.TryGetValue(r.ModuleName, out var before) || before != r.Timestamp;
 
     /// <summary>The before pass was taken for this service, not for an earlier one.</summary>
-    private bool MeasuredFor(ServicePlan plan) => plan.Benchmark && bench.Before is { } b && b.TimeUtc != plan.EarlierBenchmarkUtc;
+    private bool MeasuredFor(ServicePlan plan) => plan.Benchmark && Speed.Before is { } b && b.TimeUtc != plan.EarlierBenchmarkUtc;
 
     /// <summary>The service's tests without the ones that only have a result from before it (skipped this time, or stopped before they ran).</summary>
     private IEnumerable<TestInfo> TestsOf(ServicePlan plan) => plan.Tests.Select(TestCatalog.Find).OfType<TestInfo>()
         .Where(t => t.Modules.Select(results.Get).Where(r => r.Status != DiagnosticStatus.NotRun).ToList() is not { Count: > 0 } ran || ran.Any(r => RanFor(plan, r)));
 
     /// <summary>The speed measured for the open review: null when its service doesn't measure it, whatever was measured before.</summary>
-    public BenchmarkRun? ReviewBenchmark => State.Service is not { } plan || MeasuredFor(plan) ? bench.Before : null;
+    public BenchmarkRun? ReviewBenchmark => State.Service is not { } plan || MeasuredFor(plan) ? Speed.Before : null;
 
     /// <summary>The service's tests as they stand now; empty without a service.</summary>
     public IReadOnlyList<ServiceTest> CurrentResults => State.Service is { } plan ? _whileRetesting ?? Results(plan) : [];
