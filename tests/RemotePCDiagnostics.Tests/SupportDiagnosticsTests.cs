@@ -84,6 +84,18 @@ public class SupportDiagnosticsTests
         Assert.Equal(AreaLevel.Warning, clockCard.Level);
         Assert.Contains(clockCard.Actions!, a => a.Kind == RemediationKind.SyncSystemClock);
 
+        // Not synced since Windows started, but right: nothing to warn about or fix. Really off: say by how much.
+        var facts = new Core.Security.SecurityFacts(true, "UEFI", "Professional", 1, new(true, "2.0", true, "MSFT", "Bound"));
+        var right = Assert.Single(Core.Security.SecurityEssentialsModule.Build(facts with
+            { ClockSync = Core.Security.WmiSecurityEssentialsSource.WithMeasuredOffset(unsynced, 0.4, false) }).Cards, c => c.Id == "clock");
+        Assert.Equal(AreaLevel.Ok, right.Level);
+        Assert.Null(right.Actions);
+        var off = Assert.Single(Core.Security.SecurityEssentialsModule.Build(facts with
+            { ClockSync = Core.Security.WmiSecurityEssentialsSource.WithMeasuredOffset(unsynced, -300, true) }).Cards, c => c.Id == "clock");
+        Assert.Equal(AreaLevel.Warning, off.Level);
+        Assert.Equal("PC clock is off by 300 s", off.Headline);
+        Assert.Contains(off.Actions!, a => a.Kind == RemediationKind.SyncSystemClock);
+
         var linuxReport = global::RemotePCDiagnostics.Composition.Linux.Checks.LinuxSecurityCheck.Build(new(global::RemotePCDiagnostics.Composition.Linux.Checks.LinuxSecurityCheck.Firewall.Ufw, true, true, true, "AppArmor", false, ClockSynchronized: false, NtpEnabled: false));
         var clockRow = Assert.Single(linuxReport.Cards[0].Rows, r => r.Key == "clock");
         Assert.Equal(AreaLevel.Warning, clockRow.Level);

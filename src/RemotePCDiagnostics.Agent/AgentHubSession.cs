@@ -58,6 +58,11 @@ public interface IAgentPlatform
     /// </summary>
     (IAgentLaunchedProcess Process, string SessionId)? TakeRelaunchedApp() => null;
     /// <summary>
+    /// The copy of the app that Task Scheduler started at sign-in to go on with a session after a PC restart, so the worker can follow
+    /// it as a session. Each copy is handed over once. Asked every few seconds: cheap while there is no new app process.
+    /// </summary>
+    (IAgentLaunchedProcess Process, string SessionId)? TakeResumedApp() => null;
+    /// <summary>
     /// Closes the copy of the app that went on with a session after a PC restart: Task Scheduler started it, so this agent doesn't
     /// follow it. Returns that session's id, or null when there is no such copy. A copy that a person opened is left alone.
     /// </summary>
@@ -502,6 +507,42 @@ internal sealed class WindowsAgentPlatform(
             _relaunched = null;
             return taken;
         }
+    }
+
+    // App processes already looked at by TakeResumedApp, so their command lines are read once.
+    private HashSet<int> _seenAppPids = [];
+
+    public (IAgentLaunchedProcess Process, string SessionId)? TakeResumedApp()
+    {
+        if (!OperatingSystem.IsWindows()) return null;
+        var apps = Process.GetProcessesByName("RemotePCDiagnostics.Host");
+        var pids = apps.Select(p => p.Id).ToHashSet();
+        foreach (var p in apps) p.Dispose();
+        var fresh = pids.Any(pid => !_seenAppPids.Contains(pid));
+        var seen = _seenAppPids;
+        _seenAppPids = pids;
+        if (!fresh) return null;
+
+        using var searcher = new System.Management.ManagementObjectSearcher(
+            "SELECT ProcessId, ExecutablePath, CommandLine FROM Win32_Process WHERE Name = 'RemotePCDiagnostics.Host.exe'");
+        foreach (var o in searcher.Get())
+        {
+            using (o)
+            {
+                if (o["ProcessId"] is not uint pid || seen.Contains((int)pid)) continue;
+                if (RestartedCopy.PostRebootSessionId(o["CommandLine"] as string) is not { } sessionId) continue;
+                try
+                {
+                    var app = Process.GetProcessById((int)pid);
+                    Win32Session.HoldHandle(app);
+                    if (!app.HasExited && DesktopInstallProbe.IsHostProcess(app))
+                        return (new SystemLaunchedProcess(app, hostExePath: o["ExecutablePath"] as string, sessionId: sessionId, log: Log), sessionId);
+                    app.Dispose();
+                }
+                catch (ArgumentException) { } // it has already gone
+            }
+        }
+        return null;
     }
 
     public async Task<bool?> CheckRelaySessionConnectedAsync(string statusUrl, CancellationToken ct)
@@ -1356,14 +1397,25 @@ public sealed class AgentHubWorker(
     }
 
     /// <summary>
-    /// Follows the app started again after an update as a session of its own (a new request id: the relay has already seen the
+    /// Follows the app started again after an update or a PC restart as a session of its own (a new request id: the relay has already seen the
     /// old request end when Setup closed the app). Returns its READY stage, which the caller sends; on connect the "still
     /// running" READY covers it. Null when there is nothing to adopt.
     /// </summary>
     private LaunchProgress? AdoptRelaunchedApp(CancellationToken stoppingToken)
     {
         (IAgentLaunchedProcess Process, string SessionId)? taken;
-        try { taken = platform.TakeRelaunchedApp(); }
+        try
+        {
+            taken = platform.TakeRelaunchedApp();
+            if (taken is null)
+            {
+                bool following;
+                lock (_stateGate) following = _sessionRunning || _activeRequestId is not null;
+                // The app closes before it restarts the PC, so the relay has seen the old request end: without a new one
+                // an end request finds nothing to close.
+                if (!following) taken = platform.TakeResumedApp();
+            }
+        }
         catch { return null; }
         if (taken is not { } relaunched)
             return null;
@@ -1420,7 +1472,7 @@ public sealed class AgentHubWorker(
             RequestId = requestId,
             SessionId = sessionId,
             Stage = LaunchStage.StageReady,
-            Detail = "Remote PC Diagnostics is running again after an update",
+            Detail = "Remote PC Diagnostics is running again",
             Percent = 100,
         };
     }
@@ -1518,7 +1570,12 @@ public sealed class AgentHubWorker(
         try
         {
             if (platform.EndResumedApp() is not { } sessionId)
+            {
+                // Nothing of ours is left to close: the relay can stop holding that launch.
+                if (!platform.IsAppRunning())
+                    await ReportEndedAsync(requestId, "", stoppingToken).ConfigureAwait(false);
                 return;
+            }
             Log($"Closed the app that went on with session {sessionId} after a restart (request {requestId}).");
             await ReportEndedAsync(requestId, sessionId, stoppingToken).ConfigureAwait(false);
         }

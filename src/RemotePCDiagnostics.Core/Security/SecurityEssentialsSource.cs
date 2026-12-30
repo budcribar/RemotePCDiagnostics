@@ -66,7 +66,11 @@ public sealed record SecurityFacts(bool? SecureBoot, string? Firmware, string? E
 }
 
 /// <summary>System clock synchronization state read from <c>w32tm /query /status /verbose</c>.</summary>
-public sealed record ClockSyncFacts(bool? Synchronized, double? PhaseOffsetSeconds, string? Source, string Detail);
+public sealed record ClockSyncFacts(bool? Synchronized, double? PhaseOffsetSeconds, string? Source, string Detail)
+{
+    /// <summary>Windows hasn't synced the clock, but it agrees with an HTTPS server's time: nothing to fix.</summary>
+    public bool RightWithoutSync { get; init; }
+}
 
 /// <summary>
 /// Read-only Secure Boot 2023 certificate servicing state under <c>HKLM\SYSTEM\CurrentControlSet\Control\SecureBoot</c>.
@@ -152,7 +156,8 @@ public sealed class WmiSecurityEssentialsSource(
     IRegistrySource registry,
     SystemCommandRunner commands,
     IAntivirusProductSource? antivirusProducts = null,
-    Func<CancellationToken, Task<DeviceEncryptionSupport?>>? autoEncryption = null) : ISecurityEssentialsSource
+    Func<CancellationToken, Task<DeviceEncryptionSupport?>>? autoEncryption = null,
+    Func<CancellationToken, Task<(double Seconds, bool OverLimit)?>>? compareClock = null) : ISecurityEssentialsSource
 {
     public const string Cimv2 = @"root\cimv2";
     public const string DefenderNamespace = @"root\Microsoft\Windows\Defender";
@@ -261,6 +266,9 @@ public sealed class WmiSecurityEssentialsSource(
             AvailableUpdates: secureBootRoot?.Long("AvailableUpdates"));
         var clockRes = await commands.RunAsync("w32tm.exe", ["/query", "/status", "/verbose"], ct).ConfigureAwait(false);
         var clockSync = clockRes is { ExitCode: 0 } ? ParseW32tmStatus(clockRes.StdOut) : null;
+        // Windows forgets its last sync at every restart and may not sync again for hours: look at the clock itself before warning.
+        if (clockSync is { Synchronized: false } && compareClock is not null && await compareClock(ct).ConfigureAwait(false) is { } compared)
+            clockSync = WithMeasuredOffset(clockSync, compared.Seconds, compared.OverLimit);
         return new SecurityFacts(
             secureBootValue is { } sb ? sb != 0 : null,
             secureBootValue is not null ? "UEFI" : null,
@@ -291,6 +299,11 @@ public sealed class WmiSecurityEssentialsSource(
             ClockSync = clockSync,
         };
     }
+
+    /// <summary>The facts for a clock Windows calls "not synchronized", once it was compared with an HTTPS server's time.</summary>
+    public static ClockSyncFacts WithMeasuredOffset(ClockSyncFacts clock, double seconds, bool overLimit) => overLimit
+        ? clock with { PhaseOffsetSeconds = seconds }
+        : clock with { PhaseOffsetSeconds = seconds, RightWithoutSync = true, Detail = "Windows hasn't synced the clock since it last started, but the time is right." };
 
     public static ClockSyncFacts? ParseW32tmStatus(string? output)
     {

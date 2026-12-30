@@ -1005,6 +1005,41 @@ public class AgentHubWorkerTests
     }
 
     [Fact]
+    public async Task The_app_that_goes_on_after_a_PC_restart_is_followed_so_an_end_request_finds_it()
+    {
+        var config = AgentConfig.ForInstall(
+            existing: null,
+            new AgentArgs(AgentCommand.Install, Server: "https://relay.example:34544", Consent: ConsentCeiling.Unattended),
+            Guid.Parse("7e57c0de-0000-4000-8000-000000000064"));
+        const string sessionId = "7e57c0de-0000-4000-8000-000000000065";
+        var proc = new FakeLaunchedProcess();
+        var platform = new FakeAgentPlatform { AfterRestart = (proc, sessionId) };
+        var hub = new FakeAgentHubClient();
+        var worker = new AgentHubWorker(config, platform, new AgentSessionOptions { HeartbeatInterval = TimeSpan.FromMinutes(5) });
+
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        var run = worker.RunSingleConnectionAsync(hub, cts.Token);
+        _ = await hub.ReadAgentMessageAsync(cts.Token); // Hello
+
+        var ready = await ReadProgressAsync(hub, cts.Token);
+        Assert.Equal(LaunchStage.StageReady, ready.Stage);
+        Assert.Equal(sessionId, ready.SessionId);
+
+        await hub.SendHubCommandAsync(new HubCommand { Cancel = new CancelCommand { RequestId = ready.RequestId } }, cts.Token);
+        var ended = await ReadProgressAsync(hub, cts.Token);
+        Assert.Equal(LaunchStage.StageEnded, ended.Stage);
+        Assert.True(proc.HasExited);
+
+        // A launch from before the restart that the relay still holds is let go, since nothing of it is left.
+        await hub.SendHubCommandAsync(new HubCommand { Cancel = new CancelCommand { RequestId = "req-before-restart" } }, cts.Token);
+        var old = await ReadProgressAsync(hub, cts.Token);
+        Assert.Equal((LaunchStage.StageEnded, "req-before-restart"), (old.Stage, old.RequestId));
+
+        hub.CompleteServerStream();
+        await run;
+    }
+
+    [Fact]
     public async Task Update_without_approval_is_refused_and_a_status_poll_returns_it()
     {
         var config = AgentConfig.ForInstall(
@@ -1228,6 +1263,14 @@ public class AgentHubWorkerTests
             return ended;
         }
 
+        public (IAgentLaunchedProcess Process, string SessionId)? AfterRestart { get; set; }
+        public (IAgentLaunchedProcess Process, string SessionId)? TakeResumedApp()
+        {
+            var taken = AfterRestart;
+            AfterRestart = null;
+            return taken;
+        }
+
         public (IAgentLaunchedProcess Process, string SessionId)? Relaunched { get; set; }
         public (IAgentLaunchedProcess Process, string SessionId)? TakeRelaunchedApp()
         {
@@ -1375,6 +1418,13 @@ public class RestartedCopyTests
     [InlineData(null, null)]
     public void Only_a_copy_that_goes_on_with_a_session_counts_as_resumed(string? commandLine, string? expected) =>
         Assert.Equal(expected, RestartedCopy.ResumedSessionId(commandLine));
+
+    [Theory]
+    [InlineData("RemotePCDiagnostics.Host.exe -i=" + Id + " --unattended --post-reboot", Id)]
+    [InlineData("RemotePCDiagnostics.Host.exe -i=" + Id + " --restarted", null)] // may be a copy a person opened and reconnected
+    [InlineData("RemotePCDiagnostics.Host.exe --post-reboot", null)]
+    public void Only_a_copy_started_after_a_PC_restart_is_followed(string commandLine, string? expected) =>
+        Assert.Equal(expected, RestartedCopy.PostRebootSessionId(commandLine));
 
     [Fact]
     public void No_session_id_is_null() => Assert.Null(RestartedCopy.SessionIdFrom("--unattended"));

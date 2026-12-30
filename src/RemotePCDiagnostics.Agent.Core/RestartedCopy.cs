@@ -49,6 +49,10 @@ public static class RestartedCopy
         Tokens(commandLine).Any(t => t.Equals(PostRebootArg, StringComparison.OrdinalIgnoreCase) || t.Equals(RestartedArg, StringComparison.OrdinalIgnoreCase))
             ? SessionIdFrom(commandLine) : null;
 
+    /// <summary>The session id of the copy that Task Scheduler started to go on with a session after a PC restart; null for any other copy.</summary>
+    public static string? PostRebootSessionId(string? commandLine) =>
+        Tokens(commandLine).Any(t => t.Equals(PostRebootArg, StringComparison.OrdinalIgnoreCase)) ? SessionIdFrom(commandLine) : null;
+
     /// <summary>Whitespace-separated tokens with surrounding quotes removed (the app's own arguments hold no spaces).</summary>
     private static IEnumerable<string> Tokens(string? commandLine)
     {

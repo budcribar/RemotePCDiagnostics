@@ -367,11 +367,13 @@ public sealed class Batch4WindowsMaintenanceTests
         Assert.True(service.Plan(cpAction).Allowed);
         var cp1 = await service.ExecuteAsync(cpAction, ct);
         Assert.True(cp1.Success);
+        Assert.False(cp1.Skipped);
         Assert.Contains("Created a System Restore point", cp1.Message);
 
         checkpointCreated = false;
         var cp2 = await service.ExecuteAsync(cpAction, ct);
         Assert.True(cp2.Success);
+        Assert.True(cp2.Skipped);
         Assert.Contains("24 hours", cp2.Message);
     }
 

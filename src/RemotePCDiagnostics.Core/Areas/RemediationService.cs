@@ -81,7 +81,8 @@ public sealed record RemediationResult(
     int UpdatesInstalled = 0,
     bool RestartNeeded = false,
     string? CreatedDriveRoot = null,
-    IReadOnlyList<VendorPackageRunSummary>? Packages = null);
+    IReadOnlyList<VendorPackageRunSummary>? Packages = null,
+    bool Skipped = false);
 
 /// <summary>A fix that is running now (started from a page or by a remote agent). It keeps running when its page is left.</summary>
 public sealed record FixRun(AreaAction Action, string Title, string Origin, DateTimeOffset StartedUtc, string? Progress = null)
@@ -987,7 +988,7 @@ public sealed class RemediationService(
             {
                 using var doc = System.Text.Json.JsonDocument.Parse(pr.StdOut);
                 if (doc.RootElement.TryGetProperty("Created", out var createdProp) && createdProp.ValueKind == System.Text.Json.JsonValueKind.False)
-                    return new(true, "Windows skipped creating a new restore point (a point may already have been created within the last 24 hours, or the restore storage cap may be full).");
+                    return new(true, "Windows skipped creating a new restore point (a point may already have been created within the last 24 hours, or the restore storage cap may be full).", Skipped: true);
             }
             catch { /* plain success */ }
         }
