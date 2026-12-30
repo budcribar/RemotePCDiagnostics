@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
+using RemotePCDiagnostics.Core.Areas;
 
 namespace RemotePCDiagnostics.Core.Alerts;
 
@@ -31,6 +32,13 @@ public static class LinuxJournalAlerts
     public static IReadOnlyList<string> ReadArguments(DateTimeOffset sinceUtc) =>
         ["--no-pager", "--quiet", "--output=json", "--output-fields=" + OutputFields, "--priority=0..4",
          "--since=@" + sinceUtc.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture)];
+
+    /// <summary><c>journalctl</c>'s arguments for NetworkManager and wpa_supplicant lines written after <paramref name="sinceUtc"/>
+    /// (includes info/notice priority because Wi-Fi connect and disconnect events are logged below warning).</summary>
+    public static IReadOnlyList<string> WifiReadArguments(DateTimeOffset sinceUtc) =>
+        ["--no-pager", "--quiet", "--output=json", "--output-fields=" + OutputFields,
+         "--since=@" + sinceUtc.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture),
+         "-t", "NetworkManager", "-t", "wpa_supplicant"];
 
     /// <summary><c>journalctl</c>'s arguments for the previous boot's last lines (any priority: a clean shutdown is logged as info).</summary>
     public static readonly IReadOnlyList<string> PreviousBootArguments =
@@ -211,6 +219,175 @@ public static class LinuxJournalAlerts
 
     private static AlertEvent Event(Entry e, string provider, int code, string instance) =>
         new(Channel, provider, code, e.RealtimeUsec, TimeOf(e), [instance], e.Message);
+
+    /// <summary>
+    /// Translates NetworkManager and <c>wpa_supplicant</c> journal entries into <see cref="WifiDropTracker.WlanChannel"/> events
+    /// (8001 connected, 8002 connect failed, 8003 disconnected, 11006 wireless security failed) so <see cref="WifiDropTracker"/>
+    /// applies the same sleep, user-disconnect, network-switch, and repeat-threshold rules on Linux as on Windows.
+    /// Deduplicates overlapping NetworkManager and <c>wpa_supplicant</c> events for the same disconnect on the same interface.
+    /// </summary>
+    public static IReadOnlyList<AlertEvent> ClassifyWifi(IReadOnlyList<Entry> entries, Func<string, bool>? isWifiInterface = null)
+    {
+        if (entries.Count == 0) return [];
+        var ordered = entries.OrderBy(e => e.RealtimeUsec).ToList();
+
+        // Track wireless interfaces seen via wpa_supplicant and recent BSSID/SSID per interface.
+        var wpaIfaces = new HashSet<string>(StringComparer.Ordinal);
+        var nmDisconnectTimesByIface = new Dictionary<string, List<long>>(StringComparer.Ordinal);
+        foreach (var e in ordered)
+        {
+            if (e.Identifier == "wpa_supplicant")
+            {
+                if (PrefixInterface(e.Message) is { } iface) wpaIfaces.Add(iface);
+            }
+            else if (e.Identifier == "NetworkManager" && NmDeviceInterface(e.Message) is { } nmIface)
+            {
+                if (e.Message.Contains("state change: activated -> disconnected", StringComparison.Ordinal)
+                    || e.Message.Contains("state change: activated -> unavailable", StringComparison.Ordinal)
+                    || e.Message.Contains("state change: activated -> unmanaged", StringComparison.Ordinal)
+                    || e.Message.Contains(" -> failed ", StringComparison.Ordinal))
+                {
+                    if (!nmDisconnectTimesByIface.TryGetValue(nmIface, out var times))
+                        nmDisconnectTimesByIface[nmIface] = times = [];
+                    times.Add(e.RealtimeUsec);
+                }
+            }
+        }
+
+        bool IsWifi(string iface) =>
+            isWifiInterface is not null
+                ? isWifiInterface(iface)
+                : wpaIfaces.Contains(iface) || iface.StartsWith("wl", StringComparison.OrdinalIgnoreCase);
+
+        var lastBssidByIface = new Dictionary<string, string>(StringComparer.Ordinal);
+        var lastSsidByIface = new Dictionary<string, string>(StringComparer.Ordinal);
+        var lastNmFailUsecByIface = new Dictionary<string, long>(StringComparer.Ordinal);
+        var result = new List<AlertEvent>();
+        const long DedupeWindowUsec = 5_000_000; // 5 seconds
+
+        foreach (var e in ordered)
+        {
+            var m = e.Message;
+            if (e.Identifier == "wpa_supplicant")
+            {
+                var iface = PrefixInterface(m) ?? "";
+                if (m.Contains("CTRL-EVENT-CONNECTED", StringComparison.Ordinal))
+                {
+                    var bssid = After(m, "Connection to ") is { } rest ? WifiNetworkHash.NormalizeBssid(Until(rest, ' ', ',')) : null;
+                    if (iface.Length > 0 && bssid is not null) lastBssidByIface[iface] = bssid;
+                    var ssid = iface.Length > 0 ? lastSsidByIface.GetValueOrDefault(iface) : null;
+                    result.Add(WifiEvent(e, "wpa_supplicant", 8001, ssid, bssid, null));
+                }
+                else if (m.Contains("CTRL-EVENT-DISCONNECTED", StringComparison.Ordinal))
+                {
+                    var bssid = After(m, "bssid=") is { } b ? WifiNetworkHash.NormalizeBssid(Until(b, ' ', ',')) : null;
+                    if (iface.Length > 0 && bssid is not null) lastBssidByIface[iface] = bssid;
+                    // If NetworkManager already logged this disconnect/failure on the same interface within 5s, don't double-count.
+                    if (iface.Length > 0 && nmDisconnectTimesByIface.TryGetValue(iface, out var nmTimes)
+                        && nmTimes.Any(t => Math.Abs(t - e.RealtimeUsec) <= DedupeWindowUsec))
+                        continue;
+
+                    var reasonCode = After(m, "reason=") is { } r ? Word(r) : "";
+                    var locallyGenerated = m.Contains("locally_generated=1", StringComparison.Ordinal);
+                    // IEEE 802.11 reason 3 (DEAUTH_LEAVING) locally generated is a normal client-initiated disconnect.
+                    var reason = locallyGenerated && reasonCode == "3"
+                        ? "user-initiated (wpa_supplicant reason=3 locally_generated=1)"
+                        : reasonCode.Length > 0 ? $"wpa_supplicant reason={reasonCode}" : "wpa_supplicant disconnected";
+                    var ssid = iface.Length > 0 ? lastSsidByIface.GetValueOrDefault(iface) : null;
+                    result.Add(WifiEvent(e, "wpa_supplicant", 8003, ssid, bssid, reason));
+                }
+                else if (m.Contains("CTRL-EVENT-SSID-TEMP-DISABLED", StringComparison.Ordinal))
+                {
+                    var ssid = QuotedAfter(m, "ssid=\"", '"');
+                    if (iface.Length > 0 && !string.IsNullOrEmpty(ssid)) lastSsidByIface[iface] = ssid;
+                    var reason = After(m, "reason=") is { } r ? Word(r) : "temp-disabled";
+                    var eventId = reason.Contains("WRONG_KEY", StringComparison.OrdinalIgnoreCase)
+                        || reason.Contains("AUTH_FAILED", StringComparison.OrdinalIgnoreCase)
+                        ? 11006 : 8002;
+                    var bssid = iface.Length > 0 ? lastBssidByIface.GetValueOrDefault(iface) : null;
+                    result.Add(WifiEvent(e, "wpa_supplicant", eventId, ssid, bssid, reason));
+                }
+                continue;
+            }
+
+            if (e.Identifier == "NetworkManager")
+            {
+                var iface = NmDeviceInterface(m);
+                if (iface is null || !IsWifi(iface)) continue;
+
+                if (After(m, "Activation: starting connection '") is { } starting)
+                {
+                    var ssid = Until(starting, '\'');
+                    if (ssid.Length > 0) lastSsidByIface[iface] = ssid;
+                    continue;
+                }
+                if (m.Contains("Activation: successful, device activated.", StringComparison.Ordinal))
+                {
+                    result.Add(WifiEvent(e, "NetworkManager", 8001, lastSsidByIface.GetValueOrDefault(iface), lastBssidByIface.GetValueOrDefault(iface), null));
+                    continue;
+                }
+                if (m.Contains("state change: activated -> disconnected", StringComparison.Ordinal)
+                    || m.Contains("state change: activated -> unavailable", StringComparison.Ordinal)
+                    || m.Contains("state change: activated -> unmanaged", StringComparison.Ordinal))
+                {
+                    var reason = QuotedAfter(m, "reason '", '\'') ?? "";
+                    result.Add(WifiEvent(e, "NetworkManager", 8003, lastSsidByIface.GetValueOrDefault(iface), lastBssidByIface.GetValueOrDefault(iface), reason));
+                    continue;
+                }
+                if (m.Contains(" -> failed ", StringComparison.Ordinal))
+                {
+                    var reason = QuotedAfter(m, "reason '", '\'') ?? "";
+                    lastNmFailUsecByIface[iface] = e.RealtimeUsec;
+                    var eventId = reason.Contains("no-secrets", StringComparison.OrdinalIgnoreCase)
+                        || reason.Contains("secrets", StringComparison.OrdinalIgnoreCase)
+                        ? 11006 : 8002;
+                    result.Add(WifiEvent(e, "NetworkManager", eventId, lastSsidByIface.GetValueOrDefault(iface), lastBssidByIface.GetValueOrDefault(iface), reason));
+                    continue;
+                }
+                if (After(m, "Activation: failed for connection '") is { } failedConn)
+                {
+                    var ssid = Until(failedConn, '\'');
+                    if (ssid.Length > 0) lastSsidByIface[iface] = ssid;
+                    if (lastNmFailUsecByIface.TryGetValue(iface, out var prevFail) && Math.Abs(e.RealtimeUsec - prevFail) <= DedupeWindowUsec)
+                        continue;
+                    result.Add(WifiEvent(e, "NetworkManager", 8002, ssid, lastBssidByIface.GetValueOrDefault(iface), "activation-failed"));
+                }
+            }
+        }
+
+        return result;
+    }
+
+    private static AlertEvent WifiEvent(Entry e, string provider, int eventId, string? ssid, string? bssid, string? reason)
+    {
+        var sb = new StringBuilder();
+        if (!string.IsNullOrWhiteSpace(ssid)) sb.AppendLine("SSID: " + ssid.Trim());
+        if (!string.IsNullOrWhiteSpace(bssid)) sb.AppendLine("BSSID: " + bssid.Trim());
+        if (!string.IsNullOrWhiteSpace(reason)) sb.AppendLine("Reason: " + reason.Trim());
+        return new AlertEvent(WifiDropTracker.WlanChannel, provider, eventId, e.RealtimeUsec, TimeOf(e), [], sb.ToString().TrimEnd());
+    }
+
+    private static string? PrefixInterface(string message)
+    {
+        var colon = message.IndexOf(": ", StringComparison.Ordinal);
+        if (colon <= 0 || colon > 32) return null;
+        var candidate = message[..colon].Trim();
+        return candidate.Length > 0 && !candidate.Contains(' ') ? candidate : null;
+    }
+
+    private static string? NmDeviceInterface(string message)
+    {
+        if (After(message, "device (") is not { } rest) return null;
+        var iface = Until(rest, ')');
+        return iface.Length > 0 ? iface : null;
+    }
+
+    private static string? QuotedAfter(string text, string marker, char quote)
+    {
+        if (After(text, marker) is not { } rest) return null;
+        var end = rest.IndexOf(quote);
+        return end > 0 ? rest[..end].Trim() : null;
+    }
 
     /// <summary>Loop, optical, floppy and RAM devices: their I/O errors (an empty drive, a detached image) say nothing about a disk.</summary>
     private static bool IsVirtualDevice(string device) =>

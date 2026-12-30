@@ -119,7 +119,11 @@ public sealed class AgentAlerts : IDisposable
         {
             try
             {
-                if (journal) await CatchUpAsync(LinuxJournalAlerts.Channel, ct).ConfigureAwait(false);
+                if (journal)
+                {
+                    await CatchUpAsync(LinuxJournalAlerts.Channel, ct).ConfigureAwait(false);
+                    await CatchUpAsync(WifiDropTracker.WlanChannel, ct).ConfigureAwait(false);
+                }
                 if (_now() >= nextLevels)
                 {
                     await ReadLevelsAsync(ct).ConfigureAwait(false);

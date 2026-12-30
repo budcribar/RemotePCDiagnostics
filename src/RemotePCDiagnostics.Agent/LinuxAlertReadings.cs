@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Globalization;
 using RemotePCDiagnostics.Core.Alerts;
 using RemotePCDiagnostics.Core.DataSources;
+using RemotePCDiagnostics.Core.Metrics;
 
 namespace RemotePCDiagnostics.Agent;
 
@@ -19,13 +20,17 @@ public sealed class LinuxAlertReadings : IAlertReadings
 
     private readonly Func<IReadOnlyList<string>, string?> _journalctl;
     private readonly Func<DateTimeOffset> _now;
+    private readonly Func<string, bool>? _isWifiInterface;
     private bool _previousBootRead;
 
     /// <param name="journalctl">Runs journalctl with these arguments: its output, or null when it failed. The tests pass their own.</param>
-    public LinuxAlertReadings(Func<IReadOnlyList<string>, string?>? journalctl = null, Func<DateTimeOffset>? now = null)
+    /// <param name="now">Clock source; defaults to UTC now.</param>
+    /// <param name="isWifiInterface">Identifies wireless interfaces by name; defaults to sysfs (<see cref="LinuxWifiConnectionReader.IsLinuxWirelessInterface"/>).</param>
+    public LinuxAlertReadings(Func<IReadOnlyList<string>, string?>? journalctl = null, Func<DateTimeOffset>? now = null, Func<string, bool>? isWifiInterface = null)
     {
         _journalctl = journalctl ?? RunJournalctl;
         _now = now ?? (() => DateTimeOffset.UtcNow);
+        _isWifiInterface = isWifiInterface ?? (OperatingSystem.IsLinux() ? iface => LinuxWifiConnectionReader.IsLinuxWirelessInterface(iface) : null);
     }
 
     public Task<WmiQueryResult> ReadAsync(string reading, long afterRecordId, TimeSpan lookBack, CancellationToken ct)
@@ -39,6 +44,7 @@ public sealed class LinuxAlertReadings : IAlertReadings
                     : AlertReadings.Failed(reading, "/proc/meminfo couldn't be read."),
                 AlertReadings.Power => AlertReadings.Result(reading, [AlertReadings.Row(Power(Supplies(), DateTimeOffset.UtcNow))]),
                 _ when reading == AlertReadings.Events(LinuxJournalAlerts.Channel) => Journal(reading, afterRecordId, lookBack),
+                _ when reading == AlertReadings.Events(WifiDropTracker.WlanChannel) => WifiJournal(reading, afterRecordId, lookBack),
                 _ => AlertReadings.Result(reading, []),
             };
             return Task.FromResult(result);
@@ -81,6 +87,25 @@ public sealed class LinuxAlertReadings : IAlertReadings
             if (LinuxJournalAlerts.Classify(entry) is { } e) events.Add(e);
         }
         return AlertReadings.Result(reading, events.OrderBy(e => e.RecordId).Take(AlertReadings.MaxEvents).Select(AlertReadings.Row));
+    }
+
+    /// <summary>NetworkManager and wpa_supplicant connect/disconnect events from the systemd journal for <c>wifi-drops</c>.</summary>
+    private WmiQueryResult WifiJournal(string reading, long afterUsec, TimeSpan lookBack)
+    {
+        var now = _now();
+        var oldest = now - lookBack;
+        var after = afterUsec > 0 ? DateTimeOffset.FromUnixTimeMilliseconds(afterUsec / 1000) : oldest;
+        if (after < oldest) after = oldest;
+        var oldestUsec = oldest.ToUnixTimeMilliseconds() * 1000;
+
+        if (_journalctl(LinuxJournalAlerts.WifiReadArguments(after)) is not { } output)
+            return AlertReadings.Failed(reading, "journalctl couldn't be run.");
+
+        var events = LinuxJournalAlerts.ClassifyWifi(LinuxJournalAlerts.Parse(output), _isWifiInterface)
+            .Where(e => e.RecordId > afterUsec && e.RecordId >= oldestUsec)
+            .OrderBy(e => e.RecordId)
+            .Take(AlertReadings.MaxEvents);
+        return AlertReadings.Result(reading, events.Select(AlertReadings.Row));
     }
 
     private static string? RunJournalctl(IReadOnlyList<string> args)

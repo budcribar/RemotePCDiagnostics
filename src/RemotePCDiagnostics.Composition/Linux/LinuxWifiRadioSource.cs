@@ -29,14 +29,18 @@ public sealed partial class LinuxWifiRadioSource(LinuxSystemFiles files, SystemC
         var procSignals = ParseProcNetWireless(files.Text("/proc/net/wireless"));
 
         IReadOnlyList<WifiNetworkSeen>? nmcliNetworks = null;
+        NmcliActiveLink? nmcliActive = null;
         if (commands is not null && softOn != false && hardOn != false)
         {
             var args = scan
-                ? new[] { "-t", "-f", "ACTIVE,SSID,SECURITY,FREQ,SIGNAL", "dev", "wifi", "list", "--rescan", "auto" }
-                : new[] { "-t", "-f", "ACTIVE,SSID,SECURITY,FREQ,SIGNAL", "dev", "wifi", "list", "--rescan", "no" };
+                ? new[] { "-t", "-f", "ACTIVE,SSID,SECURITY,FREQ,SIGNAL,BSSID,RATE", "dev", "wifi", "list", "--rescan", "auto" }
+                : new[] { "-t", "-f", "ACTIVE,SSID,SECURITY,FREQ,SIGNAL,BSSID,RATE", "dev", "wifi", "list", "--rescan", "no" };
             var res = await commands.RunAsync("nmcli", args, TimeSpan.FromSeconds(10), ct).ConfigureAwait(false);
             if (res is { ExitCode: 0 })
+            {
                 nmcliNetworks = ParseNmcliWifiList(res.StdOut);
+                nmcliActive = ParseNmcliActiveLink(res.StdOut);
+            }
         }
 
         var list = new List<WifiRadioInterface>();
@@ -70,15 +74,23 @@ public sealed partial class LinuxWifiRadioSource(LinuxSystemFiles files, SystemC
                 }
             }
 
-            if (up && string.IsNullOrEmpty(ssid) && nmcliNetworks is not null)
+            if (up && nmcliNetworks is not null)
             {
                 var active = nmcliNetworks.FirstOrDefault(n => n.Connected);
                 if (active is not null)
                 {
-                    ssid = active.Ssid;
+                    if (string.IsNullOrEmpty(ssid)) ssid = active.Ssid;
                     freqMhz ??= active.FrequencyMhz;
                     rssi ??= active.Rssi;
                 }
+            }
+            if (up && nmcliActive is not null)
+            {
+                if (string.IsNullOrEmpty(ssid)) ssid = nmcliActive.Ssid;
+                freqMhz ??= nmcliActive.FrequencyMhz;
+                rssi ??= nmcliActive.Rssi;
+                bssid ??= nmcliActive.Bssid;
+                linkMbps ??= nmcliActive.LinkSpeedMbps;
             }
 
             var state = softOn == false || hardOn == false
@@ -181,13 +193,11 @@ public sealed partial class LinuxWifiRadioSource(LinuxSystemFiles files, SystemC
             }
             else if (line.StartsWith("rx bitrate:", StringComparison.OrdinalIgnoreCase))
             {
-                var m = NumberRegex().Match(line[11..]);
-                if (m.Success) rx = m.Value;
+                if (ParseRateMbps(line[11..]) is { } r) rx = Math.Round(r, 1).ToString("0.#", CultureInfo.InvariantCulture);
             }
             else if (line.StartsWith("tx bitrate:", StringComparison.OrdinalIgnoreCase))
             {
-                var m = NumberRegex().Match(line[11..]);
-                if (m.Success) tx = m.Value;
+                if (ParseRateMbps(line[11..]) is { } t) tx = Math.Round(t, 1).ToString("0.#", CultureInfo.InvariantCulture);
             }
         }
         return new IwLinkInfo(connected || !string.IsNullOrEmpty(ssid), ssid, freq, rssi, rx, tx, bssid);
@@ -234,6 +244,42 @@ public sealed partial class LinuxWifiRadioSource(LinuxSystemFiles files, SystemC
             }
         }
         return bySsid.Values.OrderByDescending(n => n.Connected).ThenByDescending(n => n.SignalPercent ?? -1).ToList();
+    }
+
+    /// <summary>Active Wi-Fi connection details parsed from <c>nmcli -t -f ACTIVE,SSID,SECURITY,FREQ,SIGNAL,BSSID,RATE dev wifi list</c>.</summary>
+    public sealed record NmcliActiveLink(string? Ssid, int? FrequencyMhz, int? Rssi, string? Bssid, double? LinkSpeedMbps);
+
+    /// <summary>Extracts the active row's BSSID and link speed (plus SSID/frequency/RSSI) from <c>nmcli</c> terse output when available.</summary>
+    public static NmcliActiveLink? ParseNmcliActiveLink(string? stdout)
+    {
+        if (string.IsNullOrWhiteSpace(stdout)) return null;
+        foreach (var raw in stdout.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries))
+        {
+            var parts = SplitNmcliTerse(raw);
+            if (parts.Count < 5 || !string.Equals(parts[0], "yes", StringComparison.OrdinalIgnoreCase))
+                continue;
+            var ssid = string.IsNullOrWhiteSpace(parts[1]) ? null : parts[1];
+            var freqMatch = NumberRegex().Match(parts[3]);
+            int? freqMhz = freqMatch.Success && int.TryParse(freqMatch.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var fm) ? fm : null;
+            int? signal = int.TryParse(parts[4].Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var sp) ? Math.Clamp(sp, 0, 100) : null;
+            int? rssi = signal is { } s ? (int)Math.Round((s / 2.0) - 100.0) : null;
+            var bssid = parts.Count >= 6 ? WifiNetworkHash.NormalizeBssid(parts[5]) : null;
+            var rate = parts.Count >= 7 ? ParseRateMbps(parts[6]) : null;
+            return new NmcliActiveLink(ssid, freqMhz, rssi, bssid, rate is > 0 ? Math.Round(rate.Value, 1) : null);
+        }
+        return null;
+    }
+
+    private static double? ParseRateMbps(string text)
+    {
+        var m = NumberRegex().Match(text);
+        if (!m.Success || !double.TryParse(m.Value, NumberStyles.Float, CultureInfo.InvariantCulture, out var val) || val <= 0)
+            return null;
+        if (text.Contains("GBit/s", StringComparison.OrdinalIgnoreCase) || text.Contains("Gbps", StringComparison.OrdinalIgnoreCase))
+            val *= 1000.0;
+        else if (text.Contains("kBit/s", StringComparison.OrdinalIgnoreCase) || text.Contains("kbps", StringComparison.OrdinalIgnoreCase))
+            val /= 1000.0;
+        return val;
     }
 
     private static List<string> SplitNmcliTerse(string line)
