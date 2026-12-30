@@ -26,13 +26,15 @@
         ? (Bench.ExperimentRunning || Bench.Running == BenchmarkPhase.After || Bench.Settling == BenchmarkPhase.After ? "running-comparison" : "running-baseline")
         : _forceSetup
             ? "setup"
-            : after is not null
-                ? "results"
-                : hasUnsavedBaseline
-                    ? "review-baseline"
-                    : before is not null
-                        ? "modify"
-                        : "setup";
+            : _forceModify && before is not null
+                ? "modify"
+                : after is not null
+                    ? "results"
+                    : hasUnsavedBaseline
+                        ? "review-baseline"
+                        : before is not null
+                            ? "modify"
+                            : "setup";
 
     var stepIndex = stage switch
     {
@@ -52,7 +54,8 @@
 <nav class="bench-stepper" data-testid="bench-stepper" aria-label="@L("Bench.StepperAria")">
     @{
         var canClickBaseline = !running && (stepIndex > 0 || (stage == "setup" && savedBaselines.Count > 0 && (_newBaselineSelected || _setupCategory is not null)));
-        var canClickModify = !running && stepIndex > 1 && before is not null;
+        var canClickModify = !running && stepIndex != 1 && before is not null;
+        var canClickResults = !running && stepIndex != 3 && after is not null;
     }
     @if (canClickBaseline)
     {
@@ -89,10 +92,20 @@
         <span class="bench-step-text"><strong>@L("Bench.StepCompare")</strong><span class="meta">@(stage == "running-comparison" ? L("Bench.StepCompareRunning") : L("Bench.StepCompareIdle"))</span></span>
     </div>
 
-    <div class="bench-step @(stepIndex == 3 ? "is-active" : "is-todo")" data-testid="bench-step-results">
-        <span class="bench-step-dot">4</span>
-        <span class="bench-step-text"><strong>@L("Bench.StepResults")</strong><span class="meta">@(Uploader.CanUpload || _isRemoteDisplay ? L("Bench.StepResultsUpload") : L("Bench.StepResultsLocal"))</span></span>
-    </div>
+    @if (canClickResults)
+    {
+        <button type="button" class="bench-step is-done is-clickable" data-testid="bench-step-results" @onclick="GoToResults">
+            <span class="bench-step-dot">4</span>
+            <span class="bench-step-text"><strong>@L("Bench.StepResults")</strong><span class="meta">@(Uploader.CanUpload || _isRemoteDisplay ? L("Bench.StepResultsUpload") : L("Bench.StepResultsLocal"))</span></span>
+        </button>
+    }
+    else
+    {
+        <div class="bench-step @(stepIndex == 3 ? "is-active" : "is-todo")" data-testid="bench-step-results">
+            <span class="bench-step-dot">4</span>
+            <span class="bench-step-text"><strong>@L("Bench.StepResults")</strong><span class="meta">@(Uploader.CanUpload || _isRemoteDisplay ? L("Bench.StepResultsUpload") : L("Bench.StepResultsLocal"))</span></span>
+        </div>
+    }
 </nav>
 
 <AgentData TestId="bench-report-data" Json="@RemotePCDiagnostics.Core.Areas.AgentExports.Benchmark(Bench)" />
@@ -769,10 +782,12 @@ else if (stage == "results" && before is not null && after is not null)
     }
 
     private bool _skipReviewBaseline;
+    private bool _forceModify;
 
     private void GoToBaselineSetup()
     {
         _forceSetup = true;
+        _forceModify = false;
         _skipReviewBaseline = false;
         _newBaselineSelected = Bench.SavedBaselines.Count == 0;
         _setupCategory = null;
@@ -781,9 +796,16 @@ else if (stage == "results" && before is not null && after is not null)
 
     private void GoToModify()
     {
-        Bench.DiscardAfter();
         _forceSetup = false;
+        _forceModify = true;
         _skipReviewBaseline = true;
+        _showUndo = false;
+    }
+
+    private void GoToResults()
+    {
+        _forceSetup = false;
+        _forceModify = false;
         _showUndo = false;
     }
 
@@ -927,6 +949,7 @@ else if (stage == "results" && before is not null && after is not null)
         if (selected.Count == 0 && targetDotNetSdkMajor is null && string.IsNullOrWhiteSpace(afterBuildWorkRoot) && string.IsNullOrWhiteSpace(afterCustomSolutionPath))
             return Task.CompletedTask;
         _progressLog.Clear();
+        _forceModify = false;
         _showUndo = false;
         return Bench.RunComparisonAsync(selected, targetDotNetSdkMajor: targetDotNetSdkMajor, afterBuildWorkRoot: afterBuildWorkRoot, afterCustomSolutionPath: afterCustomSolutionPath);
     }
@@ -946,6 +969,7 @@ else if (stage == "results" && before is not null && after is not null)
     {
         _progressLog.Clear();
         _forceSetup = false;
+        _forceModify = false;
         return Bench.BeginPassAsync(phase, restart);
     }
 

@@ -82,7 +82,7 @@ public sealed class OsqueryBatteryPowerSource(OsqueryRunner osquery, SystemComma
     public static string? ParsePowerPlan(string? stdout)
     {
         if (string.IsNullOrWhiteSpace(stdout)) return null;
-        var open = stdout.LastIndexOf('(');
+        var open = stdout.IndexOf('(');
         var close = stdout.LastIndexOf(')');
         if (open >= 0 && close > open + 1)
             return stdout[(open + 1)..close].Trim();

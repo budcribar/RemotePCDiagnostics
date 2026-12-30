@@ -612,7 +612,7 @@ public sealed class BenchmarkAndSecurityAuditPageTests : BunitContext
     }
 
     [Fact]
-    public void BenchmarkPage_Stage5_Results_RemoteDisplayShowsUpload_AndStepModifyDiscardsAfter()
+    public void BenchmarkPage_Stage5_Results_RemoteDisplayShowsUpload_AndStepModifyPreservesAfter()
     {
         var before = MakeRun(BenchmarkPhase.Before, new DateTimeOffset(2026, 11, 23, 10, 0, 0, TimeSpan.Zero), idleCpu: 15.0, dnsMs: 60.0);
         var after = MakeRun(BenchmarkPhase.After, new DateTimeOffset(2026, 11, 23, 10, 15, 0, TimeSpan.Zero), idleCpu: 6.0, dnsMs: 20.0);
@@ -630,10 +630,14 @@ public sealed class BenchmarkAndSecurityAuditPageTests : BunitContext
             Assert.NotNull(cut.Find("[data-testid='bench-upload']"));
         });
 
-        // Clicking step 2 (Modifications) in stepper discards After and returns to modify
+        // Clicking step 2 (Modifications) in stepper returns to modify without discarding After
         cut.Press("[data-testid='bench-step-modify']");
-        Assert.Null(bench.After);
+        Assert.NotNull(bench.After);
         Assert.NotNull(cut.Find("[data-testid='bench-improvements']"));
+
+        // Clicking step 4 (Results) returns to the preserved comparison
+        cut.Press("[data-testid='bench-step-results']");
+        Assert.NotNull(cut.Find("[data-testid='bench-upload']"));
     }
 
     // =========================================================================

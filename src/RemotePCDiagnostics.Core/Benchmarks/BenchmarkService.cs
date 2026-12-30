@@ -429,15 +429,18 @@ public sealed class BenchmarkService(BenchmarkRunner runner, IBenchmarkStore sto
                 : null;
             var run = await runner.RunAsync(phase, settings, phase == BenchmarkPhase.After ? Before?.TimeUtc : null, prog, cts.Token,
                 phase == BenchmarkPhase.Before ? bootsSince : null, preferredSpeedometerEngine).ConfigureAwait(false);
-            // A stopped pass that measured nothing replaces nothing: the earlier before/after pair stays.
+            // A stopped pass never overwrites an existing completed pass for the same phase, and a stopped pass that measured nothing replaces nothing.
             var measuredSomething = run.Completed || run.Measurements.Any(m => m.Median is not null);
-            if (!measuredSomething)
+            var existingCompleted = phase == BenchmarkPhase.Before ? Before?.Completed == true : After?.Completed == true;
+            var keepExisting = !run.Completed && existingCompleted;
+            if (!measuredSomething || keepExisting)
                 Save(s => phase == BenchmarkPhase.Before ? s with { RunBeforeOnStartup = false } : s);
             else
                 Save(s => phase == BenchmarkPhase.Before
                     ? s with { Before = run, After = null, ActiveBaselineId = null, RunBeforeOnStartup = false }
                     : s with { After = run });
             Message = run.Completed ? null
+                : keepExisting ? Localization.CoreText.L("Bench.StoppedNone")
                 : measuredSomething ? Localization.CoreText.L("Bench.StoppedPartial")
                 : Localization.CoreText.L("Bench.StoppedNone");
             WriteEvent(run);
@@ -466,8 +469,8 @@ public sealed class BenchmarkService(BenchmarkRunner runner, IBenchmarkStore sto
         if (remediation is null) return new(false, Localization.CoreText.L("Bench.RestartUnavailable"));
         if (Running is not null || Settling is not null) return new(false, Localization.CoreText.L("Bench.AlreadyRunning"));
         var previous = _state;
-        // The restart choice is saved with the pending pass, in one write, before Windows is asked to restart.
-        if (!SaveWhenIdle(s => new BenchmarkState(s.Settings with { RestartBeforeAfter = true }, RunBeforeOnStartup: true, RestartRequestedUtc: Clock.GetUtcNow(), SavedBaselines: s.SavedBaselines)))
+        // Keep existing Before/After intact while the restart counts down so cancelling the restart doesn't lose previous results.
+        if (!SaveWhenIdle(s => s with { Settings = s.Settings with { RestartBeforeAfter = true }, RunBeforeOnStartup = true, RestartRequestedUtc = Clock.GetUtcNow() }))
             return new(false, Localization.CoreText.L("Bench.AlreadyRunning"));
         if (store.Load() is not { RunBeforeOnStartup: true }) return RestartNotSaved(previous);
         var r = await ScheduleRestartAsync(previous, ct).ConfigureAwait(false);
@@ -1343,9 +1346,18 @@ public sealed class BenchmarkService(BenchmarkRunner runner, IBenchmarkStore sto
 
     private async Task<BenchmarkRun> RunAfterPhaseAsync(BenchmarkSettings afterSettings, IProgress<string> prog, CancellationToken ct)
     {
-        var afterRun = await runner.RunAsync(BenchmarkPhase.After, afterSettings, null, prog, ct).ConfigureAwait(false);
-        Save(s => s with { After = afterRun, RunAfterOnStartup = false });
+        var preferredSpeedometerEngine = Before?.Get(BenchmarkKind.Speedometer)?.RunIdentity?.Engine;
+        var afterRun = await runner.RunAsync(BenchmarkPhase.After, afterSettings, Before?.TimeUtc, prog, ct,
+            preferredSpeedometerEngine: preferredSpeedometerEngine).ConfigureAwait(false);
+        var keepExisting = !afterRun.Completed && After?.Completed == true;
+        if (keepExisting)
+            Save(s => s with { RunAfterOnStartup = false });
+        else if (afterRun.Completed || afterRun.Measurements.Any(m => m.Median is not null))
+            Save(s => s with { After = afterRun, RunAfterOnStartup = false });
+        else
+            Save(s => s with { RunAfterOnStartup = false });
         WriteEvent(afterRun);
+        try { PassFinished?.Invoke(afterRun); } catch (Exception ex) { LogWarn("PassFinished handler failed: " + ex.Message); }
         return afterRun;
     }
 

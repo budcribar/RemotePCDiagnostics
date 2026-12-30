@@ -137,7 +137,7 @@ public sealed class WindowsBenchmarkProbes(SystemCommandRunner commands, ISensor
                 { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true })!;
             var text = p.StandardOutput.ReadToEnd();
             p.WaitForExit(5000);
-            int a = text.LastIndexOf('('), b = text.LastIndexOf(')');
+            int a = text.IndexOf('('), b = text.LastIndexOf(')');
             return a >= 0 && b > a ? text[(a + 1)..b].Trim() : null;
         }
         catch (Exception ex) { Log("power plan: " + ex.Message); return null; }
