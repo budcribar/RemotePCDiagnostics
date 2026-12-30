@@ -74,7 +74,7 @@ public sealed class ServicePageTests : BunitContext
     /// <summary>Set to keep the tests running until it finishes.</summary>
     private Task _hold = Task.CompletedTask;
 
-    private IDiagnosticModule Module(string slug) => new FakeModule(slug, async _ => { _ran.Enqueue(slug); await _hold; return _finds.GetValueOrDefault(slug) ?? Area(slug, DiagnosticStatus.Ok); });
+    private IDiagnosticModule Module(string slug) => new FakeModule(slug, async ct => { _ran.Enqueue(slug); await _hold.WaitAsync(ct); return _finds.GetValueOrDefault(slug) ?? Area(slug, DiagnosticStatus.Ok); });
 
     private WorkflowService Make(MemorySuggestionService? memory = null, bool cooling = false)
     {
@@ -283,6 +283,7 @@ public sealed class ServicePageTests : BunitContext
         Dump("6-benchmark-only", cut.Markup);
         Assert.Equal(1, passes); // nothing to fix: the first check's numbers count
         Assert.Contains("report-speed-once", flow.State.ReportHtml);
+        Assert.Contains(Benchmarks.Info(BenchmarkKind.DiskLatency).Title, cut.Find("[data-testid='service-speed']").TextContent);
         Assert.Contains(Benchmarks.Info(BenchmarkKind.DiskLatency).Title, flow.State.ReportHtml);
         Assert.DoesNotContain("couldn't be taken", System.Net.WebUtility.HtmlDecode(flow.State.ReportHtml));
         Assert.NotNull(_bench.Before);
@@ -433,6 +434,39 @@ public sealed class ServicePageTests : BunitContext
         Assert.Empty(flow.State.Approved);
         Assert.Equal(DiagnosticStatus.Ok, flow.CurrentResults.Single(t => t.Id == "Webcam").Status);
         Assert.Equal(DiagnosticStatus.Warning, flow.State.Service!.First.Single(t => t.Id == "Webcam").Status); // the first check stays as it was
+    }
+
+    [Fact]
+    public async Task A_test_run_again_stays_in_the_list_with_Cancel_and_keeps_what_it_found_when_cancelled()
+    {
+        _finds[ModuleSlugs.Webcam] = Area(ModuleSlugs.Webcam, DiagnosticStatus.Warning);
+        var flow = Make();
+        await flow.StartServiceAsync(Plan("BatteryPower", "Webcam"));
+        var found = _results.Get(ModuleSlugs.Webcam);
+        var cut = Page(flow);
+        _hold = new TaskCompletionSource().Task;
+        cut.Press("[data-testid='service-retest-Webcam']");
+        await Until(() => _results.Get(ModuleSlugs.Webcam).Status == DiagnosticStatus.Running);
+        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("[data-testid='service-person-Webcam'] .btn-stop")), TimeSpan.FromSeconds(10));
+        Assert.Contains("Something is wrong", cut.Find("[data-testid='service-person-Webcam']").TextContent);
+
+        cut.Press("[data-testid='service-person-Webcam'] .btn-stop");
+        await Until(() => !flow.Busy);
+        Assert.Same(found, _results.Get(ModuleSlugs.Webcam));
+        Assert.Equal(DiagnosticStatus.Warning, flow.CurrentResults.Single(t => t.Id == "Webcam").Status);
+    }
+
+    [Fact]
+    public void A_check_cut_off_by_a_closed_app_says_so_also_when_the_Agent_connects_later()
+    {
+        var flow = Make();
+        _store.State = new WorkflowState { Stage = WorkflowStage.Checking, Service = Plan("Osquery") with { StartedUtc = DateTimeOffset.UtcNow } };
+        Assert.True(flow.Reload());
+        Assert.Equal(WorkflowStage.Idle, flow.State.Stage);
+        Assert.Contains("closed", Page(flow).Find("[data-testid='wf-error']").TextContent);
+
+        _store.State = _store.State with { Service = Plan("Osquery") with { StartedUtc = DateTimeOffset.UtcNow.AddDays(-3) } };
+        Assert.Null(Make().State.Error); // old news
     }
 
     [Fact]

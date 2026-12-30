@@ -486,6 +486,9 @@
   <data name="Workflow.CleanupItems" xml:space="preserve">
     <value>{0} éléments à nettoyer trouvés.</value>
   </data>
+  <data name="Workflow.CheckInterrupted" xml:space="preserve">
+    <value>La dernière vérification ne s’est pas terminée, car Remote PC Diagnostics a été fermé. Rien n’a été modifié. Relancez la vérification.</value>
+  </data>
   <data name="Workflow.ChecksFailed" xml:space="preserve">
     <value>Les vérifications n’ont pas pu aboutir. Réessayez.</value>
   </data>

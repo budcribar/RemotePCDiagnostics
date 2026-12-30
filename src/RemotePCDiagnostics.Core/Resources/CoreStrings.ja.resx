@@ -486,6 +486,9 @@
   <data name="Workflow.CleanupItems" xml:space="preserve">
     <value>{0}件のクリーンアップ項目が見つかりました。</value>
   </data>
+  <data name="Workflow.CheckInterrupted" xml:space="preserve">
+    <value>Remote PC Diagnostics が閉じられたため、前回のチェックは最後まで実行されませんでした。変更は行われていません。もう一度チェックを開始してください。</value>
+  </data>
   <data name="Workflow.ChecksFailed" xml:space="preserve">
     <value>チェックを完了できませんでした。もう一度お試しください。</value>
   </data>

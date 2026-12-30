@@ -179,7 +179,7 @@ public static class FixCatalog
                     var title = plan?.Label() ?? a.ButtonText;
                     var why = plan?.WhatItIs ?? card.Headline;
                     if (a.Kind == RemediationKind.SetPublicDns)
-                        why += $" {a.ButtonText}. {card.Note} Measured during the {(r.ModuleName == ModuleSlugs.Benchmark ? "benchmark" : "network scan")} at {r.Timestamp:O}.";
+                        why += $" {a.ButtonText}. {card.Note} Measured during the {(r.ModuleName == ModuleSlugs.Benchmark ? "benchmark" : "network scan")} at {When(r)}.";
                     list.Add(new(id, title, why, area, RiskOf(a.Kind), FixSource.Remediation, OrderOf(a.Kind), Remediation: a,
                         NeedsAdmin: RequiresAdmin(a.Kind) || (a.Kind == RemediationKind.DisableStartupItem && Startup.StartupFixTarget.NeedsAdmin(a.Target)) || plan?.Warning?.Contains("administrator", StringComparison.OrdinalIgnoreCase) == true,
                         Slow: a.Kind is RemediationKind.CheckAndInstallDriverUpdates or RemediationKind.CheckAndInstallWindowsUpdates || (OptIn(a.Kind) && a.Kind is not (RemediationKind.DisableDeviceWake or RemediationKind.DisableWakeTimer or RemediationKind.DisableStartupItem or RemediationKind.DisableOfficeAddin)),
@@ -221,11 +221,25 @@ public static class FixCatalog
                 Undo: s.Undo ?? Changes.Undoability.Of(a.Type), DefaultOn: s.DefaultOn, UndoChip: s.UndoChip, AreaKey: s.Category, Details: s.DetailItems));
         }
 
+        // The startup check and the memory scan can both find the same startup app or service: offer it once, as the memory scan does
+        // (it says what the app is using now).
+        var fromMemory = list.Select(StartupChangeOf).OfType<(Changes.ChangeKind, string)>().ToHashSet();
+        list.RemoveAll(f => f.Remediation is { Kind: RemediationKind.DisableStartupItem } a
+            && Startup.StartupFixTarget.Parse(a.Target) is { } t && fromMemory.Contains((t.Kind, t.Name.ToUpperInvariant())));
+
         if (appliedChanges is { Count: > 0 })
             list = list.Where(f => !IsAlreadyApplied(f, appliedChanges)).ToList();
 
         return list.OrderBy(f => f.Order).ThenBy(f => f.Area).ThenBy(f => f.Title, StringComparer.OrdinalIgnoreCase).ToList();
     }
+
+    /// <summary>The startup app or service a memory scan fix changes, or null when it changes something else.</summary>
+    private static (Changes.ChangeKind Kind, string Name)? StartupChangeOf(WorkflowFix f) => f is not { Source: FixSource.Memory, MemoryTarget: { } name } ? null : f.MemoryAction switch
+    {
+        MemoryActionType.DisableStartup => (Changes.ChangeKind.StartupApp, name.ToUpperInvariant()),
+        MemoryActionType.SetServiceManual or MemoryActionType.SetServiceDisabled => (Changes.ChangeKind.ServiceStartType, name.ToUpperInvariant()),
+        _ => null,
+    };
 
     /// <summary>
     /// True when this one-time fix is already recorded as active in the undo journal (not yet undone), so Review does not offer it again.
@@ -322,7 +336,7 @@ public static class FixCatalog
             var needsSource = dr!.Message.Contains("cannot be repaired", StringComparison.OrdinalIgnoreCase)
                 || string.Equals(dr.Message, DismScanHealthModule.CannotBeRepairedSummary, StringComparison.OrdinalIgnoreCase);
             var a = new AreaAction(RemediationKind.RepairComponentStore, "Repair Windows component store", needsSource ? "needs-source" : "", "Windows component store");
-            var why = $"DISM ScanHealth: {dr.Message} (scan {dr.Timestamp:O})."
+            var why = $"DISM ScanHealth: {dr.Message} (scan {When(dr)})."
                 + (needsSource ? " Needs a repair source: Windows Update (internet) or matching installation media; it may still fail." : "")
                 + " Runs before SFC; can take 10–30 minutes.";
             fixes.Add(new(RemediationId(a), WindowsRepair.DismTitle, why, LocalizedArea(RepairArea), SuggestionRisk.Medium, FixSource.Remediation, DismRepairOrder,
@@ -331,13 +345,15 @@ public static class FixCatalog
         if (dism || sfc)
         {
             var a = new AreaAction(RemediationKind.RepairSystemFiles, "Repair protected system files", "", "Protected system files");
-            var why = (sfc ? $"SFC verify-only: {sr!.Message} (scan {sr.Timestamp:O})." : "Runs after the DISM repair so protected files are restored from the repaired store.")
+            var why = (sfc ? $"SFC verify-only: {sr!.Message} (scan {When(sr)})." : "Runs after the DISM repair so protected files are restored from the repaired store.")
                 + " Can take 10–20 minutes.";
             fixes.Add(new(RemediationId(a), WindowsRepair.SfcTitle, why, LocalizedArea(RepairArea), SuggestionRisk.Medium, FixSource.Remediation, SfcRepairOrder,
                 Remediation: a, NeedsAdmin: true, Slow: true, Undo: Changes.Undoability.Of(a.Kind), DefaultOn: true, AreaKey: RepairArea));
         }
         return fixes;
     }
+
+    private static string When(DiagnosticResult r) => r.Timestamp.ToLocalTime().ToString("g", System.Globalization.CultureInfo.CurrentCulture);
 
     /// <summary>
     /// Fixes the checks found that the workflow leaves out, each with the reason (for the report): restarts and ending tasks

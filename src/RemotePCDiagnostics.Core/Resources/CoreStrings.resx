@@ -486,6 +486,9 @@
   <data name="Workflow.CleanupItems" xml:space="preserve">
     <value>{0} cleanup items found.</value>
   </data>
+  <data name="Workflow.CheckInterrupted" xml:space="preserve">
+    <value>The last check stopped before the end because Remote PC Diagnostics closed. Nothing was changed. Start the check again.</value>
+  </data>
   <data name="Workflow.ChecksFailed" xml:space="preserve">
     <value>The checks couldn't finish. Try again.</value>
   </data>

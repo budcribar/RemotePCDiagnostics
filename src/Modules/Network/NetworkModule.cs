@@ -89,11 +89,14 @@ public sealed class NetworkModule(INetworkSource source, SystemCommandRunner? co
             .Concat(new[] { await history.ConfigureAwait(false), await probes.ConfigureAwait(false) }.OfType<AreaCard>()).ToList();
         var combinedStatus = AreaReport.Worst(combinedCards.Select(c => c.ErrorText is not null ? AreaLevel.Warning : c.Level));
         var combinedSummary = wifiRep is null ? baseReport.Summary : $"{wifiRep.Summary} · {baseReport.Summary}";
-        // A radio or scan problem leads the summary: it is the Wi-Fi card itself, not the network.
-        if (radioList.Where(c => c.Level is AreaLevel.Warning or AreaLevel.Error).OrderByDescending(c => c.Level).FirstOrDefault() is { Headline.Length: > 0 } radioProblem)
-            combinedSummary = $"{radioProblem.Headline} · {combinedSummary}";
+        combinedSummary = LeadWithProblem(combinedCards.Where(c => radioList.Contains(c) || c.Id == NetworkDiagnostics.ReachabilityCardId), combinedSummary);
         return WithHardware(new(combinedCards, combinedSummary, combinedStatus) { KeyMetrics = baseReport.KeyMetrics }, await hardwareCard.ConfigureAwait(false));
     }
+
+    /// <summary>The worst problem of these cards leads the summary: without it a warning would read as "no errors".</summary>
+    public static string LeadWithProblem(IEnumerable<AreaCard> cards, string summary) =>
+        cards.Where(c => c.Level is AreaLevel.Warning or AreaLevel.Error).OrderByDescending(c => c.Level).FirstOrDefault() is { Headline.Length: > 0 } problem
+            ? $"{problem.Headline} · {summary}" : summary;
 
     /// <summary>The report with the adapter hardware card after the adapters' own cards; a hardware problem leads the summary.</summary>
     private static AreaReport WithHardware(AreaReport report, AreaCard? card)

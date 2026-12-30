@@ -139,6 +139,33 @@ public class WorkflowTests
         Assert.Equal(WorkflowStage.RestartAfter, flow.State.Stage);
     }
 
+    [Fact]
+    public async Task Fixes_done_before_the_PC_stopped_halfway_stay_on_record_and_do_not_run_again()
+    {
+        static WorkflowFix Fix(string id, RemediationKind kind, int order) =>
+            new(id, id, "", "Network", SuggestionRisk.Low, FixSource.Remediation, order, Remediation: new AreaAction(kind, id, "Wi-Fi"));
+        var journal = new MemoryChangeJournal();
+        var done = ChangeRecord.New(ChangeKind.SystemProxy, "", "1", "Proxy off", "Tech");
+        var half = ChangeRecord.New(ChangeKind.AdapterDns, "Wi-Fi", "", "DNS set", "Tech"); // written, then the PC stopped before it was recorded
+        journal.Add(done);
+        journal.Add(half);
+        var store = new MemFlowStore { State = new WorkflowState
+        {
+            Stage = WorkflowStage.Applying, StartedUtc = DateTimeOffset.UtcNow.AddMinutes(-5), Approved = ["proxy", "dns"],
+            Fixes = [Fix("proxy", RemediationKind.DisableSystemProxy, 1), Fix("dns", RemediationKind.SetPublicDns, 2)],
+            Outcomes = [new("proxy", "proxy", true, "Proxy off", Changes: [new(done.Id, "Proxy off", UndoSupport.Full)])],
+        } };
+        var settings = new FakeSystemSettings { ProxyEnable = 1, DefaultDns = "" };
+        var (flow, _, _, _, _, _) = Make(null, journal, null, DefaultModules(), store, settings: settings);
+        await flow.ResumeAsync();
+
+        Assert.Equal(WorkflowStage.RestartAfter, flow.State.Stage);
+        Assert.DoesNotContain("proxy=0", settings.Calls);
+        Assert.Equal(["proxy", "dns"], flow.State.Outcomes.Select(o => o.FixId));
+        Assert.Equal(done.Id, Assert.Single(flow.State.Outcomes[0].Changes!).JournalId);
+        Assert.Equal(half.Id, Assert.Single(flow.State.Outcomes[1].Changes!).JournalId);
+    }
+
     // ---- catalog ----
     [Fact]
     public void DismissParkedReview_clears_a_review_and_leaves_an_active_stage()
@@ -239,6 +266,19 @@ public class WorkflowTests
     }
 
     [Fact]
+    public void Catalog_offers_a_startup_app_once_when_the_startup_check_and_the_memory_scan_both_find_it()
+    {
+        const string app = @"uwp:AgileBits.1Password_amwd9z03whsfe\1PasswordStartup";
+        AreaAction Off(string target) => new(RemediationKind.DisableStartupItem, "Turn off at startup", target, target);
+        var fixes = FixCatalog.Build(
+            [new DiagnosticResult(ModuleSlugs.StartupItems, DiagnosticStatus.Ok, "", DateTimeOffset.Now, Report(Off("app:" + app), Off("app:hklm32:BrotherUpdate")))],
+            [new("startup-1password", "Stop 1Password from starting with Windows", "Uses 267 MB.", null, SuggestionRisk.Low, SuggestionKind.Automated, [],
+                [new MemoryAction(MemoryActionType.DisableStartup, app.ToLowerInvariant(), "Turn off")])]);
+        Assert.Equal(["app:hklm32:BrotherUpdate"], fixes.Where(f => f.Source == FixSource.Remediation).Select(f => f.Remediation!.Target));
+        Assert.Equal("Uses 267 MB.", Assert.Single(fixes, f => f.Source == FixSource.Memory).Why);
+    }
+
+    [Fact]
     public void Catalog_ManualAction_DescribesStartupChangeAndLeavesRunningServiceAlone()
     {
         var suggestion = new MemorySuggestion("sql", "Stop \"SQL Server VSS Writer\"", "Uses 20 MB.", null,
@@ -264,7 +304,7 @@ public class WorkflowTests
         var dnsFix = Assert.Single(saved.Fixes);
         var why = dnsFix.Why;
         Assert.Contains("Google 41 ms", why);
-        Assert.Contains(scan.ToString("O"), why);
+        Assert.Contains(scan.ToLocalTime().ToString("g"), why);
         var withOutcome = saved with { Outcomes = [new FixOutcome(dnsFix.Id, dnsFix.Title, true, "Public DNS set on Wi-Fi.")] };
         var html = ClientReport.Build(withOutcome, null, null, new BenchmarkComparison([], null, []), scan);
         Assert.Contains("Google 41 ms", html);
