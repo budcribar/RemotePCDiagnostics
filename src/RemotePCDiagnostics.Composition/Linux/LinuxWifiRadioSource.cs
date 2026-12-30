@@ -193,11 +193,11 @@ public sealed partial class LinuxWifiRadioSource(LinuxSystemFiles files, SystemC
             }
             else if (line.StartsWith("rx bitrate:", StringComparison.OrdinalIgnoreCase))
             {
-                if (ParseRateMbps(line[11..]) is { } r) rx = Math.Round(r, 1).ToString("0.#", CultureInfo.InvariantCulture);
+                rx = FormatIwRateMbps(line[11..]);
             }
             else if (line.StartsWith("tx bitrate:", StringComparison.OrdinalIgnoreCase))
             {
-                if (ParseRateMbps(line[11..]) is { } t) tx = Math.Round(t, 1).ToString("0.#", CultureInfo.InvariantCulture);
+                tx = FormatIwRateMbps(line[11..]);
             }
         }
         return new IwLinkInfo(connected || !string.IsNullOrEmpty(ssid), ssid, freq, rssi, rx, tx, bssid);
@@ -268,6 +268,16 @@ public sealed partial class LinuxWifiRadioSource(LinuxSystemFiles files, SystemC
             return new NmcliActiveLink(ssid, freqMhz, rssi, bssid, rate is > 0 ? Math.Round(rate.Value, 1) : null);
         }
         return null;
+    }
+
+    private static string? FormatIwRateMbps(string text)
+    {
+        var m = NumberRegex().Match(text);
+        if (!m.Success) return null;
+        if (text.Contains("GBit/s", StringComparison.OrdinalIgnoreCase) || text.Contains("Gbps", StringComparison.OrdinalIgnoreCase)
+            || text.Contains("kBit/s", StringComparison.OrdinalIgnoreCase) || text.Contains("kbps", StringComparison.OrdinalIgnoreCase))
+            return ParseRateMbps(text) is { } scaled ? Math.Round(scaled, 1).ToString("0.#", CultureInfo.InvariantCulture) : null;
+        return m.Value;
     }
 
     private static double? ParseRateMbps(string text)
