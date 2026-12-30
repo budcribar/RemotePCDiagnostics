@@ -486,6 +486,9 @@
   <data name="Workflow.CleanupItems" xml:space="preserve">
     <value>找到 {0} 个清理项目。</value>
   </data>
+  <data name="Workflow.CheckInterrupted" xml:space="preserve">
+    <value>由于 Remote PC Diagnostics 已关闭，上次检查未能完成。未做任何更改。请重新开始检查。</value>
+  </data>
   <data name="Workflow.ChecksFailed" xml:space="preserve">
     <value>检查未能完成。请重试。</value>
   </data>

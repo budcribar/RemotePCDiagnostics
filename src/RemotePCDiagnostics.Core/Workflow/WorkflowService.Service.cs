@@ -165,7 +165,10 @@ public sealed partial class WorkflowService
     public BenchmarkRun? ReviewBenchmark => State.Service is not { } plan || MeasuredFor(plan) ? bench.Before : null;
 
     /// <summary>The service's tests as they stand now; empty without a service.</summary>
-    public IReadOnlyList<ServiceTest> CurrentResults => State.Service is { } plan ? Results(plan) : [];
+    public IReadOnlyList<ServiceTest> CurrentResults => State.Service is { } plan ? _whileRetesting ?? Results(plan) : [];
+
+    /// <summary>The results as they were when a test was started again: it stays in the list, with its Cancel button, while it runs.</summary>
+    private IReadOnlyList<ServiceTest>? _whileRetesting;
 
     /// <summary>What the service changed on the PC and is still in place.</summary>
     internal static IReadOnlyList<string> AppliedFixes(WorkflowState s) => s.Outcomes
@@ -207,6 +210,8 @@ public sealed partial class WorkflowService
             _workflowBusy = true;
         }
         _cts = cts;
+        _whileRetesting = Results(plan);
+        var before = ServiceModules([testId]).Select(m => results.Get(m.Name)).ToList();
         Retesting = testId;
         Raise();
         try
@@ -216,12 +221,18 @@ public sealed partial class WorkflowService
             _benchmarkFixes ??= await FindBenchmarkFixesAsync(cts.Token).ConfigureAwait(false); // the app was started again since
             SaveReview(SuggestionsOf(modules), plan, modules.Select(m => m.Name).ToHashSet(StringComparer.OrdinalIgnoreCase));
         }
-        catch (OperationCanceledException) { Log("test again cancelled"); }
+        catch (OperationCanceledException)
+        {
+            Log("test again cancelled");
+            // Stopped, so it says nothing new: what it found before still stands.
+            foreach (var r in before.Where(r => r.Status != DiagnosticStatus.NotRun)) results.SetWithoutHistory(r);
+        }
         catch (Exception ex) { LogWarn("test again failed: " + ex); }
         finally
         {
             if (ReferenceEquals(_cts, cts)) _cts = null;
             Retesting = null;
+            _whileRetesting = null;
             lock (_gate) _workflowBusy = false;
             Raise();
         }

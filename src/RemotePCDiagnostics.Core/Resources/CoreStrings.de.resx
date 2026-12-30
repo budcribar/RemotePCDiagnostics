@@ -486,6 +486,9 @@
   <data name="Workflow.CleanupItems" xml:space="preserve">
     <value>{0} Bereinigungselemente gefunden.</value>
   </data>
+  <data name="Workflow.CheckInterrupted" xml:space="preserve">
+    <value>Die letzte Prüfung wurde nicht beendet, weil Remote PC Diagnostics geschlossen wurde. Es wurde nichts geändert. Starte die Prüfung erneut.</value>
+  </data>
   <data name="Workflow.ChecksFailed" xml:space="preserve">
     <value>Die Prüfungen konnten nicht abgeschlossen werden. Versuche es erneut.</value>
   </data>

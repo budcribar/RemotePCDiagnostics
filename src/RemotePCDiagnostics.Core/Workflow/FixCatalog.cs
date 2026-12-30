@@ -179,7 +179,7 @@ public static class FixCatalog
                     var title = plan?.Label() ?? a.ButtonText;
                     var why = plan?.WhatItIs ?? card.Headline;
                     if (a.Kind == RemediationKind.SetPublicDns)
-                        why += $" {a.ButtonText}. {card.Note} Measured during the {(r.ModuleName == ModuleSlugs.Benchmark ? "benchmark" : "network scan")} at {r.Timestamp:O}.";
+                        why += $" {a.ButtonText}. {card.Note} Measured during the {(r.ModuleName == ModuleSlugs.Benchmark ? "benchmark" : "network scan")} at {When(r)}.";
                     list.Add(new(id, title, why, area, RiskOf(a.Kind), FixSource.Remediation, OrderOf(a.Kind), Remediation: a,
                         NeedsAdmin: RequiresAdmin(a.Kind) || (a.Kind == RemediationKind.DisableStartupItem && Startup.StartupFixTarget.NeedsAdmin(a.Target)) || plan?.Warning?.Contains("administrator", StringComparison.OrdinalIgnoreCase) == true,
                         Slow: a.Kind is RemediationKind.CheckAndInstallDriverUpdates or RemediationKind.CheckAndInstallWindowsUpdates || (OptIn(a.Kind) && a.Kind is not (RemediationKind.DisableDeviceWake or RemediationKind.DisableWakeTimer or RemediationKind.DisableStartupItem or RemediationKind.DisableOfficeAddin)),
@@ -322,7 +322,7 @@ public static class FixCatalog
             var needsSource = dr!.Message.Contains("cannot be repaired", StringComparison.OrdinalIgnoreCase)
                 || string.Equals(dr.Message, DismScanHealthModule.CannotBeRepairedSummary, StringComparison.OrdinalIgnoreCase);
             var a = new AreaAction(RemediationKind.RepairComponentStore, "Repair Windows component store", needsSource ? "needs-source" : "", "Windows component store");
-            var why = $"DISM ScanHealth: {dr.Message} (scan {dr.Timestamp:O})."
+            var why = $"DISM ScanHealth: {dr.Message} (scan {When(dr)})."
                 + (needsSource ? " Needs a repair source: Windows Update (internet) or matching installation media; it may still fail." : "")
                 + " Runs before SFC; can take 10–30 minutes.";
             fixes.Add(new(RemediationId(a), WindowsRepair.DismTitle, why, LocalizedArea(RepairArea), SuggestionRisk.Medium, FixSource.Remediation, DismRepairOrder,
@@ -331,13 +331,15 @@ public static class FixCatalog
         if (dism || sfc)
         {
             var a = new AreaAction(RemediationKind.RepairSystemFiles, "Repair protected system files", "", "Protected system files");
-            var why = (sfc ? $"SFC verify-only: {sr!.Message} (scan {sr.Timestamp:O})." : "Runs after the DISM repair so protected files are restored from the repaired store.")
+            var why = (sfc ? $"SFC verify-only: {sr!.Message} (scan {When(sr)})." : "Runs after the DISM repair so protected files are restored from the repaired store.")
                 + " Can take 10–20 minutes.";
             fixes.Add(new(RemediationId(a), WindowsRepair.SfcTitle, why, LocalizedArea(RepairArea), SuggestionRisk.Medium, FixSource.Remediation, SfcRepairOrder,
                 Remediation: a, NeedsAdmin: true, Slow: true, Undo: Changes.Undoability.Of(a.Kind), DefaultOn: true, AreaKey: RepairArea));
         }
         return fixes;
     }
+
+    private static string When(DiagnosticResult r) => r.Timestamp.ToLocalTime().ToString("g", System.Globalization.CultureInfo.CurrentCulture);
 
     /// <summary>
     /// Fixes the checks found that the workflow leaves out, each with the reason (for the report): restarts and ending tasks

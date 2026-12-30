@@ -44,7 +44,7 @@ public sealed partial class WorkflowService(
         // Checking runs only inside the app process that started it, so a saved Checking stage belongs to an app that closed
         // mid-check (an update, a crash). Nothing can resume it, so start over instead of showing it, and holding updates, forever.
         if (saved is { Stage: WorkflowStage.Checking })
-            return new WorkflowState();
+            return new WorkflowState { Error = saved.Service?.StartedUtc > DateTimeOffset.UtcNow.AddDays(-1) ? Localization.CoreText.L("Workflow.CheckInterrupted") : null };
         // Old approvals may include recommendations that current rules deliberately suppress.
         // Never invalidate an in-progress workflow: its resume and cleanup state must survive.
         return saved is { Stage: WorkflowStage.Review } && saved.ReviewRulesVersion != CurrentReviewRulesVersion
@@ -596,13 +596,19 @@ public sealed partial class WorkflowService(
             if (approved.Any(f => f.MemoryAction == MemoryActionType.CleanStorage)) await memory.ScanStorageAsync(refresh: true, ct).ConfigureAwait(false);
             fresh = [.. memory.Suggestions, .. memory.StorageSuggestions];
         }
-        var outcomes = new List<FixOutcome>();
+        // The PC or the app can stop halfway (a driver restarts it): the fixes done by then stay on record and don't run again.
+        var outcomes = State.Outcomes.ToList();
+        var interrupted = UnrecordedChanges(outcomes);
         for (var i = 0; i < approved.Count; i++)
         {
             ct.ThrowIfCancellationRequested();
             var f = approved[i];
+            if (outcomes.Any(o => o.FixId == f.Id)) continue;
             Note(Localization.CoreText.L("Workflow.ApplyingFix", i + 1, approved.Count, f.Title));
             var journalBefore = JournalIds();
+            // What the fix had already changed when it was interrupted is its change too.
+            journalBefore.ExceptWith(interrupted);
+            interrupted = [];
             FixOutcome o;
             try { o = await ApplyOneAsync(f, fresh, ct).ConfigureAwait(false); }
             catch (OperationCanceledException)
@@ -622,6 +628,17 @@ public sealed partial class WorkflowService(
     private HashSet<Guid> JournalIds()
     {
         try { return journal?.All.Select(c => c.Id).ToHashSet() ?? []; } catch (Exception ex) { Log("journal read: " + ex.Message); return []; }
+    }
+
+    /// <summary>This run's journal entries that no outcome has: the fix that wrote them was interrupted.</summary>
+    private HashSet<Guid> UnrecordedChanges(IReadOnlyList<FixOutcome> outcomes)
+    {
+        try
+        {
+            var recorded = outcomes.SelectMany(o => o.Changes ?? []).Select(c => c.JournalId).ToHashSet();
+            return journal?.All.Where(c => c.TimeUtc >= State.StartedUtc && !recorded.Contains(c.Id)).Select(c => c.Id).ToHashSet() ?? [];
+        }
+        catch (Exception ex) { Log("journal read: " + ex.Message); return []; }
     }
 
     /// <summary>Journal entries written since <paramref name="before"/> (by the fix that just ran).</summary>
@@ -827,7 +844,7 @@ public sealed partial class WorkflowService(
         lock (_gate)
         {
             var untouched = _state is { Stage: WorkflowStage.Idle, StartedUtc: null, ReviewedUtc: null, Fixes.Count: 0, Log.Count: 0 };
-            if (!untouched || saved.Stage == WorkflowStage.Idle) return false;
+            if (!untouched || saved is { Stage: WorkflowStage.Idle, Error: null }) return false;
             _state = saved;
         }
         Log($"Saved workflow read after the Agent connected (stage {saved.Stage}).");
@@ -1135,7 +1152,7 @@ public sealed partial class WorkflowService(
         bool undoingHere;
         lock (_gate) undoingHere = _activeChangeKey is not null;
         // UndoFixAsync saves the report once, after its last change.
-        if (undoingHere || State.Stage != WorkflowStage.Done) return;
+        if (undoingHere || State.IsRunning || State.ReportHtml is null) return; // a cancelled run has a report too
         RewriteReport();
         Raise();
     }

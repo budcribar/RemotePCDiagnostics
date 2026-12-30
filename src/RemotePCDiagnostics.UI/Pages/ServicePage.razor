@@ -261,17 +261,7 @@ else
                     <QaGuidedStep Runner="qa" IsRemoteDisplay="_isRemoteDisplay" RemoteSessionActive="@(Session.Mode == SessionMode.Remote || _isRemoteDisplay)" />
                 }
             }
-            @if (s.Service is { Benchmark: true } && Bench.Before is { } speed && speed.TimeUtc >= s.Service.StartedUtc)
-            {
-                <h3>@L("Service.Speed")</h3>
-                <div class="card sp-fixes" data-testid="service-speed">
-                    @foreach (var m in speed.Measurements)
-                    {
-                        var info = Benchmarks.Info(m.Kind);
-                        <div class="sp-result"><span><strong>@info.Title</strong></span><span>@(m.Median is { } value ? info.Show(value) : m.Note ?? "—")</span></div>
-                    }
-                </div>
-            }
+            @if (s.Service is not null && Flow.ReviewBenchmark is { } speed) { @Speed(speed) }
             @if (s.Recommendations.Count > 0)
             {
                 <h3>@L("Workflow.ForClientToDo")</h3>
@@ -294,6 +284,18 @@ else
             @if (_startError is { } startError) { <p class="notice notice-error" role="alert" data-testid="wf-start-error">@startError</p> }
             <button type="button" class="linklike sp-link" data-testid="wf-start-over" disabled="@Flow.Busy" @onclick="NewService">@L("Service.New")</button>
         </section>
+    };
+
+    private RenderFragment Speed(BenchmarkRun speed) => __builder =>
+    {
+        <h3>@L("Service.Speed")</h3>
+        <div class="card sp-fixes" data-testid="service-speed">
+            @foreach (var m in speed.Measurements)
+            {
+                var info = Benchmarks.Info(m.Kind);
+                <div class="sp-result"><span><strong>@info.Title</strong></span><span>@(m.Median is { } value ? info.Show(value) : m.Note ?? "—")</span></div>
+            }
+        </div>
     };
 
     private string DetailsOf(string testId) => TestCatalog.Find(testId) is { } t
@@ -387,6 +389,8 @@ else
                     @foreach (var c in changes) { <div class="sp-change"><strong>@c.What</strong><span class="meta">@c.Before</span><span aria-hidden="true">→</span><span class="sp-after @(c.Good ? "is-good" : "")">@c.After</span></div> }
                 </div>
             }
+            @* Measured once, as there was nothing to fix: no before and after, just the numbers. *@
+            @if (plan is not null && Bench.After is null && Flow.ReviewBenchmark is { } once) { @Speed(once) }
             <button type="button" class="linklike sp-link" data-testid="wf-new" @onclick="NewService">@L("Service.New")</button>
         </section>
     };
@@ -403,7 +407,7 @@ else
                 rows.Add((last.Title, first is null ? CoreText.L("Status.NotRun") : Word(first.Status), Word(last.Status), last.Status == DiagnosticStatus.Ok));
             }
         if (s.Service?.Benchmark != false && Bench.Before is not null && Bench.After is not null)
-            rows.Add((L("Service.Speed"), L("Service.Measured"), Bench.Comparison.OverallText, true));
+            rows.Add((L("Service.Speed"), L("Service.Measured"), Bench.Comparison.OverallText, Bench.Comparison.OverallPercent is not <= -2));
         return rows;
     }
 
