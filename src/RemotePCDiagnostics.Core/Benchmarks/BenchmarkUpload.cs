@@ -84,7 +84,7 @@ public static class BenchmarkUpload
         var results = new List<BenchmarkUploadResult>();
         foreach (var m in run.Measurements)
         {
-            if (m.Median is not { } value || !double.IsFinite(value)) continue;
+            if (m.Median is not { } value || !double.IsFinite(value) || m.Unreliable) continue;
             var info = Benchmarks.Info(m.Kind);
             results.Add(new BenchmarkUploadResult(m.Kind.ToString(), info.Title, info.Unit, info.LowerIsBetter, CompareWeight(info), value,
                 m.Samples.Where(double.IsFinite).ToList(), Detail(m), m.RunIdentity?.ComparableKey ?? m.AiIdentity?.ComparableKey));

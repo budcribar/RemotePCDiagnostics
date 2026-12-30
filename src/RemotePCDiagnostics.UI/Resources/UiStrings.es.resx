@@ -4746,6 +4746,9 @@
   <data name="BenchUpload.SignInRequired" xml:space="preserve">
     <value>Inicia sesión en el Portal desde este navegador para subir resultados de pruebas.</value>
   </data>
+  <data name="BenchUpload.NotEnrolled" xml:space="preserve">
+    <value>El Agent de este PC no tiene la clave API de la tienda, así que no puede subir resultados. Súbelos desde la página de rendimiento a través del portal o añade la clave en QA y marca.</value>
+  </data>
   <data name="BenchUpload.ApiKeyRejected" xml:space="preserve">
     <value>Se rechazó la clave API de la tienda. Revisa tu clave rpd_live_ en QA y marca.</value>
   </data>

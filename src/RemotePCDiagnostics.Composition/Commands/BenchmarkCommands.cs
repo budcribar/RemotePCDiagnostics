@@ -13,12 +13,18 @@ public sealed class BenchmarkCommands(BenchmarkService bench, BenchmarkUploader?
     /// <summary>How long upload waits for the round trip to Admin.</summary>
     public TimeSpan UploadWait { get; init; } = TimeSpan.FromSeconds(25);
 
+    /// <summary>How long a read waits for the first look at which optional tests this PC can run.</summary>
+    public TimeSpan EnvironmentWait { get; init; } = TimeSpan.FromSeconds(10);
+
     private string State() => AgentExports.Benchmark(bench);
     private bool Busy => bench.Running is not null || bench.Settling is not null;
     private BenchmarkActReply Reply(string outcome, string? message = null, string? setting = null) => new(outcome, State(), message, setting);
 
-    public Task<BenchmarkStateReply> StateAsync(BenchmarkStateRequest request, CancellationToken cancellationToken) =>
-        Task.FromResult(new BenchmarkStateReply(State(), uploader is { Seq: > 0 } u ? new(u.Uploading, u.Failed, u.Message, u.CompareUrl, u.Seq) : null));
+    public async Task<BenchmarkStateReply> StateAsync(BenchmarkStateRequest request, CancellationToken cancellationToken)
+    {
+        if (!Busy) await bench.EnsureEnvironmentKnownAsync(EnvironmentWait).ConfigureAwait(false);
+        return new(State(), uploader is { Seq: > 0 } u ? new(u.Uploading, u.Failed, u.Message, u.CompareUrl, u.Seq) : null);
+    }
 
     public async Task<BenchmarkActReply> ActAsync(BenchmarkActRequest request, CancellationToken cancellationToken)
     {
@@ -37,16 +43,22 @@ public sealed class BenchmarkCommands(BenchmarkService bench, BenchmarkUploader?
                 lock (Core.Workflow.RunGate.StartLock)
                 {
                     if (bench.BlockFor(phase, request.Restart) is { } block)
+                    {
+                        if (!Busy) bench.RestoreTests();
                         return Reply(BenchmarkOutcomes.Blocked, block.Reason, block.Setting);
+                    }
                     start = bench.BeginPassAsync(phase, request.Restart);
                 }
                 _ = start.ContinueWith(t => _ = t.Exception, TaskContinuationOptions.OnlyOnFaulted);
                 // A pass runs for minutes and a restart pass waits for Windows: answer once it started, or with the refusal it gave at once.
                 if (await Task.WhenAny(start, Task.Delay(StartWait, CancellationToken.None)).ConfigureAwait(false) == start && start.IsCompletedSuccessfully
                     && start.Result is { Started: false } refused)
+                {
+                    if (!Busy) bench.RestoreTests();
                     return refused.Restart is { Success: false } restart
                         ? Reply(BenchmarkOutcomes.RestartRefused, restart.Message, refused.Blocked?.Setting)
                         : Reply(BenchmarkOutcomes.Blocked, refused.Blocked?.Reason, refused.Blocked?.Setting);
+                }
                 return Reply(request.Restart ? BenchmarkOutcomes.RestartRequested : BenchmarkOutcomes.Started);
             }
             case "stop":
@@ -65,6 +77,7 @@ public sealed class BenchmarkCommands(BenchmarkService bench, BenchmarkUploader?
             {
                 if (Busy)
                     return Reply(BenchmarkOutcomes.Busy);
+                await bench.EnsureEnvironmentKnownAsync(EnvironmentWait).ConfigureAwait(false);
                 var choices = bench.TestChoices();
                 var wanted = new List<BenchmarkKind>();
                 foreach (var name in request.Enabled ?? [])
@@ -76,8 +89,8 @@ public sealed class BenchmarkCommands(BenchmarkService bench, BenchmarkUploader?
                         return Reply(BenchmarkOutcomes.InvalidArgument, $"'{choice.Id}' can't run on this PC: {choice.Reason}");
                     wanted.Add(kind);
                 }
-                // Tests this PC can't run keep their saved choice, as the page's checkboxes leave them.
-                return Reply(bench.UpdateSettings(s => s with { Enabled = s.Enabled.Where(k => !bench.IsKindAvailable(k)).Concat(wanted).Distinct().ToList() })
+                // For the next pass only: the list saved on this PC (Customize tests) comes back once that pass ends.
+                return Reply(bench.UseTestsForNextPass(wanted)
                     ? BenchmarkOutcomes.TestsSet : BenchmarkOutcomes.Busy);
             }
             case "set_runs":
@@ -100,6 +113,8 @@ public sealed class BenchmarkCommands(BenchmarkService bench, BenchmarkUploader?
                 await Task.WhenAny(upload, Task.Delay(UploadWait, CancellationToken.None)).ConfigureAwait(false);
                 if (uploader.Seq == seq || uploader.Uploading)
                     return Reply(BenchmarkOutcomes.Busy, "RPCD is still uploading. Read the benchmark state in a minute.");
+                if (uploader.NotEnrolled)
+                    return Reply(BenchmarkOutcomes.UploadNotSetUp, uploader.Message);
                 return Reply(uploader.Failed ? BenchmarkOutcomes.UploadFailed : BenchmarkOutcomes.Uploaded, uploader.CompareUrl ?? uploader.Message);
             }
             default:

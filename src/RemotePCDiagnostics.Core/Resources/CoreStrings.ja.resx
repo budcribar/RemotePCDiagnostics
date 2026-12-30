@@ -1469,6 +1469,18 @@
   <data name="Bench.WarnCpuTemp" xml:space="preserve">
     <value>CPU 温度は変更前 {0}°C、変更後 {1}°C でした。高温時は自動的に速度が低下します。</value>
   </data>
+  <data name="Bench.OverallUnreliable" xml:space="preserve">
+    <value>結果のばらつきが大きいため、総合値を出せません。ベンチマークを再実行してください。</value>
+  </data>
+  <data name="Bench.ImplausibleNote" xml:space="preserve">
+    <value>比較していません: 同じプロセッサの値として正しくありません。もう一度測定してください。</value>
+  </data>
+  <data name="Bench.WarnImplausible" xml:space="preserve">
+    <value>{0}: このPCの値として正しくない測定があるため、集計に含めていません。もう一度測定してください。</value>
+  </data>
+  <data name="Bench.TestChanged" xml:space="preserve">
+    <value>比較していません: RPCDの更新後、このテストの測定方法が変わりました。修正前のベンチマークを新しく実行してください。</value>
+  </data>
   <data name="Bench.WarnPowerPlan" xml:space="preserve">
     <value>電源プランが {0} から {1} に変更されました（修正の一部、または途中で変更されました）。</value>
   </data>

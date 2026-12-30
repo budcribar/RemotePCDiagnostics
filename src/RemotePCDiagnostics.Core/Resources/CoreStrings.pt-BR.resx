@@ -1469,6 +1469,18 @@ Desfazer alterações requer o Agente, que solicita aprovação de administrador
   <data name="Bench.WarnCpuTemp" xml:space="preserve">
     <value>O processador estava a {0}°C antes e {1}°C depois; um processador quente reduz sua velocidade.</value>
   </data>
+  <data name="Bench.OverallUnreliable" xml:space="preserve">
+    <value>Os resultados variaram demais para um número geral. Execute o teste de desempenho novamente.</value>
+  </data>
+  <data name="Bench.ImplausibleNote" xml:space="preserve">
+    <value>Não comparado: esta leitura não pode estar correta para o mesmo processador. Repita a medição.</value>
+  </data>
+  <data name="Bench.WarnImplausible" xml:space="preserve">
+    <value>{0}: uma leitura não pode estar correta para este PC, por isso não é contada. Repita a medição.</value>
+  </data>
+  <data name="Bench.TestChanged" xml:space="preserve">
+    <value>Não comparado: este teste mede de outra forma após uma atualização do RPCD. Execute uma nova medição inicial.</value>
+  </data>
   <data name="Bench.WarnPowerPlan" xml:space="preserve">
     <value>O plano de energia mudou de {0} para {1} (parte das correções ou alterado no intervalo).</value>
   </data>

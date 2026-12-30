@@ -22,7 +22,7 @@ public interface IBenchmarkCommands
     /// Message say why), restart_refused;
     /// stop: stopping, not_running;
     /// clear (Start over: forgets both passes, keeps saved baselines): cleared, nothing_to_clear, busy;
-    /// set_tests (Enabled: exactly these benchmark kinds on): tests_set, invalid_argument (a kind that isn't one or isn't available here), busy;
+    /// set_tests (Enabled: exactly these benchmark kinds on, for the next pass only; the saved list comes back after it): tests_set, invalid_argument (a kind that isn't one or isn't available here), busy;
     /// set_runs (Runs 1, 3 or 5): runs_set, invalid_argument, busy;
     /// upload (to the shop's comparison on Admin): uploaded, upload_failed, upload_not_set_up, no_results, busy.
     /// Any other action: invalid_argument.

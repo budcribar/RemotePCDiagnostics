@@ -27,7 +27,8 @@ public class BenchmarkTests
         Assert.Contains("before runs varied by 53%", boot.Note);
         Assert.DoesNotContain("after 0%", boot.Note);
         Assert.DoesNotContain("no measurable change", boot.Sentence);
-        Assert.Equal(0d, comparison.OverallPercent);
+        Assert.Null(comparison.OverallPercent); // the only test varied by more than half
+        Assert.True(comparison.OverallUnreliable);
     }
 
     [Fact]
@@ -48,10 +49,10 @@ public class BenchmarkTests
     [Fact]
     public void Comparison_SmallAbsoluteChangesDontCount_AndRatiosAreCapped()
     {
-        // 0.6% → 0.2% idle CPU is "3× better" relatively but meaningless; a 10× processor jump is capped at 2×.
+        // 0.6% → 0.2% idle CPU is "3× better" relatively but meaningless; a 2.9× processor jump is capped at 2×.
         var c = BenchmarkComparison.Build(
             Run(BenchmarkPhase.Before, M(BenchmarkKind.IdleCpu, 0.6), M(BenchmarkKind.CpuSingle, 100)),
-            Run(BenchmarkPhase.After, M(BenchmarkKind.IdleCpu, 0.2), M(BenchmarkKind.CpuSingle, 1000)));
+            Run(BenchmarkPhase.After, M(BenchmarkKind.IdleCpu, 0.2), M(BenchmarkKind.CpuSingle, 290)));
         Assert.Equal(BenchmarkVerdict.NoChange, c.Deltas.Single(d => d.Info.Kind == BenchmarkKind.IdleCpu).Verdict);
         Assert.Equal(BenchmarkVerdict.Better, c.Deltas.Single(d => d.Info.Kind == BenchmarkKind.CpuSingle).Verdict);
         // weights: idle 1 (ratio 1), single 1 (ratio capped 2) → geometric mean √2 → +41%

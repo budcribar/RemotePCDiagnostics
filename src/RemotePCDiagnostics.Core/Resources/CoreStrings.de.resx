@@ -1469,6 +1469,18 @@ Zum Rückgängigmachen ist der Agent erforderlich, der beim Start eine Administr
   <data name="Bench.WarnCpuTemp" xml:space="preserve">
     <value>Der Prozessor hatte vorher {0}°C und nachher {1}°C; ein heißer Prozessor drosselt sich selbst.</value>
   </data>
+  <data name="Bench.OverallUnreliable" xml:space="preserve">
+    <value>Die Ergebnisse schwankten zu stark für eine Gesamtzahl. Führe den Benchmark erneut aus.</value>
+  </data>
+  <data name="Bench.ImplausibleNote" xml:space="preserve">
+    <value>Nicht verglichen: Dieser Wert kann für denselben Prozessor nicht stimmen. Führe den Durchlauf erneut aus.</value>
+  </data>
+  <data name="Bench.WarnImplausible" xml:space="preserve">
+    <value>{0}: Ein Wert kann für diesen PC nicht stimmen und wird daher nicht gezählt. Führe den Durchlauf erneut aus.</value>
+  </data>
+  <data name="Bench.TestChanged" xml:space="preserve">
+    <value>Nicht verglichen: Dieser Test misst nach einem RPCD-Update anders. Führe einen neuen Vorher-Benchmark aus.</value>
+  </data>
   <data name="Bench.WarnPowerPlan" xml:space="preserve">
     <value>Energiesparplan geändert von {0} auf {1} (Teil der Korrekturen oder zwischenzeitlich geändert).</value>
   </data>

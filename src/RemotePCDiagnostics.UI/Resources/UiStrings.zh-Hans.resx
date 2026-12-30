@@ -4740,6 +4740,9 @@
   <data name="BenchUpload.SignInRequired" xml:space="preserve">
     <value>请在此浏览器中登录 Portal 以上传基准测试结果。</value>
   </data>
+  <data name="BenchUpload.NotEnrolled" xml:space="preserve">
+    <value>此电脑的 Agent 没有商店的 API 密钥，无法上传。请通过门户在基准测试页面上传结果，或在 QA 与品牌设置中添加密钥。</value>
+  </data>
   <data name="BenchUpload.ApiKeyRejected" xml:space="preserve">
     <value>商店 API 密钥被拒绝。请在 QA 与品牌设置中检查 rpd_live_ 密钥。</value>
   </data>
