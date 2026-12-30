@@ -1125,13 +1125,33 @@ public sealed partial class WorkflowService(
         Raise();
     }
 
-    private void MarkUndone(Guid journalId, DateTimeOffset when) =>
+    private void MarkUndone(Guid journalId, DateTimeOffset when) => MarkUndone([journalId], when);
+
+    private void MarkUndone(HashSet<Guid> journalIds, DateTimeOffset when) =>
         Save(s => s with
         {
-            Outcomes = s.Outcomes.Select(o => o.Changes is { } ch && ch.Any(c => c.JournalId == journalId)
-                ? o with { Changes = ch.Select(c => c.JournalId == journalId ? c with { UndoneUtc = when } : c).ToList() }
+            Outcomes = s.Outcomes.Select(o => o.Changes is { } ch && ch.Any(c => journalIds.Contains(c.JournalId))
+                ? o with { Changes = ch.Select(c => journalIds.Contains(c.JournalId) ? c with { UndoneUtc = when } : c).ToList() }
                 : o).ToList(),
         });
+
+    /// <summary>
+    /// Marks changes put back somewhere else (History's undo, "Undo all", the AI connector) as undone here too and saves the report again,
+    /// so the client's report never says a change is in place when it isn't.
+    /// </summary>
+    public void NoteUndone(IReadOnlyCollection<Guid> journalIds)
+    {
+        var ours = State.Outcomes.SelectMany(o => o.Changes ?? []).Where(c => c.UndoneUtc is null && journalIds.Contains(c.JournalId))
+            .Select(c => c.JournalId).ToHashSet();
+        if (ours.Count == 0) return;
+        MarkUndone(ours, DateTimeOffset.UtcNow);
+        bool undoingHere;
+        lock (_gate) undoingHere = _activeChangeKey is not null;
+        // UndoFixAsync saves the report once, after its last change.
+        if (undoingHere || State.Stage != WorkflowStage.Done) return;
+        RewriteReport();
+        Raise();
+    }
 
     /// <summary>Saves the report again in the same file, so the file and the page show what's undone now.</summary>
     private void RewriteReport()
