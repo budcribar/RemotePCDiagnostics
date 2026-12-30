@@ -117,7 +117,10 @@ public static class WindowsRepair
         return (DiagnosticStatus.Ok, string.Join("; ", parts) + ".", false);
     }
 
-    /// <summary>DISM /StartComponentCleanup output (English) + exit code → status and plain summary.</summary>
+    /// <summary>
+    /// DISM /StartComponentCleanup output (English) + exit code → status and plain summary. A finished cleanup always asks for a restart, even
+    /// when DISM doesn't: until then scans and repairs of the store ran into their time limit (4 minutes after the restart, over 30 before it).
+    /// </summary>
     public static (DiagnosticStatus Status, string Summary, bool Reboot) ParseCleanup(string output, int? exitCode)
     {
         var o = output ?? "";
@@ -125,7 +128,7 @@ public static class WindowsRepair
         if (Has(o, PendingOperationsCode) || exitCode == unchecked((int)0x800f0806))
             return (DiagnosticStatus.Error, "Windows is waiting for a restart to finish an earlier update or repair (0x800F0806). Restart the PC, then clean up again.", true);
         if (exitCode is 0 or RebootRequiredExitCode && (Has(o, "operation completed successfully") || o.Length == 0))
-            return (DiagnosticStatus.Ok, reboot ? Localization.CoreText.L("Fix.Outcome.ComponentStoreCleanedReboot") : Localization.CoreText.L("Fix.Outcome.ComponentStoreCleaned"), reboot);
+            return (DiagnosticStatus.Ok, reboot ? Localization.CoreText.L("Fix.Outcome.ComponentStoreCleanedReboot") : Localization.CoreText.L("Fix.Outcome.ComponentStoreCleaned"), true);
         if (exitCode is null) return (DiagnosticStatus.Error, "DISM didn't finish (no exit code). " + ElevationService.AdminRepairHint, reboot);
         return (DiagnosticStatus.Error, $"DISM couldn't clean up the component store (exit code {ExitCodeText(exitCode.Value)}). See the output.", reboot);
     }
@@ -395,6 +398,7 @@ public static class WindowsRepair
         var dismOffset = sfc ? null : WindowsIntegrityModule.LogLength(dismPath);
 
         ReportStepStart(step, progress);
+        var started = System.Diagnostics.Stopwatch.GetTimestamp();
         var pr = await ExecuteRepairCommandAsync(commands, step, exe, args!, progress, ct).ConfigureAwait(false);
         ct.ThrowIfCancellationRequested();
 
@@ -402,6 +406,8 @@ public static class WindowsRepair
         var srLines = sfc ? WindowsIntegrityModule.ReadNewLines(cbsPath, cbsOffset).Where(l => l.Contains("[SR]", StringComparison.Ordinal)).ToList() : [];
         var dismExcerpt = sfc ? null : WindowsIntegrityModule.ReadLogEvidence(dismPath, dismOffset);
         var (status, summary, reboot) = ParseStepOutput(step, output, pr?.ExitCode, srLines, dismExcerpt);
+        if (pr is null && RanOutOfTimeReason(step, System.Diagnostics.Stopwatch.GetElapsedTime(started)) is { } outOfTime)
+            (status, summary) = (DiagnosticStatus.Error, outOfTime);
 
         PopulateRepairDetails(details, exe, args!, output, sfc, status, reboot, srLines, cbsPath, cbsOffset, dismExcerpt);
         return new(id, title, status, summary, FormatExitCodeDisplay(pr), reboot, details);
@@ -432,14 +438,22 @@ public static class WindowsRepair
             _ => "Repairing the Windows component store. This can take 10–30 minutes.",
         });
 
+    private static TimeSpan TimeoutOf(RepairStep step) =>
+        step switch { RepairStep.AnalyzeStore => AnalyzeTimeout, RepairStep.SfcScanNow => SfcTimeout, _ => DismTimeout };
+
+    /// <summary>Why a step without an exit code ended when it used up its time: it was stopped here, so admin rights are not the reason. Null when it ended sooner.</summary>
+    public static string? RanOutOfTimeReason(RepairStep step, TimeSpan elapsed) =>
+        elapsed >= TimeoutOf(step)
+            ? Localization.CoreText.L("Fix.Outcome.RepairRanOutOfTime", step == RepairStep.SfcScanNow ? "SFC" : "DISM", (int)TimeoutOf(step).TotalMinutes)
+            : null;
+
     private static Task<ProcessResult?> ExecuteRepairCommandAsync(
         SystemCommandRunner commands, RepairStep step, string exe, string[] args, IProgress<string>? progress, CancellationToken ct)
     {
         double last = -1;
         long lastEmitTickMs = 0;
         var verb = step switch { RepairStep.AnalyzeStore => "Analysis", RepairStep.CleanUpStore => "Cleanup", _ => "Repair" };
-        var timeout = step switch { RepairStep.AnalyzeStore => AnalyzeTimeout, RepairStep.SfcScanNow => SfcTimeout, _ => DismTimeout };
-        return commands.RunAsync(exe, args, timeout, ct, line =>
+        return commands.RunAsync(exe, args, TimeoutOf(step), ct, line =>
         {
             if (WindowsIntegrityModule.TryAcceptProgressPercent(line, ref last, ref lastEmitTickMs, out var p))
                 progress?.Report($"{verb} {Math.Round(p, MidpointRounding.AwayFromZero):0}% complete");

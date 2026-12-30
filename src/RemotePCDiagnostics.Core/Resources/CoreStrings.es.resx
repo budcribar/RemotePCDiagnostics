@@ -3200,6 +3200,9 @@ Deshacer cambios requiere el Agente, que solicita aprobación de administrador a
   <data name="Fix.Outcome.RestartToFinish" xml:space="preserve">
     <value>Reinicia el PC para finalizar.</value>
   </data>
+  <data name="Fix.Outcome.RepairRanOutOfTime" xml:space="preserve">
+    <value>{0} seguía trabajando después de {1} minutos, por lo que se detuvo. Puede ocurrir después de limpiar el almacén de componentes o de una actualización de Windows. Reinicie el PC e inténtelo de nuevo.</value>
+  </data>
   <data name="Fix.Outcome.ComponentStoreCleaned" xml:space="preserve">
     <value>Almacén de componentes limpiado. Reinicia el PC antes de volver a repararlo.</value>
   </data>

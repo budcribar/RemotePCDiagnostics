@@ -3200,6 +3200,9 @@ Desfazer alterações requer o Agente, que solicita aprovação de administrador
   <data name="Fix.Outcome.RestartToFinish" xml:space="preserve">
     <value>Reinicie o PC para concluir.</value>
   </data>
+  <data name="Fix.Outcome.RepairRanOutOfTime" xml:space="preserve">
+    <value>{0} ainda estava trabalhando após {1} minutos e por isso foi interrompido. Isso pode acontecer após uma limpeza do repositório de componentes ou uma atualização do Windows. Reinicie o PC e tente novamente.</value>
+  </data>
   <data name="Fix.Outcome.ComponentStoreCleaned" xml:space="preserve">
     <value>Repositório de componentes limpo. Reinicie o PC antes de repará-lo novamente.</value>
   </data>

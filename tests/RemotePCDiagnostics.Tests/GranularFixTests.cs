@@ -94,7 +94,7 @@ public class GranularFixTests
     {
         var (status, summary, reboot) = WindowsRepair.ParseCleanup("[===100.0%===]\nThe operation completed successfully.", 0);
         Assert.Equal(DiagnosticStatus.Ok, status);
-        Assert.False(reboot);
+        Assert.True(reboot);
         Assert.Contains("Restart", summary);
         Assert.True(WindowsRepair.ParseCleanup("The operation completed successfully.", WindowsRepair.RebootRequiredExitCode).Reboot);
     }
@@ -213,7 +213,7 @@ public class GranularFixTests
         launcher.Calls.Clear();
         var cleanup = await svc.ExecuteAsync(new(RemediationKind.CleanUpComponentStore, "Clean up store"));
         Assert.True(cleanup.Success, cleanup.Message);
-        Assert.False(cleanup.RestartNeeded);
+        Assert.True(cleanup.RestartNeeded);
         Assert.Equal(WindowsRepair.CleanupArgs, Assert.Single(launcher.Calls).Args);
         Assert.Equal(WindowsRepair.CleanupId, svc.LastRepair!.Id);
     }
