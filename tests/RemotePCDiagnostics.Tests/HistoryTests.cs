@@ -265,7 +265,7 @@ public sealed class HistoryTests
             service + " stopped", stopDurationSeconds, null, [new("Action", "Stop"), new("Actor", "Local user"), new("Service", service)], "PC1", "1.0");
         var persistedMem = new HistoryEntry(now.AddSeconds(2), HistorySummary.MemoryFixModuleId, "Memory optimization", "OK",
             $"Done: {service} stopped until the next restart. No measurable change. Available RAM 4.0 → 4.0 GB (used 75% → 75%).",
-            null, null, [new("Actor", "Local user")], "PC1", "1.0");
+            null, null, [new("Actor", "Local user"), new("Kind", "StopService"), new("Target", service)], "PC1", "1.0");
 
         var summary = HistorySummary.Build([persistedSvc, persistedMem], services: svcActions, now: now);
         Assert.Single(summary.Fixes);

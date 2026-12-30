@@ -75,7 +75,7 @@ public static class StartupFix
             _ => ($"{label} starts by itself when {(StartupFixTarget.NeedsAdmin(action.Target) ? "anyone signs in" : "you sign in")}.",
                 "Turns it off in Windows' startup apps list, as Task Manager does. Nothing is deleted or uninstalled, and it still works when you open it. Undo turns it back on."),
         };
-        return new(action, $"Stop {label} from starting with Windows?", what, does,
+        return new(action, Localization.CoreText.L("Fix.Title.StopStartup", label), what, does,
             StartupFixTarget.NeedsAdmin(action.Target) ? adminNote : null, true);
     }
 
@@ -83,7 +83,7 @@ public static class StartupFix
     public static async Task<ChangeRecord?> CaptureAsync(IMemorySystem sys, string target, string label, string actor, ILogger? log, CancellationToken ct)
     {
         if (StartupFixTarget.Parse(target) is not { } t) return null;
-        var text = $"{label} won't start with Windows";
+        var text = Localization.CoreText.L("Change.WontStartWithWindows", label);
         switch (t.Kind)
         {
             case ChangeKind.ServiceStartType:
@@ -110,7 +110,7 @@ public static class StartupFix
                 ChangeKind.ScheduledTask => await sys.SetScheduledTaskEnabledAsync(t.Name, false, ct).ConfigureAwait(false) == "Disabled",
                 _ => await Task.Run(() => SwitchOff(sys, t.Name, utcNow ?? DateTime.UtcNow), ct).ConfigureAwait(false),
             };
-            return off ? new(true, $"{label} won't start with Windows any more. It still works when you open it.")
+            return off ? new(true, Localization.CoreText.L("Fix.Outcome.StartupDisabled", label))
                 : new(false, $"Windows didn't keep the change, so {label} still starts with Windows.");
         }
         catch (Exception ex) when (ex is not OperationCanceledException)

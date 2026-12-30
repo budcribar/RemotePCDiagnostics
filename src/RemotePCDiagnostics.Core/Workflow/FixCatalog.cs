@@ -174,7 +174,7 @@ public static class FixCatalog
                     if (!seen.Add(id)) continue;
                     var plan = plans?.Plan(a);
                     if (plan is { Allowed: false }) continue;
-                    var title = plan?.Title.TrimEnd('?') ?? a.ButtonText;
+                    var title = plan?.Label() ?? a.ButtonText;
                     var why = plan?.WhatItIs ?? card.Headline;
                     if (a.Kind == RemediationKind.SetPublicDns)
                         why += $" {a.ButtonText}. {card.Note} Measured during the network scan at {r.Timestamp:O}.";
@@ -354,7 +354,7 @@ public static class FixCatalog
                 if (a.Kind is RemediationKind.ScheduleCleanRestart or RemediationKind.CancelScheduledRestart) Add(Localization.CoreText.L("Fix.NotOfferedRestart", what));
                 else if (a.Kind == RemediationKind.EndProcessGroup) Add(Localization.CoreText.L("Fix.NotOfferedEndProcess", what));
                 else if (a.Kind == RemediationKind.DisableFastStartup) Add(Localization.CoreText.L("Fix.NotOfferedFastStartup", what));
-                else if (plans?.Plan(a) is { Allowed: false } plan) Add($"{plan.Title.TrimEnd('?')}: {plan.Warning ?? Localization.CoreText.L("Fix.NotOfferedNotAllowed")}");
+                else if (plans?.Plan(a) is { Allowed: false } plan) Add($"{plan.Label()}: {plan.Warning ?? Localization.CoreText.L("Fix.NotOfferedNotAllowed")}");
             }
         }
         foreach (var s in suggestions)

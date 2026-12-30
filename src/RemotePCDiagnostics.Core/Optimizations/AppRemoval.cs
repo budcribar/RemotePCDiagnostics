@@ -149,10 +149,10 @@ public static class AppRemoval
     public const string WindowsPublisherId = "cw5n1h2txyewy";
     public const string StoreReinstall = "reinstall from the Microsoft Store if needed";
     /// <summary>Card / report wording for removed Store apps: how to get them back (instead of "can't be undone").</summary>
-    public const string StoreGetBack = "To get it back, reinstall it from the Microsoft Store.";
-    public const string StoreGetBackMany = "To get them back, reinstall them from the Microsoft Store.";
+    public static string StoreGetBack => Localization.CoreText.L("Fix.Outcome.StoreGetBack");
+    public static string StoreGetBackMany => Localization.CoreText.L("Fix.Outcome.StoreGetBackMany");
     /// <summary>Card / confirm / result wording for retired apps (<see cref="AppGroup.Retired"/> without a Store id): there may be nothing to reinstall.</summary>
-    public const string RetiredGetBack = "Microsoft has retired it, so it may not be available to reinstall.";
+    public static string RetiredGetBack => Localization.CoreText.L("Fix.Outcome.RetiredGetBack");
     /// <summary>Journal label ending for a removed retired app.</summary>
     public const string RetiredLabel = "Microsoft has retired it, so it may not be available to reinstall";
 
@@ -167,9 +167,9 @@ public static class AppRemoval
     /// <summary>Workflow chip for removed apps that undo reinstalls from the Microsoft Store (<see cref="StoreReinstall"/>).</summary>
     public const string StoreChip = "undo reinstalls from Store";
     /// <summary>Card / report wording when every app the fix removes has a verified Store id.</summary>
-    public const string StoreUndo = "Undo reinstalls it from the Microsoft Store for the signed-in account (needs internet); its settings and data aren't restored.";
-    public const string StoreUndoMany = "Undo reinstalls them from the Microsoft Store for the signed-in account (needs internet); their settings and data aren't restored.";
-    public static string VendorGetBack(string vendor) => $"To get it back, reinstall it from {vendor}.";
+    public static string StoreUndo => Localization.CoreText.L("Fix.Outcome.StoreUndo");
+    public static string StoreUndoMany => Localization.CoreText.L("Fix.Outcome.StoreUndoMany");
+    public static string VendorGetBack(string vendor) => Localization.CoreText.L("Fix.Outcome.VendorGetBack", vendor);
     public static string VendorChip(string vendor) => $"reinstall from {vendor}";
 
     private static RemovableAppx Ms(string id, string name, string label, AppGroup g, string what, string lose, string? storeId = null) =>
@@ -369,7 +369,7 @@ public static class AppRemoval
         var names = string.Join(", ", found.Select(x => x.App.Label));
         var reinstall = global::RemotePCDiagnostics.Core.Optimizations.StoreReinstall.CanReinstallAll(found.Select(x => x.App));
         var getBack = reinstall ? StoreUndoMany : StoreGetBackMany;
-        return new MemorySuggestion("remove-narrator-addons", "Remove Narrator's Office add-ons",
+        return new MemorySuggestion("remove-narrator-addons", Localization.CoreText.L("Fix.Title.RemoveNarratorAddons"),
             $"Windows includes {MemoryText.Plural(found.Count, "add-on")} that let the Narrator screen reader read Office and Outlook ({names}). Narrator isn't used on this PC. "
             + $"{(bytes is > 0 ? $"Together they take {MemoryText.Size(bytes.Value)}." : "Their size couldn't be measured.")} {getBack}",
             null, SuggestionRisk.Low, SuggestionKind.Automated,
@@ -411,7 +411,7 @@ public static class AppRemoval
                 Frees(f.Installed.SizeBytes),
             ];
             if (reinstall) steps.Add("Undo reinstalls it from the Microsoft Store for the account signed in at the time (other accounts can get it from the Store).");
-            yield return new MemorySuggestion($"remove-app-{a.Id}", $"Remove {a.Label}",
+            yield return new MemorySuggestion($"remove-app-{a.Id}", Localization.CoreText.L("Fix.Title.RemoveApp", a.Label),
                 $"{a.What} {SizeText(f.Installed.SizeBytes)} {getBack}",
                 null, retired ? SuggestionRisk.Low : SuggestionRisk.Medium, SuggestionKind.Automated,
                 steps,
@@ -431,7 +431,7 @@ public static class AppRemoval
             var names = string.Join(", ", xbox.Select(x => x.App.Label));
             var reinstall = global::RemotePCDiagnostics.Core.Optimizations.StoreReinstall.CanReinstallAll(xbox.Select(x => x.App));
             var getBack = reinstall ? StoreUndoMany : StoreGetBackMany;
-            yield return new MemorySuggestion("remove-xbox", "Remove the Xbox apps and turn off Game DVR",
+            yield return new MemorySuggestion("remove-xbox", Localization.CoreText.L("Fix.Title.RemoveXboxApps"),
                 $"Windows comes with {MemoryText.Plural(xbox.Count, "Xbox app")} ({names}) and background game recording, which matter only for Xbox and Game Pass games. "
                 + $"{(bytes is > 0 ? $"Together they take {MemoryText.Size(bytes.Value)}." : "Their size couldn't be measured.")} {getBack}",
                 null, SuggestionRisk.Medium, SuggestionKind.Automated,
@@ -450,7 +450,7 @@ public static class AppRemoval
         {
             var getBack = VendorGetBack(p.App.ReinstallFrom);
             var tasks = p.Tasks.Count > 0 ? $" Also turns off its scheduled {(p.Tasks.Count == 1 ? "task" : "tasks")} ({string.Join(", ", p.Tasks)}); undo turns {(p.Tasks.Count == 1 ? "it" : "them")} back on if {(p.Tasks.Count == 1 ? "it's" : "they're")} still there." : "";
-            yield return new MemorySuggestion($"remove-app-{p.App.Id}", $"Uninstall {p.App.Label}",
+            yield return new MemorySuggestion($"remove-app-{p.App.Id}", Localization.CoreText.L("Fix.Title.UninstallApp", p.App.Label),
                 $"{p.App.What} {SizeText(p.SizeBytes)} {getBack}",
                 null, SuggestionRisk.Low, SuggestionKind.Automated,
                 [$"Runs {p.App.Label}'s own uninstaller silently ({string.Join("; ", p.Entries.Select(e => CommandFor(p.App, e)!.Display))}).{tasks}",
@@ -463,7 +463,7 @@ public static class AppRemoval
         }
 
         if (OfferContentDelivery(s))
-            yield return new MemorySuggestion("stop-silent-app-installs", "Stop Windows installing promoted apps by itself",
+            yield return new MemorySuggestion("stop-silent-app-installs", Localization.CoreText.L("Fix.Title.StopSilentAppInstalls"),
                 "Windows quietly downloads promoted Store apps and games, re-adds PC-maker apps, and shows app suggestions in Start and tips. Turning this off keeps removed apps from coming back.",
                 null, SuggestionRisk.Low, SuggestionKind.Automated,
                 ["Turns off silent app installs, PC-maker and pre-installed app suggestions, tips and Start-menu suggestions (ContentDeliveryManager, this account).",
@@ -577,13 +577,19 @@ public static class AppRemoval
     // ---- journal labels and undo ----
 
     /// <param name="reinstall">Journaled as <see cref="ChangeKind.StoreReinstall"/>: undo reinstalls it from the Microsoft Store.</param>
-    public static string RemovedLabel(RemovableAppx a, long? bytes, bool reinstall = false) =>
-        $"{a.Label} removed ({a.Name}{(bytes is > 0 ? ", " + MemoryText.Size(bytes.Value) : "")}) — "
-        + (reinstall ? "undo reinstalls it from the Microsoft Store for the signed-in account; its settings and data aren't restored"
-            : IsRetiredPermanent(a) ? RetiredLabel : "reinstall from the Microsoft Store to get it back");
+    public static string RemovedLabel(RemovableAppx a, long? bytes, bool reinstall = false)
+    {
+        var details = $"{a.Name}{(bytes is > 0 ? ", " + MemoryText.Size(bytes.Value) : "")}";
+        if (reinstall) return Localization.CoreText.L("Change.AppRemovedStoreUndo", a.Label, details);
+        if (IsRetiredPermanent(a)) return Localization.CoreText.L("Change.AppRemovedRetired", a.Label, details);
+        return Localization.CoreText.L("Change.AppRemovedStoreManual", a.Label, details);
+    }
 
     public static string UninstalledLabel(RemovableProgram p, UninstallEntry e) =>
-        $"{e.DisplayName}{(e.Version is { Length: > 0 } v ? " " + v : "")} uninstalled{(e.SizeBytes is > 0 ? $" ({MemoryText.Size(e.SizeBytes.Value)})" : "")} — reinstall from {p.ReinstallFrom} to get it back";
+        Localization.CoreText.L("Change.ProgramUninstalled",
+            $"{e.DisplayName}{(e.Version is { Length: > 0 } v ? " " + v : "")}",
+            e.SizeBytes is > 0 ? $" ({MemoryText.Size(e.SizeBytes.Value)})" : "",
+            p.ReinstallFrom);
 
     /// <summary>What one click changed that undo can put back: registry values, service start types, scheduled tasks and (when every
     /// package the click removed has a Store id) the removed packages' family names, which undo reinstalls from the Microsoft Store.</summary>
@@ -600,5 +606,5 @@ public static class AppRemoval
         }
     }
 
-    public static string TaskLabel(string path) => $"Scheduled task {path} turned off (was on)";
+    public static string TaskLabel(string path) => Localization.CoreText.L("Change.ScheduledTaskOff", path);
 }

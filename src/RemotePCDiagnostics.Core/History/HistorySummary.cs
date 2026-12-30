@@ -7,13 +7,17 @@ using RemotePCDiagnostics.Core.Osquery;
 
 namespace RemotePCDiagnostics.Core.History;
 
+/// <param name="Action">What ran: a <see cref="MemoryActionType"/> or <see cref="RemediationKind"/> name (never display text), when recorded.</param>
+/// <param name="Target">What it ran on, when recorded.</param>
 public sealed record FixHistoryItem(
     DateTimeOffset TimeUtc,
     string Category,
     string Actor,
     bool Success,
     string Summary,
-    string? ImpactBadge);
+    string? ImpactBadge,
+    string? Action = null,
+    string? Target = null);
 
 public sealed record FixDayGroup(
     DateOnly Date,
@@ -212,11 +216,12 @@ public static class HistorySummary
             return remaining;
         }
 
-        var memEntries = new List<(DateTimeOffset TimeUtc, string Summary)>();
+        var memEntries = new List<(DateTimeOffset TimeUtc, string Summary, string? StoppedService)>();
         foreach (var e in persistedFixEntries)
         {
             if (string.Equals(e.Module, MemoryFixModuleId, StringComparison.OrdinalIgnoreCase))
-                memEntries.Add((e.TimeUtc, NormalizeSummary(e.Summary)));
+                memEntries.Add((e.TimeUtc, NormalizeSummary(e.Summary),
+                    e.Measurement("Kind") == nameof(MemoryActionType.StopService) && e.Measurement("Undone") != "1" ? e.Measurement("Target") : null));
         }
         if (memory is not null)
         {
@@ -224,20 +229,20 @@ public static class HistorySummary
             {
                 var tUtc = new DateTimeOffset(m.When).ToUniversalTime();
                 if (InRange(tUtc))
-                    memEntries.Add((tUtc, NormalizeSummary(m.Message)));
+                    memEntries.Add((tUtc, NormalizeSummary(m.Message), m.Action == MemoryActionType.StopService && !m.Undone ? m.Target : null));
             }
         }
 
-        bool IsDuplicateOfMemoryFix(DateTimeOffset svcTime, string svcSummary)
+        // A service stopped by a memory suggestion is logged by both; matched by the service, since the messages are in the display language.
+        bool IsDuplicateOfMemoryFix(DateTimeOffset svcTime, string svcSummary, string? action, string? service)
         {
             var s = NormalizeSummary(svcSummary);
-            if (s.Length == 0) return false;
-            var donePrefix = "Done: " + s + " until the next restart";
-            foreach (var (memTime, memSummary) in memEntries)
+            var stopped = action == nameof(ServiceAction.Stop) && !string.IsNullOrEmpty(service) ? service : null;
+            foreach (var (memTime, memSummary, memStopped) in memEntries)
             {
                 if (Math.Abs((memTime - svcTime).TotalSeconds) <= 30 &&
-                    (string.Equals(memSummary, s, StringComparison.OrdinalIgnoreCase) ||
-                     memSummary.StartsWith(donePrefix, StringComparison.OrdinalIgnoreCase)))
+                    ((stopped is not null && string.Equals(memStopped, stopped, StringComparison.OrdinalIgnoreCase)) ||
+                     (s.Length > 0 && string.Equals(memSummary, s, StringComparison.OrdinalIgnoreCase))))
                 {
                     return true;
                 }
@@ -249,7 +254,7 @@ public static class HistorySummary
         foreach (var e in persistedFixEntries)
         {
             if (string.Equals(e.Module, ServiceFixModuleId, StringComparison.OrdinalIgnoreCase) &&
-                IsDuplicateOfMemoryFix(e.TimeUtc, e.Summary))
+                IsDuplicateOfMemoryFix(e.TimeUtc, e.Summary, e.Measurement("Action"), e.Measurement("Service")))
             {
                 continue;
             }
@@ -296,7 +301,7 @@ public static class HistorySummary
                     && Enum.TryParse<RemediationKind>(kind, ignoreCase: true, out var remKind)
                     ? FriendlyKind(remKind)
                     : e.Test;
-            fixList.Add(new(e.TimeUtc, category, actor, ok, e.Summary, badge));
+            fixList.Add(new(e.TimeUtc, category, actor, ok, e.Summary, badge, e.Measurement("Undone") == "1" ? null : e.Measurement("Kind"), e.Measurement("Target")));
             persistedUnmatched.Add((e.TimeUtc, NormalizeSummary(e.Summary)));
         }
 
@@ -320,7 +325,7 @@ public static class HistorySummary
                     storageFixes++;
 
                 var badge = FormatImpactBadge(r.FreedDiskBytes, r.FreedMemoryBytes, r.UpdatesInstalled, r.RemovedFiles);
-                fixList.Add(new(tUtc, FriendlyKind(r.Kind), r.Actor, r.Success, r.Message, badge));
+                fixList.Add(new(tUtc, FriendlyKind(r.Kind), r.Actor, r.Success, r.Message, badge, r.Kind.ToString(), r.Target));
             }
         }
 
@@ -340,7 +345,7 @@ public static class HistorySummary
                     tempFiles += files;
                     if (m.Success) storageFixes++;
                     var diskBadge = FormatImpactBadge(bytes, 0, 0, files);
-                    fixList.Add(new(tUtc, DiskCleanupCategory, memory.Actor, m.Success, m.Message, diskBadge));
+                    fixList.Add(new(tUtc, DiskCleanupCategory, memory.Actor, m.Success, m.Message, diskBadge, m.Undone ? null : m.Action?.ToString(), m.Target));
                     continue;
                 }
 
@@ -357,7 +362,7 @@ public static class HistorySummary
 
                 var badge = FormatImpactBadge(m.FreedDiskBytes, freed, 0, 0);
                 memActs.Add((tUtc, m.SuggestionId, m.Action, m.Undone, m.DiskRestored, m.Success, m.FreedDiskBytes, fixList.Count));
-                fixList.Add(new(tUtc, MemoryActionCategory(m.Action), memory.Actor, m.Success, m.Message, badge));
+                fixList.Add(new(tUtc, MemoryActionCategory(m.Action), memory.Actor, m.Success, m.Message, badge, m.Undone ? null : m.Action?.ToString(), m.Target));
             }
             // Only amounts carried on a record are counted, the same as its logged copy: History never adds the session total,
             // whose gains under the measurable threshold the card reports as "No measurable change".
@@ -381,7 +386,7 @@ public static class HistorySummary
         // 4. Live in-session ServiceActionService records
         if (services is not null)
         {
-            var nonMemServices = services.Recent.Where(s => !IsDuplicateOfMemoryFix(new DateTimeOffset(s.When).ToUniversalTime(), s.Message));
+            var nonMemServices = services.Recent.Where(s => !IsDuplicateOfMemoryFix(new DateTimeOffset(s.When).ToUniversalTime(), s.Message, s.Action.ToString(), s.ServiceName));
             foreach (var (s, tUtc) in ExcludeAlreadyPersisted(nonMemServices, s => (new DateTimeOffset(s.When).ToUniversalTime(), s.Message)))
             {
                 totalFixes++;
@@ -533,7 +538,7 @@ public static class HistorySummary
 
     /// <summary>
     /// Pairs each reversible <see cref="Changes.ChangeRecord"/> in <paramref name="journal"/> with at most one successful
-    /// <see cref="FixHistoryItem"/> in <paramref name="fixes"/> (matched by timestamp proximity and label/target/summary affinity).
+    /// <see cref="FixHistoryItem"/> in <paramref name="fixes"/> (matched by timestamp proximity, the kind of change its action makes, and label/target/summary affinity).
     /// </summary>
     public static Dictionary<FixHistoryItem, Changes.ChangeRecord> MatchUndoableChanges(
         IReadOnlyList<FixHistoryItem> fixes,
@@ -560,7 +565,7 @@ public static class HistorySummary
                 var diff = Math.Abs((fix.TimeUtc - change.TimeUtc).TotalSeconds);
                 if (diff > 120) continue;
 
-                var score = ScoreUndoMatch(change, fixNorm, fixText, fixWords);
+                var score = ScoreUndoMatch(change, fix, fixNorm, fixText, fixWords);
                 if (score <= 0) continue;
                 candidates.Add((fIdx, cIdx, score, diff));
             }
@@ -582,9 +587,15 @@ public static class HistorySummary
         return result;
     }
 
-    private static int ScoreUndoMatch(Changes.ChangeRecord change, string fixNorm, string fixText, HashSet<string> fixWords)
+    private static int ScoreUndoMatch(Changes.ChangeRecord change, FixHistoryItem fix, string fixNorm, string fixText, HashSet<string> fixWords)
     {
         var score = 0;
+        // Independent of the display language: words alone don't pair Japanese or Chinese texts, which have no spaces between them.
+        if (MakesChange(fix.Action, change))
+        {
+            score += 60;
+            if (!string.IsNullOrEmpty(change.Target) && string.Equals(fix.Target, change.Target, StringComparison.OrdinalIgnoreCase)) score += 60;
+        }
         var labelNorm = NormalizeForMatch(change.Label);
         if (labelNorm.Length > 0 && fixNorm.Length > 0)
         {
@@ -612,6 +623,53 @@ public static class HistorySummary
         }
 
         return score;
+    }
+
+    /// <summary>Whether this action (a <see cref="MemoryActionType"/> or <see cref="RemediationKind"/> name) journals this kind of change.</summary>
+    private static bool MakesChange(string? action, Changes.ChangeRecord c)
+    {
+        bool Sets(params Changes.RegistrySetting[] settings) => c.Kind == Changes.ChangeKind.RegistryValue
+            && settings.Any(s => string.Equals(s.Target, c.Target, StringComparison.OrdinalIgnoreCase));
+
+        if (Enum.TryParse<MemoryActionType>(action, out var memory))
+            return memory switch
+            {
+                MemoryActionType.DisableStartup => c.Kind == Changes.ChangeKind.StartupApp,
+                MemoryActionType.StopService => c.Kind == Changes.ChangeKind.ServiceRunning,
+                MemoryActionType.SetServiceManual or MemoryActionType.SetServiceDisabled => c.Kind == Changes.ChangeKind.ServiceStartType,
+                MemoryActionType.EnableBrowserMemorySaver => c.Kind == Changes.ChangeKind.BrowserSettings,
+                MemoryActionType.BlockBrowserExtension => c.Kind == Changes.ChangeKind.ExtensionBlock,
+                MemoryActionType.StopBrowserBackground => c.Kind == Changes.ChangeKind.BrowserLocalStateValue || Sets(Changes.RegistryAllowlist.EdgeStartupBoostPolicy),
+                MemoryActionType.DisableTransparency => c.Kind == Changes.ChangeKind.Transparency,
+                MemoryActionType.DisableFastStartup => c.Kind == Changes.ChangeKind.FastStartup,
+                MemoryActionType.AutoManagePageFile or MemoryActionType.IncreasePageFile => c.Kind == Changes.ChangeKind.PageFile,
+                MemoryActionType.ReduceHibernateFile => c.Kind == Changes.ChangeKind.HiberFileType,
+                MemoryActionType.SetPdfDefaultPrinter => c.Kind == Changes.ChangeKind.DefaultPrinter,
+                MemoryActionType.DisableWidgets => Sets(Changes.RegistryAllowlist.WidgetsPolicy),
+                MemoryActionType.DisableSearchHighlights => Sets(Changes.RegistryAllowlist.SearchHighlightsPolicy, Changes.RegistryAllowlist.SearchHighlightsToggle),
+                MemoryActionType.DisableOfficeOptionalExperiences => Sets(Changes.RegistryAllowlist.OfficeOptionalConnectedExperiences),
+                MemoryActionType.SkipOfficeStartScreen => Sets(Changes.RegistryAllowlist.WordStartScreen, Changes.RegistryAllowlist.ExcelStartScreen, Changes.RegistryAllowlist.PowerPointStartScreen),
+                MemoryActionType.StopSilentAppInstalls => Sets([.. AppRemoval.ContentDeliverySettings]),
+                _ => false,
+            };
+
+        return Enum.TryParse<RemediationKind>(action, out var fix) && fix switch
+        {
+            RemediationKind.SetBalancedPowerPlan => c.Kind == Changes.ChangeKind.PowerPlan,
+            RemediationKind.ResetMaxProcessorState => c.Kind == Changes.ChangeKind.PowerSetting,
+            RemediationKind.DisableFastStartup => c.Kind == Changes.ChangeKind.FastStartup,
+            RemediationKind.DisableSystemProxy => c.Kind == Changes.ChangeKind.SystemProxy,
+            RemediationKind.SetPublicDns or RemediationKind.ResetDhcpDns => c.Kind == Changes.ChangeKind.AdapterDns,
+            RemediationKind.ApplySecuritySetting => c.Kind == Changes.ChangeKind.SecuritySetting,
+            RemediationKind.DisableDeviceWake => c.Kind == Changes.ChangeKind.DeviceWake,
+            RemediationKind.DisableWakeTimer => c.Kind == Changes.ChangeKind.WakeTimer,
+            RemediationKind.SetHpBatteryChargeLimit => c.Kind == Changes.ChangeKind.HpBiosSetting,
+            RemediationKind.EnableSystemProtection => c.Kind == Changes.ChangeKind.SystemProtection,
+            RemediationKind.EnlargeRestorePointStorage => c.Kind == Changes.ChangeKind.ShadowStorage,
+            RemediationKind.DisableStartupItem => c.Kind is Changes.ChangeKind.StartupApp or Changes.ChangeKind.ServiceStartType or Changes.ChangeKind.ScheduledTask,
+            RemediationKind.EnableStorageSense => Sets(Changes.RegistryAllowlist.StorageSenseEnabled),
+            _ => false,
+        };
     }
 
     private static string NormalizeForMatch(string? s)

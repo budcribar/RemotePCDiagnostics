@@ -41,8 +41,9 @@ public static class WindowsRepair
 {
     public const string DismId = "dism-restorehealth", SfcId = "sfc-scannow", CombinedId = "dism-sfc-repair";
     public const string AnalyzeId = "dism-analyzecomponentstore", CleanupId = "dism-startcomponentcleanup", ImageId = "dism-restorehealth-image";
-    public const string DismTitle = "Repair Windows component store (DISM RestoreHealth)", SfcTitle = "Repair protected system files (SFC /scannow)",
-        CombinedTitle = "Repair system files (DISM RestoreHealth + SFC /scannow)";
+    public static string DismTitle => Localization.CoreText.L("Fix.Title.DismRestoreHealth");
+    public static string SfcTitle => Localization.CoreText.L("Fix.Title.SfcScanNow");
+    public const string CombinedTitle = "Repair system files (DISM RestoreHealth + SFC /scannow)";
     public const string AnalyzeTitle = "Analyze Windows component store", CleanupTitle = "Clean up Windows component store",
         ImageTitle = "Repair Windows component store from a Windows image";
     public static readonly string[] DismArgs = ["/English", "/Online", "/Cleanup-Image", "/RestoreHealth"];
@@ -124,7 +125,7 @@ public static class WindowsRepair
         if (Has(o, PendingOperationsCode) || exitCode == unchecked((int)0x800f0806))
             return (DiagnosticStatus.Error, "Windows is waiting for a restart to finish an earlier update or repair (0x800F0806). Restart the PC, then clean up again.", true);
         if (exitCode is 0 or RebootRequiredExitCode && (Has(o, "operation completed successfully") || o.Length == 0))
-            return (DiagnosticStatus.Ok, reboot ? "Component store cleaned up; a restart finishes it." : "Component store cleaned up. Restart the PC before repairing the store again.", reboot);
+            return (DiagnosticStatus.Ok, reboot ? Localization.CoreText.L("Fix.Outcome.ComponentStoreCleanedReboot") : Localization.CoreText.L("Fix.Outcome.ComponentStoreCleaned"), reboot);
         if (exitCode is null) return (DiagnosticStatus.Error, "DISM didn't finish (no exit code). " + ElevationService.AdminRepairHint, reboot);
         return (DiagnosticStatus.Error, $"DISM couldn't clean up the component store (exit code {ExitCodeText(exitCode.Value)}). See the output.", reboot);
     }

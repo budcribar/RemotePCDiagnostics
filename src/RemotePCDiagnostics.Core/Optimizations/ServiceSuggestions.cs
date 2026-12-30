@@ -68,7 +68,7 @@ internal sealed class ServiceSuggestions(SuggestionContext c)
         c.Sys.SetServiceStartType(info.Name, target);
         c.AddUndo(new(s.Id, info.Label, a.Type, info.Name, original, PreviousExtra: delayed));
         c.Journal(ChangeKind.ServiceStartType, info.Name, original, MemorySuggestionService.ServiceLabel(info.Label, target, original), extra: delayed);
-        return new(true, $"{info.Label} set to {target} (was {original}).");
+        return new(true, Localization.CoreText.L("Fix.Outcome.ServiceSetTo", info.Label, MemorySuggestionService.LocalizeStartType(target), MemorySuggestionService.LocalizeStartType(original)));
     }
 
     internal ActionOutcome UndoStartType(UndoEntry u)

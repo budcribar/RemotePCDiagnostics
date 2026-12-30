@@ -68,7 +68,7 @@ public sealed record SpeedometerResult(
         var parts = new List<string>();
         if (!string.IsNullOrWhiteSpace(BrowserName))
             parts.Add(string.IsNullOrWhiteSpace(BrowserVersion) ? BrowserName : $"{BrowserName} {BrowserVersion}");
-        parts.Add("clean profile");
+        parts.Add(Localization.CoreText.L("Bench.SpeedometerCleanProfile"));
         if (ConfidenceInterval is > 0 and var ci)
             parts.Add(string.Create(CultureInfo.InvariantCulture, $"±{ci:0.00}"));
         return string.Join(" · ", parts);

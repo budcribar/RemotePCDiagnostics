@@ -421,7 +421,7 @@ public static class MemorySuggestionEngine
 
         // Low priority Windows extras.
         if (m.TotalBytes > 0 && m.UsedPercent >= 70 && s.TransparencyOn != false)
-            list.Add(new("transparency", "Turn off transparency effects", "Transparency and animation effects use a little extra graphics memory. A small saving, but free.",
+            list.Add(new("transparency", Localization.CoreText.L("Fix.Title.TurnOffTransparency"), "Transparency and animation effects use a little extra graphics memory. A small saving, but free.",
                 null, SuggestionRisk.Low, SuggestionKind.Automated, ["Same as Settings > Personalization > Colors > Transparency effects: Off (this account only). Undo turns it back on."],
                 [new(MemoryActionType.DisableTransparency, "", "Turn off transparency"),
                  new(MemoryActionType.OpenSettings, "ms-settings:personalization-colors", "Open Colors settings")], "Windows extras"));
@@ -436,7 +436,7 @@ public static class MemorySuggestionEngine
             };
             if (laptop) steps.Add("On a laptop: when the battery runs critically low Windows shuts down instead of hibernating, so unsaved work is lost, and it won't switch from sleep to hibernate to save battery.");
             steps.Add("Undo makes it full size again (powercfg /h /type full).");
-            list.Add(new("hiberfile-reduced", "Shrink the hibernation file (hiberfil.sys)",
+            list.Add(new("hiberfile-reduced", Localization.CoreText.L("Fix.Title.ShrinkHibernateFile"),
                 $"Windows keeps {MemoryText.Size(hib.FileBytes!.Value)} on the system drive for hibernation. Fast Startup only needs about half of that, so about {MemoryText.Size(hib.EstimatedSavingBytes!.Value)} of disk space can be freed.",
                 null, laptop ? SuggestionRisk.Medium : SuggestionRisk.Low, SuggestionKind.Automated, steps,
                 [new(MemoryActionType.ReduceHibernateFile, "", "Shrink hiberfil.sys",
@@ -448,7 +448,7 @@ public static class MemorySuggestionEngine
             var running = WindowsFeeds.RunningWidgets(s);
             var bytes = running.Sum(x => x.MemoryBytes);
             var now = running.Count > 0 ? $" Right now its processes use {MemoryText.Size(bytes)}, plus the hidden web views they run." : "";
-            list.Add(new("widgets", "Turn off Widgets",
+            list.Add(new("widgets", Localization.CoreText.L("Fix.Title.TurnOffWidgets"),
                 $"The Widgets board on the taskbar (weather, news and the Microsoft Start feed) keeps running in the background even if it's never opened.{now}",
                 running.Count > 0 ? bytes : null, SuggestionRisk.Low, SuggestionKind.Automated,
                 ["Turns off the Widgets board on the taskbar for everyone on this PC (a Windows policy). You lose the weather and news panel and Win+W.",
@@ -459,13 +459,13 @@ public static class MemorySuggestionEngine
                 "Windows extras", "Takes full effect after a restart."));
         }
         else if (s.Feeds is null && s.App("Widgets") is { } w)
-            list.Add(new("widgets", "Turn off Widgets", $"Widgets is running and using {MemoryText.Size(w.MemoryBytes)}.", w.MemoryBytes, SuggestionRisk.Low, SuggestionKind.Guided,
+            list.Add(new("widgets", Localization.CoreText.L("Fix.Title.TurnOffWidgets"), $"Widgets is running and using {MemoryText.Size(w.MemoryBytes)}.", w.MemoryBytes, SuggestionRisk.Low, SuggestionKind.Guided,
                 ["Settings > Personalization > Taskbar", "Turn off Widgets (and Copilot if you don't use it)"],
                 [new(MemoryActionType.OpenSettings, "ms-settings:taskbar", "Open Taskbar settings")], "Windows extras"));
         if (WindowsFeeds.OfferHighlights(s))
         {
             var host = s.App("SearchHost") is { } sh ? $" The Search box (SearchHost) is using {MemoryText.Size(sh.MemoryBytes)} right now." : "";
-            list.Add(new("search-highlights", "Turn off Search highlights",
+            list.Add(new("search-highlights", Localization.CoreText.L("Fix.Title.TurnOffSearchHighlights"),
                 $"The Search box downloads Bing pictures and trending searches every day and shows them in the taskbar and the Search window.{host}",
                 null, SuggestionRisk.Low, SuggestionKind.Automated,
                 ["Removes the Bing pictures and trending searches from the Search box (a Windows policy for everyone on this PC, plus this account's Settings toggle).",
@@ -480,7 +480,7 @@ public static class MemorySuggestionEngine
         {
             var on = OfficeStartScreen.StillOn(s);
             var apps = OfficeStartScreen.Join(on.Select(x => x.App).ToList());
-            list.Add(new("office-start-screen", "Skip the Office start screen",
+            list.Add(new("office-start-screen", Localization.CoreText.L("Fix.Title.SkipOfficeStartScreen"),
                 $"{apps} {(on.Count == 1 ? "opens" : "open")} to a Start screen (templates and recent files) before you can start typing. Skipping it opens a blank document, workbook or presentation right away: about 0.5–1.5 seconds sooner, and a little less memory.",
                 null, SuggestionRisk.Low, SuggestionKind.Automated,
                 [$"{apps} will open straight to a blank document, workbook or presentation (the \"Show the Start screen when this application starts\" option is turned off).",
@@ -495,7 +495,7 @@ public static class MemorySuggestionEngine
         if (s.DefaultPrinter is { Offer: true } dp)
         {
             var manages = dp.WindowsManages ? " Windows is also set to manage the default printer, so it keeps switching back to the last printer used." : "";
-            list.Add(new("default-printer-pdf", "Make Microsoft Print to PDF the default printer",
+            list.Add(new("default-printer-pdf", Localization.CoreText.L("Fix.Title.SetPdfDefaultPrinter"),
                 $"The default printer, \"{dp.CurrentName}\", is a network printer. Word and Excel check the default printer when they open, so when it's asleep or off the network they can stall for 2–10 seconds.{manages}",
                 null, SuggestionRisk.Low, SuggestionKind.Automated,
                 [$"Makes {DefaultPrinter.PdfPrinter} (a printer built into Windows that saves a PDF file) the default for this account, and turns off \"Let Windows manage my default printer\" so it stays that way.",
@@ -511,7 +511,7 @@ public static class MemorySuggestionEngine
         // Microsoft documents no per-user setting that only turns Copilot off (see docs item #18).
         if (OfficePrivacy.Offer(s))
         {
-            list.Add(new("office-optional-experiences", "Turn off Office's optional online extras",
+            list.Add(new("office-optional-experiences", Localization.CoreText.L("Fix.Title.DisableOfficeOptionalExperiences"),
                 "Office has \"optional connected experiences\": extras that fetch content from Microsoft or Bing, such as online pictures and 3D models, Smart Lookup and Researcher, 3D Maps and map charts in Excel, and the weather in Outlook. Turning them off means fewer of these online panes load, so Office may use a little less memory while Office apps are open.",
                 null, SuggestionRisk.Low, SuggestionKind.Automated,
                 ["Turns off Office's \"optional connected experiences\" for this account (the same setting as File > Account > Account Privacy > Manage Settings).",

@@ -224,6 +224,7 @@ public static class HistoryEventParser
                     new("Kind", fields.GetValueOrDefault("Action") ?? HistorySummary.MemoryFixModuleId),
                 };
                 if (fields.GetValueOrDefault("Suggestion") is { Length: > 0 } sid) memMeas.Add(new("Suggestion", sid));
+                if (fields.GetValueOrDefault("Target") is { Length: > 0 } memTarget) memMeas.Add(new("Target", memTarget));
                 if (memUndone) memMeas.Add(new("Undone", "1"));
                 if (memUndone && string.Equals(fields.GetValueOrDefault("Disk restored"), "Yes", StringComparison.OrdinalIgnoreCase)) memMeas.Add(new("DiskRestored", "1"));
                 // The amounts are logged on their own lines (events written before that have none, and count as 0).

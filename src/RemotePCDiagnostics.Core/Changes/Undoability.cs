@@ -88,24 +88,42 @@ public static class Undoability
         var was = c.Kind switch
         {
             ChangeKind.PowerPlan => PlanName(c.Previous),
-            ChangeKind.AdapterDns => string.IsNullOrWhiteSpace(c.Previous) ? "automatic" : string.Join(", ", c.Previous.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)),
-            ChangeKind.ServiceStartType or ChangeKind.HpBiosSetting or ChangeKind.SystemProtection => c.Previous,
+            ChangeKind.AdapterDns => string.IsNullOrWhiteSpace(c.Previous)
+                ? Localization.CoreText.L("Change.WasAutomatic")
+                : string.Join(", ", c.Previous.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)),
+            ChangeKind.ServiceStartType => MemorySuggestionService.LocalizeStartType(c.Previous),
+            ChangeKind.HpBiosSetting => c.Previous,
+            ChangeKind.SystemProtection => string.Equals(c.Previous, "off", StringComparison.OrdinalIgnoreCase)
+                ? Localization.CoreText.L("Change.WasOff")
+                : string.Equals(c.Previous, "on", StringComparison.OrdinalIgnoreCase)
+                    ? Localization.CoreText.L("Change.WasOn")
+                    : c.Previous,
             ChangeKind.ServiceRunning => c.Previous?.ToLowerInvariant(),
-            ChangeKind.FastStartup or ChangeKind.SystemProxy or ChangeKind.Transparency => c.Previous == "0" ? "off" : "on",
-            ChangeKind.PageFile => string.Equals(c.Previous, Session.PageFileSettings.AutoMarker, StringComparison.OrdinalIgnoreCase) ? "managed by Windows" : "a custom size",
+            ChangeKind.FastStartup or ChangeKind.SystemProxy or ChangeKind.Transparency => c.Previous == "0"
+                ? Localization.CoreText.L("Change.WasOff")
+                : Localization.CoreText.L("Change.WasOn"),
+            ChangeKind.PageFile => string.Equals(c.Previous, Session.PageFileSettings.AutoMarker, StringComparison.OrdinalIgnoreCase)
+                ? Localization.CoreText.L("Change.WasManagedByWindows")
+                : Localization.CoreText.L("Change.WasCustomSize"),
             _ => null,
         };
-        return string.IsNullOrWhiteSpace(was) || c.Label.Contains("(was ", StringComparison.Ordinal) ? c.Label : $"{c.Label} (was {was})";
+        if (string.IsNullOrWhiteSpace(was)) return c.Label;
+        if (c.Label.Contains("(was ", StringComparison.Ordinal) || c.Label.Contains($"({was})", StringComparison.Ordinal))
+            return c.Label;
+        var localizedWithPrev = Localization.CoreText.L("Change.LabelWithPrevious", "", was).Trim();
+        if (localizedWithPrev.Length > 0 && c.Label.Contains(localizedWithPrev, StringComparison.Ordinal))
+            return c.Label;
+        return Localization.CoreText.L("Change.LabelWithPrevious", c.Label, was);
     }
 
     private static string PlanName(string? guid) => guid?.ToLowerInvariant() switch
     {
         null or "" => "",
-        "8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c" => "High performance",
-        "a1841308-3541-4fab-bc81-f71556f20b4a" => "Power saver",
-        "e9a42b02-d5df-448d-aa00-03f14749eb61" => "Ultimate Performance",
-        "381b4222-f694-41f0-9685-ff5bb260df2e" => "Balanced",
-        _ => "a custom power plan",
+        "8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c" => Localization.CoreText.L("Change.PlanHighPerf"),
+        "a1841308-3541-4fab-bc81-f71556f20b4a" => Localization.CoreText.L("Change.PlanPowerSaver"),
+        "e9a42b02-d5df-448d-aa00-03f14749eb61" => Localization.CoreText.L("Change.PlanUltimatePerf"),
+        "381b4222-f694-41f0-9685-ff5bb260df2e" => Localization.CoreText.L("Change.PlanBalanced"),
+        _ => Localization.CoreText.L("Change.PlanCustom"),
     };
 
     /// <summary>Journal record for a permanent change, so "Undo all" lists it as skipped instead of silently ignoring it.</summary>

@@ -50,7 +50,11 @@ public sealed record RemediationPlan(
     string WhatItIs,
     string WhatWillHappen,
     string? Warning,
-    bool Allowed);
+    bool Allowed)
+{
+    /// <summary><see cref="Title"/> as a label for lists and reports, without its question marks (？ in Japanese and Chinese, ¿…? in Spanish, " ?" in French).</summary>
+    public string Label() => Title.TrimEnd('?', '\uFF1F', ' ', '\u00A0', '\u202F').TrimStart('\u00BF');
+}
 
 /// <summary>Structured per-package outcome for vendor driver install fixes, exposed on <see cref="FixRunResult"/> without text truncation.</summary>
 public sealed record VendorPackageRunSummary(
@@ -190,7 +194,7 @@ public sealed class RemediationService(
 
     private RemediationPlan? PlanCore(AreaAction action, string label) => action.Kind switch
     {
-        RemediationKind.CheckAndInstallDriverUpdates => new(action, "Check & install driver updates?",
+        RemediationKind.CheckAndInstallDriverUpdates => new(action, Localization.CoreText.L("Fix.Title.CheckDriverUpdates"),
             "Searches Windows Update for pending hardware driver updates for this PC.",
             "If driver updates are available, Windows will download and install them (or open Optional Driver Updates if confirmation is needed).",
             "Installing display or network drivers may briefly flicker the screen or reconnect the network.", true),
@@ -211,34 +215,34 @@ public sealed class RemediationService(
                 AdminNote("Installing display, network, or input drivers may briefly flicker or reconnect. A restart may be required to finish."), true)
             : new(action, "Install vendor drivers?", "", "", "Unsupported vendor driver batch target.", false),
         RemediationKind.CheckAndInstallWindowsUpdates => PendingUpdates.TryParseCloseAndUpdateTarget(action.Target, out var closeProcs)
-            ? new(action, "Close running apps & retry Windows updates?",
+            ? new(action, Localization.CoreText.L("Fix.Title.CloseAndRetryWindowsUpdates"),
                 $"Closes {string.Join(", ", closeProcs)} before scanning and installing Windows updates.",
                 "Stops the running app(s) that may be holding the failed update open, then runs Windows Update.",
                 "Save any open work in those apps before continuing. Some updates may still require a restart.", true)
-            : new(action, "Check & install Windows updates?",
+            : new(action, Localization.CoreText.L("Fix.Title.CheckWindowsUpdates"),
                 "Searches Windows Update for pending security and quality updates.",
                 "Windows will scan for pending updates and start downloading and installing them.",
                 "Some updates may require a restart after installation finishes.", true),
-        RemediationKind.RestartDevice => new(action, $"Restart {label}?",
+        RemediationKind.RestartDevice => new(action, Localization.CoreText.L("Fix.Title.RestartDevice", label),
             $"Resets hardware device '{label}' in Device Manager via pnputil.",
             "Windows will stop and restart the device driver without rebooting the PC.",
             AdminNote("If this is a network or display device, it may briefly disconnect or flicker."),
             !string.IsNullOrWhiteSpace(action.Target)),
-        RemediationKind.EnableDevice => new(action, $"Enable {label}?",
+        RemediationKind.EnableDevice => new(action, Localization.CoreText.L("Fix.Title.EnableDevice", label),
             $"Re-enables disabled device '{label}' in Device Manager via pnputil.",
             "Windows will enable the device and load its driver.", AdminNote(),
             !string.IsNullOrWhiteSpace(action.Target)),
-        RemediationKind.ScanHardwareChanges => new(action, "Scan for hardware changes?",
+        RemediationKind.ScanHardwareChanges => new(action, Localization.CoreText.L("Fix.Title.ScanHardwareChanges"),
             "Triggers a Plug and Play device rescan across the system.",
             "Windows will check all buses for newly connected or reset hardware devices.", null, true),
-        RemediationKind.SetBalancedPowerPlan => new(action, "Switch to Balanced power plan?",
+        RemediationKind.SetBalancedPowerPlan => new(action, Localization.CoreText.L("Fix.Title.SetBalancedPowerPlan"),
             "The PC is currently using a Power Saver scheme that caps CPU clock speeds.",
             "Windows will activate the standard Balanced power plan immediately so the processor can boost to full speed when needed.", null, true),
-        RemediationKind.DisableFastStartup => new(action, "Turn off Windows Fast Startup?",
+        RemediationKind.DisableFastStartup => new(action, Localization.CoreText.L("Fix.Title.DisableFastStartup"),
             "Fast Startup (Hiberboot) saves kernel state to disk on Shut Down instead of performing a full reset, which can cause multi-week uptimes and driver quirks.",
             "Sets HiberbootEnabled = 0 in the Windows registry so every Shut Down performs a clean boot.", AdminNote(), true),
         RemediationKind.SetHpBatteryChargeLimit => Battery.HpBatteryCharge.TryParseTarget(action.Target, out var hpName, out var hpValue)
-            ? new(action, "Limit battery charging to about 80%?",
+            ? new(action, Localization.CoreText.L("Fix.Title.LimitBatteryCharge"),
                 "This PC stays plugged in at 100% charge, which wears its battery out faster. HP's BIOS can stop charging at about 80%.",
                 $"Sets the HP BIOS setting \"{hpName}\" to \"{hpValue}\". It takes effect after the next restart; undo sets the old value back.",
                 "Not possible when a BIOS setup password is set: change it in BIOS setup (F10 at startup) instead.", true)
@@ -249,23 +253,23 @@ public sealed class RemediationService(
             "Runs 'shutdown /a' and removes the pending sign-in task so the PC stays on.", null, true),
         RemediationKind.EndProcessGroup => PlanEndProcess(action, label),
         RemediationKind.DisableDeviceWake => PlanDisableDeviceWake(action, label),
-        RemediationKind.DisableWakeTimer => new(action, $"Stop {label} from waking the PC?",
+        RemediationKind.DisableWakeTimer => new(action, Localization.CoreText.L("Fix.Title.StopWaking", label),
             $"Scheduled task '{action.Target}' has a wake timer set so it can wake this PC from sleep.",
             $"Turns off 'Wake the computer to run this task' (WakeToRun) on '{action.Target}'. The task still runs normally when the PC is awake. Undo turns WakeToRun back on.",
             DeviceWake.IsSafeTaskPath(action.Target) ? AdminNote() : "This isn't a scheduled task path this app can change.",
             DeviceWake.IsSafeTaskPath(action.Target)),
-        RemediationKind.DisableSystemProxy => new(action, "Disable Windows system HTTP proxy?",
+        RemediationKind.DisableSystemProxy => new(action, Localization.CoreText.L("Fix.Title.DisableSystemProxy"),
             "A system-wide proxy is currently enabled in Windows Internet Settings.",
             "Turns off ProxyEnable for the current Windows user so browsers and apps connect directly to the internet.",
             "If this PC is on a corporate network that requires a proxy server, disabling it may block web access.", true),
-        RemediationKind.FlushDnsAndRenewIp => new(action, "Flush DNS cache & renew IP address?",
+        RemediationKind.FlushDnsAndRenewIp => new(action, Localization.CoreText.L("Fix.Title.FlushDnsAndRenewIp"),
             "Clears stale DNS records and refreshes the DHCP lease on active network adapters.",
             "Runs 'ipconfig /flushdns' and 'ipconfig /renew'.",
             session?.Mode == SessionMode.Remote ? "Running in Remote mode: renewing the IP lease may briefly pause this remote session for a few seconds." : null, true),
-        RemediationKind.SetPublicDns => new(action, $"Use Cloudflare & Google DNS on {label}?",
+        RemediationKind.SetPublicDns => new(action, Localization.CoreText.L("Fix.Title.SetPublicDns", label),
             $"Configures adapter '{label}' to use fast, reliable public DNS servers (1.1.1.1 and 8.8.8.8).",
             "Updates the IPv4 DNS server addresses on this adapter.", AdminNote(), !string.IsNullOrWhiteSpace(action.Target)),
-        RemediationKind.ResetDhcpDns => new(action, $"Reset DNS to automatic (DHCP) on {label}?",
+        RemediationKind.ResetDhcpDns => new(action, Localization.CoreText.L("Fix.Title.ResetDhcpDns", label),
             (action.CurrentSetting is { Length: > 0 } dns ? $"Current DNS servers on {label} at last check: {DnsSpeedTest.FormatServers(dns)}. " : "")
             + $"Restores automatic DNS settings on adapter '{label}'.",
             "Clears custom static DNS server addresses so Windows uses the DNS provided by the router/DHCP.",
@@ -296,7 +300,7 @@ public sealed class RemediationService(
             : DeviceWake.IsSafeName(action.Target) ? AdminNote() : "This isn't a device name this app can change.";
         return new(
             action,
-            $"Stop {label} from waking the PC?",
+            Localization.CoreText.L("Fix.Title.StopWaking", label),
             $"'{label}' is allowed to wake this PC from sleep. A mouse nudged in a bag or a network adapter often wakes a PC by itself and drains the battery.",
             $"Runs 'powercfg /devicedisablewake' for this one device. The PC then stays asleep when the device is used; the power button (and the lid, on a laptop) still wake it. Undo lets the device wake the PC again.",
             warning,
@@ -308,20 +312,20 @@ public sealed class RemediationService(
     private RemediationPlan? PlanStorageAndRepair(AreaAction action, string label) => action.Kind switch
     {
         RemediationKind.CleanTempFiles => IsRealLinux
-            ? new(action, "Clean up temporary files & Trash?",
+            ? new(action, Localization.CoreText.L("Fix.Title.CleanTempTrash"),
                 "Removes unlocked temporary files in /tmp and /var/tmp (older than 24 hours), and empties the Trash (~/.local/share/Trash).",
                 "Frees disk space without touching personal documents, downloads, or active app files.", null, true)
-            : new(action, "Clean up temporary files & Recycle Bin?",
+            : new(action, Localization.CoreText.L("Fix.Title.CleanTempRecycleBin"),
                 "Removes unlocked temporary files in %TEMP%, C:\\Windows\\Temp (older than 24 hours), and empties the Recycle Bin.",
                 "Frees disk space without touching personal documents, downloads, or active app files.", null, true),
         RemediationKind.DeleteDuplicateFiles => PlanDeleteDuplicates(action),
         RemediationKind.DeleteLargeFile => PlanDeleteLargeFile(action),
         RemediationKind.OptimizeSsd => PlanOptimizeSsd(action, label),
-        RemediationKind.RepairComponentStore => new(action, "Repair the Windows component store (DISM RestoreHealth)?",
+        RemediationKind.RepairComponentStore => new(action, Localization.CoreText.L("Fix.Title.RepairComponentStore"),
             "Repairs corruption DISM found in the Windows component store (the copies Windows uses to fix its own files)."
             + (action.Target == "needs-source" ? " DISM reported the store cannot be repaired from local files: this needs Windows Update (internet) or a matching installation source." : ""),
             "Runs 'dism.exe /English /Online /Cleanup-Image /RestoreHealth' (10–30 minutes; may download files from Windows Update). Not undoable.", AdminNote(), true),
-        RemediationKind.RepairSystemFiles => new(action, "Repair protected system files (SFC /scannow)?",
+        RemediationKind.RepairSystemFiles => new(action, Localization.CoreText.L("Fix.Title.RepairSystemFiles"),
             "Replaces corrupt or changed protected Windows files with good copies from the component store.",
             "Runs 'sfc.exe /scannow' (10–20 minutes), after DISM RestoreHealth when both run. Not undoable.", AdminNote(), true),
         RemediationKind.RestartLinuxService => new(action, $"Restart {action.Target}?",
@@ -376,14 +380,14 @@ public sealed class RemediationService(
         RemediationKind.ApplyLinuxSshSetting => Security.LinuxSshFixes.Find(action.Target) is { } ssh
             ? new(action, $"{ssh.ButtonText}?", ssh.WhatItIs, ssh.WhatWillHappen, AdminNote(), OperatingSystem.IsLinux())
             : new(action, action.ButtonText, "", "This SSH setting isn't one this app changes.", "This SSH setting isn't one this app changes.", Allowed: false),
-        RemediationKind.RepairWindowsSystemFiles => new(action, "Repair system files (DISM RestoreHealth, then SFC /scannow)?",
+        RemediationKind.RepairWindowsSystemFiles => new(action, Localization.CoreText.L("Fix.Title.RepairWindowsSystemFiles"),
             "Repairs the Windows component store first, then scans and replaces corrupt or changed protected Windows system files.",
             "Runs 'dism.exe /English /Online /Cleanup-Image /RestoreHealth' (10–30 minutes; may download files from Windows Update), then 'sfc.exe /scannow' (10–20 minutes). Not undoable.",
             AdminNote("May need a restart to finish."), true),
         RemediationKind.AnalyzeComponentStore => new(action, "Analyze the Windows component store?",
             "Measures the component store (WinSxS) and reports whether a cleanup is recommended.",
             "Runs 'dism.exe /English /Online /Cleanup-Image /AnalyzeComponentStore' (a few minutes). Changes nothing on the PC.", AdminNote(), true),
-        RemediationKind.CleanUpComponentStore => new(action, "Clean up the Windows component store?",
+        RemediationKind.CleanUpComponentStore => new(action, Localization.CoreText.L("Fix.Title.CleanUpComponentStore"),
             "Removes older versions of Windows components that newer updates have replaced.",
             "Runs 'dism.exe /English /Online /Cleanup-Image /StartComponentCleanup' (10–30 minutes). Installed updates can still be uninstalled afterwards. Not undoable.",
             AdminNote("Restart the PC afterwards, before repairing the store again."), true),
@@ -407,7 +411,7 @@ public sealed class RemediationService(
     {
         var dl = DriveLetters(action.Target);
         var hasLetters = dl.Length > 0;
-        return new(action, $"Optimize / Retrim {label}?",
+        return new(action, Localization.CoreText.L("Fix.Title.OptimizeSsd", label),
             "Sends TRIM / ReTrim optimization commands to the solid-state drive so it can maintain peak write speeds.",
             hasLetters ? $"Runs 'Optimize-Volume -DriveLetter {string.Join(",", dl.ToCharArray())} -ReTrim'." : "Nothing will run.",
             hasLetters ? AdminNote() : "This drive has no drive letter to optimize.",
@@ -421,19 +425,19 @@ public sealed class RemediationService(
             : new(action, action.ButtonText, "", "This setting isn't one this app changes.", "This setting isn't one this app changes.", Allowed: false),
         RemediationKind.InstallBiosUpdate => PlanInstallBiosUpdate(action, label),
         RemediationKind.OpenSettings => PlanOpenSettings(action, label, remoteDisplay),
-        RemediationKind.EnableStorageSense => new(action, "Turn on Windows Storage Sense?",
+        RemediationKind.EnableStorageSense => new(action, Localization.CoreText.L("Fix.Title.EnableStorageSense"),
             "Windows Storage Sense automatically cleans temporary files and old Recycle Bin items so the system drive doesn't silently fill up.",
             string.IsNullOrWhiteSpace(action.Target)
                 ? "Sets HKCU StoragePolicy\\01 = 1 while preserving your existing schedule and retention choices (Windows defaults apply to unset values). Undo restores the setting, but cannot recover files Windows has already deleted."
                 : $"Sets HKCU StoragePolicy\\01 = 1. {action.Target}",
             "Undo restores the Storage Sense setting, but cannot recover files Windows has already deleted.", true),
         RemediationKind.DisableOfficeAddin => Office.OfficeAddins.TryParseTarget(action.Target, out var officeApp, out _)
-            ? new(action, $"Turn off {label}?",
+            ? new(action, Localization.CoreText.L("Fix.Title.DisableOfficeAddin", label),
                 $"{officeApp} loads this add-in every time it opens, and it is slow to load.",
                 $"{officeApp} stops loading it for this Windows account, starting the next time {officeApp} opens. Its buttons and features disappear from {officeApp} until you undo this. The program it belongs to stays installed.",
                 "Check first that the person using this PC doesn't need it.", true)
             : new(action, action.ButtonText, "", "That isn't an Office add-in this app can turn off.", "That isn't an Office add-in this app can turn off.", Allowed: false),
-        RemediationKind.ResetMaxProcessorState => new(action, "Set maximum processor state on AC to 100%?",
+        RemediationKind.ResetMaxProcessorState => new(action, Localization.CoreText.L("Fix.Title.ResetMaxProcessorState"),
             "The active power scheme currently limits maximum processor state on AC below 100%.",
             "Sets the active scheme's AC Maximum processor state (PROCTHROTTLEMAX) to 100% and reapplies it if still active. Undo puts the previous value back on that scheme without switching plans.",
             null, true),
@@ -454,7 +458,7 @@ public sealed class RemediationService(
                 "Requires internet access and winget (App Installer). Can be uninstalled later from Windows Installed Apps.", true)
             : new(action, action.ButtonText, "", "This .NET SDK package isn't on the allowlist.", "This .NET SDK package isn't on the allowlist.", Allowed: false),
         RemediationKind.EnableSystemProtection => DriveLetters(action.Target) is { Length: 1 } spDrive
-            ? new(action, $"Turn on System Protection on {spDrive}:?",
+            ? new(action, Localization.CoreText.L("Fix.Title.EnableSystemProtection", spDrive),
                 "Windows System Protection lets Windows save restore points before major updates, driver installs, or repairs so you can roll back if something goes wrong.",
                 $"Enables System Protection on {spDrive}: through the elevated Agent using Windows' default storage cap. Undo turns System Protection back off on {spDrive}:.",
                 AdminNote("Windows allocates a small percentage of drive space for restore points automatically."), true)
@@ -462,13 +466,13 @@ public sealed class RemediationService(
         RemediationKind.DisableStartupItem => Startup.StartupFix.Plan(action, label, AdminNote()),
         RemediationKind.UninstallProgram => Startup.StartupUninstall.Plan(action, AdminNote()),
         RemediationKind.EnlargeRestorePointStorage => DriveLetters(action.Target) is { Length: 1 } ssDrive
-            ? new(action, $"Give restore points more room on {ssDrive}:?",
+            ? new(action, Localization.CoreText.L("Fix.Title.EnlargeRestorePointStorage", ssDrive),
                 $"Windows deleted or skipped restore points on {ssDrive}: because the space set aside for them was full. More room keeps them from being thrown away.",
                 $"Raises the most space restore points may use on {ssDrive}: to {ShadowStorageSize.TargetPercent}% of the drive through the elevated Agent (vssadmin resize shadowstorage). It never lowers a larger limit, and the space is only used as restore points need it. Undo sets the old limit back.",
                 AdminNote("Files and apps are untouched."), true)
             : new(action, action.ButtonText, "", "That isn't a valid drive letter.", "That isn't a valid drive letter.", Allowed: false),
         RemediationKind.CreateRestorePoint => DriveLetters(action.Target) is { Length: 1 } rpDrive
-            ? new(action, $"Create a System Restore point on {rpDrive}:?",
+            ? new(action, Localization.CoreText.L("Fix.Title.CreateRestorePoint", rpDrive),
                 "Creates a Windows System Restore snapshot (\"Remote PC Diagnostics\") of system files and settings before making changes.",
                 $"Calls Windows System Restore through the elevated Agent to record a restore point on {rpDrive}:. Leaves user documents untouched.",
                 AdminNote("Windows skips creating another restore point if one was already created within the last 24 hours."), true)
@@ -716,7 +720,7 @@ public sealed class RemediationService(
         if (before is not null)
             TryAddJournalRecord(before);
         if (ShouldJournalPermanent(action.Kind, result))
-            TryAddJournalRecord(Changes.Undoability.Permanent($"{action.Kind}:{action.Target}:{Guid.NewGuid():N}", $"{plan.Title.TrimEnd('?')}: {result.Message}", actor, needsRestart: result.RestartNeeded));
+            TryAddJournalRecord(Changes.Undoability.Permanent($"{action.Kind}:{action.Target}:{Guid.NewGuid():N}", $"{plan.Label()}: {result.Message}", actor, needsRestart: result.RestartNeeded));
     }
 
     private static bool ShouldJournalPermanent(RemediationKind kind, RemediationResult result)
@@ -789,13 +793,13 @@ public sealed class RemediationService(
             : await RunWindowsUpdateAsync(driversOnly: false, ct).ConfigureAwait(false),
         RemediationKind.RestartDevice => await RunPnpUtilAsync(["/restart-device", action.Target], $"Restarted {Display(action)}", $"Couldn't restart {Display(action)} (administrator rights required).", ct).ConfigureAwait(false),
         RemediationKind.EnableDevice => await RunPnpUtilAsync(["/enable-device", action.Target], $"Enabled {Display(action)}", $"Couldn't enable {Display(action)} (administrator rights required).", ct).ConfigureAwait(false),
-        RemediationKind.ScanHardwareChanges => await RunPnpUtilAsync(["/scan-devices"], "Scanned for hardware changes.", "Couldn't scan for hardware changes.", ct).ConfigureAwait(false),
+        RemediationKind.ScanHardwareChanges => await RunPnpUtilAsync(["/scan-devices"], Localization.CoreText.L("Fix.Outcome.ScannedHardware"), "Couldn't scan for hardware changes.", ct).ConfigureAwait(false),
 
         RemediationKind.SetBalancedPowerPlan => OperatingSystem.IsWindows()
             ? await RunSimpleAsync(
                 SystemCommandRunner.SystemTool("powercfg.exe"),
                 ["/setactive", BalancedPlanGuid],
-                "Switched active power plan to Balanced.",
+                Localization.CoreText.L("Fix.Outcome.PowerPlanBalanced"),
                 "Couldn't switch the power plan.",
                 ct).ConfigureAwait(false)
             : await RunSimpleAsync(
@@ -806,7 +810,7 @@ public sealed class RemediationService(
                 ct).ConfigureAwait(false),
 
         RemediationKind.DisableFastStartup => Apply(s => s.SetFastStartup(0),
-            "Turned off Fast Startup (future shutdowns will perform a full reset).",
+            Localization.CoreText.L("Fix.Outcome.FastStartupOff"),
             "Couldn't turn off Fast Startup (administrator rights required)."),
 
         RemediationKind.SetHpBatteryChargeLimit => Battery.HpBatteryCharge.TryParseTarget(action.Target, out var hpSetName, out var hpSetValue)
@@ -822,17 +826,17 @@ public sealed class RemediationService(
         RemediationKind.EndProcessGroup => await RunEndProcessAsync(action, ct).ConfigureAwait(false),
 
         RemediationKind.DisableSystemProxy => Apply(s => s.SetUserProxyEnable(0),
-            "Disabled the Windows system HTTP proxy.",
+            Localization.CoreText.L("Fix.Outcome.SystemProxyOff"),
             "Couldn't disable the system proxy."),
 
         RemediationKind.FlushDnsAndRenewIp => await RunFlushAndRenewAsync(ct).ConfigureAwait(false),
 
         RemediationKind.SetPublicDns => Apply(s => s.SetAdapterDns(AdapterName(action.Target), PublicDns),
-            $"Configured {Display(action)} to use Cloudflare (1.1.1.1) and Google (8.8.8.8) DNS.",
+            Localization.CoreText.L("Fix.Outcome.ConfiguredPublicDns", Display(action)),
             $"Couldn't set DNS on {Display(action)} (administrator rights required)."),
 
         RemediationKind.ResetDhcpDns => Apply(s => s.SetAdapterDns(AdapterName(action.Target), []),
-            $"Reset DNS on {Display(action)} to automatic (DHCP).",
+            Localization.CoreText.L("Fix.Outcome.ResetDhcpDns", Display(action)),
             $"Couldn't reset DNS on {Display(action)} (administrator rights required)."),
 
         RemediationKind.CleanTempFiles => await RunCleanTempFilesAsync(ct).ConfigureAwait(false),
@@ -892,7 +896,7 @@ public sealed class RemediationService(
         RemediationKind.DisableWakeTimer => DeviceWake.IsSafeTaskPath(action.Target)
             ? await RunAgentScriptAsync(
                 AgentScripts.Of(AgentScripts.TaskWakeToRun, action.Target, "false"),
-                $"Stopped {Display(action)} from waking the PC (the task still runs when the PC is awake).",
+                Localization.CoreText.L("Fix.Outcome.WakeTimerStopped", Display(action)),
                 $"Couldn't update scheduled task '{action.Target}' (administrator rights required).",
                 ct).ConfigureAwait(false)
             : new(false, "This isn't a scheduled task path this app can change."),
@@ -901,7 +905,7 @@ public sealed class RemediationService(
 
         RemediationKind.OptimizeSsd => await RunAgentScriptAsync(
             AgentScripts.Of(AgentScripts.OptimizeVolume, DriveLetters(action.Target)),
-            $"Optimized / Retrimmed {Display(action)}.",
+            Localization.CoreText.L("Fix.Outcome.OptimizedSsd", Display(action)),
             $"Couldn't optimize {Display(action)} (administrator rights required).",
             ct, OptimizeTimeout).ConfigureAwait(false),
 
@@ -913,7 +917,7 @@ public sealed class RemediationService(
         RemediationKind.EnableSystemProtection => DriveLetters(action.Target) is { Length: 1 } spDrive
             ? await RunAgentScriptAsync(
                 AgentScripts.Of(AgentScripts.SystemProtection, "enable", spDrive),
-                $"Turned on System Protection on {spDrive}:.",
+                Localization.CoreText.L("Fix.Outcome.SystemProtectionOn", spDrive),
                 $"Couldn't turn on System Protection on {spDrive}: (administrator rights required).",
                 ct).ConfigureAwait(false)
             : new(false, "That isn't a valid drive letter."),
@@ -1403,7 +1407,7 @@ public sealed class RemediationService(
         {
             if (_running is not null) return new(false, $"{_running.Title} is still running. Wait for it to finish, or cancel it.");
             _runCts = cts;
-            _running = new(action, Plan(action).Title.TrimEnd('?'), origin, DateTimeOffset.UtcNow);
+            _running = new(action, Plan(action).Label(), origin, DateTimeOffset.UtcNow);
         }
         var ownsProgress = RepairProgress is null;
         if (ownsProgress)
@@ -1660,9 +1664,9 @@ public sealed class RemediationService(
         var flush = await commands.RunAsync(ipconfig, ["/flushdns"], ct).ConfigureAwait(false);
         var renew = await commands.RunAsync(ipconfig, ["/renew"], ct).ConfigureAwait(false);
         if (flush is { ExitCode: 0 } && renew is { ExitCode: 0 })
-            return new(true, "Flushed DNS cache and renewed IP configuration.");
+            return new(true, Localization.CoreText.L("Fix.Outcome.FlushedDnsRenewed"));
         if (flush is { ExitCode: 0 })
-            return new(true, "Flushed DNS cache (IP lease renewal wasn't needed or uses static IP).");
+            return new(true, Localization.CoreText.L("Fix.Outcome.FlushedDnsOnly"));
         return new(false, Failure(flush, "Couldn't flush DNS cache or renew IP configuration."));
     }
 
@@ -2477,7 +2481,7 @@ public sealed class RemediationService(
     {
         var count = JsonInt(root, "Count", 0);
         if (count == 0)
-            return new(true, driversOnly ? "All drivers are up to date (no pending driver updates found)." : "Windows is up to date (no pending updates found).");
+            return new(true, Localization.CoreText.L(driversOnly ? "Fix.Outcome.AllDriversUpToDate" : "Fix.Outcome.WindowsUpToDate"));
 
         var installed = JsonInt(root, "Installed", 0);
         // IUpdateInstaller ResultCode: 2 succeeded, 3 succeeded with errors, 4 failed, 5 aborted; -1/absent = no install attempted.
@@ -2487,9 +2491,10 @@ public sealed class RemediationService(
 
         // Installed updates are permanent, so name them all (up to 10) for the record; otherwise a short sample.
         var shown = installed > 0 ? 10 : 2;
-        var sample = string.Join(", ", titles.Take(shown)) + (titles.Count > shown ? $" (+{titles.Count - shown} more)" : "");
+        var sample = string.Join(", ", titles.Take(shown)) + (titles.Count > shown ? " " + Localization.CoreText.L("Fix.Outcome.MoreUpdatesCount", titles.Count - shown) : "");
         if (installed > 0)
-            return new(true, $"Installed {installed} of {count} {kindWord} update(s): {sample}." + (restart ? " Restart the PC to finish." : ""),
+            return new(true, Localization.CoreText.L(driversOnly ? "Fix.Outcome.InstalledDriverUpdates" : "Fix.Outcome.InstalledWindowsUpdates", installed, count, sample)
+                + (restart ? " " + Localization.CoreText.L("Fix.Outcome.RestartToFinish") : ""),
                 UpdatesInstalled: installed, RestartNeeded: restart);
         if (installResult is 4 or 5)
         {
@@ -3054,10 +3059,10 @@ public sealed class RemediationService(
             var (trashFiles, trashBytes) = await Task.Run(() => TempFileCleaner.CleanLinuxTrash(ct: ct), ct).ConfigureAwait(false);
             var totalFiles = tempFiles + trashFiles;
             var totalBytes = tempBytes + trashBytes;
-            if (totalBytes > 0) try { journal?.Add(Changes.ChangeRecord.New(Changes.ChangeKind.TempFiles, Guid.NewGuid().ToString("N"), $"{totalFiles}:{totalBytes}", $"Temporary files & Trash cleaned ({HardwareInventory.FormatBytes(totalBytes)})", Actor)); } catch { }
+            if (totalBytes > 0) try { journal?.Add(Changes.ChangeRecord.New(Changes.ChangeKind.TempFiles, Guid.NewGuid().ToString("N"), $"{totalFiles}:{totalBytes}", Localization.CoreText.L("Change.TempFilesTrashCleaned", HardwareInventory.FormatBytes(totalBytes)), Actor)); } catch { }
             return new(
                 true,
-                $"Cleaned {totalFiles} temporary file(s) ({HardwareInventory.FormatBytes(totalBytes)} freed) and emptied the Trash.",
+                Localization.CoreText.L("Fix.Outcome.CleanedTempTrash", totalFiles, HardwareInventory.FormatBytes(totalBytes)),
                 FreedDiskBytes: Math.Max(0, totalBytes),
                 RemovedFiles: Math.Max(0, totalFiles));
         }
@@ -3072,16 +3077,16 @@ public sealed class RemediationService(
             var root = doc.RootElement;
             var count = root.TryGetProperty("RemovedFiles", out var c) && c.TryGetInt32(out var ci) ? ci : 0;
             var bytes = root.TryGetProperty("FreedBytes", out var b) && b.TryGetInt64(out var bi) ? bi : 0L;
-            if (bytes > 0) try { journal?.Add(Changes.ChangeRecord.New(Changes.ChangeKind.TempFiles, Guid.NewGuid().ToString("N"), $"{count}:{bytes}", $"Temporary files cleaned ({HardwareInventory.FormatBytes(bytes)})", Actor)); } catch { }
+            if (bytes > 0) try { journal?.Add(Changes.ChangeRecord.New(Changes.ChangeKind.TempFiles, Guid.NewGuid().ToString("N"), $"{count}:{bytes}", Localization.CoreText.L("Change.TempFilesCleaned", HardwareInventory.FormatBytes(bytes)), Actor)); } catch { }
             return new(
                 true,
-                $"Cleaned {count} temporary file(s) ({HardwareInventory.FormatBytes(bytes)} freed) and emptied the Recycle Bin.",
+                Localization.CoreText.L("Fix.Outcome.CleanedTempRecycleBin", count, HardwareInventory.FormatBytes(bytes)),
                 FreedDiskBytes: Math.Max(0, bytes),
                 RemovedFiles: Math.Max(0, count));
         }
         catch
         {
-            return new(true, "Cleaned temporary files and emptied the Recycle Bin.");
+            return new(true, Localization.CoreText.L("Fix.Outcome.CleanedTempSimple"));
         }
     }
 
@@ -3196,17 +3201,17 @@ public sealed class RemediationService(
             {
                 RemediationKind.SetBalancedPowerPlan => await CapturePowerPlanBeforeAsync(ct).ConfigureAwait(false),
                 RemediationKind.DisableFastStartup => settings?.GetFastStartup() == 1
-                    ? NewChangeRecord(Changes.ChangeKind.FastStartup, "", "1", "Fast Startup turned off", restart: true) : null,
+                    ? NewChangeRecord(Changes.ChangeKind.FastStartup, "", "1", Localization.CoreText.L("Change.FastStartupOff"), restart: true) : null,
                 RemediationKind.DisableSystemProxy => settings?.GetUserProxyEnable() == 1
-                    ? NewChangeRecord(Changes.ChangeKind.SystemProxy, "", "1", "System proxy turned off") : null,
+                    ? NewChangeRecord(Changes.ChangeKind.SystemProxy, "", "1", Localization.CoreText.L("Change.SystemProxyOff")) : null,
                 RemediationKind.ApplySecuritySetting => await CaptureSecuritySettingBeforeAsync(action.Target, ct).ConfigureAwait(false),
                 RemediationKind.DisableDeviceWake => await CaptureDeviceWakeBeforeAsync(action.Target, ct).ConfigureAwait(false),
                 RemediationKind.DisableWakeTimer => DeviceWake.IsSafeTaskPath(action.Target)
-                    ? NewChangeRecord(Changes.ChangeKind.WakeTimer, action.Target, "true", $"{DeviceWake.ShortTaskName(action.Target)} can't wake the PC") : null,
+                    ? NewChangeRecord(Changes.ChangeKind.WakeTimer, action.Target, "true", Localization.CoreText.L("Change.CantWakePc", DeviceWake.ShortTaskName(action.Target))) : null,
                 RemediationKind.SetPublicDns or RemediationKind.ResetDhcpDns => CaptureAdapterDnsBefore(action),
                 RemediationKind.SetHpBatteryChargeLimit => await CaptureHpBatteryBeforeAsync(action.Target, ct).ConfigureAwait(false),
                 RemediationKind.EnableSystemProtection => DriveLetters(action.Target) is { Length: 1 } spDrive
-                    ? NewChangeRecord(Changes.ChangeKind.SystemProtection, spDrive, "off", $"System Protection turned on for {spDrive}:")
+                    ? NewChangeRecord(Changes.ChangeKind.SystemProtection, spDrive, "off", Localization.CoreText.L("Change.SystemProtectionOn", spDrive))
                     : null,
                 RemediationKind.DisableStartupItem => memory is null ? null
                     : await Startup.StartupFix.CaptureAsync(memory, action.Target, StartupLabel(action), Actor, log ?? commands.Log, ct).ConfigureAwait(false),
@@ -3230,7 +3235,7 @@ public sealed class RemediationService(
     {
         var pr = await commands.RunAsync(SystemCommandRunner.SystemTool("powercfg.exe"), ["/getactivescheme"], ct).ConfigureAwait(false);
         return Changes.UndoService.ParseSchemeGuid(pr?.StdOut) is { } g && !g.Equals(BalancedPlanGuid, StringComparison.OrdinalIgnoreCase)
-            ? NewChangeRecord(Changes.ChangeKind.PowerPlan, "", g, "Power plan switched to Balanced") : null;
+            ? NewChangeRecord(Changes.ChangeKind.PowerPlan, "", g, Localization.CoreText.L("Change.PowerPlanBalanced")) : null;
     }
 
     private async Task<Changes.ChangeRecord?> CaptureSecuritySettingBeforeAsync(string target, CancellationToken ct)
@@ -3260,7 +3265,7 @@ public sealed class RemediationService(
         var cur = await commands.RunAgentScriptAsync(AgentScripts.Of(AgentScripts.HpBatteryRead, name), null, ct).ConfigureAwait(false);
         var prev = cur is { ExitCode: 0 } ? cur.StdOut.Trim() : null;
         return Battery.HpBatteryCharge.IsValue(prev) && prev != value
-            ? NewChangeRecord(Changes.ChangeKind.HpBiosSetting, name, prev, "Battery charging limited to about 80%", restart: true) : null;
+            ? NewChangeRecord(Changes.ChangeKind.HpBiosSetting, name, prev, Localization.CoreText.L("Change.BatteryChargeLimited"), restart: true) : null;
     }
 
     private async Task<Changes.ChangeRecord?> CaptureDeviceWakeBeforeAsync(string target, CancellationToken ct)
@@ -3268,7 +3273,7 @@ public sealed class RemediationService(
         // Journaled only when the device is armed now, under Windows' own spelling of its name.
         var armed = await DeviceWake.QueryArmedAsync(commands, ct).ConfigureAwait(false);
         return armed is not null && DeviceWake.FindArmed(armed, target) is { } device
-            ? NewChangeRecord(Changes.ChangeKind.DeviceWake, device, "armed", $"{device} can't wake the PC") : null;
+            ? NewChangeRecord(Changes.ChangeKind.DeviceWake, device, "armed", Localization.CoreText.L("Change.CantWakePc", device)) : null;
     }
 
     private Changes.ChangeRecord? CaptureAdapterDnsBefore(AreaAction action)
@@ -3277,8 +3282,8 @@ public sealed class RemediationService(
         var dns = settings?.GetAdapterDns(action.Target);
         if (dns is null) return null;
         var label = action.Kind == RemediationKind.SetPublicDns
-            ? $"Public DNS set on {Display(action)}"
-            : $"DNS reset to automatic on {Display(action)}";
+            ? Localization.CoreText.L("Change.PublicDnsSet", Display(action))
+            : Localization.CoreText.L("Change.DhcpDnsReset", Display(action));
         return NewChangeRecord(Changes.ChangeKind.AdapterDns, action.Target, dns, label);
     }
 }

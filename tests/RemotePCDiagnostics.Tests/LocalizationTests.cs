@@ -464,6 +464,140 @@ public sealed partial class LocalizationTests
         }
     }
 
+    [Fact]
+    public void Service_report_benchmarks_hardware_fixes_and_changelog_localize_in_german()
+    {
+        var previous = CultureInfo.CurrentUICulture;
+        var previousDefault = CultureInfo.DefaultThreadCurrentUICulture;
+        try
+        {
+            SupportedLanguages.Apply("de-DE");
+
+            // Bucket 1: Hardware summary
+            var hwInv = new RemotePCDiagnostics.Core.Osquery.HardwareInventory(
+                System: new("SELECT * FROM system_info;", [new("RPCDWIN11DE", "RPCDWIN11DE", "", "Microsoft Corporation", "Virtual Machine", "", "", "", "", "", "", "Snapdragon X Elite", "", 4, 4, 1, 4L * 1024 * 1024 * 1024)], null),
+                Cpus: new("SELECT * FROM cpu_info;", [new("CPU0", "Snapdragon X Elite", "Qualcomm", "", "", 4, 4, 3000, 3000, 10, "64")], null),
+                Memory: new("SELECT * FROM memory_devices;", [], null),
+                Disks: new("SELECT * FROM disk_info;", [new(0, "0", "NVMe", "NVMe", "NVMe", "NVMe", "SN1", "", 60L * 1024 * 1024 * 1024, 1)], null));
+            var hwSummary = hwInv.FriendlySummary();
+            Assert.Contains("Arbeitsspeicher", hwSummary);
+            Assert.Contains("1 Laufwerk", hwSummary);
+            Assert.DoesNotContain("memory", hwSummary, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("drive", hwSummary, StringComparison.OrdinalIgnoreCase);
+
+            // Bucket 1: Benchmark deltas, boot breakdown, uncertain note, Speedometer detail
+            var bootDetailBefore = RemotePCDiagnostics.Core.Benchmarks.BootRecord.Breakdown([
+                new(DateTimeOffset.UtcNow, 51.6, 21.3, 30.3),
+            ]);
+            var bootDetailAfter = RemotePCDiagnostics.Core.Benchmarks.BootRecord.Breakdown([
+                new(DateTimeOffset.UtcNow, 27.9, 14.8, 13.1),
+            ]);
+            Assert.Contains("bis zum Desktop", bootDetailBefore);
+            Assert.Contains("Beruhigung nach Anmeldung", bootDetailBefore);
+
+            var speedoDetail = new RemotePCDiagnostics.Core.Benchmarks.SpeedometerResult(
+                28.4, "edge", "Microsoft Edge", "159.0", 1.83).FormatDetail();
+            Assert.Contains("sauberes Profil", speedoDetail);
+            Assert.DoesNotContain("clean profile", speedoDetail!, StringComparison.OrdinalIgnoreCase);
+
+            var beforeRun = new RemotePCDiagnostics.Core.Benchmarks.BenchmarkRun(
+                RemotePCDiagnostics.Core.Benchmarks.BenchmarkPhase.Before,
+                DateTimeOffset.UtcNow.AddMinutes(-10),
+                new(false, 45),
+                [
+                    new(RemotePCDiagnostics.Core.Benchmarks.BenchmarkKind.BootTime, [51.6], Detail: bootDetailBefore),
+                    new(RemotePCDiagnostics.Core.Benchmarks.BenchmarkKind.ProgramStart, [300, 501, 900]),
+                    new(RemotePCDiagnostics.Core.Benchmarks.BenchmarkKind.BackgroundProcesses, [171]),
+                    new(RemotePCDiagnostics.Core.Benchmarks.BenchmarkKind.DiskFreeGb, [26.3]),
+                    new(RemotePCDiagnostics.Core.Benchmarks.BenchmarkKind.IdleCpu, [16.0]),
+                    new(RemotePCDiagnostics.Core.Benchmarks.BenchmarkKind.Paging, [588]),
+                    new(RemotePCDiagnostics.Core.Benchmarks.BenchmarkKind.Speedometer, [28.4], Detail: speedoDetail),
+                ]);
+            var afterRun = new RemotePCDiagnostics.Core.Benchmarks.BenchmarkRun(
+                RemotePCDiagnostics.Core.Benchmarks.BenchmarkPhase.After,
+                DateTimeOffset.UtcNow,
+                new(false, 45),
+                [
+                    new(RemotePCDiagnostics.Core.Benchmarks.BenchmarkKind.BootTime, [27.9], Detail: bootDetailAfter),
+                    new(RemotePCDiagnostics.Core.Benchmarks.BenchmarkKind.ProgramStart, [200, 342, 600]),
+                    new(RemotePCDiagnostics.Core.Benchmarks.BenchmarkKind.BackgroundProcesses, [141]),
+                    new(RemotePCDiagnostics.Core.Benchmarks.BenchmarkKind.DiskFreeGb, [30.9]),
+                    new(RemotePCDiagnostics.Core.Benchmarks.BenchmarkKind.IdleCpu, [1.9]),
+                    new(RemotePCDiagnostics.Core.Benchmarks.BenchmarkKind.Paging, [43]),
+                    new(RemotePCDiagnostics.Core.Benchmarks.BenchmarkKind.Speedometer, [27.4], Detail: speedoDetail),
+                ]);
+            var cmp = RemotePCDiagnostics.Core.Benchmarks.BenchmarkComparison.Build(beforeRun, afterRun);
+            var wfState = new RemotePCDiagnostics.Core.Workflow.WorkflowState
+            {
+                Machine = "RPCDWIN11DE",
+                HardwareSummary = hwSummary,
+                Stage = RemotePCDiagnostics.Core.Workflow.WorkflowStage.Done,
+            };
+            var html = System.Net.WebUtility.HtmlDecode(
+                RemotePCDiagnostics.Core.Workflow.ClientReport.Build(wfState, beforeRun, afterRun, cmp, DateTimeOffset.UtcNow));
+
+            Assert.Contains("46% schneller", html);
+            Assert.Contains("Vorher: bis zum Desktop", html);
+            Assert.Contains("Bestätigung erforderlich", html);
+            Assert.Contains("Vorher-Durchläufe schwankten um", html);
+            Assert.Contains("30 weniger", html);
+            Assert.Contains("+4.6 GB freigegeben", html);
+            Assert.Contains("88% niedriger", html);
+            Assert.Contains("93% weniger", html);
+            Assert.Contains("sauberes Profil", html);
+            Assert.DoesNotContain("faster", html, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("needs confirmation", html, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("until the desktop", html, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("fewer", html, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("GB freed", html, StringComparison.OrdinalIgnoreCase);
+
+            // Bucket 2 & 3: Fix titles and outcomes
+            var autoRun = RemotePCDiagnostics.Core.Security.SecurityFixes.Find(RemotePCDiagnostics.Core.Security.SecurityFixes.AutoRun)!;
+            Assert.Equal("AutoRun deaktivieren", autoRun.ButtonText);
+            Assert.Equal("AutoRun für alle Laufwerke deaktiviert.", autoRun.Done);
+
+            var hvci = RemotePCDiagnostics.Core.Security.SecurityFixes.Find(RemotePCDiagnostics.Core.Security.SecurityFixes.Hvci)!;
+            Assert.Equal("Speicher-Integrität (HVCI) aktivieren", hvci.ButtonText);
+            Assert.Contains("PC-Neustart erforderlich", hvci.Done);
+
+            var startupPlan = RemotePCDiagnostics.Core.Startup.StartupFix.Plan(
+                new(RemotePCDiagnostics.Core.Areas.RemediationKind.DisableStartupItem, "Disable", "app:OneDrive", "OneDrive"),
+                "OneDrive", null);
+            Assert.Equal("Autostart von OneDrive mit Windows deaktivieren?", startupPlan.Title);
+
+            Assert.Contains("beim nächsten Start", RemotePCDiagnostics.Core.Optimizations.MemoryFeedback.Describe(null, null, deferred: true));
+            Assert.True(RemotePCDiagnostics.Core.Optimizations.MemoryFeedback.SaysWhen(
+                CoreText.L("Fix.Outcome.SearchHighlightsOff") + " " + CoreText.L("Fix.Outcome.TakesFullEffectRestart")));
+            Assert.Contains("Microsoft Store", RemotePCDiagnostics.Core.Optimizations.AppRemoval.StoreUndo);
+            Assert.Contains("Rückgängig", RemotePCDiagnostics.Core.Optimizations.AppRemoval.StoreUndo);
+            var (_, cleanupSummary, _) = RemotePCDiagnostics.Core.Areas.WindowsRepair.ParseCleanup("The operation completed successfully.", 0);
+            Assert.Contains("Komponentenspeicher bereinigt", cleanupSummary);
+
+            // Bucket 4: Change-log action summaries
+            var spRecord = RemotePCDiagnostics.Core.Changes.ChangeRecord.New(
+                RemotePCDiagnostics.Core.Changes.ChangeKind.SystemProtection, "C", "off",
+                CoreText.L("Change.SystemProtectionOn", "C"), "tech");
+            Assert.Equal("Computerschutz für C: aktiviert (vorher aus)", RemotePCDiagnostics.Core.Changes.Undoability.Describe(spRecord));
+
+            var dnsRecord = RemotePCDiagnostics.Core.Changes.ChangeRecord.New(
+                RemotePCDiagnostics.Core.Changes.ChangeKind.AdapterDns, "Ethernet", "",
+                CoreText.L("Change.PublicDnsSet", "Ethernet"), "tech");
+            Assert.Equal("Öffentlicher DNS auf Ethernet festgelegt (vorher automatisch)", RemotePCDiagnostics.Core.Changes.Undoability.Describe(dnsRecord));
+
+            Assert.Equal("auf 1 gesetzt", RemotePCDiagnostics.Core.Changes.RegistryAllowlist.Describe(1));
+            Assert.Equal("nicht festgelegt", RemotePCDiagnostics.Core.Changes.RegistryAllowlist.Describe(null));
+            Assert.Equal("SysMain auf Manuell gesetzt (vorher Automatisch)",
+                RemotePCDiagnostics.Core.Optimizations.MemorySuggestionService.ServiceLabel("SysMain", "Manual", "Automatic"));
+            Assert.Contains("Geplante Aufgabe", RemotePCDiagnostics.Core.Optimizations.AppRemoval.TaskLabel(@"\Microsoft\XblGameSave\XblGameSaveTask"));
+        }
+        finally
+        {
+            SupportedLanguages.ResetActiveCultureForTests();
+            CultureInfo.DefaultThreadCurrentUICulture = previousDefault;
+            CultureInfo.CurrentUICulture = previous;
+        }
+    }
+
     private static bool IsSatelliteResx(string path)
     {
         var nameWithoutResx = Path.GetFileNameWithoutExtension(path);

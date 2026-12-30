@@ -2666,4 +2666,682 @@
   <data name="Summary.UptimeUp" xml:space="preserve">
     <value>已运行 {0}</value>
   </data>
+  <data name="Hw.MemorySummary" xml:space="preserve">
+    <value>{0} 内存</value>
+  </data>
+  <data name="Hw.DriveOne" xml:space="preserve">
+    <value>1 个驱动器</value>
+  </data>
+  <data name="Hw.DriveOneWithSize" xml:space="preserve">
+    <value>1 个驱动器 ({0})</value>
+  </data>
+  <data name="Hw.DrivesMany" xml:space="preserve">
+    <value>{0} 个驱动器</value>
+  </data>
+  <data name="Hw.NotAvailable" xml:space="preserve">
+    <value>此电脑上无法获取硬件详细信息。</value>
+  </data>
+  <data name="Bench.Word.Faster" xml:space="preserve">
+    <value>更快</value>
+  </data>
+  <data name="Bench.Word.Slower" xml:space="preserve">
+    <value>更慢</value>
+  </data>
+  <data name="Bench.Word.Shorter" xml:space="preserve">
+    <value>更短</value>
+  </data>
+  <data name="Bench.Word.Longer" xml:space="preserve">
+    <value>更长</value>
+  </data>
+  <data name="Bench.Word.Less" xml:space="preserve">
+    <value>更少</value>
+  </data>
+  <data name="Bench.Word.More" xml:space="preserve">
+    <value>更多</value>
+  </data>
+  <data name="Bench.Word.Fewer" xml:space="preserve">
+    <value>更少</value>
+  </data>
+  <data name="Bench.Word.Lower" xml:space="preserve">
+    <value>更低</value>
+  </data>
+  <data name="Bench.Word.Higher" xml:space="preserve">
+    <value>更高</value>
+  </data>
+  <data name="Bench.DeltaUncertain" xml:space="preserve">
+    <value>{0}% {1}；需进一步确认</value>
+  </data>
+  <data name="Bench.DeltaDiskFreed" xml:space="preserve">
+    <value>释放 +{0} GB</value>
+  </data>
+  <data name="Bench.DeltaDiskUsed" xml:space="preserve">
+    <value>增加占用 -{0} GB</value>
+  </data>
+  <data name="Bench.DeltaMemFreed" xml:space="preserve">
+    <value>释放 {0} MB（{1}% {2}）</value>
+  </data>
+  <data name="Bench.DeltaMemMore" xml:space="preserve">
+    <value>增加 {0} MB（{1}% {2}）</value>
+  </data>
+  <data name="Bench.DeltaCount" xml:space="preserve">
+    <value>{0} {1}</value>
+  </data>
+  <data name="Bench.DeltaPercent" xml:space="preserve">
+    <value>{0}% {1}</value>
+  </data>
+  <data name="Bench.SentenceNotMeasured" xml:space="preserve">
+    <value>{0}：未测量</value>
+  </data>
+  <data name="Bench.SentenceNotMeasuredWithNote" xml:space="preserve">
+    <value>{0}：未测量（{1}）</value>
+  </data>
+  <data name="Bench.SentenceNoChange" xml:space="preserve">
+    <value>{0}：{1} → {2}（无明显变化）</value>
+  </data>
+  <data name="Bench.UncertainOneBefore" xml:space="preserve">
+    <value>优化前仅测量 1 次</value>
+  </data>
+  <data name="Bench.UncertainOneAfter" xml:space="preserve">
+    <value>优化后仅测量 1 次</value>
+  </data>
+  <data name="Bench.UncertainVariedBefore" xml:space="preserve">
+    <value>优化前各次运行波动 {0}%</value>
+  </data>
+  <data name="Bench.UncertainVariedAfter" xml:space="preserve">
+    <value>优化后各次运行波动 {0}%</value>
+  </data>
+  <data name="Bench.UncertainNote" xml:space="preserve">
+    <value>该变化处于各次运行波动范围内（{0}，{1}）。请在相同条件下重测以确认。</value>
+  </data>
+  <data name="Bench.NoBeforeResult" xml:space="preserve">
+    <value>无优化前结果</value>
+  </data>
+  <data name="Bench.NoAfterResult" xml:space="preserve">
+    <value>无优化后结果</value>
+  </data>
+  <data name="Bench.NoBreakdown" xml:space="preserve">
+    <value>无明细</value>
+  </data>
+  <data name="Bench.DetailBeforeAfter" xml:space="preserve">
+    <value>优化前：{0}。优化后：{1}。</value>
+  </data>
+  <data name="Bench.BootBreakdown" xml:space="preserve">
+    <value>进入桌面 {0} 秒 + 登录后稳定 {1} 秒</value>
+  </data>
+  <data name="Bench.SpeedometerCleanProfile" xml:space="preserve">
+    <value>全新配置文件</value>
+  </data>
+  <data name="Fix.Title.StopStartup" xml:space="preserve">
+    <value>阻止 {0} 随 Windows 启动？</value>
+  </data>
+  <data name="Fix.Title.StopWaking" xml:space="preserve">
+    <value>阻止 {0} 唤醒电脑？</value>
+  </data>
+  <data name="Fix.Title.EnableSystemProtection" xml:space="preserve">
+    <value>在 {0}: 上开启系统保护？</value>
+  </data>
+  <data name="Fix.Title.ScanHardwareChanges" xml:space="preserve">
+    <value>扫描检测硬件改动？</value>
+  </data>
+  <data name="Fix.Title.CleanTempRecycleBin" xml:space="preserve">
+    <value>清理临时文件和回收站？</value>
+  </data>
+  <data name="Fix.Title.CleanTempTrash" xml:space="preserve">
+    <value>清理临时文件和废纸篓？</value>
+  </data>
+  <data name="Fix.Title.FlushDnsAndRenewIp" xml:space="preserve">
+    <value>刷新 DNS 缓存并续订 IP 地址？</value>
+  </data>
+  <data name="Fix.Title.SetPublicDns" xml:space="preserve">
+    <value>在 {0} 上使用 Cloudflare 和 Google DNS？</value>
+  </data>
+  <data name="Fix.Title.ResetDhcpDns" xml:space="preserve">
+    <value>将 {0} 的 DNS 重置为自动 (DHCP)？</value>
+  </data>
+  <data name="Fix.Title.CleanUpComponentStore" xml:space="preserve">
+    <value>清理 Windows 组件存储？</value>
+  </data>
+  <data name="Fix.Title.RepairComponentStore" xml:space="preserve">
+    <value>修复 Windows 组件存储 (DISM RestoreHealth)？</value>
+  </data>
+  <data name="Fix.Title.RepairSystemFiles" xml:space="preserve">
+    <value>修复受保护的系统文件 (SFC /scannow)？</value>
+  </data>
+  <data name="Fix.Title.RepairWindowsSystemFiles" xml:space="preserve">
+    <value>修复系统文件（先 DISM RestoreHealth，再 SFC /scannow）？</value>
+  </data>
+  <data name="Fix.Title.DismRestoreHealth" xml:space="preserve">
+    <value>修复 Windows 组件存储 (DISM RestoreHealth)</value>
+  </data>
+  <data name="Fix.Title.SfcScanNow" xml:space="preserve">
+    <value>修复受保护的系统文件 (SFC /scannow)</value>
+  </data>
+  <data name="Fix.Title.CheckDriverUpdates" xml:space="preserve">
+    <value>检查并安装驱动程序更新？</value>
+  </data>
+  <data name="Fix.Title.CheckWindowsUpdates" xml:space="preserve">
+    <value>检查并安装 Windows 更新？</value>
+  </data>
+  <data name="Fix.Title.CloseAndRetryWindowsUpdates" xml:space="preserve">
+    <value>关闭正在运行的应用并重试 Windows 更新？</value>
+  </data>
+  <data name="Fix.Title.SetBalancedPowerPlan" xml:space="preserve">
+    <value>切换到“平衡”电源计划？</value>
+  </data>
+  <data name="Fix.Title.DisableFastStartup" xml:space="preserve">
+    <value>关闭 Windows 快速启动？</value>
+  </data>
+  <data name="Fix.Title.LimitBatteryCharge" xml:space="preserve">
+    <value>将电池充电限制在约 80%？</value>
+  </data>
+  <data name="Fix.Title.DisableSystemProxy" xml:space="preserve">
+    <value>禁用 Windows 系统 HTTP 代理？</value>
+  </data>
+  <data name="Fix.Title.OptimizeSsd" xml:space="preserve">
+    <value>优化 / TRIM 整理 {0}？</value>
+  </data>
+  <data name="Fix.Title.EnableStorageSense" xml:space="preserve">
+    <value>开启 Windows 存储感知？</value>
+  </data>
+  <data name="Fix.Title.ResetMaxProcessorState" xml:space="preserve">
+    <value>将接通电源时的最大处理器状态设为 100%？</value>
+  </data>
+  <data name="Fix.Title.EnlargeRestorePointStorage" xml:space="preserve">
+    <value>为 {0}: 上的还原点分配更多空间？</value>
+  </data>
+  <data name="Fix.Title.CreateRestorePoint" xml:space="preserve">
+    <value>在 {0}: 上创建系统还原点？</value>
+  </data>
+  <data name="Fix.Title.RestartDevice" xml:space="preserve">
+    <value>重启 {0}？</value>
+  </data>
+  <data name="Fix.Title.EnableDevice" xml:space="preserve">
+    <value>启用 {0}？</value>
+  </data>
+  <data name="Fix.Title.DisableOfficeAddin" xml:space="preserve">
+    <value>关闭 {0}？</value>
+  </data>
+  <data name="Fix.Title.RemoveApp" xml:space="preserve">
+    <value>移除 {0}</value>
+  </data>
+  <data name="Fix.Title.UninstallApp" xml:space="preserve">
+    <value>卸载 {0}</value>
+  </data>
+  <data name="Fix.Title.RemoveNarratorAddons" xml:space="preserve">
+    <value>移除讲述人的 Office 加载项</value>
+  </data>
+  <data name="Fix.Title.RemoveXboxApps" xml:space="preserve">
+    <value>移除 Xbox 应用并关闭游戏 DVR</value>
+  </data>
+  <data name="Fix.Title.StopSilentAppInstalls" xml:space="preserve">
+    <value>阻止 Windows 自动安装推广应用</value>
+  </data>
+  <data name="Fix.Title.TurnOffSearchHighlights" xml:space="preserve">
+    <value>关闭搜索要点</value>
+  </data>
+  <data name="Fix.Title.TurnOffTransparency" xml:space="preserve">
+    <value>关闭透明效果</value>
+  </data>
+  <data name="Fix.Title.TurnOffWidgets" xml:space="preserve">
+    <value>关闭小组件</value>
+  </data>
+  <data name="Fix.Title.ShrinkHibernateFile" xml:space="preserve">
+    <value>缩小休眠文件 (hiberfil.sys)</value>
+  </data>
+  <data name="Fix.Title.SkipOfficeStartScreen" xml:space="preserve">
+    <value>跳过 Office 启动屏幕</value>
+  </data>
+  <data name="Fix.Title.SetPdfDefaultPrinter" xml:space="preserve">
+    <value>将 Microsoft Print to PDF 设为默认打印机</value>
+  </data>
+  <data name="Fix.Title.DisableOfficeOptionalExperiences" xml:space="preserve">
+    <value>关闭 Office 的可选联机体验</value>
+  </data>
+  <data name="Sec.Pua.Button" xml:space="preserve">
+    <value>开启 PUA 拦截</value>
+  </data>
+  <data name="Sec.Pua.Done" xml:space="preserve">
+    <value>已开启潜在不受欢迎应用拦截。</value>
+  </data>
+  <data name="Sec.NetworkProtection.Button" xml:space="preserve">
+    <value>开启网络保护</value>
+  </data>
+  <data name="Sec.NetworkProtection.Done" xml:space="preserve">
+    <value>已开启网络保护。</value>
+  </data>
+  <data name="Sec.CloudProtection.Button" xml:space="preserve">
+    <value>开启云提供的保护</value>
+  </data>
+  <data name="Sec.CloudProtection.Done" xml:space="preserve">
+    <value>已开启云提供的保护。</value>
+  </data>
+  <data name="Sec.AsrRules.Button" xml:space="preserve">
+    <value>开启 5 条防护规则</value>
+  </data>
+  <data name="Sec.AsrRules.Done" xml:space="preserve">
+    <value>已开启 5 条攻击面减少 (ASR) 规则。</value>
+  </data>
+  <data name="Sec.Llmnr.Button" xml:space="preserve">
+    <value>关闭 LLMNR</value>
+  </data>
+  <data name="Sec.Llmnr.Done" xml:space="preserve">
+    <value>已关闭 LLMNR。</value>
+  </data>
+  <data name="Sec.AutoRun.Button" xml:space="preserve">
+    <value>关闭自动运行 (AutoRun)</value>
+  </data>
+  <data name="Sec.AutoRun.Done" xml:space="preserve">
+    <value>已关闭所有驱动器的自动运行 (AutoRun)。</value>
+  </data>
+  <data name="Sec.GuestLogons.Button" xml:space="preserve">
+    <value>关闭不安全的来宾登录</value>
+  </data>
+  <data name="Sec.GuestLogons.Done" xml:space="preserve">
+    <value>已关闭不安全的来宾登录。</value>
+  </data>
+  <data name="Sec.NoLmHash.Button" xml:space="preserve">
+    <value>停止存储 LM 密码哈希</value>
+  </data>
+  <data name="Sec.NoLmHash.Done" xml:space="preserve">
+    <value>已禁用 LAN Manager 密码哈希存储。</value>
+  </data>
+  <data name="Sec.SmbPlaintext.Button" xml:space="preserve">
+    <value>阻止未加密的 SMB 密码</value>
+  </data>
+  <data name="Sec.SmbPlaintext.Done" xml:space="preserve">
+    <value>已阻止未加密的 SMB 密码。</value>
+  </data>
+  <data name="Sec.WDigest.Button" xml:space="preserve">
+    <value>禁用 WDigest 凭据缓存</value>
+  </data>
+  <data name="Sec.WDigest.Done" xml:space="preserve">
+    <value>已禁用 WDigest 明文凭据缓存。</value>
+  </data>
+  <data name="Sec.PrintNightmareInstall.Button" xml:space="preserve">
+    <value>要求安装新打印机驱动程序时弹出管理员提示</value>
+  </data>
+  <data name="Sec.PrintNightmareInstall.Done" xml:space="preserve">
+    <value>已要求新 Point and Print 驱动程序安装时弹出提权提示。</value>
+  </data>
+  <data name="Sec.PrintNightmareUpdate.Button" xml:space="preserve">
+    <value>要求更新打印机驱动程序时弹出管理员提示</value>
+  </data>
+  <data name="Sec.PrintNightmareUpdate.Done" xml:space="preserve">
+    <value>已要求 Point and Print 驱动程序更新时弹出提权提示。</value>
+  </data>
+  <data name="Sec.FirewallDomain.Button" xml:space="preserve">
+    <value>开启域防火墙</value>
+  </data>
+  <data name="Sec.FirewallDomain.Done" xml:space="preserve">
+    <value>已开启 Windows 防火墙（域配置文件）。</value>
+  </data>
+  <data name="Sec.FirewallDomainInbound.Button" xml:space="preserve">
+    <value>阻止入站连接（域）</value>
+  </data>
+  <data name="Sec.FirewallDomainInbound.Done" xml:space="preserve">
+    <value>已阻止未经请求的入站连接（域配置文件）。</value>
+  </data>
+  <data name="Sec.FirewallPrivate.Button" xml:space="preserve">
+    <value>开启专用防火墙</value>
+  </data>
+  <data name="Sec.FirewallPrivate.Done" xml:space="preserve">
+    <value>已开启 Windows 防火墙（专用配置文件）。</value>
+  </data>
+  <data name="Sec.FirewallPrivateInbound.Button" xml:space="preserve">
+    <value>阻止入站连接（专用）</value>
+  </data>
+  <data name="Sec.FirewallPrivateInbound.Done" xml:space="preserve">
+    <value>已阻止未经请求的入站连接（专用配置文件）。</value>
+  </data>
+  <data name="Sec.FirewallPublic.Button" xml:space="preserve">
+    <value>开启公用防火墙</value>
+  </data>
+  <data name="Sec.FirewallPublic.Done" xml:space="preserve">
+    <value>已开启 Windows 防火墙（公用配置文件）。</value>
+  </data>
+  <data name="Sec.FirewallPublicInbound.Button" xml:space="preserve">
+    <value>阻止入站连接（公用）</value>
+  </data>
+  <data name="Sec.FirewallPublicInbound.Done" xml:space="preserve">
+    <value>已阻止未经请求的入站连接（公用配置文件）。</value>
+  </data>
+  <data name="Sec.Vbs.Button" xml:space="preserve">
+    <value>启用基于虚拟化的安全性</value>
+  </data>
+  <data name="Sec.Vbs.Done" xml:space="preserve">
+    <value>已启用基于虚拟化的安全性（需要重启电脑才能生效）。</value>
+  </data>
+  <data name="Sec.Hvci.Button" xml:space="preserve">
+    <value>启用内存完整性 (HVCI)</value>
+  </data>
+  <data name="Sec.Hvci.Done" xml:space="preserve">
+    <value>已启用内存完整性 (HVCI)（需要重启电脑才能生效）。</value>
+  </data>
+  <data name="Sec.AccountLockout.Button" xml:space="preserve">
+    <value>将账户锁定阈值设为 10</value>
+  </data>
+  <data name="Sec.AccountLockout.Done" xml:space="preserve">
+    <value>已将账户锁定阈值设为 10 次无效尝试。</value>
+  </data>
+  <data name="Sec.ReversibleEncryption.Button" xml:space="preserve">
+    <value>关闭可逆密码加密</value>
+  </data>
+  <data name="Sec.ReversibleEncryption.Done" xml:space="preserve">
+    <value>已关闭使用可逆加密存储密码。</value>
+  </data>
+  <data name="Sec.SmbV1.Button" xml:space="preserve">
+    <value>禁用 SMBv1 支持</value>
+  </data>
+  <data name="Sec.SmbV1.Done" xml:space="preserve">
+    <value>已禁用 SMBv1 支持（需要重启电脑以完成）。</value>
+  </data>
+  <data name="Fix.DonePrefix" xml:space="preserve">
+    <value>已完成：{0}</value>
+  </data>
+  <data name="Fix.UndonePrefix" xml:space="preserve">
+    <value>已撤销：{0}</value>
+  </data>
+  <data name="Fix.Outcome.Deferred" xml:space="preserve">
+    <value>将在下次启动或重启后生效；尚未测量变化。</value>
+  </data>
+  <data name="Fix.Outcome.CouldNotMeasureMemory" xml:space="preserve">
+    <value>无法测量优化前后的内存。</value>
+  </data>
+  <data name="Fix.Outcome.MemoryRange" xml:space="preserve">
+    <value>可用内存 {0} → {1} GB（已用 {2}% → {3}%）。</value>
+  </data>
+  <data name="Fix.Outcome.FreedMemory" xml:space="preserve">
+    <value>释放了约 {0}。{1}</value>
+  </data>
+  <data name="Fix.Outcome.NoMemoryFreed" xml:space="preserve">
+    <value>未释放内存：期间其他应用多占用了 {0}。{1}</value>
+  </data>
+  <data name="Fix.Outcome.NoMeasurableChange" xml:space="preserve">
+    <value>无明显变化。{0}</value>
+  </data>
+  <data name="Fix.Outcome.StartupDisabled" xml:space="preserve">
+    <value>{0} 不再随 Windows 启动。手动打开时仍可正常使用。</value>
+  </data>
+  <data name="Fix.Outcome.StartupDisabledUser" xml:space="preserve">
+    <value>{0} 不再随 Windows 启动（仅限当前账户）。</value>
+  </data>
+  <data name="Fix.Outcome.StoreUndo" xml:space="preserve">
+    <value>撤销操作将从 Microsoft Store 为当前登录账户重新安装它（需要联网）；其设置和数据不会被恢复。</value>
+  </data>
+  <data name="Fix.Outcome.StoreUndoMany" xml:space="preserve">
+    <value>撤销操作将从 Microsoft Store 为当前登录账户重新安装它们（需要联网）；其设置和数据不会被恢复。</value>
+  </data>
+  <data name="Fix.Outcome.StoreGetBack" xml:space="preserve">
+    <value>如需恢复，请从 Microsoft Store 重新安装。</value>
+  </data>
+  <data name="Fix.Outcome.StoreGetBackMany" xml:space="preserve">
+    <value>如需恢复，请从 Microsoft Store 重新安装它们。</value>
+  </data>
+  <data name="Fix.Outcome.RetiredGetBack" xml:space="preserve">
+    <value>Microsoft 已停用该应用，因此可能无法重新安装。</value>
+  </data>
+  <data name="Fix.Outcome.VendorGetBack" xml:space="preserve">
+    <value>如需恢复，请从 {0} 重新安装。</value>
+  </data>
+  <data name="Fix.Outcome.AppRemovedAllUsers" xml:space="preserve">
+    <value>已为此电脑上的所有账户移除 {0}。</value>
+  </data>
+  <data name="Fix.Outcome.FreedAbout" xml:space="preserve">
+    <value>释放了约 {0}。</value>
+  </data>
+  <data name="Fix.Outcome.RemovedAppsList" xml:space="preserve">
+    <value>已移除 {0}</value>
+  </data>
+  <data name="Fix.Outcome.AboutFreedParen" xml:space="preserve">
+    <value>（释放约 {0}）</value>
+  </data>
+  <data name="Fix.Outcome.GameDvrOff" xml:space="preserve">
+    <value>已关闭游戏 DVR 和后台录制。</value>
+  </data>
+  <data name="Fix.Outcome.ServicesStartWhenNeeded" xml:space="preserve">
+    <value>已将 {0} 设为仅在需要时启动。</value>
+  </data>
+  <data name="Fix.Outcome.XboxCloudSaveOff" xml:space="preserve">
+    <value>已关闭 Xbox 云存档任务。</value>
+  </data>
+  <data name="Fix.Outcome.UndoTurnsSettingsBackOn" xml:space="preserve">
+    <value>撤销操作将重新开启这些设置。</value>
+  </data>
+  <data name="Fix.Outcome.PromotedAppsOff" xml:space="preserve">
+    <value>Windows 将不再为此账户安装推广应用或显示应用建议。</value>
+  </data>
+  <data name="Fix.Outcome.PromotedAppsOffPartial" xml:space="preserve">
+    <value>Windows 将不再为此账户安装推广应用或显示应用建议（有 {0} 项设置无法更改）。</value>
+  </data>
+  <data name="Fix.Outcome.UndoTurnsThemBackOn" xml:space="preserve">
+    <value>撤销操作将重新开启它们。</value>
+  </data>
+  <data name="Fix.Outcome.TakesFullEffectRestart" xml:space="preserve">
+    <value>重启后完全生效。</value>
+  </data>
+  <data name="Fix.Outcome.WidgetsOff" xml:space="preserve">
+    <value>已为此电脑上的所有用户关闭小组件。</value>
+  </data>
+  <data name="Fix.Outcome.WidgetsOffAndEnded" xml:space="preserve">
+    <value>已为此电脑上的所有用户关闭小组件并结束其后台进程。</value>
+  </data>
+  <data name="Fix.Outcome.SearchHighlightsOff" xml:space="preserve">
+    <value>已关闭搜索要点。</value>
+  </data>
+  <data name="Fix.Outcome.SearchHighlightsOffPartial" xml:space="preserve">
+    <value>已关闭搜索要点（无法更改当前账户的设置开关，但策略仍然生效）。</value>
+  </data>
+  <data name="Fix.Outcome.TransparencyOff" xml:space="preserve">
+    <value>已关闭透明效果（当前账户）。</value>
+  </data>
+  <data name="Fix.Outcome.TransparencyAlreadyOff" xml:space="preserve">
+    <value>透明效果已处于关闭状态。</value>
+  </data>
+  <data name="Fix.ServiceStart.Automatic" xml:space="preserve">
+    <value>自动</value>
+  </data>
+  <data name="Fix.ServiceStart.AutomaticDelayed" xml:space="preserve">
+    <value>自动（延迟启动）</value>
+  </data>
+  <data name="Fix.ServiceStart.Manual" xml:space="preserve">
+    <value>手动</value>
+  </data>
+  <data name="Fix.ServiceStart.Disabled" xml:space="preserve">
+    <value>已禁用</value>
+  </data>
+  <data name="Fix.Outcome.ServiceSetTo" xml:space="preserve">
+    <value>已将 {0} 设为{1}（原为{2}）。</value>
+  </data>
+  <data name="Fix.Outcome.SystemProtectionOn" xml:space="preserve">
+    <value>已在 {0}: 上开启系统保护。</value>
+  </data>
+  <data name="Fix.Outcome.ScannedHardware" xml:space="preserve">
+    <value>已扫描检测硬件改动。</value>
+  </data>
+  <data name="Fix.Outcome.CleanedTempRecycleBin" xml:space="preserve">
+    <value>已清理 {0} 个临时文件（释放 {1}）并清空回收站。</value>
+  </data>
+  <data name="Fix.Outcome.CleanedTempTrash" xml:space="preserve">
+    <value>已清理 {0} 个临时文件（释放 {1}）并清空废纸篓。</value>
+  </data>
+  <data name="Fix.Outcome.CleanedTempSimple" xml:space="preserve">
+    <value>已清理临时文件并清空回收站。</value>
+  </data>
+  <data name="Fix.Outcome.FlushedDnsRenewed" xml:space="preserve">
+    <value>已刷新 DNS 缓存并续订 IP 配置。</value>
+  </data>
+  <data name="Fix.Outcome.FlushedDnsOnly" xml:space="preserve">
+    <value>已刷新 DNS 缓存（无需续订 IP 租约或正在使用静态 IP）。</value>
+  </data>
+  <data name="Fix.Outcome.ConfiguredPublicDns" xml:space="preserve">
+    <value>已将 {0} 配置为使用 Cloudflare (1.1.1.1) 和 Google (8.8.8.8) DNS。</value>
+  </data>
+  <data name="Fix.Outcome.ResetDhcpDns" xml:space="preserve">
+    <value>已将 {0} 的 DNS 重置为自动 (DHCP)。</value>
+  </data>
+  <data name="Fix.Outcome.AllDriversUpToDate" xml:space="preserve">
+    <value>所有驱动程序均为最新版本（未发现待安装的驱动程序更新）。</value>
+  </data>
+  <data name="Fix.Outcome.WindowsUpToDate" xml:space="preserve">
+    <value>Windows 已是最新版本（未发现待安装的更新）。</value>
+  </data>
+  <data name="Fix.Outcome.InstalledDriverUpdates" xml:space="preserve">
+    <value>已安装 {0}/{1} 个驱动程序更新：{2}。</value>
+  </data>
+  <data name="Fix.Outcome.InstalledWindowsUpdates" xml:space="preserve">
+    <value>已安装 {0}/{1} 个 Windows 更新：{2}。</value>
+  </data>
+  <data name="Fix.Outcome.MoreUpdatesCount" xml:space="preserve">
+    <value>（另有 {0} 个）</value>
+  </data>
+  <data name="Fix.Outcome.RestartToFinish" xml:space="preserve">
+    <value>请重启电脑以完成安装。</value>
+  </data>
+  <data name="Fix.Outcome.ComponentStoreCleaned" xml:space="preserve">
+    <value>组件存储已清理。再次修复存储前请先重启电脑。</value>
+  </data>
+  <data name="Fix.Outcome.ComponentStoreCleanedReboot" xml:space="preserve">
+    <value>组件存储已清理；重启后将完成。</value>
+  </data>
+  <data name="Fix.Outcome.PowerPlanBalanced" xml:space="preserve">
+    <value>已将当前电源计划切换为“平衡”。</value>
+  </data>
+  <data name="Fix.Outcome.FastStartupOff" xml:space="preserve">
+    <value>已关闭快速启动（以后的关机将执行完全重置）。</value>
+  </data>
+  <data name="Fix.Outcome.SystemProxyOff" xml:space="preserve">
+    <value>已禁用 Windows 系统 HTTP 代理。</value>
+  </data>
+  <data name="Fix.Outcome.OptimizedSsd" xml:space="preserve">
+    <value>已对 {0} 执行优化 / TRIM 整理。</value>
+  </data>
+  <data name="Fix.Outcome.WakeTimerStopped" xml:space="preserve">
+    <value>已阻止 {0} 唤醒电脑（电脑处于唤醒状态时任务仍会正常运行）。</value>
+  </data>
+  <data name="Change.WontStartWithWindows" xml:space="preserve">
+    <value>{0} 不再随 Windows 启动</value>
+  </data>
+  <data name="Change.SystemProtectionOn" xml:space="preserve">
+    <value>已为 {0}: 开启系统保护</value>
+  </data>
+  <data name="Change.TempFilesCleaned" xml:space="preserve">
+    <value>已清理临时文件 ({0})</value>
+  </data>
+  <data name="Change.TempFilesTrashCleaned" xml:space="preserve">
+    <value>已清理临时文件和废纸篓 ({0})</value>
+  </data>
+  <data name="Change.PublicDnsSet" xml:space="preserve">
+    <value>已在 {0} 上设置公共 DNS</value>
+  </data>
+  <data name="Change.DhcpDnsReset" xml:space="preserve">
+    <value>已将 {0} 的 DNS 重置为自动</value>
+  </data>
+  <data name="Change.PowerPlanBalanced" xml:space="preserve">
+    <value>电源计划已切换为“平衡”</value>
+  </data>
+  <data name="Change.FastStartupOff" xml:space="preserve">
+    <value>已关闭快速启动</value>
+  </data>
+  <data name="Change.SystemProxyOff" xml:space="preserve">
+    <value>已关闭系统代理</value>
+  </data>
+  <data name="Change.BatteryChargeLimited" xml:space="preserve">
+    <value>电池充电已限制在约 80%</value>
+  </data>
+  <data name="Change.CantWakePc" xml:space="preserve">
+    <value>{0} 已禁止唤醒电脑</value>
+  </data>
+  <data name="Change.LabelWithPrevious" xml:space="preserve">
+    <value>{0}（原为 {1}）</value>
+  </data>
+  <data name="Change.WasAutomatic" xml:space="preserve">
+    <value>自动</value>
+  </data>
+  <data name="Change.WasOff" xml:space="preserve">
+    <value>关闭</value>
+  </data>
+  <data name="Change.WasOn" xml:space="preserve">
+    <value>开启</value>
+  </data>
+  <data name="Change.WasManagedByWindows" xml:space="preserve">
+    <value>由 Windows 管理</value>
+  </data>
+  <data name="Change.WasCustomSize" xml:space="preserve">
+    <value>自定义大小</value>
+  </data>
+  <data name="Change.PlanHighPerf" xml:space="preserve">
+    <value>高性能</value>
+  </data>
+  <data name="Change.PlanPowerSaver" xml:space="preserve">
+    <value>节能</value>
+  </data>
+  <data name="Change.PlanUltimatePerf" xml:space="preserve">
+    <value>卓越性能</value>
+  </data>
+  <data name="Change.PlanBalanced" xml:space="preserve">
+    <value>平衡</value>
+  </data>
+  <data name="Change.PlanCustom" xml:space="preserve">
+    <value>自定义电源计划</value>
+  </data>
+  <data name="Change.RegSetTo" xml:space="preserve">
+    <value>设为 {0}</value>
+  </data>
+  <data name="Change.RegNotSet" xml:space="preserve">
+    <value>未设置</value>
+  </data>
+  <data name="Change.AppRemovedStoreUndo" xml:space="preserve">
+    <value>已移除 {0} ({1}) — 撤销操作将从 Microsoft Store 为当前登录账户重新安装；不会恢复设置和数据</value>
+  </data>
+  <data name="Change.AppRemovedRetired" xml:space="preserve">
+    <value>已移除 {0} ({1}) — Microsoft 已停用该应用，可能无法重新安装</value>
+  </data>
+  <data name="Change.AppRemovedStoreManual" xml:space="preserve">
+    <value>已移除 {0} ({1}) — 如需恢复请从 Microsoft Store 重新安装</value>
+  </data>
+  <data name="Change.ProgramUninstalled" xml:space="preserve">
+    <value>已卸载 {0}{1} — 如需恢复请从 {2} 重新安装</value>
+  </data>
+  <data name="Change.ScheduledTaskOff" xml:space="preserve">
+    <value>计划任务 {0} 已关闭（原为开启）</value>
+  </data>
+  <data name="Change.SettingOffForAccount" xml:space="preserve">
+    <value>已为此账户关闭{0}（原为 {1}）</value>
+  </data>
+  <data name="Change.Setting.GameDvr" xml:space="preserve">
+    <value>游戏 DVR</value>
+  </data>
+  <data name="Change.Setting.BackgroundGameRecording" xml:space="preserve">
+    <value>后台游戏录制</value>
+  </data>
+  <data name="Change.Setting.SilentInstalledApps" xml:space="preserve">
+    <value>推广应用静默安装</value>
+  </data>
+  <data name="Change.Setting.OemPreInstalledApps" xml:space="preserve">
+    <value>电脑厂商应用建议</value>
+  </data>
+  <data name="Change.Setting.PreInstalledApps" xml:space="preserve">
+    <value>预装应用建议</value>
+  </data>
+  <data name="Change.Setting.SoftLanding" xml:space="preserve">
+    <value>Windows 提示和建议</value>
+  </data>
+  <data name="Change.Setting.SystemPaneSuggestions" xml:space="preserve">
+    <value>“开始”菜单中的推荐应用</value>
+  </data>
+  <data name="Change.WidgetsOffPolicy" xml:space="preserve">
+    <value>已为此电脑上的所有用户关闭小组件（原策略：{0}）</value>
+  </data>
+  <data name="Change.SearchHighlightsOffPolicy" xml:space="preserve">
+    <value>已为此电脑上的所有用户关闭搜索要点（原策略：{0}）</value>
+  </data>
+  <data name="Change.SearchHighlightsOffAccount" xml:space="preserve">
+    <value>已为此账户关闭搜索要点设置（原为 {0}）</value>
+  </data>
+  <data name="Change.TransparencyOff" xml:space="preserve">
+    <value>已关闭透明效果</value>
+  </data>
+  <data name="Change.ServiceSetTo" xml:space="preserve">
+    <value>{0} 已设为{1}（原为 {2}）</value>
+  </data>
 </root>

@@ -102,7 +102,9 @@ public static class RegistryAllowlist
     }
 
     /// <summary>"not set" / "set to 1", for journal labels.</summary>
-    public static string Describe(int? value) => value is { } v ? $"set to {v.ToString(CultureInfo.InvariantCulture)}" : "not set";
+    public static string Describe(int? value) => value is { } v
+        ? Localization.CoreText.L("Change.RegSetTo", v.ToString(CultureInfo.InvariantCulture))
+        : Localization.CoreText.L("Change.RegNotSet");
 
     /// <summary>
     /// Puts a journaled value back (writes the old DWORD, or deletes it when it was absent) and reads it back.
