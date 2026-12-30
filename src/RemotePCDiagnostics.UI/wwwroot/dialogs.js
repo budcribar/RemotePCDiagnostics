@@ -400,6 +400,14 @@
         }
     }
 
+    // The control bar's texts in the app's language (MainLayout writes them on the bar's host element).
+    function readControlL10n() {
+        const hostEl = document.getElementById('rbwv-session-controls');
+        const raw = hostEl && hostEl.getAttribute('data-l10n');
+        if (!raw) return {};
+        try { return JSON.parse(raw) || {}; } catch { return {}; }
+    }
+
     // Keep "Restart app" explicit so it is never mistaken for a PC reboot; "Confirm" / "Cancel" on confirm step.
     function relabelRestart(bar) {
         const label = (sel, text, title) => {
@@ -408,8 +416,11 @@
             if (el.textContent !== text) el.textContent = text;
             if (title && el.title !== title) el.title = title;
         };
-        label(':scope > .rbwv-control-restart', 'Restart app', 'Restart the Remote PC Diagnostics app (does not reboot the PC)');
-        label(':scope > .rbwv-control-confirm', 'Confirm');
+        const l10n = readControlL10n();
+        label(':scope > .rbwv-control-restart', l10n.restartApp || 'Restart app',
+            l10n.restartAppTitle || 'Restart the Remote PC Diagnostics app (does not reboot the PC)');
+        label(':scope > .rbwv-control-confirm', l10n.confirm || 'Confirm');
+        label(':scope > .rbwv-control-cancel', l10n.cancel || 'Cancel');
     }
 
     // Restart comes first, then the control toggle (Technician or PC | You), then the voice call parts.
@@ -476,12 +487,6 @@
 
         // The sides are this page's: "You" is whoever looks at it, the other side is the technician (on the PC's window) or the
         // PC (on the technician's page). Plain Remote | Local read backwards on the technician's page.
-        const readControlL10n = () => {
-            const hostEl = document.getElementById('rbwv-session-controls');
-            const raw = hostEl && hostEl.getAttribute('data-l10n');
-            if (!raw) return {};
-            try { return JSON.parse(raw) || {}; } catch { return {}; }
-        };
         const l10n = readControlL10n();
         const fmt = (tpl, arg) => (tpl || '').replace('{0}', arg);
         const setLabel = (side, text) => {

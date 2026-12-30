@@ -3065,6 +3065,9 @@ L'annulation nécessite l'Agent, qui demande une approbation administrateur au d
   <data name="Fix.Outcome.StoreUndo" xml:space="preserve">
     <value>L'annulation le réinstalle depuis le Microsoft Store pour le compte connecté (connexion Internet requise) ; ses paramètres et données ne sont pas restaurés.</value>
   </data>
+  <data name="Fix.Outcome.StoreUndoSome" xml:space="preserve">
+    <value>L'annulation réinstalle depuis le Microsoft Store pour le compte connecté (connexion Internet requise), sans paramètres ni données : {0}. L'annulation ne peut pas réinstaller : {1}.</value>
+  </data>
   <data name="Fix.Outcome.StoreUndoMany" xml:space="preserve">
     <value>L'annulation les réinstalle depuis le Microsoft Store pour le compte connecté (connexion Internet requise) ; leurs paramètres et données ne sont pas restaurés.</value>
   </data>
@@ -3196,6 +3199,9 @@ L'annulation nécessite l'Agent, qui demande une approbation administrateur au d
   </data>
   <data name="Fix.Outcome.RepairRanOutOfTime" xml:space="preserve">
     <value>{0} travaillait encore après {1} minutes et a donc été arrêté. Cela peut arriver après un nettoyage du magasin de composants ou une mise à jour de Windows. Redémarrez le PC et réessayez.</value>
+  </data>
+  <data name="Fix.Outcome.ComponentStoreCleanedDone" xml:space="preserve">
+    <value>Magasin de composants nettoyé.</value>
   </data>
   <data name="Fix.Outcome.ComponentStoreCleaned" xml:space="preserve">
     <value>Magasin de composants nettoyé. Redémarrez le PC avant de réparer à nouveau le magasin.</value>
@@ -3343,5 +3349,98 @@ L'annulation nécessite l'Agent, qui demande une approbation administrateur au d
   </data>
   <data name="Change.ServiceSetTo" xml:space="preserve">
     <value>{0} défini sur {1} (précédemment {2})</value>
+  </data>
+  <data name="Integrity.NotStarted" xml:space="preserve">
+    <value>{0} n'a pas démarré ou n'a pas terminé en 30 minutes, il n'y a donc pas de résultat.</value>
+  </data>
+  <data name="Integrity.ServicingBusy" xml:space="preserve">
+    <value>{0} ne s'est pas exécuté car une autre opération de maintenance ou de réparation est en cours (par exemple {1} ou Windows Update). Relancez-le une fois celle-ci terminée.</value>
+  </data>
+  <data name="Integrity.RestartPending" xml:space="preserve">
+    <value>{0} ne s'est pas exécuté car une opération de maintenance attend un redémarrage. Redémarrez le PC puis relancez l'analyse.</value>
+  </data>
+  <data name="Integrity.NeedsAdmin" xml:space="preserve">
+    <value>{0} ne s'est pas exécuté car il nécessite des droits administrateur.</value>
+  </data>
+  <data name="Integrity.SfcServiceFailed" xml:space="preserve">
+    <value>SFC ne s'est pas exécuté car la Protection des ressources Windows n'a pas pu démarrer son service de réparation (Programme d'installation pour les modules Windows). Redémarrez le PC et réessayez.</value>
+  </data>
+  <data name="Integrity.SfcOperationFailed" xml:space="preserve">
+    <value>SFC n'a pas pu effectuer l'analyse, il n'y a donc pas de résultat. Lancez la vérification DISM, redémarrez, puis relancez SFC.</value>
+  </data>
+  <data name="Integrity.NoOutput" xml:space="preserve">
+    <value>{0} s'est terminé sans aucune sortie (code de sortie {1}), aucune analyse n'a donc eu lieu. Relancez-le ; si cela se reproduit, vérifiez si {2} ou Windows Update est en cours.</value>
+  </data>
+  <data name="Integrity.NoScanResult" xml:space="preserve">
+    <value>{0} s'est terminé sans résultat (code de sortie {1}). Son dernier message était : "{2}"</value>
+  </data>
+  <data name="Integrity.DismStopped" xml:space="preserve">
+    <value>DISM s'est arrêté avant de pouvoir donner un résultat ({0}).{1} Voir les détails du journal DISM ci-dessous.</value>
+  </data>
+  <data name="Summary.SoundProblemOne" xml:space="preserve">
+    <value>1 problème audio</value>
+  </data>
+  <data name="Summary.SoundProblems" xml:space="preserve">
+    <value>{0} problèmes audio</value>
+  </data>
+  <data name="Summary.SoundUnread" xml:space="preserve">
+    <value>Certains périphériques audio n'ont pas pu être lus</value>
+  </data>
+  <data name="Undo.FixDone" xml:space="preserve">
+    <value>"{0}" a été annulé.</value>
+  </data>
+  <data name="Undo.FixDoneMany" xml:space="preserve">
+    <value>"{0}" a été annulé ({1} modifications).</value>
+  </data>
+  <data name="Undo.FixFailed" xml:space="preserve">
+    <value>Impossible d'annuler "{0}". {1}</value>
+  </data>
+  <data name="Undo.FixPartly" xml:space="preserve">
+    <value>{0} modifications sur {1} de "{2}" ont été annulées. {3}</value>
+  </data>
+  <data name="Undo.AlreadyUndone" xml:space="preserve">
+    <value>Déjà annulé.</value>
+  </data>
+  <data name="Undo.FixCantBeUndone" xml:space="preserve">
+    <value>Cette correction ne peut pas être annulée.</value>
+  </data>
+  <data name="Undo.FastStartupRestored" xml:space="preserve">
+    <value>Réglage du démarrage rapide rétabli (effet complet après le prochain redémarrage).</value>
+  </data>
+  <data name="Undo.TransparencyOn" xml:space="preserve">
+    <value>Effets de transparence réactivés.</value>
+  </data>
+  <data name="Undo.TransparencyOff" xml:space="preserve">
+    <value>Les effets de transparence restent désactivés (ils l'étaient déjà).</value>
+  </data>
+  <data name="Undo.ServiceRestored" xml:space="preserve">
+    <value>Le réglage de démarrage de {0} a été rétabli sur {1}.</value>
+  </data>
+  <data name="Undo.TurnedBackOn" xml:space="preserve">
+    <value>{0} réactivé. Effet complet après un redémarrage.</value>
+  </data>
+  <data name="Undo.NothingToUndo" xml:space="preserve">
+    <value>Rien à annuler.</value>
+  </data>
+  <data name="Undo.NothingUndoable" xml:space="preserve">
+    <value>Rien qui puisse être annulé</value>
+  </data>
+  <data name="Undo.SummaryOne" xml:space="preserve">
+    <value>{0} modification sur 1 annulée</value>
+  </data>
+  <data name="Undo.SummaryMany" xml:space="preserve">
+    <value>{0} modifications sur {1} annulées</value>
+  </data>
+  <data name="Undo.SummaryFailed" xml:space="preserve">
+    <value>{0} n'ont pas pu être annulées</value>
+  </data>
+  <data name="Undo.SummarySkippedOne" xml:space="preserve">
+    <value>1 modification définitive laissée telle quelle (irréversible)</value>
+  </data>
+  <data name="Undo.SummarySkippedMany" xml:space="preserve">
+    <value>{0} modifications définitives laissées telles quelles (irréversibles)</value>
+  </data>
+  <data name="Undo.SummaryRestart" xml:space="preserve">
+    <value>Redémarrez pour terminer ({0}).</value>
   </data>
 </root>

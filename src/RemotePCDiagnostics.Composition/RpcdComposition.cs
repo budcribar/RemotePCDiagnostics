@@ -102,6 +102,7 @@ public static class RpcdComposition
                 audio: sp.GetRequiredService<RemotePCDiagnostics.Core.Audio.AudioFixService>())
             { ForgetCachedReads = () => sp.GetService<RemotePCDiagnostics.Core.DataSources.IWmiSource>()?.Invalidate() };
             undo.Undone += sp.GetRequiredService<RemediationService>().NoteUndone;
+            undo.ChangesUndone += changes => sp.GetRequiredService<UndoRechecks>().NoteUndone(changes);
             return undo;
         });
         services.AddSingleton(sp =>
@@ -191,10 +192,23 @@ public static class RpcdComposition
             Tests = sp.GetService<TestSettingsService>(),
             Plans = sp.GetService<RemotePCDiagnostics.Core.Plans.PlanEntitlements>(),
         });
-        services.AddSingleton(sp => new MemorySuggestionService(
+        services.AddSingleton(sp =>
+        {
+            var suggestions = new MemorySuggestionService(
             sp.GetRequiredService<IMemorySystem>(), sp.GetRequiredService<ServicesModule>(), sp.GetRequiredService<ServiceActionService>(),
             sp.GetRequiredService<ISessionContext>(), (level, text) => logEvent(RemotePCDiagnostics.Core.Logging.LogEventIds.MemorySuggestion, level, text), L<MemorySuggestionService>(),
-            remediation: sp.GetRequiredService<RemediationService>(), journal: sp.GetRequiredService<IChangeJournal>()));
+            remediation: sp.GetRequiredService<RemediationService>(), journal: sp.GetRequiredService<IChangeJournal>());
+            // It reads its own list again after an undo.
+            suggestions.ChangesUndone += changes => sp.GetRequiredService<UndoRechecks>().NoteUndone(changes, rescanSuggestions: false);
+            return suggestions;
+        });
+        services.AddSingleton(sp =>
+        {
+            var suggestions = sp.GetRequiredService<MemorySuggestionService>();
+            return new UndoRechecks(sp.GetRequiredService<DiagnosticsService>(), sp.GetRequiredService<ResultStore>(),
+                // Only when the suggestions have been looked at: the first look is the panel's to start.
+                ct => suggestions.Snapshot is null ? Task.CompletedTask : suggestions.ScanAsync(ct), L<UndoRechecks>());
+        });
         services.AddSingleton(sp => new RemotePCDiagnostics.Core.Benchmarks.DeveloperBuildRunner(
             sp.GetRequiredService<RemotePCDiagnostics.Core.Benchmarks.IDeveloperEnvironmentProbe>(),
             machineTweaks: sp.GetRequiredService<IMachineTweaks>(),

@@ -329,15 +329,7 @@
               "0",
               "0"
             ],
-            "key": "app:userinit.exe",
-            "actions": [
-              {
-                "kind": "EndProcessGroup",
-                "buttonText": "End task",
-                "target": "userinit.exe",
-                "targetLabel": "userinit.exe"
-              }
-            ]
+            "key": "app:userinit.exe"
           }
         ],
         "emptyText": "No apps running.",
@@ -516,15 +508,7 @@
               "0",
               "0"
             ],
-            "key": "userinit.exe",
-            "actions": [
-              {
-                "kind": "EndProcessGroup",
-                "buttonText": "End task",
-                "target": "userinit.exe",
-                "targetLabel": "userinit.exe"
-              }
-            ]
+            "key": "userinit.exe"
           }
         ],
         "note": "Apps with multiple background processes (like browsers) are grouped together.",
@@ -702,15 +686,7 @@
               "0",
               "0"
             ],
-            "key": "userinit.exe",
-            "actions": [
-              {
-                "kind": "EndProcessGroup",
-                "buttonText": "End task",
-                "target": "userinit.exe",
-                "targetLabel": "userinit.exe"
-              }
-            ]
+            "key": "userinit.exe"
           }
         ],
         "note": "Cumulative CPU time and disk read/write since each app started.",

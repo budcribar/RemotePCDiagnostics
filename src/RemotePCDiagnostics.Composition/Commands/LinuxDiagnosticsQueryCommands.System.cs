@@ -277,10 +277,10 @@ public sealed partial class LinuxDiagnosticsQueryCommands
         var depArr = new JsonArray();
         if (includes.Contains("deploymentLog"))
         {
-            var jlog = await commands.RunAsync("journalctl", ["--no-pager", "-u", "snapd", "-u", "flatpak-system-helper", "--since", $"-{windowDays} days", "-p", request.ErrorCodeOnly ? "0..3" : "0..6", "-n", "30", "-o", "short-iso"], TimeSpan.FromSeconds(8), cancellationToken).ConfigureAwait(false);
+            var jlog = await commands.RunAsync("journalctl", ["--no-pager", "-u", "snapd", "-u", "flatpak-system-helper", "--since", $"-{windowDays} days", "-p", request.ErrorCodeOnly ? "0..3" : "0..6", "-n", limit.ToString(CultureInfo.InvariantCulture), "-o", "short-iso"], TimeSpan.FromSeconds(8), cancellationToken).ConfigureAwait(false);
             if (jlog is { ExitCode: 0 } && !string.IsNullOrWhiteSpace(jlog.StdOut))
             {
-                foreach (var line in jlog.StdOut.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries).Take(30))
+                foreach (var line in jlog.StdOut.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries).Take(limit))
                 {
                     depArr.Add(new JsonObject { ["resultText"] = CapText(MaskUserPaths(line), 300, out _) });
                 }

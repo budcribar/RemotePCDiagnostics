@@ -97,24 +97,24 @@ public sealed class DismScanHealthModule(SystemCommandRunner commands) : Windows
         if (ranOutOfTime)
             return Localization.CoreText.L("Integrity.RanOutOfTime", "DISM");
         if (!returned)
-            return "DISM did not start or did not finish within 30 minutes, so no scan result is available. " + ElevationService.AdminRepairHint;
+            return Localization.CoreText.L("Integrity.NotStarted", "DISM") + " " + ElevationService.AdminRepairHint;
         if (Contains(output, "another servicing") || Contains(output, "0x800700b7") || Contains(output, "0x80070020"))
-            return "DISM did not run because another servicing or repair operation is running (for example SFC or Windows Update). Run the scan again when it has finished.";
+            return Localization.CoreText.L("Integrity.ServicingBusy", "DISM", "SFC");
         if (Contains(output, WindowsRepair.PendingOperationsCode) || Contains(output, "0x800f082f") || exitCode == WindowsRepair.RebootRequiredExitCode)
-            return "DISM did not run because a servicing operation is waiting for a restart. Restart the PC, then run the scan again.";
+            return Localization.CoreText.L("Integrity.RestartPending", "DISM");
         if (Contains(output, "Elevated permissions") || exitCode == 740)
-            return "DISM did not run because it needs administrator rights. " + ElevationService.AdminRepairHint;
+            return Localization.CoreText.L("Integrity.NeedsAdmin", "DISM") + " " + ElevationService.AdminRepairHint;
         var lines = output.Split(['\r', '\n'], StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
         var errorAt = Array.FindLastIndex(lines, l => l.StartsWith("Error:", StringComparison.OrdinalIgnoreCase));
         if (errorAt >= 0)
         {
             var message = errorAt + 1 < lines.Length && !lines[errorAt + 1].Contains("dism.log", StringComparison.OrdinalIgnoreCase) ? " " + lines[errorAt + 1] : "";
-            return $"DISM stopped before it could report a result ({lines[errorAt]}).{message} See the DISM log details below.";
+            return Localization.CoreText.L("Integrity.DismStopped", lines[errorAt], message);
         }
         var lastLine = LastMessageLine(output);
         return lastLine is null
-            ? $"DISM ended without any output (exit code {exitCode}), so no scan took place. Run it again; if this repeats, check whether SFC or Windows Update is running."
-            : $"DISM ended without a scan result (exit code {exitCode}). Its last message was: \"{lastLine}\"";
+            ? Localization.CoreText.L("Integrity.NoOutput", "DISM", exitCode, "SFC")
+            : Localization.CoreText.L("Integrity.NoScanResult", "DISM", exitCode, lastLine);
     }
 
     /// <summary>Finds Windows images to repair from (mounted ISOs, USB install media). Replaceable for tests.</summary>

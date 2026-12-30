@@ -48,8 +48,7 @@ public static class StoreReinstall
     public static bool CanReinstall(RemovableAppx a) => IsValidId(a.StoreId) && AppRemoval.FindPackage(a.Name, a.PublisherId) == a;
 
     /// <summary>
-    /// Undo may reinstall a removal only when every package it removes can be reinstalled; a mixed removal (some without a Store id)
-    /// stays permanent as a whole.
+    /// Every package can be reinstalled. For a group removed as one thing (Narrator's add-ons); the Xbox apps are judged one by one.
     /// </summary>
     public static bool CanReinstallAll(IEnumerable<RemovableAppx> apps)
     {

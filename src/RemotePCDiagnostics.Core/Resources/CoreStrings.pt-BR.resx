@@ -3065,6 +3065,9 @@ Desfazer alterações requer o Agente, que solicita aprovação de administrador
   <data name="Fix.Outcome.StoreUndo" xml:space="preserve">
     <value>Desfazer reinstala o aplicativo pela Microsoft Store para a conta conectada (requer internet); suas configurações e dados não são restaurados.</value>
   </data>
+  <data name="Fix.Outcome.StoreUndoSome" xml:space="preserve">
+    <value>Desfazer reinstala pela Microsoft Store para a conta conectada (requer internet), sem configurações nem dados: {0}. Desfazer não pode reinstalar: {1}.</value>
+  </data>
   <data name="Fix.Outcome.StoreUndoMany" xml:space="preserve">
     <value>Desfazer os reinstala pela Microsoft Store para a conta conectada (requer internet); suas configurações e dados não são restaurados.</value>
   </data>
@@ -3196,6 +3199,9 @@ Desfazer alterações requer o Agente, que solicita aprovação de administrador
   </data>
   <data name="Fix.Outcome.RepairRanOutOfTime" xml:space="preserve">
     <value>{0} ainda estava trabalhando após {1} minutos e por isso foi interrompido. Isso pode acontecer após uma limpeza do repositório de componentes ou uma atualização do Windows. Reinicie o PC e tente novamente.</value>
+  </data>
+  <data name="Fix.Outcome.ComponentStoreCleanedDone" xml:space="preserve">
+    <value>Repositório de componentes limpo.</value>
   </data>
   <data name="Fix.Outcome.ComponentStoreCleaned" xml:space="preserve">
     <value>Repositório de componentes limpo. Reinicie o PC antes de repará-lo novamente.</value>
@@ -3343,5 +3349,98 @@ Desfazer alterações requer o Agente, que solicita aprovação de administrador
   </data>
   <data name="Change.ServiceSetTo" xml:space="preserve">
     <value>{0} definido como {1} (era {2})</value>
+  </data>
+  <data name="Integrity.NotStarted" xml:space="preserve">
+    <value>{0} não foi iniciado ou não terminou em 30 minutos, portanto não há resultado.</value>
+  </data>
+  <data name="Integrity.ServicingBusy" xml:space="preserve">
+    <value>{0} não foi executado porque outra operação de manutenção ou reparo está em andamento (por exemplo, {1} ou Windows Update). Execute-o novamente quando ela terminar.</value>
+  </data>
+  <data name="Integrity.RestartPending" xml:space="preserve">
+    <value>{0} não foi executado porque uma operação de manutenção aguarda reinicialização. Reinicie o PC e execute a verificação novamente.</value>
+  </data>
+  <data name="Integrity.NeedsAdmin" xml:space="preserve">
+    <value>{0} não foi executado porque precisa de privilégios de administrador.</value>
+  </data>
+  <data name="Integrity.SfcServiceFailed" xml:space="preserve">
+    <value>O SFC não foi executado porque a Proteção de Recursos do Windows não conseguiu iniciar o serviço de reparo (Instalador de Módulos do Windows). Reinicie o PC e tente novamente.</value>
+  </data>
+  <data name="Integrity.SfcOperationFailed" xml:space="preserve">
+    <value>O SFC não conseguiu fazer a verificação, portanto não há resultado. Execute a verificação do DISM, reinicie e execute o SFC novamente.</value>
+  </data>
+  <data name="Integrity.NoOutput" xml:space="preserve">
+    <value>{0} terminou sem nenhuma saída (código de saída {1}), portanto não houve verificação. Execute-o novamente; se isso se repetir, veja se {2} ou o Windows Update está em execução.</value>
+  </data>
+  <data name="Integrity.NoScanResult" xml:space="preserve">
+    <value>{0} terminou sem resultado (código de saída {1}). A última mensagem foi: "{2}"</value>
+  </data>
+  <data name="Integrity.DismStopped" xml:space="preserve">
+    <value>O DISM parou antes de informar um resultado ({0}).{1} Veja os detalhes do log do DISM abaixo.</value>
+  </data>
+  <data name="Summary.SoundProblemOne" xml:space="preserve">
+    <value>1 problema de som</value>
+  </data>
+  <data name="Summary.SoundProblems" xml:space="preserve">
+    <value>{0} problemas de som</value>
+  </data>
+  <data name="Summary.SoundUnread" xml:space="preserve">
+    <value>Não foi possível ler alguns dispositivos de som</value>
+  </data>
+  <data name="Undo.FixDone" xml:space="preserve">
+    <value>"{0}" foi desfeito.</value>
+  </data>
+  <data name="Undo.FixDoneMany" xml:space="preserve">
+    <value>"{0}" foi desfeito ({1} alterações).</value>
+  </data>
+  <data name="Undo.FixFailed" xml:space="preserve">
+    <value>Não foi possível desfazer "{0}". {1}</value>
+  </data>
+  <data name="Undo.FixPartly" xml:space="preserve">
+    <value>{0} de {1} alterações de "{2}" foram desfeitas. {3}</value>
+  </data>
+  <data name="Undo.AlreadyUndone" xml:space="preserve">
+    <value>Já foi desfeito.</value>
+  </data>
+  <data name="Undo.FixCantBeUndone" xml:space="preserve">
+    <value>Esta correção não pode ser desfeita.</value>
+  </data>
+  <data name="Undo.FastStartupRestored" xml:space="preserve">
+    <value>Configuração da Inicialização Rápida restaurada (efeito total após a próxima reinicialização).</value>
+  </data>
+  <data name="Undo.TransparencyOn" xml:space="preserve">
+    <value>Efeitos de transparência ativados novamente.</value>
+  </data>
+  <data name="Undo.TransparencyOff" xml:space="preserve">
+    <value>Os efeitos de transparência continuam desativados (já estavam antes).</value>
+  </data>
+  <data name="Undo.ServiceRestored" xml:space="preserve">
+    <value>A configuração de inicialização de {0} foi restaurada para {1}.</value>
+  </data>
+  <data name="Undo.TurnedBackOn" xml:space="preserve">
+    <value>{0} ativado novamente. Efeito total após reiniciar.</value>
+  </data>
+  <data name="Undo.NothingToUndo" xml:space="preserve">
+    <value>Nada para desfazer.</value>
+  </data>
+  <data name="Undo.NothingUndoable" xml:space="preserve">
+    <value>Nada que possa ser desfeito</value>
+  </data>
+  <data name="Undo.SummaryOne" xml:space="preserve">
+    <value>{0} de 1 alteração desfeita</value>
+  </data>
+  <data name="Undo.SummaryMany" xml:space="preserve">
+    <value>{0} de {1} alterações desfeitas</value>
+  </data>
+  <data name="Undo.SummaryFailed" xml:space="preserve">
+    <value>{0} não puderam ser desfeitas</value>
+  </data>
+  <data name="Undo.SummarySkippedOne" xml:space="preserve">
+    <value>1 alteração permanente foi mantida (não pode ser revertida)</value>
+  </data>
+  <data name="Undo.SummarySkippedMany" xml:space="preserve">
+    <value>{0} alterações permanentes foram mantidas (não podem ser revertidas)</value>
+  </data>
+  <data name="Undo.SummaryRestart" xml:space="preserve">
+    <value>Reinicie para concluir ({0}).</value>
   </data>
 </root>

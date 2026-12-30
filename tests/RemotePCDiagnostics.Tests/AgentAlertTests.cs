@@ -505,6 +505,7 @@ public sealed class PendingRestartAlertTests : IDisposable
 {
     private readonly string _folder = Path.Combine(Path.GetTempPath(), "rpcd-pending-restart-" + Guid.NewGuid().ToString("N"));
     private DateTimeOffset _now = new(2026, 12, 8, 15, 0, 0, TimeSpan.Zero);
+    private DateTimeOffset _boot = new(2026, 12, 8, 8, 0, 0, TimeSpan.Zero);
     private List<string>? _reasons = ["Pending file rename operations"];
 
     public void Dispose() { try { Directory.Delete(_folder, recursive: true); } catch { } }
@@ -512,7 +513,7 @@ public sealed class PendingRestartAlertTests : IDisposable
     private RemotePCDiagnostics.Agent.AgentAlerts New()
     {
         Directory.CreateDirectory(_folder);
-        return new RemotePCDiagnostics.Agent.AgentAlerts(_folder, () => "1.2.3", () => _now, readings: new NoPc(), pendingRestart: () => _reasons);
+        return new RemotePCDiagnostics.Agent.AgentAlerts(_folder, () => "1.2.3", () => _now, readings: new NoPc(), pendingRestart: () => _reasons, bootUtc: () => _boot);
     }
 
     [Fact]
@@ -554,6 +555,25 @@ public sealed class PendingRestartAlertTests : IDisposable
         var reopened = Assert.Single(alerts.Book.Open);
         Assert.NotEqual(first.AlertId, reopened.AlertId);
         Assert.Equal(AlertLevel.Info, reopened.Level);
+    }
+
+    [Fact]
+    public async Task A_restart_closes_the_alert_and_something_still_pending_gets_its_own_start_time()
+    {
+        await New().ScanAsync(CancellationToken.None);
+        _now += TimeSpan.FromDays(4);
+        _boot = _now - TimeSpan.FromMinutes(5);
+        var alerts = New(); // the Agent started again with Windows, and another program asks for a restart already
+        await alerts.ScanAsync(CancellationToken.None);
+
+        var open = Assert.Single(alerts.Book.Open);
+        Assert.Equal((AlertLevel.Info, 1, _now), (open.Level, open.Count, open.FirstSeenUtc));
+        Assert.Contains("First seen 2026-12-12 15:00 UTC", open.Summary);
+        Assert.Equal(AlertStatus.Cleared, alerts.Book.Alerts.Single(a => a.AlertId != open.AlertId).Status);
+
+        _now += TimeSpan.FromMinutes(15);
+        await alerts.ScanAsync(CancellationToken.None);
+        Assert.Equal((open.AlertId, 2), (Assert.Single(alerts.Book.Open).AlertId, alerts.Book.Open[0].Count));
     }
 
     [Fact]

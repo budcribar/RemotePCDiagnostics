@@ -360,6 +360,10 @@
 
     private string ControlBarStringsJson => System.Text.Json.JsonSerializer.Serialize(new
     {
+        restartApp = L("Control.RestartApp"),
+        restartAppTitle = L("Control.RestartAppTitle"),
+        confirm = L("Common.Confirm"),
+        cancel = L("Common.Cancel"),
         giveControl = L("Control.GiveControl"),
         takeControl = L("Control.TakeControl"),
         you = L("Control.You"),

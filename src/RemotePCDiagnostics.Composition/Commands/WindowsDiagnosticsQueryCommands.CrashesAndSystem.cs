@@ -365,6 +365,8 @@ public sealed partial class WindowsDiagnosticsQueryCommands
 
     // ---- Phase 4B: packages.list@1 ----
 
+    private const int MaxDeploymentLogEntries = 60;
+
     public async Task<DiagnosticsQueryReply> PackagesListAsync(PackagesListRequest request, CancellationToken cancellationToken)
     {
         var includes = (request.Include is { Count: > 0 } ? request.Include : ["packages"])
@@ -532,6 +534,7 @@ public sealed partial class WindowsDiagnosticsQueryCommands
             }
 
             var depArr = new JsonArray();
+            var depMatched = 0;
             var codesSeen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             if (includes.Contains("deploymentLog") && root.TryGetProperty("deploymentLog", out var dEl))
             {
@@ -549,6 +552,8 @@ public sealed partial class WindowsDiagnosticsQueryCommands
                     var maskedMsg = DiagnosticQuerySupport.MaskUserPaths(rawMsg) ?? "";
                     if (!MatchesPackageLogFilter(maskedMsg, request.NameFilter)) continue;
 
+                    // The newest `limit` entries (60 at most, so the packages still fit in the reply); the rest is only counted.
+                    if (++depMatched > Math.Min(limit, MaxDeploymentLogEntries)) continue;
                     if (!string.IsNullOrWhiteSpace(code)) codesSeen.Add(code);
                     depArr.Add(new JsonObject
                     {
@@ -558,7 +563,6 @@ public sealed partial class WindowsDiagnosticsQueryCommands
                         ["errorCode"] = code,
                         ["resultText"] = DiagnosticQuerySupport.CapText(maskedMsg, 300, out _),
                     });
-                    if (depArr.Count >= 30) break;
                 }
             }
 
@@ -666,7 +670,11 @@ public sealed partial class WindowsDiagnosticsQueryCommands
                     obj["requestedUserScope"] = userScope;
                     obj["warning"] = DiagnosticQuerySupport.CapText(scopeWarning, 260, out _);
                 }
-                if (includes.Contains("deploymentLog")) obj["deploymentLog"] = depArr.DeepClone();
+                if (includes.Contains("deploymentLog"))
+                {
+                    obj["deploymentLog"] = depArr.DeepClone();
+                    obj["deploymentLogMatched"] = depMatched;
+                }
                 else if (requestedDepLog && request.Compact) obj["deploymentLogSkipped"] = "deploymentLog is only collected for single-computer queries.";
                 if (includes.Contains("inUse")) obj["inUse"] = inUseArr.DeepClone();
                 else if (requestedInUse && request.Compact) obj["inUseSkipped"] = "inUse is only collected for single-computer queries.";

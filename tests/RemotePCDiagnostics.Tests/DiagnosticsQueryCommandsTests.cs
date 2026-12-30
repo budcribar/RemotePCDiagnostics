@@ -184,6 +184,37 @@ public class DiagnosticsQueryCommandsTests
         }
     }
 
+    [Theory]
+    [InlineData("7-Zip 26.02 (arm64)", "x64", null, true, "arm64")]
+    [InlineData("Microsoft Visual C++ v14 Redistributable (x64) - 14.51", "x86", null, true, "x64")] // its installer is a 32-bit program
+    [InlineData("Git", "x64", 0xAA64, true, "arm64")]
+    [InlineData("Git", "x64", 0x8664, true, "x64")]
+    [InlineData("Git", "x64", 0x14C, true, "64-bit")] // the icon is a 32-bit uninstaller: it says nothing about the program
+    [InlineData("Git", "x64", null, true, "64-bit")]
+    [InlineData("Git", "x64", null, false, "x64")]
+    [InlineData("OldTool", "x86", 0x14C, true, "x86")]
+    [InlineData("Spotify", "user", null, true, "user")]
+    public void Program_architecture_on_x64_and_arm64_windows(string name, string listedAs, int? machine, bool arm64, string expected) =>
+        Assert.Equal(expected, WindowsDiagnosticsQueryCommands.ProgramArchitecture(name, listedAs, machine, arm64));
+
+    [Fact]
+    public async Task PackagesList_LimitsTheDeploymentLog()
+    {
+        var payload = new
+        {
+            packages = Array.Empty<object>(),
+            deploymentLog = Enumerable.Range(0, 80).Select(i => new { atUtc = "2026-12-07T10:01:00Z", eventId = 404, level = 2, errorCode = "0x80073D02", message = $"failed {i}" }).ToArray(),
+        };
+        var (cmds, _) = Create((_, _) => new ProcessResult(0, JsonSerializer.Serialize(payload), ""));
+        foreach (var (limit, expected) in new[] { (3, 3), (25, 25), (100, 60) })
+        {
+            var reply = await cmds.PackagesListAsync(new PackagesListRequest(Include: ["deploymentLog"], Limit: limit), TestContext.Current.CancellationToken);
+            using var doc = JsonDocument.Parse(reply.Json!);
+            Assert.Equal(expected, doc.RootElement.GetProperty("deploymentLog").GetArrayLength());
+            Assert.Equal(80, doc.RootElement.GetProperty("deploymentLogMatched").GetInt32());
+        }
+    }
+
     [Fact]
     public async Task DriversLookup_ProblemCode43_AndSetupApiSectionExtraction()
     {

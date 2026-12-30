@@ -6798,4 +6798,10 @@
   <data name="Settings.StateSkipped" xml:space="preserve">
     <value>Skipped</value>
   </data>
+  <data name="Control.RestartApp" xml:space="preserve">
+    <value>Restart app</value>
+  </data>
+  <data name="Control.RestartAppTitle" xml:space="preserve">
+    <value>Restart the Remote PC Diagnostics app (does not reboot the PC)</value>
+  </data>
 </root>

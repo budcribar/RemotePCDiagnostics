@@ -36,6 +36,7 @@ public sealed class AgentAlerts : IDisposable
     private readonly Func<IReadOnlyList<string>?> _pendingRestart;
     private readonly Func<CancellationToken, Task<WifiLevelReading?>> _wifiLevel;
     private readonly Func<DateTimeOffset> _now;
+    private readonly Func<DateTimeOffset> _bootUtc;
     private readonly Action<string>? _log;
     private readonly object _gate = new();
     private readonly SemaphoreSlim _uploadGate = new(1, 1);
@@ -62,11 +63,13 @@ public sealed class AgentAlerts : IDisposable
     /// <param name="pendingRestart">The pending-restart reasons, or null when that read failed. The default reads this PC's registry
     /// when <paramref name="readings"/> is the real Windows reader. Replay passes its own readings and gets no registry look, so a
     /// recording that predates the alert is not a miss.</param>
+    /// <param name="bootUtc">When this PC last started. The default works it out from the clock.</param>
     public AgentAlerts(string stateFolder, Func<string> appVersion, Func<DateTimeOffset>? now = null, Action<string>? log = null,
         IAlertReadings? readings = null, Func<IReadOnlyList<string>?>? pendingRestart = null, StandbyDrainWatch? standbyDrain = null,
-        Func<CancellationToken, Task<WifiLevelReading?>>? wifiLevel = null)
+        Func<CancellationToken, Task<WifiLevelReading?>>? wifiLevel = null, Func<DateTimeOffset>? bootUtc = null)
     {
         _now = now ?? (() => DateTimeOffset.UtcNow);
+        _bootUtc = bootUtc ?? RemotePCDiagnostics.Core.Changes.MemoryChangeJournal.CurrentBootUtc;
         _readings = readings ?? (OperatingSystem.IsLinux() ? new LinuxAlertReadings() : new WindowsAlertReadings());
         _pendingRestart = pendingRestart ?? ReadPendingRestart;
         _wifiLevel = wifiLevel ?? ReadWifiLevelAsync;
@@ -353,6 +356,12 @@ public sealed class AgentAlerts : IDisposable
         else
         {
             var openRestart = openKeys.LastOrDefault(a => a.SameKey(AlertKinds.PendingRestart, ""));
+            // The PC has restarted since the alert was last seen: that restart is done. Something waiting now is a new one, with its own start time.
+            if (openRestart is not null && AlertRules.RestartedSince(openRestart.LastSeenUtc, _bootUtc()))
+            {
+                Record(_book.Clear(AlertKinds.PendingRestart, ""), raised: false);
+                openRestart = null;
+            }
             Apply(AlertRules.PendingRestart(restartReasons, _now(), openRestart?.FirstSeenUtc, settings, openRestart is not null),
                 AlertKinds.PendingRestart, "", settings);
         }

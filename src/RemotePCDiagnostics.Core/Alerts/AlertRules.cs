@@ -184,6 +184,9 @@ public static class AlertRules
              new AlertFactItem("pending_hours", Math.Floor(pending.TotalHours).ToString("0", System.Globalization.CultureInfo.InvariantCulture))]));
     }
 
+    /// <summary>Whether the PC started after an alert was last seen. A minute's slack: the start time is worked out from the clock.</summary>
+    public static bool RestartedSince(DateTimeOffset lastSeenUtc, DateTimeOffset bootUtc) => lastSeenUtc < bootUtc - TimeSpan.FromMinutes(1);
+
     private static string DescribePendingRestart(DateTimeOffset since, TimeSpan pending, string why)
     {
         var seen = since.ToUniversalTime().ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture);

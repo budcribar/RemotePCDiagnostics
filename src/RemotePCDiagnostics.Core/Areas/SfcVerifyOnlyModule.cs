@@ -154,20 +154,20 @@ public sealed class SfcVerifyOnlyModule(SystemCommandRunner commands) : WindowsI
         if (ranOutOfTime)
             return Localization.CoreText.L("Integrity.RanOutOfTime", "SFC");
         if (!returned)
-            return "SFC did not start or did not finish within 30 minutes, so no scan result is available. " + ElevationService.AdminRepairHint;
+            return Localization.CoreText.L("Integrity.NotStarted", "SFC") + " " + ElevationService.AdminRepairHint;
         if (ContainsAny(output, ServicingBusyPhrases))
-            return "SFC did not run because another servicing or repair operation is running (for example a DISM scan or Windows Update). Run SFC again when it has finished.";
+            return Localization.CoreText.L("Integrity.ServicingBusy", "SFC", "DISM");
         if (ContainsAny(output, RepairPendingPhrases) || exitCode == WindowsRepair.RebootRequiredExitCode)
             return Localization.CoreText.L("Summary.SfcRebootPending");
         if (ContainsAny(output, AdminRequiredPhrases))
-            return "SFC did not run because it needs administrator rights. " + ElevationService.AdminRepairHint;
+            return Localization.CoreText.L("Integrity.NeedsAdmin", "SFC") + " " + ElevationService.AdminRepairHint;
         if (ContainsAny(output, ServiceStartFailedPhrases))
-            return "SFC did not run because Windows Resource Protection could not start its repair service (Windows Modules Installer). Restart the PC and try again.";
+            return Localization.CoreText.L("Integrity.SfcServiceFailed");
         if (ContainsAny(output, OperationFailedPhrases))
-            return "SFC could not perform the scan, so no result is available. Run the DISM check, restart, then run SFC again.";
+            return Localization.CoreText.L("Integrity.SfcOperationFailed");
         var lastLine = LastMessageLine(output);
         if (lastLine is null)
-            return $"SFC ended without any output (exit code {exitCode}), so no scan took place. Run it again; if this repeats, check whether a DISM scan or Windows Update is running.";
-        return $"SFC ended without a scan result (exit code {exitCode}). Its last message was: \"{lastLine}\"";
+            return Localization.CoreText.L("Integrity.NoOutput", "SFC", exitCode, "DISM");
+        return Localization.CoreText.L("Integrity.NoScanResult", "SFC", exitCode, lastLine);
     }
 }

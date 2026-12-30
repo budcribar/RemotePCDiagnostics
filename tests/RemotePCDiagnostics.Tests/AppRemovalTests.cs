@@ -215,7 +215,8 @@ public class AppRemovalTests
         Assert.Equal(MemoryActionType.RemoveXboxApps, Assert.Single(x.Actions).Type);
         Assert.Contains("3 Xbox apps", x.Why);
         Assert.Contains("334 MB", x.Why);
-        Assert.Contains("To get them back, reinstall them from the Microsoft Store.", x.Why);
+        Assert.Contains("Undo reinstalls Xbox app, Xbox Game Bar from the Microsoft Store", x.Why);
+        Assert.Contains("Xbox TCUI can't be reinstalled by undo.", x.Why);
         Assert.Null(x.Note);
         Assert.DoesNotContain(x.Steps, s => s.Contains("reinstall them from the Microsoft Store"));
         Assert.Equal("~334 MB disk", x.SavingText);
@@ -478,7 +479,7 @@ public class AppRemovalTests
     }
 
     [Fact]
-    public async Task Xbox_RemovesPackages_SettingsServicesTask_PerItemUndo_RestoresAllButTheApps()
+    public async Task Xbox_RemovesPackages_SettingsServicesTask_PerItemUndo_RestoresThem()
     {
         var sys = new Sys
         {
@@ -496,8 +497,9 @@ public class AppRemovalTests
         Assert.True(r.Success, r.Message);
         Assert.Contains("Removed Xbox app (about 300 MB freed)", r.Message);
         Assert.Contains("Xbox TCUI", r.Message); // couldn't be removed
-        var permanent = Assert.Single(j.All, c => c.Kind == ChangeKind.NotUndoable);
-        Assert.Contains("Xbox app removed (Microsoft.GamingApp, 300 MB)", permanent.Label);
+        // The Xbox app has a Store id: the overlay that couldn't be removed doesn't make it permanent.
+        Assert.DoesNotContain(j.All, c => c.Kind == ChangeKind.NotUndoable);
+        Assert.Equal("Microsoft.GamingApp_8wekyb3d8bbwe", Assert.Single(j.All, c => c.Kind == ChangeKind.StoreReinstall).Target);
         Assert.Equal(new[] { RegistryAllowlist.AppCaptureEnabled.Target, RegistryAllowlist.GameDvrEnabled.Target }.Order(),
             j.All.Where(c => c.Kind == ChangeKind.RegistryValue).Select(c => c.Target).Order());
         Assert.Equal("1", j.All.Single(c => c.Target == RegistryAllowlist.GameDvrEnabled.Target).Previous);
@@ -506,13 +508,13 @@ public class AppRemovalTests
         Assert.Equal(XblTask, j.All.Single(c => c.Kind == ChangeKind.ScheduledTask).Target);
 
         var undone = await svc.UndoAsync(svc.UndoFor(s.Id)!);
-        Assert.True(undone.Success, undone.Message);
-        Assert.Contains("removed Xbox apps stay removed", undone.Message);
+        Assert.False(undone.Success); // this fake PC can't reinstall from the Store (StoreReinstallTests covers the one that can)
+        Assert.Contains("Couldn't reinstall Xbox app", undone.Message);
         Assert.Equal(1, sys.Reg[RegistryAllowlist.GameDvrEnabled.Target]);
         Assert.False(sys.Reg.ContainsKey(RegistryAllowlist.AppCaptureEnabled.Target));
         Assert.Equal(("Automatic", "AutomaticDelayed", "Manual"), (sys.Services["XblGameSave"], sys.Services["XboxGipSvc"], sys.Services["XblAuthManager"]));
         Assert.Equal("Ready", sys.Tasks[XblTask]);
-        Assert.Equal(ChangeKind.NotUndoable, Assert.Single(j.All).Kind);
+        Assert.Equal(ChangeKind.StoreReinstall, Assert.Single(j.All).Kind);
     }
 
     [Fact]

@@ -6798,4 +6798,10 @@
   <data name="Settings.StateSkipped" xml:space="preserve">
     <value>Ignorado</value>
   </data>
+  <data name="Control.RestartApp" xml:space="preserve">
+    <value>Reiniciar app</value>
+  </data>
+  <data name="Control.RestartAppTitle" xml:space="preserve">
+    <value>Reiniciar o aplicativo Remote PC Diagnostics (não reinicia o PC)</value>
+  </data>
 </root>

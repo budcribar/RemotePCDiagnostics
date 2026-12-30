@@ -3065,6 +3065,9 @@ Undoing changes needs the Agent, which asks for administrator approval when it s
   <data name="Fix.Outcome.StoreUndo" xml:space="preserve">
     <value>Undo reinstalls it from the Microsoft Store for the signed-in account (needs internet); its settings and data aren't restored.</value>
   </data>
+  <data name="Fix.Outcome.StoreUndoSome" xml:space="preserve">
+    <value>Undo reinstalls {0} from the Microsoft Store for the signed-in account (needs internet), without settings and data. {1} can't be reinstalled by undo.</value>
+  </data>
   <data name="Fix.Outcome.StoreUndoMany" xml:space="preserve">
     <value>Undo reinstalls them from the Microsoft Store for the signed-in account (needs internet); their settings and data aren't restored.</value>
   </data>
@@ -3196,6 +3199,9 @@ Undoing changes needs the Agent, which asks for administrator approval when it s
   </data>
   <data name="Fix.Outcome.RepairRanOutOfTime" xml:space="preserve">
     <value>{0} was still working after {1} minutes, so it was stopped. This can happen after a component store cleanup or a Windows update. Restart the PC and try again.</value>
+  </data>
+  <data name="Fix.Outcome.ComponentStoreCleanedDone" xml:space="preserve">
+    <value>Component store cleaned up.</value>
   </data>
   <data name="Fix.Outcome.ComponentStoreCleaned" xml:space="preserve">
     <value>Component store cleaned up. Restart the PC before repairing the store again.</value>
@@ -3343,5 +3349,98 @@ Undoing changes needs the Agent, which asks for administrator approval when it s
   </data>
   <data name="Change.ServiceSetTo" xml:space="preserve">
     <value>{0} set to {1} (was {2})</value>
+  </data>
+  <data name="Integrity.NotStarted" xml:space="preserve">
+    <value>{0} did not start or did not finish within 30 minutes, so no scan result is available.</value>
+  </data>
+  <data name="Integrity.ServicingBusy" xml:space="preserve">
+    <value>{0} did not run because another servicing or repair operation is running (for example {1} or Windows Update). Run it again when that has finished.</value>
+  </data>
+  <data name="Integrity.RestartPending" xml:space="preserve">
+    <value>{0} did not run because a servicing operation is waiting for a restart. Restart the PC, then run the scan again.</value>
+  </data>
+  <data name="Integrity.NeedsAdmin" xml:space="preserve">
+    <value>{0} did not run because it needs administrator rights.</value>
+  </data>
+  <data name="Integrity.SfcServiceFailed" xml:space="preserve">
+    <value>SFC did not run because Windows Resource Protection could not start its repair service (Windows Modules Installer). Restart the PC and try again.</value>
+  </data>
+  <data name="Integrity.SfcOperationFailed" xml:space="preserve">
+    <value>SFC could not perform the scan, so no result is available. Run the DISM check, restart, then run SFC again.</value>
+  </data>
+  <data name="Integrity.NoOutput" xml:space="preserve">
+    <value>{0} ended without any output (exit code {1}), so no scan took place. Run it again; if this repeats, check whether {2} or Windows Update is running.</value>
+  </data>
+  <data name="Integrity.NoScanResult" xml:space="preserve">
+    <value>{0} ended without a scan result (exit code {1}). Its last message was: "{2}"</value>
+  </data>
+  <data name="Integrity.DismStopped" xml:space="preserve">
+    <value>DISM stopped before it could report a result ({0}).{1} See the DISM log details below.</value>
+  </data>
+  <data name="Summary.SoundProblemOne" xml:space="preserve">
+    <value>1 sound problem</value>
+  </data>
+  <data name="Summary.SoundProblems" xml:space="preserve">
+    <value>{0} sound problems</value>
+  </data>
+  <data name="Summary.SoundUnread" xml:space="preserve">
+    <value>Some sound devices couldn't be read</value>
+  </data>
+  <data name="Undo.FixDone" xml:space="preserve">
+    <value>Undid "{0}".</value>
+  </data>
+  <data name="Undo.FixDoneMany" xml:space="preserve">
+    <value>Undid "{0}" ({1} changes).</value>
+  </data>
+  <data name="Undo.FixFailed" xml:space="preserve">
+    <value>Couldn't undo "{0}". {1}</value>
+  </data>
+  <data name="Undo.FixPartly" xml:space="preserve">
+    <value>Undid {0} of {1} changes of "{2}". {3}</value>
+  </data>
+  <data name="Undo.AlreadyUndone" xml:space="preserve">
+    <value>Already undone.</value>
+  </data>
+  <data name="Undo.FixCantBeUndone" xml:space="preserve">
+    <value>This fix can't be undone.</value>
+  </data>
+  <data name="Undo.FastStartupRestored" xml:space="preserve">
+    <value>Fast Startup setting restored (full effect after the next restart).</value>
+  </data>
+  <data name="Undo.TransparencyOn" xml:space="preserve">
+    <value>Transparency effects turned back on.</value>
+  </data>
+  <data name="Undo.TransparencyOff" xml:space="preserve">
+    <value>Transparency effects left off (they were off before).</value>
+  </data>
+  <data name="Undo.ServiceRestored" xml:space="preserve">
+    <value>{0} start-up setting restored to {1}.</value>
+  </data>
+  <data name="Undo.TurnedBackOn" xml:space="preserve">
+    <value>{0} turned back on. Takes full effect after a restart.</value>
+  </data>
+  <data name="Undo.NothingToUndo" xml:space="preserve">
+    <value>Nothing to undo.</value>
+  </data>
+  <data name="Undo.NothingUndoable" xml:space="preserve">
+    <value>Nothing that can be undone</value>
+  </data>
+  <data name="Undo.SummaryOne" xml:space="preserve">
+    <value>Undid {0} of 1 change</value>
+  </data>
+  <data name="Undo.SummaryMany" xml:space="preserve">
+    <value>Undid {0} of {1} changes</value>
+  </data>
+  <data name="Undo.SummaryFailed" xml:space="preserve">
+    <value>{0} couldn't be undone</value>
+  </data>
+  <data name="Undo.SummarySkippedOne" xml:space="preserve">
+    <value>1 permanent change was left as is (can't be reversed)</value>
+  </data>
+  <data name="Undo.SummarySkippedMany" xml:space="preserve">
+    <value>{0} permanent changes were left as is (can't be reversed)</value>
+  </data>
+  <data name="Undo.SummaryRestart" xml:space="preserve">
+    <value>Restart to finish ({0}).</value>
   </data>
 </root>

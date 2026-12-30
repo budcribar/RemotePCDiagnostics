@@ -505,6 +505,22 @@ public sealed partial class WindowsDiagnosticsQueryCommands
 
     // ---- Phase 2B: programs.list@1 ----
 
+    /// <summary>This PC's processor type; tests set it.</summary>
+    public System.Runtime.InteropServices.Architecture OsArchitecture { get; init; } = System.Runtime.InteropServices.RuntimeInformation.OSArchitecture;
+
+    /// <summary>
+    /// The architecture of a program from the registry's uninstall lists. Its own name wins ("… Redistributable (x64)" is listed with the
+    /// 32-bit programs because its installer is one). The 64-bit list is x64 on an x64 PC; on ARM64 it holds both, so the program's .exe
+    /// (<paramref name="exeMachine"/>, the PE machine number) decides, and "64-bit" is all that can be said without one.
+    /// </summary>
+    public static string? ProgramArchitecture(string name, string? listedAs, int? exeMachine, bool osIsArm64)
+    {
+        if (name.Contains("arm64", StringComparison.OrdinalIgnoreCase)) return "arm64";
+        if (name.Contains("(x64", StringComparison.OrdinalIgnoreCase) || name.EndsWith(" x64", StringComparison.OrdinalIgnoreCase)) return "x64";
+        if (listedAs != "x64" || !osIsArm64) return listedAs;
+        return exeMachine switch { 0xAA64 => "arm64", 0x8664 => "x64", _ => "64-bit" };
+    }
+
     private sealed record ProgramRow(string Name, string Version, string? Publisher, string? Installed, string Source, string? Architecture, bool IsFramework);
 
     public async Task<DiagnosticsQueryReply> ProgramsListAsync(ProgramsListRequest request, CancellationToken cancellationToken)
@@ -544,8 +560,29 @@ public sealed partial class WindowsDiagnosticsQueryCommands
 
         if (all is null)
         {
+            // On ARM64 Windows, x64 and ARM64 programs share one uninstall list: the program's own .exe says which it is.
+            var osIsArm64 = OsArchitecture == System.Runtime.InteropServices.Architecture.Arm64;
             var script = $$"""
                 $ErrorActionPreference = 'SilentlyContinue'
+                $readExe = {{(osIsArm64 ? "$true" : "$false")}}
+                function Get-ExeMachine([string]$icon) {
+                    if (-not $readExe -or -not $icon) { return $null }
+                    $p = [Environment]::ExpandEnvironmentVariables($icon).Trim()
+                    $comma = $p.LastIndexOf(',')
+                    if ($comma -gt 3) { $p = $p.Substring(0, $comma) }
+                    $p = $p.Trim('"', ' ')
+                    if (-not $p.EndsWith('.exe', [StringComparison]::OrdinalIgnoreCase) -or $p.StartsWith('\\')) { return $null }
+                    try {
+                        $fs = [IO.File]::Open($p, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]'ReadWrite, Delete')
+                        try {
+                            $buf = New-Object byte[] 4096
+                            $n = $fs.Read($buf, 0, $buf.Length)
+                            $pe = [BitConverter]::ToInt32($buf, 60)
+                            if ($pe -gt 0 -and $pe + 6 -le $n) { return [int][BitConverter]::ToUInt16($buf, $pe + 4) }
+                        } finally { $fs.Dispose() }
+                    } catch {}
+                    return $null
+                }
                 $items = New-Object System.Collections.Generic.List[object]
                 $regPaths = @(
                     @{ Path = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*'; Arch = 'x64' },
@@ -563,6 +600,7 @@ public sealed partial class WindowsDiagnosticsQueryCommands
                             installed = $iso
                             source = 'registry'
                             architecture = $rp.Arch
+                            exeMachine = Get-ExeMachine ([string]$_.DisplayIcon)
                             isFramework = $false
                         })
                     }
@@ -609,7 +647,9 @@ public sealed partial class WindowsDiagnosticsQueryCommands
                         Str(el, "publisher")?.Trim(),
                         Str(el, "installed")?.Trim(),
                         source,
-                        Str(el, "architecture")?.Trim(),
+                        source == "registry"
+                            ? ProgramArchitecture(name, Str(el, "architecture")?.Trim(), Int(el, "exeMachine"), osIsArm64)
+                            : Str(el, "architecture")?.Trim(),
                         isFw));
                 }
             }

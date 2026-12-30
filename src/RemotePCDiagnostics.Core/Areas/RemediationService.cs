@@ -20,6 +20,11 @@ public static class ProcessProtection
         "WmiPrvSE", "WmiPrvSE.exe", "ctfmon", "ctfmon.exe",
         // Installing or removing Windows files right now (ending it can damage the component store), and the sign-in screen.
         "TiWorker", "TiWorker.exe", "TrustedInstaller", "TrustedInstaller.exe", "LogonUI", "LogonUI.exe",
+        // The rest of Windows' own parts: ending one stops an update or repair halfway, locks the person out, or pulls the plug on a virtual machine.
+        "poqexec", "Dism", "DismHost", "sfc", "msiexec", "UsoClient", "MoUsoCoreWorker", "wuauclt", "wuaucltcore",
+        "consent", "CredentialUIBroker", "userinit", "LockAppHost", "NgcIso", "SgrmBroker", "MpCmdRun", "sppsvc", "SppExtComObj",
+        "AggregatorHost", "backgroundTaskHost", "ShellHost", "SearchProtocolHost", "SearchFilterHost", "WmiApSrv", "Secure System",
+        "vmms", "vmcompute", "vmwp",
         // Service-hosting collector: use its Manual-only service recommendation, never generic End task.
         "StandardCollector.Service", "StandardCollector.Service.exe",
         // Linux / macOS core system and session processes
@@ -1588,7 +1593,7 @@ public sealed class RemediationService(
     /// <summary>Runs an in-process settings change; any refusal from Windows is the fix's failure message.</summary>
     internal RemediationResult RestoreFastStartup(int value) => Apply(
         s => s.SetFastStartup(value),
-        "Fast Startup setting restored (full effect after the next restart).",
+        Localization.CoreText.L("Undo.FastStartupRestored"),
         "Couldn't restore Fast Startup (administrator rights required).");
 
     private RemediationResult Apply(Action<ISystemSettings> change, string okMsg, string failMsg)

@@ -169,6 +169,14 @@ public static class AppRemoval
     /// <summary>Card / report wording when every app the fix removes has a verified Store id.</summary>
     public static string StoreUndo => Localization.CoreText.L("Fix.Outcome.StoreUndo");
     public static string StoreUndoMany => Localization.CoreText.L("Fix.Outcome.StoreUndoMany");
+    /// <summary>Card / report wording for a group where undo reinstalls only the apps with a verified Store id.</summary>
+    public static string StoreUndoFor(IReadOnlyCollection<RemovableAppx> apps)
+    {
+        var back = apps.Where(global::RemotePCDiagnostics.Core.Optimizations.StoreReinstall.CanReinstall).Select(a => a.Label).ToList();
+        return back.Count == 0 ? StoreGetBackMany
+            : back.Count == apps.Count ? StoreUndoMany
+            : Localization.CoreText.L("Fix.Outcome.StoreUndoSome", string.Join(", ", back), string.Join(", ", apps.Select(a => a.Label).Except(back)));
+    }
     public static string VendorGetBack(string vendor) => Localization.CoreText.L("Fix.Outcome.VendorGetBack", vendor);
     public static string VendorChip(string vendor) => $"reinstall from {vendor}";
 
@@ -429,8 +437,9 @@ public static class AppRemoval
         {
             var bytes = xbox.All(x => x.Installed.SizeBytes is null) ? (long?)null : xbox.Sum(x => x.Installed.SizeBytes ?? 0);
             var names = string.Join(", ", xbox.Select(x => x.App.Label));
-            var reinstall = global::RemotePCDiagnostics.Core.Optimizations.StoreReinstall.CanReinstallAll(xbox.Select(x => x.App));
-            var getBack = reinstall ? StoreUndoMany : StoreGetBackMany;
+            var xboxApps = xbox.Select(x => x.App).ToList();
+            var reinstall = xboxApps.Any(global::RemotePCDiagnostics.Core.Optimizations.StoreReinstall.CanReinstall);
+            var getBack = StoreUndoFor(xboxApps);
             yield return new MemorySuggestion("remove-xbox", Localization.CoreText.L("Fix.Title.RemoveXboxApps"),
                 $"Windows comes with {MemoryText.Plural(xbox.Count, "Xbox app")} ({names}) and background game recording, which matter only for Xbox and Game Pass games. "
                 + $"{(bytes is > 0 ? $"Together they take {MemoryText.Size(bytes.Value)}." : "Their size couldn't be measured.")} {getBack}",
@@ -439,7 +448,7 @@ public static class AppRemoval
                  "Turns off Game DVR and background recording (this account), sets the Xbox services to start only when needed, and turns off the Xbox cloud-save task.",
                  "You lose: Game Pass and Xbox games, Win+G Game Bar, game clips, Xbox sign-in and cloud saves in PC games. Ordinary (non-Xbox) games still work.",
                  Frees(bytes),
-                 reinstall ? "Undo turns Game DVR, the services and the task back on and reinstalls the apps from the Microsoft Store." : "Undo turns Game DVR, the services and the task back on."],
+                 reinstall ? "Undo turns Game DVR, the services and the task back on and reinstalls the apps the Microsoft Store has." : "Undo turns Game DVR, the services and the task back on."],
                 [new(MemoryActionType.RemoveXboxApps, "", "Remove the Xbox apps",
                     $"Remove the Xbox apps? Xbox and Game Pass games stop working. {getBack} Needs administrator rights.")],
                 Category, null, DefaultOn: false, UndoChip: reinstall ? StoreChip : StoreManualChip, SavingText: bytes is > 0 ? $"~{MemoryText.Size(bytes.Value)} disk" : null,
