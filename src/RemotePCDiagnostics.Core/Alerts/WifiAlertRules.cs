@@ -191,14 +191,14 @@ public sealed class WifiDropTracker
 
     internal static bool IsUserInitiatedReason(string reason) =>
         ContainsAny(reason,
-            "user-initiated", "user initiated", "disconnected by the user", "the user disconnected",
-            "manual disconnect", "explicit disconnect", "requested by the user", "profile deleted",
+            "user-initiated", "user initiated", "user-requested", "disconnected by the user", "the user disconnected",
+            "manual disconnect", "explicit disconnect", "requested by the user", "profile deleted", "connection-removed",
             "0x00000001", "application requested disconnect");
 
     internal static bool IsIntentionalSwitchReason(string reason) =>
         ContainsAny(reason,
             "network switch", "switched to another", "switching network", "profile change",
-            "roaming to another", "connecting to another");
+            "roaming to another", "connecting to another", "new-activation");
 
     /// <summary>Looks only at the reason: the whole message also holds the network's name, which could be "Sleepy Hollow".</summary>
     private static bool ContainsAny(string reason, params string[] needles) =>

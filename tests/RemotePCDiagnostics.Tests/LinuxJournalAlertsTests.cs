@@ -130,5 +130,85 @@ public class LinuxJournalAlertsTests
         Assert.Contains("--priority=0..4", args);
         Assert.Contains("--since=@1765400000", args);
         Assert.Contains("--boot=-1", LinuxJournalAlerts.PreviousBootArguments);
+
+        var wifiArgs = LinuxJournalAlerts.WifiReadArguments(DateTimeOffset.FromUnixTimeSeconds(1_765_400_000));
+        Assert.Contains("--output=json", wifiArgs);
+        Assert.DoesNotContain("--priority=0..4", wifiArgs);
+        Assert.Contains("NetworkManager", wifiArgs);
+        Assert.Contains("wpa_supplicant", wifiArgs);
+    }
+
+    [Fact]
+    public void ClassifyWifi_deduplicates_nm_and_wpa_supplicant_and_raises_wifi_drops_on_repeats()
+    {
+        const long sec = 1_000_000;
+        var journal = string.Join('\n',
+            Line(T0, "<info>  [1.0] device (wlp2s0): Activation: starting connection 'OfficeWifi'", "NetworkManager", "syslog"),
+            Line(T0 + 1 * sec, "wlp2s0: CTRL-EVENT-CONNECTED - Connection to aa:bb:cc:dd:ee:ff completed [id=0 id_str=]", "wpa_supplicant", "syslog"),
+            // Drop 1: both wpa_supplicant and NetworkManager log within 1s -> must count as 1 drop, not 2
+            Line(T0 + 60 * sec, "wlp2s0: CTRL-EVENT-DISCONNECTED bssid=aa:bb:cc:dd:ee:ff reason=4", "wpa_supplicant", "syslog"),
+            Line(T0 + 61 * sec, "<info>  [2.0] device (wlp2s0): state change: activated -> disconnected (reason 'supplicant-disconnect', managed-type: 'full')", "NetworkManager", "syslog"),
+            // Drop 2
+            Line(T0 + 120 * sec, "wlp2s0: CTRL-EVENT-CONNECTED - Connection to aa:bb:cc:dd:ee:ff completed [id=0 id_str=]", "wpa_supplicant", "syslog"),
+            Line(T0 + 180 * sec, "wlp2s0: CTRL-EVENT-DISCONNECTED bssid=aa:bb:cc:dd:ee:ff reason=4", "wpa_supplicant", "syslog"),
+            Line(T0 + 181 * sec, "<info>  [3.0] device (wlp2s0): state change: activated -> disconnected (reason 'carrier-changed', managed-type: 'full')", "NetworkManager", "syslog"),
+            // Drop 3
+            Line(T0 + 240 * sec, "wlp2s0: CTRL-EVENT-CONNECTED - Connection to aa:bb:cc:dd:ee:ff completed [id=0 id_str=]", "wpa_supplicant", "syslog"),
+            Line(T0 + 300 * sec, "wlp2s0: CTRL-EVENT-DISCONNECTED bssid=aa:bb:cc:dd:ee:ff reason=4", "wpa_supplicant", "syslog"),
+            Line(T0 + 301 * sec, "<info>  [4.0] device (wlp2s0): state change: activated -> disconnected (reason 'supplicant-disconnect', managed-type: 'full')", "NetworkManager", "syslog"),
+            // Ethernet cable unplug must be ignored
+            Line(T0 + 310 * sec, "<info>  [5.0] device (enp0s3): state change: activated -> disconnected (reason 'carrier-changed', managed-type: 'full')", "NetworkManager", "syslog"));
+
+        var events = LinuxJournalAlerts.ClassifyWifi(LinuxJournalAlerts.Parse(journal));
+        // 3 disconnects (not 6) + 3 connects; Ethernet ignored
+        Assert.Equal(3, events.Count(e => e.EventId == 8003));
+        Assert.Equal(3, events.Count(e => e.EventId == 8001));
+
+        var tracker = new WifiDropTracker();
+        AlertSignal? raised = null;
+        foreach (var ev in events)
+            raised ??= tracker.Record(ev, Settings);
+
+        Assert.NotNull(raised);
+        Assert.Equal(AlertKinds.WifiDrops, raised!.Kind);
+        Assert.DoesNotContain("OfficeWifi", raised.Summary, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains(raised.Facts!, f => f.Name == "network_hash");
+        Assert.Contains(raised.Facts!, f => f.Name == "ap_bssid_hash");
+    }
+
+    [Fact]
+    public void ClassifyWifi_filters_sleep_user_requested_and_locally_generated_leaving()
+    {
+        const long sec = 1_000_000;
+        var journal = string.Join('\n',
+            Line(T0 + 10 * sec, "<info>  [1.0] device (wlp2s0): state change: activated -> unmanaged (reason 'sleeping', managed-type: 'full')", "NetworkManager", "syslog"),
+            Line(T0 + 20 * sec, "<info>  [2.0] device (wlp2s0): state change: activated -> disconnected (reason 'user-requested', managed-type: 'full')", "NetworkManager", "syslog"),
+            Line(T0 + 30 * sec, "<info>  [3.0] device (wlp2s0): state change: activated -> disconnected (reason 'new-activation', managed-type: 'full')", "NetworkManager", "syslog"),
+            Line(T0 + 40 * sec, "wlp2s0: CTRL-EVENT-DISCONNECTED bssid=aa:bb:cc:dd:ee:ff reason=3 locally_generated=1", "wpa_supplicant", "syslog"));
+
+        var events = LinuxJournalAlerts.ClassifyWifi(LinuxJournalAlerts.Parse(journal));
+        var tracker = new WifiDropTracker();
+        foreach (var ev in events)
+            Assert.Null(tracker.Record(ev, Settings));
+    }
+
+    [Fact]
+    public async Task LinuxAlertReadings_reads_wifi_channel_from_journalctl()
+    {
+        const long sec = 1_000_000;
+        var now = DateTimeOffset.FromUnixTimeMilliseconds((T0 / 1000) + 600_000);
+        var journal = string.Join('\n',
+            Line(T0 + 10 * sec, "wlp2s0: CTRL-EVENT-DISCONNECTED bssid=aa:bb:cc:dd:ee:ff reason=4", "wpa_supplicant", "syslog"),
+            Line(T0 + 20 * sec, "wlp2s0: CTRL-EVENT-SSID-TEMP-DISABLED id=0 ssid=\\\"HomeNet\\\" auth_failures=1 duration=10 reason=WRONG_KEY", "wpa_supplicant", "syslog"));
+
+        var readings = new RemotePCDiagnostics.Agent.LinuxAlertReadings(
+            journalctl: args => args.Contains("wpa_supplicant") ? journal : "",
+            now: () => now,
+            isWifiInterface: i => i.StartsWith("wl", StringComparison.Ordinal));
+
+        var res = await readings.ReadAsync(AlertReadings.Events(WifiDropTracker.WlanChannel), 0, TimeSpan.FromHours(1), CancellationToken.None);
+        Assert.Null(res.Error);
+        var events = AlertReadings.ToEvents(WifiDropTracker.WlanChannel, res);
+        Assert.Equal([8003, 11006], events.Select(e => e.EventId));
     }
 }
