@@ -470,6 +470,14 @@ public sealed class ElevationService : IElevationContext, IElevatedCommandBridge
         return await client.ReadAgentEnrollmentAsync(ct).ConfigureAwait(false);
     }
 
+    public async Task<ShopBenchmarkUploadResult?> UploadBenchmarkAsync(string payloadJson, CancellationToken ct = default)
+    {
+        var client = ConnectedOrNull();
+        if (client is null)
+            return null;
+        return await client.UploadBenchmarkAsync(payloadJson, ct).ConfigureAwait(false);
+    }
+
     public async Task<Security.DeviceEncryptionSupport?> ReadDeviceEncryptionSupportAsync(CancellationToken ct = default)
     {
         var client = ConnectedOrNull();

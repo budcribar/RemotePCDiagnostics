@@ -1234,6 +1234,11 @@ field rpcd.agent.v1.UpdateRpcdRequest.5 optional string approved_by
 field rpcd.agent.v1.UpdateRpcdRequest.6 optional string busy_reason
 field rpcd.agent.v1.UpdateRpcdRequest.7 repeated string relaunch_arguments
 field rpcd.agent.v1.UpdateStatusRequest.1 optional string request_id
+field rpcd.agent.v1.UploadBenchmarkRequest.1 string payload_json
+field rpcd.agent.v1.UploadBenchmarkResponse.1 string outcome
+field rpcd.agent.v1.UploadBenchmarkResponse.2 optional string compare_url
+field rpcd.agent.v1.UploadBenchmarkResponse.3 optional int32 computers
+field rpcd.agent.v1.UploadBenchmarkResponse.4 optional string error
 field rpcd.agent.v1.VendorBiosInstaller.1 rpcd.agent.v1.BiosVendor vendor
 field rpcd.agent.v1.VendorBiosInstaller.2 rpcd.agent.v1.BiosInstallMode install_mode
 field rpcd.agent.v1.VendorBiosInstaller.3 optional string package_path
@@ -1466,6 +1471,8 @@ message rpcd.agent.v1.SystemSettingRequest
 message rpcd.agent.v1.TaskWakeToRunRequest
 message rpcd.agent.v1.UpdateRpcdRequest
 message rpcd.agent.v1.UpdateStatusRequest
+message rpcd.agent.v1.UploadBenchmarkRequest
+message rpcd.agent.v1.UploadBenchmarkResponse
 message rpcd.agent.v1.VendorBiosInstaller
 message rpcd.agent.v1.VendorDriverInstall
 message rpcd.agent.v1.VendorDriverInstallDetail
@@ -1557,5 +1564,6 @@ rpc rpcd.agent.v1.AgentControl/StopProcess(rpcd.agent.v1.StopProcessRequest) ret
 rpc rpcd.agent.v1.AgentControl/SuspendBitLocker(rpcd.agent.v1.SuspendBitLockerRequest) returns (rpcd.agent.v1.OperationOutcome)
 rpc rpcd.agent.v1.AgentControl/SyncSystemTime(rpcd.agent.v1.SyncSystemTimeRequest) returns (rpcd.agent.v1.OperationOutcome)
 rpc rpcd.agent.v1.AgentControl/UpdateRpcd(rpcd.agent.v1.UpdateRpcdRequest) returns (stream rpcd.agent.v1.OperationUpdate)
+rpc rpcd.agent.v1.AgentControl/UploadBenchmark(rpcd.agent.v1.UploadBenchmarkRequest) returns (rpcd.agent.v1.UploadBenchmarkResponse)
 rpc rpcd.agent.v1.AgentControl/WatchOperation(rpcd.agent.v1.WatchOperationRequest) returns (stream rpcd.agent.v1.OperationUpdate)
 rpc rpcd.agent.v1.AgentControl/WriteState(rpcd.agent.v1.WriteStateRequest) returns (rpcd.agent.v1.OperationOutcome)

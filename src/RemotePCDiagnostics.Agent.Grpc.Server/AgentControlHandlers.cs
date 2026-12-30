@@ -30,6 +30,7 @@ public sealed class AgentControlHandlers
     // Status, enrollment, update status
     public Func<CancellationToken, Task<EnrollmentFacts>>? GetEnrollmentAsync { get; init; }
     public Func<UpdateStatusRequest, CancellationToken, Task<RpcdUpdateStatus>>? GetUpdateStatusAsync { get; init; }
+    public Func<UploadBenchmarkRequest, CancellationToken, Task<UploadBenchmarkResponse>>? UploadBenchmarkAsync { get; init; }
 
     // OS-neutral domain reads
     public Func<CancellationToken, Task<HardwareInventorySnapshot>>? ReadHardwareInventoryAsync { get; init; }
