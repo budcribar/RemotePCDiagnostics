@@ -181,6 +181,7 @@ public sealed class ChecksCommands(
         var shown = !finished ? null
             : payload is AreaReport area ? (offerableFixes is null ? area : offerableFixes(area))
             : payload is SecurityAuditReport audit ? (offerableFixes is null ? SecurityAuditFixes.ToAreaReport(audit) : offerableFixes(SecurityAuditFixes.ToAreaReport(audit)))
+            : payload is WindowsIntegrityResults integrity ? (integrity.ToAreaReport(r) is { } scans && offerableFixes is not null ? offerableFixes(scans) : integrity.ToAreaReport(r))
             : payload is HardwareInventory inventory ? HardwareInventoryReport.Build(inventory, r.Status, r.Message)
             : null;
         var fields = finished ? CheckResultFields.For(module.Name, payload, shown) : null;

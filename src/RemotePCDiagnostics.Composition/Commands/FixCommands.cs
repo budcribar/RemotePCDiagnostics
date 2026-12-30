@@ -37,6 +37,7 @@ public sealed class FixCommands(
         {
             AreaReport area => area,
             SecurityAuditReport audit => SecurityAuditFixes.ToAreaReport(audit),
+            WindowsIntegrityResults integrity => integrity.ToAreaReport(result),
             _ => null,
         };
         if (kind is RowKind.NotRun or RowKind.Running || raw is null)
@@ -88,7 +89,7 @@ public sealed class FixCommands(
             return;
         if (module is SecurityAuditModule audit && store.Get(module.Name).Payload is SecurityAuditReport { NeedsAttention.Count: > 0 } rep)
             audit.RecheckOnNextRun(rep.NeedsAttention.Select(f => f.Id));
-        var again = module is WindowsIntegrityModule ? screen.RunSingleAsync(module) : diagnostics.RefreshQuietlyAsync(module.Name);
+        var again = module is WindowsIntegrityModule or IWindowsIntegrityOrchestrator ? screen.RunSingleAsync(module) : diagnostics.RefreshQuietlyAsync(module.Name);
         _ = again.ContinueWith(t => _ = t.Exception, TaskContinuationOptions.OnlyOnFaulted);
     }
 

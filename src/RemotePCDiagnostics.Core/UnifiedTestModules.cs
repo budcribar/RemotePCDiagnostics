@@ -260,6 +260,17 @@ public sealed class WindowsIntegrityDiagnosticModule(DismScanHealthModule dism, 
 public sealed record WindowsIntegrityResults(DiagnosticResult Dism, DiagnosticResult? Sfc)
 {
     public IReadOnlyList<DiagnosticResult> Components => Sfc is null ? [Dism] : [Dism, Sfc];
+
+    /// <summary>
+    /// Both scans' cards in one report, so remote tools read the evidence and the repairs the page offers. Each scan calls its card
+    /// "integrity", so here the card id is the scan's own name. Null when neither scan has a report.
+    /// </summary>
+    public AreaReport? ToAreaReport(DiagnosticResult combined)
+    {
+        var cards = Components.Where(c => !c.Cancelled).SelectMany(c => c.Report() is AreaReport report
+            ? report.Cards.Select(card => card with { Id = c.ModuleName.ToLowerInvariant() }) : []).ToList();
+        return cards.Count == 0 ? null : new(cards, combined.Message, combined.Status);
+    }
 }
 public sealed record BenchmarkDiagnosticResults(BenchmarkRun? Before, BenchmarkRun? After, BenchmarkRun Latest);
 public sealed record PointerTestDiagnosticPayload(PhysicalBenchQaSnapshot Qa, PointerTestSnapshot Pointer);
