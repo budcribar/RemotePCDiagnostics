@@ -141,7 +141,7 @@ public class WindowsRepairTests
         Assert.Contains("No restart needed", WindowsRepair.ParseDism(DismOk, 0).Summary);
         Assert.Contains("restart finishes", WindowsRepair.ParseDism(DismOk, 3010).Summary);
         Assert.True(WindowsRepair.ParseCleanup("The operation completed successfully.", 3010).Reboot);
-        Assert.False(WindowsRepair.ParseCleanup("The operation completed successfully.", 0).Reboot);
+        Assert.True(WindowsRepair.ParseCleanup("The operation completed successfully.", 0).Reboot);
     }
 
     [Fact]

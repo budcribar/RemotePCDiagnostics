@@ -117,7 +117,10 @@ public static class WindowsRepair
         return (DiagnosticStatus.Ok, string.Join("; ", parts) + ".", false);
     }
 
-    /// <summary>DISM /StartComponentCleanup output (English) + exit code → status and plain summary.</summary>
+    /// <summary>
+    /// DISM /StartComponentCleanup output (English) + exit code → status and plain summary. A finished cleanup always asks for a restart, even
+    /// when DISM doesn't: until then scans and repairs of the store ran into their time limit (4 minutes after the restart, over 30 before it).
+    /// </summary>
     public static (DiagnosticStatus Status, string Summary, bool Reboot) ParseCleanup(string output, int? exitCode)
     {
         var o = output ?? "";
@@ -125,7 +128,7 @@ public static class WindowsRepair
         if (Has(o, PendingOperationsCode) || exitCode == unchecked((int)0x800f0806))
             return (DiagnosticStatus.Error, "Windows is waiting for a restart to finish an earlier update or repair (0x800F0806). Restart the PC, then clean up again.", true);
         if (exitCode is 0 or RebootRequiredExitCode && (Has(o, "operation completed successfully") || o.Length == 0))
-            return (DiagnosticStatus.Ok, reboot ? Localization.CoreText.L("Fix.Outcome.ComponentStoreCleanedReboot") : Localization.CoreText.L("Fix.Outcome.ComponentStoreCleaned"), reboot);
+            return (DiagnosticStatus.Ok, reboot ? Localization.CoreText.L("Fix.Outcome.ComponentStoreCleanedReboot") : Localization.CoreText.L("Fix.Outcome.ComponentStoreCleaned"), true);
         if (exitCode is null) return (DiagnosticStatus.Error, "DISM didn't finish (no exit code). " + ElevationService.AdminRepairHint, reboot);
         return (DiagnosticStatus.Error, $"DISM couldn't clean up the component store (exit code {ExitCodeText(exitCode.Value)}). See the output.", reboot);
     }
