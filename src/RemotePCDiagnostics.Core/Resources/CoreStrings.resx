@@ -2666,4 +2666,682 @@ Undoing changes needs the Agent, which asks for administrator approval when it s
   <data name="Summary.UptimeUp" xml:space="preserve">
     <value>Up {0}</value>
   </data>
+  <data name="Hw.MemorySummary" xml:space="preserve">
+    <value>{0} memory</value>
+  </data>
+  <data name="Hw.DriveOne" xml:space="preserve">
+    <value>1 drive</value>
+  </data>
+  <data name="Hw.DriveOneWithSize" xml:space="preserve">
+    <value>1 drive ({0})</value>
+  </data>
+  <data name="Hw.DrivesMany" xml:space="preserve">
+    <value>{0} drives</value>
+  </data>
+  <data name="Hw.NotAvailable" xml:space="preserve">
+    <value>Hardware details are not available on this PC.</value>
+  </data>
+  <data name="Bench.Word.Faster" xml:space="preserve">
+    <value>faster</value>
+  </data>
+  <data name="Bench.Word.Slower" xml:space="preserve">
+    <value>slower</value>
+  </data>
+  <data name="Bench.Word.Shorter" xml:space="preserve">
+    <value>shorter</value>
+  </data>
+  <data name="Bench.Word.Longer" xml:space="preserve">
+    <value>longer</value>
+  </data>
+  <data name="Bench.Word.Less" xml:space="preserve">
+    <value>less</value>
+  </data>
+  <data name="Bench.Word.More" xml:space="preserve">
+    <value>more</value>
+  </data>
+  <data name="Bench.Word.Fewer" xml:space="preserve">
+    <value>fewer</value>
+  </data>
+  <data name="Bench.Word.Lower" xml:space="preserve">
+    <value>lower</value>
+  </data>
+  <data name="Bench.Word.Higher" xml:space="preserve">
+    <value>higher</value>
+  </data>
+  <data name="Bench.DeltaUncertain" xml:space="preserve">
+    <value>{0}% {1}; needs confirmation</value>
+  </data>
+  <data name="Bench.DeltaDiskFreed" xml:space="preserve">
+    <value>+{0} GB freed</value>
+  </data>
+  <data name="Bench.DeltaDiskUsed" xml:space="preserve">
+    <value>-{0} GB used</value>
+  </data>
+  <data name="Bench.DeltaMemFreed" xml:space="preserve">
+    <value>{0} MB freed ({1}% {2})</value>
+  </data>
+  <data name="Bench.DeltaMemMore" xml:space="preserve">
+    <value>{0} MB more ({1}% {2})</value>
+  </data>
+  <data name="Bench.DeltaCount" xml:space="preserve">
+    <value>{0} {1}</value>
+  </data>
+  <data name="Bench.DeltaPercent" xml:space="preserve">
+    <value>{0}% {1}</value>
+  </data>
+  <data name="Bench.SentenceNotMeasured" xml:space="preserve">
+    <value>{0}: not measured</value>
+  </data>
+  <data name="Bench.SentenceNotMeasuredWithNote" xml:space="preserve">
+    <value>{0}: not measured ({1})</value>
+  </data>
+  <data name="Bench.SentenceNoChange" xml:space="preserve">
+    <value>{0}: {1} → {2} (no measurable change)</value>
+  </data>
+  <data name="Bench.UncertainOneBefore" xml:space="preserve">
+    <value>one before measurement</value>
+  </data>
+  <data name="Bench.UncertainOneAfter" xml:space="preserve">
+    <value>one after measurement</value>
+  </data>
+  <data name="Bench.UncertainVariedBefore" xml:space="preserve">
+    <value>before runs varied by {0}%</value>
+  </data>
+  <data name="Bench.UncertainVariedAfter" xml:space="preserve">
+    <value>after runs varied by {0}%</value>
+  </data>
+  <data name="Bench.UncertainNote" xml:space="preserve">
+    <value>The change is within how much the runs varied ({0}, {1}). Repeat under the same conditions to confirm.</value>
+  </data>
+  <data name="Bench.NoBeforeResult" xml:space="preserve">
+    <value>no before result</value>
+  </data>
+  <data name="Bench.NoAfterResult" xml:space="preserve">
+    <value>no after result</value>
+  </data>
+  <data name="Bench.NoBreakdown" xml:space="preserve">
+    <value>no breakdown</value>
+  </data>
+  <data name="Bench.DetailBeforeAfter" xml:space="preserve">
+    <value>Before: {0}. After: {1}.</value>
+  </data>
+  <data name="Bench.BootBreakdown" xml:space="preserve">
+    <value>until the desktop {0} s + settling after sign-in {1} s</value>
+  </data>
+  <data name="Bench.SpeedometerCleanProfile" xml:space="preserve">
+    <value>clean profile</value>
+  </data>
+  <data name="Fix.Title.StopStartup" xml:space="preserve">
+    <value>Stop {0} from starting with Windows?</value>
+  </data>
+  <data name="Fix.Title.StopWaking" xml:space="preserve">
+    <value>Stop {0} from waking the PC?</value>
+  </data>
+  <data name="Fix.Title.EnableSystemProtection" xml:space="preserve">
+    <value>Turn on System Protection on {0}:?</value>
+  </data>
+  <data name="Fix.Title.ScanHardwareChanges" xml:space="preserve">
+    <value>Scan for hardware changes?</value>
+  </data>
+  <data name="Fix.Title.CleanTempRecycleBin" xml:space="preserve">
+    <value>Clean up temporary files &amp; Recycle Bin?</value>
+  </data>
+  <data name="Fix.Title.CleanTempTrash" xml:space="preserve">
+    <value>Clean up temporary files &amp; Trash?</value>
+  </data>
+  <data name="Fix.Title.FlushDnsAndRenewIp" xml:space="preserve">
+    <value>Flush DNS cache &amp; renew IP address?</value>
+  </data>
+  <data name="Fix.Title.SetPublicDns" xml:space="preserve">
+    <value>Use Cloudflare &amp; Google DNS on {0}?</value>
+  </data>
+  <data name="Fix.Title.ResetDhcpDns" xml:space="preserve">
+    <value>Reset DNS to automatic (DHCP) on {0}?</value>
+  </data>
+  <data name="Fix.Title.CleanUpComponentStore" xml:space="preserve">
+    <value>Clean up the Windows component store?</value>
+  </data>
+  <data name="Fix.Title.RepairComponentStore" xml:space="preserve">
+    <value>Repair the Windows component store (DISM RestoreHealth)?</value>
+  </data>
+  <data name="Fix.Title.RepairSystemFiles" xml:space="preserve">
+    <value>Repair protected system files (SFC /scannow)?</value>
+  </data>
+  <data name="Fix.Title.RepairWindowsSystemFiles" xml:space="preserve">
+    <value>Repair system files (DISM RestoreHealth, then SFC /scannow)?</value>
+  </data>
+  <data name="Fix.Title.DismRestoreHealth" xml:space="preserve">
+    <value>Repair Windows component store (DISM RestoreHealth)</value>
+  </data>
+  <data name="Fix.Title.SfcScanNow" xml:space="preserve">
+    <value>Repair protected system files (SFC /scannow)</value>
+  </data>
+  <data name="Fix.Title.CheckDriverUpdates" xml:space="preserve">
+    <value>Check &amp; install driver updates?</value>
+  </data>
+  <data name="Fix.Title.CheckWindowsUpdates" xml:space="preserve">
+    <value>Check &amp; install Windows updates?</value>
+  </data>
+  <data name="Fix.Title.CloseAndRetryWindowsUpdates" xml:space="preserve">
+    <value>Close running apps &amp; retry Windows updates?</value>
+  </data>
+  <data name="Fix.Title.SetBalancedPowerPlan" xml:space="preserve">
+    <value>Switch to Balanced power plan?</value>
+  </data>
+  <data name="Fix.Title.DisableFastStartup" xml:space="preserve">
+    <value>Turn off Windows Fast Startup?</value>
+  </data>
+  <data name="Fix.Title.LimitBatteryCharge" xml:space="preserve">
+    <value>Limit battery charging to about 80%?</value>
+  </data>
+  <data name="Fix.Title.DisableSystemProxy" xml:space="preserve">
+    <value>Disable Windows system HTTP proxy?</value>
+  </data>
+  <data name="Fix.Title.OptimizeSsd" xml:space="preserve">
+    <value>Optimize / Retrim {0}?</value>
+  </data>
+  <data name="Fix.Title.EnableStorageSense" xml:space="preserve">
+    <value>Turn on Windows Storage Sense?</value>
+  </data>
+  <data name="Fix.Title.ResetMaxProcessorState" xml:space="preserve">
+    <value>Set maximum processor state on AC to 100%?</value>
+  </data>
+  <data name="Fix.Title.EnlargeRestorePointStorage" xml:space="preserve">
+    <value>Give restore points more room on {0}:?</value>
+  </data>
+  <data name="Fix.Title.CreateRestorePoint" xml:space="preserve">
+    <value>Create a System Restore point on {0}:?</value>
+  </data>
+  <data name="Fix.Title.RestartDevice" xml:space="preserve">
+    <value>Restart {0}?</value>
+  </data>
+  <data name="Fix.Title.EnableDevice" xml:space="preserve">
+    <value>Enable {0}?</value>
+  </data>
+  <data name="Fix.Title.DisableOfficeAddin" xml:space="preserve">
+    <value>Turn off {0}?</value>
+  </data>
+  <data name="Fix.Title.RemoveApp" xml:space="preserve">
+    <value>Remove {0}</value>
+  </data>
+  <data name="Fix.Title.UninstallApp" xml:space="preserve">
+    <value>Uninstall {0}</value>
+  </data>
+  <data name="Fix.Title.RemoveNarratorAddons" xml:space="preserve">
+    <value>Remove Narrator's Office add-ons</value>
+  </data>
+  <data name="Fix.Title.RemoveXboxApps" xml:space="preserve">
+    <value>Remove the Xbox apps and turn off Game DVR</value>
+  </data>
+  <data name="Fix.Title.StopSilentAppInstalls" xml:space="preserve">
+    <value>Stop Windows installing promoted apps by itself</value>
+  </data>
+  <data name="Fix.Title.TurnOffSearchHighlights" xml:space="preserve">
+    <value>Turn off Search highlights</value>
+  </data>
+  <data name="Fix.Title.TurnOffTransparency" xml:space="preserve">
+    <value>Turn off transparency effects</value>
+  </data>
+  <data name="Fix.Title.TurnOffWidgets" xml:space="preserve">
+    <value>Turn off Widgets</value>
+  </data>
+  <data name="Fix.Title.ShrinkHibernateFile" xml:space="preserve">
+    <value>Shrink the hibernation file (hiberfil.sys)</value>
+  </data>
+  <data name="Fix.Title.SkipOfficeStartScreen" xml:space="preserve">
+    <value>Skip the Office start screen</value>
+  </data>
+  <data name="Fix.Title.SetPdfDefaultPrinter" xml:space="preserve">
+    <value>Make Microsoft Print to PDF the default printer</value>
+  </data>
+  <data name="Fix.Title.DisableOfficeOptionalExperiences" xml:space="preserve">
+    <value>Turn off Office's optional online extras</value>
+  </data>
+  <data name="Sec.Pua.Button" xml:space="preserve">
+    <value>Turn on PUA blocking</value>
+  </data>
+  <data name="Sec.Pua.Done" xml:space="preserve">
+    <value>Turned on potentially unwanted app blocking.</value>
+  </data>
+  <data name="Sec.NetworkProtection.Button" xml:space="preserve">
+    <value>Turn on network protection</value>
+  </data>
+  <data name="Sec.NetworkProtection.Done" xml:space="preserve">
+    <value>Turned on network protection.</value>
+  </data>
+  <data name="Sec.CloudProtection.Button" xml:space="preserve">
+    <value>Turn on cloud-delivered protection</value>
+  </data>
+  <data name="Sec.CloudProtection.Done" xml:space="preserve">
+    <value>Turned on cloud-delivered protection.</value>
+  </data>
+  <data name="Sec.AsrRules.Button" xml:space="preserve">
+    <value>Turn on 5 protection rules</value>
+  </data>
+  <data name="Sec.AsrRules.Done" xml:space="preserve">
+    <value>Turned on 5 Attack Surface Reduction rules.</value>
+  </data>
+  <data name="Sec.Llmnr.Button" xml:space="preserve">
+    <value>Turn off LLMNR</value>
+  </data>
+  <data name="Sec.Llmnr.Done" xml:space="preserve">
+    <value>Turned off LLMNR.</value>
+  </data>
+  <data name="Sec.AutoRun.Button" xml:space="preserve">
+    <value>Turn off AutoRun</value>
+  </data>
+  <data name="Sec.AutoRun.Done" xml:space="preserve">
+    <value>Turned off AutoRun for all drives.</value>
+  </data>
+  <data name="Sec.GuestLogons.Button" xml:space="preserve">
+    <value>Turn off insecure guest logons</value>
+  </data>
+  <data name="Sec.GuestLogons.Done" xml:space="preserve">
+    <value>Turned off insecure guest logons.</value>
+  </data>
+  <data name="Sec.NoLmHash.Button" xml:space="preserve">
+    <value>Stop storing LM password hashes</value>
+  </data>
+  <data name="Sec.NoLmHash.Done" xml:space="preserve">
+    <value>Disabled storing LAN Manager password hashes.</value>
+  </data>
+  <data name="Sec.SmbPlaintext.Button" xml:space="preserve">
+    <value>Block unencrypted SMB passwords</value>
+  </data>
+  <data name="Sec.SmbPlaintext.Done" xml:space="preserve">
+    <value>Blocked unencrypted SMB passwords.</value>
+  </data>
+  <data name="Sec.WDigest.Button" xml:space="preserve">
+    <value>Disable WDigest credential caching</value>
+  </data>
+  <data name="Sec.WDigest.Done" xml:space="preserve">
+    <value>Disabled WDigest plaintext credential caching.</value>
+  </data>
+  <data name="Sec.PrintNightmareInstall.Button" xml:space="preserve">
+    <value>Require admin prompt for new printer drivers</value>
+  </data>
+  <data name="Sec.PrintNightmareInstall.Done" xml:space="preserve">
+    <value>Required elevation prompt for new Point and Print driver installs.</value>
+  </data>
+  <data name="Sec.PrintNightmareUpdate.Button" xml:space="preserve">
+    <value>Require admin prompt for printer driver updates</value>
+  </data>
+  <data name="Sec.PrintNightmareUpdate.Done" xml:space="preserve">
+    <value>Required elevation prompt for Point and Print driver updates.</value>
+  </data>
+  <data name="Sec.FirewallDomain.Button" xml:space="preserve">
+    <value>Turn on Domain firewall</value>
+  </data>
+  <data name="Sec.FirewallDomain.Done" xml:space="preserve">
+    <value>Turned on Windows Firewall (Domain profile).</value>
+  </data>
+  <data name="Sec.FirewallDomainInbound.Button" xml:space="preserve">
+    <value>Block inbound connections (Domain)</value>
+  </data>
+  <data name="Sec.FirewallDomainInbound.Done" xml:space="preserve">
+    <value>Blocked unsolicited inbound connections (Domain profile).</value>
+  </data>
+  <data name="Sec.FirewallPrivate.Button" xml:space="preserve">
+    <value>Turn on Private firewall</value>
+  </data>
+  <data name="Sec.FirewallPrivate.Done" xml:space="preserve">
+    <value>Turned on Windows Firewall (Private profile).</value>
+  </data>
+  <data name="Sec.FirewallPrivateInbound.Button" xml:space="preserve">
+    <value>Block inbound connections (Private)</value>
+  </data>
+  <data name="Sec.FirewallPrivateInbound.Done" xml:space="preserve">
+    <value>Blocked unsolicited inbound connections (Private profile).</value>
+  </data>
+  <data name="Sec.FirewallPublic.Button" xml:space="preserve">
+    <value>Turn on Public firewall</value>
+  </data>
+  <data name="Sec.FirewallPublic.Done" xml:space="preserve">
+    <value>Turned on Windows Firewall (Public profile).</value>
+  </data>
+  <data name="Sec.FirewallPublicInbound.Button" xml:space="preserve">
+    <value>Block inbound connections (Public)</value>
+  </data>
+  <data name="Sec.FirewallPublicInbound.Done" xml:space="preserve">
+    <value>Blocked unsolicited inbound connections (Public profile).</value>
+  </data>
+  <data name="Sec.Vbs.Button" xml:space="preserve">
+    <value>Enable Virtualization-based security</value>
+  </data>
+  <data name="Sec.Vbs.Done" xml:space="preserve">
+    <value>Enabled Virtualization-based security (PC reboot required to take effect).</value>
+  </data>
+  <data name="Sec.Hvci.Button" xml:space="preserve">
+    <value>Enable Memory integrity (HVCI)</value>
+  </data>
+  <data name="Sec.Hvci.Done" xml:space="preserve">
+    <value>Enabled Memory integrity (HVCI) (PC reboot required to take effect).</value>
+  </data>
+  <data name="Sec.AccountLockout.Button" xml:space="preserve">
+    <value>Set account lockout threshold to 10</value>
+  </data>
+  <data name="Sec.AccountLockout.Done" xml:space="preserve">
+    <value>Set account lockout threshold to 10 invalid attempts.</value>
+  </data>
+  <data name="Sec.ReversibleEncryption.Button" xml:space="preserve">
+    <value>Turn off reversible password encryption</value>
+  </data>
+  <data name="Sec.ReversibleEncryption.Done" xml:space="preserve">
+    <value>Turned off storing passwords with reversible encryption.</value>
+  </data>
+  <data name="Sec.SmbV1.Button" xml:space="preserve">
+    <value>Disable SMBv1 support</value>
+  </data>
+  <data name="Sec.SmbV1.Done" xml:space="preserve">
+    <value>Disabled SMBv1 support (PC reboot required to complete).</value>
+  </data>
+  <data name="Fix.DonePrefix" xml:space="preserve">
+    <value>Done: {0}</value>
+  </data>
+  <data name="Fix.UndonePrefix" xml:space="preserve">
+    <value>Undone: {0}</value>
+  </data>
+  <data name="Fix.Outcome.Deferred" xml:space="preserve">
+    <value>Takes effect next launch or after a restart; no change measured yet.</value>
+  </data>
+  <data name="Fix.Outcome.CouldNotMeasureMemory" xml:space="preserve">
+    <value>Couldn't measure memory before and after.</value>
+  </data>
+  <data name="Fix.Outcome.MemoryRange" xml:space="preserve">
+    <value>Available RAM {0} → {1} GB (used {2}% → {3}%).</value>
+  </data>
+  <data name="Fix.Outcome.FreedMemory" xml:space="preserve">
+    <value>Freed about {0}. {1}</value>
+  </data>
+  <data name="Fix.Outcome.NoMemoryFreed" xml:space="preserve">
+    <value>No memory freed: other apps used {0} more meanwhile. {1}</value>
+  </data>
+  <data name="Fix.Outcome.NoMeasurableChange" xml:space="preserve">
+    <value>No measurable change. {0}</value>
+  </data>
+  <data name="Fix.Outcome.StartupDisabled" xml:space="preserve">
+    <value>{0} won't start with Windows any more. It still works when you open it.</value>
+  </data>
+  <data name="Fix.Outcome.StartupDisabledUser" xml:space="preserve">
+    <value>{0} won't start with Windows (your account only).</value>
+  </data>
+  <data name="Fix.Outcome.StoreUndo" xml:space="preserve">
+    <value>Undo reinstalls it from the Microsoft Store for the signed-in account (needs internet); its settings and data aren't restored.</value>
+  </data>
+  <data name="Fix.Outcome.StoreUndoMany" xml:space="preserve">
+    <value>Undo reinstalls them from the Microsoft Store for the signed-in account (needs internet); their settings and data aren't restored.</value>
+  </data>
+  <data name="Fix.Outcome.StoreGetBack" xml:space="preserve">
+    <value>To get it back, reinstall it from the Microsoft Store.</value>
+  </data>
+  <data name="Fix.Outcome.StoreGetBackMany" xml:space="preserve">
+    <value>To get them back, reinstall them from the Microsoft Store.</value>
+  </data>
+  <data name="Fix.Outcome.RetiredGetBack" xml:space="preserve">
+    <value>Microsoft has retired it, so it may not be available to reinstall.</value>
+  </data>
+  <data name="Fix.Outcome.VendorGetBack" xml:space="preserve">
+    <value>To get it back, reinstall it from {0}.</value>
+  </data>
+  <data name="Fix.Outcome.AppRemovedAllUsers" xml:space="preserve">
+    <value>{0} removed for every account on this PC.</value>
+  </data>
+  <data name="Fix.Outcome.FreedAbout" xml:space="preserve">
+    <value>Freed about {0}.</value>
+  </data>
+  <data name="Fix.Outcome.RemovedAppsList" xml:space="preserve">
+    <value>Removed {0}</value>
+  </data>
+  <data name="Fix.Outcome.AboutFreedParen" xml:space="preserve">
+    <value>(about {0} freed)</value>
+  </data>
+  <data name="Fix.Outcome.GameDvrOff" xml:space="preserve">
+    <value>Game DVR and background recording turned off.</value>
+  </data>
+  <data name="Fix.Outcome.ServicesStartWhenNeeded" xml:space="preserve">
+    <value>{0} set to start only when needed.</value>
+  </data>
+  <data name="Fix.Outcome.XboxCloudSaveOff" xml:space="preserve">
+    <value>Xbox cloud-save task turned off.</value>
+  </data>
+  <data name="Fix.Outcome.UndoTurnsSettingsBackOn" xml:space="preserve">
+    <value>Undo turns those settings back on.</value>
+  </data>
+  <data name="Fix.Outcome.PromotedAppsOff" xml:space="preserve">
+    <value>Windows won't install promoted apps or show app suggestions for this account.</value>
+  </data>
+  <data name="Fix.Outcome.PromotedAppsOffPartial" xml:space="preserve">
+    <value>Windows won't install promoted apps or show app suggestions for this account ({0} of the settings couldn't be changed).</value>
+  </data>
+  <data name="Fix.Outcome.UndoTurnsThemBackOn" xml:space="preserve">
+    <value>Undo turns them back on.</value>
+  </data>
+  <data name="Fix.Outcome.TakesFullEffectRestart" xml:space="preserve">
+    <value>Takes full effect after a restart.</value>
+  </data>
+  <data name="Fix.Outcome.WidgetsOff" xml:space="preserve">
+    <value>Widgets turned off for everyone on this PC.</value>
+  </data>
+  <data name="Fix.Outcome.WidgetsOffAndEnded" xml:space="preserve">
+    <value>Widgets turned off for everyone on this PC and its background processes ended.</value>
+  </data>
+  <data name="Fix.Outcome.SearchHighlightsOff" xml:space="preserve">
+    <value>Search highlights turned off.</value>
+  </data>
+  <data name="Fix.Outcome.SearchHighlightsOffPartial" xml:space="preserve">
+    <value>Search highlights turned off (this account's Settings toggle couldn't be changed; the policy still applies).</value>
+  </data>
+  <data name="Fix.Outcome.TransparencyOff" xml:space="preserve">
+    <value>Transparency effects turned off (this account).</value>
+  </data>
+  <data name="Fix.Outcome.TransparencyAlreadyOff" xml:space="preserve">
+    <value>Transparency effects are already off.</value>
+  </data>
+  <data name="Fix.ServiceStart.Automatic" xml:space="preserve">
+    <value>Automatic</value>
+  </data>
+  <data name="Fix.ServiceStart.AutomaticDelayed" xml:space="preserve">
+    <value>AutomaticDelayed</value>
+  </data>
+  <data name="Fix.ServiceStart.Manual" xml:space="preserve">
+    <value>Manual</value>
+  </data>
+  <data name="Fix.ServiceStart.Disabled" xml:space="preserve">
+    <value>Disabled</value>
+  </data>
+  <data name="Fix.Outcome.ServiceSetTo" xml:space="preserve">
+    <value>{0} set to {1} (was {2}).</value>
+  </data>
+  <data name="Fix.Outcome.SystemProtectionOn" xml:space="preserve">
+    <value>Turned on System Protection on {0}:.</value>
+  </data>
+  <data name="Fix.Outcome.ScannedHardware" xml:space="preserve">
+    <value>Scanned for hardware changes.</value>
+  </data>
+  <data name="Fix.Outcome.CleanedTempRecycleBin" xml:space="preserve">
+    <value>Cleaned {0} temporary file(s) ({1} freed) and emptied the Recycle Bin.</value>
+  </data>
+  <data name="Fix.Outcome.CleanedTempTrash" xml:space="preserve">
+    <value>Cleaned {0} temporary file(s) ({1} freed) and emptied the Trash.</value>
+  </data>
+  <data name="Fix.Outcome.CleanedTempSimple" xml:space="preserve">
+    <value>Cleaned temporary files and emptied the Recycle Bin.</value>
+  </data>
+  <data name="Fix.Outcome.FlushedDnsRenewed" xml:space="preserve">
+    <value>Flushed DNS cache and renewed IP configuration.</value>
+  </data>
+  <data name="Fix.Outcome.FlushedDnsOnly" xml:space="preserve">
+    <value>Flushed DNS cache (IP lease renewal wasn't needed or uses static IP).</value>
+  </data>
+  <data name="Fix.Outcome.ConfiguredPublicDns" xml:space="preserve">
+    <value>Configured {0} to use Cloudflare (1.1.1.1) and Google (8.8.8.8) DNS.</value>
+  </data>
+  <data name="Fix.Outcome.ResetDhcpDns" xml:space="preserve">
+    <value>Reset DNS on {0} to automatic (DHCP).</value>
+  </data>
+  <data name="Fix.Outcome.AllDriversUpToDate" xml:space="preserve">
+    <value>All drivers are up to date (no pending driver updates found).</value>
+  </data>
+  <data name="Fix.Outcome.WindowsUpToDate" xml:space="preserve">
+    <value>Windows is up to date (no pending updates found).</value>
+  </data>
+  <data name="Fix.Outcome.InstalledDriverUpdates" xml:space="preserve">
+    <value>Installed {0} of {1} driver update(s): {2}.</value>
+  </data>
+  <data name="Fix.Outcome.InstalledWindowsUpdates" xml:space="preserve">
+    <value>Installed {0} of {1} Windows update(s): {2}.</value>
+  </data>
+  <data name="Fix.Outcome.MoreUpdatesCount" xml:space="preserve">
+    <value>(+{0} more)</value>
+  </data>
+  <data name="Fix.Outcome.RestartToFinish" xml:space="preserve">
+    <value>Restart the PC to finish.</value>
+  </data>
+  <data name="Fix.Outcome.ComponentStoreCleaned" xml:space="preserve">
+    <value>Component store cleaned up. Restart the PC before repairing the store again.</value>
+  </data>
+  <data name="Fix.Outcome.ComponentStoreCleanedReboot" xml:space="preserve">
+    <value>Component store cleaned up; a restart finishes it.</value>
+  </data>
+  <data name="Fix.Outcome.PowerPlanBalanced" xml:space="preserve">
+    <value>Switched active power plan to Balanced.</value>
+  </data>
+  <data name="Fix.Outcome.FastStartupOff" xml:space="preserve">
+    <value>Turned off Fast Startup (future shutdowns will perform a full reset).</value>
+  </data>
+  <data name="Fix.Outcome.SystemProxyOff" xml:space="preserve">
+    <value>Disabled the Windows system HTTP proxy.</value>
+  </data>
+  <data name="Fix.Outcome.OptimizedSsd" xml:space="preserve">
+    <value>Optimized / Retrimmed {0}.</value>
+  </data>
+  <data name="Fix.Outcome.WakeTimerStopped" xml:space="preserve">
+    <value>Stopped {0} from waking the PC (the task still runs when the PC is awake).</value>
+  </data>
+  <data name="Change.WontStartWithWindows" xml:space="preserve">
+    <value>{0} won't start with Windows</value>
+  </data>
+  <data name="Change.SystemProtectionOn" xml:space="preserve">
+    <value>System Protection turned on for {0}:</value>
+  </data>
+  <data name="Change.TempFilesCleaned" xml:space="preserve">
+    <value>Temporary files cleaned ({0})</value>
+  </data>
+  <data name="Change.TempFilesTrashCleaned" xml:space="preserve">
+    <value>Temporary files &amp; Trash cleaned ({0})</value>
+  </data>
+  <data name="Change.PublicDnsSet" xml:space="preserve">
+    <value>Public DNS set on {0}</value>
+  </data>
+  <data name="Change.DhcpDnsReset" xml:space="preserve">
+    <value>DNS reset to automatic on {0}</value>
+  </data>
+  <data name="Change.PowerPlanBalanced" xml:space="preserve">
+    <value>Power plan switched to Balanced</value>
+  </data>
+  <data name="Change.FastStartupOff" xml:space="preserve">
+    <value>Fast Startup turned off</value>
+  </data>
+  <data name="Change.SystemProxyOff" xml:space="preserve">
+    <value>System proxy turned off</value>
+  </data>
+  <data name="Change.BatteryChargeLimited" xml:space="preserve">
+    <value>Battery charging limited to about 80%</value>
+  </data>
+  <data name="Change.CantWakePc" xml:space="preserve">
+    <value>{0} can't wake the PC</value>
+  </data>
+  <data name="Change.LabelWithPrevious" xml:space="preserve">
+    <value>{0} (was {1})</value>
+  </data>
+  <data name="Change.WasAutomatic" xml:space="preserve">
+    <value>automatic</value>
+  </data>
+  <data name="Change.WasOff" xml:space="preserve">
+    <value>off</value>
+  </data>
+  <data name="Change.WasOn" xml:space="preserve">
+    <value>on</value>
+  </data>
+  <data name="Change.WasManagedByWindows" xml:space="preserve">
+    <value>managed by Windows</value>
+  </data>
+  <data name="Change.WasCustomSize" xml:space="preserve">
+    <value>a custom size</value>
+  </data>
+  <data name="Change.PlanHighPerf" xml:space="preserve">
+    <value>High performance</value>
+  </data>
+  <data name="Change.PlanPowerSaver" xml:space="preserve">
+    <value>Power saver</value>
+  </data>
+  <data name="Change.PlanUltimatePerf" xml:space="preserve">
+    <value>Ultimate Performance</value>
+  </data>
+  <data name="Change.PlanBalanced" xml:space="preserve">
+    <value>Balanced</value>
+  </data>
+  <data name="Change.PlanCustom" xml:space="preserve">
+    <value>a custom power plan</value>
+  </data>
+  <data name="Change.RegSetTo" xml:space="preserve">
+    <value>set to {0}</value>
+  </data>
+  <data name="Change.RegNotSet" xml:space="preserve">
+    <value>not set</value>
+  </data>
+  <data name="Change.AppRemovedStoreUndo" xml:space="preserve">
+    <value>{0} removed ({1}) — undo reinstalls it from the Microsoft Store for the signed-in account; its settings and data aren't restored</value>
+  </data>
+  <data name="Change.AppRemovedRetired" xml:space="preserve">
+    <value>{0} removed ({1}) — Microsoft has retired it, so it may not be available to reinstall</value>
+  </data>
+  <data name="Change.AppRemovedStoreManual" xml:space="preserve">
+    <value>{0} removed ({1}) — reinstall from the Microsoft Store to get it back</value>
+  </data>
+  <data name="Change.ProgramUninstalled" xml:space="preserve">
+    <value>{0} uninstalled{1} — reinstall from {2} to get it back</value>
+  </data>
+  <data name="Change.ScheduledTaskOff" xml:space="preserve">
+    <value>Scheduled task {0} turned off (was on)</value>
+  </data>
+  <data name="Change.SettingOffForAccount" xml:space="preserve">
+    <value>{0} turned off for this account (was {1})</value>
+  </data>
+  <data name="Change.Setting.GameDvr" xml:space="preserve">
+    <value>Game DVR</value>
+  </data>
+  <data name="Change.Setting.BackgroundGameRecording" xml:space="preserve">
+    <value>Background game recording</value>
+  </data>
+  <data name="Change.Setting.SilentInstalledApps" xml:space="preserve">
+    <value>Silent installs of promoted apps</value>
+  </data>
+  <data name="Change.Setting.OemPreInstalledApps" xml:space="preserve">
+    <value>PC-maker app suggestions</value>
+  </data>
+  <data name="Change.Setting.PreInstalledApps" xml:space="preserve">
+    <value>Pre-installed app suggestions</value>
+  </data>
+  <data name="Change.Setting.SoftLanding" xml:space="preserve">
+    <value>Windows tips and suggestions</value>
+  </data>
+  <data name="Change.Setting.SystemPaneSuggestions" xml:space="preserve">
+    <value>Suggested apps in Start</value>
+  </data>
+  <data name="Change.WidgetsOffPolicy" xml:space="preserve">
+    <value>Widgets turned off for everyone on this PC (policy was {0})</value>
+  </data>
+  <data name="Change.SearchHighlightsOffPolicy" xml:space="preserve">
+    <value>Search highlights turned off for everyone on this PC (policy was {0})</value>
+  </data>
+  <data name="Change.SearchHighlightsOffAccount" xml:space="preserve">
+    <value>Search highlights setting turned off for this account (was {0})</value>
+  </data>
+  <data name="Change.TransparencyOff" xml:space="preserve">
+    <value>Transparency effects turned off</value>
+  </data>
+  <data name="Change.ServiceSetTo" xml:space="preserve">
+    <value>{0} set to {1} (was {2})</value>
+  </data>
 </root>

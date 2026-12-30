@@ -381,27 +381,52 @@ public sealed record BenchmarkDelta(BenchmarkInfo Info, double? Before, double? 
 {
     public double? AbsoluteChange => Before is { } b && After is { } a ? (Info.LowerIsBetter ? b - a : a - b) : null;
 
+    private static string LocalizeWord(string word) => word switch
+    {
+        "faster" => Localization.CoreText.L("Bench.Word.Faster"),
+        "slower" => Localization.CoreText.L("Bench.Word.Slower"),
+        "shorter" => Localization.CoreText.L("Bench.Word.Shorter"),
+        "longer" => Localization.CoreText.L("Bench.Word.Longer"),
+        "less" => Localization.CoreText.L("Bench.Word.Less"),
+        "more" => Localization.CoreText.L("Bench.Word.More"),
+        "fewer" => Localization.CoreText.L("Bench.Word.Fewer"),
+        "lower" => Localization.CoreText.L("Bench.Word.Lower"),
+        "higher" => Localization.CoreText.L("Bench.Word.Higher"),
+        _ => word,
+    };
+
     public string ChangeSummary => Verdict switch
     {
         BenchmarkVerdict.NotMeasured => Localization.CoreText.L("Bench.DeltaNotCompared"),
         BenchmarkVerdict.NoChange => Localization.CoreText.L("Bench.DeltaNoRealChange"),
-        BenchmarkVerdict.Uncertain => string.Create(CultureInfo.InvariantCulture,
-            $"{Math.Abs(ImprovementPercent!.Value):0}% {(Info.Kind == BenchmarkKind.BootTime ? (ImprovementPercent > 0 ? "shorter" : "longer") : ImprovementPercent > 0 ? Info.BetterWord : Info.WorseWord)}; needs confirmation"),
+        BenchmarkVerdict.Uncertain => Localization.CoreText.L("Bench.DeltaUncertain",
+            Math.Abs(ImprovementPercent!.Value).ToString("0", CultureInfo.InvariantCulture),
+            LocalizeWord(Info.Kind == BenchmarkKind.BootTime ? (ImprovementPercent > 0 ? "shorter" : "longer") : ImprovementPercent > 0 ? Info.BetterWord : Info.WorseWord)),
         _ when Info.Kind == BenchmarkKind.DiskFreeGb && AbsoluteChange is { } gb =>
-            string.Create(CultureInfo.InvariantCulture, $"{(Verdict == BenchmarkVerdict.Better ? "+" : "-")}{Math.Abs(gb):0.0} GB {(Verdict == BenchmarkVerdict.Better ? "freed" : "used")}"),
+            Localization.CoreText.L(Verdict == BenchmarkVerdict.Better ? "Bench.DeltaDiskFreed" : "Bench.DeltaDiskUsed",
+                Math.Abs(gb).ToString("0.0", CultureInfo.InvariantCulture)),
         _ when Info.Kind == BenchmarkKind.MemoryUsedMb && AbsoluteChange is { } mb =>
-            string.Create(CultureInfo.InvariantCulture, $"{Math.Abs(mb):0} MB {(Verdict == BenchmarkVerdict.Better ? "freed" : "more")} ({Math.Abs(ImprovementPercent!.Value):0}% {(Verdict == BenchmarkVerdict.Better ? Info.BetterWord : Info.WorseWord)})"),
+            Localization.CoreText.L(Verdict == BenchmarkVerdict.Better ? "Bench.DeltaMemFreed" : "Bench.DeltaMemMore",
+                Math.Abs(mb).ToString("0", CultureInfo.InvariantCulture),
+                Math.Abs(ImprovementPercent!.Value).ToString("0", CultureInfo.InvariantCulture),
+                LocalizeWord(Verdict == BenchmarkVerdict.Better ? Info.BetterWord : Info.WorseWord)),
         // Inventory counts read "9 fewer". The other tests without a weight (C# build, AI tokens/sec) are speeds, so they read as a percent.
         _ when Info.Weight == 0 && !Benchmarks.IsDeveloperKind(Info.Kind) && !Benchmarks.IsAiKind(Info.Kind) && AbsoluteChange is { } n =>
-            string.Create(CultureInfo.InvariantCulture, $"{Math.Abs(n):0} {(Verdict == BenchmarkVerdict.Better ? Info.BetterWord : Info.WorseWord)}"),
-        _ => string.Create(CultureInfo.InvariantCulture, $"{Math.Abs(ImprovementPercent!.Value):0}% {(Verdict == BenchmarkVerdict.Better ? Info.BetterWord : Info.WorseWord)}"),
+            Localization.CoreText.L("Bench.DeltaCount",
+                Math.Abs(n).ToString("0", CultureInfo.InvariantCulture),
+                LocalizeWord(Verdict == BenchmarkVerdict.Better ? Info.BetterWord : Info.WorseWord)),
+        _ => Localization.CoreText.L("Bench.DeltaPercent",
+            Math.Abs(ImprovementPercent!.Value).ToString("0", CultureInfo.InvariantCulture),
+            LocalizeWord(Verdict == BenchmarkVerdict.Better ? Info.BetterWord : Info.WorseWord)),
     };
 
     /// <summary>Plain-language line for the client, e.g. "Start-up time: 41.2 s → 29.8 s (28% faster)".</summary>
     public string Sentence => Verdict switch
     {
-        BenchmarkVerdict.NotMeasured => $"{Info.Title}: not measured{(Note is null ? "" : " (" + Note + ")")}",
-        BenchmarkVerdict.NoChange => $"{Info.Title}: {Info.Show(Before!.Value)} → {Info.Show(After!.Value)} (no measurable change)",
+        BenchmarkVerdict.NotMeasured => Note is null
+            ? Localization.CoreText.L("Bench.SentenceNotMeasured", Info.Title)
+            : Localization.CoreText.L("Bench.SentenceNotMeasuredWithNote", Info.Title, Note),
+        BenchmarkVerdict.NoChange => Localization.CoreText.L("Bench.SentenceNoChange", Info.Title, Info.Show(Before!.Value), Info.Show(After!.Value)),
         _ => $"{Info.Title}: {Info.Show(Before!.Value)} → {Info.Show(After!.Value)} ({ChangeSummary})",
     };
 }
@@ -426,9 +451,12 @@ public sealed record BenchmarkComparison(IReadOnlyList<BenchmarkDelta> Deltas, d
     /// <summary>Why a change isn't trusted yet; a side with one measurement has no range, so it says so instead of "0%".</summary>
     public static string UncertainNote(BenchmarkMeasurement before, BenchmarkMeasurement after)
     {
-        static string Range(string side, BenchmarkMeasurement m) =>
-            m.Samples.Count < 2 ? $"one {side} measurement" : $"{side} runs varied by {Math.Round(m.Spread * 100):0}%";
-        return $"The change is within how much the runs varied ({Range("before", before)}, {Range("after", after)}). Repeat under the same conditions to confirm.";
+        static string Range(bool isBefore, BenchmarkMeasurement m) =>
+            m.Samples.Count < 2
+                ? Localization.CoreText.L(isBefore ? "Bench.UncertainOneBefore" : "Bench.UncertainOneAfter")
+                : Localization.CoreText.L(isBefore ? "Bench.UncertainVariedBefore" : "Bench.UncertainVariedAfter",
+                    Math.Round(m.Spread * 100).ToString("0", CultureInfo.InvariantCulture));
+        return Localization.CoreText.L("Bench.UncertainNote", Range(true, before), Range(false, after));
     }
 
     public static BenchmarkComparison Build(BenchmarkRun? before, BenchmarkRun? after)
@@ -442,7 +470,7 @@ public sealed record BenchmarkComparison(IReadOnlyList<BenchmarkDelta> Deltas, d
             if (b?.Median is not { } bv || a?.Median is not { } av)
             {
                 if (b is not null || a is not null)
-                    deltas.Add(new(info, b?.Median, a?.Median, BenchmarkVerdict.NotMeasured, null, a?.Note ?? b?.Note ?? (b is null ? "no before result" : "no after result")));
+                    deltas.Add(new(info, b?.Median, a?.Median, BenchmarkVerdict.NotMeasured, null, a?.Note ?? b?.Note ?? (b is null ? Localization.CoreText.L("Bench.NoBeforeResult") : Localization.CoreText.L("Bench.NoAfterResult"))));
                 continue;
             }
             if (b.RunIdentity is { } bi && a.RunIdentity is { } ai && !bi.IsComparableTo(ai))
@@ -467,7 +495,9 @@ public sealed record BenchmarkComparison(IReadOnlyList<BenchmarkDelta> Deltas, d
             double pct = rel * 100;
             var note = verdict == BenchmarkVerdict.Uncertain ? UncertainNote(b, a) : null;
             if (b.Detail is not null || a.Detail is not null)
-                note = (note is null ? "" : note + " ") + $"Before: {b.Detail ?? "no breakdown"}. After: {a.Detail ?? "no breakdown"}.";
+                note = (note is null ? "" : note + " ") + Localization.CoreText.L("Bench.DetailBeforeAfter",
+                    b.Detail ?? Localization.CoreText.L("Bench.NoBreakdown"),
+                    a.Detail ?? Localization.CoreText.L("Bench.NoBreakdown"));
             deltas.Add(new(info, bv, av, verdict, pct, note));
 
             var ratio = verdict is BenchmarkVerdict.NoChange or BenchmarkVerdict.Uncertain ? 1.0

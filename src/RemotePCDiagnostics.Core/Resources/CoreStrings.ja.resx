@@ -2666,4 +2666,682 @@
   <data name="Summary.UptimeUp" xml:space="preserve">
     <value>稼働時間 {0}</value>
   </data>
+  <data name="Hw.MemorySummary" xml:space="preserve">
+    <value>{0} メモリ</value>
+  </data>
+  <data name="Hw.DriveOne" xml:space="preserve">
+    <value>ドライブ 1 台</value>
+  </data>
+  <data name="Hw.DriveOneWithSize" xml:space="preserve">
+    <value>ドライブ 1 台 ({0})</value>
+  </data>
+  <data name="Hw.DrivesMany" xml:space="preserve">
+    <value>ドライブ {0} 台</value>
+  </data>
+  <data name="Hw.NotAvailable" xml:space="preserve">
+    <value>この PC ではハードウェアの詳細を取得できません。</value>
+  </data>
+  <data name="Bench.Word.Faster" xml:space="preserve">
+    <value>高速化</value>
+  </data>
+  <data name="Bench.Word.Slower" xml:space="preserve">
+    <value>低下</value>
+  </data>
+  <data name="Bench.Word.Shorter" xml:space="preserve">
+    <value>短縮</value>
+  </data>
+  <data name="Bench.Word.Longer" xml:space="preserve">
+    <value>延長</value>
+  </data>
+  <data name="Bench.Word.Less" xml:space="preserve">
+    <value>減少</value>
+  </data>
+  <data name="Bench.Word.More" xml:space="preserve">
+    <value>増加</value>
+  </data>
+  <data name="Bench.Word.Fewer" xml:space="preserve">
+    <value>件減少</value>
+  </data>
+  <data name="Bench.Word.Lower" xml:space="preserve">
+    <value>低下</value>
+  </data>
+  <data name="Bench.Word.Higher" xml:space="preserve">
+    <value>上昇</value>
+  </data>
+  <data name="Bench.DeltaUncertain" xml:space="preserve">
+    <value>{0}% {1}（要確認）</value>
+  </data>
+  <data name="Bench.DeltaDiskFreed" xml:space="preserve">
+    <value>+{0} GB 空き容量増加</value>
+  </data>
+  <data name="Bench.DeltaDiskUsed" xml:space="preserve">
+    <value>-{0} GB 使用増加</value>
+  </data>
+  <data name="Bench.DeltaMemFreed" xml:space="preserve">
+    <value>{0} MB 解放 ({1}% {2})</value>
+  </data>
+  <data name="Bench.DeltaMemMore" xml:space="preserve">
+    <value>{0} MB 増加 ({1}% {2})</value>
+  </data>
+  <data name="Bench.DeltaCount" xml:space="preserve">
+    <value>{0} {1}</value>
+  </data>
+  <data name="Bench.DeltaPercent" xml:space="preserve">
+    <value>{0}% {1}</value>
+  </data>
+  <data name="Bench.SentenceNotMeasured" xml:space="preserve">
+    <value>{0}: 未計測</value>
+  </data>
+  <data name="Bench.SentenceNotMeasuredWithNote" xml:space="preserve">
+    <value>{0}: 未計測（{1}）</value>
+  </data>
+  <data name="Bench.SentenceNoChange" xml:space="preserve">
+    <value>{0}: {1} → {2}（有意な変化なし）</value>
+  </data>
+  <data name="Bench.UncertainOneBefore" xml:space="preserve">
+    <value>改善前の計測は 1 回のみ</value>
+  </data>
+  <data name="Bench.UncertainOneAfter" xml:space="preserve">
+    <value>改善後の計測は 1 回のみ</value>
+  </data>
+  <data name="Bench.UncertainVariedBefore" xml:space="preserve">
+    <value>改善前のばらつき {0}%</value>
+  </data>
+  <data name="Bench.UncertainVariedAfter" xml:space="preserve">
+    <value>改善後のばらつき {0}%</value>
+  </data>
+  <data name="Bench.UncertainNote" xml:space="preserve">
+    <value>この変化は計測間のばらつきの範囲内です（{0}、{1}）。確認するには同じ条件で再実行してください。</value>
+  </data>
+  <data name="Bench.NoBeforeResult" xml:space="preserve">
+    <value>改善前の結果なし</value>
+  </data>
+  <data name="Bench.NoAfterResult" xml:space="preserve">
+    <value>改善後の結果なし</value>
+  </data>
+  <data name="Bench.NoBreakdown" xml:space="preserve">
+    <value>内訳なし</value>
+  </data>
+  <data name="Bench.DetailBeforeAfter" xml:space="preserve">
+    <value>改善前: {0}。改善後: {1}。</value>
+  </data>
+  <data name="Bench.BootBreakdown" xml:space="preserve">
+    <value>デスクトップ表示まで {0} 秒 + サインイン後の安定化 {1} 秒</value>
+  </data>
+  <data name="Bench.SpeedometerCleanProfile" xml:space="preserve">
+    <value>クリーンプロファイル</value>
+  </data>
+  <data name="Fix.Title.StopStartup" xml:space="preserve">
+    <value>{0} の Windows 起動時自動開始を停止しますか？</value>
+  </data>
+  <data name="Fix.Title.StopWaking" xml:space="preserve">
+    <value>{0} による PC のスリープ解除を停止しますか？</value>
+  </data>
+  <data name="Fix.Title.EnableSystemProtection" xml:space="preserve">
+    <value>{0}: のシステムの保護を有効にしますか？</value>
+  </data>
+  <data name="Fix.Title.ScanHardwareChanges" xml:space="preserve">
+    <value>ハードウェア変更のスキャンを実行しますか？</value>
+  </data>
+  <data name="Fix.Title.CleanTempRecycleBin" xml:space="preserve">
+    <value>一時ファイルとごみ箱をクリーンアップしますか？</value>
+  </data>
+  <data name="Fix.Title.CleanTempTrash" xml:space="preserve">
+    <value>一時ファイルとゴミ箱をクリーンアップしますか？</value>
+  </data>
+  <data name="Fix.Title.FlushDnsAndRenewIp" xml:space="preserve">
+    <value>DNS キャッシュをクリアして IP アドレスを更新しますか？</value>
+  </data>
+  <data name="Fix.Title.SetPublicDns" xml:space="preserve">
+    <value>{0} で Cloudflare と Google の DNS を使用しますか？</value>
+  </data>
+  <data name="Fix.Title.ResetDhcpDns" xml:space="preserve">
+    <value>{0} の DNS を自動取得 (DHCP) にリセットしますか？</value>
+  </data>
+  <data name="Fix.Title.CleanUpComponentStore" xml:space="preserve">
+    <value>Windows コンポーネント ストアをクリーンアップしますか？</value>
+  </data>
+  <data name="Fix.Title.RepairComponentStore" xml:space="preserve">
+    <value>Windows コンポーネント ストアを修復しますか (DISM RestoreHealth)？</value>
+  </data>
+  <data name="Fix.Title.RepairSystemFiles" xml:space="preserve">
+    <value>保護されたシステム ファイルを修復しますか (SFC /scannow)？</value>
+  </data>
+  <data name="Fix.Title.RepairWindowsSystemFiles" xml:space="preserve">
+    <value>システム ファイルを修復しますか (DISM RestoreHealth の後に SFC /scannow)？</value>
+  </data>
+  <data name="Fix.Title.DismRestoreHealth" xml:space="preserve">
+    <value>Windows コンポーネント ストアの修復 (DISM RestoreHealth)</value>
+  </data>
+  <data name="Fix.Title.SfcScanNow" xml:space="preserve">
+    <value>保護されたシステム ファイルの修復 (SFC /scannow)</value>
+  </data>
+  <data name="Fix.Title.CheckDriverUpdates" xml:space="preserve">
+    <value>ドライバー更新プログラムの確認とインストールを行いますか？</value>
+  </data>
+  <data name="Fix.Title.CheckWindowsUpdates" xml:space="preserve">
+    <value>Windows Update の確認とインストールを行いますか？</value>
+  </data>
+  <data name="Fix.Title.CloseAndRetryWindowsUpdates" xml:space="preserve">
+    <value>実行中のアプリを閉じて Windows Update を再試行しますか？</value>
+  </data>
+  <data name="Fix.Title.SetBalancedPowerPlan" xml:space="preserve">
+    <value>電源プランを「バランス」に切り替えますか？</value>
+  </data>
+  <data name="Fix.Title.DisableFastStartup" xml:space="preserve">
+    <value>Windows の高速スタートアップを無効にしますか？</value>
+  </data>
+  <data name="Fix.Title.LimitBatteryCharge" xml:space="preserve">
+    <value>バッテリー充電の上限を約 80% に制限しますか？</value>
+  </data>
+  <data name="Fix.Title.DisableSystemProxy" xml:space="preserve">
+    <value>Windows システムの HTTP プロキシを無効にしますか？</value>
+  </data>
+  <data name="Fix.Title.OptimizeSsd" xml:space="preserve">
+    <value>{0} を最適化 / TRIM 実行しますか？</value>
+  </data>
+  <data name="Fix.Title.EnableStorageSense" xml:space="preserve">
+    <value>Windows ストレージ センサーを有効にしますか？</value>
+  </data>
+  <data name="Fix.Title.ResetMaxProcessorState" xml:space="preserve">
+    <value>AC 電源時の最大プロセッサ状態を 100% に設定しますか？</value>
+  </data>
+  <data name="Fix.Title.EnlargeRestorePointStorage" xml:space="preserve">
+    <value>{0}: の復元ポイント用領域を拡張しますか？</value>
+  </data>
+  <data name="Fix.Title.CreateRestorePoint" xml:space="preserve">
+    <value>{0}: にシステムの復元ポイントを作成しますか？</value>
+  </data>
+  <data name="Fix.Title.RestartDevice" xml:space="preserve">
+    <value>{0} を再起動しますか？</value>
+  </data>
+  <data name="Fix.Title.EnableDevice" xml:space="preserve">
+    <value>{0} を有効にしますか？</value>
+  </data>
+  <data name="Fix.Title.DisableOfficeAddin" xml:space="preserve">
+    <value>{0} を無効にしますか？</value>
+  </data>
+  <data name="Fix.Title.RemoveApp" xml:space="preserve">
+    <value>{0} を削除</value>
+  </data>
+  <data name="Fix.Title.UninstallApp" xml:space="preserve">
+    <value>{0} をアンインストール</value>
+  </data>
+  <data name="Fix.Title.RemoveNarratorAddons" xml:space="preserve">
+    <value>ナレーターの Office アドオンを削除</value>
+  </data>
+  <data name="Fix.Title.RemoveXboxApps" xml:space="preserve">
+    <value>Xbox アプリを削除して Game DVR をオフにする</value>
+  </data>
+  <data name="Fix.Title.StopSilentAppInstalls" xml:space="preserve">
+    <value>Windows による推奨アプリの自動インストールを停止</value>
+  </data>
+  <data name="Fix.Title.TurnOffSearchHighlights" xml:space="preserve">
+    <value>検索ハイライトをオフにする</value>
+  </data>
+  <data name="Fix.Title.TurnOffTransparency" xml:space="preserve">
+    <value>透明効果をオフにする</value>
+  </data>
+  <data name="Fix.Title.TurnOffWidgets" xml:space="preserve">
+    <value>ウィジェットをオフにする</value>
+  </data>
+  <data name="Fix.Title.ShrinkHibernateFile" xml:space="preserve">
+    <value>休止状態ファイル (hiberfil.sys) を縮小</value>
+  </data>
+  <data name="Fix.Title.SkipOfficeStartScreen" xml:space="preserve">
+    <value>Office のスタート画面をスキップ</value>
+  </data>
+  <data name="Fix.Title.SetPdfDefaultPrinter" xml:space="preserve">
+    <value>Microsoft Print to PDF を既定のプリンターに設定</value>
+  </data>
+  <data name="Fix.Title.DisableOfficeOptionalExperiences" xml:space="preserve">
+    <value>Office のオプションのオンライン機能をオフにする</value>
+  </data>
+  <data name="Sec.Pua.Button" xml:space="preserve">
+    <value>PUA ブロックを有効にする</value>
+  </data>
+  <data name="Sec.Pua.Done" xml:space="preserve">
+    <value>望ましくない可能性のあるアプリのブロックを有効にしました。</value>
+  </data>
+  <data name="Sec.NetworkProtection.Button" xml:space="preserve">
+    <value>ネットワーク保護を有効にする</value>
+  </data>
+  <data name="Sec.NetworkProtection.Done" xml:space="preserve">
+    <value>ネットワーク保護を有効にしました。</value>
+  </data>
+  <data name="Sec.CloudProtection.Button" xml:space="preserve">
+    <value>クラウド提供の保護を有効にする</value>
+  </data>
+  <data name="Sec.CloudProtection.Done" xml:space="preserve">
+    <value>クラウド提供の保護を有効にしました。</value>
+  </data>
+  <data name="Sec.AsrRules.Button" xml:space="preserve">
+    <value>5 つの保護ルールを有効にする</value>
+  </data>
+  <data name="Sec.AsrRules.Done" xml:space="preserve">
+    <value>5 つの攻撃面の減少 (ASR) ルールを有効にしました。</value>
+  </data>
+  <data name="Sec.Llmnr.Button" xml:space="preserve">
+    <value>LLMNR を無効にする</value>
+  </data>
+  <data name="Sec.Llmnr.Done" xml:space="preserve">
+    <value>LLMNR を無効にしました。</value>
+  </data>
+  <data name="Sec.AutoRun.Button" xml:space="preserve">
+    <value>自動実行 (AutoRun) を無効にする</value>
+  </data>
+  <data name="Sec.AutoRun.Done" xml:space="preserve">
+    <value>すべてのドライブで自動実行 (AutoRun) を無効にしました。</value>
+  </data>
+  <data name="Sec.GuestLogons.Button" xml:space="preserve">
+    <value>安全でないゲスト ログオンを無効にする</value>
+  </data>
+  <data name="Sec.GuestLogons.Done" xml:space="preserve">
+    <value>安全でないゲスト ログオンを無効にしました。</value>
+  </data>
+  <data name="Sec.NoLmHash.Button" xml:space="preserve">
+    <value>LM パスワード ハッシュの保存を停止</value>
+  </data>
+  <data name="Sec.NoLmHash.Done" xml:space="preserve">
+    <value>LAN Manager パスワード ハッシュの保存を無効にしました。</value>
+  </data>
+  <data name="Sec.SmbPlaintext.Button" xml:space="preserve">
+    <value>暗号化されていない SMB パスワードをブロック</value>
+  </data>
+  <data name="Sec.SmbPlaintext.Done" xml:space="preserve">
+    <value>暗号化されていない SMB パスワードをブロックしました。</value>
+  </data>
+  <data name="Sec.WDigest.Button" xml:space="preserve">
+    <value>WDigest 資格情報キャッシュを無効にする</value>
+  </data>
+  <data name="Sec.WDigest.Done" xml:space="preserve">
+    <value>WDigest の平文資格情報キャッシュを無効にしました。</value>
+  </data>
+  <data name="Sec.PrintNightmareInstall.Button" xml:space="preserve">
+    <value>新しいプリンター ドライバーに管理者確認を必須にする</value>
+  </data>
+  <data name="Sec.PrintNightmareInstall.Done" xml:space="preserve">
+    <value>新規ポイント アンド プリント ドライバーのインストールに昇格プロンプトを必須にしました。</value>
+  </data>
+  <data name="Sec.PrintNightmareUpdate.Button" xml:space="preserve">
+    <value>プリンター ドライバー更新に管理者確認を必須にする</value>
+  </data>
+  <data name="Sec.PrintNightmareUpdate.Done" xml:space="preserve">
+    <value>ポイント アンド プリント ドライバーの更新に昇格プロンプトを必須にしました。</value>
+  </data>
+  <data name="Sec.FirewallDomain.Button" xml:space="preserve">
+    <value>ドメイン ファイアウォールを有効にする</value>
+  </data>
+  <data name="Sec.FirewallDomain.Done" xml:space="preserve">
+    <value>Windows ファイアウォール（ドメイン プロファイル）を有効にしました。</value>
+  </data>
+  <data name="Sec.FirewallDomainInbound.Button" xml:space="preserve">
+    <value>受信接続をブロック（ドメイン）</value>
+  </data>
+  <data name="Sec.FirewallDomainInbound.Done" xml:space="preserve">
+    <value>不要な受信接続をブロックしました（ドメイン プロファイル）。</value>
+  </data>
+  <data name="Sec.FirewallPrivate.Button" xml:space="preserve">
+    <value>プライベート ファイアウォールを有効にする</value>
+  </data>
+  <data name="Sec.FirewallPrivate.Done" xml:space="preserve">
+    <value>Windows ファイアウォール（プライベート プロファイル）を有効にしました。</value>
+  </data>
+  <data name="Sec.FirewallPrivateInbound.Button" xml:space="preserve">
+    <value>受信接続をブロック（プライベート）</value>
+  </data>
+  <data name="Sec.FirewallPrivateInbound.Done" xml:space="preserve">
+    <value>不要な受信接続をブロックしました（プライベート プロファイル）。</value>
+  </data>
+  <data name="Sec.FirewallPublic.Button" xml:space="preserve">
+    <value>パブリック ファイアウォールを有効にする</value>
+  </data>
+  <data name="Sec.FirewallPublic.Done" xml:space="preserve">
+    <value>Windows ファイアウォール（パブリック プロファイル）を有効にしました。</value>
+  </data>
+  <data name="Sec.FirewallPublicInbound.Button" xml:space="preserve">
+    <value>受信接続をブロック（パブリック）</value>
+  </data>
+  <data name="Sec.FirewallPublicInbound.Done" xml:space="preserve">
+    <value>不要な受信接続をブロックしました（パブリック プロファイル）。</value>
+  </data>
+  <data name="Sec.Vbs.Button" xml:space="preserve">
+    <value>仮想化ベースのセキュリティを有効にする</value>
+  </data>
+  <data name="Sec.Vbs.Done" xml:space="preserve">
+    <value>仮想化ベースのセキュリティを有効にしました（有効化には PC の再起動が必要です）。</value>
+  </data>
+  <data name="Sec.Hvci.Button" xml:space="preserve">
+    <value>メモリ整合性 (HVCI) を有効にする</value>
+  </data>
+  <data name="Sec.Hvci.Done" xml:space="preserve">
+    <value>メモリ整合性 (HVCI) を有効にしました（有効化には PC の再起動が必要です）。</value>
+  </data>
+  <data name="Sec.AccountLockout.Button" xml:space="preserve">
+    <value>アカウント ロックアウトのしきい値を 10 に設定</value>
+  </data>
+  <data name="Sec.AccountLockout.Done" xml:space="preserve">
+    <value>アカウント ロックアウトのしきい値を 10 回の無効な試行に設定しました。</value>
+  </data>
+  <data name="Sec.ReversibleEncryption.Button" xml:space="preserve">
+    <value>暗号化を元に戻せるパスワードの保存を無効にする</value>
+  </data>
+  <data name="Sec.ReversibleEncryption.Done" xml:space="preserve">
+    <value>暗号化を元に戻せる形式でのパスワード保存を無効にしました。</value>
+  </data>
+  <data name="Sec.SmbV1.Button" xml:space="preserve">
+    <value>SMBv1 サポートを無効にする</value>
+  </data>
+  <data name="Sec.SmbV1.Done" xml:space="preserve">
+    <value>SMBv1 サポートを無効にしました（完了には PC の再起動が必要です）。</value>
+  </data>
+  <data name="Fix.DonePrefix" xml:space="preserve">
+    <value>完了: {0}</value>
+  </data>
+  <data name="Fix.UndonePrefix" xml:space="preserve">
+    <value>元に戻しました: {0}</value>
+  </data>
+  <data name="Fix.Outcome.Deferred" xml:space="preserve">
+    <value>次回起動時または再起動後に有効になります。変化はまだ計測されていません。</value>
+  </data>
+  <data name="Fix.Outcome.CouldNotMeasureMemory" xml:space="preserve">
+    <value>前後のメモリ使用量を計測できませんでした。</value>
+  </data>
+  <data name="Fix.Outcome.MemoryRange" xml:space="preserve">
+    <value>利用可能 RAM {0} → {1} GB（使用率 {2}% → {3}%）。</value>
+  </data>
+  <data name="Fix.Outcome.FreedMemory" xml:space="preserve">
+    <value>約 {0} 解放しました。{1}</value>
+  </data>
+  <data name="Fix.Outcome.NoMemoryFreed" xml:space="preserve">
+    <value>メモリは解放されませんでした。その間に他のアプリが {0} 多く使用しました。{1}</value>
+  </data>
+  <data name="Fix.Outcome.NoMeasurableChange" xml:space="preserve">
+    <value>有意な変化はありませんでした。{0}</value>
+  </data>
+  <data name="Fix.Outcome.StartupDisabled" xml:space="preserve">
+    <value>{0} は Windows と一緒に自動起動しなくなりました。手動で開けば引き続き利用できます。</value>
+  </data>
+  <data name="Fix.Outcome.StartupDisabledUser" xml:space="preserve">
+    <value>{0} は Windows と一緒に起動しなくなりました（このアカウントのみ）。</value>
+  </data>
+  <data name="Fix.Outcome.StoreUndo" xml:space="preserve">
+    <value>元に戻すと、サインイン中のアカウント向けに Microsoft Store から再インストールされます（インターネット接続が必要）。設定やデータは復元されません。</value>
+  </data>
+  <data name="Fix.Outcome.StoreUndoMany" xml:space="preserve">
+    <value>元に戻すと、サインイン中のアカウント向けに Microsoft Store から再インストールされます（インターネット接続が必要）。設定やデータは復元されません。</value>
+  </data>
+  <data name="Fix.Outcome.StoreGetBack" xml:space="preserve">
+    <value>元に戻すには、Microsoft Store から再インストールしてください。</value>
+  </data>
+  <data name="Fix.Outcome.StoreGetBackMany" xml:space="preserve">
+    <value>元に戻すには、Microsoft Store から再インストールしてください。</value>
+  </data>
+  <data name="Fix.Outcome.RetiredGetBack" xml:space="preserve">
+    <value>Microsoft により提供終了されているため、再インストールできない場合があります。</value>
+  </data>
+  <data name="Fix.Outcome.VendorGetBack" xml:space="preserve">
+    <value>元に戻すには、{0} から再インストールしてください。</value>
+  </data>
+  <data name="Fix.Outcome.AppRemovedAllUsers" xml:space="preserve">
+    <value>この PC のすべてのアカウントから {0} を削除しました。</value>
+  </data>
+  <data name="Fix.Outcome.FreedAbout" xml:space="preserve">
+    <value>約 {0} 解放しました。</value>
+  </data>
+  <data name="Fix.Outcome.RemovedAppsList" xml:space="preserve">
+    <value>{0} を削除しました</value>
+  </data>
+  <data name="Fix.Outcome.AboutFreedParen" xml:space="preserve">
+    <value>（約 {0} 解放）</value>
+  </data>
+  <data name="Fix.Outcome.GameDvrOff" xml:space="preserve">
+    <value>Game DVR とバックグラウンド録画をオフにしました。</value>
+  </data>
+  <data name="Fix.Outcome.ServicesStartWhenNeeded" xml:space="preserve">
+    <value>{0} を必要時のみ起動するよう設定しました。</value>
+  </data>
+  <data name="Fix.Outcome.XboxCloudSaveOff" xml:space="preserve">
+    <value>Xbox クラウドセーブ タスクを無効にしました。</value>
+  </data>
+  <data name="Fix.Outcome.UndoTurnsSettingsBackOn" xml:space="preserve">
+    <value>元に戻すとこれらの設定が再び有効になります。</value>
+  </data>
+  <data name="Fix.Outcome.PromotedAppsOff" xml:space="preserve">
+    <value>このアカウントでは、Windows による推奨アプリのインストールや提案表示が行われなくなります。</value>
+  </data>
+  <data name="Fix.Outcome.PromotedAppsOffPartial" xml:space="preserve">
+    <value>このアカウントでは推奨アプリのインストールや提案表示が行われなくなります（{0} 件の設定は変更できませんでした）。</value>
+  </data>
+  <data name="Fix.Outcome.UndoTurnsThemBackOn" xml:space="preserve">
+    <value>元に戻すと再び有効になります。</value>
+  </data>
+  <data name="Fix.Outcome.TakesFullEffectRestart" xml:space="preserve">
+    <value>再起動後に完全に有効になります。</value>
+  </data>
+  <data name="Fix.Outcome.WidgetsOff" xml:space="preserve">
+    <value>この PC のすべてのユーザーでウィジェットをオフにしました。</value>
+  </data>
+  <data name="Fix.Outcome.WidgetsOffAndEnded" xml:space="preserve">
+    <value>この PC のすべてのユーザーでウィジェットをオフにし、バックグラウンド プロセスを終了しました。</value>
+  </data>
+  <data name="Fix.Outcome.SearchHighlightsOff" xml:space="preserve">
+    <value>検索ハイライトをオフにしました。</value>
+  </data>
+  <data name="Fix.Outcome.SearchHighlightsOffPartial" xml:space="preserve">
+    <value>検索ハイライトをオフにしました（このアカウントの設定スイッチは変更できませんでしたが、ポリシーは適用されます）。</value>
+  </data>
+  <data name="Fix.Outcome.TransparencyOff" xml:space="preserve">
+    <value>透明効果をオフにしました（このアカウント）。</value>
+  </data>
+  <data name="Fix.Outcome.TransparencyAlreadyOff" xml:space="preserve">
+    <value>透明効果はすでにオフになっています。</value>
+  </data>
+  <data name="Fix.ServiceStart.Automatic" xml:space="preserve">
+    <value>自動</value>
+  </data>
+  <data name="Fix.ServiceStart.AutomaticDelayed" xml:space="preserve">
+    <value>自動 (遅延開始)</value>
+  </data>
+  <data name="Fix.ServiceStart.Manual" xml:space="preserve">
+    <value>手動</value>
+  </data>
+  <data name="Fix.ServiceStart.Disabled" xml:space="preserve">
+    <value>無効</value>
+  </data>
+  <data name="Fix.Outcome.ServiceSetTo" xml:space="preserve">
+    <value>{0} を「{1}」に設定しました（変更前: {2}）。</value>
+  </data>
+  <data name="Fix.Outcome.SystemProtectionOn" xml:space="preserve">
+    <value>{0}: のシステムの保護を有効にしました。</value>
+  </data>
+  <data name="Fix.Outcome.ScannedHardware" xml:space="preserve">
+    <value>ハードウェアの変更をスキャンしました。</value>
+  </data>
+  <data name="Fix.Outcome.CleanedTempRecycleBin" xml:space="preserve">
+    <value>{0} 件の一時ファイルを削除し（{1} 解放）、ごみ箱を空にしました。</value>
+  </data>
+  <data name="Fix.Outcome.CleanedTempTrash" xml:space="preserve">
+    <value>{0} 件の一時ファイルを削除し（{1} 解放）、ゴミ箱を空にしました。</value>
+  </data>
+  <data name="Fix.Outcome.CleanedTempSimple" xml:space="preserve">
+    <value>一時ファイルを削除し、ごみ箱を空にしました。</value>
+  </data>
+  <data name="Fix.Outcome.FlushedDnsRenewed" xml:space="preserve">
+    <value>DNS キャッシュをクリアし、IP 構成を更新しました。</value>
+  </data>
+  <data name="Fix.Outcome.FlushedDnsOnly" xml:space="preserve">
+    <value>DNS キャッシュをクリアしました（IP リースの更新は不要、または静的 IP です）。</value>
+  </data>
+  <data name="Fix.Outcome.ConfiguredPublicDns" xml:space="preserve">
+    <value>{0} で Cloudflare (1.1.1.1) と Google (8.8.8.8) の DNS を使用するよう設定しました。</value>
+  </data>
+  <data name="Fix.Outcome.ResetDhcpDns" xml:space="preserve">
+    <value>{0} の DNS を自動取得 (DHCP) にリセットしました。</value>
+  </data>
+  <data name="Fix.Outcome.AllDriversUpToDate" xml:space="preserve">
+    <value>すべてのドライバーは最新です（保留中のドライバー更新はありません）。</value>
+  </data>
+  <data name="Fix.Outcome.WindowsUpToDate" xml:space="preserve">
+    <value>Windows は最新です（保留中の更新プログラムはありません）。</value>
+  </data>
+  <data name="Fix.Outcome.InstalledDriverUpdates" xml:space="preserve">
+    <value>{1} 件中 {0} 件のドライバー更新をインストールしました: {2}。</value>
+  </data>
+  <data name="Fix.Outcome.InstalledWindowsUpdates" xml:space="preserve">
+    <value>{1} 件中 {0} 件の Windows 更新プログラムをインストールしました: {2}。</value>
+  </data>
+  <data name="Fix.Outcome.MoreUpdatesCount" xml:space="preserve">
+    <value>（ほか {0} 件）</value>
+  </data>
+  <data name="Fix.Outcome.RestartToFinish" xml:space="preserve">
+    <value>完了するには PC を再起動してください。</value>
+  </data>
+  <data name="Fix.Outcome.ComponentStoreCleaned" xml:space="preserve">
+    <value>コンポーネント ストアをクリーンアップしました。再度修復する前に PC を再起動してください。</value>
+  </data>
+  <data name="Fix.Outcome.ComponentStoreCleanedReboot" xml:space="preserve">
+    <value>コンポーネント ストアをクリーンアップしました。再起動すると完了します。</value>
+  </data>
+  <data name="Fix.Outcome.PowerPlanBalanced" xml:space="preserve">
+    <value>アクティブな電源プランを「バランス」に切り替えました。</value>
+  </data>
+  <data name="Fix.Outcome.FastStartupOff" xml:space="preserve">
+    <value>高速スタートアップを無効にしました（次回以降のシャットダウンは完全なリセットになります）。</value>
+  </data>
+  <data name="Fix.Outcome.SystemProxyOff" xml:space="preserve">
+    <value>Windows システムの HTTP プロキシを無効にしました。</value>
+  </data>
+  <data name="Fix.Outcome.OptimizedSsd" xml:space="preserve">
+    <value>{0} を最適化 / TRIM 実行しました。</value>
+  </data>
+  <data name="Fix.Outcome.WakeTimerStopped" xml:space="preserve">
+    <value>{0} による PC のスリープ解除を停止しました（PC 稼働時は通常どおり実行されます）。</value>
+  </data>
+  <data name="Change.WontStartWithWindows" xml:space="preserve">
+    <value>{0} の Windows 起動時自動開始を停止</value>
+  </data>
+  <data name="Change.SystemProtectionOn" xml:space="preserve">
+    <value>{0}: のシステムの保護を有効化</value>
+  </data>
+  <data name="Change.TempFilesCleaned" xml:space="preserve">
+    <value>一時ファイルを削除 ({0})</value>
+  </data>
+  <data name="Change.TempFilesTrashCleaned" xml:space="preserve">
+    <value>一時ファイルとゴミ箱を削除 ({0})</value>
+  </data>
+  <data name="Change.PublicDnsSet" xml:space="preserve">
+    <value>{0} にパブリック DNS を設定</value>
+  </data>
+  <data name="Change.DhcpDnsReset" xml:space="preserve">
+    <value>{0} の DNS を自動取得にリセット</value>
+  </data>
+  <data name="Change.PowerPlanBalanced" xml:space="preserve">
+    <value>電源プランを「バランス」に変更</value>
+  </data>
+  <data name="Change.FastStartupOff" xml:space="preserve">
+    <value>高速スタートアップを無効化</value>
+  </data>
+  <data name="Change.SystemProxyOff" xml:space="preserve">
+    <value>システム プロキシを無効化</value>
+  </data>
+  <data name="Change.BatteryChargeLimited" xml:space="preserve">
+    <value>バッテリー充電を約 80% に制限</value>
+  </data>
+  <data name="Change.CantWakePc" xml:space="preserve">
+    <value>{0} による PC のスリープ解除を無効化</value>
+  </data>
+  <data name="Change.LabelWithPrevious" xml:space="preserve">
+    <value>{0}（変更前: {1}）</value>
+  </data>
+  <data name="Change.WasAutomatic" xml:space="preserve">
+    <value>自動</value>
+  </data>
+  <data name="Change.WasOff" xml:space="preserve">
+    <value>オフ</value>
+  </data>
+  <data name="Change.WasOn" xml:space="preserve">
+    <value>オン</value>
+  </data>
+  <data name="Change.WasManagedByWindows" xml:space="preserve">
+    <value>Windows による自動管理</value>
+  </data>
+  <data name="Change.WasCustomSize" xml:space="preserve">
+    <value>カスタム サイズ</value>
+  </data>
+  <data name="Change.PlanHighPerf" xml:space="preserve">
+    <value>高パフォーマンス</value>
+  </data>
+  <data name="Change.PlanPowerSaver" xml:space="preserve">
+    <value>省電力</value>
+  </data>
+  <data name="Change.PlanUltimatePerf" xml:space="preserve">
+    <value>究極のパフォーマンス</value>
+  </data>
+  <data name="Change.PlanBalanced" xml:space="preserve">
+    <value>バランス</value>
+  </data>
+  <data name="Change.PlanCustom" xml:space="preserve">
+    <value>カスタム電源プラン</value>
+  </data>
+  <data name="Change.RegSetTo" xml:space="preserve">
+    <value>{0} に設定</value>
+  </data>
+  <data name="Change.RegNotSet" xml:space="preserve">
+    <value>未設定</value>
+  </data>
+  <data name="Change.AppRemovedStoreUndo" xml:space="preserve">
+    <value>{0} を削除 ({1}) — 元に戻すとサインイン中のアカウント向けに Microsoft Store から再インストールされます（設定とデータは復元されません）</value>
+  </data>
+  <data name="Change.AppRemovedRetired" xml:space="preserve">
+    <value>{0} を削除 ({1}) — Microsoft により提供終了されているため、再インストールできない場合があります</value>
+  </data>
+  <data name="Change.AppRemovedStoreManual" xml:space="preserve">
+    <value>{0} を削除 ({1}) — 元に戻すには Microsoft Store から再インストールしてください</value>
+  </data>
+  <data name="Change.ProgramUninstalled" xml:space="preserve">
+    <value>{0} をアンインストール{1} — 元に戻すには {2} から再インストールしてください</value>
+  </data>
+  <data name="Change.ScheduledTaskOff" xml:space="preserve">
+    <value>スケジュールされたタスク {0} を無効化（変更前: 有効）</value>
+  </data>
+  <data name="Change.SettingOffForAccount" xml:space="preserve">
+    <value>このアカウントで {0} をオフにしました（変更前: {1}）</value>
+  </data>
+  <data name="Change.Setting.GameDvr" xml:space="preserve">
+    <value>Game DVR</value>
+  </data>
+  <data name="Change.Setting.BackgroundGameRecording" xml:space="preserve">
+    <value>バックグラウンド ゲーム録画</value>
+  </data>
+  <data name="Change.Setting.SilentInstalledApps" xml:space="preserve">
+    <value>推奨アプリのサイレント インストール</value>
+  </data>
+  <data name="Change.Setting.OemPreInstalledApps" xml:space="preserve">
+    <value>PC メーカー製アプリの提案</value>
+  </data>
+  <data name="Change.Setting.PreInstalledApps" xml:space="preserve">
+    <value>プリインストール アプリの提案</value>
+  </data>
+  <data name="Change.Setting.SoftLanding" xml:space="preserve">
+    <value>Windows のヒントと提案</value>
+  </data>
+  <data name="Change.Setting.SystemPaneSuggestions" xml:space="preserve">
+    <value>スタート メニューのおすすめアプリ</value>
+  </data>
+  <data name="Change.WidgetsOffPolicy" xml:space="preserve">
+    <value>この PC のすべてのユーザーでウィジェットをオフにしました（ポリシー変更前: {0}）</value>
+  </data>
+  <data name="Change.SearchHighlightsOffPolicy" xml:space="preserve">
+    <value>この PC のすべてのユーザーで検索ハイライトをオフにしました（ポリシー変更前: {0}）</value>
+  </data>
+  <data name="Change.SearchHighlightsOffAccount" xml:space="preserve">
+    <value>このアカウントの検索ハイライト設定をオフにしました（変更前: {0}）</value>
+  </data>
+  <data name="Change.TransparencyOff" xml:space="preserve">
+    <value>透明効果をオフにしました</value>
+  </data>
+  <data name="Change.ServiceSetTo" xml:space="preserve">
+    <value>{0} を「{1}」に設定（変更前: {2}）</value>
+  </data>
 </root>

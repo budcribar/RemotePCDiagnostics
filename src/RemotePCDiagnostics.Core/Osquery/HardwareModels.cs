@@ -242,10 +242,12 @@ public sealed record HardwareInventory(
         }
         var cpu = Cpus.Items.FirstOrDefault()?.Model is { Length: > 0 } m ? m : sys?.CpuBrand ?? "";
         if (cpu.Length > 0) parts.Add(cpu);
-        if (TotalMemoryBytes is > 0) parts.Add(FormatBytes(TotalMemoryBytes) + " memory");
+        if (TotalMemoryBytes is > 0) parts.Add(Localization.CoreText.L("Hw.MemorySummary", FormatBytes(TotalMemoryBytes)));
         if (Disks.Success && Disks.Items.Count > 0)
-            parts.Add(Disks.Items.Count == 1 ? "1 drive" + (TotalDiskBytes > 0 ? $" ({FormatBytes(TotalDiskBytes)})" : "") : $"{Disks.Items.Count} drives");
-        return parts.Count > 0 ? string.Join(" · ", parts) : "Hardware details are not available on this PC.";
+            parts.Add(Disks.Items.Count == 1
+                ? (TotalDiskBytes > 0 ? Localization.CoreText.L("Hw.DriveOneWithSize", FormatBytes(TotalDiskBytes)) : Localization.CoreText.L("Hw.DriveOne"))
+                : Localization.CoreText.L("Hw.DrivesMany", Disks.Items.Count));
+        return parts.Count > 0 ? string.Join(" · ", parts) : Localization.CoreText.L("Hw.NotAvailable");
     }
 
     public static string FormatBytes(long? bytes)

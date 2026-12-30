@@ -35,8 +35,8 @@ internal sealed class AppRemovalSuggestions(SuggestionContext c)
             var reinstall = StoreReinstall.CanReinstall(pkg);
             JournalRemoved(pkg, found.Installed.SizeBytes, reinstall);
             if (reinstall) c.AddUndo(new(s.Id, pkg.Label, MemoryActionType.RemoveApp, pkg.Id, new AppRemoval.Undo([], [], [], [pkg.FamilyName]).Encode()));
-            return new(true, $"{pkg.Label} removed for every account on this PC."
-                + (found.Installed.SizeBytes is > 0 ? $" Freed about {MemoryText.Size(found.Installed.SizeBytes.Value)}." : "")
+            return new(true, Localization.CoreText.L("Fix.Outcome.AppRemovedAllUsers", pkg.Label)
+                + (found.Installed.SizeBytes is > 0 ? " " + Localization.CoreText.L("Fix.Outcome.FreedAbout", MemoryText.Size(found.Installed.SizeBytes.Value)) : "")
                 + $" {AppRemoval.GetBack(pkg)}", FreedDiskBytes: Math.Max(0, found.Installed.SizeBytes ?? 0));
         }
         if (AppRemoval.ProgramById(a.Target) is { } prog)
@@ -97,9 +97,10 @@ internal sealed class AppRemovalSuggestions(SuggestionContext c)
         foreach (var f in removed) JournalRemoved(f.App, f.Installed.SizeBytes, reinstall);
 
         var registry = new List<RegistryUndo.Item>();
-        foreach (var (setting, what) in new[] { (RegistryAllowlist.GameDvrEnabled, "Game DVR"), (RegistryAllowlist.AppCaptureEnabled, "Background game recording") })
+        foreach (var (setting, whatKey) in new[] { (RegistryAllowlist.GameDvrEnabled, "Change.Setting.GameDvr"), (RegistryAllowlist.AppCaptureEnabled, "Change.Setting.BackgroundGameRecording") })
         {
-            var w = c.SetDword(setting, 0, was => $"{what} turned off for this account (was {was})", restart: false);
+            var what = Localization.CoreText.L(whatKey);
+            var w = c.SetDword(setting, 0, was => Localization.CoreText.L("Change.SettingOffForAccount", what, was), restart: false);
             if (w.Changed) registry.Add(w.Item);
         }
 
@@ -130,12 +131,14 @@ internal sealed class AppRemovalSuggestions(SuggestionContext c)
         var freed = removed.Sum(f => f.Installed.SizeBytes ?? 0);
         var notRemoved = found.Count - removed.Count;
         var parts = new List<string>();
-        if (removed.Count > 0) parts.Add($"Removed {string.Join(", ", removed.Select(f => f.App.Label))}" + (freed > 0 ? $" (about {MemoryText.Size(freed)} freed)" : "") + $"; {(reinstall ? AppRemoval.StoreUndoMany : AppRemoval.StoreGetBackMany)}");
+        if (removed.Count > 0) parts.Add(Localization.CoreText.L("Fix.Outcome.RemovedAppsList", string.Join(", ", removed.Select(f => f.App.Label)))
+            + (freed > 0 ? " " + Localization.CoreText.L("Fix.Outcome.AboutFreedParen", MemoryText.Size(freed)) : "")
+            + $"; {(reinstall ? AppRemoval.StoreUndoMany : AppRemoval.StoreGetBackMany)}");
         if (notRemoved > 0) parts.Add($"{MemoryText.Plural(notRemoved, "Xbox app")} couldn't be removed ({string.Join(", ", found.Except(removed).Select(f => f.App.Label))}).");
-        if (registry.Count > 0) parts.Add("Game DVR and background recording turned off.");
-        if (services.Count > 0) parts.Add($"{string.Join(", ", services.Select(x => x.Target))} set to start only when needed.");
-        if (tasks.Count > 0) parts.Add("Xbox cloud-save task turned off.");
-        if (registry.Count + services.Count + tasks.Count > 0) parts.Add("Undo turns those settings back on.");
+        if (registry.Count > 0) parts.Add(Localization.CoreText.L("Fix.Outcome.GameDvrOff"));
+        if (services.Count > 0) parts.Add(Localization.CoreText.L("Fix.Outcome.ServicesStartWhenNeeded", string.Join(", ", services.Select(x => x.Target))));
+        if (tasks.Count > 0) parts.Add(Localization.CoreText.L("Fix.Outcome.XboxCloudSaveOff"));
+        if (registry.Count + services.Count + tasks.Count > 0) parts.Add(Localization.CoreText.L("Fix.Outcome.UndoTurnsSettingsBackOn"));
         if (removed.Count == 0 && undo.IsEmpty)
             return new(false, "The Xbox apps weren't removed (your organization may protect them), and nothing was changed. " + ElevationService.AdminRepairHint);
         return new(removed.Count > 0, string.Join(" ", parts));
@@ -169,13 +172,13 @@ internal sealed class AppRemovalSuggestions(SuggestionContext c)
         return new(removed.Count > 0, string.Join(" ", parts));
     }
 
-    internal static readonly IReadOnlyDictionary<string, string> ContentDeliveryNames = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+    internal static IReadOnlyDictionary<string, string> ContentDeliveryNames => new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
     {
-        [RegistryAllowlist.SilentInstalledApps.Target] = "Silent installs of promoted apps",
-        [RegistryAllowlist.OemPreInstalledApps.Target] = "PC-maker app suggestions",
-        [RegistryAllowlist.PreInstalledApps.Target] = "Pre-installed app suggestions",
-        [RegistryAllowlist.SoftLanding.Target] = "Windows tips and suggestions",
-        [RegistryAllowlist.SystemPaneSuggestions.Target] = "Suggested apps in Start",
+        [RegistryAllowlist.SilentInstalledApps.Target] = Localization.CoreText.L("Change.Setting.SilentInstalledApps"),
+        [RegistryAllowlist.OemPreInstalledApps.Target] = Localization.CoreText.L("Change.Setting.OemPreInstalledApps"),
+        [RegistryAllowlist.PreInstalledApps.Target] = Localization.CoreText.L("Change.Setting.PreInstalledApps"),
+        [RegistryAllowlist.SoftLanding.Target] = Localization.CoreText.L("Change.Setting.SoftLanding"),
+        [RegistryAllowlist.SystemPaneSuggestions.Target] = Localization.CoreText.L("Change.Setting.SystemPaneSuggestions"),
     };
 
     /// <summary>#3: the five ContentDeliveryManager values set to 0 (HKCU). Each that reads back is journaled with its old value.</summary>
@@ -183,18 +186,21 @@ internal sealed class AppRemovalSuggestions(SuggestionContext c)
     {
         var changed = new List<RegistryUndo.Item>();
         var ok = 0;
+        var names = ContentDeliveryNames;
         foreach (var setting in AppRemoval.ContentDeliverySettings)
         {
-            var name = ContentDeliveryNames[setting.Target];
-            var w = c.SetDword(setting, 0, was => $"{name} turned off for this account (was {was})", restart: false);
+            var name = names[setting.Target];
+            var w = c.SetDword(setting, 0, was => Localization.CoreText.L("Change.SettingOffForAccount", name, was), restart: false);
             if (!w.Ok) continue;
             ok++;
             if (w.Changed) changed.Add(w.Item);
         }
         if (ok == 0) return new(false, "Windows didn't keep these settings (your organization may manage them). Nothing was changed.");
         if (changed.Count > 0) c.AddUndo(new(s.Id, "Promoted app installs", MemoryActionType.StopSilentAppInstalls, "", RegistryUndo.Encode(changed)));
-        return new(true, "Windows won't install promoted apps or show app suggestions for this account"
-            + (ok < AppRemoval.ContentDeliverySettings.Count ? $" ({AppRemoval.ContentDeliverySettings.Count - ok} of the settings couldn't be changed)" : "") + ". Undo turns them back on.");
+        var body = ok < AppRemoval.ContentDeliverySettings.Count
+            ? Localization.CoreText.L("Fix.Outcome.PromotedAppsOffPartial", AppRemoval.ContentDeliverySettings.Count - ok)
+            : Localization.CoreText.L("Fix.Outcome.PromotedAppsOff");
+        return new(true, $"{body} {Localization.CoreText.L("Fix.Outcome.UndoTurnsThemBackOn")}");
     }
 
     /// <summary>

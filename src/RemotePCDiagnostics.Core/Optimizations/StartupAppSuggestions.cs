@@ -25,8 +25,9 @@ internal sealed class StartupAppSuggestions(SuggestionContext c)
         var prev = c.Sys.GetStartupApproved(entry.Name);
         c.Sys.SetStartupApproved(entry.Name, StartupParsing.DisabledValue(c.Now()));
         c.AddUndo(new(s.Id, MemoryText.FriendlyAppName(entry.ExeName), a.Type, entry.Name, null, prev));
-        c.Journal(ChangeKind.StartupApp, entry.Name, prev is null ? null : Convert.ToBase64String(prev), $"{MemoryText.FriendlyAppName(entry.ExeName)} won't start with Windows");
-        return new(true, $"{MemoryText.FriendlyAppName(entry.ExeName)} won't start with Windows (your account only).");
+        var appName = MemoryText.FriendlyAppName(entry.ExeName);
+        c.Journal(ChangeKind.StartupApp, entry.Name, prev is null ? null : Convert.ToBase64String(prev), Localization.CoreText.L("Change.WontStartWithWindows", appName));
+        return new(true, Localization.CoreText.L("Fix.Outcome.StartupDisabledUser", appName));
     }
 
     internal ActionOutcome UndoStartup(UndoEntry u)

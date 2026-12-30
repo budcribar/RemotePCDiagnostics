@@ -14,13 +14,13 @@ public static class MemoryFeedback
 
     public static string Describe(MemoryReading? before, MemoryReading? after, bool deferred)
     {
-        if (deferred) return "Takes effect next launch or after a restart; no change measured yet.";
-        if (before is null || after is null) return "Couldn't measure memory before and after.";
+        if (deferred) return Localization.CoreText.L("Fix.Outcome.Deferred");
+        if (before is null || after is null) return Localization.CoreText.L("Fix.Outcome.CouldNotMeasureMemory");
         var delta = Freed(before, after);
-        var range = $"Available RAM {MemoryText.Gb(before.AvailableBytes)} → {MemoryText.Gb(after.AvailableBytes)} GB (used {before.UsedPercent}% → {after.UsedPercent}%).";
-        if (delta >= MeasurableBytes) return $"Freed about {MemoryText.Size(delta)}. {range}";
-        if (delta <= -MeasurableBytes) return $"No memory freed: other apps used {MemoryText.Size(-delta)} more meanwhile. {range}";
-        return $"No measurable change. {range}";
+        var range = Localization.CoreText.L("Fix.Outcome.MemoryRange", MemoryText.Gb(before.AvailableBytes), MemoryText.Gb(after.AvailableBytes), before.UsedPercent, after.UsedPercent);
+        if (delta >= MeasurableBytes) return Localization.CoreText.L("Fix.Outcome.FreedMemory", MemoryText.Size(delta), range);
+        if (delta <= -MeasurableBytes) return Localization.CoreText.L("Fix.Outcome.NoMemoryFreed", MemoryText.Size(-delta), range);
+        return Localization.CoreText.L("Fix.Outcome.NoMeasurableChange", range);
     }
 
     /// <summary>
@@ -28,7 +28,9 @@ public static class MemoryFeedback
     /// so the generic deferred line from <see cref="Describe"/> would only repeat it.
     /// </summary>
     public static bool SaysWhen(string? message) =>
-        message is not null && System.Text.RegularExpressions.Regex.IsMatch(message, @"\btakes (full )?effect\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase, TimeSpan.FromSeconds(2));
+        message is not null
+        && (System.Text.RegularExpressions.Regex.IsMatch(message, @"\btakes (full )?effect\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase, TimeSpan.FromSeconds(2))
+            || message.Contains(Localization.CoreText.L("Fix.Outcome.TakesFullEffectRestart"), StringComparison.OrdinalIgnoreCase));
 
     /// <summary>Whether an action's effect should show right away (closing/stopping) or only later (settings).</summary>
     public static bool IsDeferred(MemoryActionType t) => t is MemoryActionType.DisableStartup or MemoryActionType.EnableBrowserMemorySaver
@@ -482,7 +484,7 @@ public sealed class MemorySuggestionService(IMemorySystem sys, ServicesModule? s
             lock (_gate) { _undo.Remove(u); _undosSnapshot = [.. _undo]; }
             if (JournalKind(u.Type) is { } jk) try { journal?.RemoveLatest(jk, u.Target); } catch { }
         }
-        var r = new SuggestionResult(u.Id, outcome.Success, (outcome.Success ? "Undone: " : "") + outcome.Message, DateTime.Now, Action: u.Type, Undone: true, DiskRestored: outcome.Success && outcome.DiskRestored);
+        var r = new SuggestionResult(u.Id, outcome.Success, outcome.Success ? Localization.CoreText.L("Fix.UndonePrefix", outcome.Message) : outcome.Message, DateTime.Now, Action: u.Type, Undone: true, DiskRestored: outcome.Success && outcome.DiskRestored);
         // History pairs an undo with the fix it reverses by the suggestion ID, and matches this event to the live record by its message.
         Event(outcome.Success ? LogLevel.Information : LogLevel.Warning, $"Memory suggestion undone\r\nActor: {Actor}\r\nSuggestion: {u.Id}\r\nAction: {u.Type}\r\nTarget: {u.Target}\r\n{(r.DiskRestored ? "Disk restored: Yes\r\n" : "")}Result: {(outcome.Success ? "Success" : "Failed")}\r\nMessage: {r.Message}");
         lock (_gate) { _results[u.Id] = r; _recent.Insert(0, r); _recentSnapshot = [.. _recent]; }
@@ -490,12 +492,22 @@ public sealed class MemorySuggestionService(IMemorySystem sys, ServicesModule? s
         return r;
     }
 
+    public static string LocalizeStartType(string? startType) => startType switch
+    {
+        "Automatic" => Localization.CoreText.L("Fix.ServiceStart.Automatic"),
+        "AutomaticDelayed" => Localization.CoreText.L("Fix.ServiceStart.AutomaticDelayed"),
+        "Manual" => Localization.CoreText.L("Fix.ServiceStart.Manual"),
+        "Disabled" => Localization.CoreText.L("Fix.ServiceStart.Disabled"),
+        _ => startType ?? "",
+    };
+
     /// <summary>Journal label for a service start-type change: "SysMain set to Manual (was Automatic)".</summary>
-    public static string ServiceLabel(string label, string target, string original) => $"{label} set to {target} (was {original})";
+    public static string ServiceLabel(string label, string target, string original) =>
+        Localization.CoreText.L("Change.ServiceSetTo", label, LocalizeStartType(target), LocalizeStartType(original));
 
     private SuggestionResult Record(string id, ActionOutcome o, MemoryAction a, UndoEntry? _, bool canForce = false)
     {
-        var r = new SuggestionResult(id, o.Success, (o.Success && !o.Skipped ? "Done: " : "") + o.Message, DateTime.Now, canForce, o.Skipped, o.FreedDiskBytes, o.RemovedFiles, o.FreedMemoryBytes, a.Type);
+        var r = new SuggestionResult(id, o.Success, o.Success && !o.Skipped ? Localization.CoreText.L("Fix.DonePrefix", o.Message) : o.Message, DateTime.Now, canForce, o.Skipped, o.FreedDiskBytes, o.RemovedFiles, o.FreedMemoryBytes, a.Type);
         lock (_gate)
         {
             _results[id] = r;

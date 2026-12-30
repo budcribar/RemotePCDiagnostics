@@ -72,7 +72,9 @@ public sealed record BootRecord(DateTimeOffset Time, double BootSeconds, double?
         var post = boots.Select(b => b.PostBootSeconds).OfType<double>().ToList();
         if (main.Count == 0 || post.Count == 0) return null;
         static double Med(List<double> v) { var s = v.OrderBy(x => x).ToList(); return s.Count % 2 == 1 ? s[s.Count / 2] : (s[s.Count / 2 - 1] + s[s.Count / 2]) / 2; }
-        return string.Create(CultureInfo.InvariantCulture, $"until the desktop {Med(main):0.0} s + settling after sign-in {Med(post):0.0} s");
+        return Localization.CoreText.L("Bench.BootBreakdown",
+            Med(main).ToString("0.0", CultureInfo.InvariantCulture),
+            Med(post).ToString("0.0", CultureInfo.InvariantCulture));
     }
 }
 
