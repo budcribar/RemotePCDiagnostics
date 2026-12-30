@@ -362,6 +362,7 @@ public static class FixCatalog
     public static IReadOnlyList<string> NotOffered(IEnumerable<DiagnosticResult> results, IEnumerable<MemorySuggestion> suggestions, RemediationService? plans = null)
     {
         var list = new List<string>();
+        var ended = new HashSet<string>(StringComparer.OrdinalIgnoreCase); // the CPU and memory lists name the same process, each with its own count
         void Add(string line) { if (!list.Contains(line)) list.Add(line); }
         foreach (var r in results)
         {
@@ -370,7 +371,7 @@ public static class FixCatalog
             {
                 var what = string.IsNullOrWhiteSpace(a.TargetLabel) ? string.IsNullOrWhiteSpace(a.Target) ? a.ButtonText : $"{a.ButtonText} ({a.Target})" : $"{a.ButtonText} ({a.TargetLabel})";
                 if (a.Kind is RemediationKind.ScheduleCleanRestart or RemediationKind.CancelScheduledRestart) Add(Localization.CoreText.L("Fix.NotOfferedRestart", what));
-                else if (a.Kind == RemediationKind.EndProcessGroup) Add(Localization.CoreText.L("Fix.NotOfferedEndProcess", what));
+                else if (a.Kind == RemediationKind.EndProcessGroup) { if (ended.Add(a.Target ?? "")) Add(Localization.CoreText.L("Fix.NotOfferedEndProcess", what)); }
                 else if (a.Kind == RemediationKind.DisableFastStartup) Add(Localization.CoreText.L("Fix.NotOfferedFastStartup", what));
                 else if (plans?.Plan(a) is { Allowed: false } plan) Add($"{plan.Label()}: {plan.Warning ?? Localization.CoreText.L("Fix.NotOfferedNotAllowed")}");
             }

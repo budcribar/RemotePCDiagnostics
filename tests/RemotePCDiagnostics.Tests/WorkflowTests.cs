@@ -279,6 +279,17 @@ public class WorkflowTests
     }
 
     [Fact]
+    public void NotOffered_names_a_process_once_when_the_cpu_and_memory_lists_both_have_it()
+    {
+        AreaAction End(string process, string shown) => new(RemediationKind.EndProcessGroup, "End task", process, shown);
+        var rows = FixCatalog.NotOffered([new DiagnosticResult(ModuleSlugs.ResourceHogs, DiagnosticStatus.Ok, "", DateTimeOffset.Now,
+            Report(End("dotnet", "dotnet.exe (32)"), End("chrome", "chrome.exe (29)"), End("dotnet", "dotnet.exe (15)")))], []);
+        Assert.Equal(2, rows.Count);
+        Assert.Contains("dotnet.exe (32)", rows[0]);
+        Assert.Contains("chrome.exe (29)", rows[1]);
+    }
+
+    [Fact]
     public void Catalog_ManualAction_DescribesStartupChangeAndLeavesRunningServiceAlone()
     {
         var suggestion = new MemorySuggestion("sql", "Stop \"SQL Server VSS Writer\"", "Uses 20 MB.", null,
