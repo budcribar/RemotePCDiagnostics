@@ -3200,6 +3200,9 @@
   <data name="Fix.Outcome.RestartToFinish" xml:space="preserve">
     <value>完了するには PC を再起動してください。</value>
   </data>
+  <data name="Fix.Outcome.RepairRanOutOfTime" xml:space="preserve">
+    <value>{0} は {1} 分経っても終わらなかったため、停止しました。コンポーネント ストアのクリーンアップや Windows の更新の後に起こることがあります。PC を再起動して、もう一度お試しください。</value>
+  </data>
   <data name="Fix.Outcome.ComponentStoreCleaned" xml:space="preserve">
     <value>コンポーネント ストアをクリーンアップしました。再度修復する前に PC を再起動してください。</value>
   </data>

@@ -3200,6 +3200,9 @@
   <data name="Fix.Outcome.RestartToFinish" xml:space="preserve">
     <value>请重启电脑以完成安装。</value>
   </data>
+  <data name="Fix.Outcome.RepairRanOutOfTime" xml:space="preserve">
+    <value>{0} 在 {1} 分钟后仍未完成，因此已停止。在清理组件存储或安装 Windows 更新后可能会出现这种情况。请重新启动电脑，然后重试。</value>
+  </data>
   <data name="Fix.Outcome.ComponentStoreCleaned" xml:space="preserve">
     <value>组件存储已清理。再次修复存储前请先重启电脑。</value>
   </data>

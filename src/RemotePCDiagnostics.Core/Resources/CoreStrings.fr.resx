@@ -3200,6 +3200,9 @@ L'annulation nécessite l'Agent, qui demande une approbation administrateur au d
   <data name="Fix.Outcome.RestartToFinish" xml:space="preserve">
     <value>Redémarrez le PC pour terminer.</value>
   </data>
+  <data name="Fix.Outcome.RepairRanOutOfTime" xml:space="preserve">
+    <value>{0} travaillait encore après {1} minutes et a donc été arrêté. Cela peut arriver après un nettoyage du magasin de composants ou une mise à jour de Windows. Redémarrez le PC et réessayez.</value>
+  </data>
   <data name="Fix.Outcome.ComponentStoreCleaned" xml:space="preserve">
     <value>Magasin de composants nettoyé. Redémarrez le PC avant de réparer à nouveau le magasin.</value>
   </data>

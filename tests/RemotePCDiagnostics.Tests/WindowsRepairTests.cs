@@ -1,3 +1,4 @@
+using RemotePCDiagnostics.Core.Session;
 using RemotePCDiagnostics.Core;
 using RemotePCDiagnostics.Core.Areas;
 using RemotePCDiagnostics.Core.Changes;
@@ -10,6 +11,17 @@ namespace RemotePCDiagnostics.Tests;
 public class WindowsRepairTests
 {
     private const string DismOk = "Deployment Image Servicing and Management tool\n[==========================100.0%==========================]\nThe restore operation completed successfully.\nThe operation completed successfully.";
+
+    [Fact]
+    public void A_repair_that_ran_out_of_time_does_not_blame_missing_admin_rights()
+    {
+        var dism = WindowsRepair.RanOutOfTimeReason(RepairStep.RestoreHealth, WindowsRepair.DismTimeout)!;
+        Assert.Contains("DISM", dism);
+        Assert.Contains("45", dism);
+        Assert.DoesNotContain(ElevationService.AdminRepairHint, dism);
+        Assert.Contains("SFC", WindowsRepair.RanOutOfTimeReason(RepairStep.SfcScanNow, WindowsRepair.SfcTimeout));
+        Assert.Null(WindowsRepair.RanOutOfTimeReason(RepairStep.RestoreHealth, TimeSpan.FromSeconds(1)));
+    }
 
     [Fact]
     public void Dism_Success_IsOk() => Assert.Equal(DiagnosticStatus.Ok, WindowsRepair.ParseDism(DismOk, 0).Status);

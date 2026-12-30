@@ -3200,6 +3200,9 @@ Undoing changes needs the Agent, which asks for administrator approval when it s
   <data name="Fix.Outcome.RestartToFinish" xml:space="preserve">
     <value>Restart the PC to finish.</value>
   </data>
+  <data name="Fix.Outcome.RepairRanOutOfTime" xml:space="preserve">
+    <value>{0} was still working after {1} minutes, so it was stopped. This can happen after a component store cleanup or a Windows update. Restart the PC and try again.</value>
+  </data>
   <data name="Fix.Outcome.ComponentStoreCleaned" xml:space="preserve">
     <value>Component store cleaned up. Restart the PC before repairing the store again.</value>
   </data>
