@@ -57,6 +57,11 @@ public interface IAgentPlatform
     /// follow it as a session: it reports it ready, closes it on an end request, and reports it ended. Null when there is none.
     /// </summary>
     (IAgentLaunchedProcess Process, string SessionId)? TakeRelaunchedApp() => null;
+    /// <summary>
+    /// Closes the copy of the app that went on with a session after a PC restart: Task Scheduler started it, so this agent doesn't
+    /// follow it. Returns that session's id, or null when there is no such copy. A copy that a person opened is left alone.
+    /// </summary>
+    string? EndResumedApp() => null;
 }
 
 /// <summary>Works out when Windows started from the current time and the milliseconds since boot.</summary>
@@ -527,6 +532,30 @@ internal sealed class WindowsAgentPlatform(
 
     public bool IsAppRunning() => DesktopInstallProbe.HostProcessRunning();
 
+    public string? EndResumedApp()
+    {
+        if (!OperatingSystem.IsWindows()) return null;
+        string? ended = null;
+        using var searcher = new System.Management.ManagementObjectSearcher(
+            "SELECT ProcessId, CommandLine FROM Win32_Process WHERE Name = 'RemotePCDiagnostics.Host.exe'");
+        foreach (var o in searcher.Get())
+        {
+            using (o)
+            {
+                if (RestartedCopy.ResumedSessionId(o["CommandLine"] as string) is not { } sessionId || o["ProcessId"] is not uint pid) continue;
+                try
+                {
+                    using var app = Process.GetProcessById((int)pid);
+                    if (!DesktopInstallProbe.IsHostProcess(app)) continue;
+                    app.Kill(entireProcessTree: true);
+                    ended = sessionId;
+                }
+                catch (ArgumentException) { } // it has already gone
+            }
+        }
+        return ended;
+    }
+
     public void Dispose()
     {
         _http.Dispose();
@@ -951,7 +980,7 @@ public sealed class AgentHubWorker(
                         break;
 
                     case HubCommand.BodyOneofCase.Cancel:
-                        HandleCancelCommand(command.Cancel);
+                        HandleCancelCommand(command.Cancel, ct);
                         break;
 
                     case HubCommand.BodyOneofCase.ReleaseAvailable:
@@ -1462,19 +1491,41 @@ public sealed class AgentHubWorker(
         return Task.WhenAny(run, detached.Task);
     }
 
-    private void HandleCancelCommand(CancelCommand cancel)
+    private void HandleCancelCommand(CancelCommand cancel, CancellationToken stoppingToken)
     {
         if (string.IsNullOrWhiteSpace(cancel.RequestId))
             return;
 
         if (ActiveCts(cancel.RequestId) is not { } toCancel)
+        {
+            // The relay still knows the session from before the PC restarted, under a request this agent no longer has.
+            bool following;
+            lock (_stateGate) following = _sessionRunning || _activeRequestId is not null;
+            if (!following)
+                _ = Task.Run(() => EndResumedAppAsync(cancel.RequestId, stoppingToken), CancellationToken.None);
             return;
+        }
         Log($"Cancelling launch request {cancel.RequestId}.");
         try { toCancel.Cancel(); } catch { }
         // The launch may have become a running session (with its own token) between looking the token up and cancelling it, and have
         // seen no end request yet: cancel the session's too, or the app would stay open.
         if (ActiveCts(cancel.RequestId) is { } now && !ReferenceEquals(now, toCancel))
             try { now.Cancel(); } catch { }
+    }
+
+    private async Task EndResumedAppAsync(string requestId, CancellationToken stoppingToken)
+    {
+        try
+        {
+            if (platform.EndResumedApp() is not { } sessionId)
+                return;
+            Log($"Closed the app that went on with session {sessionId} after a restart (request {requestId}).");
+            await ReportEndedAsync(requestId, sessionId, stoppingToken).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            Log($"Couldn't close the app that went on after a restart: {ex.Message}");
+        }
     }
 
     private CancellationTokenSource? ActiveCts(string requestId)
