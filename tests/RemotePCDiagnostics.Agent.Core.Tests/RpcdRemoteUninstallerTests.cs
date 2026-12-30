@@ -67,6 +67,14 @@ public class RpcdRemoteUninstallerTests
         }
     }
 
+    [Theory]
+    [InlineData(true, true, " /KEEPAGENT")] // /CLEANSTATE here deleted agent.json, so the kept Agent could not start again
+    [InlineData(true, false, " /KEEPAGENT")]
+    [InlineData(false, true, " /CLEANSTATE")]
+    [InlineData(false, false, "")]
+    public void Desktop_uninstaller_is_not_asked_to_clean_state_when_the_agent_stays(bool keepAgent, bool cleanState, string expected) =>
+        Assert.Equal("/VERYSILENT /SUPPRESSMSGBOXES /NORESTART" + expected, AgentRemoval.DesktopUninstallArguments(keepAgent, cleanState));
+
     [Fact]
     public async Task Refuses_when_unapproved_or_no_targets_selected()
     {

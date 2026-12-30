@@ -114,6 +114,14 @@ public static class AgentRemoval
         return newest;
     }
 
+    /// <summary>
+    /// Command line for the desktop app's own uninstaller. With the Agent kept, the saved state is left to <see cref="DeleteSavedState"/>:
+    /// builds up to 3178 answer /CLEANSTATE by deleting the whole ProgramData folder, agent.json included, and the Agent can't start again.
+    /// </summary>
+    public static string DesktopUninstallArguments(bool keepAgent, bool cleanState) =>
+        "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART"
+        + (keepAgent ? " /KEEPAGENT" : cleanState ? " /CLEANSTATE" : "");
+
     public static bool IsDesktopUninstallRegistryKey(string? keyName)
     {
         if (string.IsNullOrWhiteSpace(keyName)) return false;

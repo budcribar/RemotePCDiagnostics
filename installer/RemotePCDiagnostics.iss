@@ -609,7 +609,15 @@ begin
 
     if ShouldClean then
     begin
-      if DirExists(ProgramDataDir) then
+      if CmdLineParamExists('/KEEPAGENT') then
+      begin
+        { The Agent stays and needs its agent.json and credential here. The same folders as AgentRemoval.DeleteSavedState. }
+        Log('Removing saved state in ' + ProgramDataDir + '. The Agent keeps its settings.');
+        DelTree(ProgramDataDir + '\state', True, True, True);
+        DelTree(ProgramDataDir + '\logs', True, True, True);
+        DelTree(ProgramDataDir + '\sessions', True, True, True);
+      end
+      else if DirExists(ProgramDataDir) then
       begin
         Log('Removing ProgramData folder: ' + ProgramDataDir);
         DelTree(ProgramDataDir, True, True, True);
