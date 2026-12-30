@@ -3342,6 +3342,6 @@
     <value>已关闭透明效果</value>
   </data>
   <data name="Change.ServiceSetTo" xml:space="preserve">
-    <value>{0} 已设为{1}（原为{2}）</value>
+    <value>{0} 已设为{1}（原为 {2}）</value>
   </data>
 </root>

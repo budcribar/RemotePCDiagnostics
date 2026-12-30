@@ -210,7 +210,8 @@ public sealed record UndoEntry(string Id, string Label, MemoryActionType Type, s
     string? CreatedKey = null, string? PreviousExtra = null);
 
 public sealed record SuggestionResult(string SuggestionId, bool Success, string Message, DateTime When, bool CanForceClose = false, bool Skipped = false,
-    long FreedDiskBytes = 0, long RemovedFiles = 0, long FreedMemoryBytes = 0, MemoryActionType? Action = null, bool Undone = false, bool DiskRestored = false);
+    long FreedDiskBytes = 0, long RemovedFiles = 0, long FreedMemoryBytes = 0, MemoryActionType? Action = null, bool Undone = false, bool DiskRestored = false,
+    string Target = "");
 
 /// <summary>
 /// Scans, shows and applies memory suggestions. Every change runs only from an explicit click; each is logged to the Event Log (1400)
@@ -484,7 +485,7 @@ public sealed class MemorySuggestionService(IMemorySystem sys, ServicesModule? s
             lock (_gate) { _undo.Remove(u); _undosSnapshot = [.. _undo]; }
             if (JournalKind(u.Type) is { } jk) try { journal?.RemoveLatest(jk, u.Target); } catch { }
         }
-        var r = new SuggestionResult(u.Id, outcome.Success, outcome.Success ? Localization.CoreText.L("Fix.UndonePrefix", outcome.Message) : outcome.Message, DateTime.Now, Action: u.Type, Undone: true, DiskRestored: outcome.Success && outcome.DiskRestored);
+        var r = new SuggestionResult(u.Id, outcome.Success, outcome.Success ? Localization.CoreText.L("Fix.UndonePrefix", outcome.Message) : outcome.Message, DateTime.Now, Action: u.Type, Undone: true, DiskRestored: outcome.Success && outcome.DiskRestored, Target: u.Target);
         // History pairs an undo with the fix it reverses by the suggestion ID, and matches this event to the live record by its message.
         Event(outcome.Success ? LogLevel.Information : LogLevel.Warning, $"Memory suggestion undone\r\nActor: {Actor}\r\nSuggestion: {u.Id}\r\nAction: {u.Type}\r\nTarget: {u.Target}\r\n{(r.DiskRestored ? "Disk restored: Yes\r\n" : "")}Result: {(outcome.Success ? "Success" : "Failed")}\r\nMessage: {r.Message}");
         lock (_gate) { _results[u.Id] = r; _recent.Insert(0, r); _recentSnapshot = [.. _recent]; }
@@ -507,7 +508,7 @@ public sealed class MemorySuggestionService(IMemorySystem sys, ServicesModule? s
 
     private SuggestionResult Record(string id, ActionOutcome o, MemoryAction a, UndoEntry? _, bool canForce = false)
     {
-        var r = new SuggestionResult(id, o.Success, o.Success && !o.Skipped ? Localization.CoreText.L("Fix.DonePrefix", o.Message) : o.Message, DateTime.Now, canForce, o.Skipped, o.FreedDiskBytes, o.RemovedFiles, o.FreedMemoryBytes, a.Type);
+        var r = new SuggestionResult(id, o.Success, o.Success && !o.Skipped ? Localization.CoreText.L("Fix.DonePrefix", o.Message) : o.Message, DateTime.Now, canForce, o.Skipped, o.FreedDiskBytes, o.RemovedFiles, o.FreedMemoryBytes, a.Type, Target: a.Target);
         lock (_gate)
         {
             _results[id] = r;
