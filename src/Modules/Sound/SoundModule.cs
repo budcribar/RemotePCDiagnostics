@@ -1,3 +1,4 @@
+using RemotePCDiagnostics.Core.Localization;
 using RemotePCDiagnostics.Core.Areas;
 using RemotePCDiagnostics.Core.Audio;
 using RemotePCDiagnostics.Core.DataSources;
@@ -148,9 +149,13 @@ public sealed class SoundModule(IAudioStateSource audio, IServiceSource services
         // A card that couldn't be read is a warning, as in the other checks: "No sound problems found" would claim devices nobody read.
         var unread = cards.Where(c => c.ErrorText is not null).Select(c => c.Title).ToList();
         var status = AreaReport.Worst(cards.Select(c => c.ErrorText is not null ? AreaLevel.Warning : c.Level));
-        var summary = problems.Count > 0 ? $"{AreaModuleBase.Plural(problems.Count, "sound problem")}: {problems[0].Values[0].ToLowerInvariant()}"
-            : unread.Count > 0 ? $"{string.Join(" and ", unread)} couldn't be read"
-            : global::RemotePCDiagnostics.Core.Localization.CoreText.L("Summary.SoundNoProblems");
+        // The cards' own titles and rows are kept in English (the UI translates them), so only the English summary names them.
+        var english = SupportedLanguages.CurrentCode == SupportedLanguages.DefaultCode;
+        var summary = problems.Count > 0
+                ? (problems.Count == 1 ? CoreText.L("Summary.SoundProblemOne") : CoreText.L("Summary.SoundProblems", problems.Count))
+                  + (english ? $": {problems[0].Values[0].ToLowerInvariant()}" : "")
+            : unread.Count > 0 ? (english ? $"{string.Join(" and ", unread)} couldn't be read" : CoreText.L("Summary.SoundUnread"))
+            : CoreText.L("Summary.SoundNoProblems");
         return new AreaReport(cards, summary, status);
     }
 

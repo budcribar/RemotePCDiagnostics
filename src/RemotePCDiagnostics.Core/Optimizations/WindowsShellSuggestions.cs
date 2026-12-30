@@ -49,6 +49,6 @@ internal sealed class WindowsShellSuggestions(SuggestionContext c)
     internal ActionOutcome UndoTransparency(UndoEntry u)
     {
         c.Sys.SetTransparency(u.Previous != "0");
-        return new(true, u.Previous != "0" ? "Transparency effects turned back on." : "Transparency effects left off (they were off before).");
+        return new(true, Localization.CoreText.L(u.Previous != "0" ? "Undo.TransparencyOn" : "Undo.TransparencyOff"));
     }
 }

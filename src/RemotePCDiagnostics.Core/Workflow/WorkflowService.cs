@@ -935,7 +935,7 @@ public sealed partial class WorkflowService(
         var owner = State.Outcomes.FirstOrDefault(o => o.FixId == fixId && !o.Skipped);
         if (owner is null) return Task.FromResult("That fix isn't part of this service.");
         if (ReportItems.Undoable(owner).Count == 0)
-            return Task.FromResult(owner.Changes?.Any(c => c.UndoneUtc is not null) == true ? "Already undone." : "This fix can't be undone.");
+            return Task.FromResult(owner.Changes?.Any(c => c.UndoneUtc is not null) == true ? Localization.CoreText.L("Undo.AlreadyUndone") : Localization.CoreText.L("Undo.FixCantBeUndone"));
         if (journal is { IsLoaded: false }) return Task.FromResult("The undo list is kept by the Agent. Turn on Admin Repair Mode, then try again.");
 
         return EnqueuePostRunChangeAsync(fixId, async token =>
@@ -943,7 +943,7 @@ public sealed partial class WorkflowService(
             var current = State.Outcomes.FirstOrDefault(o => o.FixId == fixId && !o.Skipped);
             if (current is null) return (false, "That fix isn't part of this service.", null);
             var pending = ReportItems.Undoable(current);
-            if (pending.Count == 0) return (false, "Already undone.", null);
+            if (pending.Count == 0) return (false, Localization.CoreText.L("Undo.AlreadyUndone"), null);
             if (journal is { IsLoaded: false }) return (false, "The undo list is kept by the Agent. Turn on Admin Repair Mode, then try again.", null);
 
             var undone = 0;
@@ -968,12 +968,12 @@ public sealed partial class WorkflowService(
             var title = current.Title;
             if (failure is null)
             {
-                var message = pending.Count == 1 ? $"Undid \"{title}\"." : $"Undid \"{title}\" ({pending.Count} changes).";
+                var message = pending.Count == 1 ? Localization.CoreText.L("Undo.FixDone", title) : Localization.CoreText.L("Undo.FixDoneMany", title, pending.Count);
                 Note(message);
                 IReadOnlyList<string> done = [fixId];
                 return (true, message, done);
             }
-            var partly = undone == 0 ? $"Couldn't undo \"{title}\". {failure}" : $"Undid {undone} of {pending.Count} changes of \"{title}\". {failure}";
+            var partly = undone == 0 ? Localization.CoreText.L("Undo.FixFailed", title, failure) : Localization.CoreText.L("Undo.FixPartly", undone, pending.Count, title, failure);
             return (false, partly, null);
         }, ct);
     }

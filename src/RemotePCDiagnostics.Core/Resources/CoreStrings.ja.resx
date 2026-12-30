@@ -3350,4 +3350,97 @@
   <data name="Change.ServiceSetTo" xml:space="preserve">
     <value>{0} を「{1}」に設定（変更前: {2}）</value>
   </data>
+  <data name="Integrity.NotStarted" xml:space="preserve">
+    <value>{0} が開始されなかったか、30 分以内に完了しなかったため、結果はありません。</value>
+  </data>
+  <data name="Integrity.ServicingBusy" xml:space="preserve">
+    <value>別のサービス操作または修復操作 ({1} や Windows Update など) が実行中のため、{0} は実行されませんでした。完了してからもう一度実行してください。</value>
+  </data>
+  <data name="Integrity.RestartPending" xml:space="preserve">
+    <value>サービス操作が再起動待ちのため、{0} は実行されませんでした。PC を再起動してからもう一度スキャンしてください。</value>
+  </data>
+  <data name="Integrity.NeedsAdmin" xml:space="preserve">
+    <value>管理者権限が必要なため、{0} は実行されませんでした。</value>
+  </data>
+  <data name="Integrity.SfcServiceFailed" xml:space="preserve">
+    <value>Windows リソース保護が修復サービス (Windows Modules Installer) を開始できなかったため、SFC は実行されませんでした。PC を再起動してもう一度お試しください。</value>
+  </data>
+  <data name="Integrity.SfcOperationFailed" xml:space="preserve">
+    <value>SFC はスキャンを実行できなかったため、結果はありません。DISM チェックを実行して再起動してから、SFC を再実行してください。</value>
+  </data>
+  <data name="Integrity.NoOutput" xml:space="preserve">
+    <value>{0} は出力なしで終了したため (終了コード {1})、スキャンは行われませんでした。もう一度実行し、繰り返す場合は {2} または Windows Update が実行中でないか確認してください。</value>
+  </data>
+  <data name="Integrity.NoScanResult" xml:space="preserve">
+    <value>{0} は結果なしで終了しました (終了コード {1})。最後のメッセージ: "{2}"</value>
+  </data>
+  <data name="Integrity.DismStopped" xml:space="preserve">
+    <value>DISM は結果を報告する前に停止しました ({0})。{1} 下の DISM ログの詳細を参照してください。</value>
+  </data>
+  <data name="Summary.SoundProblemOne" xml:space="preserve">
+    <value>サウンドの問題が 1 件あります</value>
+  </data>
+  <data name="Summary.SoundProblems" xml:space="preserve">
+    <value>サウンドの問題が {0} 件あります</value>
+  </data>
+  <data name="Summary.SoundUnread" xml:space="preserve">
+    <value>一部のサウンド デバイスを読み取れませんでした</value>
+  </data>
+  <data name="Undo.FixDone" xml:space="preserve">
+    <value>"{0}" を元に戻しました。</value>
+  </data>
+  <data name="Undo.FixDoneMany" xml:space="preserve">
+    <value>"{0}" を元に戻しました ({1} 件の変更)。</value>
+  </data>
+  <data name="Undo.FixFailed" xml:space="preserve">
+    <value>"{0}" を元に戻せませんでした。{1}</value>
+  </data>
+  <data name="Undo.FixPartly" xml:space="preserve">
+    <value>"{2}" の変更 {1} 件のうち {0} 件を元に戻しました。{3}</value>
+  </data>
+  <data name="Undo.AlreadyUndone" xml:space="preserve">
+    <value>すでに元に戻されています。</value>
+  </data>
+  <data name="Undo.FixCantBeUndone" xml:space="preserve">
+    <value>この修正は元に戻せません。</value>
+  </data>
+  <data name="Undo.FastStartupRestored" xml:space="preserve">
+    <value>高速スタートアップの設定を元に戻しました (次回の再起動後に完全に有効になります)。</value>
+  </data>
+  <data name="Undo.TransparencyOn" xml:space="preserve">
+    <value>透明効果をオンに戻しました。</value>
+  </data>
+  <data name="Undo.TransparencyOff" xml:space="preserve">
+    <value>透明効果はオフのままです (以前からオフでした)。</value>
+  </data>
+  <data name="Undo.ServiceRestored" xml:space="preserve">
+    <value>{0} のスタートアップ設定を {1} に戻しました。</value>
+  </data>
+  <data name="Undo.TurnedBackOn" xml:space="preserve">
+    <value>{0} をオンに戻しました。再起動後に完全に有効になります。</value>
+  </data>
+  <data name="Undo.NothingToUndo" xml:space="preserve">
+    <value>元に戻すものはありません。</value>
+  </data>
+  <data name="Undo.NothingUndoable" xml:space="preserve">
+    <value>元に戻せるものはありません</value>
+  </data>
+  <data name="Undo.SummaryOne" xml:space="preserve">
+    <value>1 件の変更のうち {0} 件を元に戻しました</value>
+  </data>
+  <data name="Undo.SummaryMany" xml:space="preserve">
+    <value>{1} 件の変更のうち {0} 件を元に戻しました</value>
+  </data>
+  <data name="Undo.SummaryFailed" xml:space="preserve">
+    <value>{0} 件は元に戻せませんでした</value>
+  </data>
+  <data name="Undo.SummarySkippedOne" xml:space="preserve">
+    <value>恒久的な変更 1 件はそのままです (元に戻せません)</value>
+  </data>
+  <data name="Undo.SummarySkippedMany" xml:space="preserve">
+    <value>恒久的な変更 {0} 件はそのままです (元に戻せません)</value>
+  </data>
+  <data name="Undo.SummaryRestart" xml:space="preserve">
+    <value>完了するには再起動してください ({0})。</value>
+  </data>
 </root>

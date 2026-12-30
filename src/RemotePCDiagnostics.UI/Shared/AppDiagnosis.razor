@@ -143,8 +143,8 @@
                     .Where(row => shown.Add(string.Join('\u001f', row.Values))).ToList();
                 if (matches.Count == 0) continue;
                 <div style="overflow-x:auto">
-                    <table class="detail" aria-label="@card.Title">
-                        <thead><tr>@foreach (var column in card.Columns) { <th scope="col">@column</th> }</tr></thead>
+                    <table class="detail" aria-label="@AreaDisplayText.CardTitle(card.Title)">
+                        <thead><tr>@foreach (var column in card.Columns) { <th scope="col">@AreaDisplayText.Column(column)</th> }</tr></thead>
                         <tbody>
                             @foreach (var row in matches.Take(limit))
                             {

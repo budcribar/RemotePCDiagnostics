@@ -3350,4 +3350,97 @@
   <data name="Change.ServiceSetTo" xml:space="preserve">
     <value>{0} 已设为{1}（原为 {2}）</value>
   </data>
+  <data name="Integrity.NotStarted" xml:space="preserve">
+    <value>{0} 未启动或未在 30 分钟内完成，因此没有结果。</value>
+  </data>
+  <data name="Integrity.ServicingBusy" xml:space="preserve">
+    <value>由于另一个服务或修复操作（例如 {1} 或 Windows 更新）正在运行，{0} 未运行。请在其完成后再次运行。</value>
+  </data>
+  <data name="Integrity.RestartPending" xml:space="preserve">
+    <value>由于服务操作正在等待重启，{0} 未运行。请重启电脑后再次运行扫描。</value>
+  </data>
+  <data name="Integrity.NeedsAdmin" xml:space="preserve">
+    <value>由于需要管理员权限，{0} 未运行。</value>
+  </data>
+  <data name="Integrity.SfcServiceFailed" xml:space="preserve">
+    <value>由于 Windows 资源保护无法启动其修复服务（Windows Modules Installer），SFC 未运行。请重启电脑后重试。</value>
+  </data>
+  <data name="Integrity.SfcOperationFailed" xml:space="preserve">
+    <value>SFC 无法执行扫描，因此没有结果。请运行 DISM 检查，重启后再运行 SFC。</value>
+  </data>
+  <data name="Integrity.NoOutput" xml:space="preserve">
+    <value>{0} 未输出任何内容就结束了（退出代码 {1}），因此未进行扫描。请再次运行；如果再次出现，请检查 {2} 或 Windows 更新是否正在运行。</value>
+  </data>
+  <data name="Integrity.NoScanResult" xml:space="preserve">
+    <value>{0} 结束但没有扫描结果（退出代码 {1}）。最后一条消息为："{2}"</value>
+  </data>
+  <data name="Integrity.DismStopped" xml:space="preserve">
+    <value>DISM 在报告结果之前停止（{0}）。{1} 请参阅下方的 DISM 日志详细信息。</value>
+  </data>
+  <data name="Summary.SoundProblemOne" xml:space="preserve">
+    <value>发现 1 个声音问题</value>
+  </data>
+  <data name="Summary.SoundProblems" xml:space="preserve">
+    <value>发现 {0} 个声音问题</value>
+  </data>
+  <data name="Summary.SoundUnread" xml:space="preserve">
+    <value>无法读取部分声音设备</value>
+  </data>
+  <data name="Undo.FixDone" xml:space="preserve">
+    <value>已撤销“{0}”。</value>
+  </data>
+  <data name="Undo.FixDoneMany" xml:space="preserve">
+    <value>已撤销“{0}”（{1} 项更改）。</value>
+  </data>
+  <data name="Undo.FixFailed" xml:space="preserve">
+    <value>无法撤销“{0}”。{1}</value>
+  </data>
+  <data name="Undo.FixPartly" xml:space="preserve">
+    <value>已撤销“{2}”的 {1} 项更改中的 {0} 项。{3}</value>
+  </data>
+  <data name="Undo.AlreadyUndone" xml:space="preserve">
+    <value>已撤销过。</value>
+  </data>
+  <data name="Undo.FixCantBeUndone" xml:space="preserve">
+    <value>此修复无法撤销。</value>
+  </data>
+  <data name="Undo.FastStartupRestored" xml:space="preserve">
+    <value>已恢复快速启动设置（下次重启后完全生效）。</value>
+  </data>
+  <data name="Undo.TransparencyOn" xml:space="preserve">
+    <value>已重新开启透明效果。</value>
+  </data>
+  <data name="Undo.TransparencyOff" xml:space="preserve">
+    <value>透明效果保持关闭（之前就是关闭的）。</value>
+  </data>
+  <data name="Undo.ServiceRestored" xml:space="preserve">
+    <value>{0} 的启动设置已恢复为 {1}。</value>
+  </data>
+  <data name="Undo.TurnedBackOn" xml:space="preserve">
+    <value>已重新开启 {0}。重启后完全生效。</value>
+  </data>
+  <data name="Undo.NothingToUndo" xml:space="preserve">
+    <value>没有可撤销的内容。</value>
+  </data>
+  <data name="Undo.NothingUndoable" xml:space="preserve">
+    <value>没有可以撤销的更改</value>
+  </data>
+  <data name="Undo.SummaryOne" xml:space="preserve">
+    <value>已撤销 1 项更改中的 {0} 项</value>
+  </data>
+  <data name="Undo.SummaryMany" xml:space="preserve">
+    <value>已撤销 {1} 项更改中的 {0} 项</value>
+  </data>
+  <data name="Undo.SummaryFailed" xml:space="preserve">
+    <value>{0} 项无法撤销</value>
+  </data>
+  <data name="Undo.SummarySkippedOne" xml:space="preserve">
+    <value>1 项永久更改保持不变（无法还原）</value>
+  </data>
+  <data name="Undo.SummarySkippedMany" xml:space="preserve">
+    <value>{0} 项永久更改保持不变（无法还原）</value>
+  </data>
+  <data name="Undo.SummaryRestart" xml:space="preserve">
+    <value>重启以完成（{0}）。</value>
+  </data>
 </root>

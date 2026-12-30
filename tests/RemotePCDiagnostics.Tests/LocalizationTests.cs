@@ -484,6 +484,20 @@ public sealed partial class LocalizationTests
     }
 
     [Fact]
+    public void Scan_reasons_and_undo_summaries_are_in_the_apps_language()
+    {
+        try
+        {
+            SupportedLanguages.Apply("de");
+            Assert.StartsWith("SFC wurde nicht ausgef\u00FChrt, da ein anderer Wartungs- oder Reparaturvorgang l\u00E4uft (zum Beispiel DISM",
+                RemotePCDiagnostics.Core.Areas.SfcVerifyOnlyModule.NoResultReason("There is a servicing or repair operation in progress", 1));
+            Assert.StartsWith("DISM endete ohne Ausgabe (Exitcode 5)", RemotePCDiagnostics.Core.Areas.DismScanHealthModule.NoResultReason("", 5));
+            Assert.Equal("Nichts r\u00FCckg\u00E4ngig zu machen.", new UndoAllResult([]).Summary);
+        }
+        finally { SupportedLanguages.Apply("en-US"); }
+    }
+
+    [Fact]
     public void Service_report_benchmarks_hardware_fixes_and_changelog_localize_in_german()
     {
         var previous = CultureInfo.CurrentUICulture;

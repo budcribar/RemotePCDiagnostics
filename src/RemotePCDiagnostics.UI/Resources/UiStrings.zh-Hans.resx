@@ -6798,4 +6798,10 @@
   <data name="Settings.StateSkipped" xml:space="preserve">
     <value>已跳过</value>
   </data>
+  <data name="Control.RestartApp" xml:space="preserve">
+    <value>重启应用</value>
+  </data>
+  <data name="Control.RestartAppTitle" xml:space="preserve">
+    <value>重启 Remote PC Diagnostics 应用（不会重启电脑）</value>
+  </data>
 </root>

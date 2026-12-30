@@ -13,7 +13,9 @@ public class PageFileRoundTripTests
     [Fact]
     public async Task A_larger_page_file_and_its_undo_really_change_Windows()
     {
-        if (!OperatingSystem.IsWindows() || Environment.GetEnvironmentVariable("GITHUB_ACTIONS") != "true" || !Environment.IsPrivilegedProcess) return;
+        if (!OperatingSystem.IsWindows() || Environment.GetEnvironmentVariable("GITHUB_ACTIONS") != "true") return;
+        // The runner is an administrator. If that ever changes, this must fail rather than pass without testing anything.
+        Assert.True(Environment.IsPrivilegedProcess);
         var log = new ListLog();
         var tweaks = new WindowsMachineTweaks(log);
         var (wasAutomatic, before) = Read();

@@ -76,7 +76,7 @@ internal sealed class ServiceSuggestions(SuggestionContext c)
         if (!MemorySuggestionService.StartTypes.Contains(u.Previous)) return new(false, "The original setting wasn't recorded.");
         c.Sys.SetServiceStartType(u.Target, u.Previous!);
         ServiceDelayedStart.Restore(c.Sys, u.Target, u.PreviousExtra, c.Logger);
-        return new(true, $"{u.Label} start-up setting restored to {u.Previous}.");
+        return new(true, Localization.CoreText.L("Undo.ServiceRestored", u.Label, MemorySuggestionService.LocalizeStartType(u.Previous)));
     }
 
     internal async Task<ActionOutcome> UndoStopServiceAsync(UndoEntry u, CancellationToken ct)

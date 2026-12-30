@@ -3350,4 +3350,97 @@ Zum Rückgängigmachen ist der Agent erforderlich, der beim Start eine Administr
   <data name="Change.ServiceSetTo" xml:space="preserve">
     <value>{0} auf {1} gesetzt (vorher {2})</value>
   </data>
+  <data name="Integrity.NotStarted" xml:space="preserve">
+    <value>{0} wurde nicht gestartet oder war nach 30 Minuten nicht fertig, daher gibt es kein Ergebnis.</value>
+  </data>
+  <data name="Integrity.ServicingBusy" xml:space="preserve">
+    <value>{0} wurde nicht ausgeführt, da ein anderer Wartungs- oder Reparaturvorgang läuft (zum Beispiel {1} oder Windows Update). Führen Sie es erneut aus, wenn dieser fertig ist.</value>
+  </data>
+  <data name="Integrity.RestartPending" xml:space="preserve">
+    <value>{0} wurde nicht ausgeführt, da ein Wartungsvorgang auf einen Neustart wartet. Starten Sie den PC neu und führen Sie die Prüfung erneut aus.</value>
+  </data>
+  <data name="Integrity.NeedsAdmin" xml:space="preserve">
+    <value>{0} wurde nicht ausgeführt, da es Administratorrechte benötigt.</value>
+  </data>
+  <data name="Integrity.SfcServiceFailed" xml:space="preserve">
+    <value>SFC wurde nicht ausgeführt, da der Windows-Ressourcenschutz seinen Reparaturdienst (Windows Modules Installer) nicht starten konnte. Starten Sie den PC neu und versuchen Sie es erneut.</value>
+  </data>
+  <data name="Integrity.SfcOperationFailed" xml:space="preserve">
+    <value>SFC konnte die Prüfung nicht ausführen, daher gibt es kein Ergebnis. Führen Sie die DISM-Prüfung aus, starten Sie neu und führen Sie SFC erneut aus.</value>
+  </data>
+  <data name="Integrity.NoOutput" xml:space="preserve">
+    <value>{0} endete ohne Ausgabe (Exitcode {1}), daher fand keine Prüfung statt. Führen Sie es erneut aus. Falls das wieder passiert, prüfen Sie, ob {2} oder Windows Update läuft.</value>
+  </data>
+  <data name="Integrity.NoScanResult" xml:space="preserve">
+    <value>{0} endete ohne Prüfergebnis (Exitcode {1}). Die letzte Meldung war: "{2}"</value>
+  </data>
+  <data name="Integrity.DismStopped" xml:space="preserve">
+    <value>DISM wurde beendet, bevor es ein Ergebnis melden konnte ({0}).{1} Siehe die Details im DISM-Protokoll unten.</value>
+  </data>
+  <data name="Summary.SoundProblemOne" xml:space="preserve">
+    <value>1 Audioproblem gefunden</value>
+  </data>
+  <data name="Summary.SoundProblems" xml:space="preserve">
+    <value>{0} Audioprobleme gefunden</value>
+  </data>
+  <data name="Summary.SoundUnread" xml:space="preserve">
+    <value>Einige Audiogeräte konnten nicht gelesen werden</value>
+  </data>
+  <data name="Undo.FixDone" xml:space="preserve">
+    <value>"{0}" wurde rückgängig gemacht.</value>
+  </data>
+  <data name="Undo.FixDoneMany" xml:space="preserve">
+    <value>"{0}" wurde rückgängig gemacht ({1} Änderungen).</value>
+  </data>
+  <data name="Undo.FixFailed" xml:space="preserve">
+    <value>"{0}" konnte nicht rückgängig gemacht werden. {1}</value>
+  </data>
+  <data name="Undo.FixPartly" xml:space="preserve">
+    <value>{0} von {1} Änderungen von "{2}" wurden rückgängig gemacht. {3}</value>
+  </data>
+  <data name="Undo.AlreadyUndone" xml:space="preserve">
+    <value>Bereits rückgängig gemacht.</value>
+  </data>
+  <data name="Undo.FixCantBeUndone" xml:space="preserve">
+    <value>Diese Reparatur kann nicht rückgängig gemacht werden.</value>
+  </data>
+  <data name="Undo.FastStartupRestored" xml:space="preserve">
+    <value>Einstellung für den Schnellstart wiederhergestellt (voll wirksam nach dem nächsten Neustart).</value>
+  </data>
+  <data name="Undo.TransparencyOn" xml:space="preserve">
+    <value>Transparenzeffekte wieder eingeschaltet.</value>
+  </data>
+  <data name="Undo.TransparencyOff" xml:space="preserve">
+    <value>Transparenzeffekte bleiben ausgeschaltet (sie waren es vorher schon).</value>
+  </data>
+  <data name="Undo.ServiceRestored" xml:space="preserve">
+    <value>Starteinstellung von {0} auf {1} zurückgesetzt.</value>
+  </data>
+  <data name="Undo.TurnedBackOn" xml:space="preserve">
+    <value>{0} wieder eingeschaltet. Voll wirksam nach einem Neustart.</value>
+  </data>
+  <data name="Undo.NothingToUndo" xml:space="preserve">
+    <value>Nichts rückgängig zu machen.</value>
+  </data>
+  <data name="Undo.NothingUndoable" xml:space="preserve">
+    <value>Nichts, was rückgängig gemacht werden kann</value>
+  </data>
+  <data name="Undo.SummaryOne" xml:space="preserve">
+    <value>{0} von 1 Änderung rückgängig gemacht</value>
+  </data>
+  <data name="Undo.SummaryMany" xml:space="preserve">
+    <value>{0} von {1} Änderungen rückgängig gemacht</value>
+  </data>
+  <data name="Undo.SummaryFailed" xml:space="preserve">
+    <value>{0} nicht rückgängig zu machen</value>
+  </data>
+  <data name="Undo.SummarySkippedOne" xml:space="preserve">
+    <value>1 dauerhafte Änderung bleibt bestehen (nicht umkehrbar)</value>
+  </data>
+  <data name="Undo.SummarySkippedMany" xml:space="preserve">
+    <value>{0} dauerhafte Änderungen bleiben bestehen (nicht umkehrbar)</value>
+  </data>
+  <data name="Undo.SummaryRestart" xml:space="preserve">
+    <value>Zum Abschließen neu starten ({0}).</value>
+  </data>
 </root>

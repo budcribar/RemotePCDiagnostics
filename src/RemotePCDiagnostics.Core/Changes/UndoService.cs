@@ -21,11 +21,12 @@ public sealed record UndoAllResult(IReadOnlyList<UndoItemResult> Items)
     private IReadOnlyList<string> GetRestartItems() => Items.Where(i => i.Success && i.Change.NeedsRestart)
         .Select(i => RestartName(i.Change)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
     private int Attempted => Items.Count - Skipped;
-    public string Summary => Items.Count == 0 ? "Nothing to undo."
-        : (Attempted == 0 ? "Nothing that can be undone"
-            : $"Undid {Succeeded} of {Attempted} change{(Attempted == 1 ? "" : "s")}" + (Failed > 0 ? $"; {Failed} couldn't be undone" : ""))
-          + (Skipped > 0 ? $"; {Skipped} permanent change{(Skipped == 1 ? " was" : "s were")} left as is (can't be reversed)" : "")
-          + (RestartItems.Count > 0 ? $". Restart to finish ({string.Join(", ", RestartItems)})." : ".");
+    public string Summary => Items.Count == 0 ? Localization.CoreText.L("Undo.NothingToUndo")
+        : (Attempted == 0 ? Localization.CoreText.L("Undo.NothingUndoable")
+            : (Attempted == 1 ? Localization.CoreText.L("Undo.SummaryOne", Succeeded) : Localization.CoreText.L("Undo.SummaryMany", Succeeded, Attempted))
+              + (Failed > 0 ? "; " + Localization.CoreText.L("Undo.SummaryFailed", Failed) : ""))
+          + (Skipped == 0 ? "" : "; " + (Skipped == 1 ? Localization.CoreText.L("Undo.SummarySkippedOne") : Localization.CoreText.L("Undo.SummarySkippedMany", Skipped)))
+          + (RestartItems.Count > 0 ? ". " + Localization.CoreText.L("Undo.SummaryRestart", string.Join(", ", RestartItems)) : ".");
 
     /// <summary>What a restart finishes, in a few words, for the summary line.</summary>
     public static string RestartName(ChangeRecord c)
@@ -287,10 +288,10 @@ public sealed class UndoService(IChangeJournal journal, SystemCommandRunner comm
             case ChangeKind.Transparency:
                 if (memory is null) return Fail("Not available.");
                 memory.SetTransparency(c.Previous != "0");
-                return Ok(c.Previous != "0" ? "Transparency effects back on." : "Transparency effects left off.");
+                return Ok(Localization.CoreText.L(c.Previous != "0" ? "Undo.TransparencyOn" : "Undo.TransparencyOff"));
 
             case ChangeKind.FastStartup:
-                return Set(c, s => s.SetFastStartup(Dword(c.Previous)), "Fast Startup setting restored (full effect after the next restart).");
+                return Set(c, s => s.SetFastStartup(Dword(c.Previous)), Localization.CoreText.L("Undo.FastStartupRestored"));
 
             case ChangeKind.PowerPlan:
                 if (c.Previous is null || !Guid.TryParse(c.Previous, out var g)) return Fail("The original power plan wasn't recorded.");

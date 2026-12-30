@@ -102,7 +102,7 @@ internal sealed class SuggestionContext(IMemorySystem sys, IChangeJournal? journ
         if (remaining.Count > 0 && remaining.Count < items.Count)
             AddUndo(u with { Previous = RegistryUndo.Encode(remaining) });
         return remaining.Count == 0
-            ? new(true, done ?? $"{u.Label} turned back on. Takes full effect after a restart.")
+            ? new(true, done ?? Localization.CoreText.L("Undo.TurnedBackOn", u.Label))
             : new(false, agent ?? $"Windows didn't allow turning {u.Label} back on (your organization may manage it).");
     }
 }

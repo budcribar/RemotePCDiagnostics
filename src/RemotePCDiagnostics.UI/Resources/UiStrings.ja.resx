@@ -6798,4 +6798,10 @@
   <data name="Settings.StateSkipped" xml:space="preserve">
     <value>スキップ</value>
   </data>
+  <data name="Control.RestartApp" xml:space="preserve">
+    <value>アプリを再起動</value>
+  </data>
+  <data name="Control.RestartAppTitle" xml:space="preserve">
+    <value>Remote PC Diagnostics アプリを再起動します (PC は再起動しません)</value>
+  </data>
 </root>

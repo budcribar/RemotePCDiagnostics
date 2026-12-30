@@ -1593,7 +1593,7 @@ public sealed class RemediationService(
     /// <summary>Runs an in-process settings change; any refusal from Windows is the fix's failure message.</summary>
     internal RemediationResult RestoreFastStartup(int value) => Apply(
         s => s.SetFastStartup(value),
-        "Fast Startup setting restored (full effect after the next restart).",
+        Localization.CoreText.L("Undo.FastStartupRestored"),
         "Couldn't restore Fast Startup (administrator rights required).");
 
     private RemediationResult Apply(Action<ISystemSettings> change, string okMsg, string failMsg)
