@@ -378,7 +378,8 @@ public static class PageFileSettings
     public sealed record Size(string Name, uint InitialSize, uint MaximumSize)
     {
         public static bool IsValidName(string? name) => name is { Length: > 3 and < 260 } && name[1] == ':' && char.IsAsciiLetter(name[0])
-            && name.EndsWith(".sys", StringComparison.OrdinalIgnoreCase) && name.IndexOfAny(Path.GetInvalidPathChars()) < 0;
+            && name.EndsWith(".sys", StringComparison.OrdinalIgnoreCase) && name.IndexOfAny(Path.GetInvalidPathChars()) < 0
+            && !name.Any(char.IsWhiteSpace); // Windows separates the name and the sizes with a space
     }
 
     public static string Encode(IReadOnlyList<Size> rows) =>
@@ -652,43 +653,23 @@ public sealed class WindowsMachineTweaks(ILogger? log = null, IProcessLauncher? 
         if (PageFileSettings.TryDecode(settings) is not { } rows) return new ActionOutcome(false, "The saved page file settings are unreadable.");
         try
         {
-            SetAutomaticPageFile(false);
-            var scope = PageFileScope();
-            foreach (var row in rows)
-            {
-                ManagementObject? existing = null;
-                try
-                {
-                    using (var searcher = new ManagementObjectSearcher(scope, new ObjectQuery("SELECT * FROM Win32_PageFileSetting")))
-                    using (var results = searcher.Get())
-                    {
-                        foreach (var o in results.OfType<ManagementObject>())
-                        {
-                            if (existing is null && string.Equals(o["Name"] as string, row.Name, StringComparison.OrdinalIgnoreCase)) existing = o;
-                            else o.Dispose();
-                        }
-                    }
-                    if (existing is null)
-                    {
-                        using var cls = new ManagementClass(scope, new ManagementPath("Win32_PageFileSetting"), null);
-                        existing = cls.CreateInstance();
-                        existing["Name"] = row.Name;
-                    }
-                    existing["InitialSize"] = row.InitialSize;
-                    existing["MaximumSize"] = row.MaximumSize;
-                    existing.Put();
-                }
-                finally { existing?.Dispose(); }
-            }
+            // Straight into the setting Windows reads at startup, as its own dialog does. WMI's Win32_PageFileSetting also tries to resize the
+            // page file in use, and refuses ("value out of range") every size that doesn't make it larger. One write, so a failure changes nothing.
+            using (var root = Hklm())
+            using (var key = root.OpenSubKey(PageFileKey, writable: true) ?? throw new UnauthorizedAccessException("Can't open the memory management key."))
+                key.SetValue("PagingFiles", rows.Select(r => FormattableString.Invariant($"{r.Name} {r.InitialSize} {r.MaximumSize}")).ToArray(), RegistryValueKind.MultiString);
+            if (ReadAutomaticPageFile(PageFileScope()) is true) throw new ManagementException("Windows still manages the page file");
             Log($"Page file sizes restored: {rows.Count} setting(s)");
             return new ActionOutcome(true, "Custom page file size restored (takes effect after a restart).");
         }
-        catch (Exception ex) when (ex is ManagementException or UnauthorizedAccessException or COMException)
+        catch (Exception ex) when (ex is ManagementException or UnauthorizedAccessException or COMException or IOException or System.Security.SecurityException)
         {
             Log($"Restore page file: {WmiError(ex)}");
             return new ActionOutcome(false, "Windows didn't allow restoring the page file setting.");
         }
     }, ct);
+
+    private const string PageFileKey = @"SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management";
 
     /// <summary>
     /// Windows changes the page file only for a caller whose "create a pagefile" right is switched on, and WMI switches it on for a call only

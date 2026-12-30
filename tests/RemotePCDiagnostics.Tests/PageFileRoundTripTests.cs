@@ -22,11 +22,15 @@ public class PageFileRoundTripTests
         try
         {
             var path = Path.Combine(Path.GetPathRoot(Environment.SystemDirectory)!, "pagefile.sys");
-            var larger = await tweaks.RestorePageFileAsync(PageFileSettings.Encode([new PageFileSettings.Size(path, 4096, 8192)]), CancellationToken.None);
-            Assert.True(larger.Success, log.ToString());
-            var (automatic, sizes) = Read();
-            Assert.False(automatic);
-            Assert.Contains(sizes, s => s.InitialSize == 4096 && s.MaximumSize == 8192);
+            // The second and third time a setting is there already, and one is smaller than the page file in use: Windows refused both through WMI.
+            foreach (var (initial, max) in new[] { (8192u, 16384u), (4096u, 8192u), (8192u, 16384u) })
+            {
+                var set = await tweaks.RestorePageFileAsync(PageFileSettings.Encode([new PageFileSettings.Size(path, initial, max)]), CancellationToken.None);
+                Assert.True(set.Success, log.ToString());
+                var (automatic, sizes) = Read();
+                Assert.False(automatic);
+                Assert.Equal((path, initial, max), (Assert.Single(sizes).Name, sizes[0].InitialSize, sizes[0].MaximumSize));
+            }
 
             var undone = await tweaks.EnableAutoPageFileAsync(CancellationToken.None);
             Assert.True(undone.Success, log.ToString());
