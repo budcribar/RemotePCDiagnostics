@@ -11,87 +11,6 @@ using RemotePCDiagnostics.Core.Workflow;
 
 namespace RemotePCDiagnostics.Modules.WindowsMaintenance;
 
-public enum ClockProbeStatus { Ok, CertificateTimeInvalid, NetworkOrTlsError }
-
-/// <summary>One bracketed HTTPS HEAD/GET response used for clock comparison.</summary>
-public sealed record ClockHttpsSample(
-    ClockProbeStatus Status,
-    DateTimeOffset BeforeUtc,
-    DateTimeOffset AfterUtc,
-    DateTimeOffset? ServerDateUtc,
-    TimeSpan? AgeHeader = null,
-    string? Error = null)
-{
-    public TimeSpan Rtt => AfterUtc - BeforeUtc;
-    public DateTimeOffset LocalMidpointUtc => BeforeUtc + TimeSpan.FromTicks(Rtt.Ticks / 2);
-    public TimeSpan? Offset => ServerDateUtc is { } srv ? LocalMidpointUtc - srv : null;
-}
-
-public interface IClockHttpsProber
-{
-    Task<ClockHttpsSample> ProbeOnceAsync(Uri uri, CancellationToken ct);
-}
-
-/// <summary>
-/// Probes the Admin server over HTTPS with full TLS certificate validation enabled.
-/// Never bypasses certificate validation: the callback only observes <see cref="X509ChainStatusFlags.NotTimeValid"/> and returns <c>false</c> on any TLS error.
-/// </summary>
-public sealed class StrictHttpsClockProber(Func<DateTimeOffset>? utcNow = null) : IClockHttpsProber
-{
-    private readonly Func<DateTimeOffset> _utcNow = utcNow ?? (() => DateTimeOffset.UtcNow);
-    private static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(4);
-
-    public async Task<ClockHttpsSample> ProbeOnceAsync(Uri uri, CancellationToken ct)
-    {
-        var sawNotTimeValid = false;
-        using var handler = new HttpClientHandler
-        {
-            AllowAutoRedirect = false,
-            UseCookies = false,
-            UseDefaultCredentials = false,
-            ServerCertificateCustomValidationCallback = (_, _, chain, errors) =>
-            {
-                if (errors == SslPolicyErrors.None) return true;
-                if (chain?.ChainStatus.Any(s => s.Status == X509ChainStatusFlags.NotTimeValid) == true)
-                    sawNotTimeValid = true;
-                return false;
-            },
-        };
-        using var http = new HttpClient(handler) { Timeout = RequestTimeout };
-        using var req = new HttpRequestMessage(HttpMethod.Head, uri);
-        req.Headers.CacheControl = new CacheControlHeaderValue { NoCache = true, NoStore = true };
-
-        var before = _utcNow();
-        try
-        {
-            using var resp = await http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
-            var after = _utcNow();
-            return new ClockHttpsSample(ClockProbeStatus.Ok, before, after, resp.Headers.Date, resp.Headers.Age);
-        }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
-        catch (Exception ex) when (sawNotTimeValid || IsNotTimeValidException(ex))
-        {
-            var after = _utcNow();
-            return new ClockHttpsSample(ClockProbeStatus.CertificateTimeInvalid, before, after, null, Error: ex.Message);
-        }
-        catch (Exception ex)
-        {
-            var after = _utcNow();
-            return new ClockHttpsSample(ClockProbeStatus.NetworkOrTlsError, before, after, null, Error: ex.Message);
-        }
-    }
-
-    internal static bool IsNotTimeValidException(Exception ex)
-    {
-        for (var cur = ex; cur is not null; cur = cur.InnerException)
-        {
-            if (cur is AuthenticationException && cur.Message.Contains("NotTimeValid", StringComparison.OrdinalIgnoreCase))
-                return true;
-        }
-        return false;
-    }
-}
-
 public sealed record W32tmStatus(string? Source, DateTimeOffset? LastSuccessfulSyncUtc, string? RawLastSync, bool Unsynchronized);
 
 public sealed record ClockAssessment(
@@ -133,10 +52,6 @@ public sealed class WindowsMaintenanceModule(
     : AreaModuleBase(commands?.Log)
 {
     public const string ModuleName = ModuleSlugs.WindowsMaintenance;
-    public const double ClockOffsetWarningSeconds = 60.0;
-    public const double MaxSampleDisagreementSeconds = 15.0;
-    public static readonly TimeSpan MaxAcceptableRtt = TimeSpan.FromMilliseconds(2500);
-    public static readonly TimeSpan MaxAcceptableAgeHeader = TimeSpan.FromSeconds(5);
     public static readonly TimeSpan StaleSyncThreshold = TimeSpan.FromDays(7);
     /// <summary>Windows skips creating a second restore point within 24 hours by default (SystemRestorePointCreationFrequency).</summary>
     public static readonly TimeSpan RestorePointThrottleWindow = TimeSpan.FromHours(24);
@@ -221,21 +136,10 @@ public sealed class WindowsMaintenanceModule(
         if (s1?.Status == ClockProbeStatus.CertificateTimeInvalid || s2?.Status == ClockProbeStatus.CertificateTimeInvalid)
             return new ClockAssessment(false, true, null, false, CertTimeFailedMessage, w32tm, syncAge, staleSync);
 
-        if (!IsUsableSample(s1) || !IsUsableSample(s2))
+        if (HttpsClock.CorroboratedOffset(s1, s2) is not { } offset)
             return new ClockAssessment(false, false, null, false, ClockUnavailableMessage, w32tm, syncAge, staleSync);
 
-        var o1 = s1!.Offset!.Value.TotalSeconds;
-        var o2 = s2!.Offset!.Value.TotalSeconds;
-
-        // Conflicting samples (opposite directions beyond noise or disagreeing by > 15s) -> unavailable, never warn.
-        if (Math.Abs(o1 - o2) > MaxSampleDisagreementSeconds)
-            return new ClockAssessment(false, false, null, false, ClockUnavailableMessage, w32tm, syncAge, staleSync);
-
-        var bothOverThreshold = Math.Abs(o1) > ClockOffsetWarningSeconds
-            && Math.Abs(o2) > ClockOffsetWarningSeconds
-            && Math.Sign(o1) == Math.Sign(o2);
-
-        var avgOffset = (o1 + o2) / 2.0;
+        var (avgOffset, bothOverThreshold) = offset;
         var summary = bothOverThreshold
             ? global::RemotePCDiagnostics.Core.Localization.CoreText.L(avgOffset > 0 ? "WinMaint.ClockAhead" : "WinMaint.ClockBehind", Math.Abs(avgOffset).ToString("0", CultureInfo.CurrentCulture))
             : Math.Abs(avgOffset) <= 5
@@ -244,12 +148,6 @@ public sealed class WindowsMaintenanceModule(
 
         return new ClockAssessment(false, false, avgOffset, bothOverThreshold, summary, w32tm, syncAge, staleSync);
     }
-
-    private static bool IsUsableSample(ClockHttpsSample? s) =>
-        s is { Status: ClockProbeStatus.Ok, ServerDateUtc: not null }
-        && s.Rtt >= TimeSpan.Zero
-        && s.Rtt <= MaxAcceptableRtt
-        && (s.AgeHeader is null || s.AgeHeader.Value <= MaxAcceptableAgeHeader);
 
     public static AreaReport Build(
         ClockAssessment clock,

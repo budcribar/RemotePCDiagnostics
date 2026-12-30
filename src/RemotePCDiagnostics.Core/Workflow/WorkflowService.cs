@@ -645,7 +645,7 @@ public sealed partial class WorkflowService(
         {
             var r = await remediation.ExecuteAsync(a, ct).ConfigureAwait(false);
             if (r is { Success: true, CreatedDriveRoot: { Length: > 0 } drive }) Save(s => s with { NewDevDrive = drive });
-            return new(f.Id, f.Title, r.Success, r.Message);
+            return new(f.Id, f.Title, r.Success, r.Message, Skipped: r.Skipped);
         }
         if (f.Source == FixSource.Memory && memory is not null && f.MemoryAction is { } t)
         {

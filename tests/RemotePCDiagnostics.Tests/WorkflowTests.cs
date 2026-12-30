@@ -1467,6 +1467,21 @@ public class WorkflowTests
     }
 
     [Fact]
+    public async Task A_restore_point_Windows_skipped_is_reported_as_skipped()
+    {
+        var (flow, sys, _, _, _, _) = Make((_, _) => ScriptedLauncher.Ok("""{"Created":false,"Count":1}"""), null, null,
+            [new AreaModule("WindowsMaintenance", Report(new AreaAction(RemediationKind.CreateRestorePoint, "Create restore point", "C:")))]);
+        await flow.RunChecksAsync();
+        Assert.Null(await flow.StartAsync());
+        sys.Uptime = TimeSpan.Zero;
+        await flow.ResumeAsync();
+        await flow.ResumeAsync();
+        var outcome = Assert.Single(flow.State.Outcomes);
+        Assert.True(outcome.Skipped, outcome.Message);
+        Assert.Contains("skipped creating", outcome.Message);
+    }
+
+    [Fact]
     public async Task StorageCleanups_OneFixPerCategory_DefaultsFromScan_RunAfterRestart_JournaledAsPermanent()
     {
         var journal = new MemoryChangeJournal();

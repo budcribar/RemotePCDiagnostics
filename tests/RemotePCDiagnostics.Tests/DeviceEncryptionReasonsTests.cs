@@ -129,6 +129,30 @@ public class DeviceEncryptionReasonsTests
         Assert.Equal(ZBookLike, facts!.AutoEncryption);
     }
 
+    [Theory]
+    [InlineData("Local CMOS Clock", "3(not synchronized)", true)]
+    [InlineData("time.windows.com", "0(no warning)", false)]
+    public async Task The_clock_is_compared_with_a_server_only_when_Windows_says_it_isnt_synced(string source, string leap, bool compared)
+    {
+        var asked = 0;
+        var reader = new WmiSecurityEssentialsSource(new NoWmi(), new NoRegistry(), new SystemCommandRunner(new W32tm($"Leap Indicator: {leap}\nSource: {source}\nPhase Offset: 0.0000000s")),
+            new OneAntivirus(), compareClock: _ => { asked++; return Task.FromResult<(double, bool)?>((0.4, false)); });
+        var facts = await reader.ReadAsync(null, CancellationToken.None);
+        Assert.Equal(compared ? 1 : 0, asked);
+        Assert.Equal(compared, facts!.ClockSync!.RightWithoutSync);
+    }
+
+    private sealed class W32tm(string output) : IProcessLauncher
+    {
+        public Task<ProcessResult> RunAsync(string fileName, IReadOnlyList<string> args, TimeSpan timeout, CancellationToken ct = default) =>
+            Task.FromResult(fileName.Contains("w32tm", StringComparison.OrdinalIgnoreCase) ? new ProcessResult(0, output, "", false) : new ProcessResult(1, "", "", false));
+    }
+
+    private sealed class OneAntivirus : IAntivirusProductSource
+    {
+        public Task<AntivirusInventoryResult> ReadAsync(CancellationToken ct) => Task.FromResult(new AntivirusInventoryResult(AntivirusInventoryStatus.Ok, []));
+    }
+
     private sealed class NoWmi : Core.DataSources.IWmiSource
     {
         public Task<Core.DataSources.WmiQueryResult> QueryAsync(string ns, string wql, CancellationToken ct) =>

@@ -104,6 +104,7 @@ public sealed class SecurityEssentialsModule(ISecurityEssentialsSource source, I
     {
         var level = clock.Synchronized switch
         {
+            false when clock.RightWithoutSync => AreaLevel.Ok,
             true => AreaLevel.Ok,
             false => AreaLevel.Warning,
             _ => AreaLevel.Neutral,
@@ -111,6 +112,7 @@ public sealed class SecurityEssentialsModule(ISecurityEssentialsSource source, I
         var headline = clock.Synchronized switch
         {
             true => "PC clock is synchronized",
+            false when clock.RightWithoutSync => global::RemotePCDiagnostics.Core.Localization.CoreText.L("WinMaint.ClockWithinFewSeconds"),
             false when clock.PhaseOffsetSeconds is { } off && Math.Abs(off) >= 60 => $"PC clock is off by {Math.Abs(off):0.#} s",
             false => "PC clock is not synchronized",
             _ => "PC clock sync status unknown",
@@ -126,7 +128,7 @@ public sealed class SecurityEssentialsModule(ISecurityEssentialsSource source, I
         if (!string.IsNullOrWhiteSpace(clock.Source))
             rows.Add(Row(AreaLevel.Neutral, "Time source", clock.Source));
         rows.Add(Means("An inaccurate clock breaks HTTPS certificates, Windows Update, 2FA codes, and sign-in."));
-        var actions = clock.Synchronized == false
+        var actions = clock.Synchronized == false && !clock.RightWithoutSync
             ? new List<AreaAction> { new(RemediationKind.SyncSystemClock, "Sync clock now") }
             : null;
         return new("clock", "PC clock & time sync", level, headline, meta, Cols, rows, Actions: actions);

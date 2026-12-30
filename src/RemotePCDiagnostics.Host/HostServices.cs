@@ -150,6 +150,7 @@ public sealed class WindowsPlatform : IRpcdPlatform
         services.AddSingleton<RemotePCDiagnostics.Core.DataSources.IBrowserSource>(_ => new RemotePCDiagnostics.Core.DataSources.WindowsBrowserSource(
             new RemotePCDiagnostics.Core.DataSources.SystemRegistrySource(L<RemotePCDiagnostics.Core.DataSources.SystemRegistrySource>()), log: L<RemotePCDiagnostics.Core.DataSources.WindowsBrowserSource>()));
         services.AddSingleton<RemotePCDiagnostics.Core.Security.IAntivirusProductSource>(_ => new WindowsAntivirusProductSource(L<WindowsAntivirusProductSource>()));
+        services.AddSingleton<RemotePCDiagnostics.Core.Areas.IClockHttpsProber>(_ => new RemotePCDiagnostics.Core.Areas.StrictHttpsClockProber());
         services.AddReaders();
 #if RPCD_STORE
         // The Store edition may have no Agent: then it reads as a standard user, with the legacy readers.
