@@ -27,8 +27,31 @@ public sealed partial class WorkflowService
         test.Id == TestCatalog.Benchmark ? Tests is not null || bench.Settings.Enabled.Count > 0 : test.Modules.Any(diag.CanRun);
 
     /// <summary>Both passes of a service measure the service's benchmark tests, whatever was ticked on the Benchmark page since.</summary>
-    private Task UseServiceBenchmarkTestsAsync(CancellationToken ct) =>
-        State.Service?.BenchmarkTests is { } tests ? bench.UseTestsAsync(tests, ct) : Task.CompletedTask;
+    private async Task UseServiceBenchmarkTestsAsync(CancellationToken ct)
+    {
+        if (State.Service?.BenchmarkTests is { } tests) await bench.UseTestsAsync(tests, ct).ConfigureAwait(false);
+        // Only the after pass has one: the build is measured where it runs from now on.
+        if (State.NewDevDrive is { } drive && Directory.Exists(drive)) bench.UpdateSettings(s => s with { BuildWorkRoot = drive });
+    }
+
+    /// <summary>Times the PC's DNS servers against the public ones; null when there is nothing to compare. Not set: no DNS fix is offered.</summary>
+    public Func<CancellationToken, Task<BenchmarkDns?>>? CompareDns { get; init; }
+
+    /// <summary>What the first check's benchmark says can be fixed. Kept while the review is open, so testing one thing again keeps it.</summary>
+    private DiagnosticResult? _benchmarkFixes;
+
+    /// <summary>Null when this service didn't measure the benchmark: its fixes are only offered with its numbers.</summary>
+    private async Task<DiagnosticResult?> FindBenchmarkFixesAsync(CancellationToken ct)
+    {
+        if (!MeasuredInFirstCheck || bench.Before is not { } run) return null;
+        BenchmarkDns? dns = null;
+        if (run.Get(BenchmarkKind.DnsLookup)?.Median is not null && CompareDns is { } compare)
+        {
+            try { dns = await compare(ct).ConfigureAwait(false); }
+            catch (Exception ex) when (ex is not OperationCanceledException) { LogWarn("DNS comparison failed: " + ex.Message); }
+        }
+        return BenchmarkFixes.Find(run, bench.GetImprovementContext(), dns, bench.DevDrivePrecheck is { Eligible: true });
+    }
 
     /// <summary>Review with nothing ticked: a service goes straight to its reports.</summary>
     private bool NothingToFix => State is { Service: not null, Approved.Count: 0 };
@@ -37,7 +60,7 @@ public sealed partial class WorkflowService
     private List<MemorySuggestion> SuggestionsOf(IReadOnlyList<IDiagnosticModule> modules) =>
         modules.OfType<CleanupScanModule>().Where(m => State.Service is not null || !diag.IsTurnedOff(m.Name)).SelectMany(m => m.Suggestions).ToList();
 
-    /// <summary>The service only measures the speed: no checks, so never anything to fix, and it goes from the first step to the report.</summary>
+    /// <summary>The service only measures the speed: without a fix to offer it goes from the first step to the report.</summary>
     public bool OnlyMeasures => State.Service is { Benchmark: true, Tests.Count: 1 };
 
     /// <summary>This service's first check already measured the benchmark.</summary>
@@ -190,6 +213,7 @@ public sealed partial class WorkflowService
         {
             await RunServiceTestsAsync(plan, [testId], cts.Token).ConfigureAwait(false);
             var modules = ServiceModules(plan.Tests);
+            _benchmarkFixes ??= await FindBenchmarkFixesAsync(cts.Token).ConfigureAwait(false); // the app was started again since
             SaveReview(SuggestionsOf(modules), plan, modules.Select(m => m.Name).ToHashSet(StringComparer.OrdinalIgnoreCase));
         }
         catch (OperationCanceledException) { Log("test again cancelled"); }

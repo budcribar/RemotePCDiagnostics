@@ -208,6 +208,7 @@ public sealed partial class WorkflowService(
             // The last check may finish normally although the workflow was cancelled while it ran.
             token.ThrowIfCancellationRequested();
             if (plan is not null) SaveFirstCheck();
+            _benchmarkFixes = await FindBenchmarkFixesAsync(token).ConfigureAwait(false);
             SaveReview(SuggestionsOf(modules), State.Service, plan is null ? null : modules.Select(m => m.Name).ToHashSet(StringComparer.OrdinalIgnoreCase));
             Note(Localization.CoreText.L("Workflow.ChecksFinished", State.Fixes.Count));
         }
@@ -240,7 +241,7 @@ public sealed partial class WorkflowService(
     private void SaveReview(IReadOnlyList<MemorySuggestion> suggestions, ServicePlan? plan, IReadOnlySet<string>? only)
     {
         var snapshot = results.Snapshot.Values.Where(r => only is null || only.Contains(r.ModuleName)).ToList();
-        var fixes = FixCatalog.Build(snapshot, suggestions, remediation, diag.Catalog, journal?.All);
+        var fixes = FixCatalog.Build(_benchmarkFixes is { } measured ? [.. snapshot, measured] : snapshot, suggestions, remediation, diag.Catalog, journal?.All);
         var notOffered = FixCatalog.NotOffered(snapshot, suggestions, remediation);
         var findingResults = snapshot
             .Where(r => r.Status is DiagnosticStatus.Warning or DiagnosticStatus.Error && !Cancellation.IsCancelled(r) && !CheckEnableRules.IsTurnedOff(r))
@@ -472,7 +473,8 @@ public sealed partial class WorkflowService(
                         if (bench.Before is null) LogWarn("after benchmark: no saved before baseline found in benchmark state");
                     }
                     await UseServiceBenchmarkTestsAsync(token).ConfigureAwait(false);
-                    await RunAfterBenchmarkAsync(token).ConfigureAwait(false);
+                    try { await RunAfterBenchmarkAsync(token).ConfigureAwait(false); }
+                    finally { if (State.NewDevDrive is not null) bench.UpdateSettings(s => s with { BuildWorkRoot = null }); }
                 }
                 // After the benchmark (so the scans don't load the PC while it's measured): confirm the repairs on the fresh boot.
                 await RescanAfterRepairAsync(token).ConfigureAwait(false);
@@ -641,6 +643,7 @@ public sealed partial class WorkflowService(
         if (f.Source == FixSource.Remediation && f.Remediation is { } a)
         {
             var r = await remediation.ExecuteAsync(a, ct).ConfigureAwait(false);
+            if (r is { Success: true, CreatedDriveRoot: { Length: > 0 } drive }) Save(s => s with { NewDevDrive = drive });
             return new(f.Id, f.Title, r.Success, r.Message);
         }
         if (f.Source == FixSource.Memory && memory is not null && f.MemoryAction is { } t)

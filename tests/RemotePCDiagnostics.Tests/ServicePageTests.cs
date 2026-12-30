@@ -42,7 +42,8 @@ public sealed class ServicePageTests : BunitContext
     }
     private sealed class Probes : IBenchmarkProbes
     {
-        public BenchmarkConditions ReadConditions() => new(false, 50, "Balanced");
+        public string Plan = "Balanced";
+        public BenchmarkConditions ReadConditions() => new(false, 50, Plan);
         public Task<IdleSample?> SampleIdleAsync(TimeSpan d, CancellationToken ct) => Task.FromResult<IdleSample?>(new(5, 50));
         public Task<double?> StartProgramAsync(BuiltInProgram p, CancellationToken ct) => Task.FromResult<double?>(300);
         public Task<double?> DiskRandomReadIopsAsync(TimeSpan d, CancellationToken ct) => Task.FromResult<double?>(5000);
@@ -67,6 +68,7 @@ public sealed class ServicePageTests : BunitContext
     private readonly TestSettingsService _tests = new(new MemoryTestSettingsStore());
     private DiagnosticsService _diag = null!;
     private BenchmarkService _bench = null!;
+    private readonly Probes _probes = new();
     private BenchQaRunner _qa = null!;
 
     /// <summary>Set to keep the tests running until it finishes.</summary>
@@ -81,7 +83,7 @@ public sealed class ServicePageTests : BunitContext
             _diag = new DiagnosticsService(_results, [Module(ModuleSlugs.Osquery), Module(ModuleSlugs.BatteryPower), Module(ModuleSlugs.Sound), Module(ModuleSlugs.Webcam), Module(ModuleSlugs.UsbPortCheck),
                 .. cooling ? (IDiagnosticModule[])[Module(ModuleSlugs.Cooling)] : [],
                 .. memory is null ? (IDiagnosticModule[])[] : [new MemoryScanModule(() => memory), new StorageScanModule(() => memory)]], checks: _tests);
-            _bench = new BenchmarkService(new BenchmarkRunner(new Probes(), resolve: (_, _) => Task.CompletedTask), new BenchStore());
+            _bench = new BenchmarkService(new BenchmarkRunner(_probes, resolve: (_, _) => Task.CompletedTask), new BenchStore());
             _bench.UpdateSettings(new BenchmarkSettings { Runs = 1, IdleSample = TimeSpan.Zero, CpuSingleRun = TimeSpan.FromMilliseconds(20), CpuMultiRun = TimeSpan.FromMilliseconds(20), DiskRun = TimeSpan.Zero });
         }
         var fixes = new RemediationService(new SystemCommandRunner(new ScriptedLauncher((_, _) => ScriptedLauncher.Ok("{}"))), new SessionContext(SessionMode.Remote),
@@ -333,6 +335,52 @@ public sealed class ServicePageTests : BunitContext
         Assert.Null(certificate.StressCharts);
         Assert.Null(flow.ReviewBenchmark);
         Assert.Equal(["BatteryPower"], flow.State.Service!.First.Select(t => t.Id));
+    }
+
+    [Fact]
+    public async Task Benchmark_fixes_are_offered_only_when_the_service_ran_the_benchmark()
+    {
+        _probes.Plan = "Power saver";
+        var flow = Make();
+        _qa = new BenchQaRunner(_diag, _results, benchmarks: _bench) { Tests = _tests };
+        flow.RunTests = _qa.RunForServiceAsync;
+        await flow.StartServiceAsync(Plan(TestPlan.TestCatalog.Benchmark, "Sound") with { BenchmarkTests = ["CpuSingle"] });
+        var fix = Assert.Single(flow.State.Fixes);
+        Assert.Equal((RemediationKind.SetBalancedPowerPlan, true), (fix.Remediation!.Kind, flow.State.IsApproved(fix.Id)));
+
+        // Kept, with its tick, when a test is run again.
+        flow.SetApproved(fix.Id, false);
+        await flow.RetestAsync("Sound");
+        Assert.Equal(fix.Id, Assert.Single(flow.State.Fixes).Id);
+        Assert.False(flow.State.IsApproved(fix.Id));
+
+        // Only the benchmark, and something to fix: the Fix step is there.
+        flow.Reset();
+        var only = Plan(TestPlan.TestCatalog.Benchmark) with { BenchmarkTests = ["CpuSingle"] };
+        await flow.StartServiceAsync(only);
+        Assert.Equal(WorkflowStage.Review, flow.State.Stage);
+        Assert.Single(flow.State.Fixes);
+        Dump("8-benchmark-fix", Page(flow).Markup);
+
+        // The processor wasn't measured, so its fix isn't offered; without a benchmark none is.
+        flow.Reset();
+        await flow.StartServiceAsync(Plan(TestPlan.TestCatalog.Benchmark, "Sound") with { BenchmarkTests = ["DiskLatency"] });
+        Assert.Empty(flow.State.Fixes);
+        flow.Reset();
+        await flow.StartServiceAsync(Plan("Sound"));
+        Assert.Empty(flow.State.Fixes);
+    }
+
+    [Fact]
+    public async Task A_fix_a_check_found_too_is_listed_once()
+    {
+        _probes.Plan = "Power saver";
+        _finds[ModuleSlugs.BatteryPower] = Area(ModuleSlugs.BatteryPower, DiagnosticStatus.Warning, new AreaAction(RemediationKind.SetBalancedPowerPlan, "Switch to Balanced", RemediationService.BalancedPlanGuid));
+        var flow = Make();
+        _qa = new BenchQaRunner(_diag, _results, benchmarks: _bench) { Tests = _tests };
+        flow.RunTests = _qa.RunForServiceAsync;
+        await flow.StartServiceAsync(Plan(TestPlan.TestCatalog.Benchmark, "BatteryPower") with { BenchmarkTests = ["CpuSingle"] });
+        Assert.Equal(ModuleSlugs.BatteryPower, Assert.Single(flow.State.Fixes).Module);
     }
 
     [Fact]
