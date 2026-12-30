@@ -48,7 +48,9 @@ public sealed class PcInfoCommands(DiagnosticsService diagnostics, IHistoryStore
     private MemoryTestReply Memory(string outcome, OfflineMemoryDiagnostic offline, string? message = null) =>
         new(outcome, OfflineMemoryExport.ToJson(offline.State, _mix, _when, confirming: false), message);
 
-    private static MemoryTestReply NoMemoryTest() => new(PcInfoOutcomes.Unavailable, Message: "There is no boot memory test on this PC.");
+    private MemoryTestReply NoMemoryTest() =>
+        new(PcInfoOutcomes.Unavailable, Message: HiddenChecks.Why(diagnostics, ModuleSlugs.WindowsMemoryTest) is var why && why != HiddenChecks.NoSuchCheck
+            ? why : "There is no boot memory test on this PC.");
 
     public async Task<MemoryTestReply> MemoryStateAsync(MemoryStateRequest request, CancellationToken cancellationToken)
     {

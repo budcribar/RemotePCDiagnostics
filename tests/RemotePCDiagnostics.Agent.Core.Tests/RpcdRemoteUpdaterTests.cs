@@ -224,6 +224,37 @@ public class RpcdRemoteUpdaterTests
         Assert.True(saved!.Terminal);
     }
 
+    /// <summary>An update that installed fine was reported as failed on a VM: the exit file was gone, but the log had both results.</summary>
+    [Fact]
+    public void A_missing_setup_exit_file_is_read_from_a_finished_log()
+    {
+        const string finished = "2026-12-29 16:15:54   Installation process succeeded.\r\n2026-12-29 16:16:06   msiexec.exe /i \"C:\\x.msi\" /qn /norestart\r\n"
+            + "2026-12-29 16:16:06   Process exit code: 0\r\n2026-12-29 16:16:06   Need to restart Windows? No\r\n";
+        var dir = TempDir();
+        var log = Path.Combine(dir, RpcdSetupLog.FileName);
+        using var http = new HttpClient(new Stub(() => new HttpResponseMessage(HttpStatusCode.NotFound)));
+        using var service = NewUpdater(dir, http, installedVersion: "1.3.0");
+        var installing = new RpcdUpdateStatus { RequestId = "r", Stage = RpcdUpdateStages.Installing, NewVersion = "1.3.0", UpdateAgent = true };
+
+        File.WriteAllText(log, finished);
+        Assert.Null(service.AttachExitCodes(installing).InstallerExitCode); // Setup is still running
+
+        File.WriteAllText(log, finished + "2026-12-29 16:16:08   Log closed.\r\n");
+        var done = service.AttachExitCodes(installing);
+        Assert.Equal((0, 0), (done.InstallerExitCode, done.AgentMsiExitCode));
+
+        File.WriteAllText(Path.Combine(dir, ScheduledSetup.ExitCodeFileName), "5\r\n");
+        Assert.Equal(5, service.AttachExitCodes(installing).InstallerExitCode); // the file wins
+    }
+
+    [Fact]
+    public void The_log_tail_leaves_out_files_that_were_copied_and_keeps_one_that_failed()
+    {
+        var tail = RpcdSetupLog.Tail("1   Starting\r\n1   -- File entry --\r\n1   Dest filename: C:\\a.dll\r\n1   Installing the file.\r\n1   Successfully installed the file.\r\n"
+            + "1   -- File entry --\r\n1   Dest filename: C:\\b.dll\r\n1   DeleteFile failed; code 5.\r\n1   -- Icon entry --\r\n1   Log closed.");
+        Assert.Equal("1   Starting\n1   -- File entry --\n1   Dest filename: C:\\b.dll\n1   DeleteFile failed; code 5.\n1   -- Icon entry --\n1   Log closed.", tail);
+    }
+
     [Fact]
     public void A_zero_setup_exit_is_left_to_the_version_check()
     {

@@ -1111,7 +1111,9 @@ public static class RpcdGitHubRelease
                 }
                 if (utcNow - status.UpdatedUtc <= giveUp)
                     return status;
-                const string missing = "Setup finished, but the Agent MSI exit code was not recorded. The update is not marked succeeded.";
+                var missing = status.InstallerExitCode is null
+                    ? "Setup's exit code was not recorded. The update is not marked succeeded."
+                    : "Setup finished, but the Agent MSI exit code was not recorded. The update is not marked succeeded.";
                 return status with
                 {
                     Stage = RpcdUpdateStages.Failed,
