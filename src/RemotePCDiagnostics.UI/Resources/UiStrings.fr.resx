@@ -4747,7 +4747,7 @@
     <value>Connectez-vous au portail dans ce navigateur pour envoyer les résultats du benchmark.</value>
   </data>
   <data name="BenchUpload.NotEnrolled" xml:space="preserve">
-    <value>L'Agent de ce PC n'a pas la clé API de la boutique et ne peut donc rien envoyer. Envoyez les résultats depuis la page de performances via le portail, ou ajoutez la clé dans QA et branding.</value>
+    <value>L'Agent de ce PC n'est inscrit auprès d'aucune boutique et ne peut donc rien envoyer. Envoyez les résultats depuis la page de performances via le portail, ou ajoutez la clé API de la boutique dans QA et branding.</value>
   </data>
   <data name="BenchUpload.ApiKeyRejected" xml:space="preserve">
     <value>La clé API de la boutique a été refusée. Vérifiez votre clé rpd_live_ dans QA et branding.</value>

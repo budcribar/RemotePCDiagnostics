@@ -29,8 +29,8 @@ public static class WorkflowExport
     private static string? T(string? v) => AreaReportExport.Text(v, AreaReportExport.MaxTextLength);
 
     public static string ToJson(WorkflowState s, bool busy, bool waitingForRestart, string? status, string? message,
-        IReadOnlyList<WorkflowCheckItem> checks, IReadOnlyCollection<string> openAreas, SignIn signIn, bool canChange = false, string? changeMessage = null) =>
-        JsonSerializer.Serialize(Build(s, busy, waitingForRestart, status, message, checks, openAreas, signIn, canChange, changeMessage), Json);
+        IReadOnlyList<WorkflowCheckItem> checks, IReadOnlyCollection<string> openAreas, SignIn signIn, bool canChange = false, string? changeMessage = null, WorkflowSpeed? speed = null) =>
+        JsonSerializer.Serialize(Build(s, busy, waitingForRestart, status, message, checks, openAreas, signIn, canChange, changeMessage, speed), Json);
 
     private static bool Finished(WorkflowState s) => s.Stage is WorkflowStage.Done or WorkflowStage.Cancelled or WorkflowStage.Failed;
 
@@ -72,7 +72,7 @@ public static class WorkflowExport
     }
 
     public static object Build(WorkflowState s, bool busy, bool waitingForRestart, string? status, string? message,
-        IReadOnlyList<WorkflowCheckItem> checks, IReadOnlyCollection<string> openAreas, SignIn signIn, bool canChange = false, string? changeMessage = null) => new
+        IReadOnlyList<WorkflowCheckItem> checks, IReadOnlyCollection<string> openAreas, SignIn signIn, bool canChange = false, string? changeMessage = null, WorkflowSpeed? speed = null) => new
     {
         schema = SchemaVersion,
         stage = s.Stage.ToString(),
@@ -82,6 +82,8 @@ public static class WorkflowExport
         status = T(status),
         message = T(message),
         error = T(s.Error),
+        // In the order they happen: the checks start, the review opens, the fixes start (startedAt), the run ends.
+        checksStartedAt = s.Service?.StartedUtc.ToString("O"),
         startedAt = s.StartedUtc?.ToString("O"),
         reviewedAt = s.ReviewedUtc?.ToString("O"),
         finishedAt = s.FinishedUtc?.ToString("O"),
@@ -102,7 +104,38 @@ public static class WorkflowExport
         reportFixes = Finished(s) ? ReportFixes(s) : null,
         canChange = Finished(s) ? canChange : (bool?)null,
         changeMessage = T(changeMessage),
+        speed = BuildSpeed(speed),
     };
+
+    /// <summary>What the run's own benchmark passes measured: on the review the first one, once finished both and how they compare. Null without one.</summary>
+    private static object? BuildSpeed(WorkflowSpeed? speed)
+    {
+        if (speed is not { Before: { } before }) return null;
+        var after = speed.After;
+        var comparison = after is null ? null : speed.Comparison;
+        return new
+        {
+            beforeAt = before.TimeUtc.ToString("O"),
+            afterAt = after?.TimeUtc.ToString("O"),
+            overall = T(comparison?.OverallText),
+            overallPercent = comparison?.OverallPercent,
+            tests = Benchmarks.Benchmarks.All.Select(info => new
+            {
+                Info = info, Before = before.Get(info.Kind)?.Median, After = after?.Get(info.Kind)?.Median,
+                Delta = comparison?.Deltas.FirstOrDefault(d => d.Info.Kind == info.Kind),
+            }).Where(t => t.Before is not null || t.After is not null).Select(t => new
+            {
+                id = t.Info.Kind.ToString(),
+                title = V(t.Info.Title),
+                unit = t.Info.Unit,
+                lowerIsBetter = t.Info.LowerIsBetter,
+                before = t.Before,
+                after = t.After,
+                verdict = t.Delta?.Verdict.ToString().ToLowerInvariant(),
+                change = T(t.Delta?.ChangeSummary),
+            }).ToList(),
+        };
+    }
 
     private static object BuildCheckItems(IReadOnlyList<WorkflowCheckItem> checks) =>
         checks.Select(c => new

@@ -3536,4 +3536,55 @@ Deshacer cambios requiere el Agente, que solicita aprobación de administrador a
   <data name="Fix.Area.StartupApps" xml:space="preserve">
     <value>Aplicaciones de inicio</value>
   </data>
+  <data name="Repair.DismWhy" xml:space="preserve">
+    <value>DISM ScanHealth: {0} (análisis {1}).</value>
+  </data>
+  <data name="Repair.DismNeedsSource" xml:space="preserve">
+    <value>Necesita un origen de reparación: Windows Update (Internet) o un medio de instalación que coincida; aun así puede fallar.</value>
+  </data>
+  <data name="Repair.DismTime" xml:space="preserve">
+    <value>Se ejecuta antes de SFC; puede tardar entre 10 y 30 minutos.</value>
+  </data>
+  <data name="Repair.SfcWhy" xml:space="preserve">
+    <value>Comprobación de SFC: {0} (análisis {1}).</value>
+  </data>
+  <data name="Repair.SfcAfterDism" xml:space="preserve">
+    <value>Se ejecuta después de la reparación de DISM para restaurar los archivos protegidos desde el almacén reparado.</value>
+  </data>
+  <data name="Repair.SfcTime" xml:space="preserve">
+    <value>Puede tardar entre 10 y 20 minutos.</value>
+  </data>
+  <data name="Fix.Startup.NotAllowed" xml:space="preserve">
+    <value>Esta aplicación no puede cambiar esta entrada de inicio.</value>
+  </data>
+  <data name="Fix.Startup.Unavailable" xml:space="preserve">
+    <value>Las aplicaciones de inicio no se pueden cambiar aquí.</value>
+  </data>
+  <data name="Fix.Startup.NotKept" xml:space="preserve">
+    <value>Windows no conservó el cambio, así que {0} se sigue iniciando con Windows.</value>
+  </data>
+  <data name="Fix.Startup.Failed" xml:space="preserve">
+    <value>No se pudo evitar que {0} se inicie con Windows: {1}</value>
+  </data>
+  <data name="Fix.Startup.WhatService" xml:space="preserve">
+    <value>El servicio «{0}» se inicia con Windows en cada arranque.</value>
+  </data>
+  <data name="Fix.Startup.WhatTask" xml:space="preserve">
+    <value>La tarea programada «{0}» lo inicia al iniciar sesión o cuando se inicia Windows.</value>
+  </data>
+  <data name="Fix.Startup.WhatEveryone" xml:space="preserve">
+    <value>{0} se inicia solo cuando cualquier persona inicia sesión.</value>
+  </data>
+  <data name="Fix.Startup.WhatYou" xml:space="preserve">
+    <value>{0} se inicia solo cuando usted inicia sesión.</value>
+  </data>
+  <data name="Fix.Startup.DoesService" xml:space="preserve">
+    <value>Pone el servicio en Manual, para que solo se inicie cuando su aplicación lo necesite. No se desinstala nada. Deshacer restablece el tipo de inicio anterior.</value>
+  </data>
+  <data name="Fix.Startup.DoesTask" xml:space="preserve">
+    <value>Desactiva la tarea programada. La tarea no se elimina. Deshacer la vuelve a activar.</value>
+  </data>
+  <data name="Fix.Startup.DoesApp" xml:space="preserve">
+    <value>Lo desactiva en la lista de aplicaciones de inicio de Windows, como hace el Administrador de tareas. No se elimina ni se desinstala nada, y sigue funcionando cuando lo abre. Deshacer lo vuelve a activar.</value>
+  </data>
 </root>

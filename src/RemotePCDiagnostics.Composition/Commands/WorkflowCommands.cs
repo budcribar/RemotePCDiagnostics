@@ -37,7 +37,7 @@ public sealed class WorkflowCommands(
         lock (_gate) { message = _message; change = _changeMessage; }
         return WorkflowExport.ToJson(s, flow.Busy, flow.WaitingForRestart, flow.Status ?? (s.Stage == WorkflowStage.Checking ? L("Workflow.RunningChecks") : null),
             message, flow.CheckItems, app.Preferences?.Current.WorkflowOpenAreas ?? [],
-            new WorkflowExport.SignIn(signIn is { SignsInBySelf: true }, signIn?.RestartSignOn, CanStart: true), flow.CanChangeAfterRun, change);
+            new WorkflowExport.SignIn(signIn is { SignsInBySelf: true }, signIn?.RestartSignOn, CanStart: true), flow.CanChangeAfterRun, change, flow.MeasuredSpeed);
     }
 
     private string? BusyReason => RunGate.BusyReason(RunKind.Workflow, screen, diagnostics, app.BenchQa, null);

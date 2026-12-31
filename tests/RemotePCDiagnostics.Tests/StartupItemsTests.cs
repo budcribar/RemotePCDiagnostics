@@ -114,6 +114,35 @@ public class StartupItemsTests
         Assert.DoesNotContain(items, i => i.Name == "DNS Client"); // Windows' own services are the Services check's
     }
 
+    [Theory]
+    [InlineData("electron.app.Grok Bot", @"C:\Apps\Grok Bot.exe", "Grok Bot", "Grok")]
+    [InlineData("electron.app.Notion", @"C:\Apps\Notion.exe", null, "Notion")]
+    [InlineData("I19E", @"C:\Apps\I19E.exe", "Contoso Hotkeys", "Contoso Hotkeys")]
+    [InlineData("I19E", @"C:\Apps\I19E.exe", null, "I19E")]
+    [InlineData("RtkAudUService", @"""C:\Windows\System32\RtkAudUService64.exe"" -background", "Realtek HD Audio Universal Service", "Realtek HD Audio Universal Service")]
+    [InlineData("Microsoft.Lists", @"C:\OneDrive\Microsoft.SharePoint.exe", "Microsoft SharePoint", "Microsoft Lists")]
+    [InlineData("OneDrive", @"C:\OneDrive\OneDrive.exe", "Microsoft OneDrive", "OneDrive")]
+    [InlineData("Teams", Teams, "Microsoft Teams", "Teams")]
+    [InlineData("Old tool", OldTool, "Tool", "Old tool")]
+    [InlineData("MyApp2", @"C:\Windows\System32\cmd.exe /c C:\x.bat", "Windows Command Processor", "MyApp2")]
+    [InlineData("MyApp2", @"C:\x\Update.exe --processStart MyApp2.exe", "Squirrel", "MyApp2")]
+    [InlineData("GoogleChromeAutoLaunch_5F3A", @"C:\Chrome\chrome.exe", "Google Chrome", "Google Chrome")]
+    [InlineData("SecurityHealth", @"C:\x\SecurityHealthSystray.exe", "x", "Windows Security notification icon")]
+    public void A_code_name_gives_way_to_a_name_a_person_knows(string name, string command, string? description, string expected) =>
+        Assert.Equal(expected, StartupList.FriendlyName(name, command, Fact(command, "Contoso") with { Description = description }));
+
+    [Fact]
+    public async Task A_friendlier_name_keeps_the_rules_switch_and_protection_of_the_entry()
+    {
+        var registry = Registry();
+        registry["HKLM|" + Cv + "Run"] = [("McUICnt", McAfee), ("SecurityHealth", @"%windir%\system32\SecurityHealthSystray.exe")];
+        var files = Files();
+        files = files with { Programs = [.. files.Programs.Select(p => p.Command == McAfee ? p with { Description = "Contoso Tray" } : p)] };
+        var item = StartupList.Build(await Read(files: files, registry: new FakeRegistry(registry))).Single(i => i.Name == "Contoso Tray");
+        Assert.True(item.Bloat!.Security);
+        Assert.Null(item.FixTarget);
+    }
+
     [Fact]
     public async Task Publisher_impact_and_fix_target_of_each_entry()
     {

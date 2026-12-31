@@ -6,6 +6,20 @@ using RemotePCDiagnostics.Core.Session;
 
 namespace RemotePCDiagnostics.Core.Changes;
 
+/// <summary>The words of the logged undo event (<see cref="LogEventIds.Undo"/>), which History reads back. Never in the display language.</summary>
+public static class UndoEvent
+{
+    public const string All = "Undo all changes", Selected = "Undo selected changes", One = "Undo one change";
+    public const string Ok = "OK", LeftAsIs = "LEFT AS IS", Failed = "FAILED";
+
+    public static bool IsUndo(string firstLine) =>
+        firstLine.StartsWith(All, StringComparison.Ordinal) || firstLine.StartsWith(Selected, StringComparison.Ordinal) || firstLine.StartsWith(One, StringComparison.Ordinal);
+
+    /// <summary>One change's line. A line break in the message would end the item early, so it becomes a space.</summary>
+    public static string Line(UndoItemResult i) =>
+        $"  {(i.Success ? Ok : i.Skipped ? LeftAsIs : Failed)}: {i.Change.Label} — {i.Message}".ReplaceLineEndings(" ");
+}
+
 /// <param name="Skipped">A permanent change (installed updates, removed apps): reported, not attempted, not a failure.</param>
 public sealed record UndoItemResult(ChangeRecord Change, bool Success, string Message, bool Skipped = false);
 
@@ -101,7 +115,7 @@ public sealed class UndoService(IChangeJournal journal, SystemCommandRunner comm
     {
         // Newest first; records from one click share a time, so the later-written goes first (the first write is the one that created any keys).
         var ordered = journal.All.Select((x, i) => (x, i)).OrderByDescending(p => p.x.TimeUtc).ThenByDescending(p => p.i).Select(p => p.x).ToList();
-        return UndoRecordsAsync(ordered, "Undo all changes", actor, ct);
+        return UndoRecordsAsync(ordered, UndoEvent.All, actor, ct);
     }
 
     /// <summary>
@@ -119,7 +133,7 @@ public sealed class UndoService(IChangeJournal journal, SystemCommandRunner comm
             .ThenByDescending(p => p.i)
             .Select(p => p.x)
             .ToList();
-        return UndoRecordsAsync(ordered, $"Undo selected changes ({ordered.Count})", actor, ct);
+        return UndoRecordsAsync(ordered, $"{UndoEvent.Selected} ({ordered.Count})", actor, ct);
     }
 
     private async Task<UndoAllResult> UndoRecordsAsync(IReadOnlyList<ChangeRecord> records, string actionTitle, string actor, CancellationToken ct)
@@ -150,7 +164,7 @@ public sealed class UndoService(IChangeJournal journal, SystemCommandRunner comm
         try
         {
             events?.Invoke(all.Failed > 0 ? LogLevel.Warning : LogLevel.Information,
-                $"{actionTitle}\r\nActor: {actor}\r\nResult: {all.Summary}\r\n" + string.Join("\r\n", results.Select(i => $"  {(i.Success ? "OK" : i.Skipped ? "LEFT AS IS" : "FAILED")}: {i.Change.Label} — {i.Message}")));
+                $"{actionTitle}\r\nActor: {actor}\r\nResult: {all.Summary}\r\n" + string.Join("\r\n", results.Select(UndoEvent.Line)));
         }
         catch { }
         return all;
@@ -181,7 +195,7 @@ public sealed class UndoService(IChangeJournal journal, SystemCommandRunner comm
         try
         {
             events?.Invoke(r.Success ? LogLevel.Information : LogLevel.Warning,
-                $"Undo one change\r\nActor: {actor}\r\n  {(r.Success ? "OK" : r.Skipped ? "LEFT AS IS" : "FAILED")}: {c.Label} — {r.Message}");
+                $"{UndoEvent.One}\r\nActor: {actor}\r\n{UndoEvent.Line(r)}");
         }
         catch { }
         return r;

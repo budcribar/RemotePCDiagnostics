@@ -257,6 +257,9 @@ public static class MemoryText
         ["UpdaterStartupUtility"] = "Adobe Updater Startup Utility",
     };
 
+    /// <summary>The product name of a known app, or null.</summary>
+    public static string? KnownAppName(string processName) => Friendly.GetValueOrDefault(processName);
+
     /// <summary>Known apps get their product name; other all-lowercase process names are capitalized ("claude" → "Claude").</summary>
     public static string FriendlyAppName(string processName)
     {

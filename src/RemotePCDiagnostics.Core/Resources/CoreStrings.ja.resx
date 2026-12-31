@@ -3536,4 +3536,55 @@
   <data name="Fix.Area.StartupApps" xml:space="preserve">
     <value>スタートアップ アプリ</value>
   </data>
+  <data name="Repair.DismWhy" xml:space="preserve">
+    <value>DISM ScanHealth: {0} (スキャン {1})。</value>
+  </data>
+  <data name="Repair.DismNeedsSource" xml:space="preserve">
+    <value>修復元が必要です: Windows Update (インターネット) または一致するインストール メディア。それでも失敗する場合があります。</value>
+  </data>
+  <data name="Repair.DismTime" xml:space="preserve">
+    <value>SFC の前に実行されます。10～30 分かかる場合があります。</value>
+  </data>
+  <data name="Repair.SfcWhy" xml:space="preserve">
+    <value>SFC の確認: {0} (スキャン {1})。</value>
+  </data>
+  <data name="Repair.SfcAfterDism" xml:space="preserve">
+    <value>DISM の修復後に実行され、保護されたファイルが修復済みのストアから復元されます。</value>
+  </data>
+  <data name="Repair.SfcTime" xml:space="preserve">
+    <value>10～20 分かかる場合があります。</value>
+  </data>
+  <data name="Fix.Startup.NotAllowed" xml:space="preserve">
+    <value>このスタートアップ項目は、このアプリでは変更できません。</value>
+  </data>
+  <data name="Fix.Startup.Unavailable" xml:space="preserve">
+    <value>ここではスタートアップ アプリを変更できません。</value>
+  </data>
+  <data name="Fix.Startup.NotKept" xml:space="preserve">
+    <value>Windows が変更を保持しなかったため、{0} は引き続き Windows と一緒に起動します。</value>
+  </data>
+  <data name="Fix.Startup.Failed" xml:space="preserve">
+    <value>{0} が Windows と一緒に起動しないようにできませんでした: {1}</value>
+  </data>
+  <data name="Fix.Startup.WhatService" xml:space="preserve">
+    <value>サービス「{0}」は、毎回 Windows と一緒に起動します。</value>
+  </data>
+  <data name="Fix.Startup.WhatTask" xml:space="preserve">
+    <value>スケジュールされたタスク「{0}」が、サインイン時または Windows の起動時に起動します。</value>
+  </data>
+  <data name="Fix.Startup.WhatEveryone" xml:space="preserve">
+    <value>{0} は、だれかがサインインすると自動的に起動します。</value>
+  </data>
+  <data name="Fix.Startup.WhatYou" xml:space="preserve">
+    <value>{0} は、サインインすると自動的に起動します。</value>
+  </data>
+  <data name="Fix.Startup.DoesService" xml:space="preserve">
+    <value>サービスを手動に設定し、アプリが必要とするときだけ起動するようにします。何もアンインストールされません。元に戻すと、以前のスタートアップの種類に戻ります。</value>
+  </data>
+  <data name="Fix.Startup.DoesTask" xml:space="preserve">
+    <value>スケジュールされたタスクをオフにします。タスクは削除されません。元に戻すと再びオンになります。</value>
+  </data>
+  <data name="Fix.Startup.DoesApp" xml:space="preserve">
+    <value>タスク マネージャーと同じように、Windows のスタートアップ アプリの一覧でオフにします。何も削除またはアンインストールされず、開けばこれまでどおり動作します。元に戻すと再びオンになります。</value>
+  </data>
 </root>

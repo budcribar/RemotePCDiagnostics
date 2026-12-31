@@ -17,7 +17,15 @@ public sealed record FixHistoryItem(
     string Summary,
     string? ImpactBadge,
     string? Action = null,
-    string? Target = null);
+    string? Target = null)
+{
+    /// <summary>Nothing was changed, on purpose (Windows skipped a new restore point): neither applied nor failed.</summary>
+    public bool Skipped { get; init; }
+    /// <summary>A change put back, not a fix: listed, but not counted as one.</summary>
+    public bool Undo { get; init; }
+    /// <summary>For an undo of several changes: what became of each.</summary>
+    public IReadOnlyList<string> Details { get; init; } = [];
+}
 
 public sealed record FixDayGroup(
     DateOnly Date,
@@ -26,7 +34,9 @@ public sealed record FixDayGroup(
     int AppliedCount,
     int FailedCount)
 {
-    public string CountText => Fixes.Count == 1 ? "1 fix" : $"{Fixes.Count} fixes";
+    /// <summary>The fixes, without the undos listed between them.</summary>
+    public int FixCount => Fixes.Count(f => !f.Undo);
+    public string CountText => FixCount == 1 ? "1 fix" : $"{FixCount} fixes";
 }
 
 public sealed record HistoryImpactSummary(
@@ -102,6 +112,7 @@ public static class HistorySummary
     public const string RemediationModuleId = "Remediation";
     public const string ServiceFixModuleId = "ServiceAction";
     public const string MemoryFixModuleId = "MemoryOptimization";
+    public const string UndoModuleId = "Undo";
     private const string DiskCleanupCategory = "Disk cleanup";
     private const string AppRemovalCategory = "App removal";
     private const string StorageCategory = "Storage optimization";
@@ -124,7 +135,8 @@ public static class HistorySummary
     public static bool IsFixEntry(HistoryEntry e) =>
         string.Equals(e.Module, RemediationModuleId, StringComparison.OrdinalIgnoreCase)
         || string.Equals(e.Module, ServiceFixModuleId, StringComparison.OrdinalIgnoreCase)
-        || string.Equals(e.Module, MemoryFixModuleId, StringComparison.OrdinalIgnoreCase);
+        || string.Equals(e.Module, MemoryFixModuleId, StringComparison.OrdinalIgnoreCase)
+        || string.Equals(e.Module, UndoModuleId, StringComparison.OrdinalIgnoreCase);
 
     public static IReadOnlyList<FixDayGroup> GroupFixesByDay(IEnumerable<FixHistoryItem> fixes, DateTimeOffset localNow) =>
         fixes.GroupBy(f => DateOnly.FromDateTime(f.TimeUtc.ToLocalTime().Date))
@@ -132,13 +144,13 @@ public static class HistorySummary
             .Select(g =>
             {
                 var list = g.ToList();
-                var applied = list.Count(f => f.Success);
+                var applied = list.Count(f => f.Success && !f.Undo);
                 return new FixDayGroup(
                     g.Key,
                     HistoryQuery.DayLabel(list[0].TimeUtc.ToLocalTime(), localNow),
                     list,
                     applied,
-                    list.Count - applied);
+                    list.Count(f => !f.Success && !f.Skipped));
             }).ToList();
 
     public static HistoryImpactSummary Build(
@@ -260,7 +272,14 @@ public static class HistorySummary
             }
 
             var ok = string.Equals(e.Outcome, "OK", StringComparison.OrdinalIgnoreCase);
-            totalFixes++;
+            var skipped = string.Equals(e.Outcome, "Skipped", StringComparison.OrdinalIgnoreCase);
+            if (string.Equals(e.Module, UndoModuleId, StringComparison.OrdinalIgnoreCase))
+            {
+                fixList.Add(new(e.TimeUtc, "Undo", e.Measurement("Actor") ?? "Local user", ok, e.Summary, null)
+                    { Undo = true, Skipped = skipped, Details = e.Details ?? [] });
+                continue;
+            }
+            if (!skipped) totalFixes++;
             if (ok) okFixes++;
 
             var fb = LongMeas(e, "FreedDiskBytes");
@@ -301,7 +320,7 @@ public static class HistorySummary
                     && Enum.TryParse<RemediationKind>(kind, ignoreCase: true, out var remKind)
                     ? FriendlyKind(remKind)
                     : e.Test;
-            fixList.Add(new(e.TimeUtc, category, actor, ok, e.Summary, badge, e.Measurement("Undone") == "1" ? null : e.Measurement("Kind"), e.Measurement("Target")));
+            fixList.Add(new(e.TimeUtc, category, actor, ok, e.Summary, badge, undone ? null : e.Measurement("Kind"), e.Measurement("Target")) { Skipped = skipped, Undo = undone });
             persistedUnmatched.Add((e.TimeUtc, NormalizeSummary(e.Summary)));
         }
 
@@ -310,8 +329,9 @@ public static class HistorySummary
         {
             foreach (var (r, tUtc) in ExcludeAlreadyPersisted(remediation.Recent, r => (new DateTimeOffset(r.When).ToUniversalTime(), r.Message)))
             {
-                totalFixes++;
-                if (r.Success) okFixes++;
+                if (!r.Skipped) totalFixes++;
+                var applied = r.Success && !r.Skipped;
+                if (applied) okFixes++;
                 diskBytes += r.FreedDiskBytes;
                 tempFiles += r.RemovedFiles;
                 memBytes += r.FreedMemoryBytes;
@@ -325,7 +345,7 @@ public static class HistorySummary
                     storageFixes++;
 
                 var badge = FormatImpactBadge(r.FreedDiskBytes, r.FreedMemoryBytes, r.UpdatesInstalled, r.RemovedFiles);
-                fixList.Add(new(tUtc, FriendlyKind(r.Kind), r.Actor, r.Success, r.Message, badge, r.Kind.ToString(), r.Target));
+                fixList.Add(new(tUtc, FriendlyKind(r.Kind), r.Actor, applied, r.Message, badge, r.Kind.ToString(), r.Target) { Skipped = r.Skipped });
             }
         }
 
@@ -345,7 +365,7 @@ public static class HistorySummary
                     tempFiles += files;
                     if (m.Success) storageFixes++;
                     var diskBadge = FormatImpactBadge(bytes, 0, 0, files);
-                    fixList.Add(new(tUtc, DiskCleanupCategory, memory.Actor, m.Success, m.Message, diskBadge, m.Undone ? null : m.Action?.ToString(), m.Target));
+                    fixList.Add(new(tUtc, DiskCleanupCategory, memory.Actor, m.Success, m.Message, diskBadge, m.Undone ? null : m.Action?.ToString(), m.Target) { Undo = m.Undone });
                     continue;
                 }
 
@@ -362,7 +382,7 @@ public static class HistorySummary
 
                 var badge = FormatImpactBadge(m.FreedDiskBytes, freed, 0, 0);
                 memActs.Add((tUtc, m.SuggestionId, m.Action, m.Undone, m.DiskRestored, m.Success, m.FreedDiskBytes, fixList.Count));
-                fixList.Add(new(tUtc, MemoryActionCategory(m.Action), memory.Actor, m.Success, m.Message, badge, m.Undone ? null : m.Action?.ToString(), m.Target));
+                fixList.Add(new(tUtc, MemoryActionCategory(m.Action), memory.Actor, m.Success, m.Message, badge, m.Undone ? null : m.Action?.ToString(), m.Target) { Undo = m.Undone });
             }
             // Only amounts carried on a record are counted, the same as its logged copy: History never adds the session total,
             // whose gains under the measurable threshold the card reports as "No measurable change".
@@ -483,7 +503,7 @@ public static class HistorySummary
         sb.AppendLine($"Test result: {RemediationModuleId}");
         sb.AppendLine($"Module id: {HistoryIds.Remediation:D}");
         sb.AppendLine($"Test: {FriendlyKind(rec.Kind)}");
-        sb.AppendLine($"Outcome: {(rec.Success ? "OK" : "Warning")}");
+        sb.AppendLine($"Outcome: {(!rec.Success ? "Warning" : rec.Skipped ? "Skipped" : "OK")}");
         sb.AppendLine($"Summary: {rec.Message.Replace("\r", " ").Replace("\n", " ").Trim()}");
         sb.AppendLine($"Finished: {new DateTimeOffset(rec.When).ToString("O", CultureInfo.InvariantCulture)}");
         if (!string.IsNullOrWhiteSpace(machine)) sb.AppendLine($"Machine: {machine}");
@@ -554,7 +574,7 @@ public static class HistorySummary
         for (var fIdx = 0; fIdx < fixes.Count; fIdx++)
         {
             var fix = fixes[fIdx];
-            if (!fix.Success) continue;
+            if (!fix.Success || fix.Undo) continue;
             var fixNorm = NormalizeForMatch(fix.Summary);
             var fixText = $"{fixNorm} {fix.Category}";
             var fixWords = SignificantWords(fixText);

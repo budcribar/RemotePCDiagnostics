@@ -135,6 +135,16 @@ public sealed class SpeedometerTests
     }
 
     [Fact]
+    public void The_browser_is_told_not_to_slow_a_page_nobody_sees()
+    {
+        var args = SpeedometerProcessRunner.BrowserArguments("/tmp/rpcd-speedometer-1", "http://127.0.0.1:1/?startAutomatically=true");
+        Assert.Contains("--disable-background-timer-throttling", args);
+        Assert.Contains("--disable-backgrounding-occluded-windows", args);
+        Assert.Contains("--disable-renderer-backgrounding", args);
+        Assert.StartsWith("http://127.0.0.1", args[^1]); // the address goes last
+    }
+
+    [Fact]
     public async Task Runner_RunsSpeedometerOnce_RecordsIdentity_AndComparesMatchingBrowsers()
     {
         var probe = new FakeSpeedometerProbes(new SpeedometerResult(10.0, "edge", "Microsoft Edge", "131.0", 0.15));

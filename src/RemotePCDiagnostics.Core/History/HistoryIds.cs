@@ -16,6 +16,9 @@ public static class HistoryIds
     /// <summary>Applied memory suggestions (<see cref="HistorySummary.MemoryFixModuleId"/>).</summary>
     public static readonly Guid MemoryOptimization = new("c78cd524-47fe-4172-9f7a-8dc796f8d5db");
 
+    /// <summary>Changes put back (<see cref="HistorySummary.UndoModuleId"/>).</summary>
+    public static readonly Guid Undo = new("5d0f7a0e-3c1b-4b7e-9a64-2f8c1d6e90b3");
+
     /// <summary>Namespace for ids made from an unknown slug (a module no catalog knows any more), so the same slug always gets the same id.</summary>
     private static readonly Guid UnknownNamespace = new("26bb3567-feea-481e-98de-163f5eb351b3");
 
@@ -27,6 +30,7 @@ public static class HistoryIds
         if (string.Equals(slug, HistorySummary.RemediationModuleId, StringComparison.OrdinalIgnoreCase)) return Remediation;
         if (string.Equals(slug, HistorySummary.ServiceFixModuleId, StringComparison.OrdinalIgnoreCase)) return ServiceAction;
         if (string.Equals(slug, HistorySummary.MemoryFixModuleId, StringComparison.OrdinalIgnoreCase)) return MemoryOptimization;
+        if (string.Equals(slug, HistorySummary.UndoModuleId, StringComparison.OrdinalIgnoreCase)) return Undo;
         return FromName(slug);
     }
 

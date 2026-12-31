@@ -39,6 +39,34 @@ public class BenchmarkUploadTests
         Assert.Equal("Balanced", req.Conditions.PowerPlan);
     }
 
+    [Theory]
+    [InlineData("rpd_live_abc", "rpd_agt_x", "rpd_live_abc")]
+    [InlineData("rpd_inv_abc", "rpd_agt_x", "rpd_agt_x")]
+    [InlineData("", " rpd_agt_x ", "rpd_agt_x")]
+    [InlineData("rpd_live_", "", null)]
+    [InlineData("shop-group", "other", null)]
+    [InlineData(null, null, null)]
+    public void An_invited_pc_uploads_with_its_agent_token(string? key, string? token, string? expected) =>
+        Assert.Equal(expected, ShopRelayClient.UploadCredential(key, token));
+
+    [Theory]
+    [InlineData("rpd_agt_token", "pc-9")]
+    [InlineData("rpd_live_key", null)] // the shop's key isn't tied to a computer
+    public async Task Upload_names_the_computer_an_agent_token_belongs_to(string credential, string? machineHeader)
+    {
+        var seen = new List<(string? Auth, string? Machine)>();
+        var client = new ShopRelayClient(new HttpClient(new Handler((req, _) =>
+        {
+            seen.Add((req.Headers.Authorization?.Parameter, req.Headers.TryGetValues(ShopRelayClient.MachineIdHeader, out var v) ? v.Single() : null));
+            return new HttpResponseMessage(HttpStatusCode.Created) { Content = new StringContent("{}", Encoding.UTF8, "application/json") };
+        })));
+        var request = BenchmarkUpload.Build(Run(BenchmarkPhase.After, new BenchmarkMeasurement(BenchmarkKind.CpuMulti, [1])), "pc-9", "NINE", new BenchmarkHardware())!;
+        var relay = new Uri("https://relay.example.com");
+        Assert.IsType<ShopBenchmarkUploadResult.Uploaded>(await client.UploadBenchmarkAsync(relay, credential, request, TestContext.Current.CancellationToken));
+        Assert.True(await client.UploadHardwareAsync(relay, credential, "pc-9", "NINE", new BenchmarkHardware(Model: "X"), TestContext.Current.CancellationToken));
+        Assert.Equal([(credential, machineHeader), (credential, machineHeader)], seen);
+    }
+
     [Fact]
     public void Developer_build_counts_when_computers_are_compared()
     {

@@ -61,19 +61,16 @@ public static class StartupFixTarget
 /// </summary>
 public static class StartupFix
 {
-    public const string NotAllowed = "This isn't a startup entry this app can change.";
+    public static string NotAllowed => Localization.CoreText.L("Fix.Startup.NotAllowed");
 
     public static RemediationPlan Plan(AreaAction action, string label, string? adminNote)
     {
         if (StartupFixTarget.Parse(action.Target) is not { } t) return new(action, action.ButtonText, "", NotAllowed, NotAllowed, Allowed: false);
         var (what, does) = t.Kind switch
         {
-            ChangeKind.ServiceStartType => ($"The service '{t.Name}' starts with Windows on every start.",
-                "Sets the service to Manual, so it starts only when its app needs it. Nothing is uninstalled. Undo sets the old start type back."),
-            ChangeKind.ScheduledTask => ($"The scheduled task '{t.Name}' starts it at sign-in or when Windows starts.",
-                "Turns the scheduled task off. The task isn't deleted. Undo turns it back on."),
-            _ => ($"{label} starts by itself when {(StartupFixTarget.NeedsAdmin(action.Target) ? "anyone signs in" : "you sign in")}.",
-                "Turns it off in Windows' startup apps list, as Task Manager does. Nothing is deleted or uninstalled, and it still works when you open it. Undo turns it back on."),
+            ChangeKind.ServiceStartType => (Localization.CoreText.L("Fix.Startup.WhatService", t.Name), Localization.CoreText.L("Fix.Startup.DoesService")),
+            ChangeKind.ScheduledTask => (Localization.CoreText.L("Fix.Startup.WhatTask", t.Name), Localization.CoreText.L("Fix.Startup.DoesTask")),
+            _ => (Localization.CoreText.L(StartupFixTarget.NeedsAdmin(action.Target) ? "Fix.Startup.WhatEveryone" : "Fix.Startup.WhatYou", label), Localization.CoreText.L("Fix.Startup.DoesApp")),
         };
         return new(action, Localization.CoreText.L("Fix.Title.StopStartup", label), what, does,
             StartupFixTarget.NeedsAdmin(action.Target) ? adminNote : null, true);
@@ -101,7 +98,7 @@ public static class StartupFix
     public static async Task<RemediationResult> RunAsync(IMemorySystem? sys, string target, string label, CancellationToken ct, DateTime? utcNow = null)
     {
         if (StartupFixTarget.Parse(target) is not { } t) return new(false, NotAllowed);
-        if (sys is null) return new(false, "Startup apps can't be changed here.");
+        if (sys is null) return new(false, Localization.CoreText.L("Fix.Startup.Unavailable"));
         try
         {
             var off = t.Kind switch
@@ -111,11 +108,11 @@ public static class StartupFix
                 _ => await Task.Run(() => SwitchOff(sys, t.Name, utcNow ?? DateTime.UtcNow), ct).ConfigureAwait(false),
             };
             return off ? new(true, Localization.CoreText.L("Fix.Outcome.StartupDisabled", label))
-                : new(false, $"Windows didn't keep the change, so {label} still starts with Windows.");
+                : new(false, Localization.CoreText.L("Fix.Startup.NotKept", label));
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            return new(false, AdminRequiredException.MessageOr(ex, $"Couldn't stop {label} from starting with Windows: {ex.Message}"));
+            return new(false, AdminRequiredException.MessageOr(ex, Localization.CoreText.L("Fix.Startup.Failed", label, ex.Message)));
         }
     }
 

@@ -427,7 +427,7 @@ else
         s.FinishedUtc?.ToLocalTime() ?? DateTimeOffset.Now, s.Branding ?? App.Preferences?.Current.Branding, App.SimulatedPc);
 
     private string WorkflowJson(WorkflowState s) => WorkflowExport.ToJson(s, Flow.Busy, Flow.WaitingForRestart, Flow.Status ?? (s.Stage == WorkflowStage.Checking ? L("Workflow.RunningChecks") : null),
-        _startError ?? _message, Flow.CheckItems, _openAreas, new WorkflowExport.SignIn(_signIn is { SignsInBySelf: true }, _signIn?.RestartSignOn, !_starting), Flow.CanChangeAfterRun, _changeMessage);
+        _startError ?? _message, Flow.CheckItems, _openAreas, new WorkflowExport.SignIn(_signIn is { SignsInBySelf: true }, _signIn?.RestartSignOn, !_starting), Flow.CanChangeAfterRun, _changeMessage, Flow.MeasuredSpeed);
 
     // ---- actions ----
 

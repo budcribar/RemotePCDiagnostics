@@ -3536,4 +3536,55 @@ Desfazer alterações requer o Agente, que solicita aprovação de administrador
   <data name="Fix.Area.StartupApps" xml:space="preserve">
     <value>Aplicativos de inicialização</value>
   </data>
+  <data name="Repair.DismWhy" xml:space="preserve">
+    <value>DISM ScanHealth: {0} (verificação {1}).</value>
+  </data>
+  <data name="Repair.DismNeedsSource" xml:space="preserve">
+    <value>Precisa de uma fonte de reparo: Windows Update (internet) ou uma mídia de instalação correspondente; ainda assim, pode falhar.</value>
+  </data>
+  <data name="Repair.DismTime" xml:space="preserve">
+    <value>É executado antes do SFC; pode levar de 10 a 30 minutos.</value>
+  </data>
+  <data name="Repair.SfcWhy" xml:space="preserve">
+    <value>Verificação do SFC: {0} (verificação {1}).</value>
+  </data>
+  <data name="Repair.SfcAfterDism" xml:space="preserve">
+    <value>É executado após o reparo do DISM para que os arquivos protegidos sejam restaurados do repositório reparado.</value>
+  </data>
+  <data name="Repair.SfcTime" xml:space="preserve">
+    <value>Pode levar de 10 a 20 minutos.</value>
+  </data>
+  <data name="Fix.Startup.NotAllowed" xml:space="preserve">
+    <value>Este aplicativo não pode alterar esta entrada de inicialização.</value>
+  </data>
+  <data name="Fix.Startup.Unavailable" xml:space="preserve">
+    <value>Os aplicativos de inicialização não podem ser alterados aqui.</value>
+  </data>
+  <data name="Fix.Startup.NotKept" xml:space="preserve">
+    <value>O Windows não manteve a alteração, então {0} ainda inicia com o Windows.</value>
+  </data>
+  <data name="Fix.Startup.Failed" xml:space="preserve">
+    <value>Não foi possível impedir que {0} inicie com o Windows: {1}</value>
+  </data>
+  <data name="Fix.Startup.WhatService" xml:space="preserve">
+    <value>O serviço "{0}" inicia com o Windows em cada inicialização.</value>
+  </data>
+  <data name="Fix.Startup.WhatTask" xml:space="preserve">
+    <value>A tarefa agendada "{0}" o inicia ao entrar ou quando o Windows é iniciado.</value>
+  </data>
+  <data name="Fix.Startup.WhatEveryone" xml:space="preserve">
+    <value>{0} inicia sozinho quando qualquer pessoa entra.</value>
+  </data>
+  <data name="Fix.Startup.WhatYou" xml:space="preserve">
+    <value>{0} inicia sozinho quando você entra.</value>
+  </data>
+  <data name="Fix.Startup.DoesService" xml:space="preserve">
+    <value>Define o serviço como Manual, para que ele só inicie quando o aplicativo precisar. Nada é desinstalado. Desfazer restaura o tipo de inicialização anterior.</value>
+  </data>
+  <data name="Fix.Startup.DoesTask" xml:space="preserve">
+    <value>Desativa a tarefa agendada. A tarefa não é excluída. Desfazer a ativa novamente.</value>
+  </data>
+  <data name="Fix.Startup.DoesApp" xml:space="preserve">
+    <value>Desativa na lista de aplicativos de inicialização do Windows, como faz o Gerenciador de Tarefas. Nada é excluído nem desinstalado, e continua funcionando quando você o abre. Desfazer ativa novamente.</value>
+  </data>
 </root>
