@@ -660,6 +660,36 @@ public sealed partial class LocalizationTests
             .OrderBy(v => v, StringComparer.Ordinal)
             .ToArray();
 
+    /// <summary>Texts a customer reads in the service report, and what Undo answers.</summary>
+    [Fact]
+    public void Repair_results_and_undo_texts_follow_the_language()
+    {
+        (string Name, Func<string> Text)[] texts =
+        [
+            ("store repaired", () => RemotePCDiagnostics.Core.Areas.WindowsRepair.ParseDism("The restore operation completed successfully.", 0).Summary),
+            ("store repaired, restart", () => RemotePCDiagnostics.Core.Areas.WindowsRepair.ParseDism("The restore operation completed successfully.", 3010).Summary),
+            ("SFC nothing to repair", () => RemotePCDiagnostics.Core.Areas.WindowsRepair.ParseSfc("", 0, ["[SR] Verify complete"]).Summary),
+            ("startup area", () => FixCatalog.LocalizedArea("Startup apps")),
+            ("security undo", () => CoreText.L("Undo.SettingBack")),
+            ("DNS undo", () => CoreText.L("Undo.DnsAuto")),
+            ("after the restart", () => CoreText.L("Repair.AfterRestart", "DISM")),
+        ];
+        var previous = CultureInfo.CurrentUICulture;
+        try
+        {
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("en-US");
+            var english = texts.Select(t => t.Text()).ToArray();
+            Assert.EndsWith(" component store repaired. No restart needed.", english[0]); // starts with the OS the tests run on
+            foreach (var code in Tier1SatelliteCodes)
+            {
+                CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(code);
+                for (var i = 0; i < texts.Length; i++)
+                    Assert.True(texts[i].Text() != english[i], $"{code}: {texts[i].Name} is still English");
+            }
+        }
+        finally { CultureInfo.CurrentUICulture = previous; }
+    }
+
     private static string FindRepoRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);

@@ -3497,4 +3497,43 @@ Deshacer cambios requiere el Agente, que solicita aprobación de administrador a
   <data name="Undo.SummaryRestart" xml:space="preserve">
     <value>Reinicie para terminar ({0}).</value>
   </data>
+  <data name="Undo.SettingBack" xml:space="preserve">
+    <value>La configuración vuelve a estar como antes.</value>
+  </data>
+  <data name="Undo.DnsAuto" xml:space="preserve">
+    <value>El DNS vuelve a ser automático.</value>
+  </data>
+  <data name="Undo.DnsServers" xml:space="preserve">
+    <value>El DNS vuelve a ser {0}.</value>
+  </data>
+  <data name="Undo.SystemProtectionOff" xml:space="preserve">
+    <value>Protección del sistema desactivada de nuevo en {0}:.</value>
+  </data>
+  <data name="Undo.TempFiles" xml:space="preserve">
+    <value>Los archivos temporales eliminados y los elementos de la papelera vaciada no se pueden restaurar.</value>
+  </data>
+  <data name="Repair.StoreDone" xml:space="preserve">
+    <value>Almacén de componentes de Windows reparado. No es necesario reiniciar.</value>
+  </data>
+  <data name="Repair.StoreDoneRestart" xml:space="preserve">
+    <value>Almacén de componentes de Windows reparado; un reinicio completa la reparación.</value>
+  </data>
+  <data name="Repair.SfcDone" xml:space="preserve">
+    <value>SFC encontró archivos dañados y los reparó.</value>
+  </data>
+  <data name="Repair.SfcDoneRestart" xml:space="preserve">
+    <value>SFC encontró archivos dañados y los reparó; un reinicio completa la reparación.</value>
+  </data>
+  <data name="Repair.SfcClean" xml:space="preserve">
+    <value>SFC no encontró infracciones de integridad.</value>
+  </data>
+  <data name="Repair.SfcNothing" xml:space="preserve">
+    <value>SFC terminó y no encontró nada que reparar (según CBS.log).</value>
+  </data>
+  <data name="Repair.AfterRestart" xml:space="preserve">
+    <value>{0} después del reinicio</value>
+  </data>
+  <data name="Fix.Area.StartupApps" xml:space="preserve">
+    <value>Aplicaciones de inicio</value>
+  </data>
 </root>

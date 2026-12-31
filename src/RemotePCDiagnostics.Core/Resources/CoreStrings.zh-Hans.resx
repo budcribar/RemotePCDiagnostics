@@ -3497,4 +3497,43 @@
   <data name="Undo.SummaryRestart" xml:space="preserve">
     <value>重启以完成（{0}）。</value>
   </data>
+  <data name="Undo.SettingBack" xml:space="preserve">
+    <value>该设置已恢复原状。</value>
+  </data>
+  <data name="Undo.DnsAuto" xml:space="preserve">
+    <value>DNS 已恢复为自动获取。</value>
+  </data>
+  <data name="Undo.DnsServers" xml:space="preserve">
+    <value>DNS 已恢复为 {0}。</value>
+  </data>
+  <data name="Undo.SystemProtectionOff" xml:space="preserve">
+    <value>已重新关闭 {0}: 的系统保护。</value>
+  </data>
+  <data name="Undo.TempFiles" xml:space="preserve">
+    <value>已删除的临时文件和已清空的回收站内容无法恢复。</value>
+  </data>
+  <data name="Repair.StoreDone" xml:space="preserve">
+    <value>Windows 组件存储已修复。无需重启。</value>
+  </data>
+  <data name="Repair.StoreDoneRestart" xml:space="preserve">
+    <value>Windows 组件存储已修复；重启后完成修复。</value>
+  </data>
+  <data name="Repair.SfcDone" xml:space="preserve">
+    <value>SFC 发现并修复了损坏的文件。</value>
+  </data>
+  <data name="Repair.SfcDoneRestart" xml:space="preserve">
+    <value>SFC 发现并修复了损坏的文件；重启后完成修复。</value>
+  </data>
+  <data name="Repair.SfcClean" xml:space="preserve">
+    <value>SFC 未发现任何完整性冲突。</value>
+  </data>
+  <data name="Repair.SfcNothing" xml:space="preserve">
+    <value>SFC 已完成，未发现需要修复的内容（来自 CBS.log）。</value>
+  </data>
+  <data name="Repair.AfterRestart" xml:space="preserve">
+    <value>{0}（重启后）</value>
+  </data>
+  <data name="Fix.Area.StartupApps" xml:space="preserve">
+    <value>启动应用</value>
+  </data>
 </root>

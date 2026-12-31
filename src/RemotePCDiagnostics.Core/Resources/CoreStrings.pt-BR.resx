@@ -3497,4 +3497,43 @@ Desfazer alterações requer o Agente, que solicita aprovação de administrador
   <data name="Undo.SummaryRestart" xml:space="preserve">
     <value>Reinicie para concluir ({0}).</value>
   </data>
+  <data name="Undo.SettingBack" xml:space="preserve">
+    <value>A configuração voltou a ser como antes.</value>
+  </data>
+  <data name="Undo.DnsAuto" xml:space="preserve">
+    <value>O DNS voltou a ser automático.</value>
+  </data>
+  <data name="Undo.DnsServers" xml:space="preserve">
+    <value>O DNS voltou a ser {0}.</value>
+  </data>
+  <data name="Undo.SystemProtectionOff" xml:space="preserve">
+    <value>Proteção do Sistema desativada novamente em {0}:.</value>
+  </data>
+  <data name="Undo.TempFiles" xml:space="preserve">
+    <value>Os arquivos temporários excluídos e os itens da Lixeira esvaziada não podem ser restaurados.</value>
+  </data>
+  <data name="Repair.StoreDone" xml:space="preserve">
+    <value>Repositório de componentes do Windows reparado. Não é necessário reiniciar.</value>
+  </data>
+  <data name="Repair.StoreDoneRestart" xml:space="preserve">
+    <value>Repositório de componentes do Windows reparado; uma reinicialização conclui o reparo.</value>
+  </data>
+  <data name="Repair.SfcDone" xml:space="preserve">
+    <value>O SFC encontrou arquivos corrompidos e os reparou.</value>
+  </data>
+  <data name="Repair.SfcDoneRestart" xml:space="preserve">
+    <value>O SFC encontrou arquivos corrompidos e os reparou; uma reinicialização conclui o reparo.</value>
+  </data>
+  <data name="Repair.SfcClean" xml:space="preserve">
+    <value>O SFC não encontrou violações de integridade.</value>
+  </data>
+  <data name="Repair.SfcNothing" xml:space="preserve">
+    <value>O SFC terminou e não encontrou nada para reparar (segundo o CBS.log).</value>
+  </data>
+  <data name="Repair.AfterRestart" xml:space="preserve">
+    <value>{0} após a reinicialização</value>
+  </data>
+  <data name="Fix.Area.StartupApps" xml:space="preserve">
+    <value>Aplicativos de inicialização</value>
+  </data>
 </root>

@@ -757,7 +757,7 @@ public sealed partial class WorkflowService(
         try { r = await diag.RunAsync(m.Name, progress, ct).ConfigureAwait(false); }
         catch (Exception ex) when (ex is not OperationCanceledException) { LogWarn("re-scan failed: " + ex.Message); return; }
         var card = (r.Report() as AreaReport)?.Cards.FirstOrDefault();
-        var finding = new RepairFinding($"{id}-after", $"{m.DisplayName} after the restart",
+        var finding = new RepairFinding($"{id}-after", Localization.CoreText.L("Repair.AfterRestart", m.DisplayName),
             r.Status, r.Message, card?.Meta ?? "", card?.Rows.Select(x => new RepairDetail(x.Values.Count > 0 ? x.Values[0] : "", x.Values.Count > 1 ? x.Values[1] : "")).ToList() ?? [],
             AfterRestart: true);
         Save(s => s with { RepairFindings = [.. s.RepairFindings, finding] });

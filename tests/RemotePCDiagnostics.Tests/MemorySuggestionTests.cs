@@ -271,7 +271,7 @@ public class MemorySuggestionTests
 
         // Not running at scan time: still offered.
         var sug = Build(Snap() with { Startup = [entry] }).Single(x => x.Id == $"startup-{name}".ToLowerInvariant());
-        Assert.Equal($"Stop {friendly} from starting with Windows", sug.Title);
+        Assert.StartsWith($"Stop {friendly} from starting with ", sug.Title); // names the OS the tests run on
         Assert.False(sug.DefaultOn);                                                   // opt-in in the service workflow
         Assert.Contains("450–850 MB", sug.Why);
         Assert.Contains("chat or call notifications until you open Teams", sug.Why);
@@ -346,7 +346,7 @@ public class MemorySuggestionTests
         Assert.DoesNotContain(entry.ExeName, MemorySuggestionEngine.ElectronApps);
         Assert.Equal(friendly, MemoryText.FriendlyAppName(entry.ExeName));
         var sug = Build(Snap() with { Startup = [entry] }).Single(x => x.Id == $"startup-{name}".ToLowerInvariant());
-        Assert.Equal($"Stop {friendly} from starting with Windows", sug.Title);
+        Assert.StartsWith($"Stop {friendly} from starting with ", sug.Title); // names the OS the tests run on
         Assert.Contains("vendor helper", sug.Why);
         Assert.DoesNotContain("browser", sug.Why);
         Assert.True(sug.DefaultOn);

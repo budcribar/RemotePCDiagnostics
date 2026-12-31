@@ -3497,4 +3497,43 @@ L'annulation nécessite l'Agent, qui demande une approbation administrateur au d
   <data name="Undo.SummaryRestart" xml:space="preserve">
     <value>Redémarrez pour terminer ({0}).</value>
   </data>
+  <data name="Undo.SettingBack" xml:space="preserve">
+    <value>Le paramètre est revenu à son état précédent.</value>
+  </data>
+  <data name="Undo.DnsAuto" xml:space="preserve">
+    <value>Le DNS est de nouveau automatique.</value>
+  </data>
+  <data name="Undo.DnsServers" xml:space="preserve">
+    <value>DNS rétabli sur {0}.</value>
+  </data>
+  <data name="Undo.SystemProtectionOff" xml:space="preserve">
+    <value>Protection du système de nouveau désactivée sur {0}:.</value>
+  </data>
+  <data name="Undo.TempFiles" xml:space="preserve">
+    <value>Les fichiers temporaires supprimés et le contenu de la Corbeille vidée ne peuvent pas être restaurés.</value>
+  </data>
+  <data name="Repair.StoreDone" xml:space="preserve">
+    <value>Magasin de composants Windows réparé. Aucun redémarrage nécessaire.</value>
+  </data>
+  <data name="Repair.StoreDoneRestart" xml:space="preserve">
+    <value>Magasin de composants Windows réparé ; un redémarrage termine la réparation.</value>
+  </data>
+  <data name="Repair.SfcDone" xml:space="preserve">
+    <value>SFC a trouvé des fichiers endommagés et les a réparés.</value>
+  </data>
+  <data name="Repair.SfcDoneRestart" xml:space="preserve">
+    <value>SFC a trouvé des fichiers endommagés et les a réparés ; un redémarrage termine la réparation.</value>
+  </data>
+  <data name="Repair.SfcClean" xml:space="preserve">
+    <value>SFC n'a trouvé aucune violation d'intégrité.</value>
+  </data>
+  <data name="Repair.SfcNothing" xml:space="preserve">
+    <value>SFC a terminé et n'a rien trouvé à réparer (d'après CBS.log).</value>
+  </data>
+  <data name="Repair.AfterRestart" xml:space="preserve">
+    <value>{0} après le redémarrage</value>
+  </data>
+  <data name="Fix.Area.StartupApps" xml:space="preserve">
+    <value>Applications de démarrage</value>
+  </data>
 </root>

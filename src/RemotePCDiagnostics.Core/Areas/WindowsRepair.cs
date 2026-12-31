@@ -268,7 +268,7 @@ public static class WindowsRepair
         if (exitCode is 0 or RebootRequiredExitCode)
         {
             if (Has(o, "restore operation completed successfully"))
-                return (DiagnosticStatus.Ok, reboot ? "Windows component store repaired; a restart finishes the repair." : "Windows component store repaired. No restart needed.", reboot);
+                return (DiagnosticStatus.Ok, Localization.CoreText.L(reboot ? "Repair.StoreDoneRestart" : "Repair.StoreDone"), reboot);
             if (o.Length == 0)
                 return (DiagnosticStatus.Ok, "DISM reported success.", reboot);
         }
@@ -325,10 +325,10 @@ public static class WindowsRepair
 
         if (cannot) return (DiagnosticStatus.Error, "SFC found corrupt files but was unable to fix some of them. Run DISM RestoreHealth, restart, then run SFC again.", reboot);
         if (pending) return (DiagnosticStatus.Warning, "A system repair is waiting for a restart; SFC runs again after the restart.", true);
-        if (repaired) return (DiagnosticStatus.Ok, reboot ? "SFC found corrupt files and repaired them (repaired; a restart completes it)." : "SFC found corrupt files and repaired them (repaired).", reboot);
-        if (Has(o, "did not find any integrity violations")) return (DiagnosticStatus.Ok, "SFC did not find any integrity violations.", reboot);
+        if (repaired) return (DiagnosticStatus.Ok, Localization.CoreText.L(reboot ? "Repair.SfcDoneRestart" : "Repair.SfcDone"), reboot);
+        if (Has(o, "did not find any integrity violations")) return (DiagnosticStatus.Ok, Localization.CoreText.L("Repair.SfcClean"), reboot);
         // Localized output: trust the exit code plus CBS showing a finished verify without repairs.
-        if (exitCode == 0 && sr.Any(l => Has(l, "Verify complete"))) return (DiagnosticStatus.Ok, "SFC finished and found nothing to repair (from CBS.log).", reboot);
+        if (exitCode == 0 && sr.Any(l => Has(l, "Verify complete"))) return (DiagnosticStatus.Ok, Localization.CoreText.L("Repair.SfcNothing"), reboot);
         if (exitCode is null) return (DiagnosticStatus.Error, "SFC didn't finish (no exit code). " + ElevationService.AdminRepairHint, reboot);
         return (DiagnosticStatus.Error, $"SFC couldn't confirm the repair (exit code {exitCode}). See the CBS.log excerpt.", reboot);
     }

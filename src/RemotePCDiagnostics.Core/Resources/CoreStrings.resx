@@ -3497,4 +3497,43 @@ Undoing changes needs the Agent, which asks for administrator approval when it s
   <data name="Undo.SummaryRestart" xml:space="preserve">
     <value>Restart to finish ({0}).</value>
   </data>
+  <data name="Undo.SettingBack" xml:space="preserve">
+    <value>The setting is back to how it was.</value>
+  </data>
+  <data name="Undo.DnsAuto" xml:space="preserve">
+    <value>DNS back to automatic.</value>
+  </data>
+  <data name="Undo.DnsServers" xml:space="preserve">
+    <value>DNS back to {0}.</value>
+  </data>
+  <data name="Undo.SystemProtectionOff" xml:space="preserve">
+    <value>System Protection turned back off on {0}:.</value>
+  </data>
+  <data name="Undo.TempFiles" xml:space="preserve">
+    <value>Deleted temporary files and emptied Recycle Bin items cannot be restored.</value>
+  </data>
+  <data name="Repair.StoreDone" xml:space="preserve">
+    <value>Windows component store repaired. No restart needed.</value>
+  </data>
+  <data name="Repair.StoreDoneRestart" xml:space="preserve">
+    <value>Windows component store repaired; a restart finishes the repair.</value>
+  </data>
+  <data name="Repair.SfcDone" xml:space="preserve">
+    <value>SFC found corrupt files and repaired them (repaired).</value>
+  </data>
+  <data name="Repair.SfcDoneRestart" xml:space="preserve">
+    <value>SFC found corrupt files and repaired them (repaired; a restart completes it).</value>
+  </data>
+  <data name="Repair.SfcClean" xml:space="preserve">
+    <value>SFC did not find any integrity violations.</value>
+  </data>
+  <data name="Repair.SfcNothing" xml:space="preserve">
+    <value>SFC finished and found nothing to repair (from CBS.log).</value>
+  </data>
+  <data name="Repair.AfterRestart" xml:space="preserve">
+    <value>{0} after the restart</value>
+  </data>
+  <data name="Fix.Area.StartupApps" xml:space="preserve">
+    <value>Startup apps</value>
+  </data>
 </root>
