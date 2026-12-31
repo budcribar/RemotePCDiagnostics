@@ -27,6 +27,21 @@ public class BenchmarkUnreliableResultTests
         Assert.Equal(implausible, BenchmarkRunner.IsSingleCoreImplausible(single, multi, processors));
 
     [Fact]
+    public void Processor_test_really_does_its_arithmetic()
+    {
+        // Each step waits for the one before it and takes at least 6 clock cycles, so even a 7 GHz core stays below 600 points.
+        // An optimized build that drops the arithmetic scores well over 1,000 on ordinary processors.
+        Assert.InRange(BenchmarkRunner.CpuScore(1, TimeSpan.FromMilliseconds(300)), 0.01, 600);
+    }
+
+    [Fact]
+    public void Upload_marks_which_processor_test_was_used()
+    {
+        var run = Run(BenchmarkPhase.Before, M(BenchmarkKind.CpuSingle, 154) with { TestVersion = BenchmarkRunner.CpuTestVersion }, M(BenchmarkKind.DiskLatency, .1));
+        Assert.Equal([$"test-v{BenchmarkRunner.CpuTestVersion}", null], BenchmarkUpload.Build(run, "id", "pc", new())!.Results.Select(r => r.Comparable));
+    }
+
+    [Fact]
     public void Impossible_processor_reading_is_not_called_slower()
     {
         var cmp = BenchmarkComparison.Build(
