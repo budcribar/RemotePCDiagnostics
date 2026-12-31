@@ -687,6 +687,12 @@
   <data name="Bench.StoppedPartial" xml:space="preserve">
     <value>在每个基准完成之前停止；已完成的基准将被保留。</value>
   </data>
+  <data name="Bench.StoppedKeptEarlier" xml:space="preserve">
+    <value>在所有基准测试完成之前已停止；保留了先前的完整结果。</value>
+  </data>
+  <data name="Bench.WarnHighVariance" xml:space="preserve">
+    <value>以下测试多次运行的结果差异很大：{0}。后台活动可能影响了结果。</value>
+  </data>
   <data name="Bench.StoppedNone" xml:space="preserve">
     <value>在进行任何测量之前已停止；保留了先前的结果。</value>
   </data>

@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
+using RemotePCDiagnostics.Core.Metrics;
 using RemotePCDiagnostics.Core.Areas;
 
 namespace RemotePCDiagnostics.Composition.Linux;
@@ -33,8 +34,8 @@ public sealed partial class LinuxWifiRadioSource(LinuxSystemFiles files, SystemC
         if (commands is not null && softOn != false && hardOn != false)
         {
             var args = scan
-                ? new[] { "-t", "-f", "ACTIVE,SSID,SECURITY,FREQ,SIGNAL,BSSID,RATE", "dev", "wifi", "list", "--rescan", "auto" }
-                : new[] { "-t", "-f", "ACTIVE,SSID,SECURITY,FREQ,SIGNAL,BSSID,RATE", "dev", "wifi", "list", "--rescan", "no" };
+                ? new[] { "-t", "-f", "ACTIVE,SSID,SECURITY,FREQ,SIGNAL,BSSID", "dev", "wifi", "list", "--rescan", "auto" }
+                : new[] { "-t", "-f", "ACTIVE,SSID,SECURITY,FREQ,SIGNAL,BSSID", "dev", "wifi", "list", "--rescan", "no" };
             var res = await commands.RunAsync("nmcli", args, TimeSpan.FromSeconds(10), ct).ConfigureAwait(false);
             if (res is { ExitCode: 0 })
             {
@@ -90,7 +91,11 @@ public sealed partial class LinuxWifiRadioSource(LinuxSystemFiles files, SystemC
                 freqMhz ??= nmcliActive.FrequencyMhz;
                 rssi ??= nmcliActive.Rssi;
                 bssid ??= nmcliActive.Bssid;
-                linkMbps ??= nmcliActive.LinkSpeedMbps;
+            }
+            if (up && linkMbps is null && nmcliActive is not null && commands is not null)
+            {
+                var speed = await commands.RunAsync("nmcli", LinuxWifiConnectionReader.NmcliDeviceSpeedArguments(iface), TimeSpan.FromSeconds(5), ct).ConfigureAwait(false);
+                if (speed is { ExitCode: 0 }) linkMbps = LinuxWifiConnectionReader.ParseNmcliDeviceSpeed(speed.StdOut);
             }
 
             var state = softOn == false || hardOn == false
@@ -246,10 +251,10 @@ public sealed partial class LinuxWifiRadioSource(LinuxSystemFiles files, SystemC
         return bySsid.Values.OrderByDescending(n => n.Connected).ThenByDescending(n => n.SignalPercent ?? -1).ToList();
     }
 
-    /// <summary>Active Wi-Fi connection details parsed from <c>nmcli -t -f ACTIVE,SSID,SECURITY,FREQ,SIGNAL,BSSID,RATE dev wifi list</c>.</summary>
-    public sealed record NmcliActiveLink(string? Ssid, int? FrequencyMhz, int? Rssi, string? Bssid, double? LinkSpeedMbps);
+    /// <summary>Active Wi-Fi connection details parsed from <c>nmcli -t -f ACTIVE,SSID,SECURITY,FREQ,SIGNAL,BSSID dev wifi list</c>.</summary>
+    public sealed record NmcliActiveLink(string? Ssid, int? FrequencyMhz, int? Rssi, string? Bssid);
 
-    /// <summary>Extracts the active row's BSSID and link speed (plus SSID/frequency/RSSI) from <c>nmcli</c> terse output when available.</summary>
+    /// <summary>Extracts the active row's BSSID (plus SSID/frequency/RSSI) from <c>nmcli</c> terse output when available.</summary>
     public static NmcliActiveLink? ParseNmcliActiveLink(string? stdout)
     {
         if (string.IsNullOrWhiteSpace(stdout)) return null;
@@ -264,8 +269,7 @@ public sealed partial class LinuxWifiRadioSource(LinuxSystemFiles files, SystemC
             int? signal = int.TryParse(parts[4].Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var sp) ? Math.Clamp(sp, 0, 100) : null;
             int? rssi = signal is { } s ? (int)Math.Round((s / 2.0) - 100.0) : null;
             var bssid = parts.Count >= 6 ? WifiNetworkHash.NormalizeBssid(parts[5]) : null;
-            var rate = parts.Count >= 7 ? ParseRateMbps(parts[6]) : null;
-            return new NmcliActiveLink(ssid, freqMhz, rssi, bssid, rate is > 0 ? Math.Round(rate.Value, 1) : null);
+            return new NmcliActiveLink(ssid, freqMhz, rssi, bssid);
         }
         return null;
     }

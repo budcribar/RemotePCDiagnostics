@@ -211,4 +211,91 @@ public class LinuxJournalAlertsTests
         var events = AlertReadings.ToEvents(WifiDropTracker.WlanChannel, res);
         Assert.Equal([8003, 11006], events.Select(e => e.EventId));
     }
+
+    /// <summary>Reads the journal every minute as the Agent does, each read seeing only what is written by then.</summary>
+    private static async Task<(List<AlertEvent> Events, List<AlertSignal> Signals)> PollEachMinute(List<(int At, string Message, string Id)> lines, int phase, int startMinute = 0, long after = 0)
+    {
+        const long sec = 1_000_000;
+        long clock = 0;
+        var readings = new RemotePCDiagnostics.Agent.LinuxAlertReadings(
+            journalctl: args =>
+            {
+                var since = long.Parse(args.Single(a => a.StartsWith("--since=@", StringComparison.Ordinal))["--since=@".Length..], System.Globalization.CultureInfo.InvariantCulture) * sec;
+                return string.Join('\n', lines.Where(l => T0 + l.At * sec >= since && T0 + l.At * sec <= clock).Select(l => Line(T0 + l.At * sec, l.Message, l.Id, "syslog")));
+            },
+            now: () => DateTimeOffset.FromUnixTimeMilliseconds(clock / 1000),
+            isWifiInterface: i => i == "wlp2s0");
+        var tracker = new WifiDropTracker();
+        var events = new List<AlertEvent>();
+        var signals = new List<AlertSignal>();
+        for (var at = startMinute * 60 + phase; at <= lines.Max(l => l.At) + 60; at += 60)
+        {
+            clock = T0 + at * sec;
+            var answer = await readings.ReadAsync(AlertReadings.Events(WifiDropTracker.WlanChannel), after, TimeSpan.FromDays(1), CancellationToken.None);
+            foreach (var e in AlertReadings.ToEvents(WifiDropTracker.WlanChannel, answer))
+            {
+                after = e.RecordId;
+                events.Add(e);
+                if (tracker.Record(e, Settings) is { } signal) signals.Add(signal);
+            }
+        }
+        return (events, signals);
+    }
+
+    /// <summary>Wi-Fi gone for 20 seconds: NetworkManager gives up after 15 ("link timed out") and connects again.</summary>
+    private static IEnumerable<(int, string, string)> TimedOutDrop(int at) =>
+    [
+        (at, "wlp2s0: CTRL-EVENT-DISCONNECTED bssid=aa:bb:cc:dd:ee:ff reason=4 locally_generated=1", "wpa_supplicant"),
+        (at + 15, "<info>  [1.0] device (wlp2s0): state change: activated -> failed (reason 'ssid-not-found', sys-iface-state: 'managed')", "NetworkManager"),
+        (at + 15, "<warn>  [1.0] device (wlp2s0): Activation: failed for connection 'OfficeWifi'", "NetworkManager"),
+        (at + 18, "<info>  [1.0] device (wlp2s0): Activation: starting connection 'OfficeWifi' (0b1c)", "NetworkManager"),
+        (at + 20, "wlp2s0: CTRL-EVENT-CONNECTED - Connection to aa:bb:cc:dd:ee:ff completed [id=0 id_str=]", "wpa_supplicant"),
+        (at + 21, "<info>  [1.0] device (wlp2s0): Activation: successful, device activated.", "NetworkManager"),
+    ];
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(7)]
+    [InlineData(30)]
+    [InlineData(50)]
+    public async Task Wifi_drops_with_a_reconnect_within_30_seconds_alert_when_read_each_minute(int phase)
+    {
+        var lines = new List<(int, string, string)> { (0, "<info>  [1.0] device (wlp2s0): Activation: starting connection 'OfficeWifi' (0b1c)", "NetworkManager") };
+        for (var drop = 0; drop < 3; drop++) lines.AddRange(TimedOutDrop(300 + drop * 300));
+
+        var (events, signals) = await PollEachMinute(lines, phase);
+
+        Assert.Equal(3, events.Count(e => e.EventId == 8003));
+        Assert.Equal("3", Assert.Single(signals).Facts!.Single(f => f.Name == "drops").Value);
+    }
+
+    [Fact]
+    public async Task Wifi_drop_whose_two_lines_fall_in_two_reads_counts_once()
+    {
+        var lines = new List<(int, string, string)> { (0, "<info>  [1.0] device (wlp2s0): Activation: starting connection 'OfficeWifi' (0b1c)", "NetworkManager") };
+        foreach (var at in new[] { 60, 180 })
+        {
+            lines.Add((at, "wlp2s0: CTRL-EVENT-DISCONNECTED bssid=aa:bb:cc:dd:ee:ff reason=4", "wpa_supplicant"));
+            lines.Add((at + 1, "<info>  [2.0] device (wlp2s0): state change: activated -> disconnected (reason 'supplicant-disconnect', managed-type: 'full')", "NetworkManager"));
+            lines.Add((at + 10, "wlp2s0: CTRL-EVENT-CONNECTED - Connection to aa:bb:cc:dd:ee:ff completed [id=0 id_str=]", "wpa_supplicant"));
+        }
+
+        var (events, signals) = await PollEachMinute(lines, phase: 0);
+
+        Assert.Equal(2, events.Count(e => e.EventId == 8003));
+        Assert.Empty(signals);
+    }
+
+    [Fact]
+    public async Task Wifi_network_name_is_read_back_after_the_agent_restarts_without_repeating_events()
+    {
+        var lines = new List<(int, string, string)> { (0, "<info>  [1.0] device (wlp2s0): Activation: starting connection 'OfficeWifi' (0b1c)", "NetworkManager") };
+        for (var drop = 0; drop < 4; drop++) lines.AddRange(TimedOutDrop(300 + drop * 300));
+
+        // The Agent starts at minute 8 and had already handled everything up to there.
+        var (events, signals) = await PollEachMinute(lines, phase: 0, startMinute: 8, after: T0 + 480 * 1_000_000L);
+
+        Assert.Equal(3, events.Count(e => e.EventId == 8003));
+        Assert.Single(signals);
+    }
 }

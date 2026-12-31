@@ -640,6 +640,28 @@ public sealed class BenchmarkAndSecurityAuditPageTests : BunitContext
         Assert.NotNull(cut.Find("[data-testid='bench-upload']"));
     }
 
+    [Fact]
+    public async Task BenchmarkPage_StepModifyOpen_AfterPassStartedElsewhere_ShowsResults()
+    {
+        var before = MakeRun(BenchmarkPhase.Before, new DateTimeOffset(2026, 11, 23, 10, 0, 0, TimeSpan.Zero), idleCpu: 15.0, dnsMs: 60.0);
+        var after = MakeRun(BenchmarkPhase.After, new DateTimeOffset(2026, 11, 23, 10, 15, 0, TimeSpan.Zero), idleCpu: 6.0, dnsMs: 20.0);
+        var saved = new SavedBenchmarkBaseline("b1", "Before", before.TimeUtc, before);
+        var state = new BenchmarkState(FastSettings(BenchmarkGoals.TuneUp), Before: before, After: after, SavedBaselines: [saved], ActiveBaselineId: "b1");
+        var (bench, _, _, _) = RegisterBenchmarkServices(initial: state, canUpload: false, remoteDisplay: true);
+        var cut = Render<BenchmarkPage>();
+        cut.Press("[data-testid='bench-step-modify']");
+        Assert.NotNull(cut.Find("[data-testid='bench-improvements']"));
+
+        // The portal's start_benchmark calls the service, not the page's button.
+        Assert.True((await bench.BeginPassAsync(BenchmarkPhase.After, restart: false)).Started);
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Empty(cut.FindAll("[data-testid='bench-improvements']"));
+            Assert.Contains("is-active", cut.Find("[data-testid='bench-step-results']").ClassName);
+        });
+    }
+
     // =========================================================================
     // SecurityAuditPage.razor + SecurityAuditPlugin
     // =========================================================================

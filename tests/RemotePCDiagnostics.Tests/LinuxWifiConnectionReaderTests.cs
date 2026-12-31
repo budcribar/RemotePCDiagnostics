@@ -59,18 +59,26 @@ public sealed class LinuxWifiConnectionReaderTests
     public void ParseNmcliActiveConnection_ExtractsScrubbedHashesAndConvertsSignal()
     {
         const string nmcliOut = """
-            no:OtherNet:00\:11\:22\:33\:44\:55:40:130 Mbit/s
-            yes:HomeWifi5G:AA\:BB\:CC\:DD\:EE\:FF:80:405 Mbit/s
+            no:OtherNet:00\:11\:22\:33\:44\:55:40
+            yes:HomeWifi5G:AA\:BB\:CC\:DD\:EE\:FF:80
             """;
 
         var conn = LinuxWifiConnectionReader.ParseNmcliActiveConnection(nmcliOut);
         Assert.NotNull(conn);
         Assert.True(conn.Connected);
         Assert.Equal(-60, conn.SignalDbm); // (80 / 2) - 100
-        Assert.Equal(405.0, conn.LinkSpeedMbps);
+        Assert.Null(conn.LinkSpeedMbps);
         Assert.Equal(WifiNetworkHash.ComputeNetworkHash("HomeWifi5G", "aa:bb:cc:dd:ee:ff"), conn.NetworkHash);
         Assert.Equal(WifiNetworkHash.ComputeApBssidHash("aa:bb:cc:dd:ee:ff"), conn.ApBssidHash);
     }
+
+    [Theory]
+    [InlineData("CAPABILITIES.SPEED:270 Mb/s\n", 270.0)]
+    [InlineData("CAPABILITIES.SPEED:unknown\n", null)]
+    [InlineData("", null)]
+    [InlineData(null, null)]
+    public void ParseNmcliDeviceSpeed_reads_the_adapters_current_speed(string? stdout, double? expected) =>
+        Assert.Equal(expected, LinuxWifiConnectionReader.ParseNmcliDeviceSpeed(stdout));
 
     [Fact]
     public async Task NetworkMetricsProbe_EmitsWifiMetricsAndHashedInstanceKeyForLinuxConnection()

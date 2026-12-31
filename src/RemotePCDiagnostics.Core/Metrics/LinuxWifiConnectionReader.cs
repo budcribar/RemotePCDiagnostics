@@ -70,9 +70,9 @@ public static partial class LinuxWifiConnectionReader
         }
 
         // Fallback when `iw` is not installed or returned nothing: ask NetworkManager without scanning.
-        var nmOut = exec("nmcli", ["-t", "-f", "ACTIVE,SSID,BSSID,SIGNAL,RATE", "dev", "wifi", "list", "--rescan", "no"]);
+        var nmOut = exec("nmcli", ["-t", "-f", "ACTIVE,SSID,BSSID,SIGNAL", "dev", "wifi", "list", "--rescan", "no"]);
         if (ParseNmcliActiveConnection(nmOut) is { } nmConn)
-            return nmConn;
+            return nmConn with { LinkSpeedMbps = wifiIfaces.Select(i => ParseNmcliDeviceSpeed(exec("nmcli", NmcliDeviceSpeedArguments(i)))).FirstOrDefault(s => s is not null) };
 
         // Last resort: if a wireless interface is operstate=up and /proc/net/wireless has a valid dBm reading.
         foreach (var iface in wifiIfaces)
@@ -136,27 +136,43 @@ public static partial class LinuxWifiConnectionReader
             ApBssidHash: WifiNetworkHash.ComputeApBssidHash(bssid));
     }
 
-    /// <summary>Parses the active row of <c>nmcli -t -f ACTIVE,SSID,BSSID,SIGNAL,RATE dev wifi list --rescan no</c> into a scrubbed connection.</summary>
+    /// <summary>Parses the active row of <c>nmcli -t -f ACTIVE,SSID,BSSID,SIGNAL dev wifi list --rescan no</c> into a scrubbed connection.
+    /// Without a link speed: the list's RATE is the most the access point can do (<see cref="ParseNmcliDeviceSpeed"/> has the real one).</summary>
     public static WifiCurrentConnection? ParseNmcliActiveConnection(string? stdout)
     {
         if (string.IsNullOrWhiteSpace(stdout)) return null;
         foreach (var raw in stdout.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries))
         {
             var parts = SplitNmcliTerse(raw);
-            if (parts.Count < 5 || !string.Equals(parts[0], "yes", StringComparison.OrdinalIgnoreCase))
+            if (parts.Count < 4 || !string.Equals(parts[0], "yes", StringComparison.OrdinalIgnoreCase))
                 continue;
             var ssid = parts[1];
             var bssid = WifiNetworkHash.NormalizeBssid(parts[2]);
             int? signalDbm = int.TryParse(parts[3].Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var pct)
                 ? (Math.Clamp(pct, 0, 100) / 2) - 100
                 : null;
-            var rateMbps = ParseRateMbps(parts[4]);
             return new WifiCurrentConnection(
                 Connected: true,
                 SignalDbm: signalDbm,
-                LinkSpeedMbps: rateMbps is > 0 ? Math.Round(rateMbps.Value, 1) : null,
+                LinkSpeedMbps: null,
                 NetworkHash: WifiNetworkHash.ComputeNetworkHash(ssid, bssid),
                 ApBssidHash: WifiNetworkHash.ComputeApBssidHash(bssid));
+        }
+        return null;
+    }
+
+    /// <summary><c>nmcli</c>'s arguments for the speed one adapter is connected at now.</summary>
+    public static string[] NmcliDeviceSpeedArguments(string iface) => ["-t", "-f", "CAPABILITIES.SPEED", "dev", "show", iface];
+
+    /// <summary>Parses <c>CAPABILITIES.SPEED:270 Mb/s</c>, the adapter's current speed. Null when NetworkManager says "unknown".</summary>
+    public static double? ParseNmcliDeviceSpeed(string? stdout)
+    {
+        foreach (var raw in (stdout ?? "").Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries))
+        {
+            const string field = "CAPABILITIES.SPEED:";
+            if (!raw.StartsWith(field, StringComparison.Ordinal)) continue;
+            var number = raw[field.Length..].Trim().Split(' ', 2)[0];
+            return double.TryParse(number, NumberStyles.Float, CultureInfo.InvariantCulture, out var mbps) && mbps > 0 ? mbps : null;
         }
         return null;
     }

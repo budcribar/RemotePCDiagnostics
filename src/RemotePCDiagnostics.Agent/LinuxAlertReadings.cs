@@ -22,6 +22,7 @@ public sealed class LinuxAlertReadings : IAlertReadings
     private readonly Func<DateTimeOffset> _now;
     private readonly Func<string, bool>? _isWifiInterface;
     private bool _previousBootRead;
+    private readonly LinuxJournalAlerts.WifiJournalState _wifiState = new();
 
     /// <param name="journalctl">Runs journalctl with these arguments: its output, or null when it failed. The tests pass their own.</param>
     /// <param name="now">Clock source; defaults to UTC now.</param>
@@ -94,17 +95,18 @@ public sealed class LinuxAlertReadings : IAlertReadings
     {
         var now = _now();
         var oldest = now - lookBack;
-        var after = afterUsec > 0 ? DateTimeOffset.FromUnixTimeMilliseconds(afterUsec / 1000) : oldest;
-        if (after < oldest) after = oldest;
+        // The first read of the Agent's run starts at the oldest line, for the name of the network the PC is on; what was already
+        // reported is left out below. Later reads go on from the last line seen.
+        var after = _wifiState.LastUsec > 0 ? DateTimeOffset.FromUnixTimeMilliseconds(_wifiState.LastUsec / 1000) : oldest;
         var oldestUsec = oldest.ToUnixTimeMilliseconds() * 1000;
 
         if (_journalctl(LinuxJournalAlerts.WifiReadArguments(after)) is not { } output)
             return AlertReadings.Failed(reading, "journalctl couldn't be run.");
 
-        var events = LinuxJournalAlerts.ClassifyWifi(LinuxJournalAlerts.Parse(output), _isWifiInterface)
+        var events = LinuxJournalAlerts.ClassifyWifi(LinuxJournalAlerts.Parse(output), _isWifiInterface, _wifiState)
             .Where(e => e.RecordId > afterUsec && e.RecordId >= oldestUsec)
             .OrderBy(e => e.RecordId)
-            .Take(AlertReadings.MaxEvents);
+            .TakeLast(AlertReadings.MaxEvents); // a line is read once: with too many, the newest matter
         return AlertReadings.Result(reading, events.Select(AlertReadings.Row));
     }
 

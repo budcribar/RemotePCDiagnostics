@@ -687,6 +687,12 @@
   <data name="Bench.StoppedPartial" xml:space="preserve">
     <value>Arrêté avant la fin de chaque benchmark ; les benchmarks terminés sont conservés.</value>
   </data>
+  <data name="Bench.StoppedKeptEarlier" xml:space="preserve">
+    <value>Arrêté avant la fin de tous les tests ; les résultats complets antérieurs sont conservés.</value>
+  </data>
+  <data name="Bench.WarnHighVariance" xml:space="preserve">
+    <value>Les exécutions répétées de ces tests ont beaucoup varié : {0}. L’activité en arrière-plan a pu fausser les résultats.</value>
+  </data>
   <data name="Bench.StoppedNone" xml:space="preserve">
     <value>Arrêté avant que quoi que ce soit ne soit mesuré ; les résultats antérieurs sont conservés.</value>
   </data>

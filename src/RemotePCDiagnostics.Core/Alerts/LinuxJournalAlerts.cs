@@ -221,15 +221,33 @@ public static class LinuxJournalAlerts
         new(Channel, provider, code, e.RealtimeUsec, TimeOf(e), [instance], e.Message);
 
     /// <summary>
+    /// What <see cref="ClassifyWifi"/> remembers from one journal read to the next. The Agent reads every minute, and NetworkManager names
+    /// the network only when it connects: without this, a later drop has no name, and the reconnect looks like a switch to another network.
+    /// </summary>
+    public sealed class WifiJournalState
+    {
+        internal Dictionary<string, string> LastBssid { get; } = new(StringComparer.Ordinal);
+        internal Dictionary<string, string> LastSsid { get; } = new(StringComparer.Ordinal);
+        internal Dictionary<string, long> LastNmFailUsec { get; } = new(StringComparer.Ordinal);
+        /// <summary>The last disconnect reported from wpa_supplicant's line, so NetworkManager's line for it in the next read isn't a second drop.</summary>
+        internal Dictionary<string, long> LastWpaDropUsec { get; } = new(StringComparer.Ordinal);
+        /// <summary>The newest line already looked at. Lines up to it are skipped: <c>--since</c> counts whole seconds and repeats some.</summary>
+        public long LastUsec { get; internal set; }
+    }
+
+    /// <summary>
     /// Translates NetworkManager and <c>wpa_supplicant</c> journal entries into <see cref="WifiDropTracker.WlanChannel"/> events
     /// (8001 connected, 8002 connect failed, 8003 disconnected, 11006 wireless security failed) so <see cref="WifiDropTracker"/>
     /// applies the same sleep, user-disconnect, network-switch, and repeat-threshold rules on Linux as on Windows.
     /// Deduplicates overlapping NetworkManager and <c>wpa_supplicant</c> events for the same disconnect on the same interface.
     /// </summary>
-    public static IReadOnlyList<AlertEvent> ClassifyWifi(IReadOnlyList<Entry> entries, Func<string, bool>? isWifiInterface = null)
+    /// <param name="state">Kept by the caller between reads of the same journal; null for a single read.</param>
+    public static IReadOnlyList<AlertEvent> ClassifyWifi(IReadOnlyList<Entry> entries, Func<string, bool>? isWifiInterface = null, WifiJournalState? state = null)
     {
-        if (entries.Count == 0) return [];
-        var ordered = entries.OrderBy(e => e.RealtimeUsec).ToList();
+        state ??= new WifiJournalState();
+        var ordered = entries.Where(e => e.RealtimeUsec > state.LastUsec).OrderBy(e => e.RealtimeUsec).ToList();
+        if (ordered.Count == 0) return [];
+        state.LastUsec = ordered[^1].RealtimeUsec;
 
         // Track wireless interfaces seen via wpa_supplicant and recent BSSID/SSID per interface.
         var wpaIfaces = new HashSet<string>(StringComparer.Ordinal);
@@ -259,9 +277,9 @@ public static class LinuxJournalAlerts
                 ? isWifiInterface(iface)
                 : wpaIfaces.Contains(iface) || iface.StartsWith("wl", StringComparison.OrdinalIgnoreCase);
 
-        var lastBssidByIface = new Dictionary<string, string>(StringComparer.Ordinal);
-        var lastSsidByIface = new Dictionary<string, string>(StringComparer.Ordinal);
-        var lastNmFailUsecByIface = new Dictionary<string, long>(StringComparer.Ordinal);
+        var lastBssidByIface = state.LastBssid;
+        var lastSsidByIface = state.LastSsid;
+        var lastNmFailUsecByIface = state.LastNmFailUsec;
         var result = new List<AlertEvent>();
         const long DedupeWindowUsec = 5_000_000; // 5 seconds
 
@@ -294,11 +312,14 @@ public static class LinuxJournalAlerts
                         ? "user-initiated (wpa_supplicant reason=3 locally_generated=1)"
                         : reasonCode.Length > 0 ? $"wpa_supplicant reason={reasonCode}" : "wpa_supplicant disconnected";
                     var ssid = iface.Length > 0 ? lastSsidByIface.GetValueOrDefault(iface) : null;
+                    if (iface.Length > 0) state.LastWpaDropUsec[iface] = e.RealtimeUsec;
                     result.Add(WifiEvent(e, "wpa_supplicant", 8003, ssid, bssid, reason));
                 }
                 else if (m.Contains("CTRL-EVENT-SSID-TEMP-DISABLED", StringComparison.Ordinal))
                 {
-                    var ssid = QuotedAfter(m, "ssid=\"", '"');
+                    // NetworkManager's name for the network comes first, so one network keeps one name when the two differ.
+                    var ssid = iface.Length > 0 ? lastSsidByIface.GetValueOrDefault(iface) : null;
+                    if (string.IsNullOrEmpty(ssid)) ssid = QuotedAfter(m, "ssid=\"", '"');
                     if (iface.Length > 0 && !string.IsNullOrEmpty(ssid)) lastSsidByIface[iface] = ssid;
                     var reason = After(m, "reason=") is { } r ? Word(r) : "temp-disabled";
                     var eventId = reason.Contains("WRONG_KEY", StringComparison.OrdinalIgnoreCase)
@@ -330,6 +351,9 @@ public static class LinuxJournalAlerts
                     || m.Contains("state change: activated -> unavailable", StringComparison.Ordinal)
                     || m.Contains("state change: activated -> unmanaged", StringComparison.Ordinal))
                 {
+                    // Already reported from wpa_supplicant's line in the read before this one.
+                    if (state.LastWpaDropUsec.TryGetValue(iface, out var wpaDrop) && e.RealtimeUsec - wpaDrop <= DedupeWindowUsec)
+                        continue;
                     var reason = QuotedAfter(m, "reason '", '\'') ?? "";
                     result.Add(WifiEvent(e, "NetworkManager", 8003, lastSsidByIface.GetValueOrDefault(iface), lastBssidByIface.GetValueOrDefault(iface), reason));
                     continue;

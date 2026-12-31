@@ -714,6 +714,11 @@ else if (stage == "results" && before is not null && after is not null)
             {
                 _forceSetup = false;
             }
+            // A pass started from the portal or another page: step 2 was open, and its end shows the results, as after the page's own button.
+            if (!_wasRunning && isRunningNow)
+            {
+                _forceModify = false;
+            }
             _wasRunning = isRunningNow;
             _ = InvokeAsync(() =>
             {

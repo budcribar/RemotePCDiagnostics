@@ -687,6 +687,12 @@
   <data name="Bench.StoppedPartial" xml:space="preserve">
     <value>Se detuvo antes de que se completaran todos los puntos de referencia; los que se completaron se conservan.</value>
   </data>
+  <data name="Bench.StoppedKeptEarlier" xml:space="preserve">
+    <value>Se detuvo antes de que terminaran todas las pruebas; se conservan los resultados completos anteriores.</value>
+  </data>
+  <data name="Bench.WarnHighVariance" xml:space="preserve">
+    <value>Las ejecuciones repetidas de estas pruebas variaron mucho: {0}. La actividad en segundo plano puede haber afectado a los resultados.</value>
+  </data>
   <data name="Bench.StoppedNone" xml:space="preserve">
     <value>Se detuvo antes de medir nada; se conservan los resultados anteriores.</value>
   </data>
