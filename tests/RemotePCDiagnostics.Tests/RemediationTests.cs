@@ -448,6 +448,6 @@ public class RemediationTests
         Assert.Equal(1, summary.MemoryFixesCount);
         Assert.Single(summary.Fixes);
         Assert.Equal("+5 GB RAM", summary.Fixes[0].ImpactBadge);
-        Assert.Equal("Remote user", summary.Fixes[0].Actor);
+        Assert.Equal("Pat Lee", summary.Fixes[0].Actor); // the technician who asked for the restart
     }
 }
