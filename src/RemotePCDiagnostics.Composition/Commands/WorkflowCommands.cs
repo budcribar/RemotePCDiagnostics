@@ -101,8 +101,8 @@ public sealed class WorkflowCommands(
                 return error is null ? Reply(WorkflowOutcomes.WorkflowStarted) : Reply(WorkflowOutcomes.StartFailed, error);
             }
             case "cancel":
-                if (stage is not (WorkflowStage.RestartBefore or WorkflowStage.BeforeBenchmark or WorkflowStage.Applying
-                    or WorkflowStage.RestartAfter or WorkflowStage.AfterBenchmark or WorkflowStage.Reporting))
+                // The checks too, as the page's Cancel button: they can take most of an hour.
+                if (!WorkflowState.IsActiveStage(stage))
                     return Reply(WorkflowOutcomes.NotRunning);
                 await flow.CancelAsync().ConfigureAwait(false);
                 return Reply(WorkflowOutcomes.CancelRequested);
