@@ -363,7 +363,7 @@ public static class AgentScripts
         // The technician's name, escaped (Uri.EscapeDataString): nothing in it can end the argument or start another.
         const string requester = SessionLaunchOptions.RequesterArg + "=";
         if (arg.StartsWith(requester, StringComparison.Ordinal))
-            return arg.Length > requester.Length && arg.Length <= 260
+            return arg.Length > requester.Length && arg.Length <= SessionLaunchOptions.MaxRequesterArgument
                 && arg[requester.Length..].All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_' or '.' or '~' or '%');
         return false;
     }

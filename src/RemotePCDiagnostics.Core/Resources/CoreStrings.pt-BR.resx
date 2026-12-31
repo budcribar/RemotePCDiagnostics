@@ -3440,6 +3440,27 @@ Desfazer alterações requer o Agente, que solicita aprovação de administrador
   <data name="Undo.StoppedAgain" xml:space="preserve">
     <value>Parado novamente.</value>
   </data>
+  <data name="Undo.SettingRemoved" xml:space="preserve">
+    <value>Configuração removida novamente (de volta ao padrão do Windows).</value>
+  </data>
+  <data name="Undo.SettingBackTo" xml:space="preserve">
+    <value>Configuração de volta para {0}.</value>
+  </data>
+  <data name="Undo.Reinstalled" xml:space="preserve">
+    <value>{0} foi reinstalado da Microsoft Store para a conta conectada. As configurações e os dados antigos não foram restaurados.</value>
+  </data>
+  <data name="Undo.Permanent" xml:space="preserve">
+    <value>Alteração permanente; o Windows não tem como desfazê-la.</value>
+  </data>
+  <data name="Undo.PageFileAuto" xml:space="preserve">
+    <value>O Windows gerenciará o tamanho do arquivo de paginação a partir da próxima reinicialização.</value>
+  </data>
+  <data name="Undo.PageFileCustom" xml:space="preserve">
+    <value>Tamanho personalizado do arquivo de paginação restaurado (entra em vigor após reiniciar).</value>
+  </data>
+  <data name="Undo.PowerPlan" xml:space="preserve">
+    <value>Plano de energia anterior ativo novamente.</value>
+  </data>
   <data name="Undo.TransparencyOn" xml:space="preserve">
     <value>Efeitos de transparência ativados novamente.</value>
   </data>

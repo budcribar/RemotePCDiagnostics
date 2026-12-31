@@ -242,8 +242,7 @@ public static class AgentControlHandlerFactory
                         throw new RpcException(new Status(StatusCode.InvalidArgument, "record.id must be a non-empty GUID."));
                     if (record.Kind == ProtoChangeKind.Unspecified || !System.Enum.IsDefined(record.Kind))
                         throw new RpcException(new Status(StatusCode.InvalidArgument, "record.kind must be a known ChangeKind."));
-                    if (string.IsNullOrWhiteSpace(record.Target))
-                        throw new RpcException(new Status(StatusCode.InvalidArgument, "record.target is required."));
+                    // The target may be empty: a PC has only one page file, power plan, Fast Startup setting and proxy.
 
                     return Task.FromResult(WithJournal(journalFactory, journal =>
                     {

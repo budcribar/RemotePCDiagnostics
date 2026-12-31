@@ -896,6 +896,39 @@ public class WorkflowTests
     }
 
     [Fact]
+    public async Task Typed_cancel_also_stops_the_checks()
+    {
+        var started = new TaskCompletionSource();
+        var (flow, _, _, _, _, _) = Make(null, null, null, [new WaitingModule("Network", started)]);
+        var commands = Commands(flow);
+        Task<RemotePCDiagnostics.Commands.WorkflowActReply> Act(string action) =>
+            commands.ActAsync(new RemotePCDiagnostics.Commands.WorkflowActRequest(action), CancellationToken.None);
+
+        Assert.Equal("checks_started", (await Act("start_checks")).Outcome);
+        await started.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        Assert.Equal(WorkflowStage.Checking, flow.State.Stage);
+        Assert.Equal("cancel_requested", (await Act("cancel")).Outcome);
+        for (var i = 0; i < 500 && flow.Busy; i++) await Task.Delay(10);
+        Assert.False(flow.Busy);
+        Assert.Equal(WorkflowStage.Cancelled, flow.State.Stage);
+    }
+
+    /// <summary>A check that runs until it is cancelled.</summary>
+    private sealed class WaitingModule(string name, TaskCompletionSource started) : IDiagnosticModule
+    {
+        public string Name => name;
+        public Guid Id => TestIds.For(name);
+        public event EventHandler<DiagnosticResult>? Updated { add { } remove { } }
+        public Task<ModuleAvailability> CheckAvailabilityAsync(CancellationToken ct = default) => Task.FromResult(ModuleAvailability.Available);
+        public async Task<DiagnosticResult> RefreshAsync(IProgress<string>? p, CancellationToken ct = default)
+        {
+            started.TrySetResult();
+            await Task.Delay(Timeout.Infinite, ct);
+            throw new InvalidOperationException("never ends by itself");
+        }
+    }
+
+    [Fact]
     public async Task Typed_start_checks_resolves_custom_preset_and_rejects_unknown_or_hands_on_only()
     {
         var (flow, _, _, _, _) = MakeFull();

@@ -216,7 +216,7 @@ public sealed class RebootResumeCoordinator(
 
         SavePendingState(state);
 
-        var resumeCmd = SessionLaunchOptions.BuildResumeCommandLine(ExecutablePath, mode, serverUri, sessionId, unattended, voice, group);
+        var resumeCmd = SessionLaunchOptions.BuildResumeCommandLine(ExecutablePath, mode, serverUri, sessionId, unattended, voice, group, requester: session?.RemoteUserName);
         LastRegisteredCommandLine = resumeCmd;
 
         // The sign-in task runs the Agent's launcher (RemotePCDiagnostics.Agent.exe --launch …) with highest privileges, so there's no UAC

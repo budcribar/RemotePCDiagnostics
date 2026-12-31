@@ -119,7 +119,7 @@ public static class RegistryAllowlist
         if (v is { } old) sys.WriteDword(s, old); else sys.DeleteDword(s);
         if (sys.ReadDword(s) != v) return (false, "Windows didn't keep the original value (administrator rights needed, or your organization manages it).");
         if (v is null) RegistryKeyCleanup.Remove(sys, s.Root, s.Key, createdKey, log);
-        return (true, v is null ? "Setting removed again (back to the Windows default)." : $"Setting back to {v}.");
+        return (true, v is null ? Localization.CoreText.L("Undo.SettingRemoved") : Localization.CoreText.L("Undo.SettingBackTo", v));
     }
 }
 

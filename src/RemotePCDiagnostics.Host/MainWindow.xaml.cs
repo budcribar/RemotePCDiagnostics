@@ -95,7 +95,8 @@ public partial class MainWindow : Window
             StartedUtc: DateTimeOffset.UtcNow,
             Unattended: launch.Unattended,
             Voice: launch.Voice,
-            Admin: launch.Admin));
+            Admin: launch.Admin,
+            Requester: sessionCtx.RemoteUserName));
         StartupProfiler.Mark("AddRemotePCDiagnosticsHost:Start");
         var services = new ServiceCollection().AddRemotePCDiagnosticsHost(sessionCtx, App.Log, App.Event, loggers: App.Loggers);
         StartupProfiler.Mark("AddRemotePCDiagnosticsHost:Done");
@@ -404,7 +405,8 @@ public partial class MainWindow : Window
                     Voice: sc.Voice,
                     Admin: sc.Admin,
                     RemoteControl: _audit.RemoteUserHasControl,
-                    RemoteLeftInControlUtc: _audit.RemoteLeftInControlUtc);
+                    RemoteLeftInControlUtc: _audit.RemoteLeftInControlUtc,
+                    Requester: sc.RemoteUserName);
                 ActiveSessionInfo.TryWrite(_activeSession);
             }
             // The link to share is the read-only /mirror page: this window holds the app's own page, and the remote user is

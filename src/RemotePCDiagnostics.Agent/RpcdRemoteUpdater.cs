@@ -944,7 +944,7 @@ internal sealed class RpcdRemoteUpdater : IRpcdHubUpdater, IDisposable
         if (!Guid.TryParse(info.SessionId, out var sessionId) || sessionId == Guid.Empty)
             return null;
         var giveControl = SessionAudit.HadControl(info.RemoteControl, info.RemoteLeftInControlUtc, nowUtc);
-        var args = SessionLaunchOptions.RestartArguments(server, sessionId, info.Unattended, info.Voice, info.Group, info.Admin, giveControl);
+        var args = SessionLaunchOptions.RestartArguments(server, sessionId, info.Unattended, info.Voice, info.Group, info.Admin, giveControl, info.Requester);
         return SessionLaunchOptions.IsRestartCommandLine(args) ? args : null;
     }
 

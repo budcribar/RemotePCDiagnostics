@@ -3440,6 +3440,27 @@ L'annulation nécessite l'Agent, qui demande une approbation administrateur au d
   <data name="Undo.StoppedAgain" xml:space="preserve">
     <value>De nouveau arrêté.</value>
   </data>
+  <data name="Undo.SettingRemoved" xml:space="preserve">
+    <value>Paramètre de nouveau supprimé (retour à la valeur par défaut de Windows).</value>
+  </data>
+  <data name="Undo.SettingBackTo" xml:space="preserve">
+    <value>Paramètre rétabli à {0}.</value>
+  </data>
+  <data name="Undo.Reinstalled" xml:space="preserve">
+    <value>{0} a été réinstallé depuis le Microsoft Store pour le compte connecté. Ses anciens paramètres et données n'ont pas été restaurés.</value>
+  </data>
+  <data name="Undo.Permanent" xml:space="preserve">
+    <value>Modification définitive ; Windows ne peut pas l'annuler.</value>
+  </data>
+  <data name="Undo.PageFileAuto" xml:space="preserve">
+    <value>Windows gérera la taille du fichier d'échange à partir du prochain redémarrage.</value>
+  </data>
+  <data name="Undo.PageFileCustom" xml:space="preserve">
+    <value>Taille personnalisée du fichier d'échange rétablie (effective après un redémarrage).</value>
+  </data>
+  <data name="Undo.PowerPlan" xml:space="preserve">
+    <value>Mode de gestion de l'alimentation précédent de nouveau actif.</value>
+  </data>
   <data name="Undo.TransparencyOn" xml:space="preserve">
     <value>Effets de transparence réactivés.</value>
   </data>

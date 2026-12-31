@@ -61,6 +61,18 @@ public sealed record SessionLaunchOptions(
         return trimmed.Length == 0 ? null : trimmed.ToLowerInvariant();
     }
 
+    /// <summary>The longest <see cref="RequesterArg"/> argument the Agent and Setup accept.</summary>
+    public const int MaxRequesterArgument = 260;
+
+    /// <summary>The argument that keeps the technician's name over a restart, or null without a name. A name that gets too long when escaped
+    /// (Japanese: 9 characters for each) is cut, because the Agent refuses the whole command line for a longer one.</summary>
+    internal static string? RequesterArgument(string? requester)
+    {
+        for (var name = NormalizeRequester(requester); !string.IsNullOrEmpty(name); name = name[..^(name.Length > 1 && char.IsLowSurrogate(name[^1]) ? 2 : 1)])
+            if ($"{RequesterArg}={Uri.EscapeDataString(name)}" is { Length: <= MaxRequesterArgument } argument) return argument;
+        return null;
+    }
+
     /// <summary>Decodes and sanitizes a remote requester display name (URL-encoded or plain), or <c>null</c> when empty.</summary>
     public static string? NormalizeRequester(string? value)
     {
@@ -299,7 +311,7 @@ public sealed record SessionLaunchOptions(
         if (sessionId == Guid.Empty) throw new ArgumentException("A restart needs the session id the server assigned.", nameof(sessionId));
         var list = new List<string> { $"-u={serverUri.AbsoluteUri.TrimEnd('/')}", $"-i={sessionId:D}" };
         if (NormalizeGroup(group) is { } normalizedGroup) list.Add($"-g={normalizedGroup}");
-        if (NormalizeRequester(requester) is { } normalizedRequester) list.Add($"{RequesterArg}={Uri.EscapeDataString(normalizedRequester)}");
+        if (RequesterArgument(requester) is { } requesterArgument) list.Add(requesterArgument);
         if (unattended) list.Add(UnattendedArg);
         if (voice) list.Add(VoiceArg);
         if (admin.HasValue) list.Add(admin.Value ? AdminArg : "--no-admin");
@@ -329,7 +341,7 @@ public sealed record SessionLaunchOptions(
                     Uri.TryCreate(arg[3..], UriKind.Absolute, out var uri) && (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp),
                 var a when a.StartsWith("-i=", StringComparison.Ordinal) => Guid.TryParse(arg[3..], out var id) && id != Guid.Empty,
                 var a when a.StartsWith("-g=", StringComparison.Ordinal) => arg.Length > 3,
-                var a when a.StartsWith(RequesterArg + "=", StringComparison.Ordinal) => arg.Length > RequesterArg.Length + 1 && arg.Length <= 260,
+                var a when a.StartsWith(RequesterArg + "=", StringComparison.Ordinal) => arg.Length > RequesterArg.Length + 1 && arg.Length <= MaxRequesterArgument,
                 _ => false,
             };
             if (!ok) return false;
@@ -349,7 +361,7 @@ public sealed record SessionLaunchOptions(
             var urlPart = $"-u={serverUri.AbsoluteUri.TrimEnd('/')}";
             var idPart = sessionId != Guid.Empty ? $" -i={sessionId:D}" : "";
             var groupPart = NormalizeGroup(group) is { } normalizedGroup ? $" -g={normalizedGroup}" : "";
-            var requesterPart = NormalizeRequester(requester) is { } normalizedRequester ? $" {RequesterArg}={Uri.EscapeDataString(normalizedRequester)}" : "";
+            var requesterPart = RequesterArgument(requester) is { } requesterArgument ? $" {requesterArgument}" : "";
             var unattendedPart = unattended ? $" {UnattendedArg}" : "";
             var voicePart = voice ? $" {VoiceArg}" : "";
             var adminPart = admin.HasValue ? (admin.Value ? $" {AdminArg}" : " --no-admin") : "";
