@@ -436,7 +436,11 @@ public sealed class BenchmarkRunner(IBenchmarkProbes probes, ILogger? log = null
         return new(BenchmarkKind.DnsLookup, samples, samples.Count == 0 ? "website lookups didn't get answers (offline?)" : null);
     }
 
-    /// <summary>How the processor tests measure. Raised when a change moves the score, so results from before and after it aren't compared.</summary>
+    /// <summary>
+    /// How the processor tests measure. Raised when a change moves the score, so results from before and after it aren't compared.
+    /// Before version 2 the arithmetic's result was thrown away, so optimized code skipped the arithmetic and timed an empty loop: about 9
+    /// times too many points, and a sudden drop to the real score whenever a run used .NET's first, unoptimized code.
+    /// </summary>
     public const int CpuTestVersion = 2;
 
     /// <summary>
@@ -473,7 +477,10 @@ public sealed class BenchmarkRunner(IBenchmarkProbes probes, ILogger? log = null
         return rates.Sum() / 100; // scaled to readable "points"
     }
 
-    /// <summary>Compiled fully optimized from the first call, so a run never measures the slower code .NET starts with.</summary>
+    /// <summary>
+    /// Compiled fully optimized from the first call. The return value must depend on <paramref name="x"/> in a way the compiler can't
+    /// work out (not <c>x &amp; 0</c>): otherwise it drops the arithmetic and this counts an empty loop.
+    /// </summary>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveOptimization | System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     private static long CountUnits(ulong x, TimeSpan duration, CancellationToken ct)
     {

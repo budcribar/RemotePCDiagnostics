@@ -87,7 +87,7 @@ public static class BenchmarkUpload
             if (m.Median is not { } value || !double.IsFinite(value) || m.Unreliable) continue;
             var info = Benchmarks.Info(m.Kind);
             results.Add(new BenchmarkUploadResult(m.Kind.ToString(), info.Title, info.Unit, info.LowerIsBetter, CompareWeight(info), value,
-                m.Samples.Where(double.IsFinite).ToList(), Detail(m), m.RunIdentity?.ComparableKey ?? m.AiIdentity?.ComparableKey));
+                m.Samples.Where(double.IsFinite).ToList(), Detail(m), m.RunIdentity?.ComparableKey ?? m.AiIdentity?.ComparableKey ?? TestVersionKey(m)));
         }
         if (results.Count == 0) return null;
         return new BenchmarkUploadRequest(machineId, machineName, appVersion ?? AppBuildInfo.Release, hardware, run.Phase.ToString(), run.TimeUtc,
@@ -101,6 +101,9 @@ public static class BenchmarkUpload
                 run.Conditions.AcMaxProcessorStatePercent,
                 run.Conditions.DischargingOnAc), results, BenchmarkGoals.Normalize(run.Goal));
     }
+
+    /// <summary>Keeps the shop's ranking from mixing scores of a test that measured differently in older versions.</summary>
+    private static string? TestVersionKey(BenchmarkMeasurement m) => m.TestVersion is { } version ? $"test-v{version}" : null;
 
     /// <summary>Speedometer names the browser it ran in (scores from different browsers do not compare); other kinds keep their own breakdown.</summary>
     private static string? Detail(BenchmarkMeasurement m)
