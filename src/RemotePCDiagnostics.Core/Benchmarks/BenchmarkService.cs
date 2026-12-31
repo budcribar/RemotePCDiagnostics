@@ -306,8 +306,38 @@ public sealed class BenchmarkService(BenchmarkRunner runner, IBenchmarkStore sto
     public bool UpdateSettings(Func<BenchmarkSettings, BenchmarkSettings> change) => SaveWhenIdle(state =>
     {
         var s = change(state.Settings);
-        return state with { Settings = s with { Runs = Math.Clamp(s.Runs, 1, 5), Enabled = s.Enabled.Where(k => !IsKnownUnavailable(k)).Distinct().ToList() } };
+        // A new test list is the saved choice from now on: nothing is put back over it.
+        var restore = s.Enabled.Where(k => !IsKnownUnavailable(k)).SequenceEqual(state.Settings.Enabled.Where(k => !IsKnownUnavailable(k))) ? state.RestoreEnabled : null;
+        return state with { Settings = s with { Runs = Math.Clamp(s.Runs, 1, 5), Enabled = s.Enabled.Where(k => !IsKnownUnavailable(k)).Distinct().ToList() }, RestoreEnabled = restore };
     });
+
+    /// <summary>Uses exactly <paramref name="kinds"/> for the next pass only; the saved test list comes back when that pass ends or doesn't start.
+    /// Tests this PC can't run keep their saved choice. False, with nothing changed, while a pass runs or waits.</summary>
+    public bool UseTestsForNextPass(IReadOnlyList<BenchmarkKind> kinds) => SaveWhenIdle(state => state with
+    {
+        Settings = state.Settings with { Enabled = state.Settings.Enabled.Where(k => !IsKindAvailable(k)).Concat(kinds).Distinct().ToList() },
+        RestoreEnabled = state.RestoreEnabled ?? state.Settings.Enabled,
+    });
+
+    /// <summary>Puts the saved test list back after <see cref="UseTestsForNextPass"/>. Does nothing when no list is waiting.</summary>
+    public void RestoreTests()
+    {
+        if (_state.RestoreEnabled is not null) Save(WithSavedTests);
+    }
+
+    private static BenchmarkState WithSavedTests(BenchmarkState s) =>
+        s.RestoreEnabled is { } saved ? s with { Settings = s.Settings with { Enabled = saved }, RestoreEnabled = null } : s;
+
+    private Task? _environmentKnown;
+
+    /// <summary>Looks once for what the optional tests need (<see cref="RefreshDeveloperEnvironmentAsync"/>), so the test list is right before
+    /// the Benchmark page was ever opened. Waits at most <paramref name="wait"/>; a slower look goes on in the background.</summary>
+    public async Task EnsureEnvironmentKnownAsync(TimeSpan wait)
+    {
+        Task look;
+        lock (_gate) look = _environmentKnown ??= Task.Run(() => RefreshDeveloperEnvironmentAsync());
+        await Task.WhenAny(look, Task.Delay(wait)).ConfigureAwait(false);
+    }
 
     /// <summary>True when this PC can run the test of the shop's test list.</summary>
     public bool CanRunTest(TestPlan.BenchmarkTestInfo test) => IsKindAvailable(Enum.Parse<BenchmarkKind>(test.Id));
@@ -385,7 +415,7 @@ public sealed class BenchmarkService(BenchmarkRunner runner, IBenchmarkStore sto
     /// <summary>Starts a new comparison session: forgets active Before/After results while keeping settings and saved baselines.</summary>
     public void Clear()
     {
-        if (!SaveWhenIdle(s => new BenchmarkState(s.Settings, SavedBaselines: s.SavedBaselines))) return;
+        if (!SaveWhenIdle(s => new BenchmarkState(WithSavedTests(s).Settings, SavedBaselines: s.SavedBaselines))) return;
         Message = null;
         LastExperiment = null;
         Raise();
@@ -449,6 +479,7 @@ public sealed class BenchmarkService(BenchmarkRunner runner, IBenchmarkStore sto
         }
         finally
         {
+            RestoreTests();
             lock (_gate) { Running = null; Progress = null; _cts = null; }
             cts.Dispose();
             Raise();
@@ -519,7 +550,7 @@ public sealed class BenchmarkService(BenchmarkRunner runner, IBenchmarkStore sto
     public async Task<RemediationResult> CancelPendingRestartAsync(CancellationToken ct = default)
     {
         _restartScheduledAt = null;
-        Save(s => s with { RunBeforeOnStartup = false, RunAfterOnStartup = false, RestartRequestedUtc = null });
+        Save(s => WithSavedTests(s) with { RunBeforeOnStartup = false, RunAfterOnStartup = false, RestartRequestedUtc = null });
         var r = remediation is not null
             ? await remediation.ExecuteAsync(new AreaAction(RemediationKind.CancelScheduledRestart, "Cancel scheduled restart"), ct).ConfigureAwait(false)
             : new RemediationResult(true, "Cancelled the scheduled benchmark restart.");
@@ -588,6 +619,7 @@ public sealed class BenchmarkService(BenchmarkRunner runner, IBenchmarkStore sto
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {
             Forget(); // stopped by hand: it must not start by itself at the next app start
+            RestoreTests();
             Message = Localization.CoreText.L("Bench.StoppedWaiting", label);
             return;
         }

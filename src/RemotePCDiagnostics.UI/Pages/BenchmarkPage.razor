@@ -967,8 +967,7 @@ else if (stage == "results" && before is not null && after is not null)
         if (int.TryParse(e.Value?.ToString(), out var n)) Bench.UpdateSettings(Bench.Settings with { Runs = n });
     }
 
-    private Task UploadResultsAsync() =>
-        Uploader.CanUpload ? Uploader.UploadAsync() : Uploader.UploadViaBrowserAsync(JS);
+    private Task UploadResultsAsync() => Uploader.UploadFromPageAsync(JS);
 
     private Task Start(BenchmarkPhase phase, bool restart)
     {

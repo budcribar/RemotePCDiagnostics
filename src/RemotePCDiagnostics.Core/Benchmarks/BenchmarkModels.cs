@@ -221,9 +221,11 @@ public static class BuiltInPrograms
 /// <param name="RunIdentity">Structured browser/version/launch-mode identity for Speedometer 3 comparisons.</param>
 /// <param name="DeveloperBuild">Structured developer clean-build telemetry (cold/warm medians, restore, AV cost, band).</param>
 /// <param name="AiIdentity">Provider, precision and chip of an AI tokens/sec result, so unlike runs aren't compared.</param>
+/// <param name="TestVersion">How the test measured (processor tests: <see cref="BenchmarkRunner.CpuTestVersion"/>); results of different versions aren't compared. Null: before versions.</param>
+/// <param name="Unreliable">The result can't be right (and measuring again didn't help), so it isn't compared, counted or uploaded.</param>
 public sealed record BenchmarkMeasurement(BenchmarkKind Kind, IReadOnlyList<double> Samples, string? Note = null, string? Detail = null,
     SpeedometerRunIdentity? RunIdentity = null, DeveloperBuildResult? DeveloperBuild = null,
-    AiTokensRunIdentity? AiIdentity = null, double? Margin = null)
+    AiTokensRunIdentity? AiIdentity = null, double? Margin = null, int? TestVersion = null, bool Unreliable = false)
 {
     public double? Median
     {
@@ -327,10 +329,11 @@ public sealed record SavedBenchmarkBaseline(
 
 /// <summary>Everything kept between app restarts (so a "before" survives the restart for the "after").</summary>
 /// <param name="RunBeforeOnStartup">"Restart, then run before benchmark" was asked: run the before benchmark once the app is back.</param>
+/// <param name="RestoreEnabled">The saved test list while a list chosen for one pass is in use; put back when that pass ends.</param>
 /// <param name="RestartRequestedUtc">When that restart was asked for: the before benchmark counts only start-ups after it.</param>
 public sealed record BenchmarkState(BenchmarkSettings Settings, BenchmarkRun? Before = null, BenchmarkRun? After = null, bool RunAfterOnStartup = false,
     bool RunBeforeOnStartup = false, DateTimeOffset? RestartRequestedUtc = null,
-    IReadOnlyList<SavedBenchmarkBaseline>? SavedBaselines = null, string? ActiveBaselineId = null)
+    IReadOnlyList<SavedBenchmarkBaseline>? SavedBaselines = null, string? ActiveBaselineId = null, IReadOnlyList<BenchmarkKind>? RestoreEnabled = null)
 {
     public IReadOnlyList<SavedBenchmarkBaseline> Baselines => SavedBaselines ?? [];
 
@@ -437,7 +440,30 @@ public sealed record BenchmarkComparison(IReadOnlyList<BenchmarkDelta> Deltas, d
     /// <summary>Each metric's ratio is capped so one dramatic number can't carry the overall score.</summary>
     public const double MaxRatio = 2.0, MinRatio = 0.5;
 
-    public string OverallText => TextFor(OverallPercent);
+    /// <summary>From this share of the scored weight on, tests with unreliable results leave too little for an overall number.</summary>
+    public const double MaxUnreliableShare = 0.20;
+    /// <summary>Runs of one test this far apart (relative to their median) don't count toward the overall number.</summary>
+    public const double MaxTrustedSpread = 0.50;
+    /// <summary>The same processor under the same conditions doesn't get this many times faster or slower.</summary>
+    public const double MaxCpuChange = 3.0;
+
+    /// <summary>True when <see cref="OverallPercent"/> is left out because too many of the tests gave unreliable results.</summary>
+    public bool OverallUnreliable { get; init; }
+
+    public string OverallText => OverallUnreliable ? Localization.CoreText.L("Bench.OverallUnreliable") : TextFor(OverallPercent);
+
+    /// <summary>A processor result that can't be a real change: marked by the run itself, or many times off with nothing in the conditions to explain it.</summary>
+    private static bool IsImplausible(BenchmarkInfo info, BenchmarkMeasurement b, BenchmarkMeasurement a, BenchmarkRun? before, BenchmarkRun? after)
+    {
+        if (b.Unreliable || a.Unreliable) return true;
+        if (info.Kind is not (BenchmarkKind.CpuSingle or BenchmarkKind.CpuMulti)) return false;
+        if (b.Median is not > 0 || a.Median is not > 0) return true;
+        var (bc, ac) = (before!.Conditions, after!.Conditions);
+        var sameConditions = bc.OnBattery == ac.OnBattery && bc.PowerPlan == ac.PowerPlan && bc.PowerMode == ac.PowerMode
+            && bc.PerformanceLimitPercent == ac.PerformanceLimitPercent && bc.AcMaxProcessorStatePercent == ac.AcMaxProcessorStatePercent;
+        var ratio = a.Median.Value / b.Median.Value;
+        return sameConditions && (ratio > MaxCpuChange || ratio < 1 / MaxCpuChange);
+    }
 
     /// <summary>"Overall about 9% faster" for an overall change in percent (above 0 is faster).</summary>
     public static string TextFor(double? overallPercent) => overallPercent switch
@@ -465,7 +491,8 @@ public sealed record BenchmarkComparison(IReadOnlyList<BenchmarkDelta> Deltas, d
         var noisyTests = new List<string>();
         var isBuildGoal = string.Equals(before?.Goal, BenchmarkGoals.Build, StringComparison.OrdinalIgnoreCase)
             || string.Equals(after?.Goal, BenchmarkGoals.Build, StringComparison.OrdinalIgnoreCase);
-        double logSum = 0, weightSum = 0;
+        var implausibleTests = new List<string>();
+        double logSum = 0, weightSum = 0, unreliableWeight = 0;
         foreach (var info in Benchmarks.All)
         {
             var b = before?.Get(info.Kind);
@@ -484,6 +511,18 @@ public sealed record BenchmarkComparison(IReadOnlyList<BenchmarkDelta> Deltas, d
             if (b.AiIdentity is { } bAi && a.AiIdentity is { } aAi && AiTokensRunIdentity.MismatchReason(bAi, aAi) is { } aiMismatch)
             {
                 deltas.Add(new(info, bv, av, BenchmarkVerdict.NotMeasured, null, aiMismatch));
+                continue;
+            }
+            if (b.TestVersion != a.TestVersion)
+            {
+                deltas.Add(new(info, bv, av, BenchmarkVerdict.NotMeasured, null, Localization.CoreText.L("Bench.TestChanged")));
+                continue;
+            }
+            if (IsImplausible(info, b, a, before, after))
+            {
+                deltas.Add(new(info, bv, av, BenchmarkVerdict.NotMeasured, null, Localization.CoreText.L("Bench.ImplausibleNote")));
+                implausibleTests.Add(info.Title);
+                unreliableWeight += info.Weight;
                 continue;
             }
             var diff = info.LowerIsBetter ? bv - av : av - bv;           // > 0 means better
@@ -510,13 +549,20 @@ public sealed record BenchmarkComparison(IReadOnlyList<BenchmarkDelta> Deltas, d
             if (effectiveWeight > 0 && maxSpread >= 0.50)
                 noisyTests.Add($"{info.Title} ({Math.Round(maxSpread * 100).ToString("0", CultureInfo.InvariantCulture)}%)");
 
+            // Listed in the warning, but runs this far apart don't move the overall number either way.
+            if (maxSpread >= MaxTrustedSpread)
+            {
+                unreliableWeight += effectiveWeight;
+                continue;
+            }
             var ratio = verdict is BenchmarkVerdict.NoChange or BenchmarkVerdict.Uncertain ? 1.0
                 : info.LowerIsBetter ? (av <= 0 ? MaxRatio : bv / av) : (bv <= 0 ? MaxRatio : av / bv);
             ratio = Math.Clamp(ratio, MinRatio, MaxRatio);
             logSum += effectiveWeight * Math.Log(ratio);
             weightSum += effectiveWeight;
         }
-        double? overall = weightSum > 0 ? (Math.Exp(logSum / weightSum) - 1) * 100 : null;
+        var tooUnreliable = unreliableWeight > 0 && unreliableWeight >= MaxUnreliableShare * (weightSum + unreliableWeight);
+        double? overall = weightSum > 0 && !tooUnreliable ? (Math.Exp(logSum / weightSum) - 1) * 100 : null;
 
         var warnings = new List<string>();
         if (noisyTests.Count > 0)
@@ -536,6 +582,8 @@ public sealed record BenchmarkComparison(IReadOnlyList<BenchmarkDelta> Deltas, d
         }
         if (deltas.Any(d => d.Info.Kind == BenchmarkKind.ProgramStart && d.Verdict == BenchmarkVerdict.Better))
             warnings.Add(Localization.CoreText.L("Bench.WarnAppsClosed"));
-        return new(deltas, overall, warnings);
+        if (implausibleTests.Count > 0)
+            warnings.Add(Localization.CoreText.L("Bench.WarnImplausible", string.Join(", ", implausibleTests)));
+        return new(deltas, overall, warnings) { OverallUnreliable = tooUnreliable };
     }
 }

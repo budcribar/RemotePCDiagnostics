@@ -4746,6 +4746,9 @@
   <data name="BenchUpload.SignInRequired" xml:space="preserve">
     <value>ベンチマーク結果をアップロードするには、このブラウザーでPortalにサインインしてください。</value>
   </data>
+  <data name="BenchUpload.NotEnrolled" xml:space="preserve">
+    <value>このPCのAgentにはショップのAPIキーがないため、アップロードできません。ポータルからベンチマークページを開いてアップロードするか、QAとブランディングでキーを追加してください。</value>
+  </data>
   <data name="BenchUpload.ApiKeyRejected" xml:space="preserve">
     <value>ショップのAPIキーが拒否されました。QAとブランディングでrpd_live_キーを確認してください。</value>
   </data>

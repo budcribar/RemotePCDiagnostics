@@ -1475,6 +1475,18 @@ L'annulation nécessite l'Agent, qui demande une approbation administrateur au d
   <data name="Bench.WarnCpuTemp" xml:space="preserve">
     <value>Le processeur était à {0} °C avant et à {1} °C après ; un processeur chaud réduit sa vitesse.</value>
   </data>
+  <data name="Bench.OverallUnreliable" xml:space="preserve">
+    <value>Les résultats ont trop varié pour donner un chiffre global. Relancez le test de performances.</value>
+  </data>
+  <data name="Bench.ImplausibleNote" xml:space="preserve">
+    <value>Non comparé : cette mesure ne peut pas être exacte pour le même processeur. Relancez la mesure.</value>
+  </data>
+  <data name="Bench.WarnImplausible" xml:space="preserve">
+    <value>{0} : une mesure ne peut pas être exacte pour ce PC, elle n'est donc pas comptée. Relancez la mesure.</value>
+  </data>
+  <data name="Bench.TestChanged" xml:space="preserve">
+    <value>Non comparé : ce test mesure différemment depuis une mise à jour de RPCD. Relancez une mesure initiale.</value>
+  </data>
   <data name="Bench.WarnPowerPlan" xml:space="preserve">
     <value>Le mode d'alimentation est passé de {0} à {1} (fait partie des correctifs ou modifié entre-temps).</value>
   </data>

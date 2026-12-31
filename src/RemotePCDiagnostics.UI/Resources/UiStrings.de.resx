@@ -4746,6 +4746,9 @@
   <data name="BenchUpload.SignInRequired" xml:space="preserve">
     <value>Melde dich in diesem Browser beim Portal an, um Benchmark-Ergebnisse hochzuladen.</value>
   </data>
+  <data name="BenchUpload.NotEnrolled" xml:space="preserve">
+    <value>Der Agent dieses PCs hat den API-Schlüssel des Shops nicht und kann nichts hochladen. Lade die Ergebnisse auf der Benchmark-Seite über das Portal hoch oder füge den Schlüssel unter QA &amp; Branding hinzu.</value>
+  </data>
   <data name="BenchUpload.ApiKeyRejected" xml:space="preserve">
     <value>Der Shop-API-Schlüssel wurde abgelehnt. Prüfe deinen rpd_live_-Schlüssel unter QA &amp; Branding.</value>
   </data>

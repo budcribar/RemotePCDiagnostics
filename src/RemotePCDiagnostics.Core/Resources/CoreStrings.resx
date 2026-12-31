@@ -1475,6 +1475,18 @@ Undoing changes needs the Agent, which asks for administrator approval when it s
   <data name="Bench.WarnCpuTemp" xml:space="preserve">
     <value>The processor was {0}°C before and {1}°C after; a hot processor slows itself down.</value>
   </data>
+  <data name="Bench.OverallUnreliable" xml:space="preserve">
+    <value>Results varied too much for an overall number. Run the benchmark again.</value>
+  </data>
+  <data name="Bench.ImplausibleNote" xml:space="preserve">
+    <value>Not compared: this reading can't be right for the same processor. Run the pass again.</value>
+  </data>
+  <data name="Bench.WarnImplausible" xml:space="preserve">
+    <value>{0}: a reading can't be right for this PC, so it isn't counted. Run the pass again.</value>
+  </data>
+  <data name="Bench.TestChanged" xml:space="preserve">
+    <value>Not compared: this test now measures differently after an RPCD update. Run a new before benchmark.</value>
+  </data>
   <data name="Bench.WarnPowerPlan" xml:space="preserve">
     <value>Power plan changed from {0} to {1} (part of the fixes, or changed meanwhile).</value>
   </data>

@@ -35,6 +35,8 @@ public sealed class BenchmarkUploader
     public event Action? Changed;
     public bool Uploading => Volatile.Read(ref _uploading) == 1;
     public bool Failed { get; private set; }
+    /// <summary>The last upload got nowhere because the Agent has no shop API key (a PC added by invite has only its own token).</summary>
+    public bool NotEnrolled { get; private set; }
     public string? Message { get; private set; }
     public string? CompareUrl { get; private set; }
     /// <summary>Goes up with every finished upload, so an agent can tell a new result from the one it saw before clicking.</summary>
@@ -62,6 +64,7 @@ public sealed class BenchmarkUploader
         if (!direct && !CanUploadViaAgent) return;
         if (Interlocked.CompareExchange(ref _uploading, 1, 0) != 0) return;
         Failed = false;
+        NotEnrolled = false;
         Message = automatic ? Localization.UiText.L("BenchUpload.UploadingToShop") : Localization.UiText.L("BenchUpload.ReadingHardware");
         Raise();
         try
@@ -87,13 +90,14 @@ public sealed class BenchmarkUploader
                 result = await _bridge!.UploadBenchmarkAsync(payloadJson);
                 if (result is null)
                 {
+                    NotEnrolled = true;
                     if (automatic)
                     {
                         // Agent is connected locally but not enrolled in a shop (or predates UploadBenchmark): stay quiet on auto-upload.
                         Message = null;
                         return;
                     }
-                    Fail(Localization.UiText.L("BenchUpload.CouldNotUpload", "not_enrolled"));
+                    Fail(Localization.UiText.L("BenchUpload.NotEnrolled"));
                     return;
                 }
             }
@@ -137,6 +141,17 @@ public sealed class BenchmarkUploader
         }
     }
 
+    /// <summary>Upload results on the page: this PC's own way first, and the technician's signed-in Portal session when this PC can't upload itself.</summary>
+    public async Task UploadFromPageAsync(IJSRuntime js)
+    {
+        if (CanUpload)
+        {
+            await UploadAsync();
+            if (!NotEnrolled || Uploading) return;
+        }
+        await UploadViaBrowserAsync(js);
+    }
+
     /// <summary>
     /// Uploads the latest benchmark pass through the technician's signed-in Portal browser session
     /// (<c>POST /api/shop/benchmarks</c> with same-origin cookie auth), so target PCs do not need a local API key.
@@ -145,6 +160,7 @@ public sealed class BenchmarkUploader
     {
         if (Interlocked.CompareExchange(ref _uploading, 1, 0) != 0) return;
         Failed = false;
+        NotEnrolled = false;
         Message = Localization.UiText.L("BenchUpload.ReadingHardware");
         Raise();
         try

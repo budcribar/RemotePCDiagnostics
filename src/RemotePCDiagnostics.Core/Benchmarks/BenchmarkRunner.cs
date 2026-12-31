@@ -214,15 +214,31 @@ public sealed class BenchmarkRunner(IBenchmarkProbes probes, ILogger? log = null
                 }
             }
 
+            async Task<BenchmarkMeasurement> CpuAsync(BenchmarkKind kind, int threads, TimeSpan duration) =>
+                new(kind, await RepeatAsync(settings.Runs, () => Stress.StressTaskScheduler.Run(() => (double?)CpuScore(threads, duration, ct), ct)).ConfigureAwait(false),
+                    TestVersion: CpuTestVersion);
+
             if (settings.IsEnabled(BenchmarkKind.CpuSingle))
                 await Step("Measuring processor speed (one core)…", async () =>
                     await RunWithPerfLimitSamplerAsync(async () =>
-                        list.Add(new(BenchmarkKind.CpuSingle, await RepeatAsync(settings.Runs, () => Stress.StressTaskScheduler.Run(() => (double?)CpuScore(1, settings.CpuSingleRun, ct), ct)).ConfigureAwait(false)))).ConfigureAwait(false));
+                        list.Add(await CpuAsync(BenchmarkKind.CpuSingle, 1, settings.CpuSingleRun).ConfigureAwait(false))).ConfigureAwait(false));
 
             if (settings.IsEnabled(BenchmarkKind.CpuMulti))
                 await Step("Measuring processor speed (all cores)…", async () =>
                     await RunWithPerfLimitSamplerAsync(async () =>
-                        list.Add(new(BenchmarkKind.CpuMulti, await RepeatAsync(settings.Runs, () => Stress.StressTaskScheduler.Run(() => (double?)CpuScore(Environment.ProcessorCount, settings.CpuMultiRun, ct), ct)).ConfigureAwait(false)))).ConfigureAwait(false));
+                        list.Add(await CpuAsync(BenchmarkKind.CpuMulti, Environment.ProcessorCount, settings.CpuMultiRun).ConfigureAwait(false))).ConfigureAwait(false));
+
+            var single = list.FindIndex(m => m.Kind == BenchmarkKind.CpuSingle);
+            var multiScore = list.Find(m => m.Kind == BenchmarkKind.CpuMulti)?.Median;
+            if (single >= 0 && IsSingleCoreImplausible(list[single].Median, multiScore, Environment.ProcessorCount))
+            {
+                Log($"one-core score {list[single].Median:0} can't be right next to {multiScore:0} on all cores; measuring it again");
+                await Step("Measuring processor speed (one core)…", async () =>
+                    await RunWithPerfLimitSamplerAsync(async () =>
+                        list[single] = await CpuAsync(BenchmarkKind.CpuSingle, 1, settings.CpuSingleRun).ConfigureAwait(false)).ConfigureAwait(false));
+                if (IsSingleCoreImplausible(list[single].Median, multiScore, Environment.ProcessorCount))
+                    list[single] = list[single] with { Unreliable = true };
+            }
 
             if (minPerfLimit is { } sampledLimit)
                 conditions = conditions with { PerformanceLimitPercent = sampledLimit, PerformanceLimitPowerSource = minPerfPowerSource };
@@ -420,28 +436,55 @@ public sealed class BenchmarkRunner(IBenchmarkProbes probes, ILogger? log = null
         return new(BenchmarkKind.DnsLookup, samples, samples.Count == 0 ? "website lookups didn't get answers (offline?)" : null);
     }
 
-    /// <summary>Fixed integer workload on <paramref name="threads"/> threads for <paramref name="duration"/>; returns work units per second (points).</summary>
+    /// <summary>How the processor tests measure. Raised when a change moves the score, so results from before and after it aren't compared.</summary>
+    public const int CpuTestVersion = 2;
+
+    /// <summary>
+    /// True when the one-core score can't be right: all cores together do at most (logical processors) times the work of one, so a higher
+    /// all-core score means Windows held the one-core test back. The 1.5 leaves room for ordinary variation between runs.
+    /// </summary>
+    public static bool IsSingleCoreImplausible(double? single, double? multi, int logicalProcessors) =>
+        single is > 0 and var s && multi is > 0 and var m && m > s * Math.Max(1, logicalProcessors) * 1.5;
+
+    /// <summary>
+    /// Fixed integer workload on <paramref name="threads"/> threads for <paramref name="duration"/>; returns work units per second (points).
+    /// Every thread opts out of Windows' efficiency mode itself (a new thread doesn't inherit that), warms up so the processor leaves its
+    /// idle clock speed, and starts counting together with the others.
+    /// </summary>
     public static double CpuScore(int threads, TimeSpan duration, CancellationToken ct = default)
     {
         threads = Math.Max(1, threads);
-        var counts = new long[threads * 8]; // padded: one slot per 64 bytes to avoid false sharing
-        var sw = Stopwatch.StartNew();
+        var warmUp = TimeSpan.FromTicks(Math.Min(duration.Ticks / 4, TimeSpan.FromMilliseconds(500).Ticks));
+        var rates = new double[threads];
+        using var start = new Barrier(threads);
         var workers = Enumerable.Range(0, threads).Select(t => new Thread(() =>
         {
-            ulong x = 0x9E3779B97F4A7C15UL ^ (ulong)(t + 1);
-            long units = 0;
-            do // at least one unit per thread, so a very short run never scores 0
-            {
-                for (var i = 0; i < 20_000; i++) { x ^= x << 13; x ^= x >> 7; x ^= x << 17; x *= 0x2545F4914F6CDD1DUL; }
-                units++;
-            }
-            while (sw.Elapsed < duration && !ct.IsCancellationRequested);
-            counts[t * 8] = units + (long)(x & 0); // keep x alive
+            Stress.StressThreadQos.DisableForCurrentThread();
+            var seed = 0x9E3779B97F4A7C15UL ^ (ulong)(t + 1);
+            CountUnits(seed, warmUp, ct);
+            start.SignalAndWait();
+            var sw = Stopwatch.StartNew();
+            var units = CountUnits(seed, duration, ct);
+            rates[t] = units / Math.Max(sw.Elapsed.TotalSeconds, 1e-3);
         }) { IsBackground = true, Priority = ThreadPriority.Normal }).ToList();
         workers.ForEach(w => w.Start());
         workers.ForEach(w => w.Join());
         ct.ThrowIfCancellationRequested();
-        var secs = Math.Max(sw.Elapsed.TotalSeconds, 1e-3);
-        return Enumerable.Range(0, threads).Sum(t => counts[t * 8]) / secs / 100; // scaled to readable "points"
+        return rates.Sum() / 100; // scaled to readable "points"
+    }
+
+    /// <summary>Compiled fully optimized from the first call, so a run never measures the slower code .NET starts with.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveOptimization | System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private static long CountUnits(ulong x, TimeSpan duration, CancellationToken ct)
+    {
+        var sw = Stopwatch.StartNew();
+        long units = 0;
+        do // at least one unit per thread, so a very short run never scores 0
+        {
+            for (var i = 0; i < 20_000; i++) { x ^= x << 13; x ^= x >> 7; x ^= x << 17; x *= 0x2545F4914F6CDD1DUL; }
+            units++;
+        }
+        while (sw.Elapsed < duration && !ct.IsCancellationRequested);
+        return x == 0 ? units + 1 : units; // keep x alive (it never reaches 0)
     }
 }

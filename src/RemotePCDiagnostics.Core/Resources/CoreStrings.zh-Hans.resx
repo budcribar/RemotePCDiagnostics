@@ -1475,6 +1475,18 @@
   <data name="Bench.WarnCpuTemp" xml:space="preserve">
     <value>处理器温度更改前为 {0}°C，更改后为 {1}°C；处理器过热会自动降频。</value>
   </data>
+  <data name="Bench.OverallUnreliable" xml:space="preserve">
+    <value>结果波动过大，无法给出总体数值。请重新运行基准测试。</value>
+  </data>
+  <data name="Bench.ImplausibleNote" xml:space="preserve">
+    <value>未比较：对同一处理器而言，该读数不可能正确。请重新测量。</value>
+  </data>
+  <data name="Bench.WarnImplausible" xml:space="preserve">
+    <value>{0}：有读数对此电脑而言不可能正确，因此未计入。请重新测量。</value>
+  </data>
+  <data name="Bench.TestChanged" xml:space="preserve">
+    <value>未比较：RPCD 更新后，此测试的测量方式已改变。请重新运行修复前的基准测试。</value>
+  </data>
   <data name="Bench.WarnPowerPlan" xml:space="preserve">
     <value>电源计划已从 {0} 更改为 {1}（属于修复项或期间发生变更）。</value>
   </data>
