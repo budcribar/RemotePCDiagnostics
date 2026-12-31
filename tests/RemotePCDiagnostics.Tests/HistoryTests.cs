@@ -1,6 +1,7 @@
 using RemotePCDiagnostics.Core;
 using RemotePCDiagnostics.Core.History;
 using RemotePCDiagnostics.Core.Areas;
+using RemotePCDiagnostics.Core.Benchmarks;
 using RemotePCDiagnostics.Core.Logging;
 using RemotePCDiagnostics.Core.Session;
 
@@ -35,6 +36,96 @@ public sealed class HistoryTests
 
     private static HistoryEntry E(DateTimeOffset t, string module = "CpuStress", string outcome = "OK", double? dur = 60, (string, string)[]? m = null) =>
         new(t, module, module + " test", outcome, "summary", dur, null, (m ?? []).Select(x => new HistoryMeasurement(x.Item1, x.Item2)).ToList(), "PC1", "1.0");
+
+    [Fact]
+    public async Task An_undo_is_listed_in_history_but_not_counted_as_a_fix()
+    {
+        var journal = new Core.Changes.MemoryChangeJournal();
+        journal.Add(Core.Changes.ChangeRecord.New(Core.Changes.ChangeKind.NotUndoable, "KB1", null, "Installed KB1", "tech"));
+        journal.Add(Core.Changes.ChangeRecord.New(Core.Changes.ChangeKind.TempFiles, "temp", null, "Deleted temp files", "tech"));
+        var kept = Core.Changes.ChangeRecord.New(Core.Changes.ChangeKind.Transparency, "", "1", "Transparency off", "tech");
+        journal.Add(kept);
+        var events = new List<string>();
+        var undo = new Core.Changes.UndoService(journal, new SystemCommandRunner(new NoLauncher()), events: (_, t) => events.Add(t));
+        await undo.UndoChangeAsync(kept.Id, "Remote user", TestContext.Current.CancellationToken); // no memory system here: it fails and stays
+        await undo.UndoAllAsync("Remote user", TestContext.Current.CancellationToken);
+
+        var at = DateTimeOffset.UtcNow;
+        var entries = events.Select(t => HistoryEventParser.Parse(t, at)!).ToList();
+        Assert.Equal(2, entries.Count);
+        Assert.All(entries, e => Assert.True(HistorySummary.IsFixEntry(e)));
+        Assert.Equal("Transparency off — Not available.", entries[0].Summary);
+        Assert.Empty(entries[0].Details!);
+        Assert.Equal(3, entries[1].Details!.Count);
+        Assert.Contains(entries[1].Details!, d => d.StartsWith("LEFT AS IS: Installed KB1", StringComparison.Ordinal));
+
+        var good = HistoryEventParser.Parse("Undo selected changes (2)\r\nActor: Kim\r\nResult: 2 of 2 changes undone.\r\n  OK: Fast Startup off — Fast Startup is on again.\r\n  OK: Widgets off — Back.", at)!;
+        var impact = HistorySummary.Build([.. entries, good]);
+        Assert.Equal((0, 0, 0), (impact.TotalFixesCount, impact.SuccessfulFixesCount, impact.TotalRunsCount));
+        Assert.Equal(3, impact.Fixes.Count);
+        var listed = impact.Fixes.Single(f => f.Actor == "Kim");
+        Assert.Equal((true, true, false, "2 of 2 changes undone."), (listed.Success, listed.Undo, listed.Skipped, listed.Summary));
+        var day = Assert.Single(HistorySummary.GroupFixesByDay(impact.Fixes, at.ToLocalTime()));
+        Assert.Equal((0, 0, 2), (day.FixCount, day.AppliedCount, day.FailedCount));
+        Assert.Empty(HistorySummary.MatchUndoableChanges([listed with { Summary = kept.Label }], [kept]));
+
+        using var doc = System.Text.Json.JsonDocument.Parse(AgentExports.History([], [listed], "All", true));
+        var fix = doc.RootElement.GetProperty("fixes")[0];
+        Assert.True(fix.GetProperty("undo").GetBoolean());
+        Assert.Equal(2, fix.GetProperty("details").GetArrayLength());
+        Assert.False(fix.TryGetProperty("skipped", out _));
+    }
+
+    private sealed class NoLauncher : Core.Osquery.IProcessLauncher
+    {
+        public Task<Core.Osquery.ProcessResult> RunAsync(string fileName, IReadOnlyList<string> arguments, TimeSpan timeout, CancellationToken cancellationToken) =>
+            throw new InvalidOperationException("nothing should run");
+    }
+
+    [Fact]
+    public void Every_store_reads_undos()
+    {
+        Assert.Contains("EventID=1600", EventLogHistoryStore.BuildXPath(null));
+        var dir = Path.Combine(Path.GetTempPath(), "rpd-hist-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            var store = new FileHistoryStore(dir);
+            store.Write(new LogEntry(LogEventIds.Undo, LogLevel.Information, "Undo one change\r\nActor: Kim\r\n  OK: Widgets off — Back."));
+            Assert.Equal("Widgets off — Back.", Assert.Single(store.Read(null).Entries).Summary);
+        }
+        finally { Directory.Delete(dir, recursive: true); }
+    }
+
+    [Fact]
+    public void A_skipped_restore_point_is_neither_applied_nor_failed()
+    {
+        var rec = new RemediationRecord(DateTime.Now, "Local user", RemediationKind.CreateRestorePoint, "C", true, "Windows skipped creating a new restore point.", Skipped: true);
+        var entry = HistoryEventParser.Parse(HistorySummary.FormatRemediationEvent(rec, "PC", "1.0"), DateTimeOffset.Now)!;
+        Assert.Equal("Skipped", entry.Outcome);
+        var impact = HistorySummary.Build([entry]);
+        var fix = Assert.Single(impact.Fixes);
+        Assert.Equal((false, true), (fix.Success, fix.Skipped));
+        Assert.Equal((0, 0), (impact.TotalFixesCount, impact.SuccessfulFixesCount));
+        var day = Assert.Single(HistorySummary.GroupFixesByDay(impact.Fixes, DateTimeOffset.Now));
+        Assert.Equal((0, 0), (day.AppliedCount, day.FailedCount));
+    }
+
+    [Fact]
+    public void A_benchmark_pass_keeps_its_numbers()
+    {
+        BenchmarkRun Run(BenchmarkPhase phase, double score) => new(phase, DateTimeOffset.UtcNow, new BenchmarkConditions(false, 55, "Balanced"),
+            [new(BenchmarkKind.Speedometer, [score]), new(BenchmarkKind.DiskLatency, [0.2, 0.3, 0.4]), new(BenchmarkKind.BootTime, [], Note: "no boot recorded"),
+             new(BenchmarkKind.CpuSingle, [50], Unreliable: true)]);
+        var (before, after) = (Run(BenchmarkPhase.Before, 10), Run(BenchmarkPhase.After, 14));
+        var result = new DiagnosticResult("Benchmark", DiagnosticStatus.Ok, "done", DateTimeOffset.UtcNow, new BenchmarkDiagnosticResults(before, after, after));
+        var entry = HistoryEventParser.Parse(ResultEventLogger.Format(result, null, null, new ResultEventContext(_ => "Benchmark", () => "PC", "1.0")), DateTimeOffset.UtcNow)!;
+        Assert.Equal(["Speedometer", "DiskLatency", "CpuSingle"], entry.Measurements.Select(m => m.Name));
+        Assert.Equal(Benchmarks.Info(BenchmarkKind.DiskLatency).Show(0.3), entry.Measurement("DiskLatency"));
+        Assert.EndsWith("(unreliable)", entry.Measurement("CpuSingle"));
+        Assert.Contains("Pass: After", entry.Details!);
+        Assert.Equal(3, HistoryPresentation.Measurements(entry).Count);
+    }
 
     private const string OldFormat = "Test result: CpuStress\r\nOutcome: OK\r\nSummary: Passed: no errors\r\nDuration: 61.2 s\r\nStress suite: short run\r\nFinished: 2026-10-30T08:10:00.0000000-06:00\r\nDetails:\r\n  Outcome: Passed\r\n  Ran: 60.0 s\r\n  MaxCpuTemperatureC: 81.5\r\n  SensorsAvailable: yes\r\n  Headline: Passed with flying colours";
 
@@ -90,8 +181,8 @@ public sealed class HistoryTests
     [Fact]
     public void XPath_FiltersProviderIdAndRange()
     {
-        Assert.Equal("*[System[Provider[@Name='RemotePCDiagnostics'] and (EventID=1100 or EventID=1400)]]", EventLogHistoryStore.BuildXPath(null));
-        Assert.Equal("*[System[Provider[@Name='RemotePCDiagnostics'] and (EventID=1100 or EventID=1400) and TimeCreated[timediff(@SystemTime) <= 86400000]]]", EventLogHistoryStore.BuildXPath(TimeSpan.FromHours(24)));
+        Assert.Equal("*[System[Provider[@Name='RemotePCDiagnostics'] and (EventID=1100 or EventID=1400 or EventID=1600)]]", EventLogHistoryStore.BuildXPath(null));
+        Assert.Equal("*[System[Provider[@Name='RemotePCDiagnostics'] and (EventID=1100 or EventID=1400 or EventID=1600) and TimeCreated[timediff(@SystemTime) <= 86400000]]]", EventLogHistoryStore.BuildXPath(TimeSpan.FromHours(24)));
         var memEvt = HistoryEventParser.Parse("Memory suggestion applied\r\nActor: Remote user\r\nSuggestion: close-chrome\r\nAction: CloseApp\r\nTarget: chrome\r\nFreed memory bytes: 671088640\r\nResult: Success\r\nMessage: Done: Closed Chrome. Freed about 640 MB. Available RAM 4.0 → 4.6 GB.", DateTimeOffset.UtcNow)!;
         Assert.Equal(HistorySummary.MemoryFixModuleId, memEvt.Module);
         Assert.Equal("OK", memEvt.Outcome);

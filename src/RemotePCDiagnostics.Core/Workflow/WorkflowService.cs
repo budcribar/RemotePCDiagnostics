@@ -1324,12 +1324,22 @@ public sealed partial class WorkflowService(
     }
 
     /// <summary>The speed of this run: as kept with its report, or what is measured so far.</summary>
-    public WorkflowSpeed Speed => State.Speed ?? new(bench.Before, bench.After);
+    public WorkflowSpeed Speed => State.Speed ?? (State is { FinishedUtc: { } finished } s && (s.ReportHtml ?? s.ReportPath) is not null
+        // A report written before runs kept their own numbers: passes measured after it was written aren't about it.
+        ? new(UpTo(bench.Before, finished), UpTo(bench.After, finished))
+        : new(bench.Before, bench.After));
+
+    private static BenchmarkRun? UpTo(BenchmarkRun? run, DateTimeOffset finished) => run is not null && run.TimeUtc <= finished ? run : null;
+
+    /// <summary>The speed as it belongs to this run, for its page and exports: null when the run's service didn't measure it, or nothing did yet.</summary>
+    public WorkflowSpeed? MeasuredSpeed => ReviewBenchmark is null ? null
+        : State.Stage is WorkflowStage.Done or WorkflowStage.Cancelled or WorkflowStage.Failed ? Speed
+        : State.Stage == WorkflowStage.Review ? new(Speed.Before, null) : null;
 
     private string? SaveAndStoreReport(DateTimeOffset when, ShopBranding? branding, string? preferredPath = null)
     {
-        if (State.Speed is null) Save(s => s with { Speed = new(bench.Before, bench.After) });
         var speed = Speed;
+        if (State.Speed is null) Save(s => s with { Speed = speed });
         string? path = preferredPath;
         if (string.IsNullOrWhiteSpace(path))
         {

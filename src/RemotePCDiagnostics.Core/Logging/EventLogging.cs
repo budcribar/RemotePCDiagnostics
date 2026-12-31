@@ -207,6 +207,10 @@ public sealed class ResultEventLogger
         {
             case null: break;
             case AreaReport: break; // Card observations are recorded once, under Measurements.
+            case BenchmarkDiagnosticResults bench: // The numbers are under Measurements; here, which pass they are from and how the two compare.
+                sb.Append("  Pass: ").AppendLine(bench.Latest.Phase == Benchmarks.BenchmarkPhase.After ? "After" : "Before");
+                if (bench is { Before: { } first, After: { } second } && ReferenceEquals(bench.Latest, second)) sb.Append("  Compared with before: ").AppendLine(Benchmarks.BenchmarkComparison.Build(first, second).OverallText);
+                break;
             case Exception ex: sb.Append("  Error: ").Append(ex.GetType().Name).Append(": ").AppendLine(ex.Message); break;
             case ModuleAvailability a: sb.Append("  Unavailable: ").AppendLine(a.Reason); break;
             case SecurityAuditReport sec:
@@ -253,6 +257,14 @@ public sealed class ResultEventLogger
                     if (g.Hottest is { } h) list.Add(($"Hottest {g.Title}", History.MeasurementFormat.Round("Hottest", h)));
                 var fans = rep.Groups.FirstOrDefault(g => g.Id == "fans")?.Readings.Count ?? 0;
                 list.Add(("Fans", fans.ToString(CultureInfo.InvariantCulture)));
+                return list;
+            case BenchmarkDiagnosticResults bench:
+                foreach (var m in bench.Latest.Measurements)
+                {
+                    if (list.Count >= 40) break;
+                    if (m.Median is not { } median) continue; // not measured on this PC
+                    list.Add((m.Kind.ToString(), Benchmarks.Benchmarks.Info(m.Kind).Show(median) + (m.Unreliable ? " (unreliable)" : "")));
+                }
                 return list;
             case PointerTestDiagnosticPayload ptr:
                 AppendPointerMeasurements(list, ptr.Pointer);

@@ -1112,6 +1112,8 @@ public sealed class AgentHubWorker(
                             {
                                 Log($"Failed to persist per-agent credential: {ex.Message}");
                             }
+                            // A PC enrolled by invite had nothing to upload its hardware with when it connected.
+                            TriggerHardwareSyncOnConnect(Environment.MachineName, token);
                         }
                         break;
                 }
@@ -2172,8 +2174,7 @@ public sealed class AgentHubWorker(
 
     private void TriggerHardwareSyncOnConnect(string machineName, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(config.Key)
-            || !config.Key.Trim().StartsWith(RemotePCDiagnostics.Core.Workflow.ShopRelayClient.ApiKeyPrefix, StringComparison.Ordinal)
+        if (RemotePCDiagnostics.Core.Workflow.ShopRelayClient.UploadCredential(config.Key, config.AgentToken) is not { } credential
             || !RemotePCDiagnostics.Core.Workflow.ShopRelayClient.TryParseRelayUri(config.Server, out var relayUri)
             || relayUri is null)
             return;
@@ -2184,7 +2185,7 @@ public sealed class AgentHubWorker(
             {
                 await RemotePCDiagnostics.Core.Benchmarks.HardwareSyncService.SyncIfChangedAsync(
                     relayUri,
-                    config.Key,
+                    credential,
                     config.MachineId,
                     machineName,
                     AgentPaths.ProgramDataDir(),

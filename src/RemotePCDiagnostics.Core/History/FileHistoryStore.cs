@@ -6,7 +6,7 @@ namespace RemotePCDiagnostics.Core.History;
 /// <summary>
 /// File-backed diagnostic &amp; remediation history for non-Windows hosts (Linux and macOS, where there is no Windows Event Log).
 /// Writes one JSON object per line to <c>events.jsonl</c> in the state folder (the same wire format as <see cref="Simulation.SimulatedEventLog"/>)
-/// and reads back Event 1100 (<see cref="LogEventIds.TestResult"/>) and 1200 (<see cref="LogEventIds.MemorySuggestion"/>) entries via
+/// and reads back the events History shows (<see cref="EventLogHistoryStore.IsHistoryEvent"/>) via
 /// <see cref="HistoryEventParser"/>. Optionally merges read-only entries from additional folders (such as the Linux root Agent's state folder)
 /// so scheduled Agent runs appear alongside interactive app runs.
 /// </summary>
@@ -103,7 +103,7 @@ public sealed class FileHistoryStore : ILogSink, IHistoryStore
             Line? line;
             try { line = JsonSerializer.Deserialize<Line>(r, Json); }
             catch (JsonException) { continue; } // a line cut short by a crash or reboot
-            if (line is null || line.Id is not (LogEventIds.TestResult or LogEventIds.MemorySuggestion) || line.Time < since) continue;
+            if (line is null || !EventLogHistoryStore.IsHistoryEvent(line.Id) || line.Time < since) continue;
             if (HistoryEventParser.Parse(line.Message, line.Time) is { } e) entries.Add(e);
         }
     }

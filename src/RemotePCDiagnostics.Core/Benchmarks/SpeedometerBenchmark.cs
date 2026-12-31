@@ -692,6 +692,76 @@ public static class SpeedometerProcessRunner
             && parent.TrimEnd('\\', '/').Equals(tempRoot.TrimEnd('\\', '/'), StringComparison.OrdinalIgnoreCase);
     }
 
+    /// <summary>
+    /// The browser's command line. The three throttling switches are the ones browser automation uses: without them Chromium may slow a
+    /// page down when it takes its window for hidden or covered, and a headless one started by an app with no window has nothing on screen.
+    /// </summary>
+    public static IReadOnlyList<string> BrowserArguments(string profileDir, string runUrl) =>
+    [
+        "--headless=new",
+        $"--user-data-dir={profileDir}",
+        "--no-first-run",
+        "--no-default-browser-check",
+        "--disable-extensions",
+        "--disable-sync",
+        "--disable-background-timer-throttling",
+        "--disable-backgrounding-occluded-windows",
+        "--disable-renderer-backgrounding",
+        "--remote-debugging-address=127.0.0.1",
+        "--remote-debugging-port=0",
+        runUrl,
+    ];
+
+    /// <summary>
+    /// Gives this run's browser processes normal priority and keeps them out of Windows efficiency mode, which Windows 11 may use for
+    /// programs with nothing on screen (see <see cref="Stress.StressThreadQos"/>): RPCD without a window would measure a slower browser
+    /// than RPCD with one. Best effort; returns how many processes took it.
+    /// </summary>
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
+    private static int RunAtFullSpeed(string profileDir)
+    {
+        var done = 0;
+        try
+        {
+            using var searcher = new System.Management.ManagementObjectSearcher(
+                $"SELECT ProcessId FROM Win32_Process WHERE CommandLine LIKE '%{Path.GetFileName(profileDir)}%'");
+            using var results = searcher.Get();
+            foreach (var mo in results)
+            {
+                using (mo)
+                {
+                    if (mo["ProcessId"] is not uint pid) continue;
+                    try
+                    {
+                        using var p = Process.GetProcessById((int)pid);
+                        p.PriorityClass = ProcessPriorityClass.Normal;
+                        // ControlMask says we decide execution speed; StateMask 0 says "not throttled".
+                        var state = new ProcessPowerThrottlingState { Version = 1, ControlMask = ExecutionSpeed, StateMask = 0 };
+                        if (SetProcessInformation(p.Handle, ProcessPowerThrottling, ref state, (uint)System.Runtime.InteropServices.Marshal.SizeOf<ProcessPowerThrottlingState>())) done++;
+                    }
+                    catch { /* already gone, or Windows refused */ }
+                }
+            }
+        }
+        catch { /* WMI unavailable: leave them */ }
+        return done;
+    }
+
+    private const int ProcessPowerThrottling = 4; // PROCESS_INFORMATION_CLASS
+    private const uint ExecutionSpeed = 0x1;
+
+    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+    private struct ProcessPowerThrottlingState
+    {
+        public uint Version;
+        public uint ControlMask;
+        public uint StateMask;
+    }
+
+    [System.Runtime.InteropServices.DllImport("kernel32.dll", ExactSpelling = true, SetLastError = true)]
+    [return: System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)]
+    private static extern bool SetProcessInformation(IntPtr process, int informationClass, ref ProcessPowerThrottlingState information, uint size);
+
     public static async Task<SpeedometerResult> RunAsync(
         SpeedometerBrowser browser,
         string assetsRootDir,
@@ -709,15 +779,7 @@ public static class SpeedometerProcessRunner
         var runUrl = $"{server.BaseUri}?startAutomatically=true";
 
         var psi = new ProcessStartInfo(browser.ExecutablePath) { UseShellExecute = false, CreateNoWindow = true };
-        psi.ArgumentList.Add("--headless=new");
-        psi.ArgumentList.Add($"--user-data-dir={profileDir}");
-        psi.ArgumentList.Add("--no-first-run");
-        psi.ArgumentList.Add("--no-default-browser-check");
-        psi.ArgumentList.Add("--disable-extensions");
-        psi.ArgumentList.Add("--disable-sync");
-        psi.ArgumentList.Add("--remote-debugging-address=127.0.0.1");
-        psi.ArgumentList.Add("--remote-debugging-port=0");
-        psi.ArgumentList.Add(runUrl);
+        foreach (var argument in BrowserArguments(profileDir, runUrl)) psi.ArgumentList.Add(argument);
 
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct);
         linked.CancelAfter(timeout);
@@ -738,6 +800,9 @@ public static class SpeedometerProcessRunner
             var wsUri = await CdpClient.DiscoverPageWebSocketAsync(cdpPort.Value, TimeSpan.FromSeconds(10), linked.Token).ConfigureAwait(false);
             if (wsUri is null)
                 return new(null, browser.Engine, browser.DisplayName, browser.Version, Note: $"Could not attach to {browser.DisplayName} benchmark tab.");
+
+            if (OperatingSystem.IsWindows())
+                log.Info($"[benchmark] speedometer: {RunAtFullSpeed(profileDir)} browser process(es) kept out of efficiency mode");
 
             port = cdpPort;
             await using var cdp = new CdpClient();

@@ -117,7 +117,8 @@ public sealed record RemediationRecord(
     int RemovedFiles = 0,
     long FreedMemoryBytes = 0,
     int UpdatesInstalled = 0,
-    string Origin = "");
+    string Origin = "",
+    bool Skipped = false);
 
 /// <summary>
 /// Plans, executes, and audits one-click automated fixes across the 4 diagnostic remediation areas:
@@ -707,7 +708,8 @@ public sealed class RemediationService(
             result.RemovedFiles,
             result.FreedMemoryBytes,
             result.UpdatesInstalled,
-            origin);
+            origin,
+            result.Skipped);
         return result;
     }
 
@@ -779,7 +781,8 @@ public sealed class RemediationService(
         int removedFiles = 0,
         long freedMemoryBytes = 0,
         int updatesInstalled = 0,
-        string origin = "")
+        string origin = "",
+        bool skipped = false)
     {
         var rec = new RemediationRecord(
             DateTime.Now,
@@ -792,14 +795,15 @@ public sealed class RemediationService(
             removedFiles,
             freedMemoryBytes,
             updatesInstalled,
-            origin);
+            origin,
+            skipped);
         lock (_gate)
         {
             _recent.Insert(0, rec);
             if (_recent.Count > MaxRecent) _recent.RemoveAt(_recent.Count - 1);
             _recentSnapshot = _recent.ToArray();
         }
-        Log($"AUDIT when={rec.When:O} actor='{actor}' kind={kind} target='{target}' success={success} freedDisk={freedDiskBytes} freedMem={freedMemoryBytes} message='{message}'");
+        Log($"AUDIT when={rec.When:O} actor='{actor}' kind={kind} target='{target}' success={success} skipped={skipped} freedDisk={freedDiskBytes} freedMem={freedMemoryBytes} message='{message}'");
         try { ActionCompleted?.Invoke(rec); } catch (Exception ex) { LogError($"ActionCompleted handler failed: {ex}"); }
         return rec;
     }

@@ -76,7 +76,7 @@ public sealed class ServicePageTests : BunitContext
 
     private IDiagnosticModule Module(string slug) => new FakeModule(slug, async ct => { _ran.Enqueue(slug); await _hold.WaitAsync(ct); return _finds.GetValueOrDefault(slug) ?? Area(slug, DiagnosticStatus.Ok); });
 
-    private WorkflowService Make(MemorySuggestionService? memory = null, bool cooling = false)
+    private WorkflowService Make(MemorySuggestionService? memory = null, bool cooling = false, IWorkflowStore? store = null)
     {
         if (_diag is null)
         {
@@ -88,7 +88,7 @@ public sealed class ServicePageTests : BunitContext
         }
         var fixes = new RemediationService(new SystemCommandRunner(new ScriptedLauncher((_, _) => ScriptedLauncher.Ok("{}"))), new SessionContext(SessionMode.Remote),
             settings: new FakeSystemSettings { DefaultDns = "" });
-        var flow = new WorkflowService(_diag, _results, fixes, _bench, _sys, _store, memory, session: new SessionContext(SessionMode.Remote), delay: (_, _) => Task.CompletedTask)
+        var flow = new WorkflowService(_diag, _results, fixes, _bench, _sys, store ?? _store, memory, session: new SessionContext(SessionMode.Remote), delay: (_, _) => Task.CompletedTask)
         {
             Tests = _tests,
         };
@@ -296,6 +296,27 @@ public sealed class ServicePageTests : BunitContext
         Assert.Equal(measured.TimeUtc, flow.Speed.Before!.TimeUtc);
         Assert.Equal(measured.TimeUtc, flow.ReviewBenchmark!.TimeUtc);
         Assert.Contains("report-speed-once", flow.State.ReportHtml);
+
+        // The portal reads the run's own numbers, not the later ones.
+        using (var doc = System.Text.Json.JsonDocument.Parse((await Portal(flow).StateAsync(new(), Xunit.TestContext.Current.CancellationToken)).Json))
+        {
+            var speed = doc.RootElement.GetProperty("speed");
+            Assert.Equal(measured.TimeUtc.ToString("O"), speed.GetProperty("beforeAt").GetString());
+            Assert.Equal("DiskLatency", speed.GetProperty("tests")[0].GetProperty("id").GetString());
+            Assert.False(speed.TryGetProperty("afterAt", out _));
+            Assert.True(doc.RootElement.TryGetProperty("checksStartedAt", out _));
+        }
+
+        // A report saved before runs kept their own numbers doesn't take over a later benchmark's, on the page or when it's written again.
+        var saved = new FlowStore();
+        saved.Save(flow.State with { Speed = null });
+        var old = Make(store: saved);
+        Assert.Null(old.Speed.Before);
+        Assert.Null(old.MeasuredSpeed);
+        old.RefreshReportBranding();
+        Assert.Equal(new WorkflowSpeed(null, null), old.State.Speed);
+        saved.Save(flow.State with { Speed = null, FinishedUtc = DateTimeOffset.UtcNow.AddMinutes(1) }); // the pass from before it finished is its own
+        Assert.NotNull(Make(store: saved).Speed.Before);
     }
 
     private static DiagnosticResult OldCooling(DateTimeOffset at)

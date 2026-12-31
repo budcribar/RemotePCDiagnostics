@@ -59,7 +59,7 @@ public sealed class SimulatedEventLog : ILogSink, IHistoryStore
             var entries = new List<HistoryEntry>();
             foreach (var line in ReadLines())
             {
-                if (line.Id is not (LogEventIds.TestResult or LogEventIds.MemorySuggestion) || line.Time < since) continue;
+                if (!EventLogHistoryStore.IsHistoryEvent(line.Id) || line.Time < since) continue;
                 if (HistoryEventParser.Parse(line.Message, line.Time) is { } e) entries.Add(e);
             }
             return new(entries.OrderByDescending(e => e.TimeUtc).Take(EventLogHistoryStore.MaxEvents).ToList(), true);

@@ -103,7 +103,10 @@
                                 }
                             </span>
                             <span class="history-day-summary">
-                                <span class="chip chip-na">@(fixGroup.Fixes.Count == 1 ? L("History.FixCountOne") : L("History.FixCountMany", fixGroup.Fixes.Count))</span>
+                                @if (fixGroup.FixCount > 0)
+                                {
+                                    <span class="chip chip-na">@(fixGroup.FixCount == 1 ? L("History.FixCountOne") : L("History.FixCountMany", fixGroup.FixCount))</span>
+                                }
                                 @if (fixGroup.AppliedCount > 0)
                                 {
                                     <span class="chip chip-ok"><span class="dot dot-ok"></span>@L("History.AppliedCount", fixGroup.AppliedCount)</span>
@@ -126,13 +129,18 @@
                             <td>@fx.Category</td>
                             <td>@fx.Actor</td>
                             <td class="history-result">
-                                <span class="history-status"><span class="dot dot-@(fx.Success ? "ok" : "warning")"></span>@(fx.Success ? L("History.StatusApplied") : L("History.StatusFailed"))</span>
+                                <span class="history-status"><span class="dot dot-@(fx.Skipped ? "neutral" : fx.Success ? "ok" : "warning")"></span>@FixStatus(fx)</span>
                                 @if (fx.ImpactBadge is { } badge)
                                 {
                                     <span class="chip chip-ok" style="margin-left: var(--space-3);">@badge</span>
                                 }
                             </td>
-                            <td class="summary">@fx.Summary</td>
+                            <td class="summary">@fx.Summary
+                                @if (fx.Details.Count > 0)
+                                {
+                                    <ul class="meta" data-testid="history-fix-details">@foreach (var line in fx.Details) { <li>@line</li> }</ul>
+                                }
+                            </td>
                             @if (hasUndoableFixes)
                             {
                                 <td class="history-fix-actions">
@@ -498,6 +506,9 @@ else
     }
 
     public void Dispose() { _disposed = true; Store.Changed -= OnResult; Journal.Changed -= OnJournalChanged; }
+
+    private static string FixStatus(FixHistoryItem fix) =>
+        fix.Skipped ? CoreText.L("Status.Skipped") : !fix.Success ? L("History.StatusFailed") : fix.Undo ? CoreText.L("ReportTag.Undone") : L("History.StatusApplied");
 
     private static string Dot(string outcome) => outcome switch
     {

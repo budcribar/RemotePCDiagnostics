@@ -45,7 +45,7 @@ public static class HardwareSyncService
         CancellationToken ct = default)
     {
         var trimmedKey = apiKey?.Trim() ?? "";
-        if (!trimmedKey.StartsWith(ShopRelayClient.ApiKeyPrefix, StringComparison.Ordinal) || trimmedKey.Length <= ShopRelayClient.ApiKeyPrefix.Length)
+        if (!ShopRelayClient.IsUploadCredential(trimmedKey))
             return HardwareSyncOutcome.Skipped;
         if (string.IsNullOrWhiteSpace(machineId))
             return HardwareSyncOutcome.Skipped;

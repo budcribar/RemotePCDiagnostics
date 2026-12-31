@@ -88,6 +88,31 @@ public abstract record ShopBenchmarkUploadResult
 public sealed partial class ShopRelayClient(HttpClient? httpClient = null, ILogger? log = null)
 {
     public const string ApiKeyPrefix = "rpd_live_";
+
+    /// <summary>What the token starts with that Admin gives each enrolled Agent. It speaks for that one computer only.</summary>
+    public const string AgentTokenPrefix = "rpd_agt_";
+
+    /// <summary>Names the computer an Agent token belongs to; Admin looks the token up by it.</summary>
+    public const string MachineIdHeader = "X-Rpcd-Machine-Id";
+
+    /// <summary>
+    /// What this PC's Agent uploads its results with: the shop API key when it has one, otherwise its own Agent token (a PC enrolled by
+    /// invite never gets the shop's key). Null when it isn't enrolled. Only the Agent holds these; the app asks it to upload.
+    /// </summary>
+    public static string? UploadCredential(string? shopKey, string? agentToken) =>
+        shopKey?.Trim() is { } key && key.StartsWith(ApiKeyPrefix, StringComparison.Ordinal) && IsUploadCredential(key) ? key
+        : agentToken?.Trim() is { } token && token.StartsWith(AgentTokenPrefix, StringComparison.Ordinal) && IsUploadCredential(token) ? token
+        : null;
+
+    /// <summary>A shop API key or an Agent token, by its form.</summary>
+    public static bool IsUploadCredential(string? value) =>
+        value is not null && new[] { ApiKeyPrefix, AgentTokenPrefix }.Any(p => value.StartsWith(p, StringComparison.Ordinal) && value.Length > p.Length);
+
+    private static void AddUploadCredential(HttpRequestMessage req, string credential, string machineId)
+    {
+        req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", credential);
+        if (credential.StartsWith(AgentTokenPrefix, StringComparison.Ordinal)) req.Headers.TryAddWithoutValidation(MachineIdHeader, machineId.Trim());
+    }
     public const string KindQaCertificate = "qa_certificate";
     public const string KindServiceReport = "service_report";
     public const string DefaultShopPortalUrl = RemotePCDiagnostics.Agent.Core.RpcdDomains.DefaultPortalOrigin;
@@ -324,7 +349,7 @@ public sealed partial class ShopRelayClient(HttpClient? httpClient = null, ILogg
 
     /// <summary>
     /// Uploads this PC's hardware specification snapshot to <c>POST {shopApiBase}/api/hardware</c> with the shop's
-    /// <c>Bearer rpd_live_...</c> key (called by the Agent on first connect and whenever hardware changes).
+    /// <c>Bearer rpd_live_...</c> key or the Agent's own token (called by the Agent on first connect and whenever hardware changes).
     /// </summary>
     public async Task<bool> UploadHardwareAsync(Uri relayServerUri, string apiKey, string machineId, string machineName,
         Benchmarks.BenchmarkHardware hardware, CancellationToken ct = default)
@@ -332,7 +357,7 @@ public sealed partial class ShopRelayClient(HttpClient? httpClient = null, ILogg
         ArgumentNullException.ThrowIfNull(relayServerUri);
         ArgumentNullException.ThrowIfNull(hardware);
         var trimmedKey = apiKey?.Trim() ?? "";
-        if (!trimmedKey.StartsWith(ApiKeyPrefix, StringComparison.Ordinal) || trimmedKey.Length <= ApiKeyPrefix.Length)
+        if (!IsUploadCredential(trimmedKey))
             return false;
         if (string.IsNullOrWhiteSpace(machineId))
             return false;
@@ -348,7 +373,7 @@ public sealed partial class ShopRelayClient(HttpClient? httpClient = null, ILogg
             {
                 Content = new StringContent(JsonSerializer.Serialize(payload, WriteJsonOptions), Encoding.UTF8, "application/json"),
             };
-            req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", trimmedKey);
+            AddUploadCredential(req, trimmedKey, machineId);
             req.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
 
             using var resp = await _http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
@@ -373,7 +398,7 @@ public sealed partial class ShopRelayClient(HttpClient? httpClient = null, ILogg
 
     /// <summary>
     /// Uploads this PC's benchmark results and hardware to <c>POST {shopApiBase}/api/benchmarks</c> with the shop's <c>Bearer rpd_live_...</c>
-    /// key, the same authenticated Admin API hosted reports use. Admin keeps the latest upload per computer and ranks the shop's computers.
+    /// key, or the Agent's own token (<see cref="UploadCredential"/>). Admin keeps the latest upload per computer and ranks the shop's computers.
     /// </summary>
     public async Task<ShopBenchmarkUploadResult> UploadBenchmarkAsync(Uri relayServerUri, string apiKey, Benchmarks.BenchmarkUploadRequest request,
         CancellationToken ct = default)
@@ -381,8 +406,8 @@ public sealed partial class ShopRelayClient(HttpClient? httpClient = null, ILogg
         ArgumentNullException.ThrowIfNull(relayServerUri);
         ArgumentNullException.ThrowIfNull(request);
         var trimmedKey = apiKey?.Trim() ?? "";
-        if (!trimmedKey.StartsWith(ApiKeyPrefix, StringComparison.Ordinal) || trimmedKey.Length <= ApiKeyPrefix.Length)
-            return new ShopBenchmarkUploadResult.InvalidRequest("Shop API key must start with 'rpd_live_'.");
+        if (!IsUploadCredential(trimmedKey))
+            return new ShopBenchmarkUploadResult.InvalidRequest("A shop API key (rpd_live_...) or this PC's Agent sign-in is needed to upload.");
         if (request.Results.Count == 0)
             return new ShopBenchmarkUploadResult.InvalidRequest("no_results");
 
@@ -396,7 +421,7 @@ public sealed partial class ShopRelayClient(HttpClient? httpClient = null, ILogg
             {
                 Content = new StringContent(JsonSerializer.Serialize(request, WriteJsonOptions), Encoding.UTF8, "application/json"),
             };
-            req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", trimmedKey);
+            AddUploadCredential(req, trimmedKey, request.MachineId);
             req.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
 
             using var resp = await _http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);

@@ -337,17 +337,17 @@ public static class FixCatalog
             var needsSource = dr!.Message.Contains("cannot be repaired", StringComparison.OrdinalIgnoreCase)
                 || string.Equals(dr.Message, DismScanHealthModule.CannotBeRepairedSummary, StringComparison.OrdinalIgnoreCase);
             var a = new AreaAction(RemediationKind.RepairComponentStore, "Repair Windows component store", needsSource ? "needs-source" : "", "Windows component store");
-            var why = $"DISM ScanHealth: {dr.Message} (scan {When(dr)})."
-                + (needsSource ? " Needs a repair source: Windows Update (internet) or matching installation media; it may still fail." : "")
-                + " Runs before SFC; can take 10–30 minutes.";
+            var why = Localization.CoreText.L("Repair.DismWhy", dr.Message.TrimEnd('.', '。'), When(dr))
+                + (needsSource ? " " + Localization.CoreText.L("Repair.DismNeedsSource") : "")
+                + " " + Localization.CoreText.L("Repair.DismTime");
             fixes.Add(new(RemediationId(a), WindowsRepair.DismTitle, why, LocalizedArea(RepairArea), SuggestionRisk.Medium, FixSource.Remediation, DismRepairOrder,
                 Remediation: a, NeedsAdmin: true, Slow: true, Undo: Changes.Undoability.Of(a.Kind), DefaultOn: true, AreaKey: RepairArea));
         }
         if (dism || sfc)
         {
             var a = new AreaAction(RemediationKind.RepairSystemFiles, "Repair protected system files", "", "Protected system files");
-            var why = (sfc ? $"SFC verify-only: {sr!.Message} (scan {When(sr)})." : "Runs after the DISM repair so protected files are restored from the repaired store.")
-                + " Can take 10–20 minutes.";
+            var why = (sfc ? Localization.CoreText.L("Repair.SfcWhy", sr!.Message.TrimEnd('.', '。'), When(sr)) : Localization.CoreText.L("Repair.SfcAfterDism"))
+                + " " + Localization.CoreText.L("Repair.SfcTime");
             fixes.Add(new(RemediationId(a), WindowsRepair.SfcTitle, why, LocalizedArea(RepairArea), SuggestionRisk.Medium, FixSource.Remediation, SfcRepairOrder,
                 Remediation: a, NeedsAdmin: true, Slow: true, Undo: Changes.Undoability.Of(a.Kind), DefaultOn: true, AreaKey: RepairArea));
         }

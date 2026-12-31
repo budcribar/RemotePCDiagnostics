@@ -141,11 +141,14 @@ public sealed class EventLogHistoryStore(Func<string, int, IEnumerable<RawHistor
     public const string ProviderName = "RemotePCDiagnostics";
     public const int MaxEvents = 5000;
 
-    /// <summary>XPath for 1100 events of our provider, optionally within the last <paramref name="within"/>.</summary>
+    /// <summary>The events History reads: finished tests and fixes, memory suggestions, and undos. Every store reads the same ones.</summary>
+    public static bool IsHistoryEvent(int eventId) => eventId is LogEventIds.TestResult or LogEventIds.MemorySuggestion or LogEventIds.Undo;
+
+    /// <summary>XPath for the events History reads (<see cref="IsHistoryEvent"/>) of our provider, optionally within the last <paramref name="within"/>.</summary>
     public static string BuildXPath(TimeSpan? within)
     {
         var time = within is { } w ? $" and TimeCreated[timediff(@SystemTime) <= {(long)Math.Max(0, w.TotalMilliseconds)}]" : "";
-        return $"*[System[Provider[@Name='{ProviderName}'] and (EventID={LogEventIds.TestResult} or EventID={LogEventIds.MemorySuggestion}){time}]]";
+        return $"*[System[Provider[@Name='{ProviderName}'] and (EventID={LogEventIds.TestResult} or EventID={LogEventIds.MemorySuggestion} or EventID={LogEventIds.Undo}){time}]]";
     }
 
     public HistoryReadResult Read(TimeSpan? within)
@@ -177,12 +180,35 @@ public static class HistoryEventParser
 {
     public const int MaxDetailLines = 40;
 
+    /// <summary>An undo from any of its places (the service report, History, Undo all): one entry, with what became of each change in its details.</summary>
+    private static HistoryEntry? ParseUndo(string[] lines, DateTimeOffset timeCreated)
+    {
+        string? actor = null, result = null;
+        var items = new List<string>();
+        foreach (var raw in lines.Skip(1))
+        {
+            if (raw.StartsWith(' ')) { if (raw.Trim() is { Length: > 0 } item) items.Add(item); }
+            else if (raw.StartsWith("Actor:", StringComparison.Ordinal)) actor ??= raw["Actor:".Length..].Trim();
+            else if (raw.StartsWith("Result:", StringComparison.Ordinal)) result ??= raw["Result:".Length..].Trim();
+        }
+        if (items.Count == 0) return null; // nothing was there to undo
+        bool Has(string word) => items.Any(i => i.StartsWith(word + ":", StringComparison.Ordinal));
+        var outcome = Has(Changes.UndoEvent.Failed) ? "Warning" : Has(Changes.UndoEvent.Ok) ? "OK" : "Skipped";
+        // One change: say which. Several: the counted result, with the changes below it.
+        var summary = items.Count == 1 || string.IsNullOrEmpty(result) ? items[0][(items[0].IndexOf(':') + 1)..].Trim() : result;
+        var details = items.Count == 1 ? [] : items.Take(MaxDetailLines).Select(i => i.Length > 300 ? i[..300] + "…" : i).ToList();
+        if (items.Count > MaxDetailLines) details.Add($"… and {items.Count - MaxDetailLines} more");
+        return new HistoryEntry(timeCreated.ToUniversalTime(), HistorySummary.UndoModuleId, "Undo", outcome, summary, null, null,
+            [new("Actor", string.IsNullOrEmpty(actor) ? "Local user" : actor), new("Undone", "1")], "", "", details) { ModuleId = HistoryIds.Undo };
+    }
+
     public static HistoryEntry? Parse(string? message, DateTimeOffset timeCreated)
     {
         try
         {
             if (string.IsNullOrWhiteSpace(message)) return null;
             var lines = message.Replace("\r\n", "\n").Split('\n');
+            if (Changes.UndoEvent.IsUndo(lines[0])) return ParseUndo(lines, timeCreated);
             var fields = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             var measurements = new List<HistoryMeasurement>();
             var details = new List<string>();

@@ -590,8 +590,13 @@ public static class AgentExports
             category = V(f.Category),
             actor = V(f.Actor),
             success = f.Success,
+            // Neither applied nor failed: nothing had to change, or Windows skipped it. Left out when false.
+            skipped = f.Skipped ? true : (bool?)null,
+            // A change put back. Left out when false.
+            undo = f.Undo ? true : (bool?)null,
             summary = T(f.Summary),
             impact = V(f.ImpactBadge),
+            details = f.Details.Count > 0 ? f.Details.Take(MaxDetailLines).Select(T).OfType<string>().ToList() : null,
         }).ToList(),
     };
 

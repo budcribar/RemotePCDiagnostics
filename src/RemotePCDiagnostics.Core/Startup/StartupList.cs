@@ -154,19 +154,21 @@ public static class StartupList
         // The program that keeps running, not a launcher such as Squirrel's Update.exe.
         static string Runs(string command) => StartupParsing.ExeName(command) is { Length: > 0 } exe ? exe + ".exe" : "";
 
-        StartupItem Item(StartupPlace place, string name, string command, bool enabled, bool allUsers, string where, string? target, BloatRule? bloat = null)
+        // rawName is the entry's own name when `name` is a friendlier one: the rules know the entries by either.
+        StartupItem Item(StartupPlace place, string name, string command, bool enabled, bool allUsers, string where, string? target, BloatRule? bloat = null, string? rawName = null)
         {
             var fact = Fact(command);
             var program = StartupCommand.ProgramOf(command);
-            bloat ??= StartupBloatware.Match(name, command, where);
-            var protectedEntry = IsOwnOrWindowsSecurity(name, command) || bloat?.Security == true;
+            rawName ??= name;
+            bloat ??= StartupBloatware.Match(rawName, command, where) ?? StartupBloatware.Match(name, command, where);
+            var protectedEntry = IsOwnOrWindowsSecurity(rawName, command) || IsOwnOrWindowsSecurity(name, command) || bloat?.Security == true;
             return new(place, name, command, enabled, allUsers, StartupPublisher.Of(fact), bloat,
                 Impact(StartupCommand.IsHost(program) ? program : Runs(command), enabled), where, enabled && !protectedEntry ? target : null);
         }
 
         var items = new List<StartupItem>();
-        items.AddRange(r.Run.Select(e => Item(e.Once ? StartupPlace.RunOnce : StartupPlace.Run, FriendlyName(e.Name, Fact(e.Command)), e.Command, e.Enabled, e.AllUsers,
-            (e.AllUsers ? "Run key, everyone" : "Run key, this account") + (e.Once ? " (once)" : ""), e.Once ? null : StartupFixTarget.App(e.ApprovedName))));
+        items.AddRange(r.Run.Select(e => Item(e.Once ? StartupPlace.RunOnce : StartupPlace.Run, FriendlyName(e.Name, e.Command, Fact(e.Command)), e.Command, e.Enabled, e.AllUsers,
+            (e.AllUsers ? "Run key, everyone" : "Run key, this account") + (e.Once ? " (once)" : ""), e.Once ? null : StartupFixTarget.App(e.ApprovedName), rawName: e.Name)));
 
         items.AddRange(r.Files.Folder.Select(f =>
         {
@@ -180,7 +182,7 @@ public static class StartupList
         {
             var name = StartupParsing.UwpAppName("", a.Target);
             var bloat = StartupBloatware.Match(a.Target);
-            return new StartupItem(StartupPlace.StoreApp, name, "", a.Enabled, false, StartupPublisher.OfPackage(a.Target.Split('\\')[0]), bloat,
+            return new StartupItem(StartupPlace.StoreApp, MemoryText.FriendlyAppName(name), "", a.Enabled, false, StartupPublisher.OfPackage(a.Target.Split('\\')[0]), bloat,
                 Impact(name + ".exe", a.Enabled), "Store app", a.Enabled && bloat?.Security != true ? StartupFixTarget.App("uwp:" + a.Target) : null);
         }));
 
@@ -203,8 +205,37 @@ public static class StartupList
         name.Equals("SecurityHealth", StringComparison.OrdinalIgnoreCase) || name.Equals("Windows Security notification icon", StringComparison.OrdinalIgnoreCase)
         || ServiceProtection.IsSelfComponent(name) || ServiceProtection.IsSelfComponent(command);
 
-    /// <summary>A browser's "GoogleChromeAutoLaunch_5F3A…" or a name with a GUID says nothing: the file's own description is used.</summary>
-    private static string FriendlyName(string name, StartupProgramFact? fact) =>
-        name.Equals("SecurityHealth", StringComparison.OrdinalIgnoreCase) ? "Windows Security notification icon"
-        : (name.Contains("AutoLaunch_", StringComparison.OrdinalIgnoreCase) || name.Contains('{')) && fact?.Description is { Length: > 0 } d ? d : name;
+    private const string ElectronPrefix = "electron.app.", MicrosoftPrefix = "Microsoft.";
+
+    /// <summary>
+    /// The name a person knows the entry by. Many Run values are named by the program for itself ("electron.app.Grok Bot",
+    /// "RtkAudUService", "I19E", "GoogleChromeAutoLaunch_5F3A…"): a known app gets its product name, and the others the file's own
+    /// description, which is what Task Manager shows. A name of words, or of one plain word ("Teams"), stays as it is.
+    /// </summary>
+    public static string FriendlyName(string name, string command, StartupProgramFact? fact)
+    {
+        if (name.Equals("SecurityHealth", StringComparison.OrdinalIgnoreCase)) return "Windows Security notification icon";
+        if (name.StartsWith(ElectronPrefix, StringComparison.OrdinalIgnoreCase) && name.Length > ElectronPrefix.Length)
+            return MemoryText.FriendlyAppName(name[ElectronPrefix.Length..]); // what follows is the app's own product name
+        var hasId = name.Contains("AutoLaunch_", StringComparison.OrdinalIgnoreCase) || name.Contains('{');
+        if (!hasId && !IsCodeName(name)) return name;
+        if (!hasId && MemoryText.KnownAppName(name) is { } known) return known;
+        if (!hasId && name.StartsWith(MicrosoftPrefix, StringComparison.OrdinalIgnoreCase) && name.Length > MicrosoftPrefix.Length)
+            return "Microsoft " + name[MicrosoftPrefix.Length..].Replace('.', ' '); // "Microsoft.Lists" runs a file that calls itself SharePoint
+        return Description(command, fact) ?? name;
+    }
+
+    /// <summary>One word with a digit, a dot or underscore, or capitals inside it: written for the program, not for a person.</summary>
+    private static bool IsCodeName(string name) =>
+        !name.Contains(' ') && name.Where((c, i) => char.IsDigit(c) || c is '.' or '_' || (i > 0 && char.IsUpper(c) && char.IsLower(name[i - 1]))).Any();
+
+    /// <summary>The program's own description, unless it's a launcher's (cmd, rundll32, an updater) or no better than a file name.</summary>
+    private static string? Description(string command, StartupProgramFact? fact)
+    {
+        var program = StartupCommand.ProgramOf(command);
+        var file = StartupCommand.FileNameOf(program);
+        if (StartupCommand.IsHost(program) || file.Equals("Update.exe", StringComparison.OrdinalIgnoreCase)) return null;
+        var text = fact?.Description?.Trim();
+        return text is { Length: > 2 and <= 80 } && !text.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? text : null;
+    }
 }

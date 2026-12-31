@@ -74,8 +74,7 @@ public static class AgentControlGrpcRunner
     {
         var cfg = AgentPaths.TryLoadConfig(out _);
         if (cfg is null
-            || string.IsNullOrWhiteSpace(cfg.Key)
-            || !cfg.Key.Trim().StartsWith(RemotePCDiagnostics.Core.Workflow.ShopRelayClient.ApiKeyPrefix, StringComparison.Ordinal)
+            || RemotePCDiagnostics.Core.Workflow.ShopRelayClient.UploadCredential(cfg.Key, cfg.AgentToken) is not { } credential
             || !RemotePCDiagnostics.Core.Workflow.ShopRelayClient.TryParseRelayUri(cfg.Server, out var relayUri)
             || relayUri is null)
         {
@@ -101,10 +100,13 @@ public static class AgentControlGrpcRunner
             request = request with { MachineId = cfg.MachineId.Trim() };
 
         var client = new RemotePCDiagnostics.Core.Workflow.ShopRelayClient();
-        var result = await client.UploadBenchmarkAsync(relayUri, cfg.Key, request, ct).ConfigureAwait(false);
+        var result = await client.UploadBenchmarkAsync(relayUri, credential, request, ct).ConfigureAwait(false);
         return result switch
         {
             RemotePCDiagnostics.Core.Workflow.ShopBenchmarkUploadResult.Uploaded up => BuildUploadedResponse(up),
+            // The app's text for unauthorized is about the shop API key, which this PC doesn't have.
+            RemotePCDiagnostics.Core.Workflow.ShopBenchmarkUploadResult.Unauthorized when credential.StartsWith(RemotePCDiagnostics.Core.Workflow.ShopRelayClient.AgentTokenPrefix, StringComparison.Ordinal)
+                => new() { Outcome = "invalid_request", Error = "agent_sign_in_rejected" },
             RemotePCDiagnostics.Core.Workflow.ShopBenchmarkUploadResult.Unauthorized => new() { Outcome = "unauthorized" },
             RemotePCDiagnostics.Core.Workflow.ShopBenchmarkUploadResult.PaymentRequired => new() { Outcome = "payment_required" },
             RemotePCDiagnostics.Core.Workflow.ShopBenchmarkUploadResult.InvalidRequest bad => new() { Outcome = "invalid_request", Error = bad.Error },

@@ -3536,4 +3536,55 @@ L'annulation nécessite l'Agent, qui demande une approbation administrateur au d
   <data name="Fix.Area.StartupApps" xml:space="preserve">
     <value>Applications de démarrage</value>
   </data>
+  <data name="Repair.DismWhy" xml:space="preserve">
+    <value>DISM ScanHealth : {0} (analyse {1}).</value>
+  </data>
+  <data name="Repair.DismNeedsSource" xml:space="preserve">
+    <value>Nécessite une source de réparation : Windows Update (Internet) ou un support d'installation correspondant ; l'opération peut tout de même échouer.</value>
+  </data>
+  <data name="Repair.DismTime" xml:space="preserve">
+    <value>S'exécute avant SFC ; peut prendre de 10 à 30 minutes.</value>
+  </data>
+  <data name="Repair.SfcWhy" xml:space="preserve">
+    <value>Vérification SFC : {0} (analyse {1}).</value>
+  </data>
+  <data name="Repair.SfcAfterDism" xml:space="preserve">
+    <value>S'exécute après la réparation DISM afin de restaurer les fichiers protégés à partir du magasin réparé.</value>
+  </data>
+  <data name="Repair.SfcTime" xml:space="preserve">
+    <value>Peut prendre de 10 à 20 minutes.</value>
+  </data>
+  <data name="Fix.Startup.NotAllowed" xml:space="preserve">
+    <value>Cette application ne peut pas modifier cette entrée de démarrage.</value>
+  </data>
+  <data name="Fix.Startup.Unavailable" xml:space="preserve">
+    <value>Les applications de démarrage ne peuvent pas être modifiées ici.</value>
+  </data>
+  <data name="Fix.Startup.NotKept" xml:space="preserve">
+    <value>Windows n'a pas conservé la modification, donc {0} démarre toujours avec Windows.</value>
+  </data>
+  <data name="Fix.Startup.Failed" xml:space="preserve">
+    <value>Impossible d'empêcher {0} de démarrer avec Windows : {1}</value>
+  </data>
+  <data name="Fix.Startup.WhatService" xml:space="preserve">
+    <value>Le service « {0} » démarre avec Windows à chaque démarrage.</value>
+  </data>
+  <data name="Fix.Startup.WhatTask" xml:space="preserve">
+    <value>La tâche planifiée « {0} » le lance à l'ouverture de session ou au démarrage de Windows.</value>
+  </data>
+  <data name="Fix.Startup.WhatEveryone" xml:space="preserve">
+    <value>{0} démarre tout seul lorsque quelqu'un ouvre une session.</value>
+  </data>
+  <data name="Fix.Startup.WhatYou" xml:space="preserve">
+    <value>{0} démarre tout seul lorsque vous ouvrez une session.</value>
+  </data>
+  <data name="Fix.Startup.DoesService" xml:space="preserve">
+    <value>Passe le service en mode Manuel, pour qu'il ne démarre que lorsque son application en a besoin. Rien n'est désinstallé. Annuler rétablit l'ancien type de démarrage.</value>
+  </data>
+  <data name="Fix.Startup.DoesTask" xml:space="preserve">
+    <value>Désactive la tâche planifiée. La tâche n'est pas supprimée. Annuler la réactive.</value>
+  </data>
+  <data name="Fix.Startup.DoesApp" xml:space="preserve">
+    <value>Le désactive dans la liste des applications de démarrage de Windows, comme le fait le Gestionnaire des tâches. Rien n'est supprimé ni désinstallé, et il fonctionne toujours lorsque vous l'ouvrez. Annuler le réactive.</value>
+  </data>
 </root>
