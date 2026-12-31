@@ -84,6 +84,7 @@ public static class FixCatalog
         RepairArea => Localization.CoreText.L("Fix.Area.Repair"),
         "Sound" => Localization.CoreText.L("Fix.Area.Sound"),
         "Remove apps" => Localization.CoreText.L("Fix.Area.RemoveApps"),
+        "Startup apps" => Localization.CoreText.L("Fix.Area.StartupApps"),
         "Windows extras" => Localization.CoreText.L("Fix.Area.WindowsExtras"),
         "Windows maintenance" or "Windows-Wartung" => Localization.CoreText.L("Module.WindowsMaintenance"),
         _ => areaKey,

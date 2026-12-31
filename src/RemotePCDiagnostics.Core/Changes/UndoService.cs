@@ -219,7 +219,7 @@ public sealed class UndoService(IChangeJournal journal, SystemCommandRunner comm
                 if (Security.SecurityFixes.Find(c.Target) is not { } sf || Security.SecurityFixes.ParsePrevious(sf.Key, c.Previous) is null)
                     return Fail("The original setting wasn't recorded, so it was left as is.");
                 // The Agent rebuilds the restore from the key and the journaled value (it checks both again).
-                return await AgentScript(AgentScripts.Of(AgentScripts.SecurityRestore, sf.Key, c.Previous ?? ""), c, sf.UndoDone, ct).ConfigureAwait(false);
+                return await AgentScript(AgentScripts.Of(AgentScripts.SecurityRestore, sf.Key, c.Previous ?? ""), c, Localization.CoreText.L("Undo.SettingBack"), ct).ConfigureAwait(false);
 
             case ChangeKind.HiberFileType:
                 if (memory is not null)
@@ -360,7 +360,7 @@ public sealed class UndoService(IChangeJournal journal, SystemCommandRunner comm
                 if (drive.Length != 1)
                     return Fail("The drive letter wasn't recorded, so System Protection was left as is.");
                 return await AgentScript(Session.AgentScripts.Of(Session.AgentScripts.SystemProtection, "disable", drive), c,
-                    $"System Protection turned back off on {drive}:.", ct).ConfigureAwait(false);
+                    Localization.CoreText.L("Undo.SystemProtectionOff", drive), ct).ConfigureAwait(false);
 
             case ChangeKind.ShadowStorage:
                 var ssDrive = RemediationService.DriveLetters(c.Target);
@@ -372,10 +372,10 @@ public sealed class UndoService(IChangeJournal journal, SystemCommandRunner comm
             case ChangeKind.AdapterDns:
                 if (!SystemSettingsRules.IsAdapterName(c.Target)) return Fail("Invalid network adapter name.");
                 var servers = SystemSettingsRules.Ipv4Servers(c.Previous); // anything that isn't an address counts as automatic
-                return Set(c, s => s.SetAdapterDns(c.Target, servers), servers.Count == 0 ? "DNS back to automatic." : $"DNS back to {string.Join(", ", servers)}.");
+                return Set(c, s => s.SetAdapterDns(c.Target, servers), servers.Count == 0 ? Localization.CoreText.L("Undo.DnsAuto") : Localization.CoreText.L("Undo.DnsServers", string.Join(", ", servers)));
 
             case ChangeKind.TempFiles:
-                return new(c, false, "Deleted temporary files and emptied Recycle Bin items cannot be restored.", Skipped: true);
+                return new(c, false, Localization.CoreText.L("Undo.TempFiles"), Skipped: true);
 
             case ChangeKind.ScheduledTask:
                 if (memory is null) return Fail("Not available.");

@@ -432,9 +432,9 @@ public class WorkflowTests
 
         var teams = s.Fixes.Where(f => f.MemoryAction == MemoryActionType.DisableStartup && f.Title.Contains("Microsoft Teams")).ToList();
         Assert.Equal(3, teams.Count);
-        Assert.Contains(teams, f => f.Title == "Stop Microsoft Teams from starting with Windows");
-        Assert.Contains(teams, f => f.Title == "Stop Microsoft Teams (free) from starting with Windows");
-        Assert.Contains(teams, f => f.Title == "Stop Microsoft Teams (classic) from starting with Windows");
+        Assert.Contains(teams, f => f.Title.StartsWith("Stop Microsoft Teams from starting with ", StringComparison.Ordinal));
+        Assert.Contains(teams, f => f.Title.StartsWith("Stop Microsoft Teams (free) from starting with ", StringComparison.Ordinal));
+        Assert.Contains(teams, f => f.Title.StartsWith("Stop Microsoft Teams (classic) from starting with ", StringComparison.Ordinal));
         Assert.All(teams, f => { Assert.False(f.DefaultOn); Assert.DoesNotContain(f.Id, s.Approved); });   // opt-in: unticked
         Assert.Contains(s.Fixes, f => f.MemoryTarget == "Spotify" && f.DefaultOn && s.Approved.Contains(f.Id));
 

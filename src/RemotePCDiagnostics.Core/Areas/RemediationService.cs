@@ -60,7 +60,10 @@ public sealed record RemediationPlan(
     bool Allowed)
 {
     /// <summary><see cref="Title"/> as a label for lists and reports, without its question marks (？ in Japanese and Chinese, ¿…? in Spanish, " ?" in French).</summary>
-    public string Label() => Title.TrimEnd('?', '\uFF1F', ' ', '\u00A0', '\u202F').TrimStart('\u00BF');
+    public string Label() => WithoutQuestion(Title);
+
+    /// <summary>A confirmation question ("Stop X?") as a plain title, in any of the app's languages.</summary>
+    public static string WithoutQuestion(string title) => title.TrimEnd('?', '\uFF1F', ' ', '\u00A0', '\u202F').TrimStart('\u00BF');
 }
 
 /// <summary>Structured per-package outcome for vendor driver install fixes, exposed on <see cref="FixRunResult"/> without text truncation.</summary>

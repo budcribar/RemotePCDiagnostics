@@ -3497,4 +3497,43 @@ Zum Rückgängigmachen ist der Agent erforderlich, der beim Start eine Administr
   <data name="Undo.SummaryRestart" xml:space="preserve">
     <value>Zum Abschließen neu starten ({0}).</value>
   </data>
+  <data name="Undo.SettingBack" xml:space="preserve">
+    <value>Die Einstellung ist wieder wie vorher.</value>
+  </data>
+  <data name="Undo.DnsAuto" xml:space="preserve">
+    <value>DNS wird wieder automatisch bezogen.</value>
+  </data>
+  <data name="Undo.DnsServers" xml:space="preserve">
+    <value>DNS wieder auf {0} gesetzt.</value>
+  </data>
+  <data name="Undo.SystemProtectionOff" xml:space="preserve">
+    <value>Computerschutz auf {0}: wieder ausgeschaltet.</value>
+  </data>
+  <data name="Undo.TempFiles" xml:space="preserve">
+    <value>Gelöschte temporäre Dateien und Inhalte des geleerten Papierkorbs können nicht wiederhergestellt werden.</value>
+  </data>
+  <data name="Repair.StoreDone" xml:space="preserve">
+    <value>Windows-Komponentenspeicher repariert. Kein Neustart erforderlich.</value>
+  </data>
+  <data name="Repair.StoreDoneRestart" xml:space="preserve">
+    <value>Windows-Komponentenspeicher repariert; ein Neustart schließt die Reparatur ab.</value>
+  </data>
+  <data name="Repair.SfcDone" xml:space="preserve">
+    <value>SFC hat beschädigte Dateien gefunden und repariert.</value>
+  </data>
+  <data name="Repair.SfcDoneRestart" xml:space="preserve">
+    <value>SFC hat beschädigte Dateien gefunden und repariert; ein Neustart schließt die Reparatur ab.</value>
+  </data>
+  <data name="Repair.SfcClean" xml:space="preserve">
+    <value>SFC hat keine Integritätsverletzungen gefunden.</value>
+  </data>
+  <data name="Repair.SfcNothing" xml:space="preserve">
+    <value>SFC ist fertig und hat nichts zu reparieren gefunden (laut CBS.log).</value>
+  </data>
+  <data name="Repair.AfterRestart" xml:space="preserve">
+    <value>{0} nach dem Neustart</value>
+  </data>
+  <data name="Fix.Area.StartupApps" xml:space="preserve">
+    <value>Autostart-Apps</value>
+  </data>
 </root>

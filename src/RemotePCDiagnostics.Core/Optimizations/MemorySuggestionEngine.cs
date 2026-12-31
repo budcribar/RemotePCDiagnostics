@@ -343,7 +343,7 @@ public static class MemorySuggestionEngine
             if (teams)
                 helper = $" For people who only open Teams to join meetings, not starting it at sign-in saves {TeamsStartupSaving} of memory."
                     + " You won't get Teams chat or call notifications until you open Teams. Undo turns it back on.";
-            list.Add(new($"startup-{e.Name}".ToLowerInvariant(), $"Stop {label} from starting with Windows",
+            list.Add(new($"startup-{e.Name}".ToLowerInvariant(), Areas.RemediationPlan.WithoutQuestion(Localization.CoreText.L("Fix.Title.StopStartup", label)),
                 (app is null ? $"{label} is set to start every time you sign in." : $"{label} starts every time you sign in and is using {MemoryText.Size(app.MemoryBytes)} right now.") + helper,
                 app?.MemoryBytes, SuggestionRisk.Low, SuggestionKind.Automated, ["Same as Task Manager > Startup apps > Disable. Undo turns it back on."],
                 [new(MemoryActionType.DisableStartup, e.Name, "Don't start with Windows")], "Startup apps", "Takes effect the next time you sign in.", DefaultOn: !teams));

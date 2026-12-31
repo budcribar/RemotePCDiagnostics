@@ -3497,4 +3497,43 @@
   <data name="Undo.SummaryRestart" xml:space="preserve">
     <value>完了するには再起動してください ({0})。</value>
   </data>
+  <data name="Undo.SettingBack" xml:space="preserve">
+    <value>設定を以前の状態に戻しました。</value>
+  </data>
+  <data name="Undo.DnsAuto" xml:space="preserve">
+    <value>DNS を自動取得に戻しました。</value>
+  </data>
+  <data name="Undo.DnsServers" xml:space="preserve">
+    <value>DNS を {0} に戻しました。</value>
+  </data>
+  <data name="Undo.SystemProtectionOff" xml:space="preserve">
+    <value>{0}: のシステムの保護を再び無効にしました。</value>
+  </data>
+  <data name="Undo.TempFiles" xml:space="preserve">
+    <value>削除した一時ファイルと、空にしたごみ箱の項目は復元できません。</value>
+  </data>
+  <data name="Repair.StoreDone" xml:space="preserve">
+    <value>Windows コンポーネント ストアを修復しました。再起動は不要です。</value>
+  </data>
+  <data name="Repair.StoreDoneRestart" xml:space="preserve">
+    <value>Windows コンポーネント ストアを修復しました。再起動すると修復が完了します。</value>
+  </data>
+  <data name="Repair.SfcDone" xml:space="preserve">
+    <value>SFC は破損したファイルを見つけて修復しました。</value>
+  </data>
+  <data name="Repair.SfcDoneRestart" xml:space="preserve">
+    <value>SFC は破損したファイルを見つけて修復しました。再起動すると修復が完了します。</value>
+  </data>
+  <data name="Repair.SfcClean" xml:space="preserve">
+    <value>SFC は整合性違反を検出しませんでした。</value>
+  </data>
+  <data name="Repair.SfcNothing" xml:space="preserve">
+    <value>SFC が完了し、修復が必要なものは見つかりませんでした (CBS.log より)。</value>
+  </data>
+  <data name="Repair.AfterRestart" xml:space="preserve">
+    <value>{0} (再起動後)</value>
+  </data>
+  <data name="Fix.Area.StartupApps" xml:space="preserve">
+    <value>スタートアップ アプリ</value>
+  </data>
 </root>
