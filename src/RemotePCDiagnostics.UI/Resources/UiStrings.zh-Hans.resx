@@ -952,7 +952,7 @@
     <value>发布托管服务报告</value>
   </data>
   <data name="Workflow.PublishInvalidRelayUrl" xml:space="preserve">
-    <value>首先在 QA 和品牌页面上配置有效的门户 URL。</value>
+    <value>此电脑未连接到有效的商店门户 URL。</value>
   </data>
   <data name="Workflow.PublishInvalidRequest" xml:space="preserve">
     <value>门户拒绝服务报告上传：{0}</value>
@@ -964,7 +964,7 @@
     <value>商店订阅或试用处于非活动状态（402 需要付款）。在门户/商店页面上更新账单。</value>
   </data>
   <data name="Workflow.PublishUnauthorized" xml:space="preserve">
-    <value>商店 API 密钥被拒绝（401 未经授权）。检查您的 rpd_live_... 质量保证和品牌推广关键。</value>
+    <value>门户拒绝了商店 API 密钥（401 Unauthorized）。请在商店门户中检查密钥。</value>
   </data>
   <data name="Workflow.Publishing" xml:space="preserve">
     <value>出版…</value>
@@ -4741,10 +4741,10 @@
     <value>请在此浏览器中登录 Portal 以上传基准测试结果。</value>
   </data>
   <data name="BenchUpload.NotEnrolled" xml:space="preserve">
-    <value>此电脑的 Agent 未在商店注册，无法上传。请通过门户在基准测试页面上传结果，或在 QA 与品牌设置中添加商店的 API 密钥。</value>
+    <value>此电脑未设置商店，无法自动上传。请从商店门户打开此电脑，并在基准测试页面使用“上传结果”。</value>
   </data>
   <data name="BenchUpload.ApiKeyRejected" xml:space="preserve">
-    <value>商店 API 密钥被拒绝。请在 QA 与品牌设置中检查 rpd_live_ 密钥。</value>
+    <value>门户拒绝了商店 API 密钥。请在商店门户中检查密钥。</value>
   </data>
   <data name="BenchUpload.UploadedManualMany" xml:space="preserve">
     <value>已上传 {0} 项结果。您的商店现在有 {1} 台电脑可供比较。</value>

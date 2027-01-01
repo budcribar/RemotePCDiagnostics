@@ -952,7 +952,7 @@
     <value>Publier le rapport de service hébergé</value>
   </data>
   <data name="Workflow.PublishInvalidRelayUrl" xml:space="preserve">
-    <value>Configurez d'abord une URL de Portail valide sur la page QA et marque.</value>
+    <value>Ce PC n'est connecté à aucune URL valide du portail de la boutique.</value>
   </data>
   <data name="Workflow.PublishInvalidRequest" xml:space="preserve">
     <value>Le Portail a rejeté l'envoi du rapport de service : {0}</value>
@@ -964,7 +964,7 @@
     <value>L'abonnement ou l'essai de l'atelier est inactif (402 Payment Required). Renouvelez la facturation sur la page /shop du Portail.</value>
   </data>
   <data name="Workflow.PublishUnauthorized" xml:space="preserve">
-    <value>La clé API de l'atelier a été rejetée (401 Unauthorized). Vérifiez votre clé rpd_live_... dans QA et marque.</value>
+    <value>Le portail a refusé la clé API de la boutique (401 Unauthorized). Vérifiez la clé sur le portail de la boutique.</value>
   </data>
   <data name="Workflow.Publishing" xml:space="preserve">
     <value>Publication…</value>
@@ -4747,10 +4747,10 @@
     <value>Connectez-vous au portail dans ce navigateur pour envoyer les résultats du benchmark.</value>
   </data>
   <data name="BenchUpload.NotEnrolled" xml:space="preserve">
-    <value>L'Agent de ce PC n'est inscrit auprès d'aucune boutique et ne peut donc rien envoyer. Envoyez les résultats depuis la page de performances via le portail, ou ajoutez la clé API de la boutique dans QA et branding.</value>
+    <value>Ce PC n'est configuré avec aucune boutique et ne peut donc pas envoyer les résultats automatiquement. Ouvrez ce PC depuis le portail de la boutique et utilisez Envoyer les résultats sur la page de performances.</value>
   </data>
   <data name="BenchUpload.ApiKeyRejected" xml:space="preserve">
-    <value>La clé API de la boutique a été refusée. Vérifiez votre clé rpd_live_ dans QA et branding.</value>
+    <value>Le portail a refusé la clé API de la boutique. Vérifiez la clé sur le portail de la boutique.</value>
   </data>
   <data name="BenchUpload.UploadedManualMany" xml:space="preserve">
     <value>{0} résultats envoyés. Votre boutique compte maintenant {1} PC à comparer.</value>

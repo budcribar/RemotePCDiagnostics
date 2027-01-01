@@ -622,9 +622,12 @@ else if (stage == "results" && before is not null && after is not null)
 
         <div class="bench-wizard-footer bench-results-footer">
             <div class="bench-btn-group">
-                <button type="button" class="btn btn-secondary" data-testid="bench-toggle-undo" @onclick="() => _showUndo = !_showUndo">
-                    @(_showUndo ? L("Bench.HideUndo") : L("Bench.UndoChanges"))
-                </button>
+                @if (App.Has(RemotePCDiagnostics.Core.Plans.PlanFeature.Undo))
+                {
+                    <button type="button" class="btn btn-secondary" data-testid="bench-toggle-undo" @onclick="() => _showUndo = !_showUndo">
+                        @(_showUndo ? L("Bench.HideUndo") : L("Bench.UndoChanges"))
+                    </button>
+                }
                 <button type="button" class="btn btn-danger-outline" data-testid="bench-delete-after" @onclick="DeleteAfterResult">
                     @L("Common.Delete")
                 </button>

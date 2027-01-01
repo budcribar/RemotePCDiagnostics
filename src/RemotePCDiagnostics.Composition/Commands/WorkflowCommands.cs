@@ -218,7 +218,7 @@ public sealed class WorkflowCommands(
         var apiKey = prefs?.ShopApiKey?.Trim() ?? "";
         var relayUrl = !string.IsNullOrWhiteSpace(prefs?.RelayServerUrl) ? prefs!.RelayServerUrl : session.ServerUri?.ToString();
         if (!apiKey.StartsWith(ShopRelayClient.ApiKeyPrefix, StringComparison.Ordinal) || !ShopRelayClient.TryParseRelayUri(relayUrl, out var relayUri) || relayUri is null)
-            return Reply(WorkflowOutcomes.PublishNotSetUp, "Publishing needs the shop API key and relay URL on RPCD's QA & branding page.");
+            return Reply(WorkflowOutcomes.PublishNotSetUp, "Publishing needs this PC to be connected to a shop portal.");
         var (model, serial) = ExtractHardwareIdentity();
         ShopReportUploadRequest upload;
         if (s.Stage == WorkflowStage.Review)
@@ -252,7 +252,7 @@ public sealed class WorkflowCommands(
         var apiKey = prefs?.ShopApiKey?.Trim() ?? "";
         var relayUrl = !string.IsNullOrWhiteSpace(prefs?.RelayServerUrl) ? prefs!.RelayServerUrl : session.ServerUri?.ToString();
         if (!apiKey.StartsWith(ShopRelayClient.ApiKeyPrefix, StringComparison.Ordinal) || !ShopRelayClient.TryParseRelayUri(relayUrl, out var relayUri) || relayUri is null)
-            return Reply(WorkflowOutcomes.PublishNotSetUp, "Publishing needs the shop API key and relay URL on RPCD's QA & branding page.");
+            return Reply(WorkflowOutcomes.PublishNotSetUp, "Publishing needs this PC to be connected to a shop portal.");
         var snapshot = QaSnapshot(prefs?.Branding);
         var html = HardwareQaCertificate.BuildHtml(snapshot);
         var upload = ShopRelayClient.CreateQaCertificateRequest(snapshot, html);

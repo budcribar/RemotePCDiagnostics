@@ -106,7 +106,7 @@ public sealed class BenchmarkCommands(BenchmarkService bench, BenchmarkUploader?
                 if (bench.Before is null)
                     return Reply(BenchmarkOutcomes.NoResults, "No benchmark pass has run on this PC yet.");
                 if (uploader is not { CanUpload: true })
-                    return Reply(BenchmarkOutcomes.UploadNotSetUp, "Uploading needs the shop API key and relay URL on RPCD's QA & branding page.");
+                    return Reply(BenchmarkOutcomes.UploadNotSetUp, "Uploading needs this PC to be enrolled with a shop portal.");
                 var seq = uploader.Seq;
                 var upload = uploader.UploadAsync();
                 _ = upload.ContinueWith(t => _ = t.Exception, TaskContinuationOptions.OnlyOnFaulted);

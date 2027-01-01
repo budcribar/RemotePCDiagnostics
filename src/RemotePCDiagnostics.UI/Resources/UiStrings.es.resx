@@ -952,7 +952,7 @@
     <value>Publicar informe de servicio alojado</value>
   </data>
   <data name="Workflow.PublishInvalidRelayUrl" xml:space="preserve">
-    <value>Configure primero una URL válida del Portal en la página QA y marca.</value>
+    <value>Este PC no está conectado a una URL válida del portal del taller.</value>
   </data>
   <data name="Workflow.PublishInvalidRequest" xml:space="preserve">
     <value>El Portal rechazó la carga del informe de servicio: {0}</value>
@@ -964,7 +964,7 @@
     <value>La suscripción o prueba del taller está inactiva (402 Payment Required). Renueve la facturación en la página /shop del Portal.</value>
   </data>
   <data name="Workflow.PublishUnauthorized" xml:space="preserve">
-    <value>La clave API del taller fue rechazada (401 Unauthorized). Compruebe su clave rpd_live_... en QA y marca.</value>
+    <value>El portal rechazó la clave API de la tienda (401 Unauthorized). Comprueba la clave en el portal de la tienda.</value>
   </data>
   <data name="Workflow.Publishing" xml:space="preserve">
     <value>Publicando…</value>
@@ -4747,10 +4747,10 @@
     <value>Inicia sesión en el Portal desde este navegador para subir resultados de pruebas.</value>
   </data>
   <data name="BenchUpload.NotEnrolled" xml:space="preserve">
-    <value>El Agent de este PC no está inscrito en ninguna tienda, así que no puede subir resultados. Súbelos desde la página de rendimiento a través del portal o añade la clave API de la tienda en QA y marca.</value>
+    <value>Este PC no está configurado con ninguna tienda, así que no puede subir resultados automáticamente. Abre este PC desde el portal de la tienda y usa Subir resultados en la página de rendimiento.</value>
   </data>
   <data name="BenchUpload.ApiKeyRejected" xml:space="preserve">
-    <value>Se rechazó la clave API de la tienda. Revisa tu clave rpd_live_ en QA y marca.</value>
+    <value>El portal rechazó la clave API de la tienda. Revisa la clave en el portal de la tienda.</value>
   </data>
   <data name="BenchUpload.UploadedManualMany" xml:space="preserve">
     <value>Se subieron {0} resultados. Tu tienda ahora tiene {1} equipos para comparar.</value>

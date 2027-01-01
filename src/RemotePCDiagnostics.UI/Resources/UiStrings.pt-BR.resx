@@ -952,7 +952,7 @@
     <value>Publicar relatório de serviço hospedado</value>
   </data>
   <data name="Workflow.PublishInvalidRelayUrl" xml:space="preserve">
-    <value>Configure primeiro uma URL válida do Portal na página QA e marca.</value>
+    <value>Este PC não está conectado a uma URL válida do portal da loja.</value>
   </data>
   <data name="Workflow.PublishInvalidRequest" xml:space="preserve">
     <value>O Portal rejeitou o envio do relatório de serviço: {0}</value>
@@ -964,7 +964,7 @@
     <value>A assinatura ou avaliação da loja está inativa (402 Payment Required). Renove a cobrança na página /shop do Portal.</value>
   </data>
   <data name="Workflow.PublishUnauthorized" xml:space="preserve">
-    <value>A chave API da loja foi rejeitada (401 Unauthorized). Verifique sua chave rpd_live_... em QA e marca.</value>
+    <value>O portal rejeitou a chave de API da loja (401 Unauthorized). Verifique a chave no portal da loja.</value>
   </data>
   <data name="Workflow.Publishing" xml:space="preserve">
     <value>Publicando…</value>
@@ -4747,10 +4747,10 @@
     <value>Entre no Portal neste navegador para enviar resultados de benchmark.</value>
   </data>
   <data name="BenchUpload.NotEnrolled" xml:space="preserve">
-    <value>O Agent deste PC não está registrado em nenhuma loja e não pode enviar resultados. Envie-os pela página de desempenho no portal ou adicione a chave de API da loja em QA e marca.</value>
+    <value>Este PC não está configurado com nenhuma loja e não pode enviar resultados automaticamente. Abra este PC pelo portal da loja e use Enviar resultados na página de desempenho.</value>
   </data>
   <data name="BenchUpload.ApiKeyRejected" xml:space="preserve">
-    <value>A chave de API da loja foi rejeitada. Confira sua chave rpd_live_ em QA e marca.</value>
+    <value>O portal rejeitou a chave de API da loja. Confira a chave no portal da loja.</value>
   </data>
   <data name="BenchUpload.UploadedManualMany" xml:space="preserve">
     <value>{0} resultados enviados. Sua loja agora tem {1} computadores para comparar.</value>

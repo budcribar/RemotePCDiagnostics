@@ -952,7 +952,7 @@
     <value>Gehosteten Servicebericht veröffentlichen</value>
   </data>
   <data name="Workflow.PublishInvalidRelayUrl" xml:space="preserve">
-    <value>Konfigurieren Sie zuerst eine gültige Portal-URL auf der Seite QA &amp; Branding.</value>
+    <value>Dieser PC ist mit keiner gültigen Shop-Portal-URL verbunden.</value>
   </data>
   <data name="Workflow.PublishInvalidRequest" xml:space="preserve">
     <value>Portal hat den Upload des Serviceberichts abgelehnt: {0}</value>
@@ -964,7 +964,7 @@
     <value>Das Shop-Abonnement oder die Testversion ist inaktiv (402 Payment Required). Erneuern Sie die Abrechnung auf der /shop-Seite im Portal.</value>
   </data>
   <data name="Workflow.PublishUnauthorized" xml:space="preserve">
-    <value>Der Shop-API-Schlüssel wurde abgelehnt (401 Unauthorized). Prüfen Sie Ihren rpd_live_...-Schlüssel unter QA &amp; Branding.</value>
+    <value>Das Portal hat den Shop-API-Schlüssel abgelehnt (401 Unauthorized). Prüfe den Schlüssel im Shop-Portal.</value>
   </data>
   <data name="Workflow.Publishing" xml:space="preserve">
     <value>Wird veröffentlicht…</value>
@@ -4747,10 +4747,10 @@
     <value>Melde dich in diesem Browser beim Portal an, um Benchmark-Ergebnisse hochzuladen.</value>
   </data>
   <data name="BenchUpload.NotEnrolled" xml:space="preserve">
-    <value>Der Agent dieses PCs ist bei keinem Shop registriert und kann nichts hochladen. Lade die Ergebnisse auf der Benchmark-Seite über das Portal hoch oder füge den API-Schlüssel des Shops unter QA &amp; Branding hinzu.</value>
+    <value>Dieser PC ist für keinen Shop eingerichtet und kann nicht automatisch hochladen. Öffne diesen PC im Shop-Portal und nutze „Ergebnisse hochladen“ auf der Benchmark-Seite.</value>
   </data>
   <data name="BenchUpload.ApiKeyRejected" xml:space="preserve">
-    <value>Der Shop-API-Schlüssel wurde abgelehnt. Prüfe deinen rpd_live_-Schlüssel unter QA &amp; Branding.</value>
+    <value>Das Portal hat den Shop-API-Schlüssel abgelehnt. Prüfe den Schlüssel im Shop-Portal.</value>
   </data>
   <data name="BenchUpload.UploadedManualMany" xml:space="preserve">
     <value>{0} Ergebnisse hochgeladen. Dein Shop hat jetzt {1} PCs zum Vergleichen.</value>

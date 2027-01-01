@@ -952,7 +952,7 @@
     <value>Publish Hosted Service Report</value>
   </data>
   <data name="Workflow.PublishInvalidRelayUrl" xml:space="preserve">
-    <value>Configure a valid Portal URL on the QA &amp; branding page first.</value>
+    <value>This PC isn't connected to a valid shop portal URL.</value>
   </data>
   <data name="Workflow.PublishInvalidRequest" xml:space="preserve">
     <value>Portal rejected service report upload: {0}</value>
@@ -964,7 +964,7 @@
     <value>Shop subscription or trial is inactive (402 Payment Required). Renew billing on the Portal /shop page.</value>
   </data>
   <data name="Workflow.PublishUnauthorized" xml:space="preserve">
-    <value>Shop API key was rejected (401 Unauthorized). Check your rpd_live_... key on QA &amp; branding.</value>
+    <value>The portal didn't accept this shop's API key (401 Unauthorized). Check the key on the shop portal.</value>
   </data>
   <data name="Workflow.Publishing" xml:space="preserve">
     <value>Publishing…</value>
@@ -4768,10 +4768,10 @@
     <value>Sign in to the Portal in this browser to upload benchmark results.</value>
   </data>
   <data name="BenchUpload.NotEnrolled" xml:space="preserve">
-    <value>This PC's Agent isn't enrolled with a shop, so it can't upload. Use Upload results on the Benchmark page from the portal, or add the shop API key under QA &amp; branding.</value>
+    <value>This PC isn't set up with a shop, so it can't upload automatically. Open this PC from the shop portal and use Upload results on the Benchmark page.</value>
   </data>
   <data name="BenchUpload.ApiKeyRejected" xml:space="preserve">
-    <value>The shop API key was rejected. Check your rpd_live_ key on QA &amp; branding.</value>
+    <value>The portal didn't accept the shop's API key. Check the key on the shop portal.</value>
   </data>
   <data name="BenchUpload.UploadedManualMany" xml:space="preserve">
     <value>Uploaded {0} results. Your shop now has {1} computers to compare.</value>
