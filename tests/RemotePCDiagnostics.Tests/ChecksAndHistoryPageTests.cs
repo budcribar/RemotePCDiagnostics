@@ -734,11 +734,11 @@ public class ChecksAndHistoryPageTests : BunitContext
     [Fact]
     public void HistoryPage_UnavailableEmpty_ShowsEventLogHint_UnlessNoAgent()
     {
-        // Unavailable with Agent -> mentions Windows Event Log.
+        // Unavailable with Agent -> says how to set up the history in Windows' event log.
         RegisterHistoryServices(new FakeHistoryStore(_ => new HistoryReadResult([], false, "access denied")));
         var cut = Render<HistoryPage>();
         cut.WaitForAssertion(() =>
-            Assert.Contains("Windows Event Log isn't available", cut.Find("[data-testid='history-empty']").TextContent));
+            Assert.Contains("There is no history in", cut.Find("[data-testid='history-empty']").TextContent));
     }
 
     [Fact]
