@@ -179,8 +179,12 @@
             </div>
 
             <div class="phys-qa-actions">
-                <button type="button" class="btn-small btn-primary" data-testid="keyboard-pass" @onclick="() => SetKeyboardOutcome(PhysicalCheckOutcome.Passed)">@L("Pane.KeyboardPass")</button>
-                <button type="button" class="btn-small" data-testid="keyboard-fail" @onclick="() => SetKeyboardOutcome(PhysicalCheckOutcome.Failed)">@L("Pane.KeyboardFail")</button>
+                @{
+                    var kbFailed = snap.KeyboardOutcome == PhysicalCheckOutcome.Failed;
+                    var kbPassed = snap.KeyboardOutcome is PhysicalCheckOutcome.Passed or PhysicalCheckOutcome.PassedWithNote;
+                }
+                <button type="button" class="btn-small @(kbPassed ? "btn-primary" : "")" data-testid="keyboard-pass" aria-pressed="@(kbPassed ? "true" : "false")" @onclick="() => SetKeyboardOutcome(PhysicalCheckOutcome.Passed)">@L("Pane.KeyboardPass")</button>
+                <button type="button" class="btn-small @(kbFailed ? "btn-stop" : "")" data-testid="keyboard-fail" aria-pressed="@(kbFailed ? "true" : "false")" @onclick="() => SetKeyboardOutcome(PhysicalCheckOutcome.Failed)">@L("Pane.KeyboardFail")</button>
             </div>
         </div>
     }
@@ -251,7 +255,7 @@
                 @if (_askBlank)
                 {
                     <span><strong>@L("Pane.DisplayBlankConfirmQuestion")</strong></span>
-                    <button type="button" class="btn-small btn-primary" data-testid="display-blank-yes" @onclick="() => AnswerBlank(true)">@L("Common.Yes")</button>
+                    <button type="button" class="btn-small" data-testid="display-blank-yes" @onclick="() => AnswerBlank(true)">@L("Common.Yes")</button>
                     <button type="button" class="btn-small" data-testid="display-blank-no" @onclick="() => AnswerBlank(false)">@L("Pane.DisplayBlankConfirmNo")</button>
                 }
                 else
@@ -280,8 +284,12 @@
             </div>
 
             <div class="phys-qa-actions">
-                <button type="button" class="btn-small btn-primary" data-testid="display-pass" @onclick="() => SetDisplayOutcome(PhysicalCheckOutcome.Passed)">@L("Pane.DisplayPass")</button>
-                <button type="button" class="btn-small" data-testid="display-fail" @onclick="() => SetDisplayOutcome(PhysicalCheckOutcome.Failed)">@L("Pane.DisplayFail")</button>
+                @{
+                    var dispFailed = snap.DisplayOutcome == PhysicalCheckOutcome.Failed;
+                    var dispPassed = snap.DisplayOutcome is PhysicalCheckOutcome.Passed or PhysicalCheckOutcome.PassedWithNote;
+                }
+                <button type="button" class="btn-small @(dispPassed ? "btn-primary" : "")" data-testid="display-pass" aria-pressed="@(dispPassed ? "true" : "false")" @onclick="() => SetDisplayOutcome(PhysicalCheckOutcome.Passed)">@L("Pane.DisplayPass")</button>
+                <button type="button" class="btn-small @(dispFailed ? "btn-stop" : "")" data-testid="display-fail" aria-pressed="@(dispFailed ? "true" : "false")" @onclick="() => SetDisplayOutcome(PhysicalCheckOutcome.Failed)">@L("Pane.DisplayFail")</button>
             </div>
         </div>
     }

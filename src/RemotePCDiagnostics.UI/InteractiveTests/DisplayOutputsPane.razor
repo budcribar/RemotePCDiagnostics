@@ -46,7 +46,7 @@
                         <td>
                             @if (a.PictureAppeared is null)
                             {
-                                <button type="button" class="btn-small btn-primary" data-testid="displayoutputs-answer-yes" @onclick="() => Test.Answer(a.Key, true)">@L("Common.Yes")</button>
+                                <button type="button" class="btn-small" data-testid="displayoutputs-answer-yes" @onclick="() => Test.Answer(a.Key, true)">@L("Common.Yes")</button>
                                 <button type="button" class="btn-small" data-testid="displayoutputs-answer-no" @onclick="() => Test.Answer(a.Key, false)">@L("Common.No")</button>
                             }
                             else
