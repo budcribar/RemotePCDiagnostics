@@ -56,28 +56,15 @@
             @if (AgentShopPillState.ShowRestrictedBadge(App.Elevation, AgentLink.Current.Kind))
             {
                 <span class="admin-mode-slot" data-testid="admin-mode-badge">
-                    @if (HasShopToShow)
-                    {
-                        <button type="button"
-                                class="badge admin-mode-pill admin-mode-restricted"
-                                data-testid="admin-mode-restricted"
-                                title="@L("Topbar.RestrictedModeTooltip")"
-                                aria-label="@($"{L("Topbar.RestrictedMode")}. {L("Topbar.RestrictedModeTooltip")}")"
-                                @onclick="OpenConnectDialog">
-                            <Icon Name="lock" Size="14" />
-                            <span>@L("Topbar.RestrictedMode")</span>
-                        </button>
-                    }
-                    else
-                    {
-                        <span class="badge admin-mode-pill admin-mode-restricted"
-                              data-testid="admin-mode-restricted"
-                              title="@L("Topbar.RestrictedModeTooltip")"
-                              aria-label="@($"{L("Topbar.RestrictedMode")}. {L("Topbar.RestrictedModeTooltip")}")">
-                            <Icon Name="lock" Size="14" />
-                            <span>@L("Topbar.RestrictedMode")</span>
-                        </span>
-                    }
+                    <button type="button"
+                            class="badge admin-mode-pill admin-mode-restricted"
+                            data-testid="admin-mode-restricted"
+                            title="@L("Topbar.RestrictedModeTooltip")"
+                            aria-label="@($"{L("Topbar.RestrictedMode")}. {L("Topbar.RestrictedModeTooltip")}")"
+                            @onclick="OpenRestrictedDialog">
+                        <Icon Name="lock" Size="14" />
+                        <span>@L("Topbar.RestrictedMode")</span>
+                    </button>
                 </span>
             }
             @if (Session.Mode == SessionMode.Remote)
@@ -127,6 +114,61 @@
         <PendingRestartBanner />
         <PageErrorBoundary @key="CurrentLang">@Body</PageErrorBoundary>
     </main>
+
+    @if (_restrictedDialogOpen)
+    {
+        <div class="svc-modal-backdrop" @onclick="CloseRestrictedDialog"></div>
+        <div class="svc-modal shop-info-modal"
+             role="dialog"
+             aria-modal="true"
+             aria-labelledby="restricted-mode-heading"
+             tabindex="-1"
+             data-testid="restricted-mode-dialog"
+             @onkeydown="OnDialogKeyDown">
+            <div class="shop-info-head">
+                <div class="shop-info-title-wrap">
+                    <Icon Name="lock" Size="20" />
+                    <h3 id="restricted-mode-heading">@L("RestrictedDialog.Title")</h3>
+                </div>
+                <button type="button" class="modal-close-btn" data-testid="restricted-mode-close" aria-label="@L("Common.CloseDialog")" title="@L("Common.Close")" @onclick="CloseRestrictedDialog"><span aria-hidden="true">&times;</span></button>
+            </div>
+            @if (App.Elevation is { AgentStopped: true })
+            {
+                <p class="meta" data-testid="restricted-mode-reason">@L("RestrictedDialog.StoppedBody")</p>
+                @if (!string.IsNullOrWhiteSpace(_restrictedActionError))
+                {
+                    <p class="notice notice-error" role="alert">@_restrictedActionError</p>
+                }
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-primary" data-testid="restricted-start-agent" disabled="@_restrictedBusy" @onclick="StartAgentFromRestrictedDialogAsync">
+                        @(_restrictedBusy ? L("Common.Starting") : L("Dashboard.StartAgent"))
+                    </button>
+                    <button type="button" class="btn btn-outline" @onclick="CloseRestrictedDialog">@L("Common.Close")</button>
+                </div>
+            }
+            else if (App.Elevation is { CanStartHelper: true } && !App.NoAgent)
+            {
+                <p class="meta" data-testid="restricted-mode-reason">@L("RestrictedDialog.HelperBody")</p>
+                @if (!string.IsNullOrWhiteSpace(_restrictedActionError))
+                {
+                    <p class="notice notice-error" role="alert">@_restrictedActionError</p>
+                }
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-primary" data-testid="restricted-enable-admin" disabled="@_restrictedBusy" @onclick="EnableAdminFromRestrictedDialogAsync">
+                        @(_restrictedBusy ? L("Common.Starting") : L("Workflow.EnableAdminRepairMode"))
+                    </button>
+                    <button type="button" class="btn btn-outline" @onclick="CloseRestrictedDialog">@L("Common.Close")</button>
+                </div>
+            }
+            else
+            {
+                <p class="meta" data-testid="restricted-mode-reason">@L("RestrictedDialog.NoActionBody")</p>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-outline" @onclick="CloseRestrictedDialog">@L("Common.Close")</button>
+                </div>
+            }
+        </div>
+    }
 
     @if (_shopInfoDialogOpen)
     {
@@ -716,12 +758,59 @@
         }
     }
 
+    private bool _restrictedDialogOpen;
+    private bool _restrictedBusy;
+    private string? _restrictedActionError;
+
+    private void OpenRestrictedDialog()
+    {
+        _restrictedActionError = null;
+        _restrictedDialogOpen = true;
+    }
+
+    private void CloseRestrictedDialog()
+    {
+        if (_restrictedBusy) return;
+        _restrictedDialogOpen = false;
+    }
+
+    private async Task StartAgentFromRestrictedDialogAsync()
+    {
+        if (App.Elevation is not { } elevation || _restrictedBusy) return;
+        _restrictedBusy = true;
+        _restrictedActionError = null;
+        try
+        {
+            var res = await elevation.StartAgentAsync();
+            if (res.Success) _restrictedDialogOpen = false;
+            else _restrictedActionError = string.IsNullOrWhiteSpace(res.Message) ? L("Dashboard.AgentStartFailed") : res.Message;
+        }
+        catch (Exception ex) { _restrictedActionError = ex.Message; }
+        finally { _restrictedBusy = false; }
+    }
+
+    private async Task EnableAdminFromRestrictedDialogAsync()
+    {
+        if (App.Elevation is not { } elevation || _restrictedBusy) return;
+        _restrictedBusy = true;
+        _restrictedActionError = null;
+        try
+        {
+            var res = await elevation.EnableAdminModeAsync();
+            if (res.Success) _restrictedDialogOpen = false;
+            else if (!res.Cancelled) _restrictedActionError = res.Message;
+        }
+        catch (Exception ex) { _restrictedActionError = ex.Message; }
+        finally { _restrictedBusy = false; }
+    }
+
     private void OnDialogKeyDown(KeyboardEventArgs e)
     {
         if (e.Key == "Escape")
         {
             CloseShopInfoDialog();
             CloseUpdateDialog();
+            CloseRestrictedDialog();
         }
     }
 

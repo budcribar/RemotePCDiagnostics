@@ -6045,6 +6045,54 @@
   <data name="Service.Publish" xml:space="preserve">
     <value>Publier sur le portail</value>
   </data>
+  <data name="Dashboard.FirstRunTitle" xml:space="preserve">
+    <value>Prêt à vérifier ce PC</value>
+  </data>
+  <data name="Dashboard.FirstRunBody" xml:space="preserve">
+    <value>Lancez un service pour inspecter le matériel, l'état de Windows et les réparations en un seul passage.</value>
+  </data>
+  <data name="Dashboard.StartService" xml:space="preserve">
+    <value>Démarrer un service</value>
+  </data>
+  <data name="Dashboard.NotCheckedYet" xml:space="preserve">
+    <value>Pas encore vérifié</value>
+  </data>
+  <data name="Dashboard.HealthMonitorNotChecked" xml:space="preserve">
+    <value>Aucune vérification n'a encore été exécutée sur ce PC.</value>
+  </data>
+  <data name="RestrictedDialog.Title" xml:space="preserve">
+    <value>Mode restreint</value>
+  </data>
+  <data name="RestrictedDialog.StoppedBody" xml:space="preserve">
+    <value>Le service RPCD Agent est installé sur ce PC, mais il est actuellement arrêté. Démarrez l'Agent pour activer toutes les vérifications et réparations.</value>
+  </data>
+  <data name="RestrictedDialog.HelperBody" xml:space="preserve">
+    <value>Cette application fonctionne en tant qu'utilisateur standard. Activez le mode de réparation administrateur pour permettre à l'Agent d'exécuter les vérifications et réparations nécessitant des droits administrateur.</value>
+  </data>
+  <data name="RestrictedDialog.NoActionBody" xml:space="preserve">
+    <value>Ce PC fonctionne en mode restreint. Les vérifications et réparations réservées aux administrateurs ne sont pas disponibles avec cette édition ou ce compte.</value>
+  </data>
+  <data name="Service.AgentNeededStep1" xml:space="preserve">
+    <value>L'Agent n'est pas connecté : les vérifications et réparations nécessitant des droits administrateur seront ignorées.</value>
+  </data>
+  <data name="Service.PresetCovers" xml:space="preserve">
+    <value>Couvre : {0}</value>
+  </data>
+  <data name="Service.PresetCoversChecks" xml:space="preserve">
+    <value>vérifications matériel et système</value>
+  </data>
+  <data name="Service.PresetCoversDeepScans" xml:space="preserve">
+    <value>analyses approfondies</value>
+  </data>
+  <data name="Service.PresetCoversStress" xml:space="preserve">
+    <value>tests de charge</value>
+  </data>
+  <data name="Service.PresetCoversHandsOn" xml:space="preserve">
+    <value>tests manuels</value>
+  </data>
+  <data name="Service.PresetCoversBenchmark" xml:space="preserve">
+    <value>benchmark de performances</value>
+  </data>
   <data name="Service.SaveToPc" xml:space="preserve">
     <value>Enregistrer sur ce PC</value>
   </data>

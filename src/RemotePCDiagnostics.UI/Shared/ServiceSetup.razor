@@ -17,6 +17,10 @@
             <span>
                 <strong>@p.Name</strong>
                 <span class="meta">@L(p.MakeCertificate ? "Service.TestsAndCertificate" : "Service.TestCount", count)</span>
+                @if (PresetSummary(p) is { Length: > 0 } summary)
+                {
+                    <span class="meta" data-testid="service-config-summary-@p.Id">@summary</span>
+                }
             </span>
         </label>
     }
@@ -60,6 +64,18 @@
     private bool Offered(string testId) => TestCatalog.Find(testId) is { } t && Flow.CanTest(t);
     private bool Changed => !Ticked.ToHashSet(StringComparer.OrdinalIgnoreCase).SetEquals(Current.Tests)
         || !BenchmarkTicked.SequenceEqual(Current.EffectiveBenchmarkTests, StringComparer.OrdinalIgnoreCase);
+
+    private string PresetSummary(TestPreset preset)
+    {
+        var parts = new List<string>();
+        var infos = preset.Tests.Select(TestCatalog.Find).OfType<TestInfo>().Where(Flow.CanTest).ToList();
+        if (infos.Any(t => t.Place == TestPlace.Checks)) parts.Add(L("Service.PresetCoversChecks"));
+        if (infos.Any(t => t.Place == TestPlace.LongScan)) parts.Add(L("Service.PresetCoversDeepScans"));
+        if (infos.Any(t => t.Place == TestPlace.Stress)) parts.Add(L("Service.PresetCoversStress"));
+        if (infos.Any(t => t.Place == TestPlace.HandsOn)) parts.Add(L("Service.PresetCoversHandsOn"));
+        if (infos.Any(t => t.Place == TestPlace.CertificateOnly)) parts.Add(L("Service.PresetCoversBenchmark"));
+        return parts.Count == 0 ? "" : L("Service.PresetCovers", string.Join(", ", parts));
+    }
 
     /// <summary>What the service will run, as it stands now.</summary>
     public ServicePlan Build() => new()

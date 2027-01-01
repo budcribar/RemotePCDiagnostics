@@ -6045,6 +6045,54 @@
   <data name="Service.Publish" xml:space="preserve">
     <value>ポータルに公開</value>
   </data>
+  <data name="Dashboard.FirstRunTitle" xml:space="preserve">
+    <value>この PC のチェックを開始できます</value>
+  </data>
+  <data name="Dashboard.FirstRunBody" xml:space="preserve">
+    <value>サービスを実行すると、ハードウェア、Windows の状態、修復項目をまとめて確認できます。</value>
+  </data>
+  <data name="Dashboard.StartService" xml:space="preserve">
+    <value>サービスを開始</value>
+  </data>
+  <data name="Dashboard.NotCheckedYet" xml:space="preserve">
+    <value>未チェック</value>
+  </data>
+  <data name="Dashboard.HealthMonitorNotChecked" xml:space="preserve">
+    <value>この PC ではまだチェックが実行されていません。</value>
+  </data>
+  <data name="RestrictedDialog.Title" xml:space="preserve">
+    <value>制限モード</value>
+  </data>
+  <data name="RestrictedDialog.StoppedBody" xml:space="preserve">
+    <value>この PC には RPCD Agent サービスがインストールされていますが、現在停止しています。すべてのチェックと修復を有効にするには Agent を起動してください。</value>
+  </data>
+  <data name="RestrictedDialog.HelperBody" xml:space="preserve">
+    <value>このアプリは標準ユーザーで実行されています。管理者権限が必要なチェックや修復を行うには、管理者修復モードを有効にしてください。</value>
+  </data>
+  <data name="RestrictedDialog.NoActionBody" xml:space="preserve">
+    <value>この PC は制限モードで動作しています。このエディションまたはアカウントでは、管理者専用のチェックや修復は利用できません。</value>
+  </data>
+  <data name="Service.AgentNeededStep1" xml:space="preserve">
+    <value>Agent が接続されていないため、管理者権限が必要なチェックと修復は省略されます。</value>
+  </data>
+  <data name="Service.PresetCovers" xml:space="preserve">
+    <value>対象: {0}</value>
+  </data>
+  <data name="Service.PresetCoversChecks" xml:space="preserve">
+    <value>ハードウェア・OS チェック</value>
+  </data>
+  <data name="Service.PresetCoversDeepScans" xml:space="preserve">
+    <value>詳細スキャン</value>
+  </data>
+  <data name="Service.PresetCoversStress" xml:space="preserve">
+    <value>ストレステスト</value>
+  </data>
+  <data name="Service.PresetCoversHandsOn" xml:space="preserve">
+    <value>手動ベンチテスト</value>
+  </data>
+  <data name="Service.PresetCoversBenchmark" xml:space="preserve">
+    <value>パフォーマンス ベンチマーク</value>
+  </data>
   <data name="Service.SaveToPc" xml:space="preserve">
     <value>この PC に保存</value>
   </data>

@@ -6066,6 +6066,54 @@
   <data name="Service.Publish" xml:space="preserve">
     <value>Publish to the portal</value>
   </data>
+  <data name="Dashboard.FirstRunTitle" xml:space="preserve">
+    <value>Ready to check this PC</value>
+  </data>
+  <data name="Dashboard.FirstRunBody" xml:space="preserve">
+    <value>Run a service to inspect hardware, Windows health, and repairs in one pass.</value>
+  </data>
+  <data name="Dashboard.StartService" xml:space="preserve">
+    <value>Start a service</value>
+  </data>
+  <data name="Dashboard.NotCheckedYet" xml:space="preserve">
+    <value>Not checked yet</value>
+  </data>
+  <data name="Dashboard.HealthMonitorNotChecked" xml:space="preserve">
+    <value>No checks have run on this PC yet.</value>
+  </data>
+  <data name="RestrictedDialog.Title" xml:space="preserve">
+    <value>Restricted Mode</value>
+  </data>
+  <data name="RestrictedDialog.StoppedBody" xml:space="preserve">
+    <value>The RPCD Agent service is installed on this PC, but it is currently stopped. Start the Agent to enable full checks and repairs.</value>
+  </data>
+  <data name="RestrictedDialog.HelperBody" xml:space="preserve">
+    <value>This app runs as a standard user. Turn on Admin Repair Mode to let the elevated Agent handle checks and repairs that need administrator rights.</value>
+  </data>
+  <data name="RestrictedDialog.NoActionBody" xml:space="preserve">
+    <value>This PC is running in Restricted Mode. Administrator-only checks and repairs are not available from this edition or account.</value>
+  </data>
+  <data name="Service.AgentNeededStep1" xml:space="preserve">
+    <value>The Agent isn't connected, so checks and fixes that need administrator rights will be left out.</value>
+  </data>
+  <data name="Service.PresetCovers" xml:space="preserve">
+    <value>Covers: {0}</value>
+  </data>
+  <data name="Service.PresetCoversChecks" xml:space="preserve">
+    <value>hardware &amp; OS checks</value>
+  </data>
+  <data name="Service.PresetCoversDeepScans" xml:space="preserve">
+    <value>deep scans</value>
+  </data>
+  <data name="Service.PresetCoversStress" xml:space="preserve">
+    <value>stress tests</value>
+  </data>
+  <data name="Service.PresetCoversHandsOn" xml:space="preserve">
+    <value>hands-on bench tests</value>
+  </data>
+  <data name="Service.PresetCoversBenchmark" xml:space="preserve">
+    <value>performance benchmark</value>
+  </data>
   <data name="Service.SaveToPc" xml:space="preserve">
     <value>Save to this PC</value>
   </data>

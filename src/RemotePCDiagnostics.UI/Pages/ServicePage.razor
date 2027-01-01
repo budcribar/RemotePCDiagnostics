@@ -64,6 +64,20 @@ else
     <section class="sp-section" data-testid="service-start">
         <h2>@L("Service.StartTitle")</h2>
         <p class="sp-lead">@L("Service.StartSub")</p>
+        @if (App.Elevation is { HasAdminCapabilities: false })
+        {
+            <div class="notice sp-row" role="status" data-testid="wf-admin-callout-step1">
+                <span>@L("Service.AgentNeededStep1")</span>
+                @if (App.Elevation.AgentStopped)
+                {
+                    <button type="button" class="btn btn-outline" data-testid="wf-start-agent-step1" disabled="@_adminBusy" @onclick="StartStoppedAgentFromStep1">@L("Dashboard.StartAgent")</button>
+                }
+                else if (!App.NoAgent && App.Elevation.CanStartHelper)
+                {
+                    <button type="button" class="btn btn-outline" data-testid="wf-enable-admin-step1" disabled="@_adminBusy" @onclick="EnableAdmin">@L("Workflow.EnableAdminRepairMode")</button>
+                }
+            </div>
+        }
         <ServiceSetup @ref="_setup" Disabled="Flow.Busy" OnChanged="StateHasChanged" />
         <div class="sp-go">
             <button type="button" class="btn btn-primary sp-big" data-testid="wf-start-checks" data-busy-reason="@BusyReason" title="@BusyReason" disabled="@(Flow.Busy || BusyReason is not null || _setup is { Empty: true })" @onclick="StartCheck">@L("Service.StartCheck")</button>
@@ -463,6 +477,15 @@ else
         if (App.Elevation is not { } elevation || _adminBusy) return;
         _adminBusy = true;
         try { _message = (await elevation.EnableAdminModeAsync()).Message; }
+        catch (Exception ex) { _message = L("Workflow.EnableAdminFailed", ex.Message); }
+        finally { _adminBusy = false; }
+    }
+
+    private async Task StartStoppedAgentFromStep1()
+    {
+        if (App.Elevation is not { } elevation || _adminBusy) return;
+        _adminBusy = true;
+        try { _message = (await elevation.StartAgentAsync()).Message; }
         catch (Exception ex) { _message = L("Workflow.EnableAdminFailed", ex.Message); }
         finally { _adminBusy = false; }
     }

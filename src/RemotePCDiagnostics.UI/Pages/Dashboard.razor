@@ -212,6 +212,29 @@
         }
     </section>
 
+    @* Card 1a: First-run call to action (shown only before anything has run on this PC) *@
+    @{
+        var hasAnyActivity = wfShow || checksGroup.Ran || stressGroup.Ran || interactiveGroup.Ran || hasBenchmark || benchRunning || changes.Count > 0 || qaGroup is { Ran: true };
+        var monitorRan = new[] { ModuleSlugs.Sensors, ModuleSlugs.WindowsIntegrity }.Any(slug => Store.Get(slug).Status != DiagnosticStatus.NotRun);
+    }
+    @if (!hasAnyActivity)
+    {
+        <section class="card dash-sum-card" data-testid="dashboard-first-run">
+            <div class="dash-sum-head">
+                <div class="dash-sum-top">
+                    <div class="dash-sum-left">
+                        <span class="dash-sum-muted-mark" aria-hidden="true">○</span>
+                        <h2 class="dash-sum-title">@L("Dashboard.FirstRunTitle")</h2>
+                    </div>
+                    <div class="dash-sum-actions">
+                        <a class="btn btn-primary btn-small" href="workflow" data-testid="dashboard-start-service">@L("Dashboard.StartService")</a>
+                    </div>
+                </div>
+                <p class="dash-sum-sub">@L("Dashboard.FirstRunBody")</p>
+            </div>
+        </section>
+    }
+
     @* Card 1b: Service workflow (hidden when idle/cancelled/failed) *@
     @if (wfShow && workflowSvc is not null && wfState is not null)
     {
@@ -450,6 +473,22 @@
                     </div>
                 </div>
                 <p class="dash-sum-sub">@L("Dashboard.HealthMonitorUpgradeBody")</p>
+            </div>
+        </section>
+    }
+    else if (!monitorRan)
+    {
+        <section class="card dash-sum-card" data-testid="dashboard-summary-health-monitor">
+            <div class="dash-sum-head">
+                <div class="dash-sum-top">
+                    <div class="dash-sum-left">
+                        <span class="dash-sum-muted-mark" aria-hidden="true">○</span>
+                        <h2 class="dash-sum-title">@L("Dashboard.HealthMonitor")</h2>
+                        <span class="dash-sum-pill" data-testid="dashboard-pill-unrun-health-monitor">@L("Dashboard.NotCheckedYet")</span>
+                    </div>
+                    <a class="qa-open-link" href="checks" title="@L("Dashboard.HealthMonitor")" aria-label="@L("Dashboard.HealthMonitor")" data-testid="dashboard-open-health-monitor">→</a>
+                </div>
+                <p class="dash-sum-sub">@L("Dashboard.HealthMonitorNotChecked")</p>
             </div>
         </section>
     }

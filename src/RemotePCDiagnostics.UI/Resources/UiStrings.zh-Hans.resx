@@ -6045,6 +6045,54 @@
   <data name="Service.Publish" xml:space="preserve">
     <value>发布到门户</value>
   </data>
+  <data name="Dashboard.FirstRunTitle" xml:space="preserve">
+    <value>准备检查此电脑</value>
+  </data>
+  <data name="Dashboard.FirstRunBody" xml:space="preserve">
+    <value>运行一次服务即可检查硬件、Windows 健康状况和修复项目。</value>
+  </data>
+  <data name="Dashboard.StartService" xml:space="preserve">
+    <value>开始服务</value>
+  </data>
+  <data name="Dashboard.NotCheckedYet" xml:space="preserve">
+    <value>尚未检查</value>
+  </data>
+  <data name="Dashboard.HealthMonitorNotChecked" xml:space="preserve">
+    <value>此电脑尚未运行任何检查。</value>
+  </data>
+  <data name="RestrictedDialog.Title" xml:space="preserve">
+    <value>受限模式</value>
+  </data>
+  <data name="RestrictedDialog.StoppedBody" xml:space="preserve">
+    <value>此电脑已安装 RPCD Agent 服务，但目前处于停止状态。请启动 Agent 以启用完整检查和修复。</value>
+  </data>
+  <data name="RestrictedDialog.HelperBody" xml:space="preserve">
+    <value>此应用以标准用户身份运行。开启管理员修复模式可让 Agent 处理需要管理员权限的检查和修复。</value>
+  </data>
+  <data name="RestrictedDialog.NoActionBody" xml:space="preserve">
+    <value>此电脑处于受限模式。当前版本或账户无法执行仅限管理员的检查和修复。</value>
+  </data>
+  <data name="Service.AgentNeededStep1" xml:space="preserve">
+    <value>Agent 未连接，因此将跳过需要管理员权限的检查和修复。</value>
+  </data>
+  <data name="Service.PresetCovers" xml:space="preserve">
+    <value>包含：{0}</value>
+  </data>
+  <data name="Service.PresetCoversChecks" xml:space="preserve">
+    <value>硬件与系统检查</value>
+  </data>
+  <data name="Service.PresetCoversDeepScans" xml:space="preserve">
+    <value>深度扫描</value>
+  </data>
+  <data name="Service.PresetCoversStress" xml:space="preserve">
+    <value>压力测试</value>
+  </data>
+  <data name="Service.PresetCoversHandsOn" xml:space="preserve">
+    <value>手动检测</value>
+  </data>
+  <data name="Service.PresetCoversBenchmark" xml:space="preserve">
+    <value>性能基准测试</value>
+  </data>
   <data name="Service.SaveToPc" xml:space="preserve">
     <value>保存到此电脑</value>
   </data>
