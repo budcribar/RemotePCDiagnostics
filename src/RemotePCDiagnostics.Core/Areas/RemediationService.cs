@@ -1,6 +1,7 @@
 using System.Text.Json;
 using RemotePCDiagnostics.Core.Osquery;
 using RemotePCDiagnostics.Core.Session;
+using static RemotePCDiagnostics.Core.Localization.CoreText;
 
 namespace RemotePCDiagnostics.Core.Areas;
 
@@ -203,7 +204,7 @@ public sealed class RemediationService(
     private string? AdminNote(string? extra = null) =>
         commands.HasAdminRights
             ? extra
-            : string.IsNullOrEmpty(extra) ? "Requires administrator privileges." : "Requires administrator privileges. " + extra;
+            : string.IsNullOrEmpty(extra) ? L("Fix.Note.AdminRequired") : L("Fix.Note.AdminRequiredWith", extra);
 
     public RemediationPlan Plan(AreaAction action, bool remoteDisplay = false)
     {
@@ -216,85 +217,91 @@ public sealed class RemediationService(
 
     private RemediationPlan? PlanCore(AreaAction action, string label) => action.Kind switch
     {
-        RemediationKind.CheckAndInstallDriverUpdates => new(action, Localization.CoreText.L("Fix.Title.CheckDriverUpdates"),
-            "Searches Windows Update for pending hardware driver updates for this PC.",
-            "If driver updates are available, Windows will download and install them (or open Optional Driver Updates if confirmation is needed).",
-            "Installing display or network drivers may briefly flicker the screen or reconnect the network.", true),
+        RemediationKind.CheckAndInstallDriverUpdates => new(action, L("Fix.Title.CheckDriverUpdates"),
+            L("Fix.Why.CheckDriverUpdates"),
+            L("Fix.How.CheckDriverUpdates"),
+            L("Fix.Warn.DriverDisplayNetwork"), true),
         RemediationKind.ReinstallVendorDriver => Drivers.VendorDriverInstaller.TryParseTarget(action.Target, out var drvVendor, out var drvPkgId, out _)
             ? new(action,
-                action.ButtonText.StartsWith("Install ", StringComparison.OrdinalIgnoreCase) ? $"Download & install {label}?"
-                    : action.ButtonText.StartsWith("Update ", StringComparison.OrdinalIgnoreCase) ? $"Download & update {label}?"
-                    : $"Download & reinstall {label}?",
-                $"Downloads official driver package {drvPkgId} from {drvVendor}, verifies its digital signature in the elevated Agent, runs a silent {(action.ButtonText.StartsWith("Install ", StringComparison.OrdinalIgnoreCase) ? "install" : action.ButtonText.StartsWith("Update ", StringComparison.OrdinalIgnoreCase) ? "update" : "reinstall")}, and rescans hardware.",
-                "Replaces missing, outdated, or half-installed driver files with a clean copy from the PC maker. Never restarts the PC automatically.",
-                AdminNote("Installing display, network, or input drivers may briefly flicker or reconnect. A restart may be required to finish."), true)
-            : new(action, "Reinstall vendor driver?", "", "", "Unsupported vendor driver package.", false),
+                action.ButtonText.StartsWith("Install ", StringComparison.OrdinalIgnoreCase) ? L("Fix.Title.DownloadInstall", label)
+                    : action.ButtonText.StartsWith("Update ", StringComparison.OrdinalIgnoreCase) ? L("Fix.Title.DownloadUpdate", label)
+                    : L("Fix.Title.DownloadReinstall", label),
+                action.ButtonText.StartsWith("Install ", StringComparison.OrdinalIgnoreCase) ? L("Fix.Why.ReinstallVendorDriverInstall", drvPkgId, drvVendor)
+                    : action.ButtonText.StartsWith("Update ", StringComparison.OrdinalIgnoreCase) ? L("Fix.Why.ReinstallVendorDriverUpdate", drvPkgId, drvVendor)
+                    : L("Fix.Why.ReinstallVendorDriverReinstall", drvPkgId, drvVendor),
+                L("Fix.How.ReinstallVendorDriver"),
+                AdminNote(L("Fix.Warn.VendorDriver")), true)
+            : new(action, L("Fix.Title.ReinstallVendorDriver"), "", "", L("Fix.Err.UnsupportedVendorDriver"), false),
         RemediationKind.InstallAllVendorDrivers => Drivers.VendorDriverInstaller.TryParseBatchTarget(action.Target, out var batchVendor, out var batchPkgIds)
             ? new(action,
-                $"Install all {batchPkgIds.Count} driver update{(batchPkgIds.Count == 1 ? "" : "s")} from {batchVendor}?",
-                $"Downloads, verifies, and silently installs {batchPkgIds.Count} {batchVendor} driver package{(batchPkgIds.Count == 1 ? "" : "s")} one at a time: {(string.IsNullOrWhiteSpace(action.TargetLabel) ? string.Join(", ", batchPkgIds) : action.TargetLabel)}.",
-                Localization.CoreText.L("Fix.How.InstallVendorDriverBatch"),
-                AdminNote("Installing display, network, or input drivers may briefly flicker or reconnect. A restart may be required to finish."), true)
-            : new(action, "Install vendor drivers?", "", "", "Unsupported vendor driver batch target.", false),
+                batchPkgIds.Count == 1
+                    ? L("Fix.Title.InstallVendorDriverBatchOne", batchVendor)
+                    : L("Fix.Title.InstallVendorDriverBatchMany", batchPkgIds.Count, batchVendor),
+                batchPkgIds.Count == 1
+                    ? L("Fix.Why.InstallVendorDriverBatchOne", batchVendor, string.IsNullOrWhiteSpace(action.TargetLabel) ? string.Join(", ", batchPkgIds) : action.TargetLabel)
+                    : L("Fix.Why.InstallVendorDriverBatchMany", batchPkgIds.Count, batchVendor, string.IsNullOrWhiteSpace(action.TargetLabel) ? string.Join(", ", batchPkgIds) : action.TargetLabel),
+                L("Fix.How.InstallVendorDriverBatch"),
+                AdminNote(L("Fix.Warn.VendorDriver")), true)
+            : new(action, L("Fix.Title.InstallVendorDrivers"), "", "", L("Fix.Err.UnsupportedVendorDriverBatch"), false),
         RemediationKind.CheckAndInstallWindowsUpdates => PendingUpdates.TryParseCloseAndUpdateTarget(action.Target, out var closeProcs)
-            ? new(action, Localization.CoreText.L("Fix.Title.CloseAndRetryWindowsUpdates"),
-                $"Closes {string.Join(", ", closeProcs)} before scanning and installing Windows updates.",
-                "Stops the running app(s) that may be holding the failed update open, then runs Windows Update.",
-                "Save any open work in those apps before continuing. Some updates may still require a restart.", true)
-            : new(action, Localization.CoreText.L("Fix.Title.CheckWindowsUpdates"),
-                "Searches Windows Update for pending security and quality updates.",
-                "Windows will scan for pending updates and start downloading and installing them.",
-                "Some updates may require a restart after installation finishes.", true),
-        RemediationKind.RestartDevice => new(action, Localization.CoreText.L("Fix.Title.RestartDevice", label),
-            $"Resets hardware device '{label}' in Device Manager via pnputil.",
-            "Windows will stop and restart the device driver without rebooting the PC.",
-            AdminNote("If this is a network or display device, it may briefly disconnect or flicker."),
+            ? new(action, L("Fix.Title.CloseAndRetryWindowsUpdates"),
+                L("Fix.Why.CloseAndRetryWindowsUpdates", string.Join(", ", closeProcs)),
+                L("Fix.How.CloseAndRetryWindowsUpdates"),
+                L("Fix.Warn.CloseAndRetryWindowsUpdates"), true)
+            : new(action, L("Fix.Title.CheckWindowsUpdates"),
+                L("Fix.Why.CheckWindowsUpdates"),
+                L("Fix.How.CheckWindowsUpdates"),
+                L("Fix.Warn.WindowsUpdatesRestart"), true),
+        RemediationKind.RestartDevice => new(action, L("Fix.Title.RestartDevice", label),
+            L("Fix.Why.RestartDevice", label),
+            L("Fix.How.RestartDevice"),
+            AdminNote(L("Fix.Warn.RestartDevice")),
             !string.IsNullOrWhiteSpace(action.Target)),
-        RemediationKind.EnableDevice => new(action, Localization.CoreText.L("Fix.Title.EnableDevice", label),
-            $"Re-enables disabled device '{label}' in Device Manager via pnputil.",
-            "Windows will enable the device and load its driver.", AdminNote(),
+        RemediationKind.EnableDevice => new(action, L("Fix.Title.EnableDevice", label),
+            L("Fix.Why.EnableDevice", label),
+            L("Fix.How.EnableDevice"), AdminNote(),
             !string.IsNullOrWhiteSpace(action.Target)),
-        RemediationKind.ScanHardwareChanges => new(action, Localization.CoreText.L("Fix.Title.ScanHardwareChanges"),
-            "Triggers a Plug and Play device rescan across the system.",
-            "Windows will check all buses for newly connected or reset hardware devices.", null, true),
-        RemediationKind.SetBalancedPowerPlan => new(action, Localization.CoreText.L("Fix.Title.SetBalancedPowerPlan"),
-            "The PC is currently using a Power Saver scheme that caps CPU clock speeds.",
-            "Windows will activate the standard Balanced power plan immediately so the processor can boost to full speed when needed.", null, true),
-        RemediationKind.DisableFastStartup => new(action, Localization.CoreText.L("Fix.Title.DisableFastStartup"),
-            Localization.CoreText.L("Fix.Why.DisableFastStartup"),
-            Localization.CoreText.L("Fix.How.DisableFastStartup"), AdminNote(), true),
+        RemediationKind.ScanHardwareChanges => new(action, L("Fix.Title.ScanHardwareChanges"),
+            L("Fix.Why.ScanHardwareChanges"),
+            L("Fix.How.ScanHardwareChanges"), null, true),
+        RemediationKind.SetBalancedPowerPlan => new(action, L("Fix.Title.SetBalancedPowerPlan"),
+            L("Fix.Why.SetBalancedPowerPlan"),
+            L("Fix.How.SetBalancedPowerPlan"), null, true),
+        RemediationKind.DisableFastStartup => new(action, L("Fix.Title.DisableFastStartup"),
+            L("Fix.Why.DisableFastStartup"),
+            L("Fix.How.DisableFastStartup"), AdminNote(), true),
         RemediationKind.SetHpBatteryChargeLimit => Battery.HpBatteryCharge.TryParseTarget(action.Target, out var hpName, out var hpValue)
-            ? new(action, Localization.CoreText.L("Fix.Title.LimitBatteryCharge"),
-                "This PC stays plugged in at 100% charge, which wears its battery out faster. HP's BIOS can stop charging at about 80%.",
-                $"Sets the HP BIOS setting \"{hpName}\" to \"{hpValue}\". It takes effect after the next restart; undo sets the old value back.",
-                "Not possible when a BIOS setup password is set: change it in BIOS setup (F10 at startup) instead.", true)
-            : new(action, action.ButtonText, "", "This isn't an HP battery setting this app changes.", "This isn't an HP battery setting this app changes.", Allowed: false),
+            ? new(action, L("Fix.Title.LimitBatteryCharge"),
+                L("Fix.Why.LimitBatteryCharge"),
+                L("Fix.How.LimitBatteryCharge", hpName, hpValue),
+                L("Fix.Warn.LimitBatteryCharge"), true)
+            : new(action, action.ButtonText, "", L("Fix.Err.NotHpBatterySetting"), L("Fix.Err.NotHpBatterySetting"), Allowed: false),
         RemediationKind.ScheduleCleanRestart => PlanScheduleCleanRestart(action),
-        RemediationKind.CancelScheduledRestart => new(action, "Cancel scheduled restart?",
-            "Aborts a pending timed Windows shutdown or restart and clears the post-reboot auto-resume entry.",
-            "Runs 'shutdown /a' and removes the pending sign-in task so the PC stays on.", null, true),
+        RemediationKind.CancelScheduledRestart => new(action, L("Fix.Title.CancelScheduledRestart"),
+            L("Fix.Why.CancelScheduledRestart"),
+            L("Fix.How.CancelScheduledRestart"), null, true),
         RemediationKind.EndProcessGroup => PlanEndProcess(action, label),
         RemediationKind.DisableDeviceWake => PlanDisableDeviceWake(action, label),
-        RemediationKind.DisableWakeTimer => new(action, Localization.CoreText.L("Fix.Title.StopWaking", label),
-            $"Scheduled task '{action.Target}' has a wake timer set so it can wake this PC from sleep.",
-            Localization.CoreText.L("Fix.How.DisableTaskWake", action.Target),
-            DeviceWake.IsSafeTaskPath(action.Target) ? AdminNote() : "This isn't a scheduled task path this app can change.",
+        RemediationKind.DisableWakeTimer => new(action, L("Fix.Title.StopWaking", label),
+            L("Fix.Why.DisableWakeTimer", action.Target),
+            L("Fix.How.DisableTaskWake", action.Target),
+            DeviceWake.IsSafeTaskPath(action.Target) ? AdminNote() : L("Fix.Err.NotWakeTimerTask"),
             DeviceWake.IsSafeTaskPath(action.Target)),
-        RemediationKind.DisableSystemProxy => new(action, Localization.CoreText.L("Fix.Title.DisableSystemProxy"),
-            Localization.CoreText.L("Fix.Why.DisableSystemProxy"),
-            Localization.CoreText.L("Fix.How.DisableSystemProxy"),
-            "If this PC is on a corporate network that requires a proxy server, disabling it may block web access.", true),
-        RemediationKind.FlushDnsAndRenewIp => new(action, Localization.CoreText.L("Fix.Title.FlushDnsAndRenewIp"),
-            Localization.CoreText.L("Fix.Why.FlushDnsAndRenewIp"),
-            "Runs 'ipconfig /flushdns' and 'ipconfig /renew'.",
-            session?.Mode == SessionMode.Remote ? "Running in Remote mode: renewing the IP lease may briefly pause this remote session for a few seconds." : null, true),
-        RemediationKind.SetPublicDns => new(action, Localization.CoreText.L("Fix.Title.SetPublicDns", label),
-            Localization.CoreText.L("Fix.Why.SetPublicDns", label),
-            "Updates the IPv4 DNS server addresses on this adapter.", AdminNote(), !string.IsNullOrWhiteSpace(action.Target)),
-        RemediationKind.ResetDhcpDns => new(action, Localization.CoreText.L("Fix.Title.ResetDhcpDns", label),
-            (action.CurrentSetting is { Length: > 0 } dns ? $"Current DNS servers on {label} at last check: {DnsSpeedTest.FormatServers(dns)}. " : "")
-            + $"Restores automatic DNS settings on adapter '{label}'.",
-            Localization.CoreText.L("Fix.How.ResetDhcpDns"),
+        RemediationKind.DisableSystemProxy => new(action, L("Fix.Title.DisableSystemProxy"),
+            L("Fix.Why.DisableSystemProxy"),
+            L("Fix.How.DisableSystemProxy"),
+            L("Fix.Warn.DisableSystemProxy"), true),
+        RemediationKind.FlushDnsAndRenewIp => new(action, L("Fix.Title.FlushDnsAndRenewIp"),
+            L("Fix.Why.FlushDnsAndRenewIp"),
+            L("Fix.How.FlushDnsAndRenewIp"),
+            session?.Mode == SessionMode.Remote ? L("Fix.Warn.FlushDnsRemote") : null, true),
+        RemediationKind.SetPublicDns => new(action, L("Fix.Title.SetPublicDns", label),
+            L("Fix.Why.SetPublicDns", label),
+            L("Fix.How.SetPublicDns"), AdminNote(), !string.IsNullOrWhiteSpace(action.Target)),
+        RemediationKind.ResetDhcpDns => new(action, L("Fix.Title.ResetDhcpDns", label),
+            (action.CurrentSetting is { Length: > 0 } dns ? L("Fix.Why.ResetDhcpDnsCurrent", label, DnsSpeedTest.FormatServers(dns)) : "")
+            + L("Fix.Why.ResetDhcpDns", label),
+            L("Fix.How.ResetDhcpDns"),
             AdminNote(), !string.IsNullOrWhiteSpace(action.Target)),
         _ => null,
     };
@@ -304,27 +311,23 @@ public sealed class RemediationService(
         var remote = session?.Mode == SessionMode.Remote;
         return new(
             action,
-            remote ? "Schedule a clean PC restart in 60 seconds (and auto-resume this remote session)?" : "Schedule a clean PC restart in 60 seconds?",
-            Localization.CoreText.L("Fix.How.RebootPc"),
-            remote
-                ? "After the PC reboots and signs back in, Remote PC Diagnostics will automatically reconnect to this exact remote session link, re-measure running resources, and log the RAM/process reduction in History."
-                : "After the PC reboots and signs back in, Remote PC Diagnostics will automatically relaunch, re-measure running resources, and log the RAM/process reduction in History.",
-            remote
-                ? "Remote mode: the connection will pause while Windows restarts and automatically resume once the user signs back in. Make sure any unsaved documents are saved."
-                : "Make sure any unsaved documents are saved before restarting.",
+            remote ? L("Fix.Title.ScheduleCleanRestartRemote") : L("Fix.Title.ScheduleCleanRestart"),
+            L("Fix.How.RebootPc"),
+            remote ? L("Fix.How.ScheduleCleanRestartRemote") : L("Fix.How.ScheduleCleanRestartLocal"),
+            remote ? L("Fix.Warn.ScheduleCleanRestartRemote") : L("Fix.Warn.ScheduleCleanRestartLocal"),
             true);
     }
 
     private RemediationPlan PlanDisableDeviceWake(AreaAction action, string label)
     {
         var warning = DeviceWake.IsProtectedBusOrHub(action.Target)
-            ? Localization.CoreText.L("Fix.Note.WakeHub")
-            : DeviceWake.IsSafeName(action.Target) ? AdminNote() : "This isn't a device name this app can change.";
+            ? L("Fix.Note.WakeHub")
+            : DeviceWake.IsSafeName(action.Target) ? AdminNote() : L("Fix.Err.NotWakeDevice");
         return new(
             action,
-            Localization.CoreText.L("Fix.Title.StopWaking", label),
-            $"'{label}' is allowed to wake this PC from sleep. A mouse nudged in a bag or a network adapter often wakes a PC by itself and drains the battery.",
-            Localization.CoreText.L("Fix.How.DisableDeviceWake"),
+            L("Fix.Title.StopWaking", label),
+            L("Fix.Why.DisableDeviceWake", label),
+            L("Fix.How.DisableDeviceWake"),
             warning,
             DeviceWake.CanDisableWake(action.Target));
     }
@@ -334,97 +337,95 @@ public sealed class RemediationService(
     private RemediationPlan? PlanStorageAndRepair(AreaAction action, string label) => action.Kind switch
     {
         RemediationKind.CleanTempFiles => IsRealLinux
-            ? new(action, Localization.CoreText.L("Fix.Title.CleanTempTrash"),
-                "Removes unlocked temporary files in /tmp and /var/tmp (older than 24 hours), and empties the Trash (~/.local/share/Trash).",
-                "Frees disk space without touching personal documents, downloads, or active app files.", null, true)
-            : new(action, Localization.CoreText.L("Fix.Title.CleanTempRecycleBin"),
-                "Removes unlocked temporary files in %TEMP%, C:\\Windows\\Temp (older than 24 hours), and empties the Recycle Bin.",
-                "Frees disk space without touching personal documents, downloads, or active app files.", null, true),
+            ? new(action, L("Fix.Title.CleanTempTrash"),
+                L("Fix.Why.CleanTempLinux"),
+                L("Fix.How.CleanTemp"), null, true)
+            : new(action, L("Fix.Title.CleanTempRecycleBin"),
+                L("Fix.Why.CleanTempWindows"),
+                L("Fix.How.CleanTemp"), null, true),
         RemediationKind.DeleteDuplicateFiles => PlanDeleteDuplicates(action),
         RemediationKind.DeleteLargeFile => PlanDeleteLargeFile(action),
         RemediationKind.OptimizeSsd => PlanOptimizeSsd(action, label),
-        RemediationKind.RepairComponentStore => new(action, Localization.CoreText.L("Fix.Title.RepairComponentStore"),
-            Localization.CoreText.L("Fix.Why.RepairComponentStore")
-            + (action.Target == "needs-source" ? " DISM reported the store cannot be repaired from local files: this needs Windows Update (internet) or a matching installation source." : ""),
-            Localization.CoreText.L("Fix.How.RepairComponentStore"), AdminNote(), true),
-        RemediationKind.RepairSystemFiles => new(action, Localization.CoreText.L("Fix.Title.RepairSystemFiles"),
-            "Replaces corrupt or changed protected Windows files with good copies from the component store.",
-            Localization.CoreText.L("Fix.How.RepairSystemFiles"), AdminNote(), true),
-        RemediationKind.RestartLinuxService => new(action, $"Restart {action.Target}?",
-            "Starts a service that failed again. If it fails at once, the journal says why (journalctl -u " + action.Target + " -b).",
-            $"The Agent runs 'systemctl restart -- {action.Target}'. Nothing to undo.", AdminNote(),
+        RemediationKind.RepairComponentStore => new(action, L("Fix.Title.RepairComponentStore"),
+            L("Fix.Why.RepairComponentStore")
+            + (action.Target == "needs-source" ? L("Fix.Why.RepairComponentStoreNeedsSource") : ""),
+            L("Fix.How.RepairComponentStore"), AdminNote(), true),
+        RemediationKind.RepairSystemFiles => new(action, L("Fix.Title.RepairSystemFiles"),
+            L("Fix.Why.RepairSystemFiles"),
+            L("Fix.How.RepairSystemFiles"), AdminNote(), true),
+        RemediationKind.RestartLinuxService => new(action, L("Fix.Title.RestartLinuxService", action.Target),
+            L("Fix.Why.RestartLinuxService", action.Target),
+            L("Fix.How.RestartLinuxService", action.Target), AdminNote(),
             OperatingSystem.IsLinux() && AdminCommandAllowlist.IsServiceUnitName(action.Target)),
-        RemediationKind.ResetFailedLinuxService => new(action, $"Clear failed state of {action.Target}?",
-            "Clears systemd's failed status for this service without restarting it. Useful for oneshot or crash-report services whose previous run failed.",
-            $"The Agent runs 'systemctl reset-failed -- {action.Target}'. Nothing to undo.", AdminNote(),
+        RemediationKind.ResetFailedLinuxService => new(action, L("Fix.Title.ResetFailedLinuxService", action.Target),
+            L("Fix.Why.ResetFailedLinuxService"),
+            L("Fix.How.ResetFailedLinuxService", action.Target), AdminNote(),
             OperatingSystem.IsLinux() && AdminCommandAllowlist.IsServiceUnitName(action.Target)),
-        RemediationKind.EnableLinuxFirewall => new(action, "Turn on the firewall (ufw)?",
-            "Blocks connections from other computers that nothing on this PC asked for. Programs on this PC can still reach the internet.",
-            "The Agent runs 'ufw --force enable'. A remote session over ssh to this PC would need 'sudo ufw allow ssh'. Not undoable here: 'sudo ufw disable' turns it off.",
+        RemediationKind.EnableLinuxFirewall => new(action, L("Fix.Title.EnableLinuxFirewall"),
+            L("Fix.Why.EnableLinuxFirewall"),
+            L("Fix.How.EnableLinuxFirewall"),
             AdminNote(), OperatingSystem.IsLinux()),
-        RemediationKind.SyncSystemClock => new(action, "Sync the PC clock now?",
-            "Resyncs the system clock with the OS time server so HTTPS sites, 2FA codes, Windows Update, and sign-in work reliably.",
-            OperatingSystem.IsLinux()
-                ? "The Agent runs 'timedatectl set-ntp true'. Nothing to undo."
-                : "The Agent runs 'w32tm.exe /resync /force'. Nothing to undo.",
+        RemediationKind.SyncSystemClock => new(action, L("Fix.Title.SyncSystemClock"),
+            L("Fix.Why.SyncSystemClock"),
+            OperatingSystem.IsLinux() ? L("Fix.How.SyncSystemClockLinux") : L("Fix.How.SyncSystemClockWindows"),
             AdminNote(), Allowed: true),
-        RemediationKind.InstallLinuxDrivers => new(action, "Install recommended Linux drivers & firmware?",
-            "Installs recommended hardware drivers via ubuntu-drivers (when available) and updates the linux-firmware package so missing device drivers and firmware can load.",
-            "The Agent runs 'ubuntu-drivers install' (if installed) and 'apt-get update' + 'apt-get install -y linux-firmware'. Not undoable. A restart is usually needed for newly installed kernel drivers to load.",
-            AdminNote("A restart may be needed afterwards."), OperatingSystem.IsLinux()),
+        RemediationKind.InstallLinuxDrivers => new(action, L("Fix.Title.InstallLinuxDrivers"),
+            L("Fix.Why.InstallLinuxDrivers"),
+            L("Fix.How.InstallLinuxDrivers"),
+            AdminNote(L("Fix.Warn.RestartMayBeNeeded")), OperatingSystem.IsLinux()),
         RemediationKind.InstallLinuxTool => AdminCommandAllowlist.IsAllowedLinuxToolPackage(action.Target)
-            ? new(action, $"Install {label}?",
-                $"Installs the '{action.Target}' diagnostic package so this Linux check can read hardware telemetry.",
-                $"The root Agent installs '{action.Target}' using the system package manager (apt-get, dnf, pacman, or zypper). Not undoable here.",
+            ? new(action, L("Fix.Title.InstallItem", label),
+                L("Fix.Why.InstallLinuxTool", action.Target),
+                L("Fix.How.InstallLinuxTool", action.Target),
                 AdminNote(), OperatingSystem.IsLinux())
-            : new(action, action.ButtonText, "", "This package isn't on the allowed diagnostic tool list.", "This package isn't on the allowed diagnostic tool list.", Allowed: false),
-        RemediationKind.InstallLinuxFirmware => new(action, "Install pending firmware updates (fwupd)?",
-            "Installs available UEFI/BIOS and device firmware updates from the Linux Vendor Firmware Service (LVFS) using fwupdmgr.",
-            "The Agent runs 'fwupdmgr update --assume-yes --no-reboot-check'. Firmware updates cannot be undone.",
-            AdminNote("Keep the computer plugged in to AC power until the update finishes. Some firmware updates need a restart to finish installing."),
+            : new(action, action.ButtonText, "", L("Fix.Err.NotAllowedLinuxTool"), L("Fix.Err.NotAllowedLinuxTool"), Allowed: false),
+        RemediationKind.InstallLinuxFirmware => new(action, L("Fix.Title.InstallLinuxFirmware"),
+            L("Fix.Why.InstallLinuxFirmware"),
+            L("Fix.How.InstallLinuxFirmware"),
+            AdminNote(L("Fix.Warn.InstallLinuxFirmware")),
             OperatingSystem.IsLinux()),
-        RemediationKind.InstallLinuxUpdates => new(action, "Install waiting Linux system updates?",
-            "Installs waiting package and security updates using the system package manager (apt-get or dnf).",
-            "The root Agent runs 'apt-get update' + non-interactive 'apt-get upgrade' (keeping existing config files) or 'dnf -y upgrade'. Not undoable. A restart may be needed afterwards.",
-            AdminNote("A restart may be needed afterwards."), OperatingSystem.IsLinux()),
+        RemediationKind.InstallLinuxUpdates => new(action, L("Fix.Title.InstallLinuxUpdates"),
+            L("Fix.Why.InstallLinuxUpdates"),
+            L("Fix.How.InstallLinuxUpdates"),
+            AdminNote(L("Fix.Warn.RestartMayBeNeeded")), OperatingSystem.IsLinux()),
         RemediationKind.ApplyLinuxSysctl => Security.LinuxSysctlFixes.Find(action.Target) is { } lx
             ? new(action, $"{lx.ButtonText}?", lx.WhatItIs, lx.WhatChanges, AdminNote(), OperatingSystem.IsLinux())
-            : new(action, action.ButtonText, "", "This setting isn't one this app changes.", "This setting isn't one this app changes.", Allowed: false),
-        RemediationKind.RebootToUefiSetup => new(action, "Reboot into UEFI / BIOS setup now?",
-            "Restarts this computer directly into its firmware setup screen so you can enable UEFI Secure Boot.",
-            "The root Agent runs 'systemctl reboot --firmware-setup'. The computer will restart immediately and your remote session will disconnect until it boots back into Linux.",
-            AdminNote("Save any open work before continuing. Enable Secure Boot in the firmware Security/Boot menu, then save and exit."),
+            : new(action, action.ButtonText, "", L("Fix.Err.NotAllowedSetting"), L("Fix.Err.NotAllowedSetting"), Allowed: false),
+        RemediationKind.RebootToUefiSetup => new(action, L("Fix.Title.RebootToUefiSetup"),
+            L("Fix.Why.RebootToUefiSetup"),
+            L("Fix.How.RebootToUefiSetup"),
+            AdminNote(L("Fix.Warn.RebootToUefiSetup")),
             OperatingSystem.IsLinux()),
-        RemediationKind.EnableLinuxAutoUpdates => new(action, "Enable automatic security updates?",
-            "Installs and turns on automatic background security updates (unattended-upgrades on Ubuntu/Debian or dnf-automatic on Fedora/RHEL).",
-            "The root Agent installs the automatic updates package if missing and enables daily security updates.",
+        RemediationKind.EnableLinuxAutoUpdates => new(action, L("Fix.Title.EnableLinuxAutoUpdates"),
+            L("Fix.Why.EnableLinuxAutoUpdates"),
+            L("Fix.How.EnableLinuxAutoUpdates"),
             AdminNote(), OperatingSystem.IsLinux()),
         RemediationKind.ApplyLinuxSshSetting => Security.LinuxSshFixes.Find(action.Target) is { } ssh
             ? new(action, $"{ssh.ButtonText}?", ssh.WhatItIs, ssh.WhatWillHappen, AdminNote(), OperatingSystem.IsLinux())
-            : new(action, action.ButtonText, "", "This SSH setting isn't one this app changes.", "This SSH setting isn't one this app changes.", Allowed: false),
-        RemediationKind.RepairWindowsSystemFiles => new(action, Localization.CoreText.L("Fix.Title.RepairWindowsSystemFiles"),
-            "Repairs the Windows component store first, then scans and replaces corrupt or changed protected Windows system files.",
-            Localization.CoreText.L("Fix.How.RepairWindowsSystemFiles"),
-            AdminNote("May need a restart to finish."), true),
-        RemediationKind.AnalyzeComponentStore => new(action, "Analyze the Windows component store?",
-            "Measures the component store (WinSxS) and reports whether a cleanup is recommended.",
-            "Runs 'dism.exe /English /Online /Cleanup-Image /AnalyzeComponentStore' (a few minutes). Changes nothing on the PC.", AdminNote(), true),
-        RemediationKind.CleanUpComponentStore => new(action, Localization.CoreText.L("Fix.Title.CleanUpComponentStore"),
-            "Removes older versions of Windows components that newer updates have replaced.",
-            Localization.CoreText.L("Fix.How.CleanUpComponentStore"),
-            AdminNote("Restart the PC afterwards, before repairing the store again."), true),
-        RemediationKind.RepairComponentStoreFromImage => new(action, "Repair the Windows component store from a Windows image?",
-            $"Repairs the component store from '{label}' instead of Windows Update, for when Windows Update doesn't have the files.",
-            Localization.CoreText.L("Fix.How.RepairComponentStoreFromImage"),
+            : new(action, action.ButtonText, "", L("Fix.Err.NotAllowedSshSetting"), L("Fix.Err.NotAllowedSshSetting"), Allowed: false),
+        RemediationKind.RepairWindowsSystemFiles => new(action, L("Fix.Title.RepairWindowsSystemFiles"),
+            L("Fix.Why.RepairWindowsSystemFiles"),
+            L("Fix.How.RepairWindowsSystemFiles"),
+            AdminNote(L("Fix.Warn.MayNeedRestart")), true),
+        RemediationKind.AnalyzeComponentStore => new(action, L("Fix.Title.AnalyzeComponentStore"),
+            L("Fix.Why.AnalyzeComponentStore"),
+            L("Fix.How.AnalyzeComponentStore"), AdminNote(), true),
+        RemediationKind.CleanUpComponentStore => new(action, L("Fix.Title.CleanUpComponentStore"),
+            L("Fix.Why.CleanUpComponentStore"),
+            L("Fix.How.CleanUpComponentStore"),
+            AdminNote(L("Fix.Warn.CleanUpComponentStore")), true),
+        RemediationKind.RepairComponentStoreFromImage => new(action, L("Fix.Title.RepairComponentStoreFromImage"),
+            L("Fix.Why.RepairComponentStoreFromImage", label),
+            L("Fix.How.RepairComponentStoreFromImage"),
             WindowsRepair.IsImagePath(action.Target)
-                ? AdminNote("The image must be the same Windows version and edition as this PC; another version usually fails.")
-                : "This isn't a Windows image file (.wim or .esd) this app can use.",
+                ? AdminNote(L("Fix.Warn.RepairComponentStoreFromImage"))
+                : L("Fix.Err.NotWindowsImage"),
             WindowsRepair.IsImagePath(action.Target)),
-        RemediationKind.InstallUpdate => new(action, $"Install {label}?",
-            "Installs this one update from Windows Update and leaves the other pending updates alone.",
-            "Windows downloads the update if needed and installs it. Not undoable from here.",
-            Guid.TryParse(action.Target, out _) ? "The update may need a restart to finish. A display or network driver may briefly flicker the screen or reconnect the network."
-                : "This update has no Windows Update ID.",
+        RemediationKind.InstallUpdate => new(action, L("Fix.Title.InstallItem", label),
+            L("Fix.Why.InstallUpdate"),
+            L("Fix.How.InstallUpdate"),
+            Guid.TryParse(action.Target, out _) ? L("Fix.Warn.InstallUpdate")
+                : L("Fix.Err.NoUpdateId"),
             Guid.TryParse(action.Target, out _)),
         _ => null,
     };
@@ -433,10 +434,10 @@ public sealed class RemediationService(
     {
         var dl = DriveLetters(action.Target);
         var hasLetters = dl.Length > 0;
-        return new(action, Localization.CoreText.L("Fix.Title.OptimizeSsd", label),
-            "Sends TRIM / ReTrim optimization commands to the solid-state drive so it can maintain peak write speeds.",
-            hasLetters ? $"Runs 'Optimize-Volume -DriveLetter {string.Join(",", dl.ToCharArray())} -ReTrim'." : "Nothing will run.",
-            hasLetters ? AdminNote() : "This drive has no drive letter to optimize.",
+        return new(action, L("Fix.Title.OptimizeSsd", label),
+            L("Fix.Why.OptimizeSsd"),
+            hasLetters ? L("Fix.How.OptimizeSsd", string.Join(",", dl.ToCharArray())) : L("Fix.How.NothingWillRun"),
+            hasLetters ? AdminNote() : L("Fix.Err.NoDriveLetterToOptimize"),
             hasLetters);
     }
 
@@ -444,75 +445,75 @@ public sealed class RemediationService(
     {
         RemediationKind.ApplySecuritySetting => Security.SecurityFixes.Find(action.Target) is { } sf
             ? new(action, $"{sf.ButtonText}?", sf.WhatItIs, sf.WhatHappens, sf.Caveat, true)
-            : new(action, action.ButtonText, "", "This setting isn't one this app changes.", "This setting isn't one this app changes.", Allowed: false),
+            : new(action, action.ButtonText, "", L("Fix.Err.NotAllowedSetting"), L("Fix.Err.NotAllowedSetting"), Allowed: false),
         RemediationKind.InstallBiosUpdate => PlanInstallBiosUpdate(action, label),
         RemediationKind.OpenSettings => PlanOpenSettings(action, label, remoteDisplay),
-        RemediationKind.EnableStorageSense => new(action, Localization.CoreText.L("Fix.Title.EnableStorageSense"),
-            "Windows Storage Sense automatically cleans temporary files and old Recycle Bin items so the system drive doesn't silently fill up.",
+        RemediationKind.EnableStorageSense => new(action, L("Fix.Title.EnableStorageSense"),
+            L("Fix.Why.EnableStorageSense"),
             string.IsNullOrWhiteSpace(action.Target)
-                ? Localization.CoreText.L("Fix.How.EnableStorageSense")
-                : $"Sets HKCU StoragePolicy\\01 = 1. {action.Target}",
-            "Undo restores the Storage Sense setting, but cannot recover files Windows has already deleted.", true),
+                ? L("Fix.How.EnableStorageSense")
+                : L("Fix.How.EnableStorageSenseTarget", action.Target),
+            L("Fix.Warn.EnableStorageSense"), true),
         RemediationKind.DisableOfficeAddin => Office.OfficeAddins.TryParseTarget(action.Target, out var officeApp, out _)
-            ? new(action, Localization.CoreText.L("Fix.Title.DisableOfficeAddin", label),
-                $"{officeApp} loads this add-in every time it opens, and it is slow to load.",
-                $"{officeApp} stops loading it for this Windows account, starting the next time {officeApp} opens. Its buttons and features disappear from {officeApp} until you undo this. The program it belongs to stays installed.",
-                "Check first that the person using this PC doesn't need it.", true)
-            : new(action, action.ButtonText, "", "That isn't an Office add-in this app can turn off.", "That isn't an Office add-in this app can turn off.", Allowed: false),
-        RemediationKind.ResetMaxProcessorState => new(action, Localization.CoreText.L("Fix.Title.ResetMaxProcessorState"),
-            "The active power scheme currently limits maximum processor state on AC below 100%.",
-            Localization.CoreText.L("Fix.How.ResetMaxProcessorState"),
+            ? new(action, L("Fix.Title.DisableOfficeAddin", label),
+                L("Fix.Why.DisableOfficeAddin", officeApp),
+                L("Fix.How.DisableOfficeAddin", officeApp),
+                L("Fix.Warn.DisableOfficeAddin"), true)
+            : new(action, action.ButtonText, "", L("Fix.Err.NotOfficeAddin"), L("Fix.Err.NotOfficeAddin"), Allowed: false),
+        RemediationKind.ResetMaxProcessorState => new(action, L("Fix.Title.ResetMaxProcessorState"),
+            L("Fix.Why.ResetMaxProcessorState"),
+            L("Fix.How.ResetMaxProcessorState"),
             null, true),
         RemediationKind.MovePackageCacheToDevDrive => DevDrivePackageCaches.TryParseActionTarget(action.Target, out var cacheSpec, out var cacheFolder)
-            ? new(action, $"Use Dev Drive for {cacheSpec.ToolName} cache?",
-                $"Redirects {cacheSpec.EnvVar} to your Dev Drive ({cacheFolder}) so package restores benefit from Dev Drive performance mode.",
-                $"Sets your user environment variable {cacheSpec.EnvVar} to {cacheFolder} and creates the folder. The existing cache stays on C: (use Storage cleanup to reclaim it if desired). Restart any open terminals and IDEs for the new path to take effect. Undo restores or removes the environment variable.",
+            ? new(action, L("Fix.Title.MovePackageCache", cacheSpec.ToolName),
+                L("Fix.Why.MovePackageCache", cacheSpec.EnvVar, cacheFolder),
+                L("Fix.How.MovePackageCache", cacheSpec.EnvVar, cacheFolder),
                 null, true)
-            : new(action, action.ButtonText, "", "This cache target isn't on the allowlist.", "This cache target isn't on the allowlist.", Allowed: false),
-        RemediationKind.CreatePersistentDevDrive => new(action, "Create persistent Dev Drive (50 GB ReFS)?",
-            "Creates a dynamically expanding 50 GB ReFS Dev Drive VHDX with Defender Performance Mode so builds and package caches run faster.",
-            "Mounts a persistent Dev Drive via the elevated Agent and grants your account modify permissions. Undo detaches and removes the VHDX.",
-            AdminNote("Requires Windows 11 with Dev Drive support and at least 50 GB free on the system drive."), true),
+            : new(action, action.ButtonText, "", L("Fix.Err.CacheNotAllowed"), L("Fix.Err.CacheNotAllowed"), Allowed: false),
+        RemediationKind.CreatePersistentDevDrive => new(action, L("Fix.Title.CreateDevDrive"),
+            L("Fix.Why.CreateDevDrive"),
+            L("Fix.How.CreateDevDrive"),
+            AdminNote(L("Fix.Warn.CreateDevDrive")), true),
         RemediationKind.InstallDotNetSdk => IsAllowedDotNetSdkPackage(action.Target)
-            ? new(action, $"Install {DotNetSdkDisplayName(action.Target)} (side-by-side)?",
-                $"Installs {DotNetSdkDisplayName(action.Target)} alongside your existing SDKs via winget ({action.Target}).",
-                "Runs winget install silently for the official Microsoft package. Existing SDKs remain installed and global.json-pinned repos stay on their pinned version.",
-                "Requires internet access and winget (App Installer). Can be uninstalled later from Windows Installed Apps.", true)
-            : new(action, action.ButtonText, "", "This .NET SDK package isn't on the allowlist.", "This .NET SDK package isn't on the allowlist.", Allowed: false),
+            ? new(action, L("Fix.Title.InstallDotNetSdk", DotNetSdkDisplayName(action.Target)),
+                L("Fix.Why.InstallDotNetSdk", DotNetSdkDisplayName(action.Target), action.Target),
+                L("Fix.How.InstallDotNetSdk"),
+                L("Fix.Warn.InstallDotNetSdk"), true)
+            : new(action, action.ButtonText, "", L("Fix.Err.DotNetSdkNotAllowed"), L("Fix.Err.DotNetSdkNotAllowed"), Allowed: false),
         RemediationKind.EnableSystemProtection => DriveLetters(action.Target) is { Length: 1 } spDrive
-            ? new(action, Localization.CoreText.L("Fix.Title.EnableSystemProtection", spDrive),
-                "Windows System Protection lets Windows save restore points before major updates, driver installs, or repairs so you can roll back if something goes wrong.",
-                Localization.CoreText.L("Fix.How.EnableSystemProtection", spDrive),
-                AdminNote("Windows allocates a small percentage of drive space for restore points automatically."), true)
-            : new(action, action.ButtonText, "", "That isn't a valid drive letter.", "That isn't a valid drive letter.", Allowed: false),
+            ? new(action, L("Fix.Title.EnableSystemProtection", spDrive),
+                L("Fix.Why.EnableSystemProtection"),
+                L("Fix.How.EnableSystemProtection", spDrive),
+                AdminNote(L("Fix.Warn.EnableSystemProtection")), true)
+            : new(action, action.ButtonText, "", L("Fix.Err.InvalidDriveLetter"), L("Fix.Err.InvalidDriveLetter"), Allowed: false),
         RemediationKind.DisableStartupItem => Startup.StartupFix.Plan(action, label, AdminNote()),
         RemediationKind.UninstallProgram => Startup.StartupUninstall.Plan(action, AdminNote()),
         RemediationKind.EnlargeRestorePointStorage => DriveLetters(action.Target) is { Length: 1 } ssDrive
-            ? new(action, Localization.CoreText.L("Fix.Title.EnlargeRestorePointStorage", ssDrive),
-                $"Windows deleted or skipped restore points on {ssDrive}: because the space set aside for them was full. More room keeps them from being thrown away.",
-                Localization.CoreText.L("Fix.How.ResizeShadowStorage", ShadowStorageSize.TargetPercent, ssDrive),
-                AdminNote("Files and apps are untouched."), true)
-            : new(action, action.ButtonText, "", "That isn't a valid drive letter.", "That isn't a valid drive letter.", Allowed: false),
+            ? new(action, L("Fix.Title.EnlargeRestorePointStorage", ssDrive),
+                L("Fix.Why.EnlargeRestorePointStorage", ssDrive),
+                L("Fix.How.ResizeShadowStorage", ShadowStorageSize.TargetPercent, ssDrive),
+                AdminNote(L("Fix.Warn.FilesUntouched")), true)
+            : new(action, action.ButtonText, "", L("Fix.Err.InvalidDriveLetter"), L("Fix.Err.InvalidDriveLetter"), Allowed: false),
         RemediationKind.CreateRestorePoint => DriveLetters(action.Target) is { Length: 1 } rpDrive
-            ? new(action, Localization.CoreText.L("Fix.Title.CreateRestorePoint", rpDrive),
-                "Creates a Windows System Restore snapshot (\"Remote PC Diagnostics\") of system files and settings before making changes.",
-                Localization.CoreText.L("Fix.How.CreateRestorePoint", rpDrive),
-                AdminNote("Windows skips creating another restore point if one was already created within the last 24 hours."), true)
-            : new(action, action.ButtonText, "", "That isn't a valid drive letter.", "That isn't a valid drive letter.", Allowed: false),
+            ? new(action, L("Fix.Title.CreateRestorePoint", rpDrive),
+                L("Fix.Why.CreateRestorePoint"),
+                L("Fix.How.CreateRestorePoint", rpDrive),
+                AdminNote(L("Fix.Warn.CreateRestorePoint")), true)
+            : new(action, action.ButtonText, "", L("Fix.Err.InvalidDriveLetter"), L("Fix.Err.InvalidDriveLetter"), Allowed: false),
         _ => null,
     };
 
     private RemediationPlan PlanInstallBiosUpdate(AreaAction action, string label)
     {
         var title = string.IsNullOrWhiteSpace(label)
-            ? "Update BIOS to latest version?"
-            : $"Update BIOS to {(label.StartsWith("BIOS ", StringComparison.OrdinalIgnoreCase) ? label[5..].Trim() : label)}?";
+            ? L("Fix.Title.UpdateBiosLatest")
+            : L("Fix.Title.UpdateBiosVersion", label.StartsWith("BIOS ", StringComparison.OrdinalIgnoreCase) ? label[5..].Trim() : label);
         var warning = bios is null
-            ? "BIOS update service is not available in this session."
-            : AdminNote("Requires AC power. Save open work first: the PC restarts by itself to flash the firmware. Do not turn off or unplug the PC while the BIOS update is applying.");
+            ? L("Fix.Err.BiosUnavailable")
+            : AdminNote(L("Fix.Warn.InstallBiosUpdate"));
         return new(action, title,
-            Localization.CoreText.L("Fix.Why.InstallBiosUpdate"),
-            Localization.CoreText.L("Fix.How.InstallBiosUpdate"),
+            L("Fix.Why.InstallBiosUpdate"),
+            L("Fix.How.InstallBiosUpdate"),
             warning, bios is not null);
     }
 
@@ -521,16 +522,14 @@ public sealed class RemediationService(
         var allowedUri = Optimizations.MemoryCommandAllowlist.IsAllowedSettingsUri(action.Target);
         var remote = IsRemoteSession || remoteDisplay;
         var warning = openUri is null
-            ? "Opening Windows settings is not available in this session."
-            : !allowedUri ? "This settings link isn't allowed."
-            : remote ? $"Opens on the remote PC's screen (not in this browser) and needs someone at the PC to finish."
+            ? L("Fix.Err.SettingsUnavailable")
+            : !allowedUri ? L("Fix.Err.SettingsLinkNotAllowed")
+            : remote ? L("Fix.Warn.OpenSettingsRemote")
             : null;
         return new(action,
-            remote ? $"Open {label} on the PC's screen?" : $"Open {label}?",
-            "Windows requires changing this setting directly in its own settings screen.",
-            remote
-                ? $"Opens {label} on the remote PC's desktop so someone at the PC can make the change (and accept any administrator prompt), then re-run this check to verify."
-                : $"Opens {label} on this PC. Make the change there, then re-run this check to verify.",
+            remote ? L("Fix.Title.OpenSettingsRemote", label) : L("Fix.Title.OpenSettingsLocal", label),
+            L("Fix.Why.OpenSettings"),
+            remote ? L("Fix.How.OpenSettingsRemote", label) : L("Fix.How.OpenSettingsLocal", label),
             warning, openUri is not null && allowedUri);
     }
 
@@ -556,31 +555,31 @@ public sealed class RemediationService(
     {
         // The Windows Audio service fixes go through the Agent only; the rest need the sound devices.
         if (audio is null || (!audio.Available && !Audio.AudioFixService.IsServiceFix(kind)))
-            return "Sound devices can't be changed in this session.";
+            return L("Fix.Err.AudioUnavailable");
         if (Audio.AudioFixService.NeedsPolicyConfig(kind) && !audio.CanChangeSettings)
-            return "Windows doesn't let this app change that sound setting on this PC. Use Sound settings instead.";
+            return L("Fix.Err.AudioPolicyUnavailable");
         return null;
     }
 
     private static RemediationPlan BuildAudioPlan(AreaAction action, string? unavailable, string title, string what, string happens, string? warning, bool valid) =>
-        new(action, title, what, happens, unavailable ?? (valid ? warning : "This isn't a sound device this app can change."), unavailable is null && valid);
+        new(action, title, what, happens, unavailable ?? (valid ? warning : L("Fix.Err.NotAudioDevice")), unavailable is null && valid);
 
     private RemediationPlan? PlanAudioEndpoint(AreaAction action, string label, string? unavailable, string t, bool device, string id, string rest) => action.Kind switch
     {
-        RemediationKind.UnmuteAudioEndpoint => BuildAudioPlan(action, unavailable, $"Unmute {label}?",
-            $"{label} is muted, so nothing {(Audio.AudioTargets.FlowOf(id) == Audio.AudioFlow.Input ? "you say is heard" : "plays")}.",
-            "Turns mute off on this device, as the speaker icon in the taskbar does. Undo mutes it again.", null, device && rest.Length == 0),
+        RemediationKind.UnmuteAudioEndpoint => BuildAudioPlan(action, unavailable, L("Fix.Title.UnmuteAudio", label),
+            Audio.AudioTargets.FlowOf(id) == Audio.AudioFlow.Input ? L("Fix.Why.UnmuteAudioInput", label) : L("Fix.Why.UnmuteAudioOutput", label),
+            L("Fix.How.UnmuteAudio"), null, device && rest.Length == 0),
         RemediationKind.RaiseAudioVolume => PlanRaiseAudioVolume(action, label, unavailable, device, id, rest),
-        RemediationKind.EvenAudioBalance => BuildAudioPlan(action, unavailable, $"Even out the balance of {label}?",
-            $"One side of {label} is much quieter than the other, so it may sound like one speaker is dead.",
-            "Sets the left and right levels to the louder of the two, as the balance sliders in Sound settings do. Undo puts the old levels back.", null, device && rest.Length == 0),
+        RemediationKind.EvenAudioBalance => BuildAudioPlan(action, unavailable, L("Fix.Title.EvenAudioBalance", label),
+            L("Fix.Why.EvenAudioBalance", label),
+            L("Fix.How.EvenAudioBalance"), null, device && rest.Length == 0),
         RemediationKind.SetDefaultAudioEndpoint => PlanSetDefaultAudioEndpoint(action, label, unavailable, t),
-        RemediationKind.EnableAudioEndpoint => BuildAudioPlan(action, unavailable, $"Turn on {label}?",
-            $"{label} is disabled in Windows' Sound settings, so apps can't use it.",
-            "Turns the device back on, as Enable in the Sound control panel does. Undo turns it off again.", null, device && rest.Length == 0),
-        RemediationKind.ResetAudioFormat => BuildAudioPlan(action, unavailable, $"Reset the sound format of {label}?",
-            $"The format of {label} was changed from the driver's default, which can stop it playing or recording.",
-            "Puts the driver's default format back (the Sound control panel's Advanced tab). Undo puts the old format back.", null, device && rest.Length == 0),
+        RemediationKind.EnableAudioEndpoint => BuildAudioPlan(action, unavailable, L("Fix.Title.EnableAudio", label),
+            L("Fix.Why.EnableAudio", label),
+            L("Fix.How.EnableAudio"), null, device && rest.Length == 0),
+        RemediationKind.ResetAudioFormat => BuildAudioPlan(action, unavailable, L("Fix.Title.ResetAudioFormat", label),
+            L("Fix.Why.ResetAudioFormat", label),
+            L("Fix.How.ResetAudioFormat"), null, device && rest.Length == 0),
         RemediationKind.ToggleAudioEnhancements => PlanToggleAudioEnhancements(action, label, unavailable, device, rest),
         _ => null,
     };
@@ -588,9 +587,10 @@ public sealed class RemediationService(
     private static RemediationPlan PlanRaiseAudioVolume(AreaAction action, string label, string? unavailable, bool device, string id, string rest)
     {
         var input = Audio.AudioTargets.FlowOf(id) == Audio.AudioFlow.Input;
-        return BuildAudioPlan(action, unavailable, $"Raise the {(input ? "microphone level" : "volume")} of {label}?",
-            input ? $"{label} is set so low that others may not hear you." : $"{label} is so quiet it may sound silent.",
-            $"Sets the level to {(input ? "80" : "50")}%. Undo puts the old level back.", null, device && rest.Length == 0);
+        return BuildAudioPlan(action, unavailable,
+            input ? L("Fix.Title.RaiseMicLevel", label) : L("Fix.Title.RaiseVolume", label),
+            input ? L("Fix.Why.RaiseMicLevel", label) : L("Fix.Why.RaiseVolume", label),
+            L("Fix.How.RaiseAudioLevel", input ? "80" : "50"), null, device && rest.Length == 0);
     }
 
     private static RemediationPlan PlanSetDefaultAudioEndpoint(AreaAction action, string label, string? unavailable, string t)
@@ -599,44 +599,52 @@ public sealed class RemediationService(
         {
             var isInput = t == Audio.AudioTargets.Input;
             return BuildAudioPlan(action, unavailable,
-                isInput ? "Choose the microphone" : "Choose where sound plays",
-                isInput ? "Pick the microphone apps should use." : "Pick the speakers or headphones apps should play to.",
-                "Makes the device you pick the Windows default. Undo makes the previous device the default again.", null, true);
+                isInput ? L("Fix.Title.ChooseMic") : L("Fix.Title.ChooseOutput"),
+                isInput ? L("Fix.Why.ChooseMic") : L("Fix.Why.ChooseOutput"),
+                L("Fix.How.ChooseDefaultAudio"), null, true);
         }
         var calls = t.EndsWith(Audio.AudioTargets.CallsSuffix, StringComparison.Ordinal);
         var deviceId = calls ? t[..^Audio.AudioTargets.CallsSuffix.Length] : t;
-        var flowVerb = Audio.AudioTargets.FlowOf(deviceId) == Audio.AudioFlow.Input ? "record from" : "play sound on";
-        return BuildAudioPlan(action, unavailable, $"Make {label} the default?",
-            $"Apps will {flowVerb} {label}{(calls ? ", calls included" : "")}.",
-            "Changes the Windows default device. Undo makes the previous device the default again.", null, Audio.AudioTargets.IsEndpointId(deviceId));
+        var isInputDevice = Audio.AudioTargets.FlowOf(deviceId) == Audio.AudioFlow.Input;
+        var why = (isInputDevice, calls) switch
+        {
+            (true, true) => L("Fix.Why.MakeDefaultInputCalls", label),
+            (true, false) => L("Fix.Why.MakeDefaultInput", label),
+            (false, true) => L("Fix.Why.MakeDefaultOutputCalls", label),
+            (false, false) => L("Fix.Why.MakeDefaultOutput", label),
+        };
+        return BuildAudioPlan(action, unavailable, L("Fix.Title.MakeDefaultAudio", label),
+            why,
+            L("Fix.How.MakeDefaultAudio"), null, Audio.AudioTargets.IsEndpointId(deviceId));
     }
 
     private static RemediationPlan PlanToggleAudioEnhancements(AreaAction action, string label, string? unavailable, bool device, string rest)
     {
         var off = rest == Audio.AudioTargets.Off;
-        return BuildAudioPlan(action, unavailable, $"Turn audio enhancements {(off ? "off" : "on")} for {label}?",
-            off ? $"Sound makers' enhancements (equalizers, virtual surround) can stop {label} from working." : $"Audio enhancements are off for {label}.",
-            $"Turns the device's \"Audio enhancements\" switch {(off ? "off" : "on")}. Undo puts it back.",
-            "Some devices sound different with enhancements off.",
+        return BuildAudioPlan(action, unavailable,
+            off ? L("Fix.Title.AudioEnhancementsOff", label) : L("Fix.Title.AudioEnhancementsOn", label),
+            off ? L("Fix.Why.AudioEnhancementsOff", label) : L("Fix.Why.AudioEnhancementsOn", label),
+            off ? L("Fix.How.AudioEnhancementsOff") : L("Fix.How.AudioEnhancementsOn"),
+            L("Fix.Warn.AudioEnhancements"),
             device && rest is Audio.AudioTargets.Off or Audio.AudioTargets.On);
     }
 
     private RemediationPlan? PlanAudioServiceOrApp(AreaAction action, string label, string? unavailable, string t, bool device, string rest) => action.Kind switch
     {
-        RemediationKind.UnmuteAudioSession => BuildAudioPlan(action, unavailable, $"Unmute {rest} in the Volume mixer?",
-            $"{rest} is muted in the Volume mixer, so it makes no sound.",
-            "Unmutes that app only. Undo mutes it again while it's still running.", null, device && Session.AgentScripts.IsProcessName(rest)),
+        RemediationKind.UnmuteAudioSession => BuildAudioPlan(action, unavailable, L("Fix.Title.UnmuteAudioSession", rest),
+            L("Fix.Why.UnmuteAudioSession", rest),
+            L("Fix.How.UnmuteAudioSession"), null, device && Session.AgentScripts.IsProcessName(rest)),
         RemediationKind.AllowCapturePrivacy => PlanAllowCapturePrivacy(action, unavailable, t),
-        RemediationKind.StartAudioServices => BuildAudioPlan(action, unavailable, "Start Windows Audio?",
-            "Windows Audio isn't running, so no sound can play or be recorded.",
-            Localization.CoreText.L("Fix.How.StartAudioServices"), AdminNote(), t.Length == 0),
-        RemediationKind.RestartAudioServices => BuildAudioPlan(action, unavailable, "Restart Windows Audio?",
-            "Windows Audio isn't answering, so sound devices can't be opened.",
-            Localization.CoreText.L("Fix.How.RestartAudioServices"),
-            AdminNote("Sound will stop for a few seconds, and apps playing audio (calls, music) may need to be restarted."), t.Length == 0),
-        RemediationKind.SetAudioServicesAutomatic => BuildAudioPlan(action, unavailable, "Turn Windows Audio back on?",
-            "A Windows Audio service is disabled, so no sound can play.",
-            "Sets the disabled Windows Audio services to Automatic and starts them, through the Agent. Undo puts the start-up type back.",
+        RemediationKind.StartAudioServices => BuildAudioPlan(action, unavailable, L("Fix.Title.StartAudioServices"),
+            L("Fix.Why.StartAudioServices"),
+            L("Fix.How.StartAudioServices"), AdminNote(), t.Length == 0),
+        RemediationKind.RestartAudioServices => BuildAudioPlan(action, unavailable, L("Fix.Title.RestartAudioServices"),
+            L("Fix.Why.RestartAudioServices"),
+            L("Fix.How.RestartAudioServices"),
+            AdminNote(L("Fix.Warn.RestartAudioServices")), t.Length == 0),
+        RemediationKind.SetAudioServicesAutomatic => BuildAudioPlan(action, unavailable, L("Fix.Title.SetAudioServicesAutomatic"),
+            L("Fix.Why.SetAudioServicesAutomatic"),
+            L("Fix.How.SetAudioServicesAutomatic"),
             AdminNote(), t.Length == 0),
         RemediationKind.CloseAudioHolder => PlanCloseAudioHolder(action, label, unavailable, device, rest),
         _ => null,
@@ -644,23 +652,24 @@ public sealed class RemediationService(
 
     private static RemediationPlan PlanAllowCapturePrivacy(AreaAction action, string? unavailable, string t)
     {
-        var thing = (Audio.CapturePrivacy.IsCapability(t) ? Audio.CapturePrivacy.Thing(t) : "Microphone").ToLowerInvariant();
-        return BuildAudioPlan(action, unavailable, $"Turn on {thing} access?",
-            $"Windows privacy settings stop apps from using the {thing}.",
-            $"Turns on the {thing} switches that are off: the per-account ones here, the device-wide one through the Agent. Undo turns them off again.",
-            "Apps that are already open may need to be restarted.", Audio.CapturePrivacy.IsCapability(t));
+        var isCamera = Audio.CapturePrivacy.IsCapability(t) && string.Equals(Audio.CapturePrivacy.Thing(t), "Camera", StringComparison.OrdinalIgnoreCase);
+        return BuildAudioPlan(action, unavailable,
+            isCamera ? L("Fix.Title.AllowCameraAccess") : L("Fix.Title.AllowMicAccess"),
+            isCamera ? L("Fix.Why.AllowCameraAccess") : L("Fix.Why.AllowMicAccess"),
+            isCamera ? L("Fix.How.AllowCameraAccess") : L("Fix.How.AllowMicAccess"),
+            L("Fix.Warn.AllowCapturePrivacy"), Audio.CapturePrivacy.IsCapability(t));
     }
 
     private static RemediationPlan PlanCloseAudioHolder(AreaAction action, string label, string? unavailable, bool device, string rest)
     {
         if (device && rest.Length == 0)
-            return BuildAudioPlan(action, unavailable, "Close the app holding the device?", $"An app has taken over {label}, so other apps can't use it.",
-                "Pick the app to close. It's closed right away, like End task.", "Unsaved work in that app may be lost.", true);
+            return BuildAudioPlan(action, unavailable, L("Fix.Title.CloseAudioHolderPick"), L("Fix.Why.CloseAudioHolderPick", label),
+                L("Fix.How.CloseAudioHolderPick"), L("Fix.Warn.CloseAudioHolderPick"), true);
         if (!device || !Session.AgentScripts.IsProcessName(rest) || ProcessProtection.IsProtected(rest))
-            return new(action, $"Close {rest}?", "", "This app can't be closed from here.", $"{rest} is protected or isn't an app this app can close.", false);
+            return new(action, L("Fix.Title.CloseApp", rest), "", L("Fix.How.AppCannotBeClosed"), L("Fix.Warn.AppProtected", rest), false);
         var holder = new AreaAction(RemediationKind.EndProcessGroup, action.ButtonText, rest, rest);
-        return BuildAudioPlan(action, unavailable, $"Close {rest}?", $"{rest} is using {label} so other apps can't.",
-            PlanEndProcess(holder, rest).WhatWillHappen + " Not undoable.", "Any unsaved work inside that app will be lost.", true);
+        return BuildAudioPlan(action, unavailable, L("Fix.Title.CloseApp", rest), L("Fix.Why.CloseAudioHolder", rest, label),
+            L("Fix.How.CloseAudioHolder", PlanEndProcess(holder, rest).WhatWillHappen), L("Fix.Warn.UnsavedWorkLost"), true);
     }
 
     private static RemediationPlan PlanEndProcess(AreaAction action, string label)
@@ -669,19 +678,19 @@ public sealed class RemediationService(
         {
             return new(
                 action,
-                $"End {label}?",
-                $"{label} is a core Windows or diagnostics process.",
-                "This process cannot be terminated from here.",
-                $"{label} is protected by Windows and cannot be stopped.",
+                L("Fix.Title.EndProcess", label),
+                L("Fix.Why.ProtectedProcess", label),
+                L("Fix.How.ProtectedProcess"),
+                L("Fix.Warn.ProtectedProcess", label),
                 Allowed: false);
         }
 
         return new(
             action,
-            $"End {label}?",
-            $"Closes all running instances of '{action.Target}'.",
-            "Windows will terminate the process immediately to free its memory and CPU usage.",
-            "Any unsaved work inside that app will be lost.",
+            L("Fix.Title.EndProcess", label),
+            L("Fix.Why.EndProcess", action.Target),
+            L("Fix.How.EndProcess"),
+            L("Fix.Warn.UnsavedWorkLost"),
             Allowed: true);
     }
 
@@ -693,7 +702,7 @@ public sealed class RemediationService(
 
         var result = plan.Allowed
             ? await ExecutePlannedActionAsync(action, plan, actor, ct).ConfigureAwait(false)
-            : new(false, plan.Warning ?? "This action is not allowed.");
+            : new(false, plan.Warning ?? L("Fix.Err.ActionNotAllowed"));
 
         if (action.Kind == RemediationKind.OptimizeSsd && result.Success)
             TryRecordRetrim(action.Target);
@@ -725,12 +734,12 @@ public sealed class RemediationService(
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
-            return new(false, "Cancelled. Windows may still finish the operation in the background.");
+            return new(false, L("Fix.Outcome.Cancelled"));
         }
         catch (Exception ex)
         {
             LogError($"{action.Kind} failed: {ex}");
-            return new(false, $"Couldn't complete '{action.ButtonText}'. " + ElevationService.AdminRepairHint);
+            return new(false, L("Fix.Fail.CouldNotCompleteWithHint", action.ButtonText, ElevationService.AdminRepairHint));
         }
         finally
         {
@@ -816,33 +825,33 @@ public sealed class RemediationService(
         RemediationKind.CheckAndInstallWindowsUpdates => PendingUpdates.TryParseCloseAndUpdateTarget(action.Target, out var closeProcs)
             ? await RunCloseAndWindowsUpdateAsync(closeProcs, ct).ConfigureAwait(false)
             : await RunWindowsUpdateAsync(driversOnly: false, ct).ConfigureAwait(false),
-        RemediationKind.RestartDevice => await RunPnpUtilAsync(["/restart-device", action.Target], $"Restarted {Display(action)}", $"Couldn't restart {Display(action)} (administrator rights required).", ct).ConfigureAwait(false),
-        RemediationKind.EnableDevice => await RunPnpUtilAsync(["/enable-device", action.Target], $"Enabled {Display(action)}", $"Couldn't enable {Display(action)} (administrator rights required).", ct).ConfigureAwait(false),
-        RemediationKind.ScanHardwareChanges => await RunPnpUtilAsync(["/scan-devices"], Localization.CoreText.L("Fix.Outcome.ScannedHardware"), "Couldn't scan for hardware changes.", ct).ConfigureAwait(false),
+        RemediationKind.RestartDevice => await RunPnpUtilAsync(["/restart-device", action.Target], L("Fix.Outcome.RestartedDevice", Display(action)), L("Fix.Fail.RestartDeviceAdmin", Display(action)), ct, L("Fix.Fail.RestartDevice", Display(action))).ConfigureAwait(false),
+        RemediationKind.EnableDevice => await RunPnpUtilAsync(["/enable-device", action.Target], L("Fix.Outcome.EnabledDevice", Display(action)), L("Fix.Fail.EnableDeviceAdmin", Display(action)), ct, L("Fix.Fail.EnableDevice", Display(action))).ConfigureAwait(false),
+        RemediationKind.ScanHardwareChanges => await RunPnpUtilAsync(["/scan-devices"], L("Fix.Outcome.ScannedHardware"), L("Fix.Fail.ScanHardwareChanges"), ct).ConfigureAwait(false),
 
         RemediationKind.SetBalancedPowerPlan => OperatingSystem.IsWindows()
             ? await RunSimpleAsync(
                 SystemCommandRunner.SystemTool("powercfg.exe"),
                 ["/setactive", BalancedPlanGuid],
-                Localization.CoreText.L("Fix.Outcome.PowerPlanBalanced"),
-                "Couldn't switch the power plan.",
+                L("Fix.Outcome.PowerPlanBalanced"),
+                L("Fix.Fail.PowerPlan"),
                 ct).ConfigureAwait(false)
             : await RunSimpleAsync(
                 "powerprofilesctl",
                 ["set", "balanced"],
-                "Switched active power profile to Balanced.",
-                "Couldn't switch the power profile (power-profiles-daemon may not be installed).",
+                L("Fix.Outcome.PowerProfileBalanced"),
+                L("Fix.Fail.PowerProfile"),
                 ct).ConfigureAwait(false),
 
         RemediationKind.DisableFastStartup => Apply(s => s.SetFastStartup(0),
-            Localization.CoreText.L("Fix.Outcome.FastStartupOff"),
-            "Couldn't turn off Fast Startup (administrator rights required)."),
+            L("Fix.Outcome.FastStartupOff"),
+            L("Fix.Fail.DisableFastStartup")),
 
         RemediationKind.SetHpBatteryChargeLimit => Battery.HpBatteryCharge.TryParseTarget(action.Target, out var hpSetName, out var hpSetValue)
             ? await RunAgentScriptAsync(AgentScripts.Of(AgentScripts.HpBatterySet, hpSetName, hpSetValue),
-                $"Battery charging limited (\"{hpSetName}\" set to \"{hpSetValue}\"). Restart the PC for it to take effect.",
-                "Couldn't change HP's battery setting.", ct).ConfigureAwait(false)
-            : new(false, "This isn't an HP battery setting this app changes."),
+                L("Fix.Outcome.HpBatteryLimited", hpSetName, hpSetValue),
+                L("Fix.Fail.HpBattery"), ct).ConfigureAwait(false)
+            : new(false, L("Fix.Err.NotHpBatterySetting")),
 
         RemediationKind.ScheduleCleanRestart => await RunScheduleCleanRestartAsync(action, ct).ConfigureAwait(false),
 
@@ -851,18 +860,18 @@ public sealed class RemediationService(
         RemediationKind.EndProcessGroup => await RunEndProcessAsync(action, ct).ConfigureAwait(false),
 
         RemediationKind.DisableSystemProxy => Apply(s => s.SetUserProxyEnable(0),
-            Localization.CoreText.L("Fix.Outcome.SystemProxyOff"),
-            "Couldn't disable the system proxy."),
+            L("Fix.Outcome.SystemProxyOff"),
+            L("Fix.Fail.DisableSystemProxy")),
 
         RemediationKind.FlushDnsAndRenewIp => await RunFlushAndRenewAsync(ct).ConfigureAwait(false),
 
         RemediationKind.SetPublicDns => Apply(s => s.SetAdapterDns(AdapterName(action.Target), PublicDns),
-            Localization.CoreText.L("Fix.Outcome.ConfiguredPublicDns", Display(action)),
-            $"Couldn't set DNS on {Display(action)} (administrator rights required)."),
+            L("Fix.Outcome.ConfiguredPublicDns", Display(action)),
+            L("Fix.Fail.SetPublicDns", Display(action))),
 
         RemediationKind.ResetDhcpDns => Apply(s => s.SetAdapterDns(AdapterName(action.Target), []),
-            Localization.CoreText.L("Fix.Outcome.ResetDhcpDns", Display(action)),
-            $"Couldn't reset DNS on {Display(action)} (administrator rights required)."),
+            L("Fix.Outcome.ResetDhcpDns", Display(action)),
+            L("Fix.Fail.ResetDhcpDns", Display(action))),
 
         RemediationKind.CleanTempFiles => await RunCleanTempFilesAsync(ct).ConfigureAwait(false),
 
@@ -872,7 +881,7 @@ public sealed class RemediationService(
 
         RemediationKind.ApplySecuritySetting => Security.SecurityFixes.Find(action.Target) is { } sf
             ? await RunSecurityFixAsync(sf, ct).ConfigureAwait(false)
-            : new(false, "This setting isn't one this app changes."),
+            : new(false, L("Fix.Err.NotAllowedSetting")),
 
         RemediationKind.RepairComponentStore or RemediationKind.RepairSystemFiles or RemediationKind.AnalyzeComponentStore
             or RemediationKind.CleanUpComponentStore or RemediationKind.RepairComponentStoreFromImage
@@ -883,22 +892,22 @@ public sealed class RemediationService(
 
         RemediationKind.RestartLinuxService => AdminCommandAllowlist.IsServiceUnitName(action.Target)
             ? await RunRestartLinuxServiceAsync(action.Target!, ct).ConfigureAwait(false)
-            : new(false, "That isn't a service name."),
+            : new(false, L("Fix.Err.NotServiceName")),
 
         RemediationKind.ResetFailedLinuxService => AdminCommandAllowlist.IsServiceUnitName(action.Target)
             ? await RunAdminSimpleAsync("systemctl", ["reset-failed", "--", action.Target!],
-                $"Cleared failed state for {action.Target}.",
-                $"Could not clear failed state for {action.Target}.", ct).ConfigureAwait(false)
-            : new(false, "That isn't a service name."),
+                L("Fix.Outcome.ClearedFailedService", action.Target),
+                L("Fix.Fail.ClearFailedService", action.Target), ct).ConfigureAwait(false)
+            : new(false, L("Fix.Err.NotServiceName")),
 
-        RemediationKind.EnableLinuxFirewall => await RunAdminSimpleAsync("ufw", ["--force", "enable"], "Turned on the firewall.",
-            "The firewall (ufw) didn't turn on.", ct).ConfigureAwait(false),
+        RemediationKind.EnableLinuxFirewall => await RunAdminSimpleAsync("ufw", ["--force", "enable"], L("Fix.Outcome.FirewallEnabled"),
+            L("Fix.Fail.FirewallEnable"), ct).ConfigureAwait(false),
 
         RemediationKind.SyncSystemClock => OperatingSystem.IsLinux()
-            ? await RunAdminSimpleAsync("timedatectl", ["set-ntp", "true"], "Enabled NTP clock sync.",
-                "Couldn't enable NTP clock sync.", ct).ConfigureAwait(false)
-            : await RunAdminSimpleAsync("w32tm.exe", ["/resync", "/force"], "Synced the Windows clock.",
-                "Couldn't sync the Windows clock.", ct).ConfigureAwait(false),
+            ? await RunAdminSimpleAsync("timedatectl", ["set-ntp", "true"], L("Fix.Outcome.ClockSyncLinux"),
+                L("Fix.Fail.ClockSyncLinux"), ct).ConfigureAwait(false)
+            : await RunAdminSimpleAsync("w32tm.exe", ["/resync", "/force"], L("Fix.Outcome.ClockSyncWindows"),
+                L("Fix.Fail.ClockSyncWindows"), ct).ConfigureAwait(false),
 
         RemediationKind.InstallLinuxDrivers => await RunInstallLinuxDriversAsync(ct).ConfigureAwait(false),
 
@@ -909,8 +918,8 @@ public sealed class RemediationService(
 
         RemediationKind.ApplyLinuxSysctl => Security.LinuxSysctlFixes.Find(action.Target) is { } lx
             ? await RunAgentScriptAsync(AgentScripts.Of(AgentScripts.LinuxSysctl, lx.Key), lx.Done,
-                $"Couldn't apply {lx.Label} (root Agent required).", ct).ConfigureAwait(false)
-            : new(false, "That isn't a Linux sysctl setting this app changes."),
+                L("Fix.Fail.LinuxSysctl", lx.Label), ct).ConfigureAwait(false)
+            : new(false, L("Fix.Err.NotLinuxSysctl")),
 
         RemediationKind.RebootToUefiSetup => await RunRebootToUefiSetupAsync(ct).ConfigureAwait(false),
         RemediationKind.EnableLinuxAutoUpdates => await RunEnableLinuxAutoUpdatesAsync(ct).ConfigureAwait(false),
@@ -921,17 +930,17 @@ public sealed class RemediationService(
         RemediationKind.DisableWakeTimer => DeviceWake.IsSafeTaskPath(action.Target)
             ? await RunAgentScriptAsync(
                 AgentScripts.Of(AgentScripts.TaskWakeToRun, action.Target, "false"),
-                Localization.CoreText.L("Fix.Outcome.WakeTimerStopped", Display(action)),
-                $"Couldn't update scheduled task '{action.Target}' (administrator rights required).",
+                L("Fix.Outcome.WakeTimerStopped", Display(action)),
+                L("Fix.Fail.WakeTimer", action.Target),
                 ct).ConfigureAwait(false)
-            : new(false, "This isn't a scheduled task path this app can change."),
+            : new(false, L("Fix.Err.NotWakeTimerTask")),
 
         RemediationKind.InstallBiosUpdate => await RunInstallBiosUpdateAsync(action, ct).ConfigureAwait(false),
 
         RemediationKind.OptimizeSsd => await RunAgentScriptAsync(
             AgentScripts.Of(AgentScripts.OptimizeVolume, DriveLetters(action.Target)),
-            Localization.CoreText.L("Fix.Outcome.OptimizedSsd", Display(action)),
-            $"Couldn't optimize {Display(action)} (administrator rights required).",
+            L("Fix.Outcome.OptimizedSsd", Display(action)),
+            L("Fix.Fail.OptimizeSsd", Display(action)),
             ct, OptimizeTimeout).ConfigureAwait(false),
 
         RemediationKind.OpenSettings => RunOpenSettings(action),
@@ -942,10 +951,10 @@ public sealed class RemediationService(
         RemediationKind.EnableSystemProtection => DriveLetters(action.Target) is { Length: 1 } spDrive
             ? await RunAgentScriptAsync(
                 AgentScripts.Of(AgentScripts.SystemProtection, "enable", spDrive),
-                Localization.CoreText.L("Fix.Outcome.SystemProtectionOn", spDrive),
-                $"Couldn't turn on System Protection on {spDrive}: (administrator rights required).",
+                L("Fix.Outcome.SystemProtectionOn", spDrive),
+                L("Fix.Fail.EnableSystemProtection", spDrive),
                 ct).ConfigureAwait(false)
-            : new(false, "That isn't a valid drive letter."),
+            : new(false, L("Fix.Err.InvalidDriveLetter")),
 
         RemediationKind.CreateRestorePoint => await RunCreateRestorePointAsync(action, ct).ConfigureAwait(false),
 
@@ -970,13 +979,13 @@ public sealed class RemediationService(
             or RemediationKind.StartAudioServices or RemediationKind.RestartAudioServices or RemediationKind.SetAudioServicesAutomatic
             or RemediationKind.EvenAudioBalance => await RunAudioAsync(action, ct).ConfigureAwait(false),
 
-        _ => new(false, "Unsupported action."),
+        _ => new(false, L("Fix.Err.UnsupportedAction")),
     };
 
     /// <summary>A Sound fix: the service journals each value it changed (a picker change can change up to three roles).</summary>
     private async Task<RemediationResult> RunAudioAsync(AreaAction action, CancellationToken ct)
     {
-        if (audio is null) return new(false, "Sound devices can't be changed in this session.");
+        if (audio is null) return new(false, L("Fix.Err.AudioUnavailable"));
         var o = await audio.RunAsync(action, Actor, ct).ConfigureAwait(false);
         foreach (var c in o.Changes)
             try { journal?.Add(c); } catch (Exception ex) { Log($"journal: {ex.Message}"); }
@@ -987,36 +996,36 @@ public sealed class RemediationService(
     {
         var drive = DriveLetters(action.Target);
         if (drive.Length != 1)
-            return new(false, "That isn't a valid drive letter.");
+            return new(false, L("Fix.Err.InvalidDriveLetter"));
         var pr = await commands.RunAgentScriptAsync(AgentScripts.Of(AgentScripts.SystemProtection, "checkpoint", drive), null, ct).ConfigureAwait(false);
         if (pr is not { ExitCode: 0 })
-            return new(false, Failure(pr, $"Couldn't create a restore point on {drive}: (administrator rights required)."));
+            return new(false, Failure(pr, L("Fix.Fail.CreateRestorePoint", drive)));
         if (!string.IsNullOrWhiteSpace(pr.StdOut))
         {
             try
             {
                 using var doc = System.Text.Json.JsonDocument.Parse(pr.StdOut);
                 if (doc.RootElement.TryGetProperty("Created", out var createdProp) && createdProp.ValueKind == System.Text.Json.JsonValueKind.False)
-                    return new(true, "Windows skipped creating a new restore point (a point may already have been created within the last 24 hours, or the restore storage cap may be full).", Skipped: true);
+                    return new(true, L("Fix.Outcome.RestorePointSkipped"), Skipped: true);
             }
             catch { /* plain success */ }
         }
-        return new(true, $"Created a System Restore point on {drive}: (\"Remote PC Diagnostics\").");
+        return new(true, L("Fix.Outcome.RestorePointCreated", drive));
     }
 
     private async Task<RemediationResult> RunEnlargeRestorePointStorageAsync(AreaAction action, CancellationToken ct)
     {
         var drive = DriveLetters(action.Target);
         if (drive.Length != 1)
-            return new(false, "That isn't a valid drive letter.");
+            return new(false, L("Fix.Err.InvalidDriveLetter"));
         var pr = await commands.RunAgentScriptAsync(AgentScripts.Of(AgentScripts.ShadowStorage, "grow", drive), null, ct).ConfigureAwait(false);
         if (pr is not { ExitCode: 0 })
-            return new(false, Failure(pr, $"Couldn't give restore points more room on {drive}: (administrator rights required)."));
+            return new(false, Failure(pr, L("Fix.Fail.EnlargeRestorePointStorage", drive)));
         return ReadShadowStorageAnswer(pr.StdOut) is { } a
             ? a.Changed
-                ? new(true, $"Restore points on {drive}: can now use up to {ShadowStorageSize.Describe(a.AfterBytes, a.CapacityBytes)} (was {ShadowStorageSize.Describe(a.BeforeBytes, a.CapacityBytes)}).")
-                : new(true, $"Restore points on {drive}: can already use {ShadowStorageSize.Describe(a.BeforeBytes, a.CapacityBytes)}, so nothing changed. If Windows still deletes them, the drive was too busy for the storage to grow in time, or it is nearly full.")
-            : new(true, $"Gave restore points more room on {drive}:.");
+                ? new(true, L("Fix.Outcome.RestorePointStorageGrown", drive, ShadowStorageSize.Describe(a.AfterBytes, a.CapacityBytes), ShadowStorageSize.Describe(a.BeforeBytes, a.CapacityBytes)))
+                : new(true, L("Fix.Outcome.RestorePointStorageAlreadyLarge", drive, ShadowStorageSize.Describe(a.BeforeBytes, a.CapacityBytes)))
+            : new(true, L("Fix.Outcome.RestorePointStorageGrownSimple", drive));
     }
 
     /// <summary>The Agent's <see cref="AgentScripts.ShadowStorage"/> answer, or null when it isn't one.</summary>
@@ -1030,10 +1039,10 @@ public sealed class RemediationService(
     /// <summary>Device busy: closes the chosen app, only while it still has a session on that device, through the End task path.</summary>
     private async Task<RemediationResult> RunCloseAudioHolderAsync(AreaAction action, CancellationToken ct)
     {
-        if (!Audio.AudioTargets.TrySplit(action.Target, out var id, out var process) || process.Length == 0) return new(false, "Pick the app to close first.");
-        if (!Session.AgentScripts.IsProcessName(process) || ProcessProtection.IsProtected(process)) return new(false, $"{process} is protected and cannot be closed.");
+        if (!Audio.AudioTargets.TrySplit(action.Target, out var id, out var process) || process.Length == 0) return new(false, L("Fix.Err.PickAppToCloseFirst"));
+        if (!Session.AgentScripts.IsProcessName(process) || ProcessProtection.IsProtected(process)) return new(false, L("Fix.Err.ProcessProtectedCannotClose", process));
         if (audio?.SessionsOn(id) is { } sessions && !sessions.Any(x => string.Equals(x.ProcessName, process, StringComparison.OrdinalIgnoreCase)))
-            return new(false, $"{process} isn't using the sound device anymore, so it was left open. Run Sound again.");
+            return new(false, L("Fix.Err.ProcessNotUsingAudio", process));
         return await RunEndProcessAsync(new AreaAction(RemediationKind.EndProcessGroup, action.ButtonText, process, process), ct).ConfigureAwait(false);
     }
 
@@ -1052,7 +1061,7 @@ public sealed class RemediationService(
     private async Task<RemediationResult> RunInstallDotNetSdkAsync(AreaAction action, CancellationToken ct)
     {
         if (!IsAllowedDotNetSdkPackage(action.Target))
-            return new(false, "Only Microsoft.DotNet.SDK.10 and Microsoft.DotNet.SDK.11 are allowed.");
+            return new(false, L("Fix.Err.DotNetSdkOnly10And11"));
 
         var is11 = string.Equals(action.Target.Trim(), DotNet11SdkPackageId, StringComparison.OrdinalIgnoreCase);
         var pkgId = is11 ? DotNet11SdkPackageId : DotNet10SdkPackageId;
@@ -1077,13 +1086,13 @@ public sealed class RemediationService(
             }
             catch { }
             var verNote = string.IsNullOrWhiteSpace(installedVer) ? pkgId : installedVer;
-            return new(true, $"{DotNetSdkDisplayName(pkgId)} installed silently side-by-side ({verNote}).");
+            return new(true, L("Fix.Outcome.DotNetSdkInstalled", DotNetSdkDisplayName(pkgId), verNote));
         }
 
         if (SystemCommandRunner.AgentFailure(pr) is { } agentWhy)
             return new(false, agentWhy);
         var detail = FirstUsefulLine(pr?.StdErr) ?? FirstUsefulLine(pr?.StdOut);
-        var failMsg = $"Could not install {DotNetSdkDisplayName(pkgId)} silently via the Agent.";
+        var failMsg = L("Fix.Fail.DotNetSdkInstall", DotNetSdkDisplayName(pkgId));
         return new(false, detail is not null ? $"{failMsg} ({detail})" : Failure(pr, failMsg));
     }
 
@@ -1091,7 +1100,7 @@ public sealed class RemediationService(
     {
         var tweaks = machineTweaks ?? (commands.ElevatedBridge is { } b ? new AgentMachineTweaks(b, log) : null);
         if (tweaks is null)
-            return new(false, "Administrator Agent is required to create a persistent Dev Drive.");
+            return new(false, L("Fix.Err.DevDriveAdminRequired"));
 
         var sizeGb = int.TryParse(action.Target, out var parsed) && parsed >= DevDriveRules.MinSizeGb && parsed <= DevDriveRules.MaxSizeGb
             ? parsed
@@ -1106,23 +1115,23 @@ public sealed class RemediationService(
 
         var mounted = await tweaks.CreatePersistentDevDriveAsync(sizeGb, userSid, ct).ConfigureAwait(false);
         if (!mounted.Ok || string.IsNullOrWhiteSpace(mounted.VhdxPath) || string.IsNullOrWhiteSpace(mounted.DriveLetter))
-            return new(false, mounted.Error ?? "Could not create persistent Dev Drive.");
+            return new(false, mounted.Error ?? L("Fix.Fail.DevDriveCreate"));
 
         var driveRoot = $"{mounted.DriveLetter.TrimEnd(':', '\\').ToUpperInvariant()}:\\";
         journal?.Add(Changes.ChangeRecord.New(
             Changes.ChangeKind.PersistentDevDrive,
             mounted.VhdxPath,
             driveRoot,
-            $"Created persistent Dev Drive ({driveRoot})",
+            L("Change.CreatedDevDrive", driveRoot),
             Actor));
 
-        return new(true, $"Created and mounted persistent Dev Drive on {driveRoot} ({sizeGb} GB expandable ReFS).", CreatedDriveRoot: driveRoot);
+        return new(true, L("Fix.Outcome.DevDriveCreated", driveRoot, sizeGb), CreatedDriveRoot: driveRoot);
     }
 
     private RemediationResult RunEnableStorageSense(AreaAction action)
     {
         if (registryTweaks is null)
-            return new(false, "Registry settings are not available in this session.");
+            return new(false, L("Fix.Err.RegistryUnavailable"));
 
         var setting = Changes.RegistryAllowlist.StorageSenseEnabled;
         try
@@ -1132,49 +1141,49 @@ public sealed class RemediationService(
             registryTweaks.WriteDword(setting, 1);
             var verified = registryTweaks.ReadDword(setting);
             if (verified != 1)
-                return new(false, "Windows Storage Sense setting did not verify after writing.");
+                return new(false, L("Fix.Fail.StorageSenseVerify"));
 
             journal?.Add(Changes.ChangeRecord.New(
                 Changes.ChangeKind.RegistryValue,
                 setting.Target,
                 Changes.RegistryAllowlist.Encode(prev),
-                "Turned on Windows Storage Sense",
+                L("Change.StorageSenseOn"),
                 Actor,
                 createdKey: createdKey));
-            return new(true, "Windows Storage Sense is now on (existing schedule and cleanup choices preserved).");
+            return new(true, L("Fix.Outcome.StorageSenseOn"));
         }
         catch (Exception ex)
         {
-            return new(false, $"Couldn't enable Storage Sense: {ex.Message}");
+            return new(false, L("Fix.Fail.StorageSenseEnable", ex.Message));
         }
     }
 
     private RemediationResult RunDisableOfficeAddin(AreaAction action)
     {
         if (registryTweaks is null)
-            return new(false, "Registry settings are not available in this session.");
+            return new(false, L("Fix.Err.RegistryUnavailable"));
         if (!Office.OfficeAddins.TryParseTarget(action.Target, out var app, out var progId))
-            return new(false, "That isn't an Office add-in this app can turn off.");
+            return new(false, L("Fix.Err.NotOfficeAddin"));
 
         var name = string.IsNullOrWhiteSpace(action.TargetLabel) ? $"{progId} in {app}" : action.TargetLabel;
         var setting = Office.OfficeAddins.Setting(app, progId);
         try
         {
             var prev = registryTweaks.ReadDword(setting);
-            if (prev == Office.OfficeAddins.Off) return new(true, $"{name} is already off.");
+            if (prev == Office.OfficeAddins.Off) return new(true, L("Fix.Outcome.OfficeAddinAlreadyOff", name));
             var createdKey = Changes.RegistryKeyCleanup.TopmostMissing(registryTweaks, setting.Root, setting.Key, log);
             registryTweaks.WriteDword(setting, Office.OfficeAddins.Off);
             if (registryTweaks.ReadDword(setting) != Office.OfficeAddins.Off)
-                return new(false, $"Windows didn't keep the setting, so {name} is still on (your organization may manage Office add-ins).");
+                return new(false, L("Fix.Fail.OfficeAddinNotKept", name));
 
             journal?.Add(Changes.ChangeRecord.New(Changes.ChangeKind.RegistryValue, setting.Target, Changes.RegistryAllowlist.Encode(prev),
-                $"Turned off {name} for this account", Actor, createdKey: createdKey));
-            return new(true, $"{name} is off for this account. Close and reopen {app} to see the difference. Undo turns it back on.");
+                L("Change.OfficeAddinOff", name), Actor, createdKey: createdKey));
+            return new(true, L("Fix.Outcome.OfficeAddinOff", name, app));
         }
         catch (Exception ex) when (ex is UnauthorizedAccessException or IOException or System.Security.SecurityException or InvalidOperationException or PlatformNotSupportedException)
         {
             log.Warn($"Turning off {setting.Target} failed: {ex.Message}");
-            return new(false, $"Couldn't turn off {name}: {ex.Message}");
+            return new(false, L("Fix.Fail.OfficeAddinOff", name, ex.Message));
         }
     }
 
@@ -1182,11 +1191,11 @@ public sealed class RemediationService(
     {
         var ctrl = powerSettings ?? new WindowsPowerSettingController(commands.ElevatedBridge, log);
         if (ctrl.IsAcMaxProcessorStateEditable() == false)
-            return new(false, "Maximum processor state is locked by Group Policy and cannot be changed.");
+            return new(false, L("Fix.Err.MaxProcessorLocked"));
 
         var scheme = ctrl.ReadActiveSchemeGuid();
         if (scheme is null)
-            return new(false, "Couldn't determine the active Windows power scheme.");
+            return new(false, L("Fix.Err.ActivePowerSchemeUnknown"));
 
         var res = await ctrl.WriteAcMaxProcessorStateAsync(scheme.Value, 100, activateIfActive: true, ct).ConfigureAwait(false);
         if (res.Success && res.Target is { } target && res.PreviousValue is { } prev)
@@ -1195,7 +1204,7 @@ public sealed class RemediationService(
                 Changes.ChangeKind.PowerSetting,
                 target.Encode(),
                 prev.ToString(System.Globalization.CultureInfo.InvariantCulture),
-                $"Set AC maximum processor state to 100% (was {prev}%)",
+                L("Change.MaxProcessorStateReset", prev),
                 Actor));
             return new(true, res.Message);
         }
@@ -1207,7 +1216,7 @@ public sealed class RemediationService(
                 Changes.ChangeKind.PowerSetting,
                 partialTarget.Encode(),
                 partialPrev.ToString(System.Globalization.CultureInfo.InvariantCulture),
-                $"Partial AC maximum processor state change (was {partialPrev}%, observed {res.ObservedValueAfter?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "unknown"}%)",
+                L("Change.MaxProcessorStatePartial", partialPrev, res.ObservedValueAfter?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "unknown"),
                 Actor));
         }
 
@@ -1217,7 +1226,7 @@ public sealed class RemediationService(
     private RemediationResult RunMovePackageCacheToDevDrive(AreaAction action)
     {
         if (!DevDrivePackageCaches.TryParseActionTarget(action.Target, out var spec, out var folder))
-            return new(false, "This package cache target isn't on the allowlist.");
+            return new(false, L("Fix.Err.PackageCacheNotAllowed"));
 
         var store = userEnv ?? new WindowsUserEnvironmentStore();
         try
@@ -1227,40 +1236,40 @@ public sealed class RemediationService(
             store.Write(spec.EnvVar, folder);
             var verified = store.Read(spec.EnvVar);
             if (!string.Equals(verified, folder, StringComparison.OrdinalIgnoreCase))
-                return new(false, $"Couldn't verify {spec.EnvVar} after writing.");
+                return new(false, L("Fix.Fail.EnvVarVerify", spec.EnvVar));
 
             journal?.Add(Changes.ChangeRecord.New(
                 Changes.ChangeKind.UserEnvironmentVariable,
                 spec.EnvVar,
                 prev,
-                $"Set {spec.EnvVar} to {folder}",
+                L("Change.EnvVarSet", spec.EnvVar, folder),
                 Actor));
-            return new(true, $"Set {spec.EnvVar} to {folder}. Restart any open terminals and IDEs for the new cache path to take effect.");
+            return new(true, L("Fix.Outcome.PackageCacheMoved", spec.EnvVar, folder));
         }
         catch (Exception ex)
         {
-            return new(false, $"Couldn't update {spec.EnvVar}: {ex.Message}");
+            return new(false, L("Fix.Fail.EnvVarUpdate", spec.EnvVar, ex.Message));
         }
     }
 
     private RemediationResult RunOpenSettings(AreaAction action)
     {
         if (openUri is null)
-            return new(false, "Opening Windows settings is not available in this session.");
+            return new(false, L("Fix.Err.SettingsUnavailable"));
         if (!Optimizations.MemoryCommandAllowlist.IsAllowedSettingsUri(action.Target))
-            return new(false, "This settings link isn't allowed.");
+            return new(false, L("Fix.Err.SettingsLinkNotAllowed"));
         openUri(action.Target);
         return new(true, IsRemoteSession
-            ? $"Opened {Display(action)} on the remote PC's screen. Have someone at the PC make the change there, then re-run this check to verify."
-            : $"Opened {Display(action)} on this PC. Make the change there, then re-run this check to verify.");
+            ? L("Fix.Outcome.OpenedSettingsRemote", Display(action))
+            : L("Fix.Outcome.OpenedSettingsLocal", Display(action)));
     }
 
     private async Task<RemediationResult> RunInstallBiosUpdateAsync(AreaAction action, CancellationToken ct)
     {
         if (bios is null)
-            return new(false, "BIOS update service is not available in this session.");
+            return new(false, L("Fix.Err.BiosUnavailable"));
 
-        RepairProgress?.Report("Checking current BIOS version and vendor catalog…");
+        RepairProgress?.Report(L("Fix.Progress.CheckingBios"));
         var outcome = await bios.CheckForUpdateAsync(forceRefresh: true, ct).ConfigureAwait(false);
         if (TryShortCircuitBiosCheck(action, outcome) is { } early)
             return early;
@@ -1281,14 +1290,14 @@ public sealed class RemediationService(
     private static RemediationResult? TryShortCircuitBiosCheck(AreaAction action, Bios.BiosUpdateCheckOutcome outcome)
     {
         if (outcome.Latest.Status == Bios.BiosCheckStatus.UpToDate)
-            return new(true, string.IsNullOrWhiteSpace(outcome.Latest.Message) ? "BIOS is already up to date." : outcome.Latest.Message);
+            return new(true, string.IsNullOrWhiteSpace(outcome.Latest.Message) ? L("Fix.Outcome.BiosUpToDate") : outcome.Latest.Message);
         if (outcome.Latest.Status != Bios.BiosCheckStatus.UpdateAvailable)
-            return new(false, outcome.Latest.Message ?? "No installable BIOS update is available.");
+            return new(false, outcome.Latest.Message ?? L("Fix.Err.NoBiosUpdate"));
 
         // Install only the version the technician approved on the card. If the vendor catalog moved on since the check,
         // stop and let them look at the new version first.
         if (BiosVersionChanged(action.Target, outcome.Latest.LatestVersion))
-            return new(false, $"The BIOS update offered changed from {action.Target} to {outcome.Latest.LatestVersion ?? "an unknown version"} since the check ran. Nothing was installed. Run BIOS & firmware again and approve the new version.");
+            return new(false, L("Fix.Err.BiosVersionChanged", action.Target, outcome.Latest.LatestVersion ?? "an unknown version"));
         return null;
     }
 
@@ -1304,7 +1313,7 @@ public sealed class RemediationService(
     private static RemediationResult FormatBiosInstallResult(Bios.BiosInstallResult install)
     {
         var message = string.IsNullOrWhiteSpace(install.Message)
-            ? (install.Succeeded ? $"BIOS update to {install.TargetVersion} staged." : "BIOS update failed.")
+            ? (install.Succeeded ? L("Fix.Outcome.BiosStaged", install.TargetVersion) : L("Fix.Fail.BiosFailed"))
             : install.Message;
         var installedCount = install.Succeeded && install.Status != Bios.BiosInstallStatus.AlreadyUpToDate ? 1 : 0;
         return new(install.Succeeded, message, UpdatesInstalled: installedCount, RestartNeeded: install.RequiresReboot);
@@ -1332,35 +1341,35 @@ public sealed class RemediationService(
     /// </summary>
     private async Task<RemediationResult> FinishBiosUpdateWithRestartAsync(RemediationResult staged, CancellationToken ct)
     {
-        RepairProgress?.Report("BIOS update staged. Scheduling the restart that applies it…");
+        RepairProgress?.Report(L("Fix.Progress.BiosStagedSchedulingRestart"));
         var restart = await ExecuteAsync(
-            new AreaAction(RemediationKind.ScheduleCleanRestart, "Restart to finish the BIOS update", "", "Restart to finish the BIOS update"),
+            new AreaAction(RemediationKind.ScheduleCleanRestart, L("Fix.Title.RestartForBios"), "", L("Fix.Title.RestartForBios")),
             ct).ConfigureAwait(false);
         if (!restart.Success)
-            return staged with { Message = $"{staged.Message.TrimEnd()} Couldn't schedule the restart ({restart.Message.TrimEnd('.')}). Restart the PC to finish the BIOS update." };
+            return staged with { Message = L("Fix.Outcome.BiosRestartScheduleFailed", staged.Message.TrimEnd(), restart.Message.TrimEnd('.')) };
         if (PendingRestart is { } pr)
         {
             PendingRestart = pr with { CanCancel = false };
             RaiseRunChanged();
         }
         var after = session?.Mode == SessionMode.Remote
-            ? "This remote session reconnects by itself once Windows signs back in."
-            : "Remote PC Diagnostics opens again after sign-in.";
-        return staged with { Message = $"{staged.Message.TrimEnd()} The PC restarts in 60 seconds to apply it. Don't turn it off or unplug it. {after}" };
+            ? L("Fix.Outcome.BiosRemoteReconnect")
+            : L("Fix.Outcome.BiosLocalReopen");
+        return staged with { Message = L("Fix.Outcome.BiosRestartScheduled", staged.Message.TrimEnd(), after) };
     }
 
     /// <summary>Only a device Windows lists as wake-armed right now, by the name Windows gives it.</summary>
     private async Task<RemediationResult> RunDisableDeviceWakeAsync(AreaAction action, CancellationToken ct)
     {
         if (!DeviceWake.CanDisableWake(action.Target))
-            return new(false, "Stopping wake on a USB hub, controller, or composite device isn't allowed.");
+            return new(false, L("Fix.Err.WakeHubNotAllowed"));
         var armed = await DeviceWake.QueryArmedAsync(commands, ct).ConfigureAwait(false);
-        if (armed is null) return new(false, "Couldn't read which devices can wake this PC.");
+        if (armed is null) return new(false, L("Fix.Fail.ReadWakeDevices"));
         if (DeviceWake.FindArmed(armed, action.Target) is not { } device)
-            return new(true, $"{Display(action)} already can't wake the PC.");
+            return new(true, L("Fix.Outcome.DeviceAlreadyCantWake", Display(action)));
         return await RunAdminSimpleAsync(DeviceWake.PowerCfg, ["/devicedisablewake", device],
-            $"{Display(action)} no longer wakes the PC from sleep.",
-            $"Couldn't stop {Display(action)} from waking the PC (administrator rights required).", ct).ConfigureAwait(false);
+            L("Fix.Outcome.DeviceWakeDisabled", Display(action)),
+            L("Fix.Fail.DisableDeviceWake", Display(action)), ct).ConfigureAwait(false);
     }
 
     private static RemediationResult ToResult(RepairResult r) => new(r.Success, r.Summary, RestartNeeded: r.RebootRequired);
@@ -1430,7 +1439,7 @@ public sealed class RemediationService(
         using var cts = new CancellationTokenSource();
         lock (_gate)
         {
-            if (_running is not null) return new(false, $"{_running.Title} is still running. Wait for it to finish, or cancel it.");
+            if (_running is not null) return new(false, L("Fix.Err.StillRunning", _running.Title));
             _runCts = cts;
             _running = new(action, Plan(action).Label(), origin, DateTimeOffset.UtcNow);
         }
@@ -1455,7 +1464,7 @@ public sealed class RemediationService(
         catch (Exception ex)
         {
             LogError($"{action.Kind} failed: {ex}");
-            result = new(false, $"Couldn't complete '{action.ButtonText}'.");
+            result = new(false, L("Fix.Fail.CouldNotComplete", action.ButtonText));
         }
         finally
         {
@@ -1527,7 +1536,7 @@ public sealed class RemediationService(
     private async Task<RemediationResult> RunSecurityFixAsync(Security.SecurityFix sf, CancellationToken ct)
     {
         var res = await RunAgentScriptAsync(AgentScripts.Of(AgentScripts.SecurityApply, sf.Key), sf.Done,
-            $"Couldn't change {sf.Label.ToLowerInvariant()} (Windows refused the change; Tamper Protection or an organization policy may be blocking it).", ct).ConfigureAwait(false);
+            L("Fix.Fail.SecurityFix", sf.Label.ToLowerInvariant()), ct).ConfigureAwait(false);
         return res.Success && sf.RestartNeeded ? res with { RestartNeeded = true } : res;
     }
 
@@ -1535,14 +1544,14 @@ public sealed class RemediationService(
     {
         // Clear start-limit-hit / failed state first so oneshot services (e.g. apport-autoreport.service) can restart cleanly.
         _ = await commands.RunAsync("systemctl", ["reset-failed", "--", unit], ct).ConfigureAwait(false);
-        return await RunAdminSimpleAsync("systemctl", ["restart", "--", unit], $"Restarted {unit}.",
-            $"{unit} didn't start. See why: journalctl -u {unit} -b", ct).ConfigureAwait(false);
+        return await RunAdminSimpleAsync("systemctl", ["restart", "--", unit], L("Fix.Outcome.RestartedLinuxService", unit),
+            L("Fix.Fail.RestartLinuxService", unit), ct).ConfigureAwait(false);
     }
 
     private async Task<RemediationResult> RunScheduleCleanRestartAsync(AreaAction action, CancellationToken ct)
     {
         var state = await RebootResume.PrepareForRebootAsync(Actor, session, action.Target, ct).ConfigureAwait(false);
-        const string comment = "Remote PC Diagnostics: clean restart scheduled in 60 seconds. Session will automatically resume after sign-in.";
+        var comment = L("Fix.Outcome.CleanRestartComment");
         ProcessResult? pr;
         var signInNote = "";
         if (OperatingSystem.IsLinux())
@@ -1561,7 +1570,7 @@ public sealed class RemediationService(
         {
             await RebootResume.CancelPendingRebootAsync(ct).ConfigureAwait(false);
             var toolName = OperatingSystem.IsLinux() ? "shutdown" : "shutdown.exe";
-            var detail = Failure(pr, pr is null ? $"{toolName} did not run." : $"{toolName} exited with code {pr.ExitCode}.");
+            var detail = Failure(pr, pr is null ? L("Fix.Fail.ToolDidNotRun", toolName) : L("Fix.Fail.ToolExitCode", toolName, pr.ExitCode));
             return new(false, detail);
         }
 
@@ -1572,9 +1581,9 @@ public sealed class RemediationService(
         RaiseRunChanged();
 
         var baselineNote = state.PreUsedMemoryBytes > 0
-            ? $" Recorded pre-reboot baseline ({HardwareInventory.FormatBytes(state.PreUsedMemoryBytes)} across {state.PreProcessCount} processes); Remote PC Diagnostics will automatically relaunch after sign-in and log the resource reduction in History."
-            : " Remote PC Diagnostics will automatically relaunch onto the same session after sign-in and log the resource reduction in History.";
-        return new(true, "Clean restart scheduled for 60 seconds from now." + signInNote + baselineNote);
+            ? L("Fix.Outcome.CleanRestartBaseline", HardwareInventory.FormatBytes(state.PreUsedMemoryBytes), state.PreProcessCount)
+            : L("Fix.Outcome.CleanRestartRelaunch");
+        return new(true, L("Fix.Outcome.CleanRestartScheduled") + signInNote + baselineNote);
     }
 
     private async Task<RemediationResult> RunCancelScheduledRestartAsync(CancellationToken ct)
@@ -1586,8 +1595,8 @@ public sealed class RemediationService(
         PendingRestart = null;
         RaiseRunChanged();
         return pr is { ExitCode: 0 }
-            ? new(true, "Cancelled the scheduled restart and cleared the post-reboot auto-resume entry.")
-            : new(false, SystemCommandRunner.AgentFailure(pr) ?? "No scheduled restart was active to cancel.");
+            ? new(true, L("Fix.Outcome.CancelRestartOk"))
+            : new(false, SystemCommandRunner.AgentFailure(pr) ?? L("Fix.Fail.CancelRestartNone"));
     }
 
     private static string Display(AreaAction a) =>
@@ -1603,8 +1612,8 @@ public sealed class RemediationService(
     /// <summary>Runs an in-process settings change; any refusal from Windows is the fix's failure message.</summary>
     internal RemediationResult RestoreFastStartup(int value) => Apply(
         s => s.SetFastStartup(value),
-        Localization.CoreText.L("Undo.FastStartupRestored"),
-        "Couldn't restore Fast Startup (administrator rights required).");
+        L("Undo.FastStartupRestored"),
+        L("Fix.Fail.RestoreFastStartup"));
 
     private RemediationResult Apply(Action<ISystemSettings> change, string okMsg, string failMsg)
     {
@@ -1644,18 +1653,18 @@ public sealed class RemediationService(
         SystemCommandRunner.AgentFailure(pr)
         ?? (commands.ElevatedBridge is { IsConnected: true } || commands.IsScripted ? failMsg : failMsg + " " + ElevationService.AdminRepairHint);
 
-    private async Task<RemediationResult> RunPnpUtilAsync(IReadOnlyList<string> args, string okMsg, string failMsg, CancellationToken ct)
+    private async Task<RemediationResult> RunPnpUtilAsync(IReadOnlyList<string> args, string okMsg, string failMsg, CancellationToken ct, string? cleanFailMsg = null)
     {
         var pr = await commands.RunAdminToolAsync(SystemCommandRunner.SystemTool("pnputil.exe"), args, ct).ConfigureAwait(false);
         if (pr is { ExitCode: 0 }) return new(true, okMsg);
         // ERROR_SUCCESS_REBOOT_REQUIRED (3010): pnputil succeeded, Windows needs a restart to finish.
-        if (pr is { ExitCode: 3010 }) return new(true, $"{okMsg} Restart the PC to finish.", RestartNeeded: true);
+        if (pr is { ExitCode: 3010 }) return new(true, L("Fix.Outcome.PnpUtilReboot", okMsg), RestartNeeded: true);
         if (SystemCommandRunner.AgentFailure(pr) is { } agentWhy) return new(false, agentWhy);
         if (pr is not null && commands.HasAdminRights)
         {
             var detail = FirstUsefulLine(pr.StdErr) ?? FirstUsefulLine(pr.StdOut);
-            var cleanFail = failMsg.Replace(" (administrator rights required).", ".").Replace(" (administrator rights required)", "");
-            return new(false, detail is not null ? $"{cleanFail} ({detail})" : $"{cleanFail} (pnputil exit code {pr.ExitCode}).");
+            var cleanFail = cleanFailMsg ?? failMsg;
+            return new(false, detail is not null ? $"{cleanFail} ({detail})" : L("Fix.Fail.PnpUtilExit", cleanFail, pr.ExitCode));
         }
         return new(false, Failure(pr, failMsg));
     }
@@ -1682,13 +1691,13 @@ public sealed class RemediationService(
     private async Task<RemediationResult> RunEndProcessAsync(AreaAction action, CancellationToken ct)
     {
         if (ProcessProtection.IsProtected(action.Target))
-            return new(false, $"{Display(action)} is protected by Windows and cannot be stopped.");
+            return new(false, L("Fix.Warn.ProtectedProcess", Display(action)));
 
         var procName = Path.GetFileNameWithoutExtension(action.Target.Trim());
         // Through the Agent (an elevated process can only be ended with administrator rights); it checks the name again.
         var pr = await commands.RunAgentScriptAsync(AgentScripts.Of(AgentScripts.StopProcess, procName), null, ct).ConfigureAwait(false);
         if (pr is not { ExitCode: 0 })
-            return new(false, SystemCommandRunner.AgentFailure(pr) ?? $"Couldn't close {Display(action)} (it may have already exited, or it runs as administrator and the Agent isn't connected).");
+            return new(false, SystemCommandRunner.AgentFailure(pr) ?? L("Fix.Fail.EndProcess", Display(action)));
 
         long freedMem = 0;
         if (!string.IsNullOrWhiteSpace(pr.StdOut))
@@ -1702,8 +1711,8 @@ public sealed class RemediationService(
             catch { }
         }
         var msg = freedMem > 0
-            ? $"Closed {Display(action)} ({HardwareInventory.FormatBytes(freedMem)} RAM freed)."
-            : $"Closed {Display(action)}.";
+            ? L("Fix.Outcome.ClosedProcessFreed", Display(action), HardwareInventory.FormatBytes(freedMem))
+            : L("Fix.Outcome.ClosedProcess", Display(action));
         return new(true, msg, FreedMemoryBytes: freedMem);
     }
 
@@ -1713,10 +1722,10 @@ public sealed class RemediationService(
         var flush = await commands.RunAsync(ipconfig, ["/flushdns"], ct).ConfigureAwait(false);
         var renew = await commands.RunAsync(ipconfig, ["/renew"], ct).ConfigureAwait(false);
         if (flush is { ExitCode: 0 } && renew is { ExitCode: 0 })
-            return new(true, Localization.CoreText.L("Fix.Outcome.FlushedDnsRenewed"));
+            return new(true, L("Fix.Outcome.FlushedDnsRenewed"));
         if (flush is { ExitCode: 0 })
-            return new(true, Localization.CoreText.L("Fix.Outcome.FlushedDnsOnly"));
-        return new(false, Failure(flush, "Couldn't flush DNS cache or renew IP configuration."));
+            return new(true, L("Fix.Outcome.FlushedDnsOnly"));
+        return new(false, Failure(flush, L("Fix.Fail.FlushDns")));
     }
 
     private async Task<RemediationResult> RunCloseAndWindowsUpdateAsync(IReadOnlyList<string> processes, CancellationToken ct)
@@ -1734,7 +1743,7 @@ public sealed class RemediationService(
             }
         }
         var update = await RunWindowsUpdateAsync(driversOnly: false, ct).ConfigureAwait(false);
-        var prefix = closed.Count > 0 ? $"Closed {string.Join(", ", closed)}. " : "";
+        var prefix = closed.Count > 0 ? L("Fix.Outcome.ClosedProcessesPrefix", string.Join(", ", closed)) : "";
         return update with
         {
             Message = prefix + update.Message,
@@ -1759,7 +1768,7 @@ public sealed class RemediationService(
     private async Task<RemediationResult> RunReinstallVendorDriverAsync(AreaAction action, CancellationToken ct)
     {
         if (!Drivers.VendorDriverInstaller.TryParseTarget(action.Target, out var vendor, out var packageId, out var downloadUrl, out var deviceInstanceId))
-            return new(false, "This vendor driver package URL is not from an allowlisted manufacturer.");
+            return new(false, L("Fix.Err.VendorUrlNotAllowed"));
 
         var label = string.IsNullOrWhiteSpace(action.TargetLabel) ? packageId : action.TargetLabel;
         var outcome = await InstallSingleVendorPackageAsync(
@@ -1796,13 +1805,13 @@ public sealed class RemediationService(
     private async Task<RemediationResult> RunInstallAllVendorDriversAsync(AreaAction action, CancellationToken ct)
     {
         if (!Drivers.VendorDriverInstaller.TryParseBatchTarget(action.Target, out var vendor, out var packageIds))
-            return new(false, "Unsupported vendor driver batch target.");
+            return new(false, L("Fix.Err.UnsupportedVendorDriverBatch"));
 
         var scanner = EffectiveVendorScanner;
         if (scanner is null)
-            return new(false, $"Couldn't verify {vendor}'s driver catalog on this PC; nothing was installed.");
+            return new(false, L("Fix.Fail.VendorCatalogVerify", vendor));
 
-        RepairProgress?.Report($"Checking {vendor}'s driver catalog before installing {packageIds.Count} package(s)…");
+        RepairProgress?.Report(L("Fix.Progress.VendorCatalogCheckingBatch", vendor, packageIds.Count));
         Drivers.VendorDriverScan? currentScan;
         try { currentScan = await scanner(ct).ConfigureAwait(false); }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
@@ -1814,11 +1823,11 @@ public sealed class RemediationService(
 
         if (currentScan is null || currentScan.Problem is not null)
             return new(false, currentScan?.Problem is { Length: > 0 } p
-                ? $"Couldn't verify {vendor}'s driver catalog before installing ({p}); nothing was installed."
-                : $"Couldn't read {vendor}'s driver catalog before installing; nothing was installed.");
+                ? L("Fix.Fail.VendorCatalogVerifyBeforeWithWhy", vendor, p)
+                : L("Fix.Fail.VendorCatalogReadBefore", vendor));
 
         if (!string.Equals(Drivers.VendorDriverInstaller.NormalizeVendor(currentScan.Vendor), vendor, StringComparison.OrdinalIgnoreCase))
-            return new(false, $"This PC's driver catalog is for {currentScan.Vendor}, not {vendor}; nothing was installed.");
+            return new(false, L("Fix.Fail.VendorCatalogWrongVendor", currentScan.Vendor, vendor));
 
         var updatedCount = 0;
         var partialCount = 0;
@@ -2099,7 +2108,7 @@ public sealed class RemediationService(
         // Re-check live catalog at apply time for pending-update installs (rows without a specific Device Manager device).
         if (deviceInstanceId is null && catalogUpdate is null && scanner is not null)
         {
-            RepairProgress?.Report($"{progressPrefix}Checking {vendor}'s catalog for {packageId}…");
+            RepairProgress?.Report(L("Fix.Progress.VendorCatalogCheckingPkg", progressPrefix, vendor, packageId));
             var beforeScan = preScan;
             if (beforeScan is null)
             {
@@ -2114,13 +2123,13 @@ public sealed class RemediationService(
             if (beforeScan is null || beforeScan.Problem is not null)
             {
                 var err = beforeScan?.Problem is { Length: > 0 } p
-                    ? $"Couldn't verify {packageId} in {vendor}'s catalog ({p}); nothing was installed."
-                    : $"Couldn't verify {packageId} in {vendor}'s catalog; nothing was installed.";
+                    ? L("Fix.Fail.VendorCatalogVerifyPkgWithWhy", packageId, vendor, p)
+                    : L("Fix.Fail.VendorCatalogVerifyPkg", packageId, vendor);
                 return new(Drivers.VendorDriverOutcomes.Failed, false, false, false, [], 1, err, "catalog check failed", "");
             }
             if (!string.Equals(Drivers.VendorDriverInstaller.NormalizeVendor(beforeScan.Vendor), vendor, StringComparison.OrdinalIgnoreCase))
             {
-                var err = $"This PC's catalog is for {beforeScan.Vendor}, not {vendor}; nothing was installed.";
+                var err = L("Fix.Fail.VendorCatalogWrongVendorPkg", beforeScan.Vendor, vendor);
                 return new(Drivers.VendorDriverOutcomes.Failed, false, false, false, [], 1, err, "vendor mismatch", "");
             }
 
@@ -2130,30 +2139,30 @@ public sealed class RemediationService(
                 var known = beforeScan.AllPackages?.FirstOrDefault(u => string.Equals(u.PackageId, packageId, StringComparison.OrdinalIgnoreCase));
                 if (known is { HardwarePresent: false })
                 {
-                    var noHw = $"Skipped {label}: hardware for {packageId} is not present on this PC; nothing was installed.";
+                    var noHw = L("Fix.Outcome.VendorSkippedNoHw", label, packageId);
                     return new("skipped", false, true, false, [], 0, noHw, "hardware not present", "", LatestScan: beforeScan);
                 }
                 if (known is not null && !Drivers.VendorDriverInstaller.IsFirmwareOrBiosPackage(known))
                 {
-                    var upToDate = $"{label} from {vendor} is already up to date (installed {known.InstalledVersion}); nothing was installed.";
+                    var upToDate = L("Fix.Outcome.VendorAlreadyUpToDate", label, vendor, known.InstalledVersion);
                     return new("skipped", false, true, false, [], 0, upToDate, "already up to date", "", LatestScan: beforeScan);
                 }
-                var missing = $"Package {packageId} is no longer offered as a newer update in {vendor}'s catalog for this model; nothing was installed.";
+                var missing = L("Fix.Fail.VendorNoLongerOffered", packageId, vendor);
                 return new(Drivers.VendorDriverOutcomes.Failed, false, false, false, [], 1, missing, "no longer in catalog", "", LatestScan: beforeScan);
             }
             if (catalogUpdate.HardwarePresent == false)
             {
-                var noHw = $"Skipped {label}: hardware for {packageId} is not present on this PC; nothing was installed.";
+                var noHw = L("Fix.Outcome.VendorSkippedNoHw", label, packageId);
                 return new("skipped", false, true, false, [], 0, noHw, "hardware not present", "", LatestScan: beforeScan);
             }
             if (Drivers.VendorDriverInstaller.IsFirmwareOrBiosPackage(catalogUpdate))
             {
-                var fwMsg = $"Skipped {label}: firmware and BIOS packages must be installed from the BIOS update flow.";
+                var fwMsg = L("Fix.Outcome.VendorSkippedFirmware", label);
                 return new("skipped", false, true, false, [], 0, fwMsg, "BIOS/firmware package", "", LatestScan: beforeScan);
             }
             if (!string.Equals(catalogUpdate.DownloadUrl.Trim(), downloadUrl.Trim(), StringComparison.OrdinalIgnoreCase))
             {
-                var urlMsg = Localization.CoreText.L("Driver.NotInVendorList", vendor);
+                var urlMsg = L("Driver.NotInVendorList", vendor);
                 return new(Drivers.VendorDriverOutcomes.Failed, false, false, false, [], 1, urlMsg, "catalog URL mismatch", "", LatestScan: beforeScan);
             }
         }
@@ -2170,14 +2179,14 @@ public sealed class RemediationService(
         var boundVerBefore = catalogUpdate?.BoundDriverVersion;
         var pkgVersion = catalogUpdate?.PackageVersion;
 
-        RepairProgress?.Report($"{progressPrefix}Downloading & verifying {label} from {vendor}…");
+        RepairProgress?.Report(L("Fix.Progress.VendorDownloading", progressPrefix, label, vendor));
         var stagePr = await commands.RunAgentScriptAsync(
             AgentScripts.Of(AgentScripts.InstallVendorDriver, "stage", vendor, packageId, downloadUrl),
             UpdateTimeout, ct).ConfigureAwait(false);
         if (stagePr is not { ExitCode: 0 } || string.IsNullOrWhiteSpace(stagePr.StdOut))
         {
             var err = SystemCommandRunner.AgentFailure(stagePr)
-                ?? (stagePr?.StdErr.Trim() is { Length: > 0 } e ? (AreaReportExport.Text(e, 300) ?? e) : $"Couldn't download or verify {packageId} from {vendor}.");
+                ?? (stagePr?.StdErr.Trim() is { Length: > 0 } e ? (AreaReportExport.Text(e, 300) ?? e) : L("Fix.Fail.VendorDownload", packageId, vendor));
             var sigFailed = err.Contains("signature", StringComparison.OrdinalIgnoreCase);
             vendorInstalls?.RecordAudit(new Drivers.VendorDriverInstallRecord(
                 DateTimeOffset.UtcNow, vendor, packageId, label, downloadUrl,
@@ -2198,10 +2207,10 @@ public sealed class RemediationService(
         }
         catch { }
         if (string.IsNullOrWhiteSpace(sha256))
-            return new(Drivers.VendorDriverOutcomes.Failed, false, false, false, [], 1, $"Couldn't read staging verification result for {packageId}.", "invalid staging output", "");
+            return new(Drivers.VendorDriverOutcomes.Failed, false, false, false, [], 1, L("Fix.Fail.VendorStagingRead", packageId), "invalid staging output", "");
 
         var sizeText = stagedBytes > 0 ? $" ({stagedBytes / (1024.0 * 1024.0):F1} MB)" : "";
-        RepairProgress?.Report($"{progressPrefix}Verified {vendor} signature{sizeText}. Running silent installer…");
+        RepairProgress?.Report(L("Fix.Progress.VendorVerifiedInstalling", progressPrefix, vendor, sizeText));
 
         var installPr = await commands.RunAgentScriptAsync(
             deviceInstanceId is null
@@ -2267,7 +2276,7 @@ public sealed class RemediationService(
                 + (string.IsNullOrWhiteSpace(forceDiagnostic) ? "" : $"; force={forceDiagnostic}")
                 + (string.IsNullOrWhiteSpace(installPr?.StdErr) ? "" : $"; err={installPr.StdErr.Trim()}"));
             var why = SystemCommandRunner.AgentFailure(installPr)
-                ?? (installPr?.StdErr.Trim() is { Length: > 0 } e ? (AreaReportExport.Text(e, 300) ?? e) : $"{vendor} driver installer failed for {packageId} (exit {installerExitCode}).");
+                ?? (installPr?.StdErr.Trim() is { Length: > 0 } e ? (AreaReportExport.Text(e, 300) ?? e) : L("Fix.Fail.VendorInstallerExit", vendor, packageId, installerExitCode));
             var hashFailed = Localization.CoreText.Says(why, "Driver.HashMismatch");
             var sigFailed = why.Contains("signature", StringComparison.OrdinalIgnoreCase);
             vendorInstalls?.RecordAudit(new Drivers.VendorDriverInstallRecord(
@@ -2299,10 +2308,10 @@ public sealed class RemediationService(
             + (string.IsNullOrWhiteSpace(forceDiagnostic) ? "" : $"; force={forceDiagnostic}"));
 
         if (method == "alreadyInstalled" && catalogUpdate is null && !setupApiInspected && infResults.Count == 0)
-            return new("skipped", false, true, false, [], installerExitCode, $"{label} from {vendor} is already installed; Windows kept the current driver.", "already installed", "");
+            return new("skipped", false, true, false, [], installerExitCode, L("Fix.Outcome.VendorAlreadyInstalled", label, vendor), "already installed", "");
 
-        RepairProgress?.Report($"{progressPrefix}Rescanning hardware changes…");
-        var rescanPr = await RunPnpUtilAsync(["/scan-devices"], "Scanned for hardware changes.", "Couldn't scan for hardware changes.", ct).ConfigureAwait(false);
+        RepairProgress?.Report(L("Fix.Progress.VendorRescanning", progressPrefix));
+        var rescanPr = await RunPnpUtilAsync(["/scan-devices"], L("Fix.Outcome.ScannedHardware"), L("Fix.Fail.ScanHardwareChanges"), ct).ConfigureAwait(false);
         pnpCalls.Add(new("/scan-devices", rescanPr.Success ? 0 : 1));
 
         // The list read before the install may still be kept for reuse; compared with itself it would say nothing changed.
@@ -2395,7 +2404,7 @@ public sealed class RemediationService(
 
         if (catalogUpdate is not null && scanner is not null)
         {
-            RepairProgress?.Report($"{progressPrefix}Verifying installed driver version for {packageId}…");
+            RepairProgress?.Report(L("Fix.Progress.VendorVerifyingVersion", progressPrefix, packageId));
             try { afterScan = await scanner(ct).ConfigureAwait(false); }
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
             catch (Exception ex) { LogWarn($"ReinstallVendorDriver {vendor}/{packageId}: post-install catalog check failed: {ex.Message}"); }
@@ -2418,7 +2427,7 @@ public sealed class RemediationService(
                 else if (!rebootRequired)
                 {
                     var currentVer = !string.IsNullOrWhiteSpace(stillPending!.InstalledVersion) ? stillPending.InstalledVersion : oldVersion;
-                    var unchangedMsg = $"Installer for {label} exited {installerExitCode}, but installed version remained {currentVer} (expected {targetVersion}).";
+                    var unchangedMsg = L("Fix.Fail.VendorVersionUnchanged", label, installerExitCode, currentVer, targetVersion);
                     vendorInstalls?.RecordAudit(new Drivers.VendorDriverInstallRecord(
                         DateTimeOffset.UtcNow, vendor, packageId, label, downloadUrl,
                         DownloadOk: true, StagedBytes: stagedBytes, SignatureVerified: true, Sha256: sha256, HashVerified: true,
@@ -2450,14 +2459,14 @@ public sealed class RemediationService(
         if (!string.IsNullOrWhiteSpace(versionSummary))
         {
             msg = rebootRequired
-                ? $"Installed {label} ({versionSummary}, exit {installerExitCode}) from {vendor}. Restart Windows to finish applying the driver."
-                : $"Installed {label} ({versionSummary}, exit {installerExitCode}) from {vendor} and rescanned hardware (no restart required).";
+                ? L("Fix.Outcome.VendorInstalledVerReboot", label, versionSummary, installerExitCode, vendor)
+                : L("Fix.Outcome.VendorInstalledVerNoReboot", label, versionSummary, installerExitCode, vendor);
         }
         else
         {
             msg = rebootRequired
-                ? $"Installed {label} (exit {installerExitCode}) from {vendor}. Restart Windows to finish applying the driver."
-                : $"Installed {label} (exit {installerExitCode}) from {vendor} and rescanned hardware.";
+                ? L("Fix.Outcome.VendorInstalledReboot", label, installerExitCode, vendor)
+                : L("Fix.Outcome.VendorInstalledNoReboot", label, installerExitCode, vendor);
         }
 
         return new(Drivers.VendorDriverOutcomes.Updated, true, false, rebootRequired, agentRebootComponents, installerExitCode, msg,
@@ -2514,7 +2523,7 @@ public sealed class RemediationService(
         }
         catch
         {
-            return new(false, $"Couldn't read Windows Update results for {kindWord} updates.");
+            return new(false, L("Fix.Fail.WindowsUpdateRead", kindWord));
         }
     }
 
@@ -2522,15 +2531,15 @@ public sealed class RemediationService(
     {
         if (SystemCommandRunner.AgentFailure(pr) is { } agentErr) return agentErr;
         return pr?.StdErr.Trim() is { Length: > 0 } why
-            ? $"Couldn't check Windows Update for {kindWord} updates: {AreaReportExport.Text(why, 300)}"
-            : $"Couldn't check Windows Update for {kindWord} updates.";
+            ? L("Fix.Fail.WindowsUpdateCheckWithWhy", kindWord, AreaReportExport.Text(why, 300))
+            : L("Fix.Fail.WindowsUpdateCheck", kindWord);
     }
 
     private static RemediationResult FormatWindowsUpdateResult(JsonElement root, bool driversOnly, string kindWord)
     {
         var count = JsonInt(root, "Count", 0);
         if (count == 0)
-            return new(true, Localization.CoreText.L(driversOnly ? "Fix.Outcome.AllDriversUpToDate" : "Fix.Outcome.WindowsUpToDate"));
+            return new(true, L(driversOnly ? "Fix.Outcome.AllDriversUpToDate" : "Fix.Outcome.WindowsUpToDate"));
 
         var installed = JsonInt(root, "Installed", 0);
         // IUpdateInstaller ResultCode: 2 succeeded, 3 succeeded with errors, 4 failed, 5 aborted; -1/absent = no install attempted.
@@ -2540,17 +2549,17 @@ public sealed class RemediationService(
 
         // Installed updates are permanent, so name them all (up to 10) for the record; otherwise a short sample.
         var shown = installed > 0 ? 10 : 2;
-        var sample = string.Join(", ", titles.Take(shown)) + (titles.Count > shown ? " " + Localization.CoreText.L("Fix.Outcome.MoreUpdatesCount", titles.Count - shown) : "");
+        var sample = string.Join(", ", titles.Take(shown)) + (titles.Count > shown ? " " + L("Fix.Outcome.MoreUpdatesCount", titles.Count - shown) : "");
         if (installed > 0)
-            return new(true, Localization.CoreText.L(driversOnly ? "Fix.Outcome.InstalledDriverUpdates" : "Fix.Outcome.InstalledWindowsUpdates", installed, count, sample)
-                + (restart ? " " + Localization.CoreText.L("Fix.Outcome.RestartToFinish") : ""),
+            return new(true, L(driversOnly ? "Fix.Outcome.InstalledDriverUpdates" : "Fix.Outcome.InstalledWindowsUpdates", installed, count, sample)
+                + (restart ? " " + L("Fix.Outcome.RestartToFinish") : ""),
                 UpdatesInstalled: installed, RestartNeeded: restart);
         if (installResult is 4 or 5)
         {
             var why = JsonNonEmptyString(root, "Error") is { } e ? $" ({AreaReportExport.Text(e, 300)})" : "";
-            return new(false, $"Found {count} {kindWord} update(s) ({sample}) but Windows couldn't install them{why}. Try again from Settings > Windows Update.");
+            return new(false, L("Fix.Fail.WindowsUpdateFoundFailed", count, kindWord, sample, why));
         }
-        return new(true, $"Found {count} available {kindWord} update(s) ({sample}) and triggered Windows Update scan/download.");
+        return new(true, L("Fix.Outcome.WindowsUpdateTriggered", count, kindWord, sample));
     }
 
     private static List<string> ReadJsonTitles(JsonElement root)
@@ -2580,7 +2589,7 @@ public sealed class RemediationService(
 
     private async Task<RemediationResult> RunInstallUpdateAsync(AreaAction action, CancellationToken ct)
     {
-        if (!Guid.TryParse(action.Target, out var updateId)) return new(false, "This update has no Windows Update ID.");
+        if (!Guid.TryParse(action.Target, out var updateId)) return new(false, L("Fix.Err.NoUpdateId"));
         var pr = await commands.RunAgentScriptAsync(AgentScripts.Of(AgentScripts.InstallUpdate, updateId.ToString("D")), UpdateTimeout, ct).ConfigureAwait(false);
         PendingUpdates.Invalidate();
         return ParseInstallUpdate(pr is { ExitCode: 0 } ? pr.StdOut : null, Display(action));
@@ -2589,7 +2598,7 @@ public sealed class RemediationService(
     /// <summary>The install script's JSON → the fix result. <paramref name="label"/> names the update when the script couldn't.</summary>
     public static RemediationResult ParseInstallUpdate(string? json, string label)
     {
-        if (string.IsNullOrWhiteSpace(json)) return new(false, $"Couldn't ask Windows Update to install {label}.");
+        if (string.IsNullOrWhiteSpace(json)) return new(false, L("Fix.Fail.InstallUpdateAsk", label));
         try
         {
             using var doc = JsonDocument.Parse(json);
@@ -2597,7 +2606,7 @@ public sealed class RemediationService(
         }
         catch (JsonException)
         {
-            return new(false, $"Couldn't read Windows Update's answer for {label}.");
+            return new(false, L("Fix.Fail.InstallUpdateRead", label));
         }
     }
 
@@ -2605,28 +2614,28 @@ public sealed class RemediationService(
     {
         var title = JsonNonEmptyString(root, "Title") ?? label;
         if (JsonNonEmptyString(root, "Error") is { } error)
-            return new(false, $"Windows Update couldn't install {title}: {AreaReportExport.Text(error, 300)}");
+            return new(false, L("Fix.Fail.InstallUpdateError", title, AreaReportExport.Text(error, 300)));
         if (!JsonBool(root, "Found"))
-            return new(false, $"Windows Update no longer offers {title}. It may be installed already, or replaced by a newer update. Run the check again.");
+            return new(false, L("Fix.Fail.InstallUpdateGone", title));
 
         var restart = JsonBool(root, "RebootRequired");
         if (JsonBool(root, "Installed"))
-            return new(true, $"Installed {title}." + (restart ? " Restart the PC to finish." : ""), UpdatesInstalled: 1, RestartNeeded: restart);
+            return new(true, L("Fix.Outcome.InstalledSingleUpdate", title) + (restart ? " " + L("Fix.Outcome.RestartToFinish") : ""), UpdatesInstalled: 1, RestartNeeded: restart);
 
         // IUpdateInstaller ResultCode: 2 succeeded, 3 succeeded with errors, 4 failed, 5 aborted; -1 = nothing was installed.
         if (JsonInt(root, "ResultCode", -1) is 4 or 5)
         {
             var hr = JsonInt(root, "HResult", -1);
             var hrSuffix = hr is not (0 or -1) ? $" (0x{unchecked((uint)hr):X8})." : ".";
-            return new(false, $"Windows couldn't install {title}{hrSuffix} Try again from Settings > Windows Update.", RestartNeeded: restart);
+            return new(false, L("Fix.Fail.InstallUpdateFailed", title, hrSuffix), RestartNeeded: restart);
         }
-        return new(false, $"Windows couldn't download {title}. Check the internet connection and try again.");
+        return new(false, L("Fix.Fail.InstallUpdateDownload", title));
     }
 
     private async Task<RemediationResult> RunInstallLinuxDriversAsync(CancellationToken ct)
     {
         if (!OperatingSystem.IsLinux())
-            return new(false, "Linux driver installation is only available on Linux.");
+            return new(false, L("Fix.Err.LinuxDriversOnlyLinux"));
 
         var steps = new List<string>();
         var anySucceeded = false;
@@ -2665,7 +2674,7 @@ public sealed class RemediationService(
         }
 
         if (!hasUbuntuDrivers && !hasApt)
-            return new(false, "Neither ubuntu-drivers nor apt-get was found on this computer.");
+            return new(false, L("Fix.Fail.LinuxDriversNoTool"));
 
         var nomodeset = false;
         try { nomodeset = File.Exists("/proc/cmdline") && File.ReadAllText("/proc/cmdline").Contains("nomodeset", StringComparison.Ordinal); }
@@ -2673,12 +2682,12 @@ public sealed class RemediationService(
 
         var summary = string.Join(". ", steps) + ".";
         if (nomodeset)
-            summary += " Note: this PC booted with 'nomodeset', which prevents the Intel/AMD/NVIDIA graphics driver from loading until removed from GRUB (/etc/default/grub).";
+            summary += L("Fix.Outcome.LinuxDriversNomodeset");
 
         if (!anySucceeded)
             return new(false, summary);
 
-        return new(true, summary + " Restart the PC so any newly installed drivers or firmware can load.", RestartNeeded: true);
+        return new(true, summary + L("Fix.Outcome.LinuxDriversRestart"), RestartNeeded: true);
 
         static string? FirstLine(string? text) =>
             text?.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries).Select(s => s.Trim()).FirstOrDefault(s => s.Length > 0);
@@ -2687,58 +2696,58 @@ public sealed class RemediationService(
     private async Task<RemediationResult> RunInstallLinuxToolAsync(AreaAction action, CancellationToken ct)
     {
         if (!OperatingSystem.IsLinux())
-            return new(false, "Linux tool installation is only available on Linux.");
+            return new(false, L("Fix.Err.LinuxToolOnlyLinux"));
         var pkg = action.Target.Trim();
         if (!AdminCommandAllowlist.IsAllowedLinuxToolPackage(pkg))
-            return new(false, $"Package '{pkg}' is not on the allowed diagnostic tool list.");
+            return new(false, L("Fix.Err.LinuxToolNotAllowed", pkg));
 
         if (File.Exists("/usr/bin/apt-get") || File.Exists("/bin/apt-get"))
         {
             _ = await commands.RunAdminToolAsync("apt-get", ["update"], AptListRefreshTimeout, ct).ConfigureAwait(false);
             var pr = await commands.RunAdminToolAsync("apt-get", ["install", "-y", pkg], CleanupTimeout, ct).ConfigureAwait(false);
             return pr is { ExitCode: 0 }
-                ? new(true, $"Installed {pkg}. Re-run the check to read drive self-tests.")
-                : new(false, PackageManagerFailure(pr, "apt-get", $"Could not install {pkg} via apt-get"));
+                ? new(true, L("Fix.Outcome.LinuxToolInstalled", pkg))
+                : new(false, PackageManagerFailure(pr, "apt-get", L("Fix.Fail.LinuxToolInstallVia", pkg, "apt-get")));
         }
         if (File.Exists("/usr/bin/dnf") || File.Exists("/bin/dnf"))
         {
             var pr = await commands.RunAdminToolAsync("dnf", ["install", "-y", pkg], CleanupTimeout, ct).ConfigureAwait(false);
             return pr is { ExitCode: 0 }
-                ? new(true, $"Installed {pkg}. Re-run the check to read drive self-tests.")
-                : new(false, PackageManagerFailure(pr, "dnf", $"Could not install {pkg} via dnf"));
+                ? new(true, L("Fix.Outcome.LinuxToolInstalled", pkg))
+                : new(false, PackageManagerFailure(pr, "dnf", L("Fix.Fail.LinuxToolInstallVia", pkg, "dnf")));
         }
         if (File.Exists("/usr/bin/pacman") || File.Exists("/bin/pacman"))
         {
             var pr = await commands.RunAdminToolAsync("pacman", ["-S", "--noconfirm", pkg], CleanupTimeout, ct).ConfigureAwait(false);
             return pr is { ExitCode: 0 }
-                ? new(true, $"Installed {pkg}. Re-run the check to read drive self-tests.")
-                : new(false, PackageManagerFailure(pr, "pacman", $"Could not install {pkg} via pacman"));
+                ? new(true, L("Fix.Outcome.LinuxToolInstalled", pkg))
+                : new(false, PackageManagerFailure(pr, "pacman", L("Fix.Fail.LinuxToolInstallVia", pkg, "pacman")));
         }
         if (File.Exists("/usr/bin/zypper") || File.Exists("/bin/zypper"))
         {
             var pr = await commands.RunAdminToolAsync("zypper", ["--non-interactive", "install", pkg], CleanupTimeout, ct).ConfigureAwait(false);
             return pr is { ExitCode: 0 }
-                ? new(true, $"Installed {pkg}. Re-run the check to read drive self-tests.")
-                : new(false, PackageManagerFailure(pr, "zypper", $"Could not install {pkg} via zypper"));
+                ? new(true, L("Fix.Outcome.LinuxToolInstalled", pkg))
+                : new(false, PackageManagerFailure(pr, "zypper", L("Fix.Fail.LinuxToolInstallVia", pkg, "zypper")));
         }
 
-        return new(false, $"No supported Linux package manager (apt-get, dnf, pacman, zypper) was found to install {pkg}.");
+        return new(false, L("Fix.Fail.LinuxNoPackageManager", pkg));
     }
 
     private async Task<RemediationResult> RunInstallLinuxFirmwareAsync(CancellationToken ct)
     {
         if (!OperatingSystem.IsLinux())
-            return new(false, "Linux firmware updates (fwupd) are only available on Linux.");
+            return new(false, L("Fix.Err.LinuxFirmwareOnlyLinux"));
 
         if (!File.Exists("/usr/bin/fwupdmgr") && !File.Exists("/bin/fwupdmgr"))
-            return new(false, "fwupdmgr is not installed on this computer.");
+            return new(false, L("Fix.Err.FwupdmgrNotInstalled"));
 
         if (!commands.HasAdminRights && !commands.IsScripted)
-            return new(false, "The Agent isn't connected. " + ElevationService.AdminRepairHint);
+            return new(false, L("Fix.Fail.AgentNotConnected", ElevationService.AdminRepairHint));
 
         var pr = await commands.RunAsync("fwupdmgr", ["update", "--assume-yes", "--no-reboot-check"], TimeSpan.FromMinutes(15), ct).ConfigureAwait(false);
         if (pr is null)
-            return new(false, "The firmware update timed out or couldn't start.");
+            return new(false, L("Fix.Fail.FirmwareTimedOut"));
         if (SystemCommandRunner.AgentFailure(pr) is { } agentErr)
             return new(false, agentErr);
 
@@ -2748,13 +2757,13 @@ public sealed class RemediationService(
     internal static RemediationResult InterpretFwupdUpdateOutput(int exitCode, string? stdOut, string? stdErr)
     {
         if (exitCode == 2)
-            return new(true, "Firmware is already up to date.");
+            return new(true, L("Fix.Outcome.FirmwareUpToDate"));
 
         var combined = $"{stdOut}\n{stdErr}";
         var detail = ExtractFwupdDetail(stdOut, stdErr);
 
         if (exitCode != 0)
-            return new(false, $"Firmware update failed ({detail ?? $"exit code {exitCode}"}).");
+            return new(false, L("Fix.Fail.FirmwareFailed", detail ?? $"exit code {exitCode}"));
 
         // fwupdmgr often exits 0 even when one or more devices were skipped or failed (e.g. UEFI dbx with Secure Boot off or ESP full).
         bool reportedFailure =
@@ -2768,27 +2777,27 @@ public sealed class RemediationService(
 
         if (reportedFailure)
             return new(false, detail is not null
-                ? $"Firmware update did not complete: {detail}"
-                : "Firmware update did not complete (fwupdmgr reported an error).");
+                ? L("Fix.Fail.FirmwareDidNotCompleteWithDetail", detail)
+                : L("Fix.Fail.FirmwareDidNotComplete"));
 
         var needsRestart = combined.Contains("reboot", StringComparison.OrdinalIgnoreCase)
             || combined.Contains("restart", StringComparison.OrdinalIgnoreCase);
         if (needsRestart)
-            return new(true, "Firmware update staged via fwupd. Restart the computer while plugged in to AC power to finish installing.", RestartNeeded: true, UpdatesInstalled: 1);
+            return new(true, L("Fix.Outcome.FirmwareStaged"), RestartNeeded: true, UpdatesInstalled: 1);
 
         bool confirmedSuccess =
             combined.Contains("successfully installed", StringComparison.OrdinalIgnoreCase)
             || combined.Contains("successfully updated", StringComparison.OrdinalIgnoreCase);
         if (confirmedSuccess)
-            return new(true, "Firmware update installed via fwupd.", RestartNeeded: false, UpdatesInstalled: 1);
+            return new(true, L("Fix.Outcome.FirmwareInstalled"), RestartNeeded: false, UpdatesInstalled: 1);
 
         if (combined.Contains("no updates available", StringComparison.OrdinalIgnoreCase)
             || combined.Contains("latest available firmware", StringComparison.OrdinalIgnoreCase))
-            return new(true, "Firmware is already up to date.");
+            return new(true, L("Fix.Outcome.FirmwareUpToDate"));
 
         return detail is not null
-            ? new(false, $"Firmware update was not applied by fwupdmgr: {detail}")
-            : new(false, "fwupdmgr exited without confirming any firmware update was installed.");
+            ? new(false, L("Fix.Fail.FirmwareNotApplied", detail))
+            : new(false, L("Fix.Fail.FirmwareNoConfirmation"));
     }
 
     private static string? ExtractFwupdDetail(string? stdOut, string? stdErr)
@@ -2842,7 +2851,7 @@ public sealed class RemediationService(
     private async Task<RemediationResult> RunInstallLinuxUpdatesAsync(CancellationToken ct)
     {
         if (!OperatingSystem.IsLinux())
-            return new(false, "Linux system updates are only available on Linux.");
+            return new(false, L("Fix.Err.LinuxUpdatesOnlyLinux"));
 
         if (File.Exists("/usr/bin/apt-get") || File.Exists("/bin/apt-get"))
         {
@@ -2859,11 +2868,11 @@ public sealed class RemediationService(
             {
                 var restart = File.Exists("/var/run/reboot-required");
                 var partial = AptRetryNote(skippedMissing, pr);
-                return new(true, AptUpgradeSummary(pr.StdOut) + partial + (restart ? " Restart the PC to finish applying kernel/system updates." : ""), RestartNeeded: restart);
+                return new(true, AptUpgradeSummary(pr.StdOut) + partial + (restart ? L("Fix.Outcome.LinuxUpdatesRestartKernel") : ""), RestartNeeded: restart);
             }
             if (refresh is not { ExitCode: 0 } && IsAptFetchFailure(pr))
-                return new(false, PackageManagerFailure(refresh, "apt-get", "Could not refresh the package lists (apt-get update)"));
-            return new(false, PackageManagerFailure(pr, "apt-get", "Could not install waiting updates via apt-get"));
+                return new(false, PackageManagerFailure(refresh, "apt-get", L("Fix.Fail.AptRefresh")));
+            return new(false, PackageManagerFailure(pr, "apt-get", L("Fix.Fail.AptUpgrade")));
         }
 
         if (File.Exists("/usr/bin/dnf") || File.Exists("/bin/dnf"))
@@ -2872,28 +2881,28 @@ public sealed class RemediationService(
             if (pr is { ExitCode: 0 })
             {
                 var restart = File.Exists("/var/run/reboot-required");
-                return new(true, "Installed waiting dnf updates." + (restart ? " Restart the PC to finish applying updates." : ""), RestartNeeded: restart);
+                return new(true, L("Fix.Outcome.DnfUpgraded") + (restart ? L("Fix.Outcome.LinuxUpdatesRestart") : ""), RestartNeeded: restart);
             }
-            return new(false, PackageManagerFailure(pr, "dnf", "Could not install waiting updates via dnf"));
+            return new(false, PackageManagerFailure(pr, "dnf", L("Fix.Fail.DnfUpgrade")));
         }
 
-        return new(false, "Neither apt-get nor dnf was found on this computer.");
+        return new(false, L("Fix.Fail.NoAptOrDnf"));
     }
 
     private async Task<RemediationResult> RunRebootToUefiSetupAsync(CancellationToken ct)
     {
         if (!OperatingSystem.IsLinux())
-            return new(false, "Rebooting to UEFI setup via systemctl is only available on Linux.");
+            return new(false, L("Fix.Err.UefiRebootOnlyLinux"));
         var pr = await commands.RunAdminToolAsync("systemctl", ["reboot", "--firmware-setup"], ct).ConfigureAwait(false);
         if (pr is { ExitCode: 0 })
-            return new(true, "Rebooting into UEFI / BIOS firmware setup. Enable Secure Boot, then save and exit.", RestartNeeded: true);
-        return new(false, PackageManagerFailure(pr, "systemctl", "Could not reboot into UEFI setup (firmware may not support OsIndications)"));
+            return new(true, L("Fix.Outcome.UefiRebooting"), RestartNeeded: true);
+        return new(false, PackageManagerFailure(pr, "systemctl", L("Fix.Fail.UefiReboot")));
     }
 
     private async Task<RemediationResult> RunEnableLinuxAutoUpdatesAsync(CancellationToken ct)
     {
         if (!OperatingSystem.IsLinux())
-            return new(false, "Linux automatic security updates are only available on Linux.");
+            return new(false, L("Fix.Err.LinuxAutoUpdatesOnlyLinux"));
 
         if (File.Exists("/usr/bin/apt-get") || File.Exists("/bin/apt-get"))
         {
@@ -2902,12 +2911,12 @@ public sealed class RemediationService(
                 _ = await commands.RunAdminToolAsync("apt-get", ["update"], AptListRefreshTimeout, ct).ConfigureAwait(false);
                 var install = await commands.RunAdminToolAsync("apt-get", ["install", "-y", "unattended-upgrades"], CleanupTimeout, ct).ConfigureAwait(false);
                 if (install is not { ExitCode: 0 })
-                    return new(false, PackageManagerFailure(install, "apt-get", "Could not install unattended-upgrades via apt-get"));
+                    return new(false, PackageManagerFailure(install, "apt-get", L("Fix.Fail.InstallUnattendedUpgrades")));
             }
             return await RunAgentScriptAsync(
                 AgentScripts.Of(AgentScripts.LinuxAptAutoUpgrades),
-                "Enabled automatic security updates (unattended-upgrades).",
-                "Could not enable automatic security updates (root Agent required).",
+                L("Fix.Outcome.EnabledUnattendedUpgrades"),
+                L("Fix.Fail.EnableAutoUpdates"),
                 ct).ConfigureAwait(false);
         }
 
@@ -2915,27 +2924,27 @@ public sealed class RemediationService(
         {
             var install = await commands.RunAdminToolAsync("dnf", ["install", "-y", "dnf-automatic"], CleanupTimeout, ct).ConfigureAwait(false);
             if (install is not { ExitCode: 0 })
-                return new(false, PackageManagerFailure(install, "dnf", "Could not install dnf-automatic via dnf"));
+                return new(false, PackageManagerFailure(install, "dnf", L("Fix.Fail.InstallDnfAutomatic")));
             var enable = await commands.RunAdminToolAsync("systemctl", ["enable", "--now", "dnf-automatic.timer"], ct).ConfigureAwait(false);
             return enable is { ExitCode: 0 }
-                ? new(true, "Enabled automatic security updates (dnf-automatic).")
-                : new(false, PackageManagerFailure(enable, "systemctl", "Could not enable dnf-automatic.timer"));
+                ? new(true, L("Fix.Outcome.EnabledDnfAutomatic"))
+                : new(false, PackageManagerFailure(enable, "systemctl", L("Fix.Fail.EnableDnfTimer")));
         }
 
-        return new(false, "Neither apt-get nor dnf was found on this computer.");
+        return new(false, L("Fix.Fail.NoAptOrDnf"));
     }
 
     private async Task<RemediationResult> RunApplyLinuxSshSettingAsync(AreaAction action, CancellationToken ct)
     {
         if (!OperatingSystem.IsLinux())
-            return new(false, "Linux SSH hardening is only available on Linux.");
+            return new(false, L("Fix.Err.LinuxSshOnlyLinux"));
         if (Security.LinuxSshFixes.Find(action.Target) is not { } ssh)
-            return new(false, "That isn't an SSH setting this app changes.");
+            return new(false, L("Fix.Err.NotLinuxSshSetting"));
 
         var write = await RunAgentScriptAsync(
             AgentScripts.Of(AgentScripts.LinuxSshSetting, ssh.Key),
             ssh.DoneMessage,
-            $"Couldn't apply {ssh.Label} (root Agent required).",
+            L("Fix.Fail.LinuxSshApply", ssh.Label),
             ct).ConfigureAwait(false);
         if (!write.Success) return write;
 
@@ -3009,12 +3018,12 @@ public sealed class RemediationService(
     internal static RemediationResult SshdReloadResult(RemediationResult write, bool sshdRunning, ProcessResult? reload)
     {
         if (!sshdRunning)
-            return new(true, write.Message + " The setting is saved and takes effect when the SSH service starts.");
+            return new(true, L("Fix.Outcome.SshSavedForStart", write.Message));
         if (reload is { ExitCode: 0 }) return write;
         var detail = reload?.StdErr;
         if (string.IsNullOrWhiteSpace(detail)) detail = reload?.StdOut;
         if (string.IsNullOrWhiteSpace(detail)) detail = "no response from systemctl";
-        return new(false, $"{write.Message} SSH settings were written, but sshd could not be reloaded: {detail.Trim()}");
+        return new(false, L("Fix.Fail.SshReload", write.Message, detail.Trim()));
     }
 
     private static string FirstLineWord(string? text)
@@ -3036,9 +3045,9 @@ public sealed class RemediationService(
         var keptBack = held.Count(h => h.Value == AptHold.KeptBack);
         var text = upgraded switch
         {
-            null => "Installed waiting apt updates.",
-            0 when held.Count == 0 => "Everything is already up to date.",
-            0 => "No updates could be installed yet.",
+            null => L("Fix.Outcome.AptUpgradedGeneric"),
+            0 when held.Count == 0 => L("Fix.Outcome.EverythingUpToDate"),
+            0 => L("Fix.Outcome.NoUpdatesInstalledYet"),
             _ => $"Installed {AreaModuleBase.Plural(upgraded.Value, "update")}.",
         };
         if (phased > 0)
@@ -3061,7 +3070,7 @@ public sealed class RemediationService(
     /// </summary>
     internal static string AptRetryNote(bool firstAttemptHadFetchFailure, ProcessResult? retry) =>
         firstAttemptHadFetchFailure && retry is { ExitCode: 0 } && RetrySkippedPackages(retry)
-            ? " Some packages were not available from the update server yet and were skipped - try again later."
+            ? L("Fix.Outcome.AptRetrySkipped")
             : "";
 
     private static bool RetrySkippedPackages(ProcessResult retry)
@@ -3118,7 +3127,7 @@ public sealed class RemediationService(
 
         var pr = await commands.RunAgentScriptAsync(AgentScripts.Of(AgentScripts.CleanTemp), CleanupTimeout, ct).ConfigureAwait(false);
         if (pr is not { ExitCode: 0 } || string.IsNullOrWhiteSpace(pr.StdOut))
-            return new(false, "Couldn't clean temporary files.");
+            return new(false, L("Fix.Fail.CleanTemp"));
 
         try
         {
@@ -3143,28 +3152,28 @@ public sealed class RemediationService(
     {
         if (!DuplicateFilesModule.TryParseDeletionSets(action.Target, out var sets))
         {
-            return new(action, "Delete duplicate files?", "No valid duplicate file set was provided.", "Nothing will be deleted.", "Rescan Duplicate files and try again.", false);
+            return new(action, L("Fix.Title.DeleteDuplicates"), L("Fix.Err.NoValidDuplicateSet"), L("Fix.How.NothingWillBeDeleted"), L("Fix.Warn.RescanDuplicates"), false);
         }
         int totalFiles = sets.Sum(s => s.Delete.Count);
         string title = totalFiles == 1
-            ? "Move 1 duplicate file to the Recycle Bin?"
-            : $"Move {totalFiles} duplicate files to the Recycle Bin?";
+            ? L("Fix.Title.RecycleDuplicateOne")
+            : L("Fix.Title.RecycleDuplicateMany", totalFiles);
         string whatItIs = sets.Count == 1
-            ? $"Keeping: {sets[0].Keep}. Moving to Recycle Bin: {string.Join(", ", sets[0].Delete)}."
-            : $"Moves {totalFiles} extra copies across {sets.Count} duplicate sets to the Recycle Bin while keeping 1 original copy in each set.";
+            ? L("Fix.Why.RecycleDuplicateOneSet", sets[0].Keep, string.Join(", ", sets[0].Delete))
+            : L("Fix.Why.RecycleDuplicateManySets", totalFiles, sets.Count);
         return new(
             action,
             title,
             whatItIs,
-            Localization.CoreText.L("Fix.How.RecycleDuplicateFiles"),
-            "Files are sent to the Recycle Bin where supported by the drive; drives or folders that bypass the Recycle Bin may delete them permanently.",
+            L("Fix.How.RecycleDuplicateFiles"),
+            L("Fix.Warn.RecycleBinNote"),
             true);
     }
 
     private async Task<RemediationResult> RunDeleteDuplicateFilesAsync(AreaAction action, CancellationToken ct)
     {
         if (!DuplicateFilesModule.TryParseDeletionSets(action.Target, out var sets))
-            return new(false, "No valid duplicate files were specified.");
+            return new(false, L("Fix.Err.NoValidDuplicates"));
         var module = new DuplicateFilesModule(log, recycleBin);
         var (ok, message, freedBytes, removedFiles) = await Task.Run(() => module.DeleteDuplicates(sets, ct), ct).ConfigureAwait(false);
         return new(ok, message, FreedDiskBytes: freedBytes, RemovedFiles: removedFiles);
@@ -3174,30 +3183,30 @@ public sealed class RemediationService(
     {
         var path = action.Target?.Trim() ?? "";
         if (string.IsNullOrWhiteSpace(path) || !IsRootedFilePath(path))
-            return new(action, "Delete file?", "No valid file path was specified.", "", "Nothing will be deleted.", false);
+            return new(action, L("Fix.Title.DeleteFileGeneric"), L("Fix.Err.NoValidFilePath"), "", L("Fix.How.NothingWillBeDeleted"), false);
 
         var name = string.IsNullOrWhiteSpace(action.TargetLabel) ? FileNameOf(path) : action.TargetLabel;
         if (DiskSpaceModule.IsIgnoredLargeFileExtension(Path.GetExtension(path))
             || DiskSpaceModule.IsSystemFilePath(path, windowsDir: DiskSpaceModule.GetWindowsDirectory()))
         {
-            return new(action, $"Delete {name}?", $"Refused: {path} is a protected system or virtual disk file.", "", "This file cannot be deleted from here.", false);
+            return new(action, L("Fix.Title.DeleteFile", name), L("Fix.Why.RefusedSystemFile", path), "", L("Fix.Warn.FileCannotBeDeleted"), false);
         }
         if (DiskSpaceModule.IsProgramFilePath(path))
-            return new(action, $"Delete {name}?", $"Refused: {path} belongs to an installed program.", "", "Uninstall the program instead.", false);
+            return new(action, L("Fix.Title.DeleteFile", name), L("Fix.Why.RefusedProgramFile", path), "", L("Fix.Warn.UninstallProgramInstead"), false);
 
         var files = LargeFiles;
         if (!files.Exists(path))
-            return new(action, $"Delete {name}?", $"{path} no longer exists.", "", "Nothing will be deleted.", false);
+            return new(action, L("Fix.Title.DeleteFile", name), L("Fix.Why.FileNoLongerExists", path), "", L("Fix.How.NothingWillBeDeleted"), false);
 
         var bytes = files.DiskBytes(path);
         var sizeNote = bytes > 0 ? $" ({HardwareInventory.FormatBytes(bytes)})" : "";
 
         return new(
             action,
-            $"Delete {name}?",
-            $"Moves {path}{sizeNote} to the Recycle Bin.",
-            "Frees disk space immediately. You can restore the file from the Recycle Bin if needed.",
-            "Files are sent to the Recycle Bin where supported by the drive; drives or folders that bypass the Recycle Bin may delete them permanently.",
+            L("Fix.Title.DeleteFile", name),
+            L("Fix.Why.RecycleLargeFile", path, sizeNote),
+            L("Fix.How.RecycleLargeFile"),
+            L("Fix.Warn.RecycleBinNote"),
             true);
     }
 
@@ -3205,17 +3214,17 @@ public sealed class RemediationService(
     {
         var path = action.Target?.Trim() ?? "";
         if (string.IsNullOrWhiteSpace(path) || !IsRootedFilePath(path))
-            return new(false, "No valid file path was specified.");
+            return new(false, L("Fix.Err.NoValidFilePath"));
         if (DiskSpaceModule.IsIgnoredLargeFileExtension(Path.GetExtension(path))
             || DiskSpaceModule.IsSystemFilePath(path, windowsDir: DiskSpaceModule.GetWindowsDirectory()))
         {
-            return new(false, "Protected system and virtual disk (.vhdx) files cannot be deleted from here.");
+            return new(false, L("Fix.Err.ProtectedSystemFile"));
         }
         if (DiskSpaceModule.IsProgramFilePath(path))
-            return new(false, "This file belongs to an installed program. Uninstall the program instead.");
+            return new(false, L("Fix.Err.InstalledProgramFile"));
         var files = LargeFiles;
         if (!files.Exists(path))
-            return new(false, $"File no longer exists: {path}");
+            return new(false, L("Fix.Err.FileNoLongerExists", path));
 
         var name = FileNameOf(path);
         var size = files.DiskBytes(path);
@@ -3227,9 +3236,9 @@ public sealed class RemediationService(
         }, ct).ConfigureAwait(false);
 
         if (!ok)
-            return new(false, string.IsNullOrWhiteSpace(err) ? $"Couldn't delete {name}." : $"Couldn't delete {name}: {err}");
+            return new(false, string.IsNullOrWhiteSpace(err) ? L("Fix.Fail.DeleteLargeFile", name) : L("Fix.Fail.DeleteLargeFileWithErr", name, err));
 
-        return new(true, $"Moved {name} to the Recycle Bin ({HardwareInventory.FormatBytes(size)} freed).", FreedDiskBytes: size, RemovedFiles: 1);
+        return new(true, L("Fix.Outcome.RecycledLargeFile", name, HardwareInventory.FormatBytes(size)), FreedDiskBytes: size, RemovedFiles: 1);
     }
 
     // Windows paths on any host too: a simulated PC on Linux deletes its recorded C:\ files.
@@ -3305,7 +3314,7 @@ public sealed class RemediationService(
         if (pr is not { ExitCode: 0 } || ReadShadowStorageAnswer(pr.StdOut) is not { Found: true } a) return null;
         if (ShadowStorageSize.AlreadyLargeEnough(new(a.BeforeBytes, a.UsedBytes, a.CapacityBytes))) return null;
         return NewChangeRecord(Changes.ChangeKind.ShadowStorage, drive, a.BeforeBytes.ToString(System.Globalization.CultureInfo.InvariantCulture),
-            $"Restore points on {drive}: can use up to {ShadowStorageSize.TargetPercent}% of the drive (was {ShadowStorageSize.Describe(a.BeforeBytes, a.CapacityBytes)})");
+            L("Change.RestorePointStorageGrown", drive, ShadowStorageSize.TargetPercent, ShadowStorageSize.Describe(a.BeforeBytes, a.CapacityBytes)));
     }
 
     private async Task<Changes.ChangeRecord?> CaptureHpBatteryBeforeAsync(string target, CancellationToken ct)
