@@ -169,23 +169,16 @@
                 </div>
             }
 
-            <div class="phys-qa-note">
-                <input data-testid="keyboard-notes"
-                       aria-label="@L("Pane.KeyboardNotesPlaceholder")"
-                       value="@_keyboardNotes"
-                       @oninput="OnKeyboardNotesInput"
-                       maxlength="240"
-                       placeholder="@L("Pane.KeyboardNotesPlaceholder")" />
-            </div>
-
-            <div class="phys-qa-actions">
-                @{
-                    var kbFailed = snap.KeyboardOutcome == PhysicalCheckOutcome.Failed;
-                    var kbPassed = snap.KeyboardOutcome is PhysicalCheckOutcome.Passed or PhysicalCheckOutcome.PassedWithNote;
-                }
-                <button type="button" class="btn-small @(kbPassed ? "btn-primary" : "")" data-testid="keyboard-pass" aria-pressed="@(kbPassed ? "true" : "false")" @onclick="() => SetKeyboardOutcome(PhysicalCheckOutcome.Passed)">@L("Pane.KeyboardPass")</button>
-                <button type="button" class="btn-small @(kbFailed ? "btn-stop" : "")" data-testid="keyboard-fail" aria-pressed="@(kbFailed ? "true" : "false")" @onclick="() => SetKeyboardOutcome(PhysicalCheckOutcome.Failed)">@L("Pane.KeyboardFail")</button>
-            </div>
+            <VerdictControls TestIdPrefix="keyboard"
+                             NoteLabel="@L("Pane.KeyboardNotesPlaceholder")"
+                             Note="@_keyboardNotes"
+                             NoteChanged="OnKeyboardNotesChanged"
+                             Passed="@(snap.KeyboardOutcome is PhysicalCheckOutcome.Passed or PhysicalCheckOutcome.PassedWithNote)"
+                             Failed="@(snap.KeyboardOutcome == PhysicalCheckOutcome.Failed)"
+                             PassLabel="@L("Pane.KeyboardPass")"
+                             FailLabel="@L("Pane.KeyboardFail")"
+                             OnPass="() => SetKeyboardOutcome(PhysicalCheckOutcome.Passed)"
+                             OnFail="() => SetKeyboardOutcome(PhysicalCheckOutcome.Failed)" />
         </div>
     }
 
@@ -274,23 +267,16 @@
                 }
             </div>
 
-            <div class="phys-qa-note">
-                <input data-testid="display-notes"
-                       aria-label="@L("Pane.DisplayNotesPlaceholder")"
-                       value="@_displayNotes"
-                       @oninput="OnDisplayNotesInput"
-                       maxlength="240"
-                       placeholder="@L("Pane.DisplayNotesPlaceholder")" />
-            </div>
-
-            <div class="phys-qa-actions">
-                @{
-                    var dispFailed = snap.DisplayOutcome == PhysicalCheckOutcome.Failed;
-                    var dispPassed = snap.DisplayOutcome is PhysicalCheckOutcome.Passed or PhysicalCheckOutcome.PassedWithNote;
-                }
-                <button type="button" class="btn-small @(dispPassed ? "btn-primary" : "")" data-testid="display-pass" aria-pressed="@(dispPassed ? "true" : "false")" @onclick="() => SetDisplayOutcome(PhysicalCheckOutcome.Passed)">@L("Pane.DisplayPass")</button>
-                <button type="button" class="btn-small @(dispFailed ? "btn-stop" : "")" data-testid="display-fail" aria-pressed="@(dispFailed ? "true" : "false")" @onclick="() => SetDisplayOutcome(PhysicalCheckOutcome.Failed)">@L("Pane.DisplayFail")</button>
-            </div>
+            <VerdictControls TestIdPrefix="display"
+                             NoteLabel="@L("Pane.DisplayNotesPlaceholder")"
+                             Note="@_displayNotes"
+                             NoteChanged="OnDisplayNotesChanged"
+                             Passed="@(snap.DisplayOutcome is PhysicalCheckOutcome.Passed or PhysicalCheckOutcome.PassedWithNote)"
+                             Failed="@(snap.DisplayOutcome == PhysicalCheckOutcome.Failed)"
+                             PassLabel="@L("Pane.DisplayPass")"
+                             FailLabel="@L("Pane.DisplayFail")"
+                             OnPass="() => SetDisplayOutcome(PhysicalCheckOutcome.Passed)"
+                             OnFail="() => SetDisplayOutcome(PhysicalCheckOutcome.Failed)" />
         </div>
     }
     </text>;
@@ -927,9 +913,9 @@ else
     private static string NormalizeKeyCode(KeyboardEventArgs e) =>
         !string.IsNullOrWhiteSpace(e.Code) ? e.Code.Trim() : (e.Key?.Trim() ?? "");
 
-    private void OnKeyboardNotesInput(ChangeEventArgs e)
+    private void OnKeyboardNotesChanged(string value)
     {
-        _keyboardNotes = e.Value?.ToString() ?? "";
+        _keyboardNotes = value;
         var trimmed = string.IsNullOrWhiteSpace(_keyboardNotes) ? null : _keyboardNotes.Trim();
         ActiveService.Update(s => s with { KeyboardNotes = trimmed });
     }
@@ -1248,9 +1234,9 @@ else
         }
     }
 
-    private void OnDisplayNotesInput(ChangeEventArgs e)
+    private void OnDisplayNotesChanged(string value)
     {
-        _displayNotes = e.Value?.ToString() ?? "";
+        _displayNotes = value;
         var trimmed = string.IsNullOrWhiteSpace(_displayNotes) ? null : _displayNotes.Trim();
         ActiveService.Update(s => s with { DisplayNotes = trimmed });
     }
