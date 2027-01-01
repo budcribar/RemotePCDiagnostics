@@ -1442,7 +1442,7 @@ internal static partial class BiosProviderCommon
             {
                 return BiosLatestInfo.Failed(
                     vendorId,
-                    $"{displayName} BIOS catalog contained a newer BIOS entry whose download URL failed HTTPS/domain security validation.");
+                    Localization.CoreText.L("Bios.LinksUnsafe", displayName));
             }
         }
 
@@ -1455,7 +1455,7 @@ internal static partial class BiosProviderCommon
                 {
                     return BiosLatestInfo.Failed(
                         vendorId,
-                        $"{displayName} BIOS catalog contained BIOS entries whose download URL failed HTTPS/domain security validation.");
+                        Localization.CoreText.L("Bios.LinksUnsafe", displayName));
                 }
             }
         }

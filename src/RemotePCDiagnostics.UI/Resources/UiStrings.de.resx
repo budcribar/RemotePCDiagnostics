@@ -91,7 +91,7 @@
     <value>Eingeschränkter Modus</value>
   </data>
   <data name="Topbar.RestrictedModeTooltip" xml:space="preserve">
-    <value>Agent nicht verbunden. Hardware-Sensoren auf Systemebene und Systemreparaturen erfordern den Agent.</value>
+    <value>Der Agent ist nicht verbunden. Temperatursensoren und Reparaturen brauchen ihn.</value>
   </data>
   <data name="Topbar.UpdateAvailable" xml:space="preserve">
     <value>Update verfügbar</value>
@@ -154,7 +154,7 @@
     <value>Betriebssystem</value>
   </data>
   <data name="About.Arch" xml:space="preserve">
-    <value>Prozessarchitektur</value>
+    <value>App-Architektur (x64 oder ARM64)</value>
   </data>
   <data name="About.OverviewVideos" xml:space="preserve">
     <value>Übersichtsvideos</value>
@@ -211,13 +211,13 @@
     <value>Das Video konnte derzeit nicht geladen werden (prüfen Sie Ihre Internetverbindung oder öffnen Sie die Produktseite unten).</value>
   </data>
   <data name="Promo.NoMp4" xml:space="preserve">
-    <value>Ihr Browser unterstützt keine eingebettete MP4-Wiedergabe.</value>
+    <value>Dieses Video kann hier nicht abgespielt werden.</value>
   </data>
   <data name="Dashboard.ThisPc" xml:space="preserve">
     <value>Dieser PC</value>
   </data>
   <data name="Dashboard.QueryingHardware" xml:space="preserve">
-    <value>Hardware wird abgefragt…</value>
+    <value>Die Hardware dieses PCs wird gelesen…</value>
   </data>
   <data name="Dashboard.HardwareInventory" xml:space="preserve">
     <value>Hardware-Inventar →</value>
@@ -316,7 +316,7 @@
     <value>Keine Hintergrundwarnungen erkannt.</value>
   </data>
   <data name="Dashboard.HealthMonitorActive" xml:space="preserve">
-    <value>Hintergrund-Telemetrie &amp; Ereignisprotokoll-Überwachung aktiv.</value>
+    <value>Überwacht den PC im Hintergrund auf Probleme.</value>
   </data>
   <data name="Dashboard.Watch" xml:space="preserve">
     <value>Ansehen</value>
@@ -559,10 +559,10 @@
     <value>Dieses Update wird aus dem Microsoft Store heruntergeladen und installiert. Remote PC Diagnostics wird danach geschlossen.</value>
   </data>
   <data name="UpdateDialog.SilentExplainer" xml:space="preserve">
-    <value>Der Agent lädt das Update herunter, prüft die SHA-256-Prüfsumme, installiert es ohne UAC-Abfrage und startet die App neu.</value>
+    <value>Lädt das Update automatisch herunter, prüft und installiert es und startet dann die App neu.</value>
   </data>
   <data name="UpdateDialog.UacExplainer" xml:space="preserve">
-    <value>Windows fragt nach Administratorrechten. Anschließend lädt der Agent das Update herunter und prüft die SHA-256-Prüfsumme vor der Installation.</value>
+    <value>Windows fragt nach der Zustimmung eines Administrators; danach wird das Update heruntergeladen, geprüft und installiert.</value>
   </data>
   <data name="UpdateDialog.ReleaseNotes" xml:space="preserve">
     <value>Versionshinweise auf GitHub ansehen</value>
@@ -589,7 +589,7 @@
     <value>({0} Module)</value>
   </data>
   <data name="About.ModulePluginsDesc" xml:space="preserve">
-    <value>Module im Ordner modules. Signierte Module laufen in der App; unsignierte niemals.</value>
+    <value>Zusätzliche Module auf diesem PC. Signierte Module laufen in der App, unsignierte nie.</value>
   </data>
   <data name="About.ColModule" xml:space="preserve">
     <value>Modul</value>
@@ -616,16 +616,16 @@
     <value>({0} von {1} geladen)</value>
   </data>
   <data name="About.BuiltInModulesDesc" xml:space="preserve">
-    <value>Module, die als eigene DLLs mit der App geliefert werden (Ordner builtin-modules neben der App).</value>
+    <value>Module, die mit der App geliefert werden.</value>
   </data>
   <data name="About.UnsignedModules" xml:space="preserve">
     <value>Unsignierte Module</value>
   </data>
   <data name="About.RunUnsignedInUserMode" xml:space="preserve">
-    <value>Unsignierte Module im Benutzermodus ausführen</value>
+    <value>Unsignierte Module mit eingeschränkten Rechten ausführen</value>
   </data>
   <data name="About.UnsignedModulesDesc" xml:space="preserve">
-    <value>Unsignierte Module laufen in einem eigenen Prozess ohne Administratorrechte und können diesen PC nicht ändern. Gilt ab dem nächsten App-Start. Nur lokal am PC änderbar.</value>
+    <value>Unsignierte Module laufen getrennt mit eingeschränkten Rechten und können diesen PC nicht ändern. Gilt ab dem nächsten Start der App. Nur jemand an diesem PC kann dies ändern.</value>
   </data>
   <data name="SecurityAudit.StartAudit" xml:space="preserve">
     <value>Audit starten</value>
@@ -961,10 +961,10 @@
     <value>Servicebericht konnte nicht ins Portal hochgeladen werden: {0}</value>
   </data>
   <data name="Workflow.PublishPaymentRequired" xml:space="preserve">
-    <value>Das Shop-Abonnement oder die Testversion ist inaktiv (402 Payment Required). Erneuern Sie die Abrechnung auf der /shop-Seite im Portal.</value>
+    <value>Der Tarif der Werkstatt ist nicht aktiv. Verlängern Sie ihn auf der Werkstattseite des Portals.</value>
   </data>
   <data name="Workflow.PublishUnauthorized" xml:space="preserve">
-    <value>Der Shop-API-Schlüssel wurde abgelehnt (401 Unauthorized). Prüfen Sie Ihren rpd_live_...-Schlüssel unter QA &amp; Branding.</value>
+    <value>Das Portal hat den API-Schlüssel der Werkstatt nicht akzeptiert. Prüfen Sie den Schlüssel unter QA &amp; Branding.</value>
   </data>
   <data name="Workflow.Publishing" xml:space="preserve">
     <value>Wird veröffentlicht…</value>
@@ -1207,7 +1207,7 @@
     <value>Es werden keine automatischen Änderungen angewendet. Ein Klick auf</value>
   </data>
   <data name="Bench.ManualModeSuffix" xml:space="preserve">
-    <value>misst den Nachher-Durchlauf direkt gegen Ihren Basiswert.</value>
+    <value>misst erneut und vergleicht mit Ihrem Ausgangswert.</value>
   </data>
   <data name="Bench.NameBaselinePlaceholder" xml:space="preserve">
     <value>Diesen Basiswert benennen…</value>
@@ -1345,7 +1345,7 @@
     <value>Änderungen rückgängig machen…</value>
   </data>
   <data name="Bench.UnmountedDevDrive" xml:space="preserve">
-    <value>Ein Dev Drive wurde erkannt, hat aber keinen Laufwerksbuchstaben. Weisen Sie unter Windows-Einstellungen → System → Speicher → Datenträger und Volumes → Eigenschaften einen Laufwerksbuchstaben (z. B. D:) zu, um es für Builds und Paket-Caches zu verwenden.</value>
+    <value>Es wurde ein Dev Drive gefunden, aber es hat keinen Laufwerksbuchstaben. Weisen Sie einen zu (z. B. D:) unter Windows-Einstellungen &gt; System &gt; Speicher &gt; Datenträger &amp; Volumes &gt; Eigenschaften.</value>
   </data>
   <data name="Bench.UploadToAdmin" xml:space="preserve">
     <value>Ins Portal hochladen</value>
@@ -1504,7 +1504,7 @@
     <value>Details</value>
   </data>
   <data name="History.EmptyNoEventLog" xml:space="preserve">
-    <value>Das Windows-Ereignisprotokoll ist nicht verfügbar oder enthält noch keine Ergebnisse. Aktiviere den Admin-Reparaturmodus einmal, damit der Agent die Ereignisquelle der App registrieren kann.</value>
+    <value>Im Windows-Ereignisprotokoll gibt es noch keinen Verlauf. Schalten Sie einmal den Admin-Reparaturmodus ein, um ihn einzurichten.</value>
   </data>
   <data name="History.EmptyResults" xml:space="preserve">
     <value>Noch keine Ergebnisse. Ergebnisse erscheinen hier, nachdem eine Prüfung oder ein Test abgeschlossen wurde.</value>
@@ -1720,16 +1720,16 @@
     <value>Live-Messwerte und Steuerungen finden Sie unten.</value>
   </data>
   <data name="Interactive.Keyboard.SummaryStats" xml:space="preserve">
-    <value>{0} verschiedene Tasten, {1}-Tasten-Peak-Rollover</value>
+    <value>{0} Tasten gedrückt, bis zu {1} gleichzeitig</value>
   </data>
   <data name="Interactive.Keyboard.SummaryDefault" xml:space="preserve">
-    <value>Tastenschalter und gleichzeitiges NKRO-Rollover testen</value>
+    <value>Jede Taste drücken und viele Tasten gleichzeitig</value>
   </data>
   <data name="Interactive.Display.SummaryStats" xml:space="preserve">
     <value>{0} Farbmuster, {1}-Punkt-Touch</value>
   </data>
   <data name="Interactive.Display.SummaryDefault" xml:space="preserve">
-    <value>Reines Schwarz, Weiß, RGB und Gleichmäßigkeit prüfen</value>
+    <value>Auf defekte Pixel und ungleichmäßige Farben achten</value>
   </data>
   <data name="Interactive.Pointer.SummaryStats" xml:space="preserve">
     <value>{0}: {1} von {2} Schritten bestanden</value>
@@ -1819,7 +1819,7 @@
     <value>Automatische Prüfung von Lautsprecherausgabe zu Mikrofon</value>
   </data>
   <data name="Interactive.SpeakerToMic.Description" xml:space="preserve">
-    <value>Spielt einen kurzen 1-kHz-Ton über die Lautsprecher ab, während das Mikrofon zuhört, um Lautsprecherausgabe und Mikrofonaufnahme automatisch zu überprüfen.</value>
+    <value>Spielt einen kurzen Ton über die Lautsprecher ab und prüft, ob das Mikrofon ihn hört.</value>
   </data>
   <data name="Interactive.SpeakerToMic.StatusRunning" xml:space="preserve">
     <value>Testton wird abgespielt und aufgenommen…</value>
@@ -1855,10 +1855,10 @@
     <value>Mikrofon wird überwacht…</value>
   </data>
   <data name="Interactive.MicToSpeaker.SummaryDefault" xml:space="preserve">
-    <value>Live-Sprachwiedergabe über Lautsprecher mit Rückkopplungsschutz</value>
+    <value>Das Mikrofon über die Lautsprecher hören</value>
   </data>
   <data name="Interactive.MicToSpeaker.Description" xml:space="preserve">
-    <value>Gibt das Mikrofon über die Lautsprecher wieder, damit jemand am PC sprechen und sich live (oder im Halbduplex aufgenommen) hören kann. Begrenzte Lautstärke und automatischer Rückkopplungsschutz.</value>
+    <value>Gibt das Mikrofon über die Lautsprecher wieder, damit die Person am PC sich selbst hören kann. Die Lautstärke ist begrenzt, und der Test stoppt, wenn es zu pfeifen beginnt.</value>
   </data>
   <data name="Interactive.MicToSpeaker.StatusRunningHalfDuplex" xml:space="preserve">
     <value>Aufnahme und anschließende Wiedergabe… bitte jetzt sprechen.</value>
@@ -2176,7 +2176,7 @@
     <value>Einen kabelgebundenen Anschluss mit Netzwerkkabel oder Loopback-Stecker testen</value>
   </data>
   <data name="Interactive.Ethernet.Description" xml:space="preserve">
-    <value>Wählen Sie den Anschluss und was Sie einstecken, und klicken Sie auf Starten. RPCD wartet bis zu {0} Minuten darauf. Mit einem Netzwerkkabel werden die eigene Adresse und der DHCP-Server gepingt sowie Geschwindigkeit und Duplex geprüft. Mit einem Loopback-Stecker werden {1} Testframes gesendet und geprüft, ob sie am selben Anschluss zurückkommen. Am PC wird nichts verändert.</value>
+    <value>Wählen Sie den Anschluss und was Sie einstecken, und klicken Sie dann auf Starten. Sie haben {0} Minuten zum Einstecken. Mit einem Netzwerkkabel werden die Verbindung und ihre Geschwindigkeit geprüft. Mit einem Loopback-Stecker werden {1} Testnachrichten gesendet, und es wird geprüft, ob sie zurückkommen. Am PC wird nichts geändert.</value>
   </data>
   <data name="Interactive.Ethernet.RemoteDisabledTitle" xml:space="preserve">
     <value>Interaktive Tests müssen lokal auf dem physischen Gerät ausgeführt werden</value>
@@ -2233,7 +2233,7 @@
     <value>{0}: {1} von {2} Antworten</value>
   </data>
   <data name="Interactive.Ethernet.TestFrames" xml:space="preserve">
-    <value>Testframes: {0} gesendet, {1} ausgehend gezählt, {2} eingehend gezählt</value>
+    <value>Testnachrichten: {0} gesendet, {1} hinausgegangen, {2} zurückgekommen</value>
   </data>
   <data name="Interactive.UsbPorts.SummaryDefault" xml:space="preserve">
     <value>Ein Gerät an jeden USB-Anschluss stecken und dessen Geschwindigkeit prüfen</value>
@@ -2611,7 +2611,7 @@
     <value>Arbeitslast</value>
   </data>
   <data name="Mod1.NpuTest.WorkloadValue" xml:space="preserve">
-    <value>{0} × {0} float32-Matrixmultiplikation, {1} s</value>
+    <value>{0} × {0}-Rechentest, {1} s</value>
   </data>
   <data name="Mod1.NpuTest.CpuReferenceHeader" xml:space="preserve">
     <value>CPU-Referenz</value>
@@ -2629,13 +2629,13 @@
     <value>NPU wird getestet…</value>
   </data>
   <data name="Mod1.NpuTest.ProgressWorkload" xml:space="preserve">
-    <value>{0} s Matrixmultiplikations-Arbeitslast</value>
+    <value>Rechentest, {0} s</value>
   </data>
   <data name="Mod1.NpuTest.VerdictPass" xml:space="preserve">
     <value>Bestanden</value>
   </data>
   <data name="Mod1.NpuTest.VerdictSmokeOnly" xml:space="preserve">
-    <value>Bestanden (Kurztest)</value>
+    <value>Bestanden (nur Basistest)</value>
   </data>
   <data name="Mod1.NpuTest.VerdictNoAdapter" xml:space="preserve">
     <value>Treiber in Ordnung</value>
@@ -2650,7 +2650,7 @@
     <value>Zeitüberschreitung</value>
   </data>
   <data name="Mod1.NpuTest.VerdictMismatch" xml:space="preserve">
-    <value>Ergebnisabweichung</value>
+    <value>Falsche Ergebnisse</value>
   </data>
   <data name="Mod1.NpuTest.VerdictSlow" xml:space="preserve">
     <value>Langsam</value>
@@ -2671,7 +2671,7 @@
     <value>{0} Durchläufe · je {1} ms · erster {2} ms</value>
   </data>
   <data name="Mod1.NpuTest.FactRunsWithError" xml:space="preserve">
-    <value>{0} Durchläufe · je {1} ms · erster {2} ms · max. Fehler {3}</value>
+    <value>{0} Durchläufe · je {1} ms · erster {2} ms · größter Fehler {3}</value>
   </data>
   <data name="Mod1.NpuTest.FactRanOn" xml:space="preserve">
     <value>Ausgeführt auf: {0}</value>
@@ -2758,13 +2758,13 @@
     <value>Rückkopplung wurde erkannt.</value>
   </data>
   <data name="Mod2.Audio.HalfDuplexLabel" xml:space="preserve">
-    <value>Halbduplex (erst abspielen, dann aufnehmen)</value>
+    <value>Nacheinander (nicht beides gleichzeitig)</value>
   </data>
   <data name="Mod2.Audio.Microphone" xml:space="preserve">
     <value>Mikrofon</value>
   </data>
   <data name="Mod2.Audio.RunAgainHalfDuplex" xml:space="preserve">
-    <value>Erneut im Halbduplex ausführen</value>
+    <value>Erneut ausführen, nacheinander</value>
   </data>
   <data name="Mod2.Audio.Speaker" xml:space="preserve">
     <value>Lautsprecher</value>
@@ -2860,7 +2860,7 @@
     <value>Ich habe es gehört</value>
   </data>
   <data name="Mod2.MicToSpeaker.Intro" xml:space="preserve">
-    <value>Gibt das Mikrofon über den Lautsprecher wieder, damit jemand am PC sprechen und sich selbst hören kann. Die Lautstärke ist begrenzt und der Test stoppt automatisch, wenn es zu pfeifen beginnt. Die App misst den Mikrofonpegel; ob etwas zu hören war, beurteilt die Person am PC. Über eine Remotesitzung können Sie den PC nicht hören, fragen Sie also die Person vor Ort.</value>
+    <value>Gibt das Mikrofon über den Lautsprecher wieder, damit die Person am PC sich selbst hören kann. Die Lautstärke ist begrenzt, und der Test stoppt, wenn es zu pfeifen beginnt. In einer Remotesitzung können Sie den PC nicht hören; fragen Sie die Person vor Ort.</value>
   </data>
   <data name="Mod2.MicToSpeaker.MicrophoneLevel" xml:space="preserve">
     <value>Mikrofonpegel</value>
@@ -3172,10 +3172,10 @@
     <value>bis zu {0} GHz</value>
   </data>
   <data name="Mod2.SpeakerToMic.HalfDuplexTooltip" xml:space="preserve">
-    <value>Spielt den Ton zweimal ab und nimmt Lautsprecherausgabe und Mikrofon nacheinander auf, für PCs, die nicht beides gleichzeitig können.</value>
+    <value>Spielt den Ton zweimal ab und nimmt Lautsprecher und Mikrofon nacheinander auf. Für PCs, die nicht beides gleichzeitig können.</value>
   </data>
   <data name="Mod2.SpeakerToMic.Intro" xml:space="preserve">
-    <value>Spielt einen kurzen 1-kHz-Ton über den Lautsprecher ab (Lautstärke begrenzt, ein- und ausgeblendet), während das Mikrofon zuhört und die App aufzeichnet, was Windows an den Lautsprecher sendet. Anschließend wird geprüft, ob der Ton die Lautsprecherausgabe und das Mikrofon erreicht hat. In einer Remotesitzung hören Sie den Ton nicht selbst; das Ergebnis wird auf dem PC gemessen.</value>
+    <value>Spielt einen kurzen Ton ab und prüft, ob er den Lautsprecher und das Mikrofon erreicht. In einer Remotesitzung hören Sie den Ton nicht; der PC misst ihn.</value>
   </data>
   <data name="Mod2.SpeakerToMic.KeepMicUnobstructed" xml:space="preserve">
     <value>Mikrofon nicht verdecken</value>
@@ -3184,10 +3184,10 @@
     <value>Was das Mikrofon gehört hat</value>
   </data>
   <data name="Mod2.SpeakerToMic.ModeFullDuplex" xml:space="preserve">
-    <value>Vollduplex (gleichzeitig abspielen und aufnehmen)</value>
+    <value>Gleichzeitig abspielen und aufnehmen</value>
   </data>
   <data name="Mod2.SpeakerToMic.ModeHalfDuplex" xml:space="preserve">
-    <value>Halbduplex (eine Aufnahme nach der anderen)</value>
+    <value>Nacheinander aufnehmen</value>
   </data>
   <data name="Mod2.SpeakerToMic.NoTone" xml:space="preserve">
     <value>Kein Ton</value>
@@ -3199,10 +3199,10 @@
     <value>Von diesem Treiber nicht unterstützt</value>
   </data>
   <data name="Mod2.SpeakerToMic.PeakRms" xml:space="preserve">
-    <value>Spitze {0} · RMS {1}</value>
+    <value>Lauteste Stelle {0} · Durchschnitt {1}</value>
   </data>
   <data name="Mod2.SpeakerToMic.PeakRmsClipping" xml:space="preserve">
-    <value>Spitze {0} · RMS {1} · Übersteuerung</value>
+    <value>Lauteste Stelle {0} · Durchschnitt {1} · zu laut, verzerrt</value>
   </data>
   <data name="Mod2.SpeakerToMic.ProgressFullDuplex" xml:space="preserve">
     <value>Testton wird abgespielt und abgehört…</value>
@@ -3232,7 +3232,7 @@
     <value>Ton erkannt</value>
   </data>
   <data name="Mod2.SpeakerToMic.ToneNoiseSnr" xml:space="preserve">
-    <value>Ton {0} · Rauschen {1} · SNR {2} dB</value>
+    <value>Ton {0} · Hintergrundgeräusch {1} · Unterschied {2} dB</value>
   </data>
   <data name="Mod2.Webcam.BlackFrozenOverexposed" xml:space="preserve">
     <value>Schwarz / eingefroren / überbelichtet</value>
@@ -3262,7 +3262,7 @@
     <value>{0} in {1} s · {2} fps</value>
   </data>
   <data name="Mod2.Webcam.Intro" xml:space="preserve">
-    <value>Öffnet die Kamera für einige Sekunden (maximal 1280×720, 30 fps) und prüft das Bild automatisch: Bildrate, Aussetzer, Helligkeit, Kontrast, schwarze oder eingefrorene Bilder sowie Überbelichtung. Außerdem werden verfügbare Formate und Steuerungen aufgelistet, die App genannt, die eine belegte Kamera blockiert, und eine IR-Kamera (Windows Hello) separat getestet. Lokale Tests zeigen eine kleine Live-Vorschau. Die Bilder bleiben im Arbeitsspeicher des getesteten PCs. Die Kameraleuchte geht kurz an.</value>
+    <value>Öffnet die Kamera für einige Sekunden und prüft das Bild: Bildrate, Aussetzer, Helligkeit und Kontrast. Auch eine Windows Hello-Kamera wird getestet, und Apps, die die Kamera verwenden, werden genannt. Die Bilder bleiben auf diesem PC. Die Kameraleuchte geht kurz an.</value>
   </data>
   <data name="Mod2.Webcam.Length" xml:space="preserve">
     <value>Dauer</value>
@@ -3286,10 +3286,10 @@
     <value>{0} Aussetzer · ca. {1} Bild(er) verworfen · längste Lücke {2} ms</value>
   </data>
   <data name="Pane.BenchQaCardSubtitle" xml:space="preserve">
-    <value>Schnelle Technikerprüfung für das 1-seitige Käufer-QR-Zertifikat</value>
+    <value>Eine kurze Prüfung durch einen Techniker, die auf dem QA-Zertifikat erscheint</value>
   </data>
   <data name="Pane.BenchQaCardTitle" xml:space="preserve">
-    <value>Interaktive Prüfstand-QS: Tastatur &amp; Display</value>
+    <value>Praxistest: Tastatur und Bildschirm</value>
   </data>
   <data name="Pane.DisplayBlankConfirmNo" xml:space="preserve">
     <value>Nein, ein Bildschirm blieb dunkel</value>
@@ -3331,7 +3331,7 @@
     <value>Farben OK</value>
   </data>
   <data name="Pane.DisplayDescription" xml:space="preserve">
-    <value>Prüfen Sie reines Schwarz, Weiß, RGB-Subpixel und 50-%-Grau-Gleichmäßigkeit im Vollbild auf defekte/hängende Pixel, Druckstellen oder Backlight-Bleed und geben Sie dann die drei Zahlen ein, die nur in Rot, nur in Grün und nur in Blau dargestellt sind: Eine nicht sichtbare Zahl lässt diesen Farbkanal durchfallen. Der Test läuft nacheinander auf jedem angeschlossenen Bildschirm. Touchscreens erfassen die Mehrfinger-Kontakte automatisch.</value>
+    <value>Füllt den Bildschirm mit einfarbigen Flächen. Achten Sie auf hängende oder tote Pixel, helle Ränder und Druckstellen. Geben Sie dann die Zahlen ein, die in Rot, Grün und Blau gezeigt werden. Jeder angeschlossene Bildschirm wird nacheinander getestet, und ein Touchscreen zählt Ihre Finger.</value>
   </data>
   <data name="Pane.DisplayExit" xml:space="preserve">
     <value>Beenden</value>
@@ -3415,13 +3415,13 @@
     <value>Funktioniert nicht</value>
   </data>
   <data name="Pane.KeyboardActiveCaptureHint" xml:space="preserve">
-    <value>fahren Sie über jede Reihe und halten Sie mehrere Tasten gleichzeitig gedrückt (Tab, Leertaste und F-Tasten werden sicher erfasst). Klicken Sie außerhalb, um den Fokus freizugeben.</value>
+    <value>drücken Sie jede Taste, und halten Sie dann mehrere gleichzeitig. Tab, Leertaste und F-Tasten können Sie hier gefahrlos drücken. Klicken Sie außerhalb, um zu beenden.</value>
   </data>
   <data name="Pane.KeyboardActiveCaptureLabel" xml:space="preserve">
     <value>Aktive Erfassung:</value>
   </data>
   <data name="Pane.KeyboardCaptureZoneAria" xml:space="preserve">
-    <value>Erfassungsbereich für Tastatur-Rollover und Tastenmatrix</value>
+    <value>Bereich für den Tastaturtest</value>
   </data>
   <data name="Pane.KeyboardFail" xml:space="preserve">
     <value>Tastatur nicht bestanden</value>
@@ -3433,7 +3433,7 @@
     <value>Drücken Sie {0}, um die Tastatur anzuzeigen, und drücken Sie dann jede Taste. Der Test ist bestanden, sobald jede Taste aufgeleuchtet hat.</value>
   </data>
   <data name="Pane.KeyboardIdleHint" xml:space="preserve">
-    <value>Klicken Sie hier oder drücken Sie {0}, um Laptop-Tasten und gleichzeitiges Rollover zu testen, ohne die Seite zu scrollen.</value>
+    <value>Klicken Sie hier, oder drücken Sie {0}, um die Tasten zu testen. Die Seite scrollt beim Tippen nicht.</value>
   </data>
   <data name="Pane.KeyboardIgnoredKeysSuffix" xml:space="preserve">
     <value>nicht gezählt (nicht auf der Tastatur dieses PCs getippt)</value>
@@ -3466,10 +3466,10 @@
     <value>Mit Hinweis bestanden</value>
   </data>
   <data name="Pane.KeyboardPeakRolloverSuffix" xml:space="preserve">
-    <value>-Tasten-Peak-Rollover</value>
+    <value> Tasten gleichzeitig gehalten</value>
   </data>
   <data name="Pane.KeyboardTitle" xml:space="preserve">
-    <value>Tastaturmatrix &amp; Rollover (NKRO)</value>
+    <value>Tastatur: jede Taste und viele gleichzeitig</value>
   </data>
   <data name="Pane.KeyboardUniqueKeysSuffix" xml:space="preserve">
     <value>verschiedene Tasten gedrückt</value>
@@ -3490,7 +3490,7 @@
     <value>Doppelklick links {0}, rechts {1}, Mitte {2}</value>
   </data>
   <data name="Pane.PointerDescription" xml:space="preserve">
-    <value>Prüft die Zeigerbewegung über den gesamten Bildschirm, jede Taste, Scrollen und Ziehen, Tippen und Finger auf dem Touchpad sowie jeden Bereich eines Touchscreens. Es zählen nur Eingaben der eigenen Hardware dieses PCs, sodass der Test nicht über eine Remotesitzung bestanden werden kann.</value>
+    <value>Prüft den Zeiger, jede Taste, Scrollen, Ziehen, das Touchpad und den Touchscreen. Nur die eigene Maus, das Touchpad und der Bildschirm dieses PCs zählen; aus einer Remotesitzung kann der Test nicht bestanden werden.</value>
   </data>
   <data name="Pane.PointerDeviceLabel" xml:space="preserve">
     <value>Gerät</value>
@@ -3529,7 +3529,7 @@
     <value>Eingabe(n) nicht gezählt (nicht von diesem Gerät)</value>
   </data>
   <data name="Pane.PointerInjectedCount" xml:space="preserve">
-    <value>{0} per Software eingefügt</value>
+    <value>{0} kamen von Software, nicht vom Gerät</value>
   </data>
   <data name="Pane.PointerMostFingers" xml:space="preserve">
     <value>Max. Finger {0}</value>
@@ -3757,7 +3757,7 @@
     <value>Arbeit ist gespeichert: PC bei {0} % herunterfahren</value>
   </data>
   <data name="Panel.BatteryDrain.Instructions" xml:space="preserve">
-    <value>Läuft nur im Akkubetrieb: Ziehen Sie zuerst das Ladegerät ab. Während des Durchlaufs verhindert der Agent, dass der PC in den Energiesparmodus geht oder den Bildschirm dimmt bzw. ausschaltet, und stellt diese Einstellungen danach wieder her. Ohne die Bestätigung oben stoppt der Test bei {0} % und der PC wird nicht heruntergefahren. Das Anschließen des Ladegeräts pausiert den Test bis zu {1} Minuten lang. Starten Sie für die genaueste Messung mit vollem Akku.</value>
+    <value>Ziehen Sie zuerst das Ladegerät ab. Der Agent lässt PC und Bildschirm während des Tests eingeschaltet und stellt danach Ihre Einstellungen wieder her. Wenn Sie oben nicht bestätigt haben, dass Ihre Arbeit gespeichert ist, stoppt der Test bei {0} %, und nichts wird heruntergefahren. Das Anschließen des Ladegeräts pausiert ihn für bis zu {1} Minuten. Beginnen Sie mit vollem Akku, um das beste Ergebnis zu erhalten.</value>
   </data>
   <data name="Panel.BatteryDrain.LiveCharge" xml:space="preserve">
     <value>Ladestand</value>
@@ -3853,7 +3853,7 @@
     <value>Erweitert</value>
   </data>
   <data name="Panel.GpuMemory.ExtendedMeta" xml:space="preserve">
-    <value>(etwa {0} pro Grafikchip; fügt Moving-Inversions und Wiederholungen hinzu)</value>
+    <value>(etwa {0} pro Grafikchip; fügt härtere Tests hinzu und wiederholt sie)</value>
   </data>
   <data name="Panel.GpuMemory.ColGraphicsChip" xml:space="preserve">
     <value>Grafikchip</value>
@@ -3919,7 +3919,7 @@
     <value>{0} aktiv · {1} von {2}</value>
   </data>
   <data name="Panel.VideoPlayback.LiveDecodeEngine" xml:space="preserve">
-    <value> · Videodekodier-Engine {0} %</value>
+    <value> · Videochip zu {0} % ausgelastet</value>
   </data>
   <data name="Panel.VideoPlayback.LiveGpuTemp" xml:space="preserve">
     <value> · GPU {0} °C</value>
@@ -4153,7 +4153,7 @@
     <value>Unsigniertes Modul.</value>
   </data>
   <data name="Panel.ModuleDetails.UnsignedBody" xml:space="preserve">
-    <value>Läuft im Benutzermodus in einem separaten Prozess: Es kann diesen PC nicht ändern und bietet keine Ein-Klick-Korrekturen.</value>
+    <value>Läuft getrennt von der App mit eingeschränkten Rechten: Es kann diesen PC nicht ändern und bietet keine Ein-Klick-Korrekturen.</value>
   </data>
   <data name="Panel.ModuleDetails.UiUnavailable" xml:space="preserve">
     <value>Die eigene Seite dieses Moduls wird hier nicht angezeigt: {0}</value>
@@ -4165,28 +4165,28 @@
     <value>Erfasst am {0}</value>
   </data>
   <data name="Shared.AppDiagnosis.CollectingAppEvidence" xml:space="preserve">
-    <value>App-Daten werden erfasst.</value>
+    <value>Abstürze und Updates dieser App werden gelesen.</value>
   </data>
   <data name="Shared.AppDiagnosis.Disclaimer" xml:space="preserve">
-    <value>Ergebnisse werden anhand des Namens zugeordnet. Der Aktualisierungszeitpunkt dient nur als Kontext und belegt nicht die Ursache eines Absturzes.</value>
+    <value>Die Ergebnisse werden anhand des App-Namens zugeordnet. Ein Update kurz vor einem Absturz beweist nicht, dass es den Absturz verursacht hat.</value>
   </data>
   <data name="Shared.AppDiagnosis.EmptyCrashes" xml:space="preserve">
-    <value>Keine passenden Vorfälle im letzten 30-Tage-Bericht. Versuchen Sie den Namen der ausführbaren Datei, falls er vom installierten Namen abweicht.</value>
+    <value>Keine Abstürze dieser App in den letzten 30 Tagen. Wenn ihre Programmdatei anders heißt, versuchen Sie es mit diesem Namen.</value>
   </data>
   <data name="Shared.AppDiagnosis.EmptyInstalledVersion" xml:space="preserve">
     <value>Kein installiertes Programm gefunden. Versuchen Sie den App-Namen, wie er in Windows angezeigt wird.</value>
   </data>
   <data name="Shared.AppDiagnosis.EmptyResourceSnapshot" xml:space="preserve">
-    <value>Keine Übereinstimmung unter den größten Ressourcenverbrauchern im letzten Schnappschuss. Die App wird möglicherweise noch ausgeführt.</value>
+    <value>Diese App gehört nicht zu denen, die am meisten Arbeitsspeicher oder Prozessor verwenden. Sie läuft möglicherweise trotzdem.</value>
   </data>
   <data name="Shared.AppDiagnosis.EmptyWindowsUpdates" xml:space="preserve">
-    <value>Im letzten Inventar wurden keine Windows-Updates erfasst.</value>
+    <value>Es wurden keine aktuellen Windows-Updates gefunden.</value>
   </data>
   <data name="Shared.AppDiagnosis.EnterAppName" xml:space="preserve">
     <value>Geben Sie den Namen der installierten App ein, um diese Daten zuzuordnen.</value>
   </data>
   <data name="Shared.AppDiagnosis.EvidenceUnavailable" xml:space="preserve">
-    <value>Daten nicht verfügbar. Führen Sie die Prüfung aus oder aktualisieren Sie sie.</value>
+    <value>Noch nichts anzuzeigen. Führen Sie die Prüfung aus oder aktualisieren Sie sie.</value>
   </data>
   <data name="Shared.AppDiagnosis.ExecutableNameLabel" xml:space="preserve">
     <value>Name der ausführbaren Datei (optional)</value>
@@ -4213,10 +4213,10 @@
     <value>Abstürze und Hänger</value>
   </data>
   <data name="Shared.AppDiagnosis.SectionInstalledVersion" xml:space="preserve">
-    <value>Installierte Version und App-Aktualisierungszeitpunkt</value>
+    <value>Installierte Version und letztes Update</value>
   </data>
   <data name="Shared.AppDiagnosis.SectionResourceSnapshot" xml:space="preserve">
-    <value>Ressourcen-Schnappschuss</value>
+    <value>Arbeitsspeicher- und Prozessornutzung</value>
   </data>
   <data name="Shared.AppDiagnosis.SectionWindowsUpdates" xml:space="preserve">
     <value>Aktuelle Windows-Updates</value>
@@ -4270,7 +4270,7 @@
     <value>Wird ausgeführt… dies kann bis zu {0} Sekunden dauern.</value>
   </data>
   <data name="Shared.SupportChecks.AccessHeading" xml:space="preserve">
-    <value>Diagnose für Ressourcenzugriff</value>
+    <value>Lässt sich eine Website oder ein freigegebener Ordner nicht öffnen?</value>
   </data>
   <data name="Shared.SupportChecks.ActiveDisplayStatus" xml:space="preserve">
     <value>Aktives Display · {0}</value>
@@ -4303,25 +4303,25 @@
     <value>Erkannte Geräte</value>
   </data>
   <data name="Shared.SupportChecks.DeviceInventoryUnavailable" xml:space="preserve">
-    <value>Das Windows-Geräteinventar ist nicht verfügbar.</value>
+    <value>Die Geräteliste von Windows kann nicht gelesen werden.</value>
   </data>
   <data name="Shared.SupportChecks.DockDisclaimer" xml:space="preserve">
-    <value>Die Windows-Gruppierung kann beim Zuordnen von Geräten helfen. Sie legt nicht fest, welche Geräte zu einem Dock gehören oder ob ein erkanntes Display ein Bild anzeigt.</value>
+    <value>Diese Liste zeigt nicht, welche Geräte zu einer Dockingstation gehören oder ob ein Bildschirm ein Bild zeigt.</value>
   </data>
   <data name="Shared.SupportChecks.DockHeading" xml:space="preserve">
     <value>Erkennung externer Monitore und Docks</value>
   </data>
   <data name="Shared.SupportChecks.DockSubtitle" xml:space="preserve">
-    <value>Prüfen Sie, was Windows jetzt erkennt. Für eine Wiederverbindungsprüfung erfassen Sie eine Basislinie bei angeschlossenem Dock, schließen es lokal neu an und vergleichen dann.</value>
+    <value>Zeigt, was Windows jetzt erkennt. Um eine Dockingstation zu testen, speichern Sie die Liste im angeschlossenen Zustand, ziehen Sie das Dock ab, stecken Sie es wieder ein und vergleichen Sie dann.</value>
   </data>
   <data name="Shared.SupportChecks.GroupNumber" xml:space="preserve">
     <value>Gruppe {0}</value>
   </data>
   <data name="Shared.SupportChecks.InvalidResourceUrl" xml:space="preserve">
-    <value>Geben Sie eine HTTP- oder HTTPS-URL ohne Anmeldedaten oder Abfragezeichenfolge oder einen Netzwerkfreigabepfad ein.</value>
+    <value>Geben Sie eine Webadresse ohne Benutzernamen, Kennwort und ohne alles nach einem „?“ ein, oder einen Netzwerkordnerpfad.</value>
   </data>
   <data name="Shared.SupportChecks.InvalidSignInUrl" xml:space="preserve">
-    <value>Geben Sie eine HTTP- oder HTTPS-Anmelde-URL ohne Anmeldedaten oder Abfragezeichenfolge ein.</value>
+    <value>Geben Sie die Webadresse der Anmeldeseite ohne Benutzernamen, Kennwort und ohne alles nach einem „?“ ein.</value>
   </data>
   <data name="Shared.SupportChecks.MissingSinceBaseline" xml:space="preserve">
     <value>Fehlt seit Basislinie: {0}</value>
@@ -4330,13 +4330,13 @@
     <value>Neu erkannt: {0}</value>
   </data>
   <data name="Shared.SupportChecks.NoDevicesReported" xml:space="preserve">
-    <value>Es wurden keine passenden vorhandenen Geräte gemeldet.</value>
+    <value>Es sind keine passenden Geräte angeschlossen.</value>
   </data>
   <data name="Shared.SupportChecks.PcClockUtc" xml:space="preserve">
     <value>PC-Uhr (UTC)</value>
   </data>
   <data name="Shared.SupportChecks.ProbeNote" xml:space="preserve">
-    <value>Die Prüfung wird von diesem PC ohne Anmeldedaten ausgeführt. Verwenden Sie eine einfache URL ohne Abfragezeichenfolge oder Anmeldetoken.</value>
+    <value>Der Test läuft von diesem PC aus und meldet sich nicht an. Verwenden Sie eine einfache Webadresse ohne etwas nach einem „?“.</value>
   </data>
   <data name="Shared.SupportChecks.ReportedError" xml:space="preserve">
     <value>Gemeldeter Fehler</value>
@@ -4369,7 +4369,7 @@
     <value>Nicht verfügbar</value>
   </data>
   <data name="Shared.SupportChecks.VerifyLogsNote" xml:space="preserve">
-    <value>Überprüfen Sie für die Anmeldung oder Berechtigungen dieses Benutzers den gemeldeten Fehler in der betroffenen Sitzung oder den Dienstprotokollen.</value>
+    <value>Um die Anmeldung oder Berechtigungen dieses Benutzers zu prüfen, suchen Sie den Fehler in den eigenen Protokollen des Dienstes.</value>
   </data>
   <data name="Shared.SupportChecks.WebSignIn" xml:space="preserve">
     <value>Website- oder Anwendungsanmeldung</value>
@@ -4645,7 +4645,7 @@
     <value>Im Dateimanager öffnen</value>
   </data>
   <data name="Area.CollectingTimeline" xml:space="preserve">
-    <value>Gemeinsame Zeitleiste wird erfasst.</value>
+    <value>Letzte Ereignisse werden gelesen.</value>
   </data>
   <data name="Area.OpenGetHelp" xml:space="preserve">
     <value>In der Hilfe-App öffnen</value>
@@ -4696,7 +4696,7 @@
     <value>Ereignisdetails kopieren</value>
   </data>
   <data name="Area.CollectEvidenceReview" xml:space="preserve">
-    <value>Belege sammeln und mit {0} prüfen ({1} ausgewählt)</value>
+    <value>Details sammeln und mit {0} prüfen ({1} ausgewählt)</value>
   </data>
   <data name="Area.MarkGroupReviewed" xml:space="preserve">
     <value>Gruppe als geprüft markieren</value>
@@ -4705,10 +4705,10 @@
     <value>Keine Ereignisse müssen geprüft werden.</value>
   </data>
   <data name="Area.FindRelatedEvidence" xml:space="preserve">
-    <value>Zugehörige Belege suchen</value>
+    <value>Zugehörige Ereignisse suchen</value>
   </data>
   <data name="Area.IncludeTimeline" xml:space="preserve">
-    <value>In gemeinsame Zeitleiste aufnehmen</value>
+    <value>Zur Zeitachse hinzufügen</value>
   </data>
   <data name="Area.ShowNeedsReview" xml:space="preserve">
     <value>Prüfbedürftige anzeigen</value>
@@ -4747,10 +4747,10 @@
     <value>Melde dich in diesem Browser beim Portal an, um Benchmark-Ergebnisse hochzuladen.</value>
   </data>
   <data name="BenchUpload.NotEnrolled" xml:space="preserve">
-    <value>Der Agent dieses PCs ist bei keinem Shop registriert und kann nichts hochladen. Lade die Ergebnisse auf der Benchmark-Seite über das Portal hoch oder füge den API-Schlüssel des Shops unter QA &amp; Branding hinzu.</value>
+    <value>Dieser PC ist mit keiner Werkstatt eingerichtet und kann daher nichts hochladen. Verwenden Sie im Portal auf der Benchmark-Seite „Ergebnisse hochladen“, oder fügen Sie unter QA &amp; Branding den API-Schlüssel der Werkstatt hinzu.</value>
   </data>
   <data name="BenchUpload.ApiKeyRejected" xml:space="preserve">
-    <value>Der Shop-API-Schlüssel wurde abgelehnt. Prüfe deinen rpd_live_-Schlüssel unter QA &amp; Branding.</value>
+    <value>Das Portal hat den API-Schlüssel der Werkstatt nicht akzeptiert. Prüfen Sie den Schlüssel unter QA &amp; Branding.</value>
   </data>
   <data name="BenchUpload.UploadedManualMany" xml:space="preserve">
     <value>{0} Ergebnisse hochgeladen. Dein Shop hat jetzt {1} PCs zum Vergleichen.</value>
@@ -4816,13 +4816,13 @@
     <value>Werkstattcode „{0}“ wurde nicht gefunden oder das Abonnement ist inaktiv</value>
   </data>
   <data name="Layout.ShopInactiveDetail" xml:space="preserve">
-    <value>Das Portal hat gemeldet, dass diese Werkstattgruppe nicht aktiv ist. Bitten Sie Ihren Techniker, den Werkstattcode zu bestätigen oder den Portal-Tarif zu verlängern.</value>
+    <value>Der Tarif dieser Werkstatt ist nicht aktiv. Bitten Sie Ihren Techniker, den Werkstattcode zu prüfen oder den Tarif zu verlängern.</value>
   </data>
   <data name="Layout.ShopSessionLimitTitle" xml:space="preserve">
     <value>Werkstatt „{0}“ hat das Limit für gleichzeitige Remotesitzungen erreicht</value>
   </data>
   <data name="Layout.ShopSessionLimitDetail" xml:space="preserve">
-    <value>Alle aktiven Remote-Techniker-Plätze im Tarif dieser Werkstatt sind derzeit belegt. Bitten Sie die Werkstatt, eine beendete Sitzung zu schließen oder den Tarif zu erweitern.</value>
+    <value>In dieser Werkstatt laufen bereits so viele Remotesitzungen, wie der Tarif erlaubt. Bitten Sie die Werkstatt, eine zu schließen oder einen größeren Tarif zu wählen.</value>
   </data>
   <data name="Layout.ShopUnreachableTitle" xml:space="preserve">
     <value>Werkstatt „{0}“ konnte im Portal nicht überprüft werden</value>
@@ -5758,19 +5758,19 @@
     <value>Neuester</value>
   </data>
   <data name="AreaRow.EffectiveUploadMode" xml:space="preserve">
-    <value>Aktiver Upload-Modus</value>
+    <value>Verwendete Upload-Einstellung</value>
   </data>
   <data name="AreaRow.CbsSummary" xml:space="preserve">
     <value>CBS-Zusammenfassung</value>
   </data>
   <data name="AreaRow.CbsFindings" xml:space="preserve">
-    <value>CBS-Befunde während der Prüfung</value>
+    <value>Im Windows-Reparaturprotokoll vermerkte Probleme</value>
   </data>
   <data name="AreaRow.DismSummary" xml:space="preserve">
     <value>DISM-Zusammenfassung</value>
   </data>
   <data name="AreaRow.DismErrors" xml:space="preserve">
-    <value>DISM-Protokollfehler während der Prüfung</value>
+    <value>Fehler im DISM-Protokoll während der Prüfung</value>
   </data>
   <data name="AreaRow.Schedule" xml:space="preserve">
     <value>Zeitplan</value>
@@ -5797,7 +5797,7 @@
     <value>WLAN-Standard</value>
   </data>
   <data name="AreaRow.LinkSpeedRxTx" xml:space="preserve">
-    <value>Verbindungsgeschwindigkeit (RX / TX)</value>
+    <value>Verbindungsgeschwindigkeit (Empfangen / Senden)</value>
   </data>
   <data name="AreaRow.LinkSpeedNote" xml:space="preserve">
     <value>Hinweis zur Verbindungsgeschwindigkeit</value>
@@ -5875,7 +5875,7 @@
     <value>Prüfungen aufzeichnen</value>
   </data>
   <data name="Checks.RecordHelp" xml:space="preserve">
-    <value>Admin startet dies: Die Prüfungen laufen, und was sie gelesen haben, wird ohne Namen und Seriennummern an den Admin Ihres Shops gesendet. Auf diesem PC ändert sich nichts.</value>
+    <value>Das Portal startet dies. Es führt die Prüfungen aus und sendet die Ergebnisse ohne Namen und Seriennummern an Ihre Werkstatt. An diesem PC wird nichts geändert.</value>
   </data>
   <data name="Checks.RecordLink" xml:space="preserve">
     <value>Upload-Link</value>
@@ -5908,7 +5908,7 @@
     <value>Kurz prüft 1 Minute lang einen Teil des freien Speichers; Erweitert prüft 5 Minuten lang so viel Speicher, wie sicher möglich ist.</value>
   </data>
   <data name="Panel.GpuMemory.LengthFollowsPage" xml:space="preserve">
-    <value>Kurz führt den Schnelltest aus; Erweitert fügt Moving Inversions und Wiederholungen hinzu.</value>
+    <value>„Kurz“ führt den schnellen Test aus; „Erweitert“ führt härtere Tests aus und wiederholt sie.</value>
   </data>
   <data name="Checks.ModeShortMinutes" xml:space="preserve">
     <value>Kurz (~{0} Min.)</value>
@@ -6196,7 +6196,7 @@
     <value> · {0} vom Shop synchronisiert</value>
   </data>
   <data name="Settings.BenignRulesDesc" xml:space="preserve">
-    <value>Fügen Sie eigene Filterregeln hinzu, um sie live ohne Neubau von RPCD zu testen. Änderungen gelten sofort bei der nächsten Prüfung des Windows-/System-Fehlerprotokolls. Kritische Ereignisse werden nie ausgeblendet.</value>
+    <value>Wählen Sie Windows-Fehler, die als harmlos gelten sollen. Änderungen gelten ab der nächsten Prüfung des Windows-Fehlerprotokolls. Kritische Fehler werden nie ausgeblendet.</value>
   </data>
   <data name="Settings.BenignRulesFileLabel" xml:space="preserve">
     <value>Datei:</value>
@@ -6244,7 +6244,7 @@
     <value>JSON speichern</value>
   </data>
   <data name="Settings.BenignReloadDisk" xml:space="preserve">
-    <value>Von Datenträger neu laden</value>
+    <value>Gespeicherte Regeln neu laden</value>
   </data>
   <data name="Settings.BenignColMatch" xml:space="preserve">
     <value>Übereinstimmung</value>
@@ -6259,7 +6259,7 @@
     <value>Noch keine eigenen Shop-Regeln konfiguriert.</value>
   </data>
   <data name="Settings.BenignInvalidEventId" xml:space="preserve">
-    <value>Ungültige Ereignis-ID „{0}“. Verwenden Sie kommagetrennte Ganzzahlen (z. B. 10010, 10016).</value>
+    <value>„{0}“ ist keine gültige Ereignis-ID. Verwenden Sie Zahlen mit Kommas dazwischen, z. B. 10010, 10016.</value>
   </data>
   <data name="Settings.BenignMissingFields" xml:space="preserve">
     <value>Geben Sie einen Grund und mindestens ein Vergleichsfeld an (Quelle, Ereignis-ID oder Meldung enthält).</value>
@@ -6280,7 +6280,7 @@
     <value>{0} eigene Regel(n) gespeichert. Führen Sie die Fehlerprotokollprüfung erneut aus, um sie live zu testen.</value>
   </data>
   <data name="Settings.BenignInvalidJson" xml:space="preserve">
-    <value>Ungültiges JSON: {0}</value>
+    <value>Die Regeln können nicht gelesen werden: {0}</value>
   </data>
   <data name="TestPlan.Preset" xml:space="preserve">
     <value>Vorlage</value>
@@ -6487,7 +6487,7 @@
     <value>PC neu starten</value>
   </data>
   <data name="AreaAct.RebootToUefiSetup" xml:space="preserve">
-    <value>In das UEFI-Setup neu starten</value>
+    <value>Neu starten und BIOS-Setup öffnen</value>
   </data>
   <data name="AreaAct.Restart" xml:space="preserve">
     <value>Neu starten</value>
@@ -6565,7 +6565,7 @@
     <value>Lüfter (0 bis {0} U/min)</value>
   </data>
   <data name="Control.GiveBackToHost" xml:space="preserve">
-    <value>Steuerung an Host zurückgeben</value>
+    <value>Steuerung an die Person am PC zurückgeben</value>
   </data>
   <data name="Control.GiveControl" xml:space="preserve">
     <value>Steuerung übergeben</value>
@@ -6577,7 +6577,7 @@
     <value>Steuerung an Remote-Techniker übergeben</value>
   </data>
   <data name="Control.HostHasControl" xml:space="preserve">
-    <value>Host hat die Steuerung</value>
+    <value>Die Person am PC hat die Steuerung</value>
   </data>
   <data name="Control.NoOtherUser" xml:space="preserve">
     <value>Kein anderer Benutzer verbunden</value>
@@ -6613,7 +6613,7 @@
     <value>Remote-Techniker hat die Steuerung</value>
   </data>
   <data name="Control.WaitingForHost" xml:space="preserve">
-    <value>Warten, bis der Host die Steuerung übergibt</value>
+    <value>Warten, bis die Person am PC die Steuerung übergibt</value>
   </data>
   <data name="Control.You" xml:space="preserve">
     <value>Sie</value>
@@ -6724,7 +6724,7 @@
     <value>IP, Gateway, DNS &amp; Proxy</value>
   </data>
   <data name="AreaCard.MemoryCommitments" xml:space="preserve">
-    <value>Zugesicherter Arbeitsspeicher</value>
+    <value>Verwendeter und reservierter Arbeitsspeicher</value>
   </data>
   <data name="AreaCard.MemoryInUse" xml:space="preserve">
     <value>Belegter Arbeitsspeicher</value>
@@ -6769,7 +6769,7 @@
     <value>Unerwartete Stromausfälle &amp; Neustarts</value>
   </data>
   <data name="AreaCard.WheaErrors" xml:space="preserve">
-    <value>Hardwarefehler-Ereignisse (WHEA)</value>
+    <value>Hardwarefehler</value>
   </data>
   <data name="AreaCard.WindowsDevDrive" xml:space="preserve">
     <value>Windows Dev Drive</value>
@@ -6806,5 +6806,8 @@
   </data>
   <data name="Control.RestartAppTitle" xml:space="preserve">
     <value>Die App Remote PC Diagnostics neu starten (startet den PC nicht neu)</value>
+  </data>
+  <data name="AreaRow.CommitLimit" xml:space="preserve">
+    <value>Maximal nutzbarer Speicher für Windows (RAM plus Auslagerungsdatei)</value>
   </data>
 </root>

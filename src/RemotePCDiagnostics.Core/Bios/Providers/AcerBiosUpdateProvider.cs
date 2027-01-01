@@ -113,7 +113,7 @@ public sealed partial class AcerBiosUpdateProvider : IBiosUpdateProvider
     {
         var root = doc.RootElement;
         if (root.ValueKind is not (JsonValueKind.Object or JsonValueKind.Array))
-            return BiosLatestInfo.Failed(VendorId, "Acer BIOS catalog returned an unexpected JSON root type.");
+            return BiosLatestInfo.Failed(VendorId, Localization.CoreText.L("Bios.ListUnreadable", "Acer"));
 
         var parsedCurrent = ParseAcerVersion(current.Version);
         var entries = new List<AcerCatalogCandidate>();
@@ -126,7 +126,7 @@ public sealed partial class AcerBiosUpdateProvider : IBiosUpdateProvider
         if (entries.Count == 0)
         {
             if (rejectedUntrusted.Count > 0)
-                return BiosLatestInfo.Failed(VendorId, "Acer BIOS catalog returned BIOS download URL(s) that failed HTTPS/domain security validation.");
+                return BiosLatestInfo.Failed(VendorId, Localization.CoreText.L("Bios.LinksUnsafe", "Acer"));
 
             if (sawAnyBiosEntry && sawOnlyBeta)
                 return BiosLatestInfo.Unsupported(VendorId, $"Acer BIOS catalog for '{modelToken}' contains only beta/pre-release BIOS entries.");
@@ -145,7 +145,7 @@ public sealed partial class AcerBiosUpdateProvider : IBiosUpdateProvider
                 {
                     return BiosLatestInfo.Failed(
                         VendorId,
-                        "Acer BIOS catalog contained a newer BIOS entry whose download URL failed HTTPS/domain security validation.");
+                        Localization.CoreText.L("Bios.LinksUnsafe", "Acer"));
                 }
             }
         }
@@ -162,7 +162,7 @@ public sealed partial class AcerBiosUpdateProvider : IBiosUpdateProvider
                     {
                         return BiosLatestInfo.Failed(
                             VendorId,
-                            "Acer BIOS catalog contained BIOS entries whose download URL failed HTTPS/domain security validation.");
+                            Localization.CoreText.L("Bios.LinksUnsafe", "Acer"));
                     }
                 }
             }

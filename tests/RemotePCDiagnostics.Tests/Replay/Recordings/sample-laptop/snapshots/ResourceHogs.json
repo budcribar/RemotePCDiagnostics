@@ -94,7 +94,7 @@
             ]
           }
         ],
-        "note": "Committed memory is what apps and Windows have reserved. It's backed by RAM and, when RAM runs short, by the page file.",
+        "note": "Memory that apps and Windows have reserved. When RAM runs short, Windows uses the slower page file on the disk.",
         "preserveRowOrder": false
       },
       {
@@ -333,7 +333,7 @@
           }
         ],
         "emptyText": "No apps running.",
-        "note": "CPU and disk are measured over 2 seconds; CPU % is of the whole PC. Each app includes the helper processes it started (for example browser tabs, or the web views inside an app). Memory is the working set; private memory is what the app has reserved for itself.",
+        "note": "CPU and disk are measured over 2 seconds; CPU % is of the whole PC. Each app includes its helper processes, such as browser tabs. Memory is what it uses in RAM; private memory is what it has reserved for itself.",
         "preserveRowOrder": false
       },
       {

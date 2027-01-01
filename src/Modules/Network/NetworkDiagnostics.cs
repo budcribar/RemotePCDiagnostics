@@ -147,9 +147,9 @@ public static class NetworkDiagnostics
                 ? "All three probes responded"
                 : "See individual probe results";
         var note = brokenIpv6
-            ? "This PC has a global IPv6 address and IPv6 default route, but TCP 443 over IPv6 failed while IPv4 succeeded. Apps and browsers may stall while falling back to IPv4. "
+            ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Net.Ipv6BrokenNote") + " "
             : "";
-        note += "ICMP can be blocked even when traffic works. DNS uses the system resolver, which may have a cached answer. Compare this snapshot with event times when investigating earlier drops.";
+        note += global::RemotePCDiagnostics.Core.Localization.CoreText.L("Net.ReachabilityNote");
 
         return new(ReachabilityCardId, "Reachability now", level, headline,
             "Current snapshot", ["Layer", "Target", "Result"], rows, Note: note);

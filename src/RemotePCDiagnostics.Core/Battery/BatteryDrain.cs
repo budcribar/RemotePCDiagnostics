@@ -273,7 +273,7 @@ public static class BatteryDrainReport
         rows.Add(new(AreaLevel.Neutral, ["Next step", "Charge to 100 % without unplugging, so the battery recalibrates its gauge. Then check Battery & power plan."], Key: "next-step"));
 
         var card = new AreaCard(CardId, "Battery drain & runtime", level, headline, meta, ["Reading", "Value"], rows, PreserveRowOrder: true,
-            Note: "Measured on battery only: time with the charger connected is left out. The gauge's percentage comes from the battery itself, so a gauge that is off shows here as delivered energy that doesn't match the charge it used.")
+            Note: Localization.CoreText.L("Battery.DrainNote"))
         {
             RunCheck = new AreaCheckLink(ModuleSlugs.BatteryPower, "Check the battery"),
         };

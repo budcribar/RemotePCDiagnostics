@@ -40,7 +40,7 @@
     <value>硬件通行证认证</value>
   </data>
   <data name="Cert.VerdictPassSub" xml:space="preserve">
-    <value>{0} 或 {1} 已验证子系统已通过，且零错误或警告。</value>
+    <value>已测试的 {1} 个部件中有 {0} 个通过，无错误或警告。</value>
   </data>
   <data name="Cert.VerdictNotes" xml:space="preserve">
     <value>通过并附有建议性说明</value>
@@ -211,13 +211,13 @@
     <value>散热测试</value>
   </data>
   <data name="Module.DismScanHealth" xml:space="preserve">
-    <value>Windows 组件存储 (DISM)</value>
+    <value>Windows 修复文件 (DISM)</value>
   </data>
   <data name="Module.SfcVerifyOnly" xml:space="preserve">
-    <value>受保护的系统文件 (SFC)</value>
+    <value>Windows 系统文件 (SFC)</value>
   </data>
   <data name="Module.NpuTest" xml:space="preserve">
-    <value>NPU（AI加速器）测试</value>
+    <value>AI 芯片 (NPU) 测试</value>
   </data>
   <data name="Module.DiskSpace" xml:space="preserve">
     <value>大文件和文件夹</value>
@@ -382,7 +382,7 @@
     <value>切换散热模式（在支持时将风扇调至最大），然后恢复原状</value>
   </data>
   <data name="Mod1.Cooling.Description" xml:space="preserve">
-    <value>观察 CPU 的温度和负载，然后在 CPU 满负载的情况下运行 90 秒，检查风扇是否加速以及温度是否稳定，然后让它冷却 30 秒。在支持软件控制风扇转速的系统上，风扇会以最大速度运行 20 秒。当 CPU 在低于 30% 的繁忙状态下保持在其 Tj 最大值 10 °C 以内一分钟时，或者当风扇在加热时不加速时，它就会失败。负载在接近 Tj max 时提前停止。先关闭其他应用程序。</value>
+    <value>检查散热：先低负载，然后满负载 90 秒，再冷却 30 秒。如果处理器在空闲时非常热，或者风扇在负载下没有加速，则不通过。如果电脑允许，风扇还会全速运行 20 秒。处理器过热时，负载会提前停止。请先关闭其他应用。</value>
   </data>
   <data name="Mod1.Cooling.LegendCpuTemp" xml:space="preserve">
     <value>CPU（0 至 {0} °C）</value>
@@ -412,7 +412,7 @@
     <value>{0}–{1} 磁盘百分比：{2}</value>
   </data>
   <data name="Mod2.DiskSurface.Description" xml:space="preserve">
-    <value>读取磁盘表面但绝不写入。快速读取整个磁盘的第一个、中间和最后一个扇区以及1000个块； Full 按顺序读取每个块。 SSD 上慢于 50 毫秒（硬盘驱动器上 150 毫秒）的块被视为慢。与此同时，PC 保持唤醒状态，当电池电量低于 30% 或驱动器过热时，扫描速度会减慢。</value>
+    <value>只读取磁盘，绝不写入。“快速”检查 1,000 个位置；“完整”读取整个磁盘。会列出缓慢或无法读取的位置。电脑会保持唤醒；电池电量低或驱动器过热时，扫描会放慢。</value>
   </data>
   <data name="Mod2.DiskSurface.Hours" xml:space="preserve">
     <value>{0}小时</value>
@@ -502,13 +502,13 @@
     <value>等待中…</value>
   </data>
   <data name="Bench.StopBeforeAfter" xml:space="preserve">
-    <value>后续测试前已停止：所选改进均未成功。</value>
+    <value>在再次测量之前已停止：所选的改进均未生效。</value>
   </data>
   <data name="Bench.RestartAfterMessage" xml:space="preserve">
     <value>将在 60 秒后重启。电脑恢复后几分钟会自动运行重启后基准测试。</value>
   </data>
   <data name="Bench.DevDriveApproval" xml:space="preserve">
-    <value>此运行需要明确批准才能比较 Dev Drive。</value>
+    <value>Dev Drive 比较需要您在本次运行前同意。</value>
   </data>
   <data name="Bench.DevDriveCancelled" xml:space="preserve">
     <value>Dev Drive 比较已取消。</value>
@@ -520,7 +520,7 @@
     <value>防病毒软件比较未完成。</value>
   </data>
   <data name="Bench.AntivirusApproval" xml:space="preserve">
-    <value>此运行需要明确批准才能比较防病毒软件。</value>
+    <value>防病毒比较需要您在本次运行前同意。</value>
   </data>
   <data name="Bench.WaitForStartup" xml:space="preserve">
     <value>等待 {0} 分钟，让启动过程稳定后再运行 {1} 基准测试（剩余 {2}）。</value>
@@ -529,7 +529,7 @@
     <value>比较基准测试期间已停止。</value>
   </data>
   <data name="Bench.DeveloperRunnerMissing" xml:space="preserve">
-    <value>开发者基准测试运行程序不可用。</value>
+    <value>无法在此处运行开发者基准测试。</value>
   </data>
   <data name="Bench.RestartSaveFailed" xml:space="preserve">
     <value>电脑未重启：无法保存基准测试以供之后运行。{0}</value>
@@ -547,7 +547,7 @@
     <value>基准测试实验已取消。</value>
   </data>
   <data name="Bench.StopBeforeComparison" xml:space="preserve">
-    <value>比较前已停止：所选修改均未成功。</value>
+    <value>在比较之前已停止：所选的更改均未生效。</value>
   </data>
   <data name="Failure.StartupItems" xml:space="preserve">
     <value>无法检查此电脑上随 Windows 启动的项目。</value>
@@ -706,7 +706,7 @@
     <value>未选择任何基准。</value>
   </data>
   <data name="Bench.RemediationUnavailable" xml:space="preserve">
-    <value>无法提供补救服务。</value>
+    <value>目前无法在此处应用修复。</value>
   </data>
   <data name="Bench.ApplyingSelected" xml:space="preserve">
     <value>正在应用所选修改……</value>
@@ -802,10 +802,10 @@
     <value>已跳过：无法在此处运行此修复（应用此修复的部分不可用）。</value>
   </data>
   <data name="WinMaint.CertTimeFailed" xml:space="preserve">
-    <value>证书时间验证失败。 PC 时钟或服务器证书可能已过期。</value>
+    <value>无法检查安全连接。此电脑的时钟可能不准确。</value>
   </data>
   <data name="WinMaint.ClockUnavailable" xml:space="preserve">
-    <value>时钟偏移不可用</value>
+    <value>无法比对此电脑的时钟</value>
   </data>
   <data name="WinMaint.ProgressClock" xml:space="preserve">
     <value>正在检查 PC 时钟和 Windows 时间服务…</value>
@@ -835,7 +835,7 @@
     <value>证书时间验证失败</value>
   </data>
   <data name="WinMaint.SummaryClockWarning" xml:space="preserve">
-    <value>时钟偏移警告</value>
+    <value>此电脑的时钟不准确</value>
   </data>
   <data name="WinMaint.SummaryStaleSync" xml:space="preserve">
     <value>时间同步早于 7 天</value>
@@ -880,7 +880,7 @@
     <value>Windows 时间至少在 7 天内未成功同步。</value>
   </data>
   <data name="WinMaint.ReadOnlyTlsNote" xml:space="preserve">
-    <value>使用针对管理 HTTPS 服务器的严格 TLS 证书验证进行只读检查。</value>
+    <value>通过安全连接将此电脑的时钟与门户的时钟进行比对。不会更改任何内容。</value>
   </data>
   <data name="WinMaint.ClockTitle" xml:space="preserve">
     <value>C 时钟和时间同步</value>
@@ -901,7 +901,7 @@
     <value>远程会话未连接</value>
   </data>
   <data name="Relay.DisconnectedHeading" xml:space="preserve">
-    <value>已与中继服务器断开连接</value>
+    <value>与远程支持服务器的连接已断开</value>
   </data>
   <data name="Relay.StatusConnecting" xml:space="preserve">
     <value>正在连接到服务器…</value>
@@ -916,55 +916,55 @@
     <value>远程用户已连接</value>
   </data>
   <data name="Relay.StatusDisconnected" xml:space="preserve">
-    <value>已与中继服务器断开连接：{0}</value>
+    <value>与远程支持服务器的连接已断开：{0}</value>
   </data>
   <data name="Relay.GroupInactiveTitle" xml:space="preserve">
     <value>门店代码“{0}”未激活</value>
   </data>
   <data name="Relay.GroupInactiveDetail" xml:space="preserve">
-    <value>在中继服务器上未找到此维修门店代码，或其订阅/试用当前未激活。请联系门店核实门店代码或账单状态。</value>
+    <value>未找到此门店代码，或门店的套餐未激活。请让门店检查代码或账单。</value>
   </data>
   <data name="Relay.GroupInactiveShort" xml:space="preserve">
-    <value>在中继服务器上未找到此维修门店代码，或其订阅/试用当前未激活。</value>
+    <value>未找到此门店代码，或门店的套餐未激活。</value>
   </data>
   <data name="Relay.SessionLimitTitle" xml:space="preserve">
     <value>门店“{0}”已达到活动会话上限</value>
   </data>
   <data name="Relay.SessionLimitDetail" xml:space="preserve">
-    <value>该门店套餐中的所有并发远程支持席位均已被占用。请让技术员关闭空闲会话或稍后再试。</value>
+    <value>此门店正在运行的远程会话已达到套餐上限。请让门店关闭一个会话，或稍后重试。</value>
   </data>
   <data name="Relay.SessionLimitShort" xml:space="preserve">
-    <value>该套餐的所有并发远程支持席位均已被占用。请关闭空闲会话或稍后再试。</value>
+    <value>正在运行的远程会话已达到此套餐的上限。请关闭一个会话，或稍后重试。</value>
   </data>
   <data name="Relay.CreateDeniedShopTitle" xml:space="preserve">
     <value>无法为门店“{0}”启动远程会话</value>
   </data>
   <data name="Relay.CreateDeniedShopDetail" xml:space="preserve">
-    <value>中继服务器拒绝了远程会话请求。请确认门店代码有效且有可用并发席位，或以本地模式重新启动。</value>
+    <value>无法启动远程会话。请确认门店代码有效且套餐还有空闲会话，或仅在此电脑上使用本应用。</value>
   </data>
   <data name="Relay.CreateDeniedNativeTitle" xml:space="preserve">
-    <value>无法在中继服务器上启动远程会话</value>
+    <value>无法启动远程会话</value>
   </data>
   <data name="Relay.CreateDeniedNativeDetail" xml:space="preserve">
-    <value>中继服务器 ({0}) 拒绝了组“{1}”的会话请求。请核实门店代码或以本地模式打开。</value>
+    <value>{0} 未接受门店代码“{1}”的会话。请检查代码，或仅在此电脑上使用本应用。</value>
   </data>
   <data name="Relay.DisconnectedRelayTitle" xml:space="preserve">
-    <value>已与中继服务器 {0} 断开连接</value>
+    <value>与 {0} 的连接已断开</value>
   </data>
   <data name="Relay.DisconnectedRelayDetail" xml:space="preserve">
-    <value>与中继服务器的连接已断开。正在自动重试重连，您也可以点击立即重新连接。</value>
+    <value>连接已断开。应用会继续尝试重新连接。单击“重新连接”可立即重试。</value>
   </data>
   <data name="Relay.DisconnectedNativeDetail" xml:space="preserve">
-    <value>与中继服务器 {0} 的连接已断开。正在自动重试重连，或点击“重新连接”立即重试。</value>
+    <value>与 {0} 的连接已断开。应用会继续尝试重新连接。单击“重新连接”可立即重试。</value>
   </data>
   <data name="Relay.CantReachTitle" xml:space="preserve">
-    <value>无法连接到中继服务器 {0}</value>
+    <value>无法访问 {0}</value>
   </data>
   <data name="Relay.CantReachShopDetail" xml:space="preserve">
-    <value>Remote PC Diagnostics 无法为门店“{1}”连接到 {0}。请检查网络连接和中继地址，或不带 -u= 运行以使用本地模式。</value>
+    <value>无法为门店“{1}”连接到 {0}。请检查互联网连接，或仅在此电脑上使用本应用。</value>
   </data>
   <data name="Relay.CantReachNativeDetail" xml:space="preserve">
-    <value>Remote PC Diagnostics 无法连接到 {0}。请检查网络连接并重试，或以本地模式打开。</value>
+    <value>无法连接到 {0}。请检查互联网连接后重试，或仅在此电脑上使用本应用。</value>
   </data>
   <data name="Relay.FooterMeta" xml:space="preserve">
     <value>中继：{0} · 门店代码：{1}</value>
@@ -979,7 +979,7 @@
     <value>将在 {0} 秒后重新连接（第 {1} 次尝试）…</value>
   </data>
   <data name="Host.CheckingRelay" xml:space="preserve">
-    <value>正在检查中继服务器…</value>
+    <value>正在检查连接…</value>
   </data>
   <data name="Host.BtnReconnect" xml:space="preserve">
     <value>重新连接</value>
@@ -1003,9 +1003,9 @@
     <value>此电脑上的代理无法读取撤销列表。请更新 Remote PC Diagnostics 后重试。</value>
   </data>
   <data name="Host.UndoAllFailedMessage" xml:space="preserve">
-    <value>Remote PC Diagnostics 未撤销任何更改。{0}
+    <value>未撤消任何更改。{0}
 
-撤销更改需要运行后台代理，启动时会请求管理员授权。请重新运行 --undo-all 并批准提示。</value>
+撤消需要管理员批准。请再次运行 --undo-all，并在 Windows 询问时选择“是”。</value>
   </data>
   <data name="Host.UndoAllRestartComment" xml:space="preserve">
     <value>Remote PC Diagnostics：正在重启以完成撤销更改。</value>
@@ -1083,10 +1083,10 @@
     <value>结果</value>
   </data>
   <data name="Report.MedianFootnote" xml:space="preserve">
-    <value>结果采用可用运行次数的中位数。处于正常波动范围内的变化需要进一步确认，在总分中计为中性。</value>
+    <value>每个结果都是多次运行的中间值。小于各次运行正常差异的变化，在总分中视为无变化。</value>
   </data>
   <data name="Report.NoMeasureStoppedBefore" xml:space="preserve">
-    <value>未进行测量：服务在更改前测量之前已停止。</value>
+    <value>未进行任何测量：服务在首次测量之前已停止。</value>
   </data>
   <data name="Report.NoMeasureBeforeFailed" xml:space="preserve">
     <value>无法获取更改前测量结果，因此无可比较项。</value>
@@ -1200,19 +1200,19 @@
     <value>{0} 项通过 · {1} 项提示 · 0 项失败。</value>
   </data>
   <data name="Cert.VerdictAttentionSubOne" xml:space="preserve">
-    <value>质检期间检测到 1 项子系统故障。</value>
+    <value>1 个部件未通过测试。</value>
   </data>
   <data name="Cert.VerdictAttentionSubMany" xml:space="preserve">
-    <value>质检期间检测到 {0} 项子系统故障。</value>
+    <value>{0} 个部件未通过测试。</value>
   </data>
   <data name="Cert.VerdictIntakeSub" xml:space="preserve">
-    <value>目前已检查 {0}/{1} 个子系统——请运行完整检查和压力测试套件以获取完整认证。</value>
+    <value>目前已检查 {1} 个部件中的 {0} 个。请运行所有检查和压力测试以完成证书。</value>
   </data>
   <data name="Cert.QrAriaLabel" xml:space="preserve">
     <value>硬件质量保证验证二维码 {0}</value>
   </data>
   <data name="Cert.QrScanCaption" xml:space="preserve">
-    <value>扫码验证硬件序列号与 QA 摘要</value>
+    <value>扫描以核对此证书和电脑的序列号</value>
   </data>
   <data name="Cert.SpecModel" xml:space="preserve">
     <value>系统型号</value>
@@ -1275,19 +1275,19 @@
     <value>未运行</value>
   </data>
   <data name="Cert.NotRunAudio" xml:space="preserve">
-    <value>未运行（免适配器 WASAPI 检查）</value>
+    <value>未运行（扬声器和麦克风测试）</value>
   </data>
   <data name="Cert.NotRunInteractive" xml:space="preserve">
-    <value>未运行（交互式质检检查）</value>
+    <value>未运行（需要有人在电脑前）</value>
   </data>
   <data name="Cert.CouldNotRunOnPc" xml:space="preserve">
     <value>无法在此电脑上运行</value>
   </data>
   <data name="Cert.StabilityReadFailed" xml:space="preserve">
-    <value>无法读取蓝屏和 WHEA 硬件历史记录</value>
+    <value>无法读取蓝屏和硬件错误的历史记录</value>
   </data>
   <data name="Cert.StabilityClean" xml:space="preserve">
-    <value>无蓝屏、意外断电或 WHEA 硬件错误</value>
+    <value>没有蓝屏、突然断电或硬件错误</value>
   </data>
   <data name="Cert.VerifiedByTech" xml:space="preserve">
     <value>已由技术员验证</value>
@@ -1416,7 +1416,7 @@
     <value>开发者全新构建 (C#)</value>
   </data>
   <data name="Bench.Kind.DeveloperCSharp.Meaning" xml:space="preserve">
-    <value>固定 C# 解决方案的全新 Release 构建耗时（热启动中位数；越低越好）</value>
+    <value>从头构建示例 C# 项目所需的时间（越低越好）</value>
   </data>
   <data name="Bench.Goal.Browsing" xml:space="preserve">
     <value>网页浏览</value>
@@ -1461,7 +1461,7 @@
     <value>接通电源时电池仍在放电（测试开始时检测到）</value>
   </data>
   <data name="Bench.CautionAcMaxCpu" xml:space="preserve">
-    <value>电源模式下配置的最大处理器状态为 {0}%</value>
+    <value>接通电源时，电源计划将处理器限制为 {0}%</value>
   </data>
   <data name="Bench.WarnPowerSourceChanged" xml:space="preserve">
     <value>更改前电脑处于{0}状态，更改后处于{1}状态；仅此差异就会显著影响结果。请均在接通电源时运行以获得公平对比。</value>
@@ -1539,7 +1539,7 @@
     <value>{0} 仅更改启动类型；正在运行的服务会继续运行。</value>
   </data>
   <data name="Fix.DisableServiceWhy" xml:space="preserve">
-    <value>{0} 禁用该服务 (Start = 4)，使其无法按需启动或重置自身启动类型。</value>
+    <value>{0} 完全关闭该服务。在重新打开之前，任何程序都无法启动它。</value>
   </data>
   <data name="Fix.NotOfferedRestart" xml:space="preserve">
     <value>{0}：无需操作，服务本身会重启电脑。</value>
@@ -1578,7 +1578,7 @@
     <value>扫描已完成 {0}%</value>
   </data>
   <data name="Integrity.NoExitCode" xml:space="preserve">
-    <value>扫描未返回退出代码</value>
+    <value>扫描结束但没有结果</value>
   </data>
   <data name="Integrity.ExitCode" xml:space="preserve">
     <value>退出代码 {0}</value>
@@ -1590,16 +1590,16 @@
     <value>完整性扫描无法确认结果</value>
   </data>
   <data name="Integrity.SfcViolations" xml:space="preserve">
-    <value>SFC 在受保护的系统文件中发现了完整性冲突。</value>
+    <value>SFC 发现了损坏的 Windows 系统文件。</value>
   </data>
   <data name="Integrity.SfcRepairAction" xml:space="preserve">
     <value>修复系统文件</value>
   </data>
   <data name="Integrity.DismRepairable" xml:space="preserve">
-    <value>DISM 在 Windows 组件存储中发现了可修复的损坏。</value>
+    <value>DISM 发现了损坏的 Windows 修复文件，并且可以修复。</value>
   </data>
   <data name="Integrity.DismCannotRepair" xml:space="preserve">
-    <value>DISM 检测到组件存储损坏，并报告无法修复该存储。</value>
+    <value>DISM 发现了损坏的 Windows 修复文件，但无法修复。</value>
   </data>
   <data name="Integrity.DismAnalyzeAction" xml:space="preserve">
     <value>分析组件存储</value>
@@ -1662,7 +1662,7 @@
     <value>无法连接 Admin（{0}）。正在重试…</value>
   </data>
   <data name="Progress.Startup.Keys" xml:space="preserve">
-    <value>正在读取 Run 注册表项和计划任务…</value>
+    <value>正在读取随 Windows 启动的项目…</value>
   </data>
   <data name="Progress.Startup.Programs" xml:space="preserve">
     <value>正在检查每个启动程序的发布者…</value>
@@ -1719,10 +1719,10 @@
     <value>正在收集候选文件…</value>
   </data>
   <data name="Progress.Duplicate.Headers" xml:space="preserve">
-    <value>正在检查 {0} 个可能重复项的文件头…</value>
+    <value>正在比较 {0} 个可能重复的文件的开头部分…</value>
   </data>
   <data name="Progress.Duplicate.Hashes" xml:space="preserve">
-    <value>正在计算 {0} 个文件的确认哈希…</value>
+    <value>正在比较 {0} 个文件的完整内容…</value>
   </data>
   <data name="Progress.Duplicate.Finish" xml:space="preserve">
     <value>正在完成重复文件分析…</value>
@@ -1821,7 +1821,7 @@
     <value>正在检测已安装的开发工具链…</value>
   </data>
   <data name="Progress.Dev.Temp" xml:space="preserve">
-    <value>正在检查临时卷的可用空间和开发驱动器状态…</value>
+    <value>正在检查临时文件和 Dev Drive 的可用空间…</value>
   </data>
   <data name="Progress.Dev.Defender" xml:space="preserve">
     <value>正在检查 Microsoft Defender 状态和排除项…</value>
@@ -1845,7 +1845,7 @@
     <value>正在查找应用崩溃和无响应…</value>
   </data>
   <data name="Progress.Crashes.Runtime" xml:space="preserve">
-    <value>正在检查 .NET 运行时崩溃详细信息…</value>
+    <value>正在检查 .NET 应用崩溃的详细信息…</value>
   </data>
   <data name="Progress.Crashes.Bsod" xml:space="preserve">
     <value>正在检查蓝屏和意外重启…</value>
@@ -2103,13 +2103,13 @@
     <value>AI 词元/秒 (GPU)</value>
   </data>
   <data name="Bench.Kind.AiGpuTokens.Meaning" xml:space="preserve">
-    <value>通过 Windows ML 在 GPU 上运行合成 1B 级大模型的词元生成速度（越高越好）</value>
+    <value>图形芯片运行小型 AI 语言模型的速度（越高越好）</value>
   </data>
   <data name="Bench.Kind.AiNpuTokens.Title" xml:space="preserve">
     <value>AI 词元/秒 (NPU)</value>
   </data>
   <data name="Bench.Kind.AiNpuTokens.Meaning" xml:space="preserve">
-    <value>通过 Windows ML 在 NPU 上运行合成 1B 级大模型的词元生成速度（越高越好）</value>
+    <value>AI 芯片 (NPU) 运行小型 AI 语言模型的速度（越高越好）</value>
   </data>
   <data name="Module.FingerprintReader" xml:space="preserve">
     <value>指纹识别器测试</value>
@@ -2190,7 +2190,7 @@
     <value>指纹识别器</value>
   </data>
   <data name="Fingerprint.UnknownError" xml:space="preserve">
-    <value>未知的 WinBio 错误。</value>
+    <value>指纹读取器报告了未知错误。</value>
   </data>
   <data name="Fingerprint.Detect.WindowsOnly" xml:space="preserve">
     <value>指纹识别器测试仅在 Windows 上可用。</value>
@@ -2208,25 +2208,25 @@
     <value>传感器未捕获到指纹数据。</value>
   </data>
   <data name="Fingerprint.Hr.UnsupportedFactor" xml:space="preserve">
-    <value>此电脑上的 Windows 生物识别框架不支持指纹识别。</value>
+    <value>Windows 无法使用此指纹读取器。</value>
   </data>
   <data name="Fingerprint.Hr.InvalidUnit" xml:space="preserve">
     <value>指纹传感器单元无效。</value>
   </data>
   <data name="Fingerprint.Hr.CaptureAborted" xml:space="preserve">
-    <value>触摸尚未完成，指纹采集已中止。</value>
+    <value>测试在读取您的手指之前已停止。</value>
   </data>
   <data name="Fingerprint.Hr.BadCapture" xml:space="preserve">
     <value>传感器无法清晰读取手指。请尝试再次触摸传感器。</value>
   </data>
   <data name="Fingerprint.Hr.InvalidDeviceState" xml:space="preserve">
-    <value>指纹传感器未就绪或处于无效状态。</value>
+    <value>指纹读取器尚未就绪。请重启电脑后重试。</value>
   </data>
   <data name="Fingerprint.Hr.DeviceBusy" xml:space="preserve">
     <value>指纹识别器正被其他应用或 Windows Hello 占用。</value>
   </data>
   <data name="Fingerprint.Hr.ConfigurationFailure" xml:space="preserve">
-    <value>Windows 生物识别框架配置错误。</value>
+    <value>Windows 的指纹设置存在问题。</value>
   </data>
   <data name="Fingerprint.Hr.SensorUnavailable" xml:space="preserve">
     <value>指纹传感器不可用。</value>
@@ -2235,25 +2235,25 @@
     <value>指纹传感器报告了硬件故障。</value>
   </data>
   <data name="Fingerprint.Hr.NotActiveConsole" xml:space="preserve">
-    <value>指纹输入仅在活动的本地控制台会话中有效（不适用于远程桌面或锁屏状态）。</value>
+    <value>指纹读取器仅供电脑前的人在屏幕解锁时使用，无法通过远程桌面使用。</value>
   </data>
   <data name="Fingerprint.Hr.Disabled" xml:space="preserve">
-    <value>生物识别已被 Windows 策略禁用。</value>
+    <value>指纹登录已被 Windows 或组织的设置关闭。</value>
   </data>
   <data name="Fingerprint.Hr.ServiceDisabled" xml:space="preserve">
-    <value>Windows 生物识别服务 (WbioSrvc) 已禁用。</value>
+    <value>Windows 指纹服务已关闭。</value>
   </data>
   <data name="Fingerprint.Hr.ServiceNotActive" xml:space="preserve">
-    <value>Windows 生物识别服务 (WbioSrvc) 未运行。</value>
+    <value>Windows 指纹服务未在运行。</value>
   </data>
   <data name="Fingerprint.Hr.RpcUnavailable" xml:space="preserve">
-    <value>无法连接到 Windows 生物识别服务 (WbioSrvc)。</value>
+    <value>无法连接到 Windows 指纹服务。</value>
   </data>
   <data name="Fingerprint.Hr.AccessDenied" xml:space="preserve">
-    <value>访问 Windows 生物识别服务被拒绝。</value>
+    <value>Windows 不允许访问指纹服务。</value>
   </data>
   <data name="Fingerprint.Hr.Generic" xml:space="preserve">
-    <value>Windows 生物识别框架错误 ({0})。</value>
+    <value>Windows 报告了指纹错误（{0}）。</value>
   </data>
   <data name="Fingerprint.NotOffered" xml:space="preserve">
     <value>Windows 生物识别服务未向应用提供此读取器。请重新启动电脑后重试。如果仍无效，请重新安装读取器的驱动程序。</value>
@@ -2262,10 +2262,10 @@
     <value>设备管理器报告：{0} — 请检查设备管理器和驱动程序。</value>
   </data>
   <data name="Fingerprint.Note.ServiceDisabled" xml:space="preserve">
-    <value>Windows 生物识别服务 (WbioSrvc) 已禁用 — 请检查设备管理器和服务。</value>
+    <value>Windows 指纹服务已关闭。请检查“设备管理器和驱动程序”以及“服务”。</value>
   </data>
   <data name="Fingerprint.Note.ServiceStopped" xml:space="preserve">
-    <value>Windows 生物识别服务 (WbioSrvc) 已停止 — 请检查设备管理器和服务。</value>
+    <value>Windows 指纹服务已停止。请检查“设备管理器和驱动程序”以及“服务”。</value>
   </data>
   <data name="Fingerprint.Outcome.PassedTimed" xml:space="preserve">
     <value>通过：{0} 在 {1} 秒后检测到指纹触摸。</value>
@@ -2481,7 +2481,7 @@
     <value>{0} 项运行中 · 1 项自动服务未运行</value>
   </data>
   <data name="Summary.SfcRebootPending" xml:space="preserve">
-    <value>由于系统修复正在等待重启，SFC 未运行。请重启电脑后再运行 SFC。</value>
+    <value>Windows 需要重启才能完成之前的修复。请重启电脑，然后再次运行此检查。</value>
   </data>
   <data name="Summary.SoundNoProblems" xml:space="preserve">
     <value>未发现音频问题</value>
@@ -2604,10 +2604,10 @@
     <value>通过：{0}，丢帧率 {1}%，GPU硬件解码</value>
   </data>
   <data name="Summary.EdidProblemOne" xml:space="preserve">
-    <value>1个EDID问题</value>
+    <value>1 台显示器未能正确标识自己</value>
   </data>
   <data name="Summary.EdidProblemMany" xml:space="preserve">
-    <value>{0}个EDID问题</value>
+    <value>{0} 台显示器未能正确标识自己</value>
   </data>
   <data name="Summary.WakeDeviceOne" xml:space="preserve">
     <value>1个唤醒设备</value>
@@ -2769,7 +2769,7 @@
     <value>优化后各次运行波动 {0}%</value>
   </data>
   <data name="Bench.UncertainNote" xml:space="preserve">
-    <value>该变化处于各次运行波动范围内（{0}，{1}）。请在相同条件下重测以确认。</value>
+    <value>此变化小于各次运行之间的正常差异（{0}，{1}）。请在相同条件下再运行一次以确认。</value>
   </data>
   <data name="Bench.NoBeforeResult" xml:space="preserve">
     <value>无优化前结果</value>
@@ -2808,7 +2808,7 @@
     <value>清理临时文件和废纸篓？</value>
   </data>
   <data name="Fix.Title.FlushDnsAndRenewIp" xml:space="preserve">
-    <value>刷新 DNS 缓存并续订 IP 地址？</value>
+    <value>清除缓存的网站查询 (DNS) 并刷新此电脑的网络地址？</value>
   </data>
   <data name="Fix.Title.SetPublicDns" xml:space="preserve">
     <value>在 {0} 上使用 Cloudflare 和 Google DNS？</value>
@@ -2817,16 +2817,16 @@
     <value>将 {0} 的 DNS 重置为自动 (DHCP)？</value>
   </data>
   <data name="Fix.Title.CleanUpComponentStore" xml:space="preserve">
-    <value>清理 Windows 组件存储？</value>
+    <value>清理旧的 Windows 更新文件？</value>
   </data>
   <data name="Fix.Title.RepairComponentStore" xml:space="preserve">
-    <value>修复 Windows 组件存储 (DISM RestoreHealth)？</value>
+    <value>修复 Windows 用于自我修复的文件 (DISM)？</value>
   </data>
   <data name="Fix.Title.RepairSystemFiles" xml:space="preserve">
-    <value>修复受保护的系统文件 (SFC /scannow)？</value>
+    <value>修复 Windows 系统文件 (SFC)？</value>
   </data>
   <data name="Fix.Title.RepairWindowsSystemFiles" xml:space="preserve">
-    <value>修复系统文件（先 DISM RestoreHealth，再 SFC /scannow）？</value>
+    <value>修复 Windows 系统文件（先 DISM，再 SFC）？</value>
   </data>
   <data name="Fix.Title.DismRestoreHealth" xml:space="preserve">
     <value>修复 Windows 组件存储 (DISM RestoreHealth)</value>
@@ -2853,16 +2853,16 @@
     <value>将电池充电限制在约 80%？</value>
   </data>
   <data name="Fix.Title.DisableSystemProxy" xml:space="preserve">
-    <value>禁用 Windows 系统 HTTP 代理？</value>
+    <value>关闭 Windows 代理设置？</value>
   </data>
   <data name="Fix.Title.OptimizeSsd" xml:space="preserve">
-    <value>优化 / TRIM 整理 {0}？</value>
+    <value>优化 {0}？</value>
   </data>
   <data name="Fix.Title.EnableStorageSense" xml:space="preserve">
     <value>开启 Windows 存储感知？</value>
   </data>
   <data name="Fix.Title.ResetMaxProcessorState" xml:space="preserve">
-    <value>将接通电源时的最大处理器状态设为 100%？</value>
+    <value>允许处理器在接通电源时全速运行？</value>
   </data>
   <data name="Fix.Title.EnlargeRestorePointStorage" xml:space="preserve">
     <value>为 {0}: 上的还原点分配更多空间？</value>
@@ -2916,7 +2916,7 @@
     <value>关闭 Office 的可选联机体验</value>
   </data>
   <data name="Sec.Pua.Button" xml:space="preserve">
-    <value>开启 PUA 拦截</value>
+    <value>阻止可能不需要的应用</value>
   </data>
   <data name="Sec.Pua.Done" xml:space="preserve">
     <value>已开启潜在不受欢迎应用拦截。</value>
@@ -2934,16 +2934,16 @@
     <value>已开启云提供的保护。</value>
   </data>
   <data name="Sec.AsrRules.Button" xml:space="preserve">
-    <value>开启 5 条防护规则</value>
+    <value>启用 5 条额外的保护规则</value>
   </data>
   <data name="Sec.AsrRules.Done" xml:space="preserve">
-    <value>已开启 5 条攻击面减少 (ASR) 规则。</value>
+    <value>已启用 5 条额外的 Microsoft Defender 保护规则。</value>
   </data>
   <data name="Sec.Llmnr.Button" xml:space="preserve">
-    <value>关闭 LLMNR</value>
+    <value>关闭旧的网络名称查找 (LLMNR)</value>
   </data>
   <data name="Sec.Llmnr.Done" xml:space="preserve">
-    <value>已关闭 LLMNR。</value>
+    <value>已关闭旧的网络名称查找 (LLMNR)。</value>
   </data>
   <data name="Sec.AutoRun.Button" xml:space="preserve">
     <value>关闭自动运行 (AutoRun)</value>
@@ -2952,40 +2952,40 @@
     <value>已关闭所有驱动器的自动运行 (AutoRun)。</value>
   </data>
   <data name="Sec.GuestLogons.Button" xml:space="preserve">
-    <value>关闭不安全的来宾登录</value>
+    <value>阻止不需要密码的共享文件夹</value>
   </data>
   <data name="Sec.GuestLogons.Done" xml:space="preserve">
-    <value>已关闭不安全的来宾登录。</value>
+    <value>已阻止不需要密码的共享文件夹。</value>
   </data>
   <data name="Sec.NoLmHash.Button" xml:space="preserve">
-    <value>停止存储 LM 密码哈希</value>
+    <value>停止存储弱保护的密码副本</value>
   </data>
   <data name="Sec.NoLmHash.Done" xml:space="preserve">
-    <value>已禁用 LAN Manager 密码哈希存储。</value>
+    <value>Windows 将不再保存弱保护的密码副本（LM 哈希）。</value>
   </data>
   <data name="Sec.SmbPlaintext.Button" xml:space="preserve">
-    <value>阻止未加密的 SMB 密码</value>
+    <value>不向文件服务器发送未受保护的密码</value>
   </data>
   <data name="Sec.SmbPlaintext.Done" xml:space="preserve">
-    <value>已阻止未加密的 SMB 密码。</value>
+    <value>密码不再以未受保护的方式发送到文件服务器。</value>
   </data>
   <data name="Sec.WDigest.Button" xml:space="preserve">
-    <value>禁用 WDigest 凭据缓存</value>
+    <value>不在内存中保留可读的密码</value>
   </data>
   <data name="Sec.WDigest.Done" xml:space="preserve">
-    <value>已禁用 WDigest 明文凭据缓存。</value>
+    <value>Windows 不再在内存中保留可读的密码。</value>
   </data>
   <data name="Sec.PrintNightmareInstall.Button" xml:space="preserve">
     <value>要求安装新打印机驱动程序时弹出管理员提示</value>
   </data>
   <data name="Sec.PrintNightmareInstall.Done" xml:space="preserve">
-    <value>已要求新 Point and Print 驱动程序安装时弹出提权提示。</value>
+    <value>安装新的网络打印机驱动程序现在需要管理员同意。</value>
   </data>
   <data name="Sec.PrintNightmareUpdate.Button" xml:space="preserve">
     <value>要求更新打印机驱动程序时弹出管理员提示</value>
   </data>
   <data name="Sec.PrintNightmareUpdate.Done" xml:space="preserve">
-    <value>已要求 Point and Print 驱动程序更新时弹出提权提示。</value>
+    <value>更新网络打印机驱动程序现在需要管理员同意。</value>
   </data>
   <data name="Sec.FirewallDomain.Button" xml:space="preserve">
     <value>开启域防火墙</value>
@@ -2994,10 +2994,10 @@
     <value>已开启 Windows 防火墙（域配置文件）。</value>
   </data>
   <data name="Sec.FirewallDomainInbound.Button" xml:space="preserve">
-    <value>阻止入站连接（域）</value>
+    <value>在工作网络上阻止传入连接</value>
   </data>
   <data name="Sec.FirewallDomainInbound.Done" xml:space="preserve">
-    <value>已阻止未经请求的入站连接（域配置文件）。</value>
+    <value>已在工作网络上阻止传入连接（已允许的除外）。</value>
   </data>
   <data name="Sec.FirewallPrivate.Button" xml:space="preserve">
     <value>开启专用防火墙</value>
@@ -3006,10 +3006,10 @@
     <value>已开启 Windows 防火墙（专用配置文件）。</value>
   </data>
   <data name="Sec.FirewallPrivateInbound.Button" xml:space="preserve">
-    <value>阻止入站连接（专用）</value>
+    <value>在专用网络上阻止传入连接</value>
   </data>
   <data name="Sec.FirewallPrivateInbound.Done" xml:space="preserve">
-    <value>已阻止未经请求的入站连接（专用配置文件）。</value>
+    <value>已在专用网络上阻止传入连接（已允许的除外）。</value>
   </data>
   <data name="Sec.FirewallPublic.Button" xml:space="preserve">
     <value>开启公用防火墙</value>
@@ -3018,40 +3018,40 @@
     <value>已开启 Windows 防火墙（公用配置文件）。</value>
   </data>
   <data name="Sec.FirewallPublicInbound.Button" xml:space="preserve">
-    <value>阻止入站连接（公用）</value>
+    <value>在公用网络上阻止传入连接</value>
   </data>
   <data name="Sec.FirewallPublicInbound.Done" xml:space="preserve">
-    <value>已阻止未经请求的入站连接（公用配置文件）。</value>
+    <value>已在公用网络上阻止传入连接（已允许的除外）。</value>
   </data>
   <data name="Sec.Vbs.Button" xml:space="preserve">
-    <value>启用基于虚拟化的安全性</value>
+    <value>启用硬件保护的安全功能</value>
   </data>
   <data name="Sec.Vbs.Done" xml:space="preserve">
-    <value>已启用基于虚拟化的安全性（需要重启电脑才能生效）。</value>
+    <value>已启用硬件保护的安全功能。请重启电脑以完成。</value>
   </data>
   <data name="Sec.Hvci.Button" xml:space="preserve">
-    <value>启用内存完整性 (HVCI)</value>
+    <value>启用内存完整性</value>
   </data>
   <data name="Sec.Hvci.Done" xml:space="preserve">
-    <value>已启用内存完整性 (HVCI)（需要重启电脑才能生效）。</value>
+    <value>已启用内存完整性。请重启电脑以完成。</value>
   </data>
   <data name="Sec.AccountLockout.Button" xml:space="preserve">
-    <value>将账户锁定阈值设为 10</value>
+    <value>输错 10 次密码后锁定帐户</value>
   </data>
   <data name="Sec.AccountLockout.Done" xml:space="preserve">
-    <value>已将账户锁定阈值设为 10 次无效尝试。</value>
+    <value>现在输错 10 次密码后帐户会被锁定。</value>
   </data>
   <data name="Sec.ReversibleEncryption.Button" xml:space="preserve">
-    <value>关闭可逆密码加密</value>
+    <value>不以可解密的形式存储密码</value>
   </data>
   <data name="Sec.ReversibleEncryption.Done" xml:space="preserve">
-    <value>已关闭使用可逆加密存储密码。</value>
+    <value>密码不再以可解密的形式存储。</value>
   </data>
   <data name="Sec.SmbV1.Button" xml:space="preserve">
-    <value>禁用 SMBv1 支持</value>
+    <value>关闭旧的不安全文件共享 (SMBv1)</value>
   </data>
   <data name="Sec.SmbV1.Done" xml:space="preserve">
-    <value>已禁用 SMBv1 支持（需要重启电脑以完成）。</value>
+    <value>已关闭旧的不安全文件共享 (SMBv1)。请重启电脑以完成。</value>
   </data>
   <data name="Fix.DonePrefix" xml:space="preserve">
     <value>已完成：{0}</value>
@@ -3150,7 +3150,7 @@
     <value>已关闭搜索要点。</value>
   </data>
   <data name="Fix.Outcome.SearchHighlightsOffPartial" xml:space="preserve">
-    <value>已关闭搜索要点（无法更改当前账户的设置开关，但策略仍然生效）。</value>
+    <value>已关闭搜索要点。设置中的开关可能仍显示为打开。</value>
   </data>
   <data name="Fix.Outcome.TransparencyOff" xml:space="preserve">
     <value>已关闭透明效果（当前账户）。</value>
@@ -3189,10 +3189,10 @@
     <value>已清理临时文件并清空回收站。</value>
   </data>
   <data name="Fix.Outcome.FlushedDnsRenewed" xml:space="preserve">
-    <value>已刷新 DNS 缓存并续订 IP 配置。</value>
+    <value>已清除缓存的网站查询 (DNS) 并刷新网络地址。</value>
   </data>
   <data name="Fix.Outcome.FlushedDnsOnly" xml:space="preserve">
-    <value>已刷新 DNS 缓存（无需续订 IP 租约或正在使用静态 IP）。</value>
+    <value>已清除缓存的网站查询 (DNS)。网络地址无需刷新。</value>
   </data>
   <data name="Fix.Outcome.ConfiguredPublicDns" xml:space="preserve">
     <value>已将 {0} 配置为使用 Cloudflare (1.1.1.1) 和 Google (8.8.8.8) DNS。</value>
@@ -3222,7 +3222,7 @@
     <value>{0} 在 {1} 分钟后仍未完成，因此已停止。在清理组件存储或安装 Windows 更新后可能会出现这种情况。请重新启动电脑，然后重试。</value>
   </data>
   <data name="Fix.Outcome.ComponentStoreCleanedDone" xml:space="preserve">
-    <value>组件存储已清理。</value>
+    <value>已清理旧的 Windows 更新文件。</value>
   </data>
   <data name="Fix.Outcome.ComponentStoreCleaned" xml:space="preserve">
     <value>组件存储已清理。再次修复存储前请先重启电脑。</value>
@@ -3234,7 +3234,7 @@
     <value>已将当前电源计划切换为“平衡”。</value>
   </data>
   <data name="Fix.Outcome.FastStartupOff" xml:space="preserve">
-    <value>已关闭快速启动（以后的关机将执行完全重置）。</value>
+    <value>已关闭快速启动。从现在起，“关机”会彻底关闭电脑。</value>
   </data>
   <data name="Fix.Outcome.SystemProxyOff" xml:space="preserve">
     <value>已禁用 Windows 系统 HTTP 代理。</value>
@@ -3375,28 +3375,28 @@
     <value>{0} 未启动或未在 30 分钟内完成，因此没有结果。</value>
   </data>
   <data name="Integrity.ServicingBusy" xml:space="preserve">
-    <value>由于另一个服务或修复操作（例如 {1} 或 Windows 更新）正在运行，{0} 未运行。请在其完成后再次运行。</value>
+    <value>{0} 未运行，因为 Windows 正忙于其他修复或更新（例如 {1} 或 Windows 更新）。请在其完成后重试。</value>
   </data>
   <data name="Integrity.RestartPending" xml:space="preserve">
-    <value>由于服务操作正在等待重启，{0} 未运行。请重启电脑后再次运行扫描。</value>
+    <value>{0} 未运行，因为需要先重启 Windows。请重启电脑，然后再次运行扫描。</value>
   </data>
   <data name="Integrity.NeedsAdmin" xml:space="preserve">
     <value>由于需要管理员权限，{0} 未运行。</value>
   </data>
   <data name="Integrity.SfcServiceFailed" xml:space="preserve">
-    <value>由于 Windows 资源保护无法启动其修复服务（Windows Modules Installer），SFC 未运行。请重启电脑后重试。</value>
+    <value>SFC 无法启动所需的 Windows 服务。请重启电脑后重试。</value>
   </data>
   <data name="Integrity.SfcOperationFailed" xml:space="preserve">
     <value>SFC 无法执行扫描，因此没有结果。请运行 DISM 检查，重启后再运行 SFC。</value>
   </data>
   <data name="Integrity.NoOutput" xml:space="preserve">
-    <value>{0} 未输出任何内容就结束了（退出代码 {1}），因此未进行扫描。请再次运行；如果再次出现，请检查 {2} 或 Windows 更新是否正在运行。</value>
+    <value>{0} 未扫描任何内容就停止了（代码 {1}）。请再次运行。如果仍然如此，请检查 {2} 或 Windows 更新是否正在运行。</value>
   </data>
   <data name="Integrity.NoScanResult" xml:space="preserve">
-    <value>{0} 结束但没有扫描结果（退出代码 {1}）。最后一条消息为："{2}"</value>
+    <value>{0} 结束但没有结果（代码 {1}）。最后一条消息是：“{2}”</value>
   </data>
   <data name="Integrity.DismStopped" xml:space="preserve">
-    <value>DISM 在报告结果之前停止（{0}）。{1} 请参阅下方的 DISM 日志详细信息。</value>
+    <value>DISM 在得出结果之前停止（{0}）。{1} 详细信息见下方。</value>
   </data>
   <data name="Summary.SoundProblemOne" xml:space="preserve">
     <value>发现 1 个声音问题</value>
@@ -3513,22 +3513,22 @@
     <value>已删除的临时文件和已清空的回收站内容无法恢复。</value>
   </data>
   <data name="Repair.StoreDone" xml:space="preserve">
-    <value>Windows 组件存储已修复。无需重启。</value>
+    <value>Windows 修复文件已修复。无需重启。</value>
   </data>
   <data name="Repair.StoreDoneRestart" xml:space="preserve">
     <value>Windows 组件存储已修复；重启后完成修复。</value>
   </data>
   <data name="Repair.SfcDone" xml:space="preserve">
-    <value>SFC 发现并修复了损坏的文件。</value>
+    <value>SFC 发现了损坏的文件并已修复。</value>
   </data>
   <data name="Repair.SfcDoneRestart" xml:space="preserve">
-    <value>SFC 发现并修复了损坏的文件；重启后完成修复。</value>
+    <value>SFC 发现了损坏的文件并已修复。请重启电脑以完成修复。</value>
   </data>
   <data name="Repair.SfcClean" xml:space="preserve">
-    <value>SFC 未发现任何完整性冲突。</value>
+    <value>SFC 未发现损坏的系统文件。</value>
   </data>
   <data name="Repair.SfcNothing" xml:space="preserve">
-    <value>SFC 已完成，未发现需要修复的内容（来自 CBS.log）。</value>
+    <value>SFC 已完成，未发现需要修复的内容。</value>
   </data>
   <data name="Repair.AfterRestart" xml:space="preserve">
     <value>{0}（重启后）</value>
@@ -3537,19 +3537,19 @@
     <value>启动应用</value>
   </data>
   <data name="Repair.DismWhy" xml:space="preserve">
-    <value>DISM ScanHealth：{0}（扫描时间 {1}）。</value>
+    <value>Windows 修复文件检查：{0}（检查时间 {1}）。</value>
   </data>
   <data name="Repair.DismNeedsSource" xml:space="preserve">
-    <value>需要修复源：Windows 更新（互联网）或匹配的安装介质；仍可能失败。</value>
+    <value>需要互联网（Windows 更新）或相同版本的 Windows 安装光盘或映像。仍可能失败。</value>
   </data>
   <data name="Repair.DismTime" xml:space="preserve">
     <value>在 SFC 之前运行；可能需要 10–30 分钟。</value>
   </data>
   <data name="Repair.SfcWhy" xml:space="preserve">
-    <value>SFC 检查：{0}（扫描时间 {1}）。</value>
+    <value>系统文件检查：{0}（检查时间 {1}）。</value>
   </data>
   <data name="Repair.SfcAfterDism" xml:space="preserve">
-    <value>在 DISM 修复之后运行，以便从修复后的存储中还原受保护的文件。</value>
+    <value>在第一次修复之后运行，以便使用已修复的文件。</value>
   </data>
   <data name="Repair.SfcTime" xml:space="preserve">
     <value>可能需要 10–20 分钟。</value>
@@ -3586,5 +3586,431 @@
   </data>
   <data name="Fix.Startup.DoesApp" xml:space="preserve">
     <value>像任务管理器一样，在 Windows 的启动应用列表中将其关闭。不会删除或卸载任何内容，打开时仍可正常使用。撤消会重新启用它。</value>
+  </data>
+  <data name="Cert.StressAppendixDetail" xml:space="preserve">
+    <value>压力测试期间记录的负载、温度和风扇转速</value>
+  </data>
+  <data name="BenchQa.CheckingAll" xml:space="preserve">
+    <value>正在检查硬件、驱动器、电池、驱动程序和硬件错误…</value>
+  </data>
+  <data name="Repair.NoImageFound" xml:space="preserve">
+    <value>在此电脑上未找到 Windows 安装映像。如果从 Windows 更新修复失败，请装载（双击）与此电脑版本和版次相同的 Windows ISO 文件，然后再次运行此检查。随后会出现“从映像修复”按钮。</value>
+  </data>
+  <data name="Integrity.LogNoFileNamed" xml:space="preserve">
+    <value>Windows 日志未指明损坏的文件。日志内容见下方。</value>
+  </data>
+  <data name="Integrity.LogRotated" xml:space="preserve">
+    <value>Windows 在扫描期间开始了新的日志。详细信息可能在较早的日志文件中。</value>
+  </data>
+  <data name="Integrity.LogMissing" xml:space="preserve">
+    <value>Windows 修复日志不存在或无法打开。</value>
+  </data>
+  <data name="Fix.Why.RepairComponentStore" xml:space="preserve">
+    <value>修复 Windows 用于自我修复的文件。</value>
+  </data>
+  <data name="Fix.How.RepairComponentStore" xml:space="preserve">
+    <value>使用 Windows 的 DISM 工具。需要 10–30 分钟，可能会从 Windows 更新下载文件。无法撤消。</value>
+  </data>
+  <data name="Fix.How.RepairSystemFiles" xml:space="preserve">
+    <value>使用 Windows 的 SFC 工具。需要 10–20 分钟。无法撤消。</value>
+  </data>
+  <data name="Fix.How.RepairWindowsSystemFiles" xml:space="preserve">
+    <value>使用两个 Windows 工具：先 DISM（10–30 分钟），再 SFC（10–20 分钟）。可能会从 Windows 更新下载文件。无法撤消。</value>
+  </data>
+  <data name="Fix.How.CleanUpComponentStore" xml:space="preserve">
+    <value>删除更新留下的 Windows 文件旧副本。需要 10–30 分钟。之后仍可卸载更新。如果清理后留下损坏的文件，“修复系统文件”可以修复它们。无法撤消。</value>
+  </data>
+  <data name="Fix.How.RepairComponentStoreFromImage" xml:space="preserve">
+    <value>使用此电脑上的映像文件（而非互联网）修复 Windows。需要 10–30 分钟。无法撤消。</value>
+  </data>
+  <data name="Repair.ImageMissesFiles" xml:space="preserve">
+    <value>Windows 映像中没有此修复所需的文件（{0}，{1}），因此未修复任何内容。请使用与此电脑的 Windows 版本和版次完全相同的 ISO 文件，或安装最新的 Windows 更新后从 Windows 更新修复。</value>
+  </data>
+  <data name="Repair.UpdateMissesFiles" xml:space="preserve">
+    <value>Windows 更新中没有此修复所需的文件（{0}，{1}），因此未修复任何内容。请装载（双击）与此电脑版本和版次相同的 Windows ISO 文件，再次运行检查，然后选择从该映像修复；或者安装最新的 Windows 更新后重试。</value>
+  </data>
+  <data name="Repair.BlockedByPolicy" xml:space="preserve">
+    <value>您组织的设置阻止了修复文件的下载 (0x800F0907)。</value>
+  </data>
+  <data name="Repair.BlockedByWsus" xml:space="preserve">
+    <value>您组织的设置阻止了修复文件的下载 (0x800f0954)。请让 IT 团队允许使用 Windows 更新进行修复，或使用 Windows ISO 文件修复。</value>
+  </data>
+  <data name="Repair.StoreCorrupt" xml:space="preserve">
+    <value>Windows 用于自我修复的文件已损坏 (0x80073712)。修复需要与此电脑版本相同的 Windows ISO 文件。</value>
+  </data>
+  <data name="Repair.SfcCannotFix" xml:space="preserve">
+    <value>SFC 发现了损坏的文件，但无法全部修复。请运行 DISM 修复，重启，然后再次运行 SFC。</value>
+  </data>
+  <data name="Repair.SfcUnconfirmed" xml:space="preserve">
+    <value>SFC 已完成，但无法确认修复结果（代码 {0}）。日志见下方。</value>
+  </data>
+  <data name="Power.AcCapNote" xml:space="preserve">
+    <value>接通电源时，电源计划将处理器限制为 {0}%。Windows 的电源模式、节能模式或电脑厂商的应用也可能改变其速度。</value>
+  </data>
+  <data name="Fix.How.InstallVendorDriverBatch" xml:space="preserve">
+    <value>检查每个驱动程序是否正版，安装后再检查设备是否已更新。如果其中一个失败，其余的仍会安装。绝不会自行重启电脑。</value>
+  </data>
+  <data name="Fix.Why.DisableFastStartup" xml:space="preserve">
+    <value>启用快速启动时，“关机”不会彻底关闭 Windows。电脑可能连续数周没有真正重启，从而导致驱动程序问题。</value>
+  </data>
+  <data name="Fix.How.DisableFastStartup" xml:space="preserve">
+    <value>关闭快速启动，使每次关机都彻底关闭 Windows。</value>
+  </data>
+  <data name="Fix.How.DisableTaskWake" xml:space="preserve">
+    <value>阻止“{0}”唤醒电脑。电脑处于唤醒状态时，任务仍会运行。撤消后它可以再次唤醒电脑。</value>
+  </data>
+  <data name="Fix.Why.DisableSystemProxy" xml:space="preserve">
+    <value>Windows 已设置为通过代理服务器发送互联网流量。</value>
+  </data>
+  <data name="Fix.How.DisableSystemProxy" xml:space="preserve">
+    <value>为此 Windows 用户关闭代理，使浏览器和应用直接连接互联网。</value>
+  </data>
+  <data name="Fix.Why.FlushDnsAndRenewIp" xml:space="preserve">
+    <value>清除缓存的网站查询 (DNS)，并向路由器请求新的网络地址。</value>
+  </data>
+  <data name="Fix.Why.SetPublicDns" xml:space="preserve">
+    <value>将“{0}”设置为使用 Cloudflare (1.1.1.1) 和 Google (8.8.8.8) 的公共服务器查询网站。</value>
+  </data>
+  <data name="Fix.How.ResetDhcpDns" xml:space="preserve">
+    <value>恢复使用路由器提供的网站查询服务器。</value>
+  </data>
+  <data name="Fix.How.RebootPc" xml:space="preserve">
+    <value>记录当前内存使用量，然后在 60 秒后重启电脑。登录后本应用会再次打开。在 Windows 允许的情况下，同一用户会自动重新登录，且屏幕保持锁定。</value>
+  </data>
+  <data name="Fix.Note.WakeHub" xml:space="preserve">
+    <value>此设备上可能连接了许多其他设备，例如键盘、鼠标或扩展坞。更改它可能会使它们断开。请改为更改单个设备。</value>
+  </data>
+  <data name="Fix.How.DisableDeviceWake" xml:space="preserve">
+    <value>仅阻止此设备唤醒电脑。电源按钮（以及笔记本电脑的上盖）仍可唤醒。撤消后该设备可以再次唤醒电脑。</value>
+  </data>
+  <data name="Fix.How.EnableStorageSense" xml:space="preserve">
+    <value>打开存储感知并保留您的计划和选择。撤消会将其重新关闭，但无法恢复 Windows 已删除的文件。</value>
+  </data>
+  <data name="Fix.How.ResetMaxProcessorState" xml:space="preserve">
+    <value>接通电源时，允许处理器在当前电源计划下最高运行到 100%。撤消会恢复旧的限制。</value>
+  </data>
+  <data name="Fix.How.EnableSystemProtection" xml:space="preserve">
+    <value>在 {0}: 上打开系统保护，使用 Windows 的常用空间限制。撤消会将其重新关闭。</value>
+  </data>
+  <data name="Fix.How.ResizeShadowStorage" xml:space="preserve">
+    <value>允许还原点最多使用 {1}: 的 {0}%。绝不会降低更大的限制，并且仅在需要时才占用空间。撤消会恢复旧的限制。</value>
+  </data>
+  <data name="Fix.How.CreateRestorePoint" xml:space="preserve">
+    <value>在 {0}: 上保存 Windows 还原点。不会触碰您自己的文件。</value>
+  </data>
+  <data name="Fix.Why.InstallBiosUpdate" xml:space="preserve">
+    <value>下载电脑厂商的 BIOS 更新，检查其是否正版，并做好安装准备。</value>
+  </data>
+  <data name="Fix.How.InstallBiosUpdate" xml:space="preserve">
+    <value>检查电源、电池和 BitLocker；如果 BitLocker 已启用，会暂停一次重启，然后在 60 秒后重启电脑以安装 BIOS 更新。登录后应用会重新连接。无法撤消。</value>
+  </data>
+  <data name="Fix.How.StartAudioServices" xml:space="preserve">
+    <value>启动 Windows 声音服务并检查它们是否正在运行。</value>
+  </data>
+  <data name="Fix.How.RestartAudioServices" xml:space="preserve">
+    <value>重启 Windows 声音服务。</value>
+  </data>
+  <data name="Fix.How.RecycleDuplicateFiles" xml:space="preserve">
+    <value>在将每个文件移到回收站之前，会再次检查它是否与您保留的文件完全相同。</value>
+  </data>
+  <data name="Sec.Asr.Lsass" xml:space="preserve">
+    <value>阻止程序从 Windows 内存中窃取密码</value>
+  </data>
+  <data name="Sec.Pua.How" xml:space="preserve">
+    <value>打开 Microsoft Defender 对可能不需要的应用的阻止功能。开关位于 Windows 安全中心 &gt; 应用和浏览器控制 &gt; 基于信誉的保护。</value>
+  </data>
+  <data name="Sec.CloudProtection.Why" xml:space="preserve">
+    <value>Microsoft Defender 会在线检查可疑文件，因此能更快阻止全新的恶意软件。</value>
+  </data>
+  <data name="Sec.Llmnr.How" xml:space="preserve">
+    <value>关闭旧的名称查找 (LLMNR)。网站和普通网络名称仍可正常使用。</value>
+  </data>
+  <data name="Sec.AutoRun.How" xml:space="preserve">
+    <value>在所有驱动器上关闭自动运行。您仍可在文件资源管理器中自行打开驱动器。</value>
+  </data>
+  <data name="Sec.GuestLogons.How" xml:space="preserve">
+    <value>关闭无需密码的共享文件夹，使每个共享文件夹都需要用户名和密码。</value>
+  </data>
+  <data name="Sec.NoLmHash.How" xml:space="preserve">
+    <value>下次更改密码时，Windows 将不再保存弱保护的密码副本（LM 哈希）。</value>
+  </data>
+  <data name="Sec.WDigest.Why" xml:space="preserve">
+    <value>旧的登录功能 (WDigest) 可能会在内存中保留可读的密码，恶意软件可以从中窃取。</value>
+  </data>
+  <data name="Sec.WDigest.How" xml:space="preserve">
+    <value>让 Windows 不在内存中保留可读的密码。</value>
+  </data>
+  <data name="Sec.FirewallDomainInbound.How" xml:space="preserve">
+    <value>将 Windows 防火墙设置为在工作网络上阻止传入连接。</value>
+  </data>
+  <data name="Sec.FirewallPrivateInbound.How" xml:space="preserve">
+    <value>将 Windows 防火墙设置为在专用网络上阻止传入连接。</value>
+  </data>
+  <data name="Sec.FirewallPublicInbound.How" xml:space="preserve">
+    <value>将 Windows 防火墙设置为在公用网络上阻止传入连接。</value>
+  </data>
+  <data name="Sec.Vbs.Note" xml:space="preserve">
+    <value>需要重启，并且需要在电脑的 BIOS 中启用虚拟化。</value>
+  </data>
+  <data name="Sec.Hvci.Why" xml:space="preserve">
+    <value>内存完整性可阻止恶意软件将自己的代码放入 Windows 中保护最严密的部分。</value>
+  </data>
+  <data name="Sec.Hvci.How" xml:space="preserve">
+    <value>打开内存完整性。重启后生效。</value>
+  </data>
+  <data name="Sec.ReversibleEncryption.How" xml:space="preserve">
+    <value>更改 Windows 中有关密码存储方式的安全设置。</value>
+  </data>
+  <data name="Sec.SmbV1.How" xml:space="preserve">
+    <value>从 Windows 中移除旧的文件共享功能 (SMBv1)。</value>
+  </data>
+  <data name="Encrypt.LegacyBios" xml:space="preserve">
+    <value>此电脑以旧模式（传统 BIOS）启动，因此 BitLocker 无法使用其安全芯片。必须先转换驱动器 (MBR2GPT)，电脑才能以新模式 (UEFI) 启动。</value>
+  </data>
+  <data name="Encrypt.SecureBootLinkNeedsAgent" xml:space="preserve">
+    <value>Windows 无法将加密密钥与安全启动关联，因此不会启用设备加密。需要代理才能查明原因。</value>
+  </data>
+  <data name="Encrypt.Reason.SecureBootLink" xml:space="preserve">
+    <value>Windows 无法将加密密钥与安全启动关联。通常是因为安全启动已关闭、启动时连接了扩展坞，或 BIOS 需要更新。</value>
+  </data>
+  <data name="Encrypt.Reason.HardwareRules" xml:space="preserve">
+    <value>此电脑在制造时未满足 Windows 自动加密的要求。任何设置都无法改变这一点。</value>
+  </data>
+  <data name="Encrypt.Reason.DirectMemory" xml:space="preserve">
+    <value>某个端口或设备（例如 Thunderbolt）可以直接读取此电脑的内存，而 Windows 无法确定它是否安全。更新 BIOS 通常可以解决。</value>
+  </data>
+  <data name="Encrypt.Reason.Policy" xml:space="preserve">
+    <value>某项设置或您的组织阻止 Windows 自行加密。</value>
+  </data>
+  <data name="Update.NoChecksum" xml:space="preserve">
+    <value>无法检查更新的安全性，因此未安装。</value>
+  </data>
+  <data name="Update.TestVersionMayBeOlder" xml:space="preserve">
+    <value>此电脑安装的是测试版本 ({0})。{1} 版本 {2} 可能更旧，因此未安装任何内容。</value>
+  </data>
+  <data name="Update.InstallingWithAgent" xml:space="preserve">
+    <value>正在安装版本 {0} 和代理。您的门店连接和设置会保留。</value>
+  </data>
+  <data name="Update.Installing" xml:space="preserve">
+    <value>正在安装版本 {0}。您的门店连接和设置会保留。</value>
+  </data>
+  <data name="Update.AgentResultUnknown" xml:space="preserve">
+    <value>安装程序已完成，但不清楚代理是否已更新。请检查代理的版本。</value>
+  </data>
+  <data name="Bios.CheckingPrerequisites" xml:space="preserve">
+    <value>正在检查电源、BitLocker 和管理员权限…</value>
+  </data>
+  <data name="Bios.NeedsAgentOrAdmin" xml:space="preserve">
+    <value>安装 BIOS 更新需要代理或管理员权限。</value>
+  </data>
+  <data name="Bios.PowerUnknown" xml:space="preserve">
+    <value>无法确定电脑是否已接通电源。请在重启之前接通电源。</value>
+  </data>
+  <data name="Bios.BitLockerOn" xml:space="preserve">
+    <value>BitLocker 已启用。请先暂停 BitLocker，否则 BIOS 更新后 Windows 可能会要求输入恢复密钥。</value>
+  </data>
+  <data name="Bios.RestartFirst" xml:space="preserve">
+    <value>电脑已处于需要重启的状态。请先重启，再开始 BIOS 更新。</value>
+  </data>
+  <data name="Bios.NoChecksum" xml:space="preserve">
+    <value>电脑厂商未提供此文件的校验和。运行之前会检查其数字签名。</value>
+  </data>
+  <data name="Bios.DownloadLinkUnsafe" xml:space="preserve">
+    <value>此 BIOS 更新的下载链接未通过安全检查，因此未使用。</value>
+  </data>
+  <data name="Bios.ListUnreadable" xml:space="preserve">
+    <value>无法读取 {0} 的 BIOS 更新列表。</value>
+  </data>
+  <data name="Bios.LinksUnsafe" xml:space="preserve">
+    <value>{0} 的 BIOS 下载链接未通过安全检查，因此未使用。</value>
+  </data>
+  <data name="Bios.DellScanFailed" xml:space="preserve">
+    <value>Dell 的更新工具无法检查 BIOS 更新（代码 {0}）。</value>
+  </data>
+  <data name="Bios.DellScanTimedOut" xml:space="preserve">
+    <value>Dell 的更新工具检查 BIOS 更新用时过长。</value>
+  </data>
+  <data name="Bios.AgentTooOldBitLocker" xml:space="preserve">
+    <value>此电脑上的代理版本过旧，无法暂停 BitLocker。请更新 Remote PC Diagnostics 后重试。</value>
+  </data>
+  <data name="Bios.HpFlasherNotFound" xml:space="preserve">
+    <value>无法打开 HP 的 BIOS 软件包，因此未做任何更改。请使用 HP Support Assistant 或 HP Image Assistant 安装此更新。</value>
+  </data>
+  <data name="Bios.LenovoFlasherNotFound" xml:space="preserve">
+    <value>无法打开 Lenovo 的 BIOS 软件包，因此没有再次运行。请重启电脑并检查 BIOS 版本：如果更新已应用，会在那里显示。否则请使用 Lenovo Vantage 或 Lenovo System Update 安装。</value>
+  </data>
+  <data name="Bios.WindowsUpdateStillInstalling" xml:space="preserve">
+    <value>Windows 更新在 {1} 秒后仍在安装 BIOS 更新 {0}。它可能会在下次重启时完成；重试会等待同一安装。</value>
+  </data>
+  <data name="Driver.StagedNoDevice" xml:space="preserve">
+    <value>此电脑上还没有设备使用此驱动程序（已保留以备后用）</value>
+  </data>
+  <data name="Driver.NotInVendorList" xml:space="preserve">
+    <value>此驱动程序不再与 {0} 为此电脑提供的列表匹配。请刷新“设备驱动程序”后重试。</value>
+  </data>
+  <data name="Driver.HashMismatch" xml:space="preserve">
+    <value>下载的驱动程序已被更改或损坏，因此未安装。</value>
+  </data>
+  <data name="Driver.ReinstalledStillProblem" xml:space="preserve">
+    <value>已重新安装 {0} 驱动程序 ({1})，但设备仍有问题（代码 {2}）。请重启 Windows。如果问题仍然存在，设备本身可能有故障。</value>
+  </data>
+  <data name="Sleep.ModernStandbyNote" xml:space="preserve">
+    <value>此电脑在睡眠时会像手机一样保持部分运行。应用和更新可能会让它一直忙碌，因此请检查睡眠时的耗电量。</value>
+  </data>
+  <data name="Event.SecureBootBackground" xml:space="preserve">
+    <value>Windows 正在更换保护启动过程的证书（安全启动）。电脑仍可正常启动，但在新证书到位之前，无法获得今后的启动安全修复。</value>
+  </data>
+  <data name="Event.SbatFailed" xml:space="preserve">
+    <value>Windows 无法更新其被阻止的启动加载程序列表 (SBAT)，并会在每次重启时重试。Microsoft 尚未提供修复；更新 BIOS 可能有帮助。电脑仍可正常启动。</value>
+  </data>
+  <data name="Net.Ipv6BrokenNote" xml:space="preserve">
+    <value>此电脑具有较新类型的互联网地址 (IPv6)，但网站通过它没有响应。应用和浏览器在切换到旧类型 (IPv4) 时可能会变慢。</value>
+  </data>
+  <data name="Net.ReachabilityNote" xml:space="preserve">
+    <value>有些网络即使互联网正常也会阻止这些测试。此处显示的是当前连接状态，而不是之前的状态。</value>
+  </data>
+  <data name="Sound.GenericDriverDetail" xml:space="preserve">
+    <value>此 {0} 声音芯片使用的是 Windows 的基本驱动程序。电脑厂商的驱动程序通常可以解决麦克风缺失和耳机检测问题。</value>
+  </data>
+  <data name="Memory.CommitNote" xml:space="preserve">
+    <value>应用和 Windows 已保留的内存。当 RAM 不足时，Windows 会使用磁盘上速度较慢的页面文件。</value>
+  </data>
+  <data name="Memory.SampledNote" xml:space="preserve">
+    <value>CPU 和磁盘的测量时长为 {0} 秒；CPU % 是占整台电脑的比例。</value>
+  </data>
+  <data name="Memory.AppsNote" xml:space="preserve">
+    <value>每个应用都包含其辅助进程，例如浏览器标签页。“内存”是它在 RAM 中的使用量；“专用内存”是它为自己保留的量。</value>
+  </data>
+  <data name="Uptime.FastStartupOn" xml:space="preserve">
+    <value>快速启动已打开，因此“关机”不会彻底关闭 Windows。请使用“重启”以全新状态启动。</value>
+  </data>
+  <data name="Alert.RouterUnreachable" xml:space="preserve">
+    <value>Wi-Fi 已连接时，路由器连续 {0} 次没有响应。</value>
+  </data>
+  <data name="SelfTest.ConnectionBlocks" xml:space="preserve">
+    <value>此驱动器的连接方式不允许 Windows 运行其自检。</value>
+  </data>
+  <data name="SelfTest.MemoryCard" xml:space="preserve">
+    <value>存储卡和 eMMC 驱动器没有自检功能。</value>
+  </data>
+  <data name="SelfTest.NotSupported" xml:space="preserve">
+    <value>此驱动器没有自检功能。</value>
+  </data>
+  <data name="Display.NoIdentity" xml:space="preserve">
+    <value>显示器未标识自己。通常是线缆、转接器或显示器切换器造成的。</value>
+  </data>
+  <data name="Display.IdentityBad" xml:space="preserve">
+    <value>显示器的信息缺失或损坏，因此 Windows 可能会选择错误的分辨率。通常是线缆、转接器或显示器切换器有问题。</value>
+  </data>
+  <data name="Display.IdentityOk" xml:space="preserve">
+    <value>每台显示器向电脑提供的自身信息：名称和最佳分辨率</value>
+  </data>
+  <data name="Graphics.ResetAbout" xml:space="preserve">
+    <value>当图形芯片约 2 秒没有响应时，Windows 会重启其驱动程序。屏幕会变黑或闪烁，然后恢复。</value>
+  </data>
+  <data name="Nic.AddressBad" xml:space="preserve">
+    <value>每块网卡出厂时都有自己的地址。如果地址为空或全为零，通常是网卡的存储器已损坏。请更换网卡或其所在的电路板。</value>
+  </data>
+  <data name="Nic.NoResources" xml:space="preserve">
+    <value>Windows 无法为网卡分配所需的资源。请更新 BIOS，重新插拔网卡或换一个插槽，并关闭可能与其冲突的设备。</value>
+  </data>
+  <data name="Nic.SpeedSettingSlow" xml:space="preserve">
+    <value>网卡的“速度和双工”设置使其速度变慢。请将其改回自动协商。</value>
+  </data>
+  <data name="Nic.HalfDuplex" xml:space="preserve">
+    <value>网卡只能发送或接收，不能同时进行，因此传输较慢。通常是一端的速度设置或旧集线器造成的。</value>
+  </data>
+  <data name="Nic.OwnPingFailed" xml:space="preserve">
+    <value>网卡没有响应电脑自身的测试。请重置网卡或重新安装其驱动程序。</value>
+  </data>
+  <data name="Support.SecureConnectionFailed" xml:space="preserve">
+    <value>无法建立安全连接。请检查电脑的时钟以及网络上的安全软件。</value>
+  </data>
+  <data name="Wifi.SignalNote" xml:space="preserve">
+    <value>最强 Wi-Fi 接入点的信号强度。高于 −67 dBm 为良好，低于 −75 dBm 为弱。</value>
+  </data>
+  <data name="Crash.HardwareErrorsNote" xml:space="preserve">
+    <value>报告给 Windows 的处理器、内存或扩展卡硬件故障。</value>
+  </data>
+  <data name="Drive.TemperatureDetail" xml:space="preserve">
+    <value>驱动器的整体温度。如果最热点温度更高，“温度和风扇”也会显示该温度。</value>
+  </data>
+  <data name="Wifi.WeakNote" xml:space="preserve">
+    <value>信号低于 50% 时，Wi-Fi 可能变慢或断开。</value>
+  </data>
+  <data name="Wifi.NoAddress" xml:space="preserve">
+    <value>已连接到 {0}，但路由器在 {1} 秒内没有为此电脑分配网络地址。路由器可能已满或阻止了此电脑。{2}</value>
+  </data>
+  <data name="Memory.FixedPageFileDetail" xml:space="preserve">
+    <value>应用已保留 Windows 可用内存 {1} 中的 {0}（{2}%）。如果用满，应用可能无法启动。此电脑的页面文件大小固定。</value>
+  </data>
+  <data name="NetUsage.Limitation" xml:space="preserve">
+    <value>这是过去的网络使用情况，而不是当前速度。它可能未涵盖所有应用，并且包含您自己网络内部的流量。仅凭使用量高不足以成为停止应用的理由。</value>
+  </data>
+  <data name="Sensors.ApproximateCpuNote" xml:space="preserve">
+    <value>此电脑不提供处理器温度，因此这是 Windows 的估计值。此电脑的处理器和图形是同一芯片，因此显示相同的数值。</value>
+  </data>
+  <data name="Npu.NoAdapter" xml:space="preserve">
+    <value>AI 芯片的驱动程序工作正常，但此测试无法在这类芯片上运行。</value>
+  </data>
+  <data name="Npu.PeakSuffix" xml:space="preserve">
+    <value>，最高 {0}°C</value>
+  </data>
+  <data name="Npu.SmokeOnly" xml:space="preserve">
+    <value>AI 芯片工作正常，已完成 {0} 次测试运行（平均 {1} 毫秒{2}）。此芯片无法运行数学测试，因此未核对其结果。</value>
+  </data>
+  <data name="Npu.Pass" xml:space="preserve">
+    <value>通过：{0} 次测试运行，结果全部正确，每秒 {1} × 10 亿次运算（每次 {2} 毫秒{3}）。</value>
+  </data>
+  <data name="Cooling.StuckSettingNote" xml:space="preserve">
+    <value>如果某项设置始终显示相同的值，说明电脑厂商的软件或 BIOS 忽略了更改。这并不意味着散热有故障。</value>
+  </data>
+  <data name="Battery.DrainNote" xml:space="preserve">
+    <value>仅计算使用电池的时间。如果电池电量显示不准，实际提供的电能将与显示的电量不符。</value>
+  </data>
+  <data name="GpuMemory.ErrorsFound" xml:space="preserve">
+    <value>图形内存没有保住写入的数据。这会导致游戏和视频崩溃或卡死。请再次运行测试。如果仍不通过，则需要维修显卡（如果是集成显卡，则为电脑内存）。</value>
+  </data>
+  <data name="GpuMemory.FirstErrorsListed" xml:space="preserve">
+    <value>已列出前 {0} 个错误值。</value>
+  </data>
+  <data name="NetTest.IdleNotMeasured" xml:space="preserve">
+    <value>无法测量连接延迟（此网络可能阻止了测试）。</value>
+  </data>
+  <data name="NetTest.DownloadNotMeasured" xml:space="preserve">
+    <value>无法充分测量下载期间的延迟。</value>
+  </data>
+  <data name="NetTest.UploadNotMeasured" xml:space="preserve">
+    <value>无法充分测量上传期间的延迟。</value>
+  </data>
+  <data name="NetTest.TransferNotMeasured" xml:space="preserve">
+    <value>无法充分测量传输期间的延迟。</value>
+  </data>
+  <data name="Bench.Improve.DevDriveDetail" xml:space="preserve">
+    <value>创建 50 GB 的 Dev Drive，这是一种可加快构建速度的驱动器。</value>
+  </data>
+  <data name="Bench.Improve.AcCapDetail" xml:space="preserve">
+    <value>允许处理器在接通电源时全速运行。</value>
+  </data>
+  <data name="Cleanup.NuGet" xml:space="preserve">
+    <value>删除此电脑上没有任何项目使用的旧 NuGet 包（下载超过 45 天）。每个包的最新版本会保留，不会触碰您公司自己的包。构建需要时会重新下载。</value>
+  </data>
+  <data name="Cleanup.Playwright" xml:space="preserve">
+    <value>删除 Playwright 下载且 60 天未更改的旧测试浏览器。需要它们的测试在您再次运行“playwright install”之前无法运行。默认关闭。</value>
+  </data>
+  <data name="Cleanup.OutlookOst" xml:space="preserve">
+    <value>删除经典 Outlook 中 60 天未使用的旧邮箱副本。您的邮件仍保留在邮件服务器上，如果您重新使用经典 Outlook，会再次下载。不会触碰存档文件 (.pst)。默认关闭。</value>
+  </data>
+  <data name="Cleanup.WindowsUpdate" xml:space="preserve">
+    <value>删除已安装的 Windows 更新文件。Windows 会在需要时下载新文件。</value>
+  </data>
+  <data name="Cleanup.Browser" xml:space="preserve">
+    <value>删除 {0} 保存且 60 天未使用的网站文件。不会触碰 Cookie、登录状态、密码、历史记录和书签。</value>
+  </data>
+  <data name="Service.VsCollectorEffect" xml:space="preserve">
+    <value>它不再随 Windows 启动，但应用需要时仍可启动。如果当前正在运行，则会继续运行。</value>
+  </data>
+  <data name="Wsl.ShutdownConfirm" xml:space="preserve">
+    <value>要关闭此电脑上的 Linux (WSL) 吗？这会关闭其中运行的所有内容（包括 Docker），未保存的工作将丢失。使用它的 Claude 或 Codex 任务会停止，直到它再次启动。</value>
   </data>
 </root>

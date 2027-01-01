@@ -242,7 +242,7 @@ public sealed class BatteryPowerModule(IBatteryPowerSource source, ILogger? log 
         if (heldBackOnAc)
             planNotes.Add("The processor is being held back while plugged in (weak charger, dock or heat).");
         if (hasAcCapWarning)
-            planNotes.Add($"Configured maximum processor state on AC is {acCap}%. This is a configured power-plan limit; effective behavior can also depend on Windows Power mode, Energy Saver, or OEM controls.");
+            planNotes.Add(global::RemotePCDiagnostics.Core.Localization.CoreText.L("Power.AcCapNote", acCap));
 
         var planActions = new List<AreaAction>();
         if (isSaver)
@@ -255,7 +255,7 @@ public sealed class BatteryPowerModule(IBatteryPowerSource source, ILogger? log 
         cards.Add(new("plan", powerProfile ? "Power profile" : "Windows power plan", planLevel, planName,
             isSaver ? "Power saver reduces CPU speed to save battery"
                 : heldBackOnAc ? "Processor held back while plugged in"
-                : hasAcCapWarning ? $"Configured maximum processor state on AC is {acCap}%"
+                : hasAcCapWarning ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Bench.CautionAcMaxCpu", acCap)
                 : powerProfile ? "Active power profile" : "Active power scheme",
             ["Detail", "Value"],
             planRows,

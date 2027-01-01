@@ -220,7 +220,7 @@ public class AiVmAndWslTests
         Assert.Equal(ChangeKind.ServiceStartType, rec.Kind);
         Assert.Equal("CoworkVMService", rec.Target);
         Assert.Equal("AutomaticDelayed", rec.Previous);
-        Assert.Contains("was AutomaticDelayed", rec.Label);
+        Assert.Contains("was Automatic (delayed start)", rec.Label);
 
         var u = svc.UndoFor("svc-coworkvmservice")!;
         Assert.True((await svc.UndoAsync(u)).Success);
@@ -265,7 +265,7 @@ public class AiVmAndWslTests
         Assert.Equal(2 * Gb, s.SavingBytes);
         var a = Assert.Single(s.Actions);
         Assert.Equal(MemoryActionType.ShutdownWsl, a.Type);
-        Assert.Contains("closes all running Linux distributions and anything running in them", a.Confirm);
+        Assert.Contains("closes everything running in it, including Docker, and unsaved work is lost", a.Confirm);
         Assert.Contains("Claude", a.Confirm);
         var steps = string.Join(" ", s.Steps);
         Assert.Contains("Claude Desktop runs its own Linux virtual machine", steps);

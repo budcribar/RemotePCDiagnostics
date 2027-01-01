@@ -477,7 +477,7 @@ public sealed partial class LocalizationTests
                 Changes: [new FixChange(Guid.NewGuid(), "Updates: KB5072033 " + restart, UndoSupport.None)]));
             Assert.Equal("1 Windows-Update installiert (KB5072033).", done.Message);
             Assert.Equal("Updates: KB5072033", Assert.Single(done.Changes!).Text);
-            Assert.Equal("Komponentenspeicher bereinigt.",
+            Assert.Equal($"Alte {OsTerminology.CurrentOsName}-Updatedateien bereinigt.",
                 WorkflowService.AfterRestart(new FixOutcome("c", "Cleanup", true, CoreText.L("Fix.Outcome.ComponentStoreCleaned"))).Message);
         }
         finally { SupportedLanguages.Apply("en-US"); }
@@ -489,9 +489,9 @@ public sealed partial class LocalizationTests
         try
         {
             SupportedLanguages.Apply("de");
-            Assert.StartsWith("SFC wurde nicht ausgef\u00FChrt, da ein anderer Wartungs- oder Reparaturvorgang l\u00E4uft (zum Beispiel DISM",
+            Assert.StartsWith($"SFC wurde nicht ausgef\u00FChrt, weil {OsTerminology.CurrentOsName} mit einer anderen Reparatur oder einem Update besch\u00E4ftigt ist (zum Beispiel DISM",
                 RemotePCDiagnostics.Core.Areas.SfcVerifyOnlyModule.NoResultReason("There is a servicing or repair operation in progress", 1));
-            Assert.StartsWith("DISM endete ohne Ausgabe (Exitcode 5)", RemotePCDiagnostics.Core.Areas.DismScanHealthModule.NoResultReason("", 5));
+            Assert.StartsWith("DISM wurde beendet, ohne etwas zu pr\u00FCfen (Code 5)", RemotePCDiagnostics.Core.Areas.DismScanHealthModule.NoResultReason("", 5));
             Assert.Equal("Nichts r\u00FCckg\u00E4ngig zu machen.", new UndoAllResult([]).Summary);
         }
         finally { SupportedLanguages.Apply("en-US"); }
@@ -681,7 +681,7 @@ public sealed partial class LocalizationTests
         {
             CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("en-US");
             var english = texts.Select(t => t.Text()).ToArray();
-            Assert.EndsWith(" component store repaired. No restart needed.", english[0]); // starts with the OS the tests run on
+            Assert.Contains("repair files fixed. No restart needed.", english[0]);
             foreach (var code in Tier1SatelliteCodes)
             {
                 CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(code);

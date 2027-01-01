@@ -1147,7 +1147,7 @@ public static class HardwareQaCertificate
         int pages)
     {
         AppendPageHead(sb, s, b, "qa-stress-appendix", "Detailed Stress & Thermal Telemetry",
-            "Time-series load, temperature, and fan telemetry recorded during hardware stress verification", pages, pages);
+            Localization.CoreText.L("Cert.StressAppendixDetail"), pages, pages);
 
         sb.Append("<div class=\"stress-grid\">");
         for (var i = 0; i < charts.Count; i++)

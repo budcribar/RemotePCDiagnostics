@@ -338,9 +338,8 @@ public sealed class GpuMemoryModule(
         ], SortKeys: [e.ByteOffset.ToString("D16", CultureInfo.InvariantCulture), null, null, null, null, null])).ToList();
         var note = r.Outcome switch
         {
-            GpuMemoryOutcome.ErrorsFound => "The graphics memory didn't hold what was written. That causes artifacts, crashes and freezes in games and video. "
-                + "Run the test again to confirm; if it fails again the graphics card (or, for built-in graphics, the PC's memory) needs repair or replacement."
-                + (r.Errors > r.FirstErrors.Count ? $" The first {r.FirstErrors.Count} wrong values are listed." : ""),
+            GpuMemoryOutcome.ErrorsFound => Localization.CoreText.L("GpuMemory.ErrorsFound")
+                + (r.Errors > r.FirstErrors.Count ? " " + Localization.CoreText.L("GpuMemory.FirstErrorsListed", r.FirstErrors.Count) : ""),
             GpuMemoryOutcome.DriverReset => $"Windows reset the graphics driver while its memory was being tested ({r.Reason}). Update the graphics driver and run it again; "
                 + "if it keeps happening, the graphics hardware may be faulty. Crashes & unexpected restarts shows the driver resets Windows logged.",
             GpuMemoryOutcome.Hung => "A test step never finished. Restart the PC, update the graphics driver and run it again.",

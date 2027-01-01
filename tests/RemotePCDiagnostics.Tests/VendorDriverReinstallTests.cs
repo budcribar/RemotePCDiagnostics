@@ -773,7 +773,7 @@ public class VendorDriverReinstallTests
                 FingerprintDevice, new FakeForcer(FingerprintIds, 0, problemCode: 43, reboot: false), TimeSpan.Zero);
             Assert.Equal(1, res.ExitCode);
             Assert.Contains("Code 43", res.StdErr);
-            Assert.Contains("Restart Windows", res.StdErr);
+            Assert.Contains($"Restart {RemotePCDiagnostics.Core.Localization.OsTerminology.CurrentOsName}", res.StdErr);
 
             // No INF in the package fits the device: HP's own installer runs, and the failure says forced INF reinstall did not run (NOT hardware/firmware).
             var sha2 = await StageHpAsync(dir.FullName, ct);
@@ -868,7 +868,7 @@ public class VendorDriverReinstallTests
 
         Assert.Equal(1, res.ExitCode);
         Assert.Contains("Code 43", res.StdErr);
-        Assert.Contains("Restart Windows", res.StdErr);
+        Assert.Contains($"Restart {RemotePCDiagnostics.Core.Localization.OsTerminology.CurrentOsName}", res.StdErr);
     }
 
     [Fact]

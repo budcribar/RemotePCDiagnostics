@@ -45,7 +45,7 @@ public class EthernetPortPageTests : BunitContext
         page.Press("[data-testid='ethernet-start-btn']");
 
         page.WaitForAssertion(() => Assert.Equal(DiagnosticStatus.Ok, store.Get(ModuleSlugs.EthernetPort).Status));
-        page.WaitForAssertion(() => Assert.Contains("100 sent, 100 counted out, 100 counted back in", page.Find("[data-testid='ethernet-frames']").TextContent));
+        page.WaitForAssertion(() => Assert.Contains("100 sent, 100 went out, 100 came back", page.Find("[data-testid='ethernet-frames']").TextContent));
         Assert.StartsWith("Loopback passed on Ethernet at 100 Mbps", page.Find("[data-testid='ethernet-status']").TextContent.Trim());
     }
 

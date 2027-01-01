@@ -550,17 +550,17 @@ public sealed class NpuTestModule(INpuIo io, ILogger? log = null, ISensorProvide
     {
         double? gflops = res is { Kind: NpuWorkloadKind.MatMulComputeShader, AverageMs: > 0 } ? 2.0 * MatrixSizeOf(res) / (res.AverageMs * 1e6) : null;
         double? slow = res is { Kind: NpuWorkloadKind.MatMulComputeShader, AverageMs: > 0 } && cpuMs > 0 ? res.AverageMs / cpuMs : null;
-        var tempSuffix = maxTempC is { } mt ? $", peak {mt:0}°C" : "";
+        var tempSuffix = maxTempC is { } mt ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Npu.PeakSuffix", mt.ToString("0", CultureInfo.InvariantCulture)) : "";
         var msg = v switch
         {
             NpuVerdict.DriverProblem => $"Driver problem: {(d.ProblemCode is { } c and not 0 ? NpuDetection.ProblemText(c) : $"status {d.Status}")}. Reinstall or update the NPU driver.",
-            NpuVerdict.NoAdapter => "Driver is installed and working properly, but this NPU does not expose a DirectX compute adapter so this test couldn't run a Direct3D workload on it.",
+            NpuVerdict.NoAdapter => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Npu.NoAdapter"),
             NpuVerdict.TimedOut => "The NPU didn't finish its workload in time (driver hang?). The test stopped waiting.",
             NpuVerdict.WorkloadFailed => $"The workload failed on the NPU{(detail is { Length: > 0 } ? ": " + detail : ".")}",
             NpuVerdict.Mismatch => $"The NPU returned wrong results (max error {err:0.####} vs CPU, limit {MaxAbsError}).",
             NpuVerdict.Slow => $"The NPU works but is {slow:0}× slower than the CPU reference ({RemotePCDiagnostics.Core.History.MeasurementFormat.Significant(res!.AverageMs, CultureInfo.InvariantCulture)} ms vs {RemotePCDiagnostics.Core.History.MeasurementFormat.Significant(cpuMs, CultureInfo.InvariantCulture)} ms).",
-            NpuVerdict.SmokeOnly => $"Driver healthy; the NPU accepted and completed {res!.Iterations} work submissions (avg {RemotePCDiagnostics.Core.History.MeasurementFormat.Significant(res.AverageMs, CultureInfo.InvariantCulture)} ms{tempSuffix}). This NPU only runs ML operators (no compute shaders), so the math wasn't checked.",
-            NpuVerdict.Pass => $"Passed: {res!.Iterations} matrix multiplies, results match the CPU, {gflops:0.0} GFLOPS ({RemotePCDiagnostics.Core.History.MeasurementFormat.Significant(res.AverageMs, CultureInfo.InvariantCulture)} ms each{tempSuffix}).",
+            NpuVerdict.SmokeOnly => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Npu.SmokeOnly", res!.Iterations, RemotePCDiagnostics.Core.History.MeasurementFormat.Significant(res.AverageMs, CultureInfo.InvariantCulture), tempSuffix),
+            NpuVerdict.Pass => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Npu.Pass", res!.Iterations, (gflops ?? 0).ToString("0.0", CultureInfo.InvariantCulture), RemotePCDiagnostics.Core.History.MeasurementFormat.Significant(res.AverageMs, CultureInfo.InvariantCulture), tempSuffix),
             _ => "No NPU found.",
         };
         return new NpuDeviceReport(d, v, msg, res?.Kind ?? NpuWorkloadKind.None, res?.FirstRunMs, res?.AverageMs, res?.Iterations ?? 0, gflops, cpuMs, slow, err,

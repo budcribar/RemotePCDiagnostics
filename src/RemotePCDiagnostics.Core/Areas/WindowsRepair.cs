@@ -245,12 +245,8 @@ public static class WindowsRepair
     {
         var what = code == PayloadNotFoundCode ? "repair payload not found" : "repair source not found";
         return fromImage
-            ? $"The Windows image doesn't have the files needed to repair the component store ({code}, {what}), so the store wasn't repaired. "
-                + "Next step: use an ISO of exactly this PC's Windows version and edition (an older or newer build doesn't match), "
-                + "or install the latest Windows cumulative update and repair from Windows Update again."
-            : $"Windows Update doesn't have the files needed to repair the component store ({code}, {what}), so the store wasn't repaired. "
-                + "Next step: mount a Windows ISO of the same version and edition as this PC, run the component store check again, "
-                + "then choose Repair from that image. Installing the latest Windows cumulative update, then repairing again, can also work.";
+            ? Localization.CoreText.L("Repair.ImageMissesFiles", code, what)
+            : Localization.CoreText.L("Repair.UpdateMissesFiles", code, what);
     }
 
     /// <summary>DISM /RestoreHealth output (English) + exit code → status and plain summary.</summary>
@@ -288,11 +284,11 @@ public static class WindowsRepair
         if (MatchesDismCode(o, exitCode, "0x800f0906", 0x800f0906))
             return "Windows couldn't download the repair files (0x800f0906). Check the internet connection and that Windows Update is reachable, then try again.";
         if (MatchesDismCode(o, exitCode, "0x800f0907", 0x800f0907))
-            return "The repair source is blocked by Group Policy (0x800F0907). Network access to Windows Update or the specified repair source is prohibited by policy.";
+            return Localization.CoreText.L("Repair.BlockedByPolicy");
         if (MatchesDismCode(o, exitCode, "0x800f0954", 0x800f0954))
-            return "Downloading repair files is blocked by policy (0x800f0954), e.g. WSUS or Group Policy. Allow Windows Update as a repair source or supply a /Source.";
+            return Localization.CoreText.L("Repair.BlockedByWsus");
         if (MatchesDismCode(o, exitCode, "0x80073712", 0x80073712))
-            return "The Windows component store is corrupted (0x80073712). A required component manifest is missing or damaged. Repair needs a matching Windows installation source (ISO / /Source).";
+            return Localization.CoreText.L("Repair.StoreCorrupt");
         if (MatchesDismCode(o, exitCode, "0x80070002", 0x80070002) || MatchesDismCode(o, exitCode, "0x80070003", 0x80070003))
             return "Windows could not find the specified file or path for repair (0x80070002/0x80070003). Check that the repair source path is valid and accessible.";
         return null;
@@ -323,14 +319,14 @@ public static class WindowsRepair
         var pending = Has(o, "system repair pending") || exitCode == RebootRequiredExitCode;
         var reboot = pending || (RebootText(o) && (repaired || cannot));
 
-        if (cannot) return (DiagnosticStatus.Error, "SFC found corrupt files but was unable to fix some of them. Run DISM RestoreHealth, restart, then run SFC again.", reboot);
+        if (cannot) return (DiagnosticStatus.Error, Localization.CoreText.L("Repair.SfcCannotFix"), reboot);
         if (pending) return (DiagnosticStatus.Warning, "A system repair is waiting for a restart; SFC runs again after the restart.", true);
         if (repaired) return (DiagnosticStatus.Ok, Localization.CoreText.L(reboot ? "Repair.SfcDoneRestart" : "Repair.SfcDone"), reboot);
         if (Has(o, "did not find any integrity violations")) return (DiagnosticStatus.Ok, Localization.CoreText.L("Repair.SfcClean"), reboot);
         // Localized output: trust the exit code plus CBS showing a finished verify without repairs.
         if (exitCode == 0 && sr.Any(l => Has(l, "Verify complete"))) return (DiagnosticStatus.Ok, Localization.CoreText.L("Repair.SfcNothing"), reboot);
         if (exitCode is null) return (DiagnosticStatus.Error, "SFC didn't finish (no exit code). " + ElevationService.AdminRepairHint, reboot);
-        return (DiagnosticStatus.Error, $"SFC couldn't confirm the repair (exit code {exitCode}). See the CBS.log excerpt.", reboot);
+        return (DiagnosticStatus.Error, Localization.CoreText.L("Repair.SfcUnconfirmed", exitCode), reboot);
     }
 
     private static bool SfcCannotRepair(string output, List<string> sr) =>

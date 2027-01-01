@@ -91,7 +91,7 @@ public static class Displays
     {
         if (!o.Available || o.Connector is DisplayConnector.Virtual or DisplayConnector.Wireless) return null;
         if (o.Edid is { } e) return e.Problem;
-        return o.Connector == DisplayConnector.Internal ? null : "The monitor didn't send its identity (no EDID): often the cable, an adapter or a KVM switch";
+        return o.Connector == DisplayConnector.Internal ? null : Localization.CoreText.L("Display.NoIdentity");
     }
 
     /// <summary>Connected but inactive is a warning, except for a laptop's built-in screen while another display is active (clamshell / lid closed).</summary>
@@ -235,8 +235,8 @@ public static class DisplayAnalysis
         var bad = rows.Count(r => r.Level == AreaLevel.Warning);
         cards.Add(new("edid", "Monitor identity (EDID)", bad > 0 ? AreaLevel.Warning : AreaLevel.Ok,
             bad > 0 ? $"{Plural(bad, "monitor")} with a missing or damaged EDID" : "Every monitor identifies itself correctly",
-            bad > 0 ? "A missing or damaged EDID usually means a bad cable, adapter or KVM switch: the system may pick the wrong resolution"
-                : "The identity block each monitor sends over the cable: its name, native mode and checksum",
+            bad > 0 ? Localization.CoreText.L("Display.IdentityBad")
+                : Localization.CoreText.L("Display.IdentityOk"),
             ["Display", "Connected by", "Version", "Size", "EDID"], rows));
         if (bad > 0) parts.Add(bad == 1 ? Localization.CoreText.L("Summary.EdidProblemOne") : Localization.CoreText.L("Summary.EdidProblemMany", bad));
     }

@@ -240,11 +240,11 @@
             ]
           }
         ],
-        "note": "Turns on Defender's potentially unwanted app (PUA) blocking (the Settings toggle under Windows Security > App & browser control > Reputation-based protection). Some download helpers and toolbars may be blocked; you can allow one in Windows Security > Protection history.",
+        "note": "Turns on Microsoft Defender's blocking of potentially unwanted apps. The switch is in Windows Security > App & browser control > Reputation-based protection. Some download helpers and toolbars may be blocked; you can allow one in Windows Security > Protection history.",
         "actions": [
           {
             "kind": "ApplySecuritySetting",
-            "buttonText": "Turn on PUA blocking",
+            "buttonText": "Block potentially unwanted apps",
             "target": "pua",
             "targetLabel": "Potentially unwanted app blocking"
           }
@@ -310,7 +310,7 @@
             "level": "Neutral",
             "values": [
               "Why it matters",
-              "Microsoft Defender checks suspicious files against Microsoft's cloud threat intelligence in real time to block brand-new malware before definition updates arrive."
+              "Microsoft Defender checks suspicious files online, so it can block brand-new malware sooner."
             ]
           }
         ],
@@ -330,7 +330,7 @@
           {
             "level": "Ok",
             "values": [
-              "Block password theft from the Windows sign-in process (LSASS)",
+              "Stop programs from stealing passwords out of Windows' memory",
               "On (blocks)"
             ]
           },
@@ -370,11 +370,11 @@
             ]
           }
         ],
-        "note": "Turns on 5 Microsoft Defender rules: Block password theft from the Windows sign-in process (LSASS); Block abuse of vulnerable signed drivers; Block scripts that hide what they do (obfuscated); Block Office apps from starting other programs; Block programs in email attachments and webmail. Rarely, an Office add-in or an old script tool is blocked; Windows Security shows a notice when that happens.",
+        "note": "Turns on 5 Microsoft Defender rules: Stop programs from stealing passwords out of Windows' memory; Block abuse of vulnerable signed drivers; Block scripts that hide what they do (obfuscated); Block Office apps from starting other programs; Block programs in email attachments and webmail. Rarely, an Office add-in or an old script tool is blocked; Windows Security shows a notice when that happens.",
         "actions": [
           {
             "kind": "ApplySecuritySetting",
-            "buttonText": "Turn on 5 protection rules",
+            "buttonText": "Turn on 5 extra protection rules",
             "target": "asr",
             "targetLabel": "Attack Surface Reduction rules"
           }
@@ -407,11 +407,11 @@
             ]
           }
         ],
-        "note": "Turns off LLMNR with the Windows policy (EnableMulticast = 0). Normal DNS keeps working.",
+        "note": "Turns off the old name lookup (LLMNR). Websites and normal network names keep working.",
         "actions": [
           {
             "kind": "ApplySecuritySetting",
-            "buttonText": "Turn off LLMNR",
+            "buttonText": "Turn off an old network name lookup (LLMNR)",
             "target": "llmnr",
             "targetLabel": "Local name lookups (LLMNR)"
           }
@@ -472,7 +472,7 @@
             ]
           }
         ],
-        "note": "Turns off AutoRun on all drives (policy NoDriveTypeAutoRun = 255). You can still open a drive yourself in File Explorer.",
+        "note": "Turns off AutoRun on all drives. You can still open a drive yourself in File Explorer.",
         "actions": [
           {
             "kind": "ApplySecuritySetting",
@@ -509,11 +509,11 @@
             ]
           }
         ],
-        "note": "Turns off insecure guest logons with the Windows policy (AllowInsecureGuestAuth = 0), so shared folders need a user name and password. An older network drive (NAS) that only allows guest access stops opening until you set a password on it. Not ticked by default for that reason.",
+        "note": "Turns off shared folders without a password, so each one needs a user name and password. An older network drive (NAS) that only allows guest access stops opening until you set a password on it. Not ticked by default for that reason.",
         "actions": [
           {
             "kind": "ApplySecuritySetting",
-            "buttonText": "Turn off insecure guest logons",
+            "buttonText": "Block shared folders that need no password",
             "target": "guest-logons",
             "targetLabel": "Network drive guest logons"
           }

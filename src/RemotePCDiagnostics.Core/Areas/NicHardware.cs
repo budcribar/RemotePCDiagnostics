@@ -382,8 +382,7 @@ public static class NicHardware
             Row(a, mac == MacProblem.None ? AreaLevel.Ok : AreaLevel.Error, "Hardware address",
                 mac == MacProblem.None ? $"{NicAddress.Format(burned)} · valid" : $"{(burned.Length > 0 ? NicAddress.Format(burned) + " · " : "")}{NicAddress.Describe(mac)}",
                 mac == MacProblem.None ? null
-                    : "A card's own address is programmed into it at the factory. A blank, all-zero or placeholder address usually means its memory "
-                      + "(EEPROM) is corrupt: the card can clash with other PCs on the network or not work at all. Replace the card, or the board it's on.");
+                    : Localization.CoreText.L("Nic.AddressBad"));
 
             // 2. Device Manager: a problem code, and the interrupt a PCI card needs.
             if (snapshot.Devices is { } devices)
@@ -396,7 +395,7 @@ public static class NicHardware
                     Row(a, ResourceCodes.Contains(device.ProblemCode) ? AreaLevel.Error : AreaLevel.Warning, "Device status",
                         $"The card {ProblemText(device.ProblemCode)} (code {device.ProblemCode})",
                         ResourceCodes.Contains(device.ProblemCode)
-                            ? "Windows couldn't give the card the memory range or interrupt it needs. Update the BIOS, reseat or move the card, and turn off devices it may clash with."
+                            ? Localization.CoreText.L("Nic.NoResources")
                             : null);
                 else if (snapshot.InterruptsRead && IsPci(device.DeviceId) && device.Interrupts.Count == 0)
                     Row(a, AreaLevel.Warning, "Interrupt", "No interrupt assigned",
@@ -426,13 +425,13 @@ public static class NicHardware
                 var text = NetworkAdapter.FormatSpeed(speed) + (forced ? $" · set by hand to {setting!.DisplayValue}" : "");
                 Row(a, slow ? AreaLevel.Warning : AreaLevel.Ok, "Link speed", slow ? $"{text} on a gigabit card" : text,
                     slow ? forced
-                            ? "The card's Speed & Duplex setting holds it below gigabit. Set it back to Auto Negotiation unless the switch needs it."
+                            ? Localization.CoreText.L("Nic.SpeedSettingSlow")
                             : "The card can run at 1 Gbps or more but agreed a slower link. Usually the cable (a damaged pair, or an old Cat 5 one), the wall socket or the switch port: try another cable and port."
                         : null);
             }
             if (a.FullDuplex is { } full)
                 Row(a, full ? AreaLevel.Ok : AreaLevel.Warning, "Duplex", full ? "Full duplex" : "Half duplex",
-                    full ? null : "Half duplex sends and receives in turn, with collisions and slow transfers. Usually a speed setting forced on one end only, or a hub.");
+                    full ? null : Localization.CoreText.L("Nic.HalfDuplex"));
 
             // 4. Live pings: the card's own address, then its DHCP server (the far end of the cable).
             if (pings is not null && pings.TryGetValue(a.Name, out var series))
@@ -442,7 +441,7 @@ public static class NicHardware
                     var own = p.Target == "Own address";
                     var pingLevel = p.Replies == p.Sent ? AreaLevel.Ok : own && p.Replies == 0 ? AreaLevel.Error : p.Replies == 0 ? AreaLevel.Neutral : AreaLevel.Warning;
                     Row(a, pingLevel, $"Ping {p.Target.ToLowerInvariant()}", $"{p.Address} · {p.Replies} of {p.Sent} replied",
-                        own && p.Replies == 0 ? "The PC didn't answer a ping to its own address on this card: its network stack can't send and receive here. Reset the adapter or reinstall its driver."
+                        own && p.Replies == 0 ? Localization.CoreText.L("Nic.OwnPingFailed")
                         : !own && p.Replies == 0 ? "No reply. Some routers don't answer ping; compare with the Reachability card." : null);
                 }
             }

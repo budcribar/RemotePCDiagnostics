@@ -39,9 +39,9 @@ public class WindowsRepairTests
     [InlineData("0x800f0915", "payload")]
     [InlineData("0x800f081f", "source")]
     [InlineData("0x800f0906", "internet")]
-    [InlineData("0x800f0907", "policy")]
-    [InlineData("0x800f0954", "policy")]
-    [InlineData("0x80073712", "component store")]
+    [InlineData("0x800f0907", "organization's settings")]
+    [InlineData("0x800f0954", "organization's settings")]
+    [InlineData("0x80073712", "damaged")]
     [InlineData("0x80070002", "path")]
     public void Dism_KnownErrors_HavePlainHints(string code, string word)
     {
@@ -91,8 +91,8 @@ public class WindowsRepairTests
         Assert.Equal(DiagnosticStatus.Error, st);
         Assert.Contains("0x800F0915", sum);
         Assert.Contains("repair payload not found", sum);
-        Assert.Contains("wasn't repaired", sum);
-        Assert.Contains("Next step: mount a Windows ISO", sum);
+        Assert.Contains("nothing was repaired", sum);
+        Assert.Contains($"Mount (double-click) a {RemotePCDiagnostics.Core.Localization.OsTerminology.CurrentOsName} ISO file", sum);
         Assert.Contains("Repair from that image", sum);
     }
 
@@ -103,7 +103,7 @@ public class WindowsRepairTests
         var (st, sum, _) = WindowsRepair.ParseDism("The operation failed.", unchecked((int)0x80004005), PayloadLog);
         Assert.Equal(DiagnosticStatus.Error, st);
         Assert.Contains("0x800F0915", sum);
-        Assert.Contains("Next step", sum);
+        Assert.Contains("Mount (double-click)", sum);
         Assert.Contains("Package_for_RollupFix~31bf3856ad364e35~amd64~~26100.2314.1.10", sum);
     }
 
@@ -120,9 +120,9 @@ public class WindowsRepairTests
         var (st, sum, _) = WindowsRepair.ParseDism("Error: 0x800f081f\nThe source files could not be found.", unchecked((int)0x800f081f), fromImage: true);
         Assert.Equal(DiagnosticStatus.Error, st);
         Assert.Contains("0x800F081F", sum);
-        Assert.Contains("The Windows image doesn't have the files", sum);
-        Assert.Contains("exactly this PC's Windows version and edition", sum);
-        Assert.DoesNotContain("mount a Windows ISO", sum);
+        Assert.Contains("image doesn't have the files", sum);
+        Assert.Contains($"exactly this PC's {RemotePCDiagnostics.Core.Localization.OsTerminology.CurrentOsName} version and edition", sum);
+        Assert.DoesNotContain("Mount (double-click)", sum);
     }
 
     [Theory]

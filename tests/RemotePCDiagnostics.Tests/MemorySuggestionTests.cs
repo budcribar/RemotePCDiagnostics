@@ -784,7 +784,7 @@ public class MemorySuggestionTests
         await s.ScanAsync();
         var sug = s.Suggestions.Single(x => x.Id == "svc-diagtrack");
         var r = await s.ApplyAsync(sug, sug.Actions.Single(a => a.Type == MemoryActionType.SetServiceDisabled));
-        Assert.Contains("was AutomaticDelayed", r.Message);
+        Assert.Contains("was Automatic (delayed start)", r.Message);
         Assert.Equal("Disabled", sys.StartTypes["DiagTrack"]);
         var undo = s.Undos.Single();
         Assert.Equal("AutomaticDelayed", undo.Previous);

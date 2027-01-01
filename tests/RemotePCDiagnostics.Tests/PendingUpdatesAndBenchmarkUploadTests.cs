@@ -1020,7 +1020,7 @@ public sealed class PendingUpdatesAndBenchmarkUploadTests
         var unauth = new BenchmarkUploader(CreateBenchmarkService(run), new AppServices(Preferences: prefs, ShopRelay: CreateRelayClient((_, _, _) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.Unauthorized)))), session);
         await unauth.UploadAsync();
         Assert.True(unauth.Failed);
-        Assert.Contains("rejected", unauth.Message ?? "");
+        Assert.Contains("didn't accept the shop's API key", unauth.Message ?? "");
 
         var pay = new BenchmarkUploader(CreateBenchmarkService(run), new AppServices(Preferences: prefs, ShopRelay: CreateRelayClient((_, _, _) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.PaymentRequired)))), session);
         await pay.UploadAsync();

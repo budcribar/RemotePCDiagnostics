@@ -279,13 +279,14 @@ public sealed class BiosAgentElevationTests
     }
 
     [Theory]
-    [InlineData("hp", BiosAgentInstallModes.HpSoftPaq, "sp150000.exe", false, AgentBiosOperations.HpFlasherNotFound)]
-    [InlineData("hp", BiosAgentInstallModes.HpSoftPaq, "sp150000.exe", true, AgentBiosOperations.HpFlasherNotFound)]
-    [InlineData("lenovo", BiosAgentInstallModes.LenovoPackageSilent, "n32uj20w.exe", false, AgentBiosOperations.LenovoFlasherNotFound)]
-    [InlineData("lenovo", BiosAgentInstallModes.LenovoPackageSilent, "n32uj20w.exe", true, AgentBiosOperations.LenovoFlasherNotFound)]
+    [InlineData("hp", BiosAgentInstallModes.HpSoftPaq, "sp150000.exe", false)]
+    [InlineData("hp", BiosAgentInstallModes.HpSoftPaq, "sp150000.exe", true)]
+    [InlineData("lenovo", BiosAgentInstallModes.LenovoPackageSilent, "n32uj20w.exe", false)]
+    [InlineData("lenovo", BiosAgentInstallModes.LenovoPackageSilent, "n32uj20w.exe", true)]
     public async Task Pipe_RunBiosInstaller_SfxWithoutInnerFlasher_FailsWithoutRunningThePackageAgain(
-        string vendorId, string mode, string fileName, bool allowReboot, string expectedError)
+        string vendorId, string mode, string fileName, bool allowReboot)
     {
+        var expectedError = vendorId == "hp" ? AgentBiosOperations.HpFlasherNotFound : AgentBiosOperations.LenovoFlasherNotFound;
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(20));
         using var userDir = new TempStagingDir();
         using var adminRoot = new TempStagingDir();

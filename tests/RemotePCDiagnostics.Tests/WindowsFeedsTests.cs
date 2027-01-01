@@ -253,7 +253,7 @@ public class WindowsFeedsTests
         var s = svc.Suggestions.Single(x => x.Id == "search-highlights");
         var r = await svc.ApplyAsync(s, s.Actions[0]);
         Assert.True(r.Success, r.Message);
-        Assert.Contains("couldn't be changed", r.Message);
+        Assert.Contains("may still look on", r.Message);
         Assert.Equal(Policy, Assert.Single(j.All).Target);
     }
 

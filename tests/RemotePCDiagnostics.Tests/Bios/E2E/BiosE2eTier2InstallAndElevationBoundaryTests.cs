@@ -384,7 +384,7 @@ public sealed class BiosE2eTier2InstallAndElevationBoundaryTests
         var reqVerify = new BiosInstallRequest(identity, identity.CurrentBios, targetNoHash, Approved: true, VerifyHash: true);
         var evalB = BiosInstallSafetyEvaluator.Evaluate(StubSafetyProbe.SafeLaptop(bitLockerActive: false), reqVerify, caps);
         Assert.True(evalB.Passed);
-        Assert.Contains(evalB.Warnings, w => w.Contains("Authenticode", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains(evalB.Warnings, w => w.Contains("digital signature is checked", StringComparison.OrdinalIgnoreCase));
     }
 
     [Theory]

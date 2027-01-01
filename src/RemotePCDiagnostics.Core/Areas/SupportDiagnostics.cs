@@ -82,7 +82,7 @@ public sealed class SupportDiagnostics(IProcessLauncher launcher, SystemCommandR
         catch (HttpRequestException ex)
         {
             observations.Add(new(probe, ex.HttpRequestError == HttpRequestError.SecureConnectionError
-                ? "TLS connection failed. Check the clock, certificate, or network inspection." : "No HTTP response was received."));
+                ? Localization.CoreText.L("Support.SecureConnectionFailed") : "No HTTP response was received."));
         }
         catch (SocketException) { observations.Add(new(probe, "Could not connect to the server port")); }
     }

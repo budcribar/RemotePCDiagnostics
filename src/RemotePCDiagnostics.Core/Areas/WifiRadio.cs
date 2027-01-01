@@ -268,7 +268,7 @@ public static class WifiRadio
                 : "Fresh scan · strongest access point per network";
         var baseNote = networks.Count > MaxNetworksShown
             ? $"The {MaxNetworksShown} strongest of {networks.Count} networks are shown."
-            : "Signal is the strongest access point's RSSI. Above −67 dBm is good, below −75 dBm is weak.";
+            : Localization.CoreText.L("Wifi.SignalNote");
         var scanNote = crowding is { IsCrowded: true }
             ? $"{crowding.Suggestion}. {baseNote}"
             : baseNote;

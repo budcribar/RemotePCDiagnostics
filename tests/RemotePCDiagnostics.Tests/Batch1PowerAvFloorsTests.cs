@@ -188,7 +188,7 @@ public sealed class Batch1PowerAvFloorsTests
 
         if (expectWarningNote)
         {
-            Assert.Contains($"Configured maximum processor state on AC is {acCap}%", planCard.Note ?? "");
+            Assert.Contains($"limits the processor to {acCap}% when plugged in", planCard.Note ?? "");
             Assert.DoesNotContain("Turbo Boost is off", planCard.Note ?? "", StringComparison.OrdinalIgnoreCase);
         }
     }

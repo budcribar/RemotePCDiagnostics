@@ -231,7 +231,7 @@ public sealed partial class MsiBiosUpdateProvider : IBiosUpdateProvider
     {
         var root = doc.RootElement;
         if (root.ValueKind is not (JsonValueKind.Object or JsonValueKind.Array))
-            return BiosLatestInfo.Failed(VendorId, "MSI BIOS catalog returned an unexpected JSON root type.");
+            return BiosLatestInfo.Failed(VendorId, Localization.CoreText.L("Bios.ListUnreadable", "MSI"));
 
         var parsedCurrent = ParseMsiVersion(current.Version);
         if (!parsedCurrent.IsBeta && current.Metadata is not null)
@@ -279,7 +279,7 @@ public sealed partial class MsiBiosUpdateProvider : IBiosUpdateProvider
         if (compatibleTrusted.Count == 0)
         {
             if (compatibleUntrusted.Count > 0 || rejectedUntrusted.Count > 0)
-                return BiosLatestInfo.Failed(VendorId, "MSI BIOS catalog returned BIOS download URL(s) that failed HTTPS/domain security validation.");
+                return BiosLatestInfo.Failed(VendorId, Localization.CoreText.L("Bios.LinksUnsafe", "MSI"));
 
             if (sawAnyBiosEntry && sawOnlyBeta)
                 return BiosLatestInfo.Unsupported(VendorId, $"MSI BIOS catalog for '{productToken}' contains only beta/pre-release BIOS entries.");

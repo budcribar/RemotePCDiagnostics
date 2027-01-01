@@ -47,7 +47,7 @@ public class RemoteLinkInfoTests
         Assert.Equal("Connecting to server…", RemoteLinkInfo.StatusText(RemoteSessionState.Connecting, s));
         Assert.Equal("Ready. Share this link:", RemoteLinkInfo.StatusText(RemoteSessionState.Ready, s));
         Assert.Equal("Remote user connected", RemoteLinkInfo.StatusText(RemoteSessionState.RemoteUserConnected, s));
-        Assert.Equal("Disconnected from relay server: relay.peakswc.com:34544", RemoteLinkInfo.StatusText(RemoteSessionState.Disconnected, s));
+        Assert.Equal("Lost the connection to the remote support server: relay.peakswc.com:34544", RemoteLinkInfo.StatusText(RemoteSessionState.Disconnected, s));
         var warn = RemoteLinkInfo.StatusText(RemoteSessionState.Unreachable, s);
         Assert.Equal("Couldn't reach the server yet: relay.peakswc.com:34544. Check your internet connection; still trying…", warn);
         Assert.True(RemoteLinkInfo.IsWarning(RemoteSessionState.Unreachable));
@@ -97,7 +97,7 @@ public class RemoteLinkInfoTests
     public void DisconnectedHtml_NamesTheServer_AndEncodesIt()
     {
         var html = RemoteLinkInfo.DisconnectedHtml(new Uri("https://relay.peakswc.com:34544"));
-        Assert.Contains("Disconnected from relay server", html);
+        Assert.Contains("Lost the connection to the remote support server", html);
         Assert.Contains("relay.peakswc.com:34544", html);
         Assert.StartsWith("<!DOCTYPE html>", html);
         Assert.DoesNotContain("<script", html, StringComparison.OrdinalIgnoreCase);

@@ -185,7 +185,7 @@ public class NpuTests
         Assert.Equal(NpuVerdict.Pass, d.Verdict);
         Assert.True(d.Gflops > 0);
         Assert.Equal(0, d.MaxAbsError);
-        Assert.Contains("GFLOPS", r.Message);
+        Assert.Contains("billion math ops/sec", r.Message);
     }
 
     [Fact]
