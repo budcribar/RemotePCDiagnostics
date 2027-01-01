@@ -338,6 +338,16 @@ public static partial class ClientReport
         return RedundantCantBeUndone().Replace(text, "").Trim();
     }
 
+    /// <summary>The verdicts of checks this PC has no hardware for. They can come from the Agent, in Windows' language.</summary>
+    private static readonly string[] UnavailableCheckKeys =
+    [
+        "Workflow.SkippedOutsideWorkflow", "Workflow.FixUnavailable", "Sensors.None", "Sensors.NoneQuiet", "Fingerprint.Outcome.NotSupported",
+        "Area.ChargerReplug.NotReported", "Area.WifiConnect.NoAdapter", "Core.Audio.VerdictNoDevice", "Core.Cool.NoCpuTempHeadline",
+        "Core.Cool.FanControlNotSupported", "Core.GpuMem.NotSupportedNonWin", "Core.GpuMem.NotSupportedWin", "Core.GpuMem.NoneTested",
+        "Core.Webcam.NoDevice", "Core.Webcam.IrNotSupported", "Core.Diag.SkippedUnavailable",
+        "Summary.CoolingUnavailable", "Summary.DevSetupSkipped", "Summary.DeviceSensorsNone",
+    ];
+
     /// <summary>Returns true for checks that were turned off, skipped, or could not run because the hardware is unsupported/absent on this PC.</summary>
     private static bool IsTurnedOffCheck(WorkflowCheckItem c)
     {
@@ -349,17 +359,10 @@ public static partial class ClientReport
             || msg.StartsWith("Not supported:", StringComparison.OrdinalIgnoreCase)
             || msg.StartsWith("Not available on this PC", StringComparison.OrdinalIgnoreCase)
             || msg.Contains("No graphics chip could be tested", StringComparison.OrdinalIgnoreCase)
-            || msg.Contains("No temperature or fan sensors", StringComparison.OrdinalIgnoreCase)
-            || msg.Contains("Keine Temperatur- oder Lüftersensoren", StringComparison.OrdinalIgnoreCase))
+            || msg.Contains("No temperature or fan sensors", StringComparison.OrdinalIgnoreCase))
             return true;
 
-        // Also match localized unavailable / skipped messages for the active culture.
-        var coolingUnavailable = Localization.CoreText.L("Summary.CoolingUnavailable");
-        var devSetupSkipped = Localization.CoreText.L("Summary.DevSetupSkipped");
-        var deviceSensorsNone = Localization.CoreText.L("Summary.DeviceSensorsNone");
-        return string.Equals(msg, coolingUnavailable, StringComparison.OrdinalIgnoreCase)
-            || string.Equals(msg, devSetupSkipped, StringComparison.OrdinalIgnoreCase)
-            || string.Equals(msg, deviceSensorsNone, StringComparison.OrdinalIgnoreCase);
+        return Localization.CoreText.SaysAny(msg, UnavailableCheckKeys);
     }
 
     /// <summary>Verdict code for an intake report: ATTENTION when any active check errored, WARN when any warned, else PASS.</summary>

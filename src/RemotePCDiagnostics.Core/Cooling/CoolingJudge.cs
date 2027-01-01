@@ -204,7 +204,7 @@ public static class CoolingJudge
             return new(FansCard, title, AreaLevel.Warning, Localization.CoreText.L("Core.Cool.StillHeating", fanText, rise.ToString("0.#", CultureInfo.InvariantCulture), Secs(r.SettleSeconds)),
                 meta, columns, rows, Note: Localization.CoreText.L("Core.Cool.StillHeatingNote"));
         var levelText = double.IsNaN(peakTemp) ? "" : $" and the CPU leveled off at {C(peakTemp)}";
-        return new(FansCard, title, AreaLevel.Ok, $"Passed: {fanText}{levelText}", meta, columns, rows);
+        return new(FansCard, title, AreaLevel.Ok, $"{PassedLabel}{fanText}{levelText}", meta, columns, rows);
     }
 
     /// <summary>The maker's fan control: no maker this app knows lets Windows apps set fan speeds, so it is reported, not run.</summary>
@@ -301,13 +301,30 @@ public static class CoolingJudge
 
     internal static AreaRow Row(AreaLevel level, string measure, string value) => new(level, [measure, value]);
 
+    /// <summary>"Passed: " in the current language, as the passed verdicts start.</summary>
+    internal static string PassedLabel
+    {
+        get
+        {
+            var text = Localization.CoreText.L("Core.Cool.IdlePassed");
+            return Localization.CoreText.SplitLabel(text) is { } split ? text[..split.DetailStart] : "Passed: ";
+        }
+    }
+
+    /// <summary>A passed verdict without its "Passed: ", so several fit behind one.</summary>
+    internal static string WithoutPassedLabel(string headline)
+    {
+        var label = PassedLabel;
+        return headline.StartsWith(label, StringComparison.Ordinal) ? headline[label.Length..] : headline;
+    }
+
     private static string Cap(string s) => s.Length == 0 ? s : char.ToUpperInvariant(s[0]) + s[1..];
 
     /// <summary>The whole verdict of a <see cref="Compact"/> card again ("label: sentence").</summary>
     public static string Verdict(AreaCard c)
     {
         var first = c.Meta.Split(" · ")[0];
-        return c.Headline.Length <= MaxLabel && first.Length > 0 && !c.Headline.Contains(": ", StringComparison.Ordinal) ? $"{c.Headline}: {first}" : c.Headline;
+        return c.Headline.Length <= MaxLabel && first.Length > 0 && Localization.CoreText.SplitLabel(c.Headline) is null ? $"{c.Headline}: {first}" : c.Headline;
     }
 
     /// <summary>The longest verdict label <see cref="Compact"/> keeps as a card's headline.</summary>
@@ -319,9 +336,8 @@ public static class CoolingJudge
     /// </summary>
     public static AreaCard Compact(AreaCard c)
     {
-        var i = c.Headline.IndexOf(": ", StringComparison.Ordinal);
-        if (i <= 0 || i > MaxLabel) return c;
-        var detail = c.Headline[(i + 2)..].Trim(); // the card list capitalizes it
-        return c with { Headline = c.Headline[..i], Meta = string.IsNullOrWhiteSpace(c.Meta) ? detail : detail + " · " + c.Meta };
+        if (Localization.CoreText.SplitLabel(c.Headline) is not { LabelEnd: > 0 and <= MaxLabel } split) return c;
+        var detail = c.Headline[split.DetailStart..].Trim(); // the card list capitalizes it
+        return c with { Headline = c.Headline[..split.LabelEnd], Meta = string.IsNullOrWhiteSpace(c.Meta) ? detail : detail + " · " + c.Meta };
     }
 }

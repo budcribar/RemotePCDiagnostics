@@ -16,14 +16,17 @@ public static partial class OsTerminology
     public static bool IsNonWindows => !OperatingSystem.IsWindows() && !SimulationMode.IsOn;
 
     /// <summary>Short user-facing OS name for the current host ("Windows", "Ubuntu", "Fedora", "Linux", "macOS", ...).</summary>
-    public static string CurrentOsName => IsNonWindows ? DetectedOsName.Value : "Windows";
+    public static string CurrentOsName => IsNonWindows && !KeepWindowsWording ? DetectedOsName.Value : "Windows";
+
+    /// <summary>Tests only: keeps the Windows wording on any OS, so the expected texts are the same on Linux as on Windows.</summary>
+    internal static bool KeepWindowsWording { get; set; }
 
     /// <summary>
     /// Adapts <paramref name="text"/> for the current host OS. On Windows (or a simulated Windows PC) returns
     /// <paramref name="text"/> unchanged.
     /// </summary>
     public static string Adapt(string text) =>
-        IsNonWindows && !string.IsNullOrEmpty(text)
+        IsNonWindows && !KeepWindowsWording && !string.IsNullOrEmpty(text)
         && (text.Contains("Windows", StringComparison.Ordinal) || text.Contains("DISM", StringComparison.Ordinal))
             ? AdaptFor(text, DetectedOsName.Value)
             : text;

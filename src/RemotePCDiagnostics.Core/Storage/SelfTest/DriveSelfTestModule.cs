@@ -298,12 +298,12 @@ public sealed class DriveSelfTestModule(
         {
             var lba = thisRun.FailingLba is { } l ? $" at LBA {l.ToString(CultureInfo.InvariantCulture)}" : "";
             var seg = thisRun.Segment is { } sg ? $" (segment {sg})" : "";
-            return new(id, d.Label, AreaLevel.Error, $"{Cap(what)} failed: {SelfTestDecoder.Describe(o).Replace("Failed: ", "").Replace("Failed ", "").ToLowerInvariant()}{seg}{lba}", meta, columns, rows,
+            return new(id, d.Label, AreaLevel.Error, $"{Cap(what)} failed: {SelfTestDecoder.FailureDetail(o)}{seg}{lba}", meta, columns, rows,
                 Note: Localization.CoreText.L("Core.Storage.SelfTestFaultNote"))
             { RunCheck = new AreaCheckLink(ModuleSlugs.DriveHealth, "Check drive health") };
         }
         if (SelfTestDecoder.IsInterrupted(o) || o == SelfTestOutcome.Unknown)
-            return new(id, d.Label, AreaLevel.Warning, $"{Cap(what)} {(o == SelfTestOutcome.Unknown ? "ended with an unknown result code" : SelfTestDecoder.Describe(o).ToLowerInvariant())}; run it again",
+            return new(id, d.Label, AreaLevel.Warning, $"{Cap(what)} {(o == SelfTestOutcome.Unknown ? "ended with an unknown result code" : SelfTestDecoder.LowerFirst(SelfTestDecoder.Describe(o)))}; run it again",
                 meta, columns, rows, Note: o == SelfTestOutcome.InterruptedByReset ? Localization.CoreText.L("Core.Storage.SelfTestInterruptedNote") : null);
         if (earlierFailure is not null)
             return new(id, d.Label, AreaLevel.Warning, $"{Cap(what)} passed, but the drive's log shows a failed {earlierFailure.TestName.ToLowerInvariant()} self-test at {Hours(earlierFailure)}",

@@ -1860,7 +1860,7 @@ public sealed class AgentHubWorker(
         {
             if (_options.UpdateRpcd is null)
             {
-                var notSupported = RemotePCDiagnostics.Core.Localization.CoreText.L("Agent.Update.NotSupported");
+                const string notSupported = "This agent cannot install RPCD updates."; // The portal recognizes this text, so it stays English.
                 await writeAsync(new AgentMessage
                 {
                     UpdateRpcd = new UpdateRpcdProgress
@@ -1946,7 +1946,7 @@ public sealed class AgentHubWorker(
         {
             if (_options.UninstallRpcd is null)
             {
-                var notSupported = RemotePCDiagnostics.Core.Localization.CoreText.L("Agent.Uninstall.NotSupported");
+                const string notSupported = "This agent cannot uninstall RPCD remotely."; // The portal recognizes this text, so it stays English.
                 await writeAsync(new AgentMessage
                 {
                     UninstallRpcd = new UninstallRpcdProgress

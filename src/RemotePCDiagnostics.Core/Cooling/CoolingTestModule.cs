@@ -385,8 +385,8 @@ public sealed class CoolingTestModule(
         var status = AreaReport.Worst(cards.Select(c => c.Level));
         var judged = cards.Where(c => c.Id is CoolingJudge.IdleCard or CoolingJudge.FansCard or CoolingJudge.ModesCard).ToList();
         var worst = judged.Where(c => c.Level is AreaLevel.Error).Concat(judged.Where(c => c.Level is AreaLevel.Warning)).FirstOrDefault();
-        var passed = judged.Where(c => c.Level == AreaLevel.Ok).Select(c => c.Headline.StartsWith("Passed: ", StringComparison.Ordinal) ? c.Headline["Passed: ".Length..] : c.Headline).ToList();
-        var summary = worst is not null ? worst.Headline : passed.Count > 0 ? "Passed: " + string.Join(" · ", passed) : "Cooling test finished";
+        var passed = judged.Where(c => c.Level == AreaLevel.Ok).Select(c => CoolingJudge.WithoutPassedLabel(c.Headline)).ToList();
+        var summary = worst is not null ? worst.Headline : passed.Count > 0 ? CoolingJudge.PassedLabel + string.Join(" · ", passed) : "Cooling test finished";
         var metrics = new List<KeyMetric>();
         if (CoolingJudge.Median(idle.Where(s => s.CpuC is not null && (s.LoadPercent is not { } l || l < _r.LowLoadPercent)).Select(s => s.CpuC!.Value)) is { } it)
             metrics.Add(new("cooling.idle-cpu", "CPU temperature at low load", Math.Round(it), "°C", MetricTrend.LowerIsBetter));

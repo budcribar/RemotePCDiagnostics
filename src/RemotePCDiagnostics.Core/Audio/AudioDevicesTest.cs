@@ -144,10 +144,10 @@ public static class AudioDevicesTest
     private static string? KeepHint(AudioDeviceRow old, AudioDeviceRow updated)
     {
         if (old.Hint is null) return updated.Hint;
-        if (updated.Muted != true && old.Hint.Contains("muted", StringComparison.OrdinalIgnoreCase))
+        if (updated.Muted != true && Localization.CoreText.SaysAny(old.Hint, "Core.Audio.HintMicMuted", "Core.Audio.HintSpeakerMuted"))
             return updated.Hint;
         var low = updated.Flow == AudioFlow.Output ? LowOutputVolume : LowInputVolume;
-        if ((updated.Volume is not { } nv || nv >= low) && old.Hint.Contains("very low", StringComparison.OrdinalIgnoreCase))
+        if ((updated.Volume is not { } nv || nv >= low) && Localization.CoreText.SaysAny(old.Hint, "Core.Audio.HintMicLow", "Core.Audio.HintSpeakerLow"))
             return updated.Hint;
         return old.Hint;
     }

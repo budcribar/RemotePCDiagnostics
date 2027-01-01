@@ -3081,7 +3081,7 @@ Para deshacer se necesita la aprobación de un administrador. Ejecute --undo-all
     <value>{0} ya no se iniciará con Windows. Seguirá funcionando cuando la abras.</value>
   </data>
   <data name="Fix.Outcome.StartupDisabledUser" xml:space="preserve">
-    <value>{0} ya no se iniciará con Windows (solo para tu cuenta).</value>
+    <value>{0} ya no se iniciará con Windows (solo para su cuenta).</value>
   </data>
   <data name="Fix.Outcome.StoreUndo" xml:space="preserve">
     <value>Al deshacer se reinstala desde Microsoft Store para la cuenta conectada (requiere internet); no se restauran sus ajustes ni datos.</value>
@@ -3216,7 +3216,7 @@ Para deshacer se necesita la aprobación de un administrador. Ejecute --undo-all
     <value>(+{0} más)</value>
   </data>
   <data name="Fix.Outcome.RestartToFinish" xml:space="preserve">
-    <value>Reinicia el PC para finalizar.</value>
+    <value>Reinicie el PC para terminar.</value>
   </data>
   <data name="Fix.Outcome.RepairRanOutOfTime" xml:space="preserve">
     <value>{0} seguía trabajando después de {1} minutos, por lo que se detuvo. Puede ocurrir después de limpiar el almacén de componentes o de una actualización de Windows. Reinicie el PC e inténtelo de nuevo.</value>
@@ -3471,7 +3471,7 @@ Para deshacer se necesita la aprobación de un administrador. Ejecute --undo-all
     <value>El inicio de {0} se restauró a {1}.</value>
   </data>
   <data name="Undo.TurnedBackOn" xml:space="preserve">
-    <value>{0} se activó de nuevo. Efecto completo tras reiniciar.</value>
+    <value>{0} se activó de nuevo. Surte efecto completo tras reiniciar.</value>
   </data>
   <data name="Undo.NothingToUndo" xml:space="preserve">
     <value>No hay nada que deshacer.</value>
@@ -5082,7 +5082,7 @@ Para deshacer se necesita la aprobación de un administrador. Ejecute --undo-all
     <value>No había ningún reinicio programado activo para cancelar.</value>
   </data>
   <data name="Fix.Outcome.PnpUtilReboot" xml:space="preserve">
-    <value>{0} Reinicie el equipo para terminar.</value>
+    <value>{0} Reinicie el PC para terminar.</value>
   </data>
   <data name="Fix.Fail.PnpUtilExit" xml:space="preserve">
     <value>{0} (código de salida de pnputil {1}).</value>
@@ -5838,7 +5838,7 @@ Para deshacer se necesita la aprobación de un administrador. Ejecute --undo-all
     <value>Surte pleno efecto la próxima vez que inicie sesión.</value>
   </data>
   <data name="Opt.UndoTakesFullEffectRestart" xml:space="preserve">
-    <value>Deshacer lo vuelve a activar. Surte pleno efecto después de reiniciar.</value>
+    <value>Deshacer lo vuelve a activar. Surte efecto completo tras reiniciar.</value>
   </data>
   <data name="Opt.AiVm.ClaudeWhat" xml:space="preserve">
     <value>El servicio de VM de Claude Desktop (CoworkVMService) inicia una máquina virtual Linux en segundo plano que usan algunas funciones de Claude.</value>
@@ -6135,7 +6135,7 @@ Para deshacer se necesita la aprobación de un administrador. Ejecute --undo-all
     <value>Windows no conservó la directiva de Inicio rápido {0}</value>
   </data>
   <data name="Opt.BrowserBg.StartupBoostOffPart" xml:space="preserve">
-    <value>Inicio rápido desactivado para todos en este PC (Edge mostrará &quot;administrado por tu organización&quot;)</value>
+    <value>Inicio rápido desactivado para todos en este PC (Edge mostrará &quot;administrado por su organización&quot;)</value>
   </data>
   <data name="Opt.BrowserBg.UndoStartupBoostDenied" xml:space="preserve">
     <value>Windows no permitió volver a activar el Inicio rápido (se necesitan permisos de administrador).</value>
@@ -6192,7 +6192,7 @@ Para deshacer se necesita la aprobación de un administrador. Ejecute --undo-all
     <value>¿Impedir que {0} se ejecute en segundo plano? Seguirá abriéndose con normalidad cuando lo inicie.</value>
   </data>
   <data name="Opt.BrowserBg.ConfirmBoost" xml:space="preserve">
-    <value>¿Impedir que {0} se ejecute en segundo plano? Seguirá abriéndose con normalidad cuando lo inicie. Se necesitan permisos de administrador; Edge mostrará &quot;administrado por tu organización&quot;.</value>
+    <value>¿Impedir que {0} se ejecute en segundo plano? Seguirá abriéndose con normalidad cuando lo inicie. Se necesitan permisos de administrador; Edge mostrará &quot;administrado por su organización&quot;.</value>
   </data>
   <data name="Opt.Vs.RestartWhy" xml:space="preserve">
     <value>Visual Studio está usando {0}{1}. Tiende a crecer durante una sesión larga; reiniciarlo libera memoria.</value>
@@ -6333,13 +6333,13 @@ Para deshacer se necesita la aprobación de un administrador. Ejecute --undo-all
     <value>¿Desactivar los extras en línea opcionales de Office para esta cuenta? Desaparecerán las imágenes en línea, Búsqueda inteligente, el tiempo en Outlook y la Office Store para complementos; OneDrive, SharePoint y la coautoría siguen funcionando. Deshacer los devuelve.</value>
   </data>
   <data name="Opt.BrowserExt.StepManaged" xml:space="preserve">
-    <value>{0} mostrará &quot;Administrado por tu organización&quot; en su menú y configuración. Se debe a esta lista de bloqueo; nada más de {0} está administrado.</value>
+    <value>{0} mostrará &quot;Administrado por su organización&quot; en su menú y configuración. Se debe a esta lista de bloqueo; nada más de {0} está administrado.</value>
   </data>
   <data name="Opt.BrowserExt.StepUndo" xml:space="preserve">
     <value>Deshacer quita la entrada de la lista de bloqueo y {0} vuelve a activar {1} por sí solo (si no lo hace, reinstálelo desde la tienda).</value>
   </data>
   <data name="Opt.BrowserExt.Confirm" xml:space="preserve">
-    <value>¿Desactivar {0} en {1} para todos en este PC? No podrá reinstalarse hasta que deshaga esto, y {1} mostrará &quot;Administrado por tu organización&quot;. Se necesitan permisos de administrador.</value>
+    <value>¿Desactivar {0} en {1} para todos en este PC? No podrá reinstalarse hasta que deshaga esto, y {1} mostrará &quot;Administrado por su organización&quot;. Se necesitan permisos de administrador.</value>
   </data>
   <data name="Opt.BrowserExt.Note" xml:space="preserve">
     <value>Surte efecto en un minuto o la próxima vez que se inicie {0}.</value>
@@ -10827,7 +10827,7 @@ Para deshacer se necesita la aprobación de un administrador. Ejecute --undo-all
     <value>El asistente de actualización elevado no está disponible.</value>
   </data>
   <data name="Update.InstallingViaAgent" xml:space="preserve">
-    <value>Descargando e instalando la actualización mediante el agente elevado...</value>
+    <value>Descargando e instalando la actualización mediante el Agent elevado...</value>
   </data>
   <data name="Update.HelperDisconnected" xml:space="preserve">
     <value>El asistente de actualización elevado se desconectó.</value>
@@ -10863,7 +10863,7 @@ Para deshacer se necesita la aprobación de un administrador. Ejecute --undo-all
     <value>No se publicó ningún instalador de RPCD.</value>
   </data>
   <data name="Update.CannotTellAgentInstalled" xml:space="preserve">
-    <value>No se pudo determinar si el servicio del agente está instalado. La actualización no se instaló. {0}</value>
+    <value>No se pudo determinar si el servicio del Agent está instalado. La actualización no se instaló. {0}</value>
   </data>
   <data name="Update.CannotCompareVersions" xml:space="preserve">
     <value>No se puede determinar si {0} es más reciente que {1}. No se instaló nada.</value>
@@ -10887,7 +10887,7 @@ Para deshacer se necesita la aprobación de un administrador. Ejecute --undo-all
     <value>No se pudo verificar el MSI del Agent. La actualización no se instaló.</value>
   </data>
   <data name="Update.InstalledWithAgentReconnecting" xml:space="preserve">
-    <value>RPCD {0} está instalado (antes {1}). El servicio del agente es {2}. La aplicación se está reconectando.</value>
+    <value>RPCD {0} está instalado (antes {1}). El servicio del Agent es {2}. La aplicación se está reconectando.</value>
   </data>
   <data name="Update.InstalledReconnecting" xml:space="preserve">
     <value>RPCD {0} está instalado (antes {1}). La aplicación se está reconectando.</value>
@@ -10917,10 +10917,10 @@ Para deshacer se necesita la aprobación de un administrador. Ejecute --undo-all
     <value>RPCD {0} no es la versión {1} actual ({2}). Las compilaciones continuas anteriores se reemplazan cuando se publica una más reciente.</value>
   </data>
   <data name="Update.AgentVersionMismatch" xml:space="preserve">
-    <value>RPCD {0} está instalado, pero el servicio del agente es {1} en lugar de {2}.</value>
+    <value>RPCD {0} está instalado, pero el servicio del Agent es {1} en lugar de {2}.</value>
   </data>
   <data name="Update.AgentRestartedWhileWaiting" xml:space="preserve">
-    <value>El agente se reinició mientras la actualización esperaba a que el PC estuviera libre. No se instaló nada. Solicite la actualización de nuevo.</value>
+    <value>El Agent se reinició mientras la actualización esperaba a que el PC estuviera libre. No se instaló nada. Solicite la actualización de nuevo.</value>
   </data>
   <data name="Update.AgentMsiExitedWithCode" xml:space="preserve">
     <value>El MSI del Agent terminó con el código {0}.</value>
@@ -11555,14 +11555,8 @@ Para deshacer se necesita la aprobación de un administrador. Ejecute --undo-all
   <data name="Agent.Launch.LinuxNobodySignedIn" xml:space="preserve">
     <value>Nadie ha iniciado sesión en un escritorio en este equipo.</value>
   </data>
-  <data name="Agent.Update.NotSupported" xml:space="preserve">
-    <value>Este agente no puede instalar actualizaciones de RPCD.</value>
-  </data>
   <data name="Agent.Update.NoneRequested" xml:space="preserve">
     <value>No se ha solicitado ninguna actualización de RPCD.</value>
-  </data>
-  <data name="Agent.Uninstall.NotSupported" xml:space="preserve">
-    <value>Este agente no puede desinstalar RPCD de forma remota.</value>
   </data>
   <data name="Agent.Uninstall.NoneRequested" xml:space="preserve">
     <value>No se ha solicitado ninguna desinstalación de RPCD.</value>

@@ -3216,7 +3216,7 @@
     <value>（另有 {0} 个）</value>
   </data>
   <data name="Fix.Outcome.RestartToFinish" xml:space="preserve">
-    <value>请重启电脑以完成安装。</value>
+    <value>请重启电脑以完成。</value>
   </data>
   <data name="Fix.Outcome.RepairRanOutOfTime" xml:space="preserve">
     <value>{0} 在 {1} 分钟后仍未完成，因此已停止。在清理组件存储或安装 Windows 更新后可能会出现这种情况。请重新启动电脑，然后重试。</value>
@@ -3522,7 +3522,7 @@
     <value>SFC 发现了损坏的文件并已修复。</value>
   </data>
   <data name="Repair.SfcDoneRestart" xml:space="preserve">
-    <value>SFC 发现了损坏的文件并已修复。请重启电脑以完成修复。</value>
+    <value>SFC 发现了损坏的文件并已修复。请重启电脑以完成。</value>
   </data>
   <data name="Repair.SfcClean" xml:space="preserve">
     <value>SFC 未发现损坏的系统文件。</value>
@@ -6741,7 +6741,7 @@
     <value>转储文件缺失或无法访问。</value>
   </data>
   <data name="Area.CrashDump.AdminRequired" xml:space="preserve">
-    <value>读取此转储文件需要管理员权限。请连接管理员代理或以管理员身份运行 Remote PC Diagnostics，然后重试。</value>
+    <value>读取此转储文件需要管理员权限。请连接 Agent 或以管理员身份运行 Remote PC Diagnostics，然后重试。</value>
   </data>
   <data name="Area.CrashDump.DebuggerFailed" xml:space="preserve">
     <value>调试器无法启动或未在三分钟内完成。</value>
@@ -6840,7 +6840,7 @@
     <value>目标驱动器或文件夹“{0}”不存在。</value>
   </data>
   <data name="Area.DiskSpace.PreviousWindowsNote" xml:space="preserve">
-    <value>这是升级 Windows 后保留的旧版 Windows 安装，以便您回退。请在“磁盘健康与可用空间”页面的“可删除的缓存和残留文件”下使用“以前的 Windows 安装 (Windows.old)”将其移除：这将通过代理运行 Windows 自带的磁盘清理。请勿手动删除其中的文件。Windows 也会在升级约 10 天后自动删除它。</value>
+    <value>这是升级 Windows 后保留的旧版 Windows 安装，以便您回退。请在“磁盘健康与可用空间”页面的“可删除的缓存和残留文件”下使用“以前的 Windows 安装 (Windows.old)”将其移除：这将通过 Agent 运行 Windows 自带的磁盘清理。请勿手动删除其中的文件。Windows 也会在升级约 10 天后自动删除它。</value>
   </data>
   <data name="Area.DiskSpace.TopFolderMeta" xml:space="preserve">
     <value>最大文件夹：{0}（占用磁盘 {1}）</value>
@@ -7410,19 +7410,19 @@
     <value>过去 24 小时内无记录</value>
   </data>
   <data name="Area.Support.ClockSyncNeedsAdmin" xml:space="preserve">
-    <value>同步 Windows 时钟需要管理员权限（代理）。</value>
+    <value>同步 Windows 时钟需要管理员权限（Agent）。</value>
   </data>
   <data name="Area.Support.ClockPhaseOffset" xml:space="preserve">
     <value>上次报告的相位偏移：{0:+0.000;-0.000;0.000} 秒</value>
   </data>
   <data name="Area.CmdRunner.AgentRunError" xml:space="preserve">
-    <value>代理无法运行 {0}：{1}</value>
+    <value>Agent 无法运行 {0}：{1}</value>
   </data>
   <data name="Area.CmdRunner.AgentNotRunning" xml:space="preserve">
-    <value>代理未运行 {0}。请检查 Remote PC Diagnostics Agent 服务是否正在运行并已连接。</value>
+    <value>Agent 未运行 {0}。请检查 Remote PC Diagnostics Agent 服务是否正在运行并已连接。</value>
   </data>
   <data name="Area.CmdRunner.AgentChangeFailed" xml:space="preserve">
-    <value>代理无法执行此更改。{0}</value>
+    <value>Agent 无法执行此更改。{0}</value>
   </data>
   <data name="Area.Reboot.MemoryDropped" xml:space="preserve">
     <value>进程内存从 {0} 降至 {1}（释放了约 {2} 内存）</value>
@@ -8070,7 +8070,7 @@
     <value>仅找到默认的 localhost 条目（或注释）。</value>
   </data>
   <data name="Mod.WinMaint.RestoreNeedsAgent" xml:space="preserve">
-    <value>需要代理程序才能读取还原点</value>
+    <value>需要 Agent 才能读取还原点</value>
   </data>
   <data name="Mod.WinMaint.RestoreTightWithLast" xml:space="preserve">
     <value>还原点存储上限较小 · 最近：{0}</value>
@@ -8097,7 +8097,7 @@
     <value>本地网络中的电脑和互联网上的电脑</value>
   </data>
   <data name="Mod.WinMaint.RestoreRequiresAgentNote" xml:space="preserve">
-    <value>读取还原点历史记录需要代理程序。</value>
+    <value>读取还原点历史记录需要 Agent。</value>
   </data>
   <data name="Mod.WinMemTest.Description" xml:space="preserve">
     <value>安排 Windows 内存诊断在 Windows 启动前测试全部内存，并在重启后报告结果。</value>
@@ -8118,7 +8118,7 @@
     <value>已安排的 Windows 内存诊断未生成结果。</value>
   </data>
   <data name="Mod.WinMemTest.NeedsAgent" xml:space="preserve">
-    <value>需要代理程序才能自动安排启动内存测试。</value>
+    <value>需要 Agent 才能自动安排启动内存测试。</value>
   </data>
   <data name="Mod.WinMemTest.NoneRecordedYet" xml:space="preserve">
     <value>尚未记录任何 Windows 内存诊断结果。请在下方安排启动测试。</value>
@@ -10827,7 +10827,7 @@
     <value>提升权限的更新助手不可用。</value>
   </data>
   <data name="Update.InstallingViaAgent" xml:space="preserve">
-    <value>正在通过提升权限的代理下载并安装更新...</value>
+    <value>正在通过提升权限的 Agent 下载并安装更新...</value>
   </data>
   <data name="Update.HelperDisconnected" xml:space="preserve">
     <value>提升权限的更新助手已断开连接。</value>
@@ -10863,7 +10863,7 @@
     <value>未发布任何 RPCD 安装程序。</value>
   </data>
   <data name="Update.CannotTellAgentInstalled" xml:space="preserve">
-    <value>无法确定是否已安装代理服务。更新未安装。{0}</value>
+    <value>无法确定是否已安装 Agent 服务。更新未安装。{0}</value>
   </data>
   <data name="Update.CannotCompareVersions" xml:space="preserve">
     <value>无法确定 {0} 是否比 {1} 更新。未安装任何内容。</value>
@@ -10887,7 +10887,7 @@
     <value>无法验证 Agent MSI。更新未安装。</value>
   </data>
   <data name="Update.InstalledWithAgentReconnecting" xml:space="preserve">
-    <value>已安装 RPCD {0}（原为 {1}）。代理服务版本为 {2}。应用正在重新连接。</value>
+    <value>已安装 RPCD {0}（原为 {1}）。Agent 服务版本为 {2}。应用正在重新连接。</value>
   </data>
   <data name="Update.InstalledReconnecting" xml:space="preserve">
     <value>已安装 RPCD {0}（原为 {1}）。应用正在重新连接。</value>
@@ -10917,10 +10917,10 @@
     <value>RPCD {0} 不是当前的 {1} 发布版本（{2}）。发布新版本后，旧的滚动构建将被替换。</value>
   </data>
   <data name="Update.AgentVersionMismatch" xml:space="preserve">
-    <value>已安装 RPCD {0}，但代理服务版本为 {1} 而非 {2}。</value>
+    <value>已安装 RPCD {0}，但 Agent 服务版本为 {1} 而非 {2}。</value>
   </data>
   <data name="Update.AgentRestartedWhileWaiting" xml:space="preserve">
-    <value>在等待电脑空闲期间代理已重启。未安装任何内容。请重新请求更新。</value>
+    <value>在等待电脑空闲期间 Agent 已重启。未安装任何内容。请重新请求更新。</value>
   </data>
   <data name="Update.AgentMsiExitedWithCode" xml:space="preserve">
     <value>Agent MSI 已退出，退出代码 {0}。</value>
@@ -11555,14 +11555,8 @@
   <data name="Agent.Launch.LinuxNobodySignedIn" xml:space="preserve">
     <value>此电脑上无人登录桌面环境。</value>
   </data>
-  <data name="Agent.Update.NotSupported" xml:space="preserve">
-    <value>此代理无法安装 RPCD 更新。</value>
-  </data>
   <data name="Agent.Update.NoneRequested" xml:space="preserve">
     <value>尚未请求任何 RPCD 更新。</value>
-  </data>
-  <data name="Agent.Uninstall.NotSupported" xml:space="preserve">
-    <value>此代理无法远程卸载 RPCD。</value>
   </data>
   <data name="Agent.Uninstall.NoneRequested" xml:space="preserve">
     <value>尚未请求任何 RPCD 卸载。</value>

@@ -14,5 +14,8 @@ internal static class BunitTestSetup
 
         // bUnit's default 1s WaitForAssertion timeout is too tight under parallel CI + Coverlet load.
         BunitContext.DefaultWaitTimeout = TimeSpan.FromSeconds(5);
+
+        // The expected texts are written for Windows; without this they read "Ubuntu" when the suite runs on Linux.
+        Core.Localization.OsTerminology.KeepWindowsWording = true;
     }
 }

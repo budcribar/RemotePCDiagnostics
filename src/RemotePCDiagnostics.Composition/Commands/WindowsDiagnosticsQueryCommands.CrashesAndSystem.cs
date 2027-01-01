@@ -1202,7 +1202,8 @@ public sealed partial class WindowsDiagnosticsQueryCommands
         {
             var err = FirstLine(res.StdErr) ?? FirstLine(res.StdOut) ?? $"powercfg exited with {res.ExitCode}.";
             var isAgentError = (!commands.HasAdminRights && !commands.IsScripted)
-                || err.StartsWith("The Agent", StringComparison.OrdinalIgnoreCase);
+                || err.StartsWith("The Agent", StringComparison.OrdinalIgnoreCase)
+                || global::RemotePCDiagnostics.Core.Localization.CoreText.SaysAny(err, "Area.CmdRunner.AgentRunError", "Area.CmdRunner.AgentNotRunning", "Area.CmdRunner.AgentChangeFailed");
             return isAgentError ? AgentUnavailable(err) : Failed(err);
         }
 

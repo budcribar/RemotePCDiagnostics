@@ -100,16 +100,28 @@ public static class FixAccess
     private static bool NeedsCleanup(AreaCard card) =>
         IsAgentOnlyCard(card) || HasHint(card) || card.Rows.Any(r => IsAgentOnlyRow(r) || RowHasHint(r));
 
+    private static readonly string[] NeedsAgentKeys =
+    [
+        "Core.Cool.NeedsAgent", "Core.Sensor.NeedsAgent", "Core.Storage.SelfTestNeedsAgent", "Core.Usb.BiosNeedsAgent",
+    ];
+
+    private static readonly string[] NeedsAgentEmptyKeys = ["Mod.WinMaint.RestoreNeedsAgent", "Mod.WinMemTest.NeedsAgent", "Core.Cool.InstallAgentToSwitch"];
+
+    private static bool SaysNeedsAgent(string? text) => Localization.CoreText.SaysAny(text, NeedsAgentKeys);
+
     private static bool IsAgentOnlyCard(AreaCard card) =>
         card.Headline.StartsWith("Needs the Agent", StringComparison.OrdinalIgnoreCase)
         || card.Headline.StartsWith("Skipped: Needs the Agent", StringComparison.OrdinalIgnoreCase)
+        || SaysNeedsAgent(card.Headline) || Localization.CoreText.SaysAny(card.Headline, "Mod.WinMaint.RestoreNeedsAgent", "Mod.WinMemTest.NeedsAgent")
         || (card.Rows.Count == 0 && (card.EmptyText?.StartsWith("Needs the Agent", StringComparison.OrdinalIgnoreCase) == true
             || card.EmptyText?.StartsWith("Install the Agent", StringComparison.OrdinalIgnoreCase) == true
+            || SaysNeedsAgent(card.EmptyText) || Localization.CoreText.SaysAny(card.EmptyText, NeedsAgentEmptyKeys)
             || card.ErrorText?.Contains(Session.ElevationService.AdminRepairHint, StringComparison.Ordinal) == true));
 
     private static bool IsAgentOnlyRow(AreaRow row) =>
         row.Values.Any(v => v.Equals("Needs the Agent", StringComparison.OrdinalIgnoreCase)
-            || v.StartsWith("Needs the Agent:", StringComparison.OrdinalIgnoreCase));
+            || v.StartsWith("Needs the Agent:", StringComparison.OrdinalIgnoreCase)
+            || SaysNeedsAgent(v));
 
     private static bool RowHasHint(AreaRow row) =>
         row.Values.Any(v => v.Contains(Session.ElevationService.AdminRepairHint, StringComparison.Ordinal));

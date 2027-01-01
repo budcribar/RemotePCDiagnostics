@@ -11555,14 +11555,8 @@ Undoing needs administrator approval. Run --undo-all again and choose Yes when W
   <data name="Agent.Launch.LinuxNobodySignedIn" xml:space="preserve">
     <value>Nobody is signed in to a desktop on this computer.</value>
   </data>
-  <data name="Agent.Update.NotSupported" xml:space="preserve">
-    <value>This agent cannot install RPCD updates.</value>
-  </data>
   <data name="Agent.Update.NoneRequested" xml:space="preserve">
     <value>No RPCD update has been requested.</value>
-  </data>
-  <data name="Agent.Uninstall.NotSupported" xml:space="preserve">
-    <value>This agent cannot uninstall RPCD remotely.</value>
   </data>
   <data name="Agent.Uninstall.NoneRequested" xml:space="preserve">
     <value>No RPCD uninstall has been requested.</value>

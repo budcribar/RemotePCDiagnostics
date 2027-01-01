@@ -790,6 +790,7 @@ public sealed partial class WorkflowService(
         foreach (var advice in new[]
                  {
                      Localization.CoreText.L("Fix.Outcome.RestartToFinish"), Localization.CoreText.L("Fix.Outcome.TakesFullEffectRestart"), Localization.CoreText.L("Fix.Outcome.Deferred"),
+                     Localization.CoreText.L("Opt.TakesEffectRestart"),
                      "Restart the PC to finish.", "Takes effect after the next restart.", "Takes full effect after a restart.",
                  })
             text = text.Replace(advice, "", StringComparison.Ordinal);

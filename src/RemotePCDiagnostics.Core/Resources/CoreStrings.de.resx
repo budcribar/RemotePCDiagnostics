@@ -3216,7 +3216,7 @@ Zum Rückgängigmachen ist die Zustimmung eines Administrators nötig. Führen S
     <value>(+{0} weitere)</value>
   </data>
   <data name="Fix.Outcome.RestartToFinish" xml:space="preserve">
-    <value>PC neu starten, um den Vorgang abzuschließen.</value>
+    <value>Starten Sie den PC neu, um den Vorgang abzuschließen.</value>
   </data>
   <data name="Fix.Outcome.RepairRanOutOfTime" xml:space="preserve">
     <value>{0} war nach {1} Minuten noch nicht fertig und wurde deshalb beendet. Das kann nach einer Bereinigung des Komponentenspeichers oder einem Windows-Update vorkommen. Starten Sie den PC neu und versuchen Sie es erneut.</value>
@@ -3471,7 +3471,7 @@ Zum Rückgängigmachen ist die Zustimmung eines Administrators nötig. Führen S
     <value>Starteinstellung von {0} auf {1} zurückgesetzt.</value>
   </data>
   <data name="Undo.TurnedBackOn" xml:space="preserve">
-    <value>{0} wieder eingeschaltet. Voll wirksam nach einem Neustart.</value>
+    <value>{0} wieder eingeschaltet. Wird nach einem Neustart vollständig wirksam.</value>
   </data>
   <data name="Undo.NothingToUndo" xml:space="preserve">
     <value>Nichts rückgängig zu machen.</value>
@@ -5082,7 +5082,7 @@ Zum Rückgängigmachen ist die Zustimmung eines Administrators nötig. Führen S
     <value>Es war kein geplanter Neustart zum Abbrechen aktiv.</value>
   </data>
   <data name="Fix.Outcome.PnpUtilReboot" xml:space="preserve">
-    <value>{0} Starten Sie den PC zum Abschließen neu.</value>
+    <value>{0} Starten Sie den PC neu, um den Vorgang abzuschließen.</value>
   </data>
   <data name="Fix.Fail.PnpUtilExit" xml:space="preserve">
     <value>{0} (pnputil-Exitcode {1}).</value>
@@ -11555,14 +11555,8 @@ Zum Rückgängigmachen ist die Zustimmung eines Administrators nötig. Führen S
   <data name="Agent.Launch.LinuxNobodySignedIn" xml:space="preserve">
     <value>Auf diesem Computer ist niemand an einer Desktop-Sitzung angemeldet.</value>
   </data>
-  <data name="Agent.Update.NotSupported" xml:space="preserve">
-    <value>Dieser Agent kann keine RPCD-Updates installieren.</value>
-  </data>
   <data name="Agent.Update.NoneRequested" xml:space="preserve">
     <value>Es wurde kein RPCD-Update angefordert.</value>
-  </data>
-  <data name="Agent.Uninstall.NotSupported" xml:space="preserve">
-    <value>Dieser Agent kann RPCD nicht per Fernzugriff deinstallieren.</value>
   </data>
   <data name="Agent.Uninstall.NoneRequested" xml:space="preserve">
     <value>Es wurde keine RPCD-Deinstallation angefordert.</value>

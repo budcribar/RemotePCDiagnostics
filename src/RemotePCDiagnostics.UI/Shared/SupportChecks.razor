@@ -112,7 +112,8 @@
 
     private static bool HasClockSyncIssue(IReadOnlyList<SupportObservation> observations) =>
         observations.Any(o => string.Equals(o.Name, "Windows time service", StringComparison.OrdinalIgnoreCase)
-            && (o.Result.Contains("not synchronized", StringComparison.OrdinalIgnoreCase)
+            && (CoreText.Says(o.Result, "Area.Support.ClockNotSynced")
+                || o.Result.Contains("not synchronized", StringComparison.OrdinalIgnoreCase)
                 || o.Result.Contains("unavailable", StringComparison.OrdinalIgnoreCase)));
 
     private async Task SyncClockAsync()

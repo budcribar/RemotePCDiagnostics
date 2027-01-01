@@ -3471,7 +3471,7 @@ Desfazer exige a aprovação de um administrador. Execute --undo-all novamente e
     <value>A configuração de inicialização de {0} foi restaurada para {1}.</value>
   </data>
   <data name="Undo.TurnedBackOn" xml:space="preserve">
-    <value>{0} ativado novamente. Efeito total após reiniciar.</value>
+    <value>{0} ativado novamente. Entra totalmente em vigor após reiniciar.</value>
   </data>
   <data name="Undo.NothingToUndo" xml:space="preserve">
     <value>Nada para desfazer.</value>
@@ -10827,7 +10827,7 @@ Desfazer exige a aprovação de um administrador. Execute --undo-all novamente e
     <value>O assistente de atualização elevado não está disponível.</value>
   </data>
   <data name="Update.InstallingViaAgent" xml:space="preserve">
-    <value>Baixando e instalando a atualização via agente elevado...</value>
+    <value>Baixando e instalando a atualização via Agent elevado...</value>
   </data>
   <data name="Update.HelperDisconnected" xml:space="preserve">
     <value>O assistente de atualização elevado foi desconectado.</value>
@@ -10863,7 +10863,7 @@ Desfazer exige a aprovação de um administrador. Execute --undo-all novamente e
     <value>Nenhum instalador do RPCD foi publicado.</value>
   </data>
   <data name="Update.CannotTellAgentInstalled" xml:space="preserve">
-    <value>Não foi possível verificar se o serviço do agente está instalado. A atualização não foi instalada. {0}</value>
+    <value>Não foi possível verificar se o serviço do Agent está instalado. A atualização não foi instalada. {0}</value>
   </data>
   <data name="Update.CannotCompareVersions" xml:space="preserve">
     <value>Não é possível determinar se {0} é mais recente que {1}. Nada foi instalado.</value>
@@ -10887,7 +10887,7 @@ Desfazer exige a aprovação de um administrador. Execute --undo-all novamente e
     <value>Não foi possível verificar o MSI do Agent. A atualização não foi instalada.</value>
   </data>
   <data name="Update.InstalledWithAgentReconnecting" xml:space="preserve">
-    <value>O RPCD {0} está instalado (era {1}). O serviço do agente é {2}. O aplicativo está reconectando.</value>
+    <value>O RPCD {0} está instalado (era {1}). O serviço do Agent é {2}. O aplicativo está reconectando.</value>
   </data>
   <data name="Update.InstalledReconnecting" xml:space="preserve">
     <value>O RPCD {0} está instalado (era {1}). O aplicativo está reconectando.</value>
@@ -10917,10 +10917,10 @@ Desfazer exige a aprovação de um administrador. Execute --undo-all novamente e
     <value>O RPCD {0} não é a versão {1} atual ({2}). Compilações contínuas mais antigas são substituídas quando uma mais recente é publicada.</value>
   </data>
   <data name="Update.AgentVersionMismatch" xml:space="preserve">
-    <value>O RPCD {0} está instalado, mas o serviço do agente está na versão {1} em vez de {2}.</value>
+    <value>O RPCD {0} está instalado, mas o serviço do Agent está na versão {1} em vez de {2}.</value>
   </data>
   <data name="Update.AgentRestartedWhileWaiting" xml:space="preserve">
-    <value>O agente foi reiniciado enquanto a atualização aguardava o PC ficar livre. Nada foi instalado. Solicite a atualização novamente.</value>
+    <value>O Agent foi reiniciado enquanto a atualização aguardava o PC ficar livre. Nada foi instalado. Solicite a atualização novamente.</value>
   </data>
   <data name="Update.AgentMsiExitedWithCode" xml:space="preserve">
     <value>O MSI do Agent encerrou com o código {0}.</value>
@@ -11555,14 +11555,8 @@ Desfazer exige a aprovação de um administrador. Execute --undo-all novamente e
   <data name="Agent.Launch.LinuxNobodySignedIn" xml:space="preserve">
     <value>Ninguém está conectado a uma área de trabalho neste computador.</value>
   </data>
-  <data name="Agent.Update.NotSupported" xml:space="preserve">
-    <value>Este agente não pode instalar atualizações do RPCD.</value>
-  </data>
   <data name="Agent.Update.NoneRequested" xml:space="preserve">
     <value>Nenhuma atualização do RPCD foi solicitada.</value>
-  </data>
-  <data name="Agent.Uninstall.NotSupported" xml:space="preserve">
-    <value>Este agente não pode desinstalar o RPCD remotamente.</value>
   </data>
   <data name="Agent.Uninstall.NoneRequested" xml:space="preserve">
     <value>Nenhuma desinstalação do RPCD foi solicitada.</value>

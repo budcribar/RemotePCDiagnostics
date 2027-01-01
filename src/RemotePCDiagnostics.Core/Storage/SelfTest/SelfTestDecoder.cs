@@ -211,6 +211,17 @@ public static class SelfTestDecoder
         _ => "Unknown result code",
     };
 
+    /// <summary>What failed, without the leading "Failed", for a sentence that already says so ("read element", "(the drive didn't say which part)").</summary>
+    public static string FailureDetail(SelfTestOutcome o)
+    {
+        var text = Describe(o);
+        if (Localization.CoreText.SplitLabel(text) is { } split) return text[split.DetailStart..];
+        var open = text.IndexOfAny(['(', '（']);
+        return open > 0 ? text[open..] : LowerFirst(text);
+    }
+
+    internal static string LowerFirst(string s) => s.Length == 0 ? s : char.ToLowerInvariant(s[0]) + s[1..];
+
     /// <summary>The bytes in <paramref name="hex"/> when it holds at least <paramref name="minBytes"/>; otherwise null.</summary>
     public static byte[]? Bytes(string? hex, int minBytes)
     {

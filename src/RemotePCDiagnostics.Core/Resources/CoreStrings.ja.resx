@@ -5082,7 +5082,7 @@
     <value>キャンセルできる予約済み再起動はありませんでした。</value>
   </data>
   <data name="Fix.Outcome.PnpUtilReboot" xml:space="preserve">
-    <value>{0} 完了するにはPCを再起動してください。</value>
+    <value>{0} 完了するには PC を再起動してください。</value>
   </data>
   <data name="Fix.Fail.PnpUtilExit" xml:space="preserve">
     <value>{0}（pnputil 終了コード {1}）。</value>
@@ -6741,7 +6741,7 @@
     <value>ダンプファイルが見つからないか、アクセスできません。</value>
   </data>
   <data name="Area.CrashDump.AdminRequired" xml:space="preserve">
-    <value>このダンプファイルの読み取りには管理者権限が必要です。管理者エージェントを接続するか、Remote PC Diagnosticsを管理者として実行して再試行してください。</value>
+    <value>このダンプファイルの読み取りには管理者権限が必要です。Agentを接続するか、Remote PC Diagnosticsを管理者として実行して再試行してください。</value>
   </data>
   <data name="Area.CrashDump.DebuggerFailed" xml:space="preserve">
     <value>デバッガーを起動できなかったか、3分以内に完了しませんでした。</value>
@@ -6840,7 +6840,7 @@
     <value>対象のドライブまたはフォルダー &apos;{0}&apos; が見つかりません。</value>
   </data>
   <data name="Area.DiskSpace.PreviousWindowsNote" xml:space="preserve">
-    <value>これはWindowsアップグレード後に元に戻せるよう保持されている以前のWindowsインストールです。「ドライブの健全性と空き容量」ページの「削除できるキャッシュと不要ファイル」にある「以前のWindowsインストール (Windows.old)」から削除してください（エージェント経由でWindowsのディスククリーンアップが実行されます）。手動で削除しないでください。アップグレードから約10日後にWindowsが自動削除します。</value>
+    <value>これはWindowsアップグレード後に元に戻せるよう保持されている以前のWindowsインストールです。「ドライブの健全性と空き容量」ページの「削除できるキャッシュと不要ファイル」にある「以前のWindowsインストール (Windows.old)」から削除してください（Agent経由でWindowsのディスククリーンアップが実行されます）。手動で削除しないでください。アップグレードから約10日後にWindowsが自動削除します。</value>
   </data>
   <data name="Area.DiskSpace.TopFolderMeta" xml:space="preserve">
     <value>最大フォルダー：{0}（ディスク上で {1}）</value>
@@ -7410,19 +7410,19 @@
     <value>過去24時間に記録なし</value>
   </data>
   <data name="Area.Support.ClockSyncNeedsAdmin" xml:space="preserve">
-    <value>Windowsの時計を同期するには管理者権限（エージェント）が必要です。</value>
+    <value>Windowsの時計を同期するには管理者権限（Agent）が必要です。</value>
   </data>
   <data name="Area.Support.ClockPhaseOffset" xml:space="preserve">
     <value>最後に報告された位相オフセット：{0:+0.000;-0.000;0.000} 秒</value>
   </data>
   <data name="Area.CmdRunner.AgentRunError" xml:space="preserve">
-    <value>エージェントが {0} を実行できませんでした：{1}</value>
+    <value>Agentが {0} を実行できませんでした：{1}</value>
   </data>
   <data name="Area.CmdRunner.AgentNotRunning" xml:space="preserve">
-    <value>エージェントが {0} を実行しませんでした。Remote PC Diagnostics Agentサービスが実行中で接続されているか確認してください。</value>
+    <value>Agentが {0} を実行しませんでした。Remote PC Diagnostics Agentサービスが実行中で接続されているか確認してください。</value>
   </data>
   <data name="Area.CmdRunner.AgentChangeFailed" xml:space="preserve">
-    <value>エージェントはこの変更を実行できませんでした。{0}</value>
+    <value>Agentはこの変更を実行できませんでした。{0}</value>
   </data>
   <data name="Area.Reboot.MemoryDropped" xml:space="preserve">
     <value>プロセスメモリが {0} から {1} に減少しました（RAM約 {2} を解放）</value>
@@ -8070,7 +8070,7 @@
     <value>既定の localhost エントリ（またはコメント）のみが見つかりました。</value>
   </data>
   <data name="Mod.WinMaint.RestoreNeedsAgent" xml:space="preserve">
-    <value>復元ポイントの読み取りにはエージェントが必要です</value>
+    <value>復元ポイントの読み取りにはAgentが必要です</value>
   </data>
   <data name="Mod.WinMaint.RestoreTightWithLast" xml:space="preserve">
     <value>復元ポイントの保存容量上限が小さいです · 最新: {0}</value>
@@ -8097,7 +8097,7 @@
     <value>ローカルネットワーク上の PC とインターネット上の PC</value>
   </data>
   <data name="Mod.WinMaint.RestoreRequiresAgentNote" xml:space="preserve">
-    <value>復元ポイント履歴の読み取りにはエージェントが必要です。</value>
+    <value>復元ポイント履歴の読み取りにはAgentが必要です。</value>
   </data>
   <data name="Mod.WinMemTest.Description" xml:space="preserve">
     <value>Windows の起動前に全 RAM をテストする Windows メモリ診断をスケジュールし、再起動後に結果を報告します。</value>
@@ -8118,7 +8118,7 @@
     <value>スケジュールされた Windows メモリ診断で結果が生成されませんでした。</value>
   </data>
   <data name="Mod.WinMemTest.NeedsAgent" xml:space="preserve">
-    <value>起動時メモリテストを自動でスケジュールするにはエージェントが必要です。</value>
+    <value>起動時メモリテストを自動でスケジュールするにはAgentが必要です。</value>
   </data>
   <data name="Mod.WinMemTest.NoneRecordedYet" xml:space="preserve">
     <value>Windows メモリ診断の結果はまだ記録されていません。下から起動テストをスケジュールしてください。</value>
@@ -10827,7 +10827,7 @@
     <value>昇格されたアップデートヘルパーが利用できません。</value>
   </data>
   <data name="Update.InstallingViaAgent" xml:space="preserve">
-    <value>昇格されたエージェント経由でアップデートをダウンロードしてインストールしています...</value>
+    <value>昇格されたAgent経由でアップデートをダウンロードしてインストールしています...</value>
   </data>
   <data name="Update.HelperDisconnected" xml:space="preserve">
     <value>昇格されたアップデートヘルパーとの接続が切断されました。</value>
@@ -10863,7 +10863,7 @@
     <value>RPCD インストーラーが公開されていません。</value>
   </data>
   <data name="Update.CannotTellAgentInstalled" xml:space="preserve">
-    <value>エージェントサービスがインストールされているか確認できませんでした。アップデートはインストールされませんでした。{0}</value>
+    <value>Agentサービスがインストールされているか確認できませんでした。アップデートはインストールされませんでした。{0}</value>
   </data>
   <data name="Update.CannotCompareVersions" xml:space="preserve">
     <value>{0} が {1} より新しいかどうか判断できません。何もインストールされませんでした。</value>
@@ -10887,7 +10887,7 @@
     <value>Agent MSI を検証できませんでした。アップデートはインストールされませんでした。</value>
   </data>
   <data name="Update.InstalledWithAgentReconnecting" xml:space="preserve">
-    <value>RPCD {0} がインストールされました（旧バージョン: {1}）。エージェントサービスは {2} です。アプリが再接続しています。</value>
+    <value>RPCD {0} がインストールされました（旧バージョン: {1}）。Agentサービスは {2} です。アプリが再接続しています。</value>
   </data>
   <data name="Update.InstalledReconnecting" xml:space="preserve">
     <value>RPCD {0} がインストールされました（旧バージョン: {1}）。アプリが再接続しています。</value>
@@ -10917,10 +10917,10 @@
     <value>RPCD {0} は現在の {1} リリース（{2}）ではありません。古いローリングビルドは新しいリリースが公開されると置き換えられます。</value>
   </data>
   <data name="Update.AgentVersionMismatch" xml:space="preserve">
-    <value>RPCD {0} がインストールされていますが、エージェントサービスが {2} ではなく {1} です。</value>
+    <value>RPCD {0} がインストールされていますが、Agentサービスが {2} ではなく {1} です。</value>
   </data>
   <data name="Update.AgentRestartedWhileWaiting" xml:space="preserve">
-    <value>PC が空くのを待っている間にエージェントが再起動しました。何もインストールされませんでした。もう一度アップデートを要求してください。</value>
+    <value>PC が空くのを待っている間にAgentが再起動しました。何もインストールされませんでした。もう一度アップデートを要求してください。</value>
   </data>
   <data name="Update.AgentMsiExitedWithCode" xml:space="preserve">
     <value>Agent MSI がコード {0} で終了しました。</value>
@@ -11555,14 +11555,8 @@
   <data name="Agent.Launch.LinuxNobodySignedIn" xml:space="preserve">
     <value>このコンピューターのデスクトップには誰もサインインしていません。</value>
   </data>
-  <data name="Agent.Update.NotSupported" xml:space="preserve">
-    <value>このエージェントは RPCD の更新をインストールできません。</value>
-  </data>
   <data name="Agent.Update.NoneRequested" xml:space="preserve">
     <value>RPCD の更新は要求されていません。</value>
-  </data>
-  <data name="Agent.Uninstall.NotSupported" xml:space="preserve">
-    <value>このエージェントは RPCD をリモートでアンインストールできません。</value>
   </data>
   <data name="Agent.Uninstall.NoneRequested" xml:space="preserve">
     <value>RPCD のアンインストールは要求されていません。</value>

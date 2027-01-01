@@ -3471,7 +3471,7 @@ L'annulation nécessite l'accord d'un administrateur. Relancez --undo-all et cho
     <value>Le réglage de démarrage de {0} a été rétabli sur {1}.</value>
   </data>
   <data name="Undo.TurnedBackOn" xml:space="preserve">
-    <value>{0} réactivé. Effet complet après un redémarrage.</value>
+    <value>{0} réactivé. Prend pleinement effet après un redémarrage.</value>
   </data>
   <data name="Undo.NothingToUndo" xml:space="preserve">
     <value>Rien à annuler.</value>
@@ -11555,14 +11555,8 @@ L'annulation nécessite l'accord d'un administrateur. Relancez --undo-all et cho
   <data name="Agent.Launch.LinuxNobodySignedIn" xml:space="preserve">
     <value>Personne n&apos;est connecté à un bureau sur cet ordinateur.</value>
   </data>
-  <data name="Agent.Update.NotSupported" xml:space="preserve">
-    <value>Cet agent ne peut pas installer les mises à jour de RPCD.</value>
-  </data>
   <data name="Agent.Update.NoneRequested" xml:space="preserve">
     <value>Aucune mise à jour de RPCD n&apos;a été demandée.</value>
-  </data>
-  <data name="Agent.Uninstall.NotSupported" xml:space="preserve">
-    <value>Cet agent ne peut pas désinstaller RPCD à distance.</value>
   </data>
   <data name="Agent.Uninstall.NoneRequested" xml:space="preserve">
     <value>Aucune désinstallation de RPCD n&apos;a été demandée.</value>
