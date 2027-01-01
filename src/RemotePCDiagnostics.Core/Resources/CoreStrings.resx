@@ -4013,4 +4013,961 @@ Undoing needs administrator approval. Run --undo-all again and choose Yes when W
   <data name="Wsl.ShutdownConfirm" xml:space="preserve">
     <value>Shut down Linux on this PC (WSL)? This closes everything running in it, including Docker, and unsaved work is lost. Claude or Codex tasks that use it stop until it starts again.</value>
   </data>
+  <data name="Area.Battery.ChargeForAnHour" xml:space="preserve">
+    <value>Charge for 60 minutes and retest.</value>
+  </data>
+  <data name="Area.Battery.LetItCool" xml:space="preserve">
+    <value>Battery too hot to test: let it cool for 20 minutes and retest.</value>
+  </data>
+  <data name="Area.Battery.Calibrate" xml:space="preserve">
+    <value>Calibrate the battery: charge it to 100%, unplug and use it until it&apos;s below 5%, then charge it to 100% without unplugging. Then retest.</value>
+  </data>
+  <data name="Area.Battery.DriverFailingAdvice" xml:space="preserve">
+    <value>Windows&apos; battery driver reports this battery as failing. Back up, and replace the battery.</value>
+  </data>
+  <data name="Area.Battery.CriticalAtCharge" xml:space="preserve">
+    <value>Battery reports a critical state at {0}% charge</value>
+  </data>
+  <data name="Area.Battery.CriticalFailingCellAdvice" xml:space="preserve">
+    <value>A battery that reports critical while it still holds charge usually has a failing cell or controller: replace it.</value>
+  </data>
+  <data name="Area.Battery.ChargingAndDischarging" xml:space="preserve">
+    <value>Reports charging and discharging at the same time</value>
+  </data>
+  <data name="Area.Battery.TooHotAdvice" xml:space="preserve">
+    <value>Shut the PC down and let it cool. A battery that runs this hot can swell: stop using it if the case bulges or lifts.</value>
+  </data>
+  <data name="Area.Battery.TooColdAdvice" xml:space="preserve">
+    <value>Let the PC warm up to room temperature and retest.</value>
+  </data>
+  <data name="Area.Battery.DeeplyDischarged" xml:space="preserve">
+    <value>Deeply discharged: {0} of {1} design</value>
+  </data>
+  <data name="Area.Battery.DeeplyDischargedAdvice" xml:space="preserve">
+    <value>The battery ran down far enough that its voltage collapsed. {0} If it won&apos;t take a charge, replace the battery.</value>
+  </data>
+  <data name="Area.Battery.VoltageLow" xml:space="preserve">
+    <value>Far below design: {0} of {1}</value>
+  </data>
+  <data name="Area.Battery.VoltageLowAdvice" xml:space="preserve">
+    <value>Pack voltage this low with charge left points to a failed cell: replace the battery.</value>
+  </data>
+  <data name="Area.Battery.VoltageHigh" xml:space="preserve">
+    <value>Above the design range: {0} of {1}</value>
+  </data>
+  <data name="Area.Battery.VoltageHighAdvice" xml:space="preserve">
+    <value>Unplug the charger if the PC or battery is warm, and have the battery and charger checked.</value>
+  </data>
+  <data name="Area.Battery.CapacityZero" xml:space="preserve">
+    <value>Full charge capacity reads 0 mWh</value>
+  </data>
+  <data name="Area.Battery.CapacityAboveDesign" xml:space="preserve">
+    <value>Full charge capacity is above design: {0} of {1} mWh</value>
+  </data>
+  <data name="Area.Battery.ImpossibleStateAdvice" xml:space="preserve">
+    <value>The battery&apos;s controller is reporting states that can&apos;t both be true. Update the BIOS and the battery driver; if it keeps happening, the battery or its controller is faulty.</value>
+  </data>
+  <data name="Area.Battery.CorruptCapacityAdvice" xml:space="preserve">
+    <value>The battery&apos;s fuel gauge holds corrupt capacity data. {0} If it stays wrong, update the BIOS or replace the battery.</value>
+  </data>
+  <data name="Area.Battery.GaugeDisagrees" xml:space="preserve">
+    <value>Windows shows {0}% but the battery&apos;s capacity says {1}%</value>
+  </data>
+  <data name="Area.Battery.ChargingPercentGain" xml:space="preserve">
+    <value>Charging: {0}% to {1}% in {2}</value>
+  </data>
+  <data name="Area.Battery.ChargingMwhGain" xml:space="preserve">
+    <value>Charging: {0} to {1} mWh in {2}</value>
+  </data>
+  <data name="Area.Battery.NotCheckedNoCharge" xml:space="preserve">
+    <value>Not checked: the battery doesn&apos;t report its charge</value>
+  </data>
+  <data name="Area.Battery.HeldAtChargeLimit" xml:space="preserve">
+    <value>Held at the {0}% charge limit ({1}%)</value>
+  </data>
+  <data name="Area.Battery.HoldingWhilePluggedIn" xml:space="preserve">
+    <value>Holding at {0}% while plugged in (a charge limit may be set)</value>
+  </data>
+  <data name="Area.Battery.HoldingAdvice" xml:space="preserve">
+    <value>Plugged in but not charging at this level. A charge limit does this (Lenovo Conservation mode, Dell or HP battery settings, Windows smart charging); if none is set, charge for 60 minutes and retest.</value>
+  </data>
+  <data name="Area.Battery.NotChargingNotWatched" xml:space="preserve">
+    <value>Not charging at {0}% (not watched)</value>
+  </data>
+  <data name="Area.Battery.NotChargingStayed" xml:space="preserve">
+    <value>Not charging: stayed at {0}% for {1} while plugged in</value>
+  </data>
+  <data name="Area.Battery.NotChargingAdvice" xml:space="preserve">
+    <value>The battery didn&apos;t take any charge while plugged in. Try another outlet and the maker&apos;s charger; if it still won&apos;t charge, the battery or the charging circuit has failed.</value>
+  </data>
+  <data name="Area.Battery.PluggedInDischarging" xml:space="preserve">
+    <value>Plugged in, but battery is discharging</value>
+  </data>
+  <data name="Area.Battery.DrainingWhilePluggedInWatts" xml:space="preserve">
+    <value>Battery is draining ({0:0.0} W) while plugged in</value>
+  </data>
+  <data name="Area.Battery.DrainingWhilePluggedIn" xml:space="preserve">
+    <value>Battery is draining while plugged in</value>
+  </data>
+  <data name="Area.Battery.DrainingNote" xml:space="preserve">
+    <value>This PC is plugged in, yet the battery is still draining. Check the charger wattage or USB-C dock — an under-wattage adapter can cause severe slowdowns.</value>
+  </data>
+  <data name="Area.Battery.LowHealthNote" xml:space="preserve">
+    <value>A battery below 70% health holds significantly less charge than when new and may need replacement.</value>
+  </data>
+  <data name="Area.Charger.VirtualMachineMeta" xml:space="preserve">
+    <value>This is a virtual machine, so it has no charger to test</value>
+  </data>
+  <data name="Area.Charger.NoBatteryMeta" xml:space="preserve">
+    <value>This PC has no battery, so it has no charger to test</value>
+  </data>
+  <data name="Area.Charger.DrainingAt" xml:space="preserve">
+    <value>No, the battery is draining at {0}</value>
+  </data>
+  <data name="Area.Charger.HeldBackTo" xml:space="preserve">
+    <value>Held back to {0}% while plugged in</value>
+  </data>
+  <data name="Area.Charger.AdapterNotListed" xml:space="preserve">
+    <value>Not listed (some USB-C laptops have none)</value>
+  </data>
+  <data name="Area.Charger.StateUnreadableMeta" xml:space="preserve">
+    <value>The battery and power state couldn&apos;t be read</value>
+  </data>
+  <data name="Area.Charger.OnBatteryNote" xml:space="preserve">
+    <value>Plug in the charger and run the check again to test it, or run the charger replug test on Interactive tests.</value>
+  </data>
+  <data name="Area.Charger.NotFunctioningNote" xml:space="preserve">
+    <value>Device Manager shows a problem with the AC adapter. Restart the PC; if it stays, update the BIOS and chipset drivers, then try a known good charger.</value>
+  </data>
+  <data name="Area.Charger.TooSmallMeta" xml:space="preserve">
+    <value>The PC runs from its battery while plugged in</value>
+  </data>
+  <data name="Area.Charger.TooSmallNote" xml:space="preserve">
+    <value>The battery drains even though the charger is plugged in, so the charger (or the USB-C dock or cable) can&apos;t supply what the PC needs. Use the PC maker&apos;s charger with the wattage on the PC&apos;s label.</value>
+  </data>
+  <data name="Area.Charger.BelowRequirementMeta" xml:space="preserve">
+    <value>The PC runs slowed on this charger</value>
+  </data>
+  <data name="Area.Charger.BelowRequirementNote" xml:space="preserve">
+    <value>The processor is held back while plugged in. A charger or USB-C dock below the PC&apos;s wattage is the usual cause; heat is another. Try the PC maker&apos;s charger.</value>
+  </data>
+  <data name="Area.Charger.SlowChargerNote" xml:space="preserve">
+    <value>Windows reported a slow charger. Use a USB-C charger with Power Delivery at the wattage on the PC&apos;s label, and a cable rated for it.</value>
+  </data>
+  <data name="Area.Charger.DropoutsNote" xml:space="preserve">
+    <value>The charger was unplugged and plugged back in within {0:0} seconds {1} times in the last 7 days. A loose plug, a worn cable or a worn charging port does this.</value>
+  </data>
+  <data name="Area.Charger.UsbCIssueMeta" xml:space="preserve">
+    <value>Windows reports a problem with USB-C charging</value>
+  </data>
+  <data name="Area.Charger.UsbCIssueNote" xml:space="preserve">
+    <value>The USB-C connector manager has a problem in Device Manager, so charging over USB-C may not work. Update the chipset and USB-C (UCSI) drivers from the PC maker.</value>
+  </data>
+  <data name="Area.ChargerReplug.PlugInPrompt" xml:space="preserve">
+    <value>Plug in the charger.</value>
+  </data>
+  <data name="Area.ChargerReplug.UnplugPrompt" xml:space="preserve">
+    <value>Unplug the charger now.</value>
+  </data>
+  <data name="Area.ChargerReplug.PlugBackPrompt" xml:space="preserve">
+    <value>Plug the charger back in now.</value>
+  </data>
+  <data name="Area.ChargerReplug.ChargingPrompt" xml:space="preserve">
+    <value>Checking that the battery starts charging…</value>
+  </data>
+  <data name="Area.ChargerReplug.PassedCharging" xml:space="preserve">
+    <value>Passed: Windows saw the charger unplugged and plugged back in, and the battery started charging.</value>
+  </data>
+  <data name="Area.ChargerReplug.PassedFull" xml:space="preserve">
+    <value>Passed: Windows saw the charger unplugged and plugged back in. The battery is full, so it didn&apos;t need to charge.</value>
+  </data>
+  <data name="Area.ChargerReplug.NotCharging" xml:space="preserve">
+    <value>Windows saw the charger unplugged and plugged back in, but the battery didn&apos;t start charging. A charge limit (such as HP Battery Health Manager or Lenovo Conservation mode) can do this; otherwise the charger or the charging circuit may be faulty.</value>
+  </data>
+  <data name="Area.ChargerReplug.NeverPluggedIn" xml:space="preserve">
+    <value>The charger wasn&apos;t plugged in within {0:0} seconds. If it was plugged in, the charger, its cable or the PC&apos;s charging port may be faulty.</value>
+  </data>
+  <data name="Area.ChargerReplug.UnplugNotSeen" xml:space="preserve">
+    <value>Windows didn&apos;t see the charger unplugged within {0:0} seconds. If it was unplugged, the PC isn&apos;t detecting the power source. Run the test again to retry.</value>
+  </data>
+  <data name="Area.ChargerReplug.PlugNotSeen" xml:space="preserve">
+    <value>Windows didn&apos;t see the charger plugged back in within {0:0} seconds. If it was plugged in, the charger, its cable or the PC&apos;s charging port may be faulty.</value>
+  </data>
+  <data name="Area.ChargerReplug.NotReported" xml:space="preserve">
+    <value>Not supported: Windows doesn&apos;t report the power source on this PC.</value>
+  </data>
+  <data name="Area.ChargerReplug.NotApplicable" xml:space="preserve">
+    <value>Not applicable: this PC has no battery, so it runs on wall power only.</value>
+  </data>
+  <data name="Area.Power.RangeError" xml:space="preserve">
+    <value>Processor state must be between 0 and 100%.</value>
+  </data>
+  <data name="Area.Power.PolicyLocked" xml:space="preserve">
+    <value>Maximum processor state is locked by Group Policy and cannot be changed.</value>
+  </data>
+  <data name="Area.Power.NotAvailable" xml:space="preserve">
+    <value>Maximum processor state is not available on the active power scheme.</value>
+  </data>
+  <data name="Area.Power.WriteError" xml:space="preserve">
+    <value>Couldn&apos;t update maximum processor state (Windows error {0}).</value>
+  </data>
+  <data name="Area.Power.SetSuccess" xml:space="preserve">
+    <value>Configured maximum processor state on AC set to {0}%.</value>
+  </data>
+  <data name="Area.Power.AccessDenied" xml:space="preserve">
+    <value>Windows denied permission to edit the active power scheme. {0}</value>
+  </data>
+  <data name="Area.Power.ActivationFailedRestored" xml:space="preserve">
+    <value>Power plan activation failed (error {0}); original setting ({1}%) was restored.</value>
+  </data>
+  <data name="Area.Power.ActivationFailedPartial" xml:space="preserve">
+    <value>Power plan activation failed (error {0}) and rollback left the setting at {1}%.</value>
+  </data>
+  <data name="Area.Bsod.DumpPathOnDisk" xml:space="preserve">
+    <value>Dump path: {0} (on disk)</value>
+  </data>
+  <data name="Area.Bsod.DumpPathMissing" xml:space="preserve">
+    <value>Dump path: {0} (not in the dump inventory)</value>
+  </data>
+  <data name="Area.Bsod.EmptyBsods" xml:space="preserve">
+    <value>No blue screen crashes were recorded in the last {0} days.</value>
+  </data>
+  <data name="Area.Bsod.EmptyPower" xml:space="preserve">
+    <value>All shutdowns and restarts in the last {0} days were clean.</value>
+  </data>
+  <data name="Area.Bsod.PowerNote" xml:space="preserve">
+    <value>Event 41 happens when the PC loses power, is forced off by holding the power button, or resets before Windows can write a crash log.</value>
+  </data>
+  <data name="Area.Bsod.EmptyWhea" xml:space="preserve">
+    <value>No WHEA hardware error events were recorded in the last {0} days.</value>
+  </data>
+  <data name="Area.Bsod.EmptyDumps" xml:space="preserve">
+    <value>No dumps were found in C:\Windows\Minidump or at C:\Windows\MEMORY.DMP.</value>
+  </data>
+  <data name="Area.Bsod.DumpsNote" xml:space="preserve">
+    <value>Expand a dump and choose Analyze dump to run Windows Debugging Tools. Analysis may download public symbols from Microsoft.</value>
+  </data>
+  <data name="Area.Bsod.NoneSummary" xml:space="preserve">
+    <value>No blue screens or unexpected restarts in the last {0} days</value>
+  </data>
+  <data name="Area.CrashDump.InstallHint" xml:space="preserve">
+    <value>Install WinDbg (winget install Microsoft.WinDbg) or Debugging Tools for Windows from the Windows SDK for full symbol-resolved stack analysis.</value>
+  </data>
+  <data name="Area.CrashDump.MissingOrInaccessible" xml:space="preserve">
+    <value>The dump file is missing or inaccessible.</value>
+  </data>
+  <data name="Area.CrashDump.AdminRequired" xml:space="preserve">
+    <value>This dump file requires administrator access to read. Connect the Admin Agent or run Remote PC Diagnostics as administrator, then try again.</value>
+  </data>
+  <data name="Area.CrashDump.DebuggerFailed" xml:space="preserve">
+    <value>The debugger could not start or did not finish within three minutes.</value>
+  </data>
+  <data name="Area.CrashDump.BugCheckParams" xml:space="preserve">
+    <value>BugCheck parameters: 0x{0:x16}, 0x{1:x16}, 0x{2:x16}, 0x{3:x16}</value>
+  </data>
+  <data name="Area.Crashes.BsodReadFailed" xml:space="preserve">
+    <value>Couldn&apos;t read blue screen and shutdown history</value>
+  </data>
+  <data name="Area.Crashes.BsodReadFailedDetail" xml:space="preserve">
+    <value>Couldn&apos;t read blue screen and shutdown history on this PC.</value>
+  </data>
+  <data name="Area.Crashes.GraphicsReadFailed" xml:space="preserve">
+    <value>Couldn&apos;t read graphics driver events on this PC.</value>
+  </data>
+  <data name="Area.Crashes.CauseFailFast" xml:space="preserve">
+    <value>App shut down after detecting a problem</value>
+  </data>
+  <data name="Area.Crashes.NoAppCrashesSummary" xml:space="preserve">
+    <value>No app crashes in the last {0} days</value>
+  </data>
+  <data name="Area.Crashes.NoRecentWithOlder" xml:space="preserve">
+    <value>No crashes in the last {0} days ({1} older)</value>
+  </data>
+  <data name="Area.Crashes.TimelineHeader" xml:space="preserve">
+    <value>Historical timeline. Nearby events are timestamp matches only.</value>
+  </data>
+  <data name="Area.Crashes.TimelineLimited" xml:space="preserve">
+    <value>Timeline limited to the {0} latest incidents.</value>
+  </data>
+  <data name="Area.Crashes.TimelineLatencyNote" xml:space="preserve">
+    <value>Historical disk latency and wait-chain measurements were not collected by this lookup.</value>
+  </data>
+  <data name="Area.Crashes.ServiceEventsTitle" xml:space="preserve">
+    <value>Service startup, dependency, and timeout events</value>
+  </data>
+  <data name="Area.Crashes.SomeLogsUnreadable" xml:space="preserve">
+    <value>Some event logs could not be read.</value>
+  </data>
+  <data name="Area.Crashes.NoMatchingLogs" xml:space="preserve">
+    <value>No matching log entries found in this window.</value>
+  </data>
+  <data name="Area.Crashes.QueryUnreadable" xml:space="preserve">
+    <value>Could not read this event query.</value>
+  </data>
+  <data name="Area.Crashes.NoUpdateEvents" xml:space="preserve">
+    <value>No Windows Update or MSI installer events in this window.</value>
+  </data>
+  <data name="Area.Crashes.NearbyEventLine" xml:space="preserve">
+    <value>Nearby event · {0} · {1} {2} · {3}</value>
+  </data>
+  <data name="Area.Crashes.NoMatchingEvents" xml:space="preserve">
+    <value>No matching events in this window.</value>
+  </data>
+  <data name="Area.Crashes.MostCommonCause" xml:space="preserve">
+    <value>Most common cause: {0} ({1} of {2} crashes)</value>
+  </data>
+  <data name="Area.Crashes.AppVersions" xml:space="preserve">
+    <value>App versions: {0}</value>
+  </data>
+  <data name="Area.GpuCrash.Live117" xml:space="preserve">
+    <value>Display driver stopped responding (live dump 0x117)</value>
+  </data>
+  <data name="Area.GpuCrash.Live141" xml:space="preserve">
+    <value>Graphics engine stopped responding (live dump 0x141)</value>
+  </data>
+  <data name="Area.GpuCrash.Live1A1" xml:space="preserve">
+    <value>Desktop stopped responding (live dump 0x1a1)</value>
+  </data>
+  <data name="Area.GpuCrash.LiveKernelDump" xml:space="preserve">
+    <value>Graphics hang report (live kernel dump)</value>
+  </data>
+  <data name="Area.GpuCrash.Empty" xml:space="preserve">
+    <value>No graphics driver resets or graphics blue screens in the last {0} days.</value>
+  </data>
+  <data name="Area.GpuCrash.StartedAfterUpdate" xml:space="preserve">
+    <value>The resets started after the graphics driver update on {0}. Roll the driver back in Device Manager, or do a clean reinstall of the previous version from the GPU maker.</value>
+  </data>
+  <data name="Area.GpuCrash.StartedAfterUpdateVersion" xml:space="preserve">
+    <value>The resets started after the graphics driver update on {0} (version {1}). Roll the driver back in Device Manager, or do a clean reinstall of the previous version from the GPU maker.</value>
+  </data>
+  <data name="Area.GpuCrash.ContinuedAcrossDrivers" xml:space="preserve">
+    <value>The resets continued across graphics driver versions, which points to the graphics card rather than the driver. Run the GPU stress test and watch GPU temperatures.</value>
+  </data>
+  <data name="Area.GpuCrash.BlueScreenNextStep" xml:space="preserve">
+    <value>A graphics blue screen means the driver couldn&apos;t recover the GPU. Do a clean reinstall of the graphics driver from the GPU maker, then run the GPU stress test; if it fails or the GPU overheats, the graphics card is likely failing.</value>
+  </data>
+  <data name="Area.GpuCrash.RepeatedResetsNextStep" xml:space="preserve">
+    <value>Repeated resets with the same driver: do a clean reinstall of the graphics driver from the GPU maker. If the resets continue, run the GPU stress test to check the graphics card.</value>
+  </data>
+  <data name="Area.GpuCrash.FewResetsNextStep" xml:space="preserve">
+    <value>A few resets can come from one game or app. If they continue, do a clean reinstall of the graphics driver, then run the GPU stress test.</value>
+  </data>
+  <data name="Area.DiskSpace.TargetMissing" xml:space="preserve">
+    <value>Target drive or folder &apos;{0}&apos; does not exist.</value>
+  </data>
+  <data name="Area.DiskSpace.PreviousWindowsNote" xml:space="preserve">
+    <value>This is the previous Windows installation, kept after a Windows upgrade so you can go back. Remove it with &quot;Previous Windows installation (Windows.old)&quot; under &quot;Caches and leftovers you can delete&quot; on the Drive health &amp; free space page: that runs Windows&apos; own Disk Cleanup through the Agent. Don&apos;t delete its files by hand. Windows also removes it by itself about 10 days after the upgrade.</value>
+  </data>
+  <data name="Area.DiskSpace.TopFolderMeta" xml:space="preserve">
+    <value>Top folder: {0} ({1} on disk)</value>
+  </data>
+  <data name="Area.DiskSpace.NoFilesLargerThan" xml:space="preserve">
+    <value>No files larger than {0} were found.</value>
+  </data>
+  <data name="Area.DriveHistory.FirstCheck" xml:space="preserve">
+    <value>First recorded health check for this drive</value>
+  </data>
+  <data name="Area.DriveHistory.DegradingReadWrite" xml:space="preserve">
+    <value>Degrading: read errors increased by +{0} and write errors by +{1} since {2:MMM d, yyyy}</value>
+  </data>
+  <data name="Area.DriveHistory.DegradingRead" xml:space="preserve">
+    <value>Degrading: uncorrected read errors increased by +{0} since {1:MMM d, yyyy}</value>
+  </data>
+  <data name="Area.DriveHistory.DegradingWrite" xml:space="preserve">
+    <value>Degrading: uncorrected write errors increased by +{0} since {1:MMM d, yyyy}</value>
+  </data>
+  <data name="Area.DriveHistory.DegradingStatus" xml:space="preserve">
+    <value>Degrading: Windows reported status dropped from Healthy to {0} since {1:MMM d, yyyy}</value>
+  </data>
+  <data name="Area.DriveHistory.WearIncreased" xml:space="preserve">
+    <value>Wear increased by {0}% since {1:MMM d, yyyy}</value>
+  </data>
+  <data name="Area.DriveHistory.Stable" xml:space="preserve">
+    <value>Stable across {0} checks since {1:MMM d, yyyy}</value>
+  </data>
+  <data name="Area.DriveHealth.FailingVerdict" xml:space="preserve">
+    <value>Failing – back up your files now</value>
+  </data>
+  <data name="Area.DriveHealth.HddBootWarning" xml:space="preserve">
+    <value>Windows is on a spinning hard drive. An SSD is the single biggest speed-up.</value>
+  </data>
+  <data name="Area.DriveHealth.NoDrivesFound" xml:space="preserve">
+    <value>No drives were found to check.</value>
+  </data>
+  <data name="Area.DriveHealth.DegradingVerdict" xml:space="preserve">
+    <value>Degrading – check errors and back up files</value>
+  </data>
+  <data name="Area.DriveHealth.StorageSenseOnPolicy" xml:space="preserve">
+    <value>Storage Sense is on (managed by policy)</value>
+  </data>
+  <data name="Area.DriveHealth.StorageSenseOffPolicy" xml:space="preserve">
+    <value>Storage Sense is off (managed by policy)</value>
+  </data>
+  <data name="Area.DriveHealth.StorageSenseOffMeta" xml:space="preserve">
+    <value>Automatic temp file cleanup is off</value>
+  </data>
+  <data name="Area.DriveHealth.StorageSensePolicyNote" xml:space="preserve">
+    <value>Storage Sense is controlled by Group Policy and cannot be changed here.</value>
+  </data>
+  <data name="Area.StorageSense.LowDiskDefault" xml:space="preserve">
+    <value>During low free disk space (Windows default)</value>
+  </data>
+  <data name="Area.Duplicates.WindowsOnlyRecycleBin" xml:space="preserve">
+    <value>Recycle Bin deletion is only supported on Windows.</value>
+  </data>
+  <data name="Area.Duplicates.RecycleBinMeta" xml:space="preserve">
+    <value>Deletions request moving files to the Recycle Bin where supported.</value>
+  </data>
+  <data name="Area.Duplicates.NoneFoundLargerThan" xml:space="preserve">
+    <value>No duplicate files larger than {0} were found.</value>
+  </data>
+  <data name="Area.Duplicates.FoundSummary" xml:space="preserve">
+    <value>Found {0} duplicate sets ({1} extra copies, {2} wasted space)</value>
+  </data>
+  <data name="Area.Duplicates.MovedOne" xml:space="preserve">
+    <value>Moved 1 duplicate file to the Recycle Bin ({0} freed).</value>
+  </data>
+  <data name="Area.Duplicates.MovedMany" xml:space="preserve">
+    <value>Moved {0} duplicate files to the Recycle Bin ({1} freed).</value>
+  </data>
+  <data name="Area.Duplicates.MovedOnePartial" xml:space="preserve">
+    <value>Moved 1 duplicate file to the Recycle Bin ({0} freed); {1} skipped ({2}).</value>
+  </data>
+  <data name="Area.Duplicates.MovedManyPartial" xml:space="preserve">
+    <value>Moved {0} duplicate files to the Recycle Bin ({1} freed); {2} skipped ({3}).</value>
+  </data>
+  <data name="Area.Duplicates.SurvivingRequired" xml:space="preserve">
+    <value>Surviving duplicate file path is required for safety validation.</value>
+  </data>
+  <data name="Area.Duplicates.SameFileError" xml:space="preserve">
+    <value>Target file and surviving duplicate cannot be the same file.</value>
+  </data>
+  <data name="Area.Duplicates.TargetMissing" xml:space="preserve">
+    <value>File to delete no longer exists.</value>
+  </data>
+  <data name="Area.Duplicates.SurvivingMissing" xml:space="preserve">
+    <value>Surviving duplicate file no longer exists; aborting deletion to preserve the only remaining copy.</value>
+  </data>
+  <data name="Area.Duplicates.SizeMismatch" xml:space="preserve">
+    <value>File sizes no longer match; the target file may have changed since the scan.</value>
+  </data>
+  <data name="Area.Duplicates.HashFailed" xml:space="preserve">
+    <value>Could not compute cryptographic hashes to verify duplicate contents.</value>
+  </data>
+  <data name="Area.Duplicates.ContentMismatch" xml:space="preserve">
+    <value>File contents no longer match the surviving copy; the target file may have been modified since the scan.</value>
+  </data>
+  <data name="Area.Dns.WebsiteLookups" xml:space="preserve">
+    <value>Website lookups: your DNS ({0}) {1} · Cloudflare {2} · Google {3}.</value>
+  </data>
+  <data name="Area.Ethernet.NoPort" xml:space="preserve">
+    <value>No wired network port found on this PC.</value>
+  </data>
+  <data name="Area.Ethernet.NoLoopbackPlug" xml:space="preserve">
+    <value>Nothing was plugged into {0} in {1:0} minutes. Plug the loopback plug in and run the test again. If it is in, the port or plug isn&apos;t making a link.</value>
+  </data>
+  <data name="Area.Ethernet.NoCable" xml:space="preserve">
+    <value>No cable was plugged into {0} in {1:0} minutes. Plug a network cable in and run the test again. If it is in, try another cable and switch port.</value>
+  </data>
+  <data name="Area.Ethernet.LoopbackPassed" xml:space="preserve">
+    <value>Loopback passed on {0}: {1}.</value>
+  </data>
+  <data name="Area.Ethernet.LoopbackPassedSpeed" xml:space="preserve">
+    <value>Loopback passed on {0} at {1}: {2}.</value>
+  </data>
+  <data name="Area.Ethernet.LoopbackPartialLoss" xml:space="preserve">
+    <value>Some test frames were lost on {0}: {1}. Reseat the plug and run it again; if frames are still lost, the port is faulty.</value>
+  </data>
+  <data name="Area.Ethernet.LoopbackNoReturn" xml:space="preserve">
+    <value>The test frames went out of {0} but didn&apos;t come back ({1}). The port&apos;s receive side or the plug is faulty: try another plug to be sure.</value>
+  </data>
+  <data name="Area.Nic.MacMulticast" xml:space="preserve">
+    <value>A group (multicast) address, which a card can&apos;t own</value>
+  </data>
+  <data name="Area.Nic.MacPlaceholder" xml:space="preserve">
+    <value>A default placeholder, not a real address</value>
+  </data>
+  <data name="Area.Nic.Problem16" xml:space="preserve">
+    <value>Windows can&apos;t identify all the resources it uses</value>
+  </data>
+  <data name="Area.Nic.Problem33" xml:space="preserve">
+    <value>Windows can&apos;t work out which resources it needs</value>
+  </data>
+  <data name="Area.Nic.Problem34" xml:space="preserve">
+    <value>Windows can&apos;t work out its settings</value>
+  </data>
+  <data name="Area.Nic.Problem43" xml:space="preserve">
+    <value>Windows stopped it because it reported problems</value>
+  </data>
+  <data name="Area.Nic.NoPhysicalAdapter" xml:space="preserve">
+    <value>Windows lists no physical network adapter.</value>
+  </data>
+  <data name="Area.Nic.NoInterruptDetail" xml:space="preserve">
+    <value>A PCI network card needs an interrupt to tell Windows a frame arrived. Device Manager shows none for this one: check its Resources tab.</value>
+  </data>
+  <data name="Area.Nic.NoCableDetail" xml:space="preserve">
+    <value>Plug a network cable into this port and run the check again, or use the Ethernet port test on the Interactive tests page.</value>
+  </data>
+  <data name="Area.Nic.SlowLinkDetail" xml:space="preserve">
+    <value>The card can run at 1 Gbps or more but agreed a slower link. Usually the cable (a damaged pair, or an old Cat 5 one), the wall socket or the switch port: try another cable and port.</value>
+  </data>
+  <data name="Area.Nic.RouterNoPingReply" xml:space="preserve">
+    <value>No reply. Some routers don&apos;t answer ping; compare with the Reachability card.</value>
+  </data>
+  <data name="Area.Nic.HardwareOkPlugCable" xml:space="preserve">
+    <value>Hardware OK · plug a cable into {0} to test the wired link</value>
+  </data>
+  <data name="Area.Nic.CardNote" xml:space="preserve">
+    <value>The hardware address is the one burned into the card, not one software set. Link speed and duplex are what the card agreed with the switch. To test a port with a loopback plug, or to wait while a cable is plugged in, use the Ethernet port test.</value>
+  </data>
+  <data name="Area.WifiConfig.ReadFailed" xml:space="preserve">
+    <value>Couldn&apos;t read Wi-Fi and IP network configuration on this PC.</value>
+  </data>
+  <data name="Area.WifiConfig.ConnectedNoIp" xml:space="preserve">
+    <value>Connected, but IP details couldn&apos;t be read</value>
+  </data>
+  <data name="Area.WifiConfig.LocationOffMeta" xml:space="preserve">
+    <value>Windows hides the Wi-Fi network&apos;s details</value>
+  </data>
+  <data name="Area.WifiConfig.LocationOffEmpty" xml:space="preserve">
+    <value>Windows shows the Wi-Fi network&apos;s name and band only when location is on. To see them, turn on Location services in Settings &gt; Privacy &amp; security &gt; Location, then run the check again.</value>
+  </data>
+  <data name="Area.WifiConfig.NoWifiMeta" xml:space="preserve">
+    <value>Desktop / Ethernet-only or wireless service stopped</value>
+  </data>
+  <data name="Area.WifiConfig.SlowLinkNote" xml:space="preserve">
+    <value>Wi-Fi link is slower than most internet plans</value>
+  </data>
+  <data name="Area.WifiConfig.Prefer5Or6GhzNote" xml:space="preserve">
+    <value>Connected on 2.4 GHz, but the same network is visible on 5 or 6 GHz and this Wi-Fi adapter supports it.</value>
+  </data>
+  <data name="Area.WifiConfig.IpReadFailed" xml:space="preserve">
+    <value>Couldn&apos;t read IP and DNS configuration.</value>
+  </data>
+  <data name="Area.WifiConfig.NoIpForConnected" xml:space="preserve">
+    <value>Windows returned no IP configuration for the connected adapter.</value>
+  </data>
+  <data name="Area.WifiConfig.NoAdaptersUp" xml:space="preserve">
+    <value>No network adapters are currently up</value>
+  </data>
+  <data name="Area.WifiConfig.ProxyOnNote" xml:space="preserve">
+    <value>System HTTP proxy is ON ({0}) — can block internet access if unexpected.</value>
+  </data>
+  <data name="Area.WifiConfig.ProxyNoAddress" xml:space="preserve">
+    <value>no address set</value>
+  </data>
+  <data name="Area.WifiConfig.VpnActiveNote" xml:space="preserve">
+    <value>VPN / tunnel adapter active: {0} ({1}).</value>
+  </data>
+  <data name="Area.WifiConfig.UsePublicDnsAction" xml:space="preserve">
+    <value>Use Cloudflare &amp; Google DNS ({0:0} ms vs {1:0} ms now)</value>
+  </data>
+  <data name="Area.WifiConnect.Passed" xml:space="preserve">
+    <value>Passed: connected to {0} in {1:0.#} s.{2}{3}.{4}</value>
+  </data>
+  <data name="Area.WifiConnect.WeakSignal" xml:space="preserve">
+    <value>Connected to {0}, but the signal averaged {1:0} dBm, weaker than {2} dBm. Move closer to the router; if other devices get a strong signal here, the antenna may be loose or damaged.{3}</value>
+  </data>
+  <data name="Area.WifiConnect.InternetLoss" xml:space="preserve">
+    <value>Connected to {0} and the router answered, but {1:0.#}% of internet pings were lost. The Wi-Fi works; the internet connection or the router&apos;s uplink is dropping.{2}</value>
+  </data>
+  <data name="Area.WifiConnect.HighLoss" xml:space="preserve">
+    <value>Connected to {0}, but {1:0.#}% of pings over the Wi-Fi were lost (more than {2:0}%).{3}. If the signal is strong, the Wi-Fi card or its driver may be faulty.{4}</value>
+  </data>
+  <data name="Area.WifiConnect.CouldNotConnect" xml:space="preserve">
+    <value>Couldn&apos;t connect to {0} within {1:0} seconds. Check the password; if it is right and other devices connect, the Wi-Fi card or its driver may be faulty.{2}</value>
+  </data>
+  <data name="Area.WifiConnect.ConnectRefused" xml:space="preserve">
+    <value>Windows refused to connect to {0} (WLAN error {1}).{2}</value>
+  </data>
+  <data name="Area.WifiConnect.NoAdapter" xml:space="preserve">
+    <value>Not supported: no Wi-Fi adapter with its radio on. Run the Network check to see why.</value>
+  </data>
+  <data name="Area.WifiConnect.NoNetwork" xml:space="preserve">
+    <value>Pick a network to connect to: this PC isn&apos;t on Wi-Fi now.</value>
+  </data>
+  <data name="Area.WifiCrowding.Move24Or5" xml:space="preserve">
+    <value>Move the 2.4 GHz network to channel 1, 6, or 11, or switch to 5 GHz</value>
+  </data>
+  <data name="Area.WifiCrowding.Move24" xml:space="preserve">
+    <value>Move the 2.4 GHz network to channel 1, 6, or 11</value>
+  </data>
+  <data name="Area.WifiCrowding.Switch5OrMove24" xml:space="preserve">
+    <value>Switch to 5 GHz or move the 2.4 GHz network to channel {0}</value>
+  </data>
+  <data name="Area.WifiCrowding.Move24Channel" xml:space="preserve">
+    <value>Move the 2.4 GHz network to channel {0}</value>
+  </data>
+  <data name="Area.WifiCrowding.MoveBandLessCrowded" xml:space="preserve">
+    <value>Move the {0} network to a less crowded channel</value>
+  </data>
+  <data name="Area.WifiRadio.ParseError" xml:space="preserve">
+    <value>The Wi-Fi reading couldn&apos;t be read: {0}</value>
+  </data>
+  <data name="Area.WifiRadio.ReadError" xml:space="preserve">
+    <value>Couldn&apos;t read the Wi-Fi radio: {0}</value>
+  </data>
+  <data name="Area.WifiRadio.WlanSvcStopped" xml:space="preserve">
+    <value>Not running, so Windows can&apos;t use Wi-Fi</value>
+  </data>
+  <data name="Area.WifiRadio.ScanRefusedRow" xml:space="preserve">
+    <value>Refused by Windows: turn on Location services and &quot;Let desktop apps access your location&quot;</value>
+  </data>
+  <data name="Area.WifiRadio.LocationNote24H2" xml:space="preserve">
+    <value>Windows 11 24H2 and later only let apps list Wi-Fi networks when location access is on for desktop apps (Settings &gt; Privacy &amp; security &gt; Location).</value>
+  </data>
+  <data name="Area.WifiRadio.DriverProblem" xml:space="preserve">
+    <value>Wi-Fi card has a driver problem (code {0})</value>
+  </data>
+  <data name="Area.WifiRadio.ServiceNotRunning" xml:space="preserve">
+    <value>The WLAN AutoConfig service isn&apos;t running</value>
+  </data>
+  <data name="Area.WifiRadio.HardwareOff" xml:space="preserve">
+    <value>Wi-Fi radio is off by its hardware switch</value>
+  </data>
+  <data name="Area.WifiRadio.SoftwareOff" xml:space="preserve">
+    <value>Wi-Fi is turned off in Windows</value>
+  </data>
+  <data name="Area.WifiRadio.On24Only" xml:space="preserve">
+    <value>Radio on · 2.4 GHz only</value>
+  </data>
+  <data name="Area.WifiRadio.NotScannedNoAdapter" xml:space="preserve">
+    <value>Not scanned: no working Wi-Fi adapter</value>
+  </data>
+  <data name="Area.WifiRadio.NotScannedRadioOff" xml:space="preserve">
+    <value>Not scanned: the radio is off</value>
+  </data>
+  <data name="Area.WifiRadio.TurnRadioOnEmpty" xml:space="preserve">
+    <value>Turn the Wi-Fi radio on to scan for networks.</value>
+  </data>
+  <data name="Area.WifiRadio.ScanRefusedHeadline" xml:space="preserve">
+    <value>Windows refused the Wi-Fi scan (location access)</value>
+  </data>
+  <data name="Area.WifiRadio.ScanRefusedEmpty" xml:space="preserve">
+    <value>Windows lists Wi-Fi networks only to apps allowed to use location. Turn on location for this app in Settings &gt; Privacy &amp; security &gt; Location (and &quot;Let desktop apps access your location&quot;), then run the check again.</value>
+  </data>
+  <data name="Area.WifiRadio.NoNetworksEmpty" xml:space="preserve">
+    <value>The radio is on but saw no Wi-Fi network. If other devices nearby see networks, the Wi-Fi card or its antenna may be faulty.</value>
+  </data>
+  <data name="Area.WifiRadio.StrongestWeakMeta" xml:space="preserve">
+    <value>The strongest network is weaker than {0} dBm: move closer to the router, or the antenna may be loose or damaged</value>
+  </data>
+  <data name="Area.WifiRadio.ChannelCrowdedMeta" xml:space="preserve">
+    <value>Channel {0} ({1}) is crowded ({2} nearby): {3}</value>
+  </data>
+  <data name="Area.WifiRadio.FreshScanMeta" xml:space="preserve">
+    <value>Fresh scan · strongest access point per network</value>
+  </data>
+  <data name="Area.WifiRadio.TopNetworksShownNote" xml:space="preserve">
+    <value>The {0} strongest of {1} networks are shown.</value>
+  </data>
+  <data name="Area.WlanApi.WindowsOnly" xml:space="preserve">
+    <value>Wi-Fi is read on Windows only.</value>
+  </data>
+  <data name="Area.Updates.HResultInstaller" xml:space="preserve">
+    <value>Installer error (often WinRE partition or .NET)</value>
+  </data>
+  <data name="Area.Updates.HResultServicing" xml:space="preserve">
+    <value>Servicing or component store error (try DISM / SFC)</value>
+  </data>
+  <data name="Area.Updates.HResultRestartOrInterrupted" xml:space="preserve">
+    <value>Restart required or update service interrupted</value>
+  </data>
+  <data name="Area.Updates.HResultNetwork" xml:space="preserve">
+    <value>Network or Windows Update server unreachable</value>
+  </data>
+  <data name="Area.Updates.HResultAppRunning" xml:space="preserve">
+    <value>App or framework is currently running — close it or restart before retrying</value>
+  </data>
+  <data name="Area.Updates.HResultFileInUse" xml:space="preserve">
+    <value>File in use by a running app — close it or restart before retrying</value>
+  </data>
+  <data name="Area.Updates.HResultAnotherInstall" xml:space="preserve">
+    <value>Another installation is already in progress</value>
+  </data>
+  <data name="Area.Updates.CouldNotAskEmpty" xml:space="preserve">
+    <value>Windows couldn&apos;t be asked which updates are waiting. Use &quot;Check &amp; install&quot; to check with Windows Update.</value>
+  </data>
+  <data name="Area.Updates.NothingWaitingEmpty" xml:space="preserve">
+    <value>Windows lists nothing waiting. &quot;Check &amp; install&quot; asks Windows Update for anything newer.</value>
+  </data>
+  <data name="Area.Updates.CheckedOnlineNote" xml:space="preserve">
+    <value>Windows Update was checked online {0}.</value>
+  </data>
+  <data name="Area.Updates.FromLastCheckNote" xml:space="preserve">
+    <value>From Windows&apos; last check with Windows Update. &quot;Check &amp; install&quot; checks again online.</value>
+  </data>
+  <data name="Area.Updates.RestartToFinishDrivers" xml:space="preserve">
+    <value>Restart Windows to finish applying installed drivers</value>
+  </data>
+  <data name="Area.Updates.CheckedOnlineWu" xml:space="preserve">
+    <value>Checked online with Windows Update {0}</value>
+  </data>
+  <data name="Area.Updates.CheckedOnlineWuAndVendor" xml:space="preserve">
+    <value>Checked online with Windows Update and {0} {1}</value>
+  </data>
+  <data name="Area.Updates.CheckedWuAndVendor" xml:space="preserve">
+    <value>Checked with Windows Update and {0}</value>
+  </data>
+  <data name="Area.Updates.WuCouldNotAskNote" xml:space="preserve">
+    <value>Windows Update couldn&apos;t be asked: &quot;Check &amp; install&quot; checks again online.</value>
+  </data>
+  <data name="Area.Updates.WuLastCheckNote" xml:space="preserve">
+    <value>Windows Update: from Windows&apos; last check. &quot;Check &amp; install&quot; checks again online.</value>
+  </data>
+  <data name="Area.Updates.NoNewerDriverEither" xml:space="preserve">
+    <value>Neither Windows Update nor {0} lists a newer driver. &quot;Check &amp; install&quot; asks Windows Update again.</value>
+  </data>
+  <data name="Area.Updates.NoAnswerEither" xml:space="preserve">
+    <value>No answer about newer drivers from Windows Update or {0}. &quot;Check &amp; install&quot; asks Windows Update again.</value>
+  </data>
+  <data name="Area.Updates.NoWuVendorFailed" xml:space="preserve">
+    <value>Windows Update lists no newer driver, but {0} couldn&apos;t be checked. &quot;Check &amp; install&quot; asks Windows Update again.</value>
+  </data>
+  <data name="Area.Updates.AlreadyCurrentUses" xml:space="preserve">
+    <value>Already current: the device uses {0}</value>
+  </data>
+  <data name="Area.Updates.PartlyApplied" xml:space="preserve">
+    <value>Partly applied · Device driver: {0} · {1} package: {2}</value>
+  </data>
+  <data name="Area.Updates.DeviceDriverAndPackage" xml:space="preserve">
+    <value>Device driver: {0} · {1} package: {2}</value>
+  </data>
+  <data name="Area.Updates.WuAlsoOffersDriver" xml:space="preserve">
+    <value>Windows Update also offers a driver for this device — install Windows Update&apos;s first and check again.</value>
+  </data>
+  <data name="Area.Updates.PendingFileOpsNoNew" xml:space="preserve">
+    <value>No new updates to download · restart to finish pending file operations</value>
+  </data>
+  <data name="Area.Updates.PendingFileOpsWaiting" xml:space="preserve">
+    <value>Windows has pending file operations waiting for a restart</value>
+  </data>
+  <data name="Area.Updates.WaitingForRestart" xml:space="preserve">
+    <value>Windows is waiting for a restart to finish installing updates{0}</value>
+  </data>
+  <data name="Area.Updates.InstallOneOrAll" xml:space="preserve">
+    <value>Install one at a time, or all at once</value>
+  </data>
+  <data name="Area.Updates.AsOfLastCheck" xml:space="preserve">
+    <value>As of Windows&apos; last check with Windows Update</value>
+  </data>
+  <data name="Area.Updates.FailedAttemptsDetail" xml:space="preserve">
+    <value>Failed attempts (last {0} days): {1}</value>
+  </data>
+  <data name="Area.Updates.FailedHistoryBlockingNote" xml:space="preserve">
+    <value>From Windows Update history over the last {0} days. Currently running: {1} — closing them before retrying can let the update finish.</value>
+  </data>
+  <data name="Area.Updates.FailedHistoryNote" xml:space="preserve">
+    <value>From Windows Update history over the last {0} days. Updates that later succeeded are not shown.</value>
+  </data>
+  <data name="Area.Integrity.LogUnreadableBeforeScan" xml:space="preserve">
+    <value>The log could not be read before the scan.</value>
+  </data>
+  <data name="Area.Integrity.NoMatchingLogDetails" xml:space="preserve">
+    <value>No matching details in the log excerpt.</value>
+  </data>
+  <data name="Area.Repair.CombinedTitle" xml:space="preserve">
+    <value>Repair system files (DISM RestoreHealth + SFC /scannow)</value>
+  </data>
+  <data name="Area.Repair.ImageTitle" xml:space="preserve">
+    <value>Repair Windows component store from a Windows image</value>
+  </data>
+  <data name="Area.Repair.DismNoExitCode" xml:space="preserve">
+    <value>DISM didn&apos;t finish (no exit code). {0}</value>
+  </data>
+  <data name="Area.Repair.DismAnalyzeFailed" xml:space="preserve">
+    <value>DISM couldn&apos;t analyze the component store (exit code {0}).</value>
+  </data>
+  <data name="Area.Repair.CleanupPendingRestart" xml:space="preserve">
+    <value>Windows is waiting for a restart to finish an earlier update or repair (0x800F0806). Restart the PC, then clean up again.</value>
+  </data>
+  <data name="Area.Repair.DismCleanupFailed" xml:space="preserve">
+    <value>DISM couldn&apos;t clean up the component store (exit code {0}). See the output.</value>
+  </data>
+  <data name="Area.Repair.DismNoFailedPackage" xml:space="preserve">
+    <value>The DISM excerpt did not identify a specific failed package. See the log excerpts for context.</value>
+  </data>
+  <data name="Area.Repair.MissingPayloadPackage" xml:space="preserve">
+    <value>Missing repair payload for package: {0}</value>
+  </data>
+  <data name="Area.Repair.DownloadFailed0906" xml:space="preserve">
+    <value>Windows couldn&apos;t download the repair files (0x800f0906). Check the internet connection and that Windows Update is reachable, then try again.</value>
+  </data>
+  <data name="Area.Repair.SourcePathMissing" xml:space="preserve">
+    <value>Windows could not find the specified file or path for repair (0x80070002/0x80070003). Check that the repair source path is valid and accessible.</value>
+  </data>
+  <data name="Area.Repair.DismFailedWithSummary" xml:space="preserve">
+    <value>DISM couldn&apos;t repair the component store (exit code {0}): {1}</value>
+  </data>
+  <data name="Area.Repair.DismFailedSeeLog" xml:space="preserve">
+    <value>DISM couldn&apos;t repair the component store (exit code {0}).{1} See the DISM log excerpt.</value>
+  </data>
+  <data name="Area.Repair.SfcPendingRestart" xml:space="preserve">
+    <value>A system repair is waiting for a restart; SFC runs again after the restart.</value>
+  </data>
+  <data name="Area.Repair.SfcNoExitCode" xml:space="preserve">
+    <value>SFC didn&apos;t finish (no exit code). {0}</value>
+  </data>
+  <data name="Area.Repair.CombinedDismFailed" xml:space="preserve">
+    <value>DISM RestoreHealth failed (SFC did not run): {0}</value>
+  </data>
+  <data name="Area.Repair.ProgressAnalyze" xml:space="preserve">
+    <value>Analyzing the Windows component store. This can take a few minutes.</value>
+  </data>
+  <data name="Area.Repair.ProgressCleanup" xml:space="preserve">
+    <value>Cleaning up the Windows component store. This can take 10–30 minutes.</value>
+  </data>
+  <data name="Area.Repair.ProgressSfc" xml:space="preserve">
+    <value>Repairing protected system files. This can take 10–20 minutes.</value>
+  </data>
+  <data name="Area.Repair.ProgressRestore" xml:space="preserve">
+    <value>Repairing the Windows component store. This can take 10–30 minutes.</value>
+  </data>
+  <data name="Area.Repair.RestartRequested" xml:space="preserve">
+    <value>Windows asked for a restart to finish.</value>
+  </data>
+  <data name="Area.Repair.ImageNotWimOrEsd" xml:space="preserve">
+    <value>The Windows image path isn&apos;t a .wim or .esd file this app can use.</value>
+  </data>
+  <data name="Area.Repair.ImageMissing" xml:space="preserve">
+    <value>The Windows image is no longer there. Mount the Windows ISO again, run the check again, then repair.</value>
+  </data>
+  <data name="Area.Repair.EditionUnreadable" xml:space="preserve">
+    <value>Couldn&apos;t read this PC&apos;s Windows edition. {0}</value>
+  </data>
+  <data name="Area.Repair.ImageUnreadable" xml:space="preserve">
+    <value>Couldn&apos;t read the Windows image. It may be damaged or not a Windows installation image.</value>
+  </data>
+  <data name="Area.Repair.ImageEditionMismatch" xml:space="preserve">
+    <value>The Windows image has no {0} edition (it has: {1}). Use an image of the same edition and version as this PC.</value>
+  </data>
+  <data name="Area.Repair.ImageNoneReadable" xml:space="preserve">
+    <value>none readable</value>
+  </data>
+  <data name="Area.Restart.NoticeSetAside" xml:space="preserve">
+    <value>Windows&apos; sign-in notice is off for this restart and comes back once someone is signed in. {0}</value>
+  </data>
+  <data name="Area.Restart.MustPressOk" xml:space="preserve">
+    <value>Someone must press OK at the PC after the restart: Windows shows a sign-in notice there and signs nobody in until then.</value>
+  </data>
+  <data name="Area.Restart.AutoSignIn" xml:space="preserve">
+    <value>Windows is set to sign in by itself after every restart.</value>
+  </data>
+  <data name="Area.Restart.RefusedSignBackIn" xml:space="preserve">
+    <value>Someone must sign in at the PC after the restart: Windows refused a restart that signs back in{0}, so this is a plain restart.</value>
+  </data>
+  <data name="Area.Restart.SignBackInOff" xml:space="preserve">
+    <value>Someone must sign in at the PC after the restart: signing back in after a restart is turned off in Windows.</value>
+  </data>
+  <data name="Area.Restart.AskedToSignBackIn" xml:space="preserve">
+    <value>Windows was asked to sign the same user back in. If the PC still stops at the sign-in screen, someone must sign in there.</value>
+  </data>
+  <data name="Area.ServiceControl.ManualOnlyCollector" xml:space="preserve">
+    <value>Manual-only: change startup type without stopping the collector</value>
+  </data>
+  <data name="Area.ServiceControl.DescribeStop" xml:space="preserve">
+    <value>Windows will stop {0}. Anything that relies on it may stop working until it is started again or the PC restarts.</value>
+  </data>
+  <data name="Area.ServiceControl.DescribeRestart" xml:space="preserve">
+    <value>Windows will stop {0} and then start it again. Anything that relies on it may pause briefly.</value>
+  </data>
+  <data name="Area.ServiceControl.DependentsStop" xml:space="preserve">
+    <value>These running services depend on it and will also be stopped: {0}.</value>
+  </data>
+  <data name="Area.ServiceControl.DependentsRestart" xml:space="preserve">
+    <value>These running services depend on it and will be stopped and started again: {0}.</value>
+  </data>
+  <data name="Area.ServiceControl.RefuseVsCollector" xml:space="preserve">
+    <value>Only changing the startup type to Manual is offered for the Visual Studio diagnostics collector.</value>
+  </data>
+  <data name="Area.ServiceControl.StoppedWaiting" xml:space="preserve">
+    <value>Stopped waiting for {0}. Windows may still finish the change in the background.</value>
+  </data>
+  <data name="Area.ServiceControl.Timeout" xml:space="preserve">
+    <value>Couldn&apos;t {0} {1}: it didn&apos;t respond in time.</value>
+  </data>
+  <data name="Area.Services.NoneFound" xml:space="preserve">
+    <value>No services were found on this PC.</value>
+  </data>
+  <data name="Area.Services.StoppedAutoNote" xml:space="preserve">
+    <value>These are set to start automatically. Some only run when needed or stop after finishing their work, so a few stopped ones are normal.</value>
+  </data>
+  <data name="Area.Support.PortReachable" xml:space="preserve">
+    <value>Server port reachable. Share access and credentials were not tested.</value>
+  </data>
+  <data name="Area.Support.PortUnreachable" xml:space="preserve">
+    <value>Could not connect to the server port</value>
+  </data>
+  <data name="Area.Support.ClockDiff" xml:space="preserve">
+    <value>This PC differs from the HTTPS response time by about {0:0} seconds</value>
+  </data>
+  <data name="Area.Support.Http401" xml:space="preserve">
+    <value>HTTP 401. Authentication required or rejected for this anonymous request.</value>
+  </data>
+  <data name="Area.Support.Http403" xml:space="preserve">
+    <value>HTTP 403. The server denied this anonymous request.</value>
+  </data>
+  <data name="Area.Support.HttpUnsupportedProbe" xml:space="preserve">
+    <value>HTTP {0}. The server responded but does not support this probe.</value>
+  </data>
+  <data name="Area.Support.HttpOk" xml:space="preserve">
+    <value>HTTP {0}. The endpoint responded to an anonymous request.</value>
+  </data>
+  <data name="Area.Support.HttpRedirect" xml:space="preserve">
+    <value>HTTP {0}. The endpoint redirected the request.</value>
+  </data>
+  <data name="Area.Support.HttpError" xml:space="preserve">
+    <value>HTTP {0}. The server responded with an error.</value>
+  </data>
+  <data name="Area.Support.ClockNotSynced" xml:space="preserve">
+    <value>Windows reports that the clock is not synchronized</value>
+  </data>
+  <data name="Area.Support.NoLogonFailures24h" xml:space="preserve">
+    <value>None recorded in the last 24 hours</value>
+  </data>
+  <data name="Area.Support.ClockSyncNeedsAdmin" xml:space="preserve">
+    <value>Administrator rights (Agent) are required to synchronize the Windows clock.</value>
+  </data>
+  <data name="Area.Support.ClockPhaseOffset" xml:space="preserve">
+    <value>Last reported phase offset: {0:+0.000;-0.000;0.000} seconds</value>
+  </data>
+  <data name="Area.CmdRunner.AgentRunError" xml:space="preserve">
+    <value>The Agent couldn&apos;t run {0}: {1}</value>
+  </data>
+  <data name="Area.CmdRunner.AgentNotRunning" xml:space="preserve">
+    <value>The Agent didn&apos;t run {0}. Check that the Remote PC Diagnostics Agent service is running and connected.</value>
+  </data>
+  <data name="Area.CmdRunner.AgentChangeFailed" xml:space="preserve">
+    <value>The Agent couldn&apos;t make this change. {0}</value>
+  </data>
+  <data name="Area.Reboot.MemoryDropped" xml:space="preserve">
+    <value>Process memory dropped from {0} to {1} (freed about {2} of RAM)</value>
+  </data>
+  <data name="Area.Reboot.MemoryAfter" xml:space="preserve">
+    <value>Process memory after reboot is {0} (was {1} before reboot)</value>
+  </data>
+  <data name="Area.Inventory.Code12" xml:space="preserve">
+    <value>Not enough free resources (Code 12)</value>
+  </data>
+  <data name="Area.Inventory.Code24" xml:space="preserve">
+    <value>Not present or not working (Code 24)</value>
+  </data>
+  <data name="Area.Inventory.Code31" xml:space="preserve">
+    <value>Cannot load required drivers (Code 31)</value>
+  </data>
+  <data name="Area.Inventory.Code39" xml:space="preserve">
+    <value>Driver corrupted or missing (Code 39)</value>
+  </data>
+  <data name="Area.Inventory.Code43" xml:space="preserve">
+    <value>Device reported a problem and was stopped (Code 43)</value>
+  </data>
+  <data name="Area.Inventory.Code47" xml:space="preserve">
+    <value>Prepared for safe removal (Code 47)</value>
+  </data>
+  <data name="Area.Fingerprint.WindowsOnly" xml:space="preserve">
+    <value>Windows Biometric Framework is only available on Windows.</value>
+  </data>
+  <data name="Area.Fingerprint.WinBioUnavailable" xml:space="preserve">
+    <value>Windows Biometric Framework (winbio.dll) is not available on this PC.</value>
+  </data>
 </root>

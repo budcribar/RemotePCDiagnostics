@@ -76,7 +76,7 @@ public sealed class CrashesModule(SystemCommandRunner commands, bool includeSyst
         AreaReport bsodReport;
         if (sysEvents is null)
         {
-            const string sysFailed = "Couldn't read blue screen and shutdown history on this PC.";
+            var sysFailed = Localization.CoreText.L("Area.Crashes.BsodReadFailedDetail");
             var dumpCard = BsodHistoryModule.Build([], dumpFiles).Cards.Single(c => c.Id == "minidumps");
             bsodReport = new(
                 [
@@ -85,7 +85,7 @@ public sealed class CrashesModule(SystemCommandRunner commands, bool includeSyst
                     AreaCard.Failed("whea", "Hardware error events (WHEA)", sysFailed),
                     dumpCard
                 ],
-                "Couldn't read blue screen and shutdown history",
+                Localization.CoreText.L("Area.Crashes.BsodReadFailed"),
                 DiagnosticStatus.Warning);
         }
         else
@@ -139,7 +139,7 @@ public sealed class CrashesModule(SystemCommandRunner commands, bool includeSyst
             $"liveDumps={liveDumps.Count} drivers={gpuDrivers?.Count.ToString() ?? "failed"}");
         if (resets is null)
         {
-            var failed = AreaCard.Failed(GraphicsDriverCrashes.CardId, GraphicsDriverCrashes.Title, "Couldn't read graphics driver events on this PC.");
+            var failed = AreaCard.Failed(GraphicsDriverCrashes.CardId, GraphicsDriverCrashes.Title, Localization.CoreText.L("Area.Crashes.GraphicsReadFailed"));
             return (failed, GraphicsDriverCrashes.Build([], [], installs, gpuDrivers));
         }
         var events = resets.Where(GraphicsDriverCrashes.IsResetEvent)
@@ -197,7 +197,7 @@ public sealed class CrashesModule(SystemCommandRunner commands, bool includeSyst
             {
                 "0XC0000005" => "Access violation",
                 "0XE0434352" => "Unhandled .NET error",
-                "0XC0000409" => "App shut down after detecting a problem",
+                "0XC0000409" => Localization.CoreText.L("Area.Crashes.CauseFailFast"),
                 "0XC00000FD" => "Stack overflow",
                 "" => null,
                 _ => $"Exception {Code}"
@@ -559,7 +559,7 @@ public sealed class CrashesModule(SystemCommandRunner commands, bool includeSyst
                 EvidenceOccurrences: g.Select(i => i.Evidence ?? i.Hang).OfType<HangOccurrence>().ToList())).ToList(),
             PreserveRowOrder: true);
 
-    public static readonly string NoAppCrashesSummary = $"No app crashes in the last {Days} days";
+    public static string NoAppCrashesSummary => Localization.CoreText.L("Area.Crashes.NoAppCrashesSummary", Days);
 
     /// <summary>
     /// The combined check's summary: the sections with something to report, in card order ("1 unexpected restart… · Chrome crashed 3 times…"),
@@ -576,7 +576,7 @@ public sealed class CrashesModule(SystemCommandRunner commands, bool includeSyst
         IGrouping<string, Incident>? repeatApp, IGrouping<string, Incident>? top)
     {
         if (totalCount == 0) return NoAppCrashesSummary;
-        if (recentCount == 0) return $"No crashes in the last {RecentDays} days ({older} older)";
+        if (recentCount == 0) return Localization.CoreText.L("Area.Crashes.NoRecentWithOlder", RecentDays, older);
         if (repeatApp is not null) return $"{repeatApp.Key} crashed {repeatApp.Count()} times in the last {RecentDays} days";
         var crashText = crashCount == 1 ? Localization.CoreText.L("Summary.CrashOne") : Localization.CoreText.L("Summary.CrashMany", crashCount);
         var freezeText = hangCount == 1 ? Localization.CoreText.L("Summary.FreezeOne") : Localization.CoreText.L("Summary.FreezeMany", hangCount);
@@ -592,14 +592,14 @@ public sealed class CrashesModule(SystemCommandRunner commands, bool includeSyst
 
         var reportIds = selected.Select(h => Guid.TryParse(h.ReportId, out var id) ? id : Guid.Empty)
             .Where(id => id != Guid.Empty).ToHashSet();
-        var lines = new List<string> { "Historical timeline. Nearby events are timestamp matches only." };
+        var lines = new List<string> { Localization.CoreText.L("Area.Crashes.TimelineHeader") };
         foreach (var (start, end) in windows)
             await AppendHangWindowEvidenceAsync(lines, start, end, reportIds, ct).ConfigureAwait(false);
         foreach (var (start, end) in changeWindows)
             await AppendChangeWindowEvidenceAsync(lines, start, end, ct).ConfigureAwait(false);
 
-        if (occurrences.Count > maxOccurrences) lines.Add($"Timeline limited to the {maxOccurrences} latest incidents.");
-        lines.Add("Historical disk latency and wait-chain measurements were not collected by this lookup.");
+        if (occurrences.Count > maxOccurrences) lines.Add(Localization.CoreText.L("Area.Crashes.TimelineLimited", maxOccurrences));
+        lines.Add(Localization.CoreText.L("Area.Crashes.TimelineLatencyNote"));
         return string.Join("\n", lines);
     }
 
@@ -643,16 +643,16 @@ public sealed class CrashesModule(SystemCommandRunner commands, bool includeSyst
 
         lines.Add($"\n{WindowsEventLog.FormatTime(start)} to {WindowsEventLog.FormatTime(end)}");
         AppendFollowUpSection(lines, "Storage stalls and file-system events", await storageTask);
-        AppendFollowUpSection(lines, "Service startup, dependency, and timeout events", await serviceTask);
+        AppendFollowUpSection(lines, Localization.CoreText.L("Area.Crashes.ServiceEventsTitle"), await serviceTask);
         AppendFollowUpSection(lines, "Memory pressure and low-memory events", await memoryTask);
 
         var app = await appTask;
         var system = await systemTask;
-        if (app is null || system is null) lines.Add("Some event logs could not be read.");
+        if (app is null || system is null) lines.Add(Localization.CoreText.L("Area.Crashes.SomeLogsUnreadable"));
         var related = (app ?? []).Concat(system ?? [])
             .Select(e => (Event: e, Exact: IsExactReportMatch(e, reportIds)))
             .OrderByDescending(item => item.Exact).ThenBy(item => item.Event.Time).Take(20).ToList();
-        if (related.Count == 0) lines.Add("No matching log entries found in this window.");
+        if (related.Count == 0) lines.Add(Localization.CoreText.L("Area.Crashes.NoMatchingLogs"));
         foreach (var (e, exact) in related)
         {
             var message = exact && e.Message.Length > 0 ? e.Message : e.ShortMessage;
@@ -678,17 +678,17 @@ public sealed class CrashesModule(SystemCommandRunner commands, bool includeSyst
         lines.Add($"\nRecent Windows Update and app install activity ({WindowsEventLog.FormatTime(start)} to {WindowsEventLog.FormatTime(end)})");
         if (updates is null && installs is null)
         {
-            lines.Add("Could not read this event query.");
+            lines.Add(Localization.CoreText.L("Area.Crashes.QueryUnreadable"));
             return;
         }
         var changes = (updates ?? []).Concat(installs ?? []).OrderBy(e => e.Time).Take(15).ToList();
         if (changes.Count == 0)
         {
-            lines.Add("No Windows Update or MSI installer events in this window.");
+            lines.Add(Localization.CoreText.L("Area.Crashes.NoUpdateEvents"));
             return;
         }
         foreach (var e in changes)
-            lines.Add($"Nearby event · {WindowsEventLog.FormatTime(e.Time)} · {e.Source} {e.EventId} · {e.ShortMessage}");
+            lines.Add(Localization.CoreText.L("Area.Crashes.NearbyEventLine", WindowsEventLog.FormatTime(e.Time), e.Source, e.EventId, e.ShortMessage));
     }
 
     private static void AppendFollowUpSection(List<string> lines, string title, IReadOnlyList<WinEvent>? events)
@@ -696,16 +696,16 @@ public sealed class CrashesModule(SystemCommandRunner commands, bool includeSyst
         lines.Add(title);
         if (events is null)
         {
-            lines.Add("Could not read this event query.");
+            lines.Add(Localization.CoreText.L("Area.Crashes.QueryUnreadable"));
             return;
         }
         if (events.Count == 0)
         {
-            lines.Add("No matching events in this window.");
+            lines.Add(Localization.CoreText.L("Area.Crashes.NoMatchingEvents"));
             return;
         }
         foreach (var e in events.OrderBy(e => e.Time))
-            lines.Add($"Nearby event · {WindowsEventLog.FormatTime(e.Time)} · {e.Source} {e.EventId} · {e.ShortMessage}");
+            lines.Add(Localization.CoreText.L("Area.Crashes.NearbyEventLine", WindowsEventLog.FormatTime(e.Time), e.Source, e.EventId, e.ShortMessage));
     }
 
     private static string AppDetails(IEnumerable<Incident> incidents)
@@ -717,9 +717,9 @@ public sealed class CrashesModule(SystemCommandRunner commands, bool includeSyst
         var versions = string.Join(", ", incidents.Select(i => i.Version).Where(v => v.Length > 0).Distinct());
         return string.Join("\n", new[]
         {
-            cause is null ? "No crashes recorded" : $"Most common cause: {cause.Key} ({cause.Count()} of {crashes.Count} crashes)",
+            cause is null ? "No crashes recorded" : Localization.CoreText.L("Area.Crashes.MostCommonCause", cause.Key, cause.Count(), crashes.Count),
             error is null ? null : $"Latest .NET error: {error}",
-            $"App versions: {(versions.Length > 0 ? versions : "Unavailable")}"
+            Localization.CoreText.L("Area.Crashes.AppVersions", versions.Length > 0 ? versions : "Unavailable")
         }.Where(line => line is not null));
     }
 }

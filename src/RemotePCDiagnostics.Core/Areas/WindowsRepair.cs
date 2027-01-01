@@ -43,9 +43,9 @@ public static class WindowsRepair
     public const string AnalyzeId = "dism-analyzecomponentstore", CleanupId = "dism-startcomponentcleanup", ImageId = "dism-restorehealth-image";
     public static string DismTitle => Localization.CoreText.L("Fix.Title.DismRestoreHealth");
     public static string SfcTitle => Localization.CoreText.L("Fix.Title.SfcScanNow");
-    public const string CombinedTitle = "Repair system files (DISM RestoreHealth + SFC /scannow)";
-    public const string AnalyzeTitle = "Analyze Windows component store", CleanupTitle = "Clean up Windows component store",
-        ImageTitle = "Repair Windows component store from a Windows image";
+    public static string CombinedTitle => Localization.CoreText.L("Area.Repair.CombinedTitle");
+    public const string AnalyzeTitle = "Analyze Windows component store", CleanupTitle = "Clean up Windows component store";
+    public static string ImageTitle => Localization.CoreText.L("Area.Repair.ImageTitle");
     public static readonly string[] DismArgs = ["/English", "/Online", "/Cleanup-Image", "/RestoreHealth"];
     public static readonly string[] AnalyzeArgs = ["/English", "/Online", "/Cleanup-Image", "/AnalyzeComponentStore"];
     public static readonly string[] CleanupArgs = ["/English", "/Online", "/Cleanup-Image", "/StartComponentCleanup"];
@@ -105,8 +105,8 @@ public static class WindowsRepair
         string Field(string name) => Regex.Match(o, $@"(?im)^\s*{name}\s*:\s*(.+?)\s*$", RegexOptions.None, RegexTimeout) is { Success: true } m ? m.Groups[1].Value : "";
         var size = Field("Actual Size of Component Store");
         if (exitCode != 0 || size.Length == 0)
-            return (DiagnosticStatus.Error, exitCode is null ? "DISM didn't finish (no exit code). " + ElevationService.AdminRepairHint
-                : $"DISM couldn't analyze the component store (exit code {ExitCodeText(exitCode.Value)}).", false);
+            return (DiagnosticStatus.Error, exitCode is null ? Localization.CoreText.L("Area.Repair.DismNoExitCode", ElevationService.AdminRepairHint)
+                : Localization.CoreText.L("Area.Repair.DismAnalyzeFailed", ExitCodeText(exitCode.Value)), false);
         var parts = new List<string> { $"Component store size: {size}" };
         if (Field("Backups and Disabled Features") is { Length: > 0 } backups) parts.Add($"backups and disabled features: {backups}");
         if (Field("Number of Reclaimable Packages") is { Length: > 0 } packages) parts.Add($"reclaimable packages: {packages}");
@@ -126,11 +126,11 @@ public static class WindowsRepair
         var o = output ?? "";
         var reboot = exitCode == RebootRequiredExitCode || RebootText(o);
         if (Has(o, PendingOperationsCode) || exitCode == unchecked((int)0x800f0806))
-            return (DiagnosticStatus.Error, "Windows is waiting for a restart to finish an earlier update or repair (0x800F0806). Restart the PC, then clean up again.", true);
+            return (DiagnosticStatus.Error, Localization.CoreText.L("Area.Repair.CleanupPendingRestart"), true);
         if (exitCode is 0 or RebootRequiredExitCode && (Has(o, "operation completed successfully") || o.Length == 0))
             return (DiagnosticStatus.Ok, reboot ? Localization.CoreText.L("Fix.Outcome.ComponentStoreCleanedReboot") : Localization.CoreText.L("Fix.Outcome.ComponentStoreCleaned"), true);
-        if (exitCode is null) return (DiagnosticStatus.Error, "DISM didn't finish (no exit code). " + ElevationService.AdminRepairHint, reboot);
-        return (DiagnosticStatus.Error, $"DISM couldn't clean up the component store (exit code {ExitCodeText(exitCode.Value)}). See the output.", reboot);
+        if (exitCode is null) return (DiagnosticStatus.Error, Localization.CoreText.L("Area.Repair.DismNoExitCode", ElevationService.AdminRepairHint), reboot);
+        return (DiagnosticStatus.Error, Localization.CoreText.L("Area.Repair.DismCleanupFailed", ExitCodeText(exitCode.Value)), reboot);
     }
 
     private static string ExitCodeText(int exitCode) => exitCode < 0 ? $"0x{unchecked((uint)exitCode):X8}" : exitCode.ToString();
@@ -182,7 +182,7 @@ public static class WindowsRepair
             return $"DISM recorded servicing errors ({string.Join(", ", codes)}). The excerpt did not identify a specific package.";
 
         return dismExcerpt.Contains('\n')
-            ? "The DISM excerpt did not identify a specific failed package. See the log excerpts for context."
+            ? Localization.CoreText.L("Area.Repair.DismNoFailedPackage")
             : dismExcerpt;
     }
 
@@ -210,7 +210,7 @@ public static class WindowsRepair
             var missingPayload = errorLines.Any(m =>
                 m.Contains("repair content could not be found", StringComparison.OrdinalIgnoreCase)
                 || m.Contains("Failed to download payload", StringComparison.OrdinalIgnoreCase));
-            findings.Add(missingPayload ? $"Missing repair payload for package: {pkgList}" : $"Package repair failed: {pkgList}");
+            findings.Add(missingPayload ? Localization.CoreText.L("Area.Repair.MissingPayloadPackage", pkgList) : $"Package repair failed: {pkgList}");
         }
         else if (errorLines.Count > 0)
         {
@@ -270,7 +270,7 @@ public static class WindowsRepair
         }
 
         if (exitCode is null)
-            return (DiagnosticStatus.Error, "DISM didn't finish (no exit code). " + ElevationService.AdminRepairHint, reboot);
+            return (DiagnosticStatus.Error, Localization.CoreText.L("Area.Repair.DismNoExitCode", ElevationService.AdminRepairHint), reboot);
 
         return (DiagnosticStatus.Error, FormatGenericDismFailure(exitCode.Value, dismExcerpt, pkgSuffix), reboot);
     }
@@ -282,7 +282,7 @@ public static class WindowsRepair
         if (MissingPayloadCode(o, exitCode, failed ? dismExcerpt : null) is { } code)
             return MissingPayloadSummary(code, fromImage);
         if (MatchesDismCode(o, exitCode, "0x800f0906", 0x800f0906))
-            return "Windows couldn't download the repair files (0x800f0906). Check the internet connection and that Windows Update is reachable, then try again.";
+            return Localization.CoreText.L("Area.Repair.DownloadFailed0906");
         if (MatchesDismCode(o, exitCode, "0x800f0907", 0x800f0907))
             return Localization.CoreText.L("Repair.BlockedByPolicy");
         if (MatchesDismCode(o, exitCode, "0x800f0954", 0x800f0954))
@@ -290,7 +290,7 @@ public static class WindowsRepair
         if (MatchesDismCode(o, exitCode, "0x80073712", 0x80073712))
             return Localization.CoreText.L("Repair.StoreCorrupt");
         if (MatchesDismCode(o, exitCode, "0x80070002", 0x80070002) || MatchesDismCode(o, exitCode, "0x80070003", 0x80070003))
-            return "Windows could not find the specified file or path for repair (0x80070002/0x80070003). Check that the repair source path is valid and accessible.";
+            return Localization.CoreText.L("Area.Repair.SourcePathMissing");
         return null;
     }
 
@@ -303,10 +303,10 @@ public static class WindowsRepair
         var dismSummary = !string.IsNullOrWhiteSpace(dismExcerpt) ? SummarizeDism(dismExcerpt) : null;
         var hasUsefulSummary = dismSummary is not null
             && !dismSummary.StartsWith("No DISM log", StringComparison.OrdinalIgnoreCase)
-            && !dismSummary.StartsWith("The DISM excerpt did not", StringComparison.OrdinalIgnoreCase);
+            && !Localization.CoreText.Says(dismSummary, "Area.Repair.DismNoFailedPackage");
         return hasUsefulSummary
-            ? $"DISM couldn't repair the component store (exit code {codeStr}): {dismSummary}"
-            : $"DISM couldn't repair the component store (exit code {codeStr}).{pkgSuffix} See the DISM log excerpt.";
+            ? Localization.CoreText.L("Area.Repair.DismFailedWithSummary", codeStr, dismSummary)
+            : Localization.CoreText.L("Area.Repair.DismFailedSeeLog", codeStr, pkgSuffix);
     }
 
     /// <summary>SFC /scannow output (may be localized), exit code and the CBS.log [SR] lines written during the run → status and summary.</summary>
@@ -320,12 +320,12 @@ public static class WindowsRepair
         var reboot = pending || (RebootText(o) && (repaired || cannot));
 
         if (cannot) return (DiagnosticStatus.Error, Localization.CoreText.L("Repair.SfcCannotFix"), reboot);
-        if (pending) return (DiagnosticStatus.Warning, "A system repair is waiting for a restart; SFC runs again after the restart.", true);
+        if (pending) return (DiagnosticStatus.Warning, Localization.CoreText.L("Area.Repair.SfcPendingRestart"), true);
         if (repaired) return (DiagnosticStatus.Ok, Localization.CoreText.L(reboot ? "Repair.SfcDoneRestart" : "Repair.SfcDone"), reboot);
         if (Has(o, "did not find any integrity violations")) return (DiagnosticStatus.Ok, Localization.CoreText.L("Repair.SfcClean"), reboot);
         // Localized output: trust the exit code plus CBS showing a finished verify without repairs.
         if (exitCode == 0 && sr.Any(l => Has(l, "Verify complete"))) return (DiagnosticStatus.Ok, Localization.CoreText.L("Repair.SfcNothing"), reboot);
-        if (exitCode is null) return (DiagnosticStatus.Error, "SFC didn't finish (no exit code). " + ElevationService.AdminRepairHint, reboot);
+        if (exitCode is null) return (DiagnosticStatus.Error, Localization.CoreText.L("Area.Repair.SfcNoExitCode", ElevationService.AdminRepairHint), reboot);
         return (DiagnosticStatus.Error, Localization.CoreText.L("Repair.SfcUnconfirmed", exitCode), reboot);
     }
 
@@ -353,7 +353,7 @@ public static class WindowsRepair
         {
             var dismDetails = dism.Details.Select(d => ($"DISM {d.Label}", d.Value)).ToList();
             return new(CombinedId, CombinedTitle, dism.Status,
-                $"DISM RestoreHealth failed (SFC did not run): {dism.Summary}",
+                Localization.CoreText.L("Area.Repair.CombinedDismFailed", dism.Summary),
                 $"DISM: {dism.Evidence}", dism.RebootRequired, dismDetails);
         }
 
@@ -428,10 +428,10 @@ public static class WindowsRepair
     private static void ReportStepStart(RepairStep step, IProgress<string>? progress) =>
         progress?.Report(step switch
         {
-            RepairStep.AnalyzeStore => "Analyzing the Windows component store. This can take a few minutes.",
-            RepairStep.CleanUpStore => "Cleaning up the Windows component store. This can take 10–30 minutes.",
-            RepairStep.SfcScanNow => "Repairing protected system files. This can take 10–20 minutes.",
-            _ => "Repairing the Windows component store. This can take 10–30 minutes.",
+            RepairStep.AnalyzeStore => Localization.CoreText.L("Area.Repair.ProgressAnalyze"),
+            RepairStep.CleanUpStore => Localization.CoreText.L("Area.Repair.ProgressCleanup"),
+            RepairStep.SfcScanNow => Localization.CoreText.L("Area.Repair.ProgressSfc"),
+            _ => Localization.CoreText.L("Area.Repair.ProgressRestore"),
         });
 
     private static TimeSpan TimeoutOf(RepairStep step) =>
@@ -483,7 +483,7 @@ public static class WindowsRepair
                 details.Add(("DISM log excerpt", dismExcerpt));
             }
         }
-        if (reboot) details.Add(("Restart", "Windows asked for a restart to finish."));
+        if (reboot) details.Add(("Restart", Localization.CoreText.L("Area.Repair.RestartRequested")));
     }
 
     private static string FormatExitCodeDisplay(ProcessResult? pr)
@@ -499,14 +499,14 @@ public static class WindowsRepair
     private static async Task<(WimImageInfo? Image, string? Problem)> FindImageAsync(SystemCommandRunner commands, string dism, string? imagePath,
         List<(string, string)> details, CancellationToken ct)
     {
-        if (!IsImagePath(imagePath)) return (null, "The Windows image path isn't a .wim or .esd file this app can use.");
+        if (!IsImagePath(imagePath)) return (null, Localization.CoreText.L("Area.Repair.ImageNotWimOrEsd"));
         if (!commands.IsScripted && !File.Exists(imagePath))
-            return (null, "The Windows image is no longer there. Mount the Windows ISO again, run the check again, then repair.");
+            return (null, Localization.CoreText.L("Area.Repair.ImageMissing"));
         var current = ParseCurrentEdition((await commands.RunAsync(dism, ["/English", "/Online", "/Get-CurrentEdition"], ImageInfoTimeout, ct).ConfigureAwait(false))?.StdOut);
-        if (current is null) return (null, "Couldn't read this PC's Windows edition. " + ElevationService.AdminRepairHint);
+        if (current is null) return (null, Localization.CoreText.L("Area.Repair.EditionUnreadable", ElevationService.AdminRepairHint));
         var list = await commands.RunAsync(dism, ["/English", "/Get-WimInfo", $"/WimFile:{imagePath}"], ImageInfoTimeout, ct).ConfigureAwait(false);
         var indexes = ParseWimIndexes(list?.StdOut);
-        if (indexes.Count == 0) return (null, "Couldn't read the Windows image. It may be damaged or not a Windows installation image.");
+        if (indexes.Count == 0) return (null, Localization.CoreText.L("Area.Repair.ImageUnreadable"));
         var seen = new List<WimImageInfo>();
         foreach (var index in indexes)
         {
@@ -518,6 +518,6 @@ public static class WindowsRepair
             return (info, null);
         }
         var editions = string.Join(", ", seen.Select(i => i.Edition).Distinct(StringComparer.OrdinalIgnoreCase));
-        return (null, $"The Windows image has no {current} edition (it has: {(editions.Length > 0 ? editions : "none readable")}). Use an image of the same edition and version as this PC.");
+        return (null, Localization.CoreText.L("Area.Repair.ImageEditionMismatch", current, editions.Length > 0 ? editions : Localization.CoreText.L("Area.Repair.ImageNoneReadable")));
     }
 }

@@ -253,7 +253,7 @@ public sealed class DiskSpaceModule(
         ILogger? logger, CancellationToken ct)
     {
         if (!Directory.Exists(root))
-            return LargeFileScan.Failed(root, $"Target drive or folder '{root}' does not exist.");
+            return LargeFileScan.Failed(root, Localization.CoreText.L("Area.DiskSpace.TargetMissing", root));
 
         progress.ReportStep(1, 3, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.Disk.Folders", root));
 
@@ -682,10 +682,7 @@ public sealed class DiskSpaceModule(
     }
 
     /// <summary>What the Largest Folders row of Windows.old says about removing it.</summary>
-    public const string PreviousWindowsNote =
-        "This is the previous Windows installation, kept after a Windows upgrade so you can go back. Remove it with \"Previous Windows installation (Windows.old)\" "
-        + "under \"Caches and leftovers you can delete\" on the Drive health & free space page: that runs Windows' own Disk Cleanup through the Agent. "
-        + "Don't delete its files by hand. Windows also removes it by itself about 10 days after the upgrade.";
+    public static string PreviousWindowsNote => Localization.CoreText.L("Area.DiskSpace.PreviousWindowsNote");
 
     /// <summary>Id of the "Drive Capacity" card in this module's report.</summary>
     public const string CapacityCardId = "drives";
@@ -760,7 +757,7 @@ public sealed class DiskSpaceModule(
                 FilePath: f.FullPath);
         }).ToList();
         var oldWindows = folders.FirstOrDefault(f => IsPreviousWindowsFolder(f.FullPath));
-        var folderMeta = folders.Count > 0 ? $"Top folder: {folders[0].Name} ({HardwareInventory.FormatBytes(folders[0].TotalSizeBytes)} on disk)" : "";
+        var folderMeta = folders.Count > 0 ? Localization.CoreText.L("Area.DiskSpace.TopFolderMeta", folders[0].Name, HardwareInventory.FormatBytes(folders[0].TotalSizeBytes)) : "";
         if (oldWindows is not null)
             folderMeta += $" · Previous Windows installation: {HardwareInventory.FormatBytes(oldWindows.TotalSizeBytes)} you can remove with Windows' own cleanup";
 
@@ -800,7 +797,7 @@ public sealed class DiskSpaceModule(
             localFiles.Count > 0 ? $"Largest: {localFiles[0].Name} ({HardwareInventory.FormatBytes(localFiles[0].ActualDiskBytes)})" : "",
             fileCols,
             fileRows,
-            EmptyText: $"No files larger than {HardwareInventory.FormatBytes(minSizeBytes)} were found."));
+            EmptyText: Localization.CoreText.L("Area.DiskSpace.NoFilesLargerThan", HardwareInventory.FormatBytes(minSizeBytes))));
 
         string drivePart = drives.Count > 0
             ? $"{drives[0].DriveName} ({HardwareInventory.FormatBytes(drives[0].UsedBytes)} used of {HardwareInventory.FormatBytes(drives[0].TotalBytes)}, {HardwareInventory.FormatBytes(drives[0].FreeBytes)} free) · "

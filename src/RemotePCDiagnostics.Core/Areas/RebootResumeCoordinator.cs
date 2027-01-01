@@ -439,8 +439,8 @@ public sealed class RebootResumeCoordinator(
     {
         if (preBytes <= 0 && postBytes <= 0) return "System memory refreshed";
         return freedMem > 0
-            ? $"Process memory dropped from {HardwareInventory.FormatBytes(preBytes)} to {HardwareInventory.FormatBytes(postBytes)} (freed about {HardwareInventory.FormatBytes(freedMem)} of RAM)"
-            : $"Process memory after reboot is {HardwareInventory.FormatBytes(postBytes)} (was {HardwareInventory.FormatBytes(preBytes)} before reboot)";
+            ? Localization.CoreText.L("Area.Reboot.MemoryDropped", HardwareInventory.FormatBytes(preBytes), HardwareInventory.FormatBytes(postBytes), HardwareInventory.FormatBytes(freedMem))
+            : Localization.CoreText.L("Area.Reboot.MemoryAfter", HardwareInventory.FormatBytes(postBytes), HardwareInventory.FormatBytes(preBytes));
     }
 
     private static string FormatProcessComparison(int preCount, int postCount, int reducedProcs)

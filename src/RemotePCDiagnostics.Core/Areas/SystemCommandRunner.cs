@@ -104,8 +104,8 @@ public sealed class SystemCommandRunner(
                 if (!elevatedBridge.IsConnected)
                     return AgentFailed("The Agent isn't connected. " + ElevationService.AdminRepairHint);
                 return AgentFailed(!string.IsNullOrWhiteSpace(reason)
-                    ? $"The Agent couldn't run {tool}: {reason}"
-                    : $"The Agent didn't run {tool}. Check that the Remote PC Diagnostics Agent service is running and connected.");
+                    ? Localization.CoreText.L("Area.CmdRunner.AgentRunError", tool, reason)
+                    : Localization.CoreText.L("Area.CmdRunner.AgentNotRunning", tool));
             }
             LogResult("[admin-helper] ", fileName, arguments, bridged, sw.ElapsedMilliseconds);
             (_launcher as Recording.IProcessCallRecorder)?.Ran(fileName, arguments, bridged);
@@ -201,7 +201,7 @@ public sealed class SystemCommandRunner(
         catch (Exception ex)
         {
             Write($"[admin-helper] {label} failed: {ex.Message}");
-            return AgentFailed("The Agent couldn't make this change. " + ElevationService.AdminRepairHint);
+            return AgentFailed(Localization.CoreText.L("Area.CmdRunner.AgentChangeFailed", ElevationService.AdminRepairHint));
         }
         Write($"[admin-helper] {label} exit={pr.ExitCode} timedOut={pr.TimedOut} ms={sw.ElapsedMilliseconds} stderr=\"{pr.StdErr.Trim()}\"");
         return pr.TimedOut ? null : pr;

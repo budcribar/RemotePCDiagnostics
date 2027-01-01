@@ -9,8 +9,7 @@ namespace RemotePCDiagnostics.Core.Areas;
 /// </summary>
 public static class CrashDumpDebugger
 {
-    public const string InstallHint =
-        "Install WinDbg (winget install Microsoft.WinDbg) or Debugging Tools for Windows from the Windows SDK for full symbol-resolved stack analysis.";
+    public static string InstallHint => Localization.CoreText.L("Area.CrashDump.InstallHint");
 
     /// <summary>A .dmp file on a local drive. Paths are normalised first, so "//server/share" and "\\?\UNC\…" are refused like "\\server\share".</summary>
     public static bool IsLocalDump(string? path) =>
@@ -161,13 +160,13 @@ public static class CrashDumpDebugger
     public static async Task<string> AnalyzeAsync(string path, SystemCommandRunner? commands = null, CancellationToken ct = default)
     {
         if (!TryNormalizeLocalDumpPath(path, out var full))
-            return "The dump file is missing or inaccessible.";
+            return Localization.CoreText.L("Area.CrashDump.MissingOrInaccessible");
 
         if (CanReadFile(full))
             return await AnalyzeLocalAsync(full, ct).ConfigureAwait(false);
 
         if (!IsAllowedSystemDumpPath(path))
-            return "The dump file is missing or inaccessible.";
+            return Localization.CoreText.L("Area.CrashDump.MissingOrInaccessible");
 
         return await AnalyzeElevatedSystemDumpAsync(path, full, commands, ct).ConfigureAwait(false);
     }
@@ -186,13 +185,13 @@ public static class CrashDumpDebugger
             if (pr is not null && !string.IsNullOrWhiteSpace(pr.StdErr))
                 return pr.StdErr.Trim();
         }
-        return "This dump file requires administrator access to read. Connect the Admin Agent or run Remote PC Diagnostics as administrator, then try again.";
+        return Localization.CoreText.L("Area.CrashDump.AdminRequired");
     }
 
     /// <summary>Parses the dump in pure C# and runs Store WinDbg / SDK <c>kd.exe</c> or <c>cdb.exe</c> in the current process (when readable or inside the elevated Admin Agent).</summary>
     public static async Task<string> AnalyzeLocalAsync(string path, CancellationToken ct = default)
     {
-        if (!IsLocalDump(path)) return "The dump file is missing or inaccessible.";
+        if (!IsLocalDump(path)) return Localization.CoreText.L("Area.CrashDump.MissingOrInaccessible");
 
         var parsed = CrashDumpParser.TryReadFile(path);
         var headerSummary = parsed?.FormatText();
@@ -211,7 +210,7 @@ public static class CrashDumpDebugger
             TimeSpan.FromMinutes(3), ct).ConfigureAwait(false);
         if (result is null)
         {
-            const string failed = "The debugger could not start or did not finish within three minutes.";
+            var failed = Localization.CoreText.L("Area.CrashDump.DebuggerFailed");
             return headerSummary is not null ? $"{headerSummary}\n\n{failed}" : failed;
         }
         var output = (result.StdOut + "\n" + result.StdErr).Trim();

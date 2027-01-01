@@ -4013,4 +4013,961 @@
   <data name="Wsl.ShutdownConfirm" xml:space="preserve">
     <value>この PC の Linux (WSL) をシャットダウンしますか? Docker を含め、実行中のものはすべて終了し、保存していない作業は失われます。Linux を使用している Claude や Codex のタスクは、再び起動するまで停止します。</value>
   </data>
+  <data name="Area.Battery.ChargeForAnHour" xml:space="preserve">
+    <value>60分間充電してから再テストしてください。</value>
+  </data>
+  <data name="Area.Battery.LetItCool" xml:space="preserve">
+    <value>バッテリーが熱すぎるためテストできません。20分間冷ましてから再テストしてください。</value>
+  </data>
+  <data name="Area.Battery.Calibrate" xml:space="preserve">
+    <value>バッテリーを調整してください：100%まで充電し、電源を抜いて5%未満になるまで使用した後、抜かずに100%まで充電して再テストしてください。</value>
+  </data>
+  <data name="Area.Battery.DriverFailingAdvice" xml:space="preserve">
+    <value>Windowsのバッテリードライバーがこのバッテリーの故障を報告しています。データをバックアップし、バッテリーを交換してください。</value>
+  </data>
+  <data name="Area.Battery.CriticalAtCharge" xml:space="preserve">
+    <value>バッテリー残量 {0}% で危険状態が報告されています</value>
+  </data>
+  <data name="Area.Battery.CriticalFailingCellAdvice" xml:space="preserve">
+    <value>残量があるにもかかわらず危険状態を報告するバッテリーは、通常セルまたはコントローラーが故障しています。交換してください。</value>
+  </data>
+  <data name="Area.Battery.ChargingAndDischarging" xml:space="preserve">
+    <value>充電と放電が同時に報告されています</value>
+  </data>
+  <data name="Area.Battery.TooHotAdvice" xml:space="preserve">
+    <value>PCをシャットダウンして冷ましてください。この温度のバッテリーは膨張するおそれがあります。筐体が膨らんだり浮いたりしている場合は使用を中止してください。</value>
+  </data>
+  <data name="Area.Battery.TooColdAdvice" xml:space="preserve">
+    <value>PCを室温まで温めてから再テストしてください。</value>
+  </data>
+  <data name="Area.Battery.DeeplyDischarged" xml:space="preserve">
+    <value>過放電：{0}（設計値 {1}）</value>
+  </data>
+  <data name="Area.Battery.DeeplyDischargedAdvice" xml:space="preserve">
+    <value>バッテリーが深く放電して電圧が低下しました。{0} 充電できない場合はバッテリーを交換してください。</value>
+  </data>
+  <data name="Area.Battery.VoltageLow" xml:space="preserve">
+    <value>設計値を大幅に下回っています：{0}（設計値 {1}）</value>
+  </data>
+  <data name="Area.Battery.VoltageLowAdvice" xml:space="preserve">
+    <value>残量があるのにパック電圧がここまで低い場合、セルの故障が疑われます。バッテリーを交換してください。</value>
+  </data>
+  <data name="Area.Battery.VoltageHigh" xml:space="preserve">
+    <value>設計範囲を超えています：{0}（設計値 {1}）</value>
+  </data>
+  <data name="Area.Battery.VoltageHighAdvice" xml:space="preserve">
+    <value>PCやバッテリーが温かい場合は充電器を抜き、バッテリーと充電器の点検を受けてください。</value>
+  </data>
+  <data name="Area.Battery.CapacityZero" xml:space="preserve">
+    <value>満充電容量が 0 mWh と報告されています</value>
+  </data>
+  <data name="Area.Battery.CapacityAboveDesign" xml:space="preserve">
+    <value>満充電容量が設計容量を上回っています：{0} / {1} mWh</value>
+  </data>
+  <data name="Area.Battery.ImpossibleStateAdvice" xml:space="preserve">
+    <value>バッテリーコントローラーが矛盾した状態を報告しています。BIOSとバッテリードライバーを更新してください。解消しない場合はバッテリーまたはコントローラーの故障です。</value>
+  </data>
+  <data name="Area.Battery.CorruptCapacityAdvice" xml:space="preserve">
+    <value>バッテリーの残量ゲージに破損した容量データが保持されています。{0} 改善しない場合はBIOSを更新するかバッテリーを交換してください。</value>
+  </data>
+  <data name="Area.Battery.GaugeDisagrees" xml:space="preserve">
+    <value>Windowsは {0}% と表示していますが、バッテリー容量は {1}% です</value>
+  </data>
+  <data name="Area.Battery.ChargingPercentGain" xml:space="preserve">
+    <value>充電中：{2} で {0}% から {1}% へ増加</value>
+  </data>
+  <data name="Area.Battery.ChargingMwhGain" xml:space="preserve">
+    <value>充電中：{2} で {0} から {1} mWh へ増加</value>
+  </data>
+  <data name="Area.Battery.NotCheckedNoCharge" xml:space="preserve">
+    <value>未確認：バッテリーが残量を報告しません</value>
+  </data>
+  <data name="Area.Battery.HeldAtChargeLimit" xml:space="preserve">
+    <value>{0}% の充電上限で維持中（{1}%）</value>
+  </data>
+  <data name="Area.Battery.HoldingWhilePluggedIn" xml:space="preserve">
+    <value>電源接続中で {0}% を維持（充電上限が設定されている可能性があります）</value>
+  </data>
+  <data name="Area.Battery.HoldingAdvice" xml:space="preserve">
+    <value>電源に接続されていますがこの残量で充電されていません。充電上限設定（Lenovo省電力モード、Dell/HPのバッテリー設定、Windowsスマート充電など）による動作です。設定がない場合は60分間充電して再テストしてください。</value>
+  </data>
+  <data name="Area.Battery.NotChargingNotWatched" xml:space="preserve">
+    <value>{0}% で充電されていません（未監視）</value>
+  </data>
+  <data name="Area.Battery.NotChargingStayed" xml:space="preserve">
+    <value>充電されません：電源接続中に {1} の間 {0}% のままでした</value>
+  </data>
+  <data name="Area.Battery.NotChargingAdvice" xml:space="preserve">
+    <value>電源に接続してもバッテリーが充電されませんでした。別のコンセントとメーカー純正充電器をお試しください。それでも充電されない場合、バッテリーまたは充電回路が故障しています。</value>
+  </data>
+  <data name="Area.Battery.PluggedInDischarging" xml:space="preserve">
+    <value>電源接続中ですがバッテリーが放電しています</value>
+  </data>
+  <data name="Area.Battery.DrainingWhilePluggedInWatts" xml:space="preserve">
+    <value>電源接続中にバッテリーが消耗しています（{0:0.0} W）</value>
+  </data>
+  <data name="Area.Battery.DrainingWhilePluggedIn" xml:space="preserve">
+    <value>電源接続中にバッテリーが消耗しています</value>
+  </data>
+  <data name="Area.Battery.DrainingNote" xml:space="preserve">
+    <value>このPCは電源に接続されていますが、バッテリーが消耗し続けています。充電器のワット数やUSB-Cドックを確認してください。出力不足のアダプターは大幅な性能低下を引き起こすことがあります。</value>
+  </data>
+  <data name="Area.Battery.LowHealthNote" xml:space="preserve">
+    <value>健全性が70%未満のバッテリーは新品時より大幅に持ちが悪くなっており、交換が必要な場合があります。</value>
+  </data>
+  <data name="Area.Charger.VirtualMachineMeta" xml:space="preserve">
+    <value>これは仮想マシンのため、テスト対象の充電器はありません</value>
+  </data>
+  <data name="Area.Charger.NoBatteryMeta" xml:space="preserve">
+    <value>このPCにはバッテリーがないため、テスト対象の充電器はありません</value>
+  </data>
+  <data name="Area.Charger.DrainingAt" xml:space="preserve">
+    <value>いいえ、バッテリーが {0} で消耗しています</value>
+  </data>
+  <data name="Area.Charger.HeldBackTo" xml:space="preserve">
+    <value>電源接続中に {0}% に制限されています</value>
+  </data>
+  <data name="Area.Charger.AdapterNotListed" xml:space="preserve">
+    <value>一覧にありません（一部のUSB-CノートPCには表示されません）</value>
+  </data>
+  <data name="Area.Charger.StateUnreadableMeta" xml:space="preserve">
+    <value>バッテリーと電源の状態を読み取れませんでした</value>
+  </data>
+  <data name="Area.Charger.OnBatteryNote" xml:space="preserve">
+    <value>充電器を接続して再度チェックを実行するか、インタラクティブテストで充電器抜き差しテストを実行してください。</value>
+  </data>
+  <data name="Area.Charger.NotFunctioningNote" xml:space="preserve">
+    <value>デバイスマネージャーでACアダプターに問題が報告されています。PCを再起動し、解消しない場合はBIOSとチップセットドライバーを更新してから正常な充電器でお試しください。</value>
+  </data>
+  <data name="Area.Charger.TooSmallMeta" xml:space="preserve">
+    <value>電源接続中でもバッテリー駆動になっています</value>
+  </data>
+  <data name="Area.Charger.TooSmallNote" xml:space="preserve">
+    <value>充電器を接続しているのにバッテリーが減っているため、充電器（またはUSB-Cドックやケーブル）の出力が不足しています。PCのラベルに記載されたワット数の純正充電器を使用してください。</value>
+  </data>
+  <data name="Area.Charger.BelowRequirementMeta" xml:space="preserve">
+    <value>この充電器ではPCの性能が低下しています</value>
+  </data>
+  <data name="Area.Charger.BelowRequirementNote" xml:space="preserve">
+    <value>電源接続中にプロセッサーが制限されています。出力不足の充電器やUSB-Cドック、または発熱が主な原因です。メーカー純正の充電器をお試しください。</value>
+  </data>
+  <data name="Area.Charger.SlowChargerNote" xml:space="preserve">
+    <value>Windowsが低速充電器を検出しました。PCのラベルに記載されたワット数に対応するUSB-C PD充電器と対応ケーブルを使用してください。</value>
+  </data>
+  <data name="Area.Charger.DropoutsNote" xml:space="preserve">
+    <value>過去7日間で {0:0} 秒以内の充電器の抜き差しが {1} 回発生しました。プラグの緩み、ケーブルの劣化、充電ポートの摩耗が原因です。</value>
+  </data>
+  <data name="Area.Charger.UsbCIssueMeta" xml:space="preserve">
+    <value>WindowsがUSB-C充電の問題を報告しています</value>
+  </data>
+  <data name="Area.Charger.UsbCIssueNote" xml:space="preserve">
+    <value>デバイスマネージャーでUSB-Cコネクターマネージャーに問題があるため、USB-C充電が機能しない場合があります。メーカー提供のチップセットおよびUSB-C（UCSI）ドライバーを更新してください。</value>
+  </data>
+  <data name="Area.ChargerReplug.PlugInPrompt" xml:space="preserve">
+    <value>充電器を接続してください。</value>
+  </data>
+  <data name="Area.ChargerReplug.UnplugPrompt" xml:space="preserve">
+    <value>今すぐ充電器を抜いてください。</value>
+  </data>
+  <data name="Area.ChargerReplug.PlugBackPrompt" xml:space="preserve">
+    <value>今すぐ充電器を接続し直してください。</value>
+  </data>
+  <data name="Area.ChargerReplug.ChargingPrompt" xml:space="preserve">
+    <value>バッテリーの充電開始を確認しています…</value>
+  </data>
+  <data name="Area.ChargerReplug.PassedCharging" xml:space="preserve">
+    <value>合格：Windowsが充電器の抜き差しを検出し、バッテリーの充電が開始されました。</value>
+  </data>
+  <data name="Area.ChargerReplug.PassedFull" xml:space="preserve">
+    <value>合格：Windowsが充電器の抜き差しを検出しました。バッテリーは満充電のため充電は不要でした。</value>
+  </data>
+  <data name="Area.ChargerReplug.NotCharging" xml:space="preserve">
+    <value>Windowsは充電器の抜き差しを検出しましたが、バッテリーの充電が始まりませんでした。充電上限設定（HP Battery Health ManagerやLenovo省電力モードなど）による動作の場合があります。そうでなければ充電器または充電回路の故障の可能性があります。</value>
+  </data>
+  <data name="Area.ChargerReplug.NeverPluggedIn" xml:space="preserve">
+    <value>{0:0} 秒以内に充電器の接続が検出されませんでした。接続していた場合、充電器、ケーブル、またはPCの充電ポートが故障している可能性があります。</value>
+  </data>
+  <data name="Area.ChargerReplug.UnplugNotSeen" xml:space="preserve">
+    <value>{0:0} 秒以内に充電器の取り外しが検出されませんでした。抜いたのに反応しない場合、PCが電源を認識していません。テストを再実行してください。</value>
+  </data>
+  <data name="Area.ChargerReplug.PlugNotSeen" xml:space="preserve">
+    <value>{0:0} 秒以内に充電器の再接続が検出されませんでした。接続していた場合、充電器、ケーブル、またはPCの充電ポートが故障している可能性があります。</value>
+  </data>
+  <data name="Area.ChargerReplug.NotReported" xml:space="preserve">
+    <value>非対応：このPCではWindowsが電源ソースを報告しません。</value>
+  </data>
+  <data name="Area.ChargerReplug.NotApplicable" xml:space="preserve">
+    <value>対象外：このPCにはバッテリーがなく、AC電源のみで動作します。</value>
+  </data>
+  <data name="Area.Power.RangeError" xml:space="preserve">
+    <value>プロセッサーの状態は 0〜100% の範囲で指定してください。</value>
+  </data>
+  <data name="Area.Power.PolicyLocked" xml:space="preserve">
+    <value>最大プロセッサー状態はグループポリシーでロックされているため変更できません。</value>
+  </data>
+  <data name="Area.Power.NotAvailable" xml:space="preserve">
+    <value>アクティブな電源プランでは最大プロセッサー状態を利用できません。</value>
+  </data>
+  <data name="Area.Power.WriteError" xml:space="preserve">
+    <value>最大プロセッサー状態を更新できませんでした（Windowsエラー {0}）。</value>
+  </data>
+  <data name="Area.Power.SetSuccess" xml:space="preserve">
+    <value>電源接続時の最大プロセッサー状態を {0}% に設定しました。</value>
+  </data>
+  <data name="Area.Power.AccessDenied" xml:space="preserve">
+    <value>アクティブな電源プランを編集する権限がWindowsにより拒否されました。{0}</value>
+  </data>
+  <data name="Area.Power.ActivationFailedRestored" xml:space="preserve">
+    <value>電源プランの有効化に失敗しました（エラー {0}）。元の設定（{1}%）に戻しました。</value>
+  </data>
+  <data name="Area.Power.ActivationFailedPartial" xml:space="preserve">
+    <value>電源プランの有効化に失敗し（エラー {0}）、ロールバック後の設定は {1}% のままです。</value>
+  </data>
+  <data name="Area.Bsod.DumpPathOnDisk" xml:space="preserve">
+    <value>ダンプパス：{0}（ディスク上に存在）</value>
+  </data>
+  <data name="Area.Bsod.DumpPathMissing" xml:space="preserve">
+    <value>ダンプパス：{0}（ダンプ一覧にありません）</value>
+  </data>
+  <data name="Area.Bsod.EmptyBsods" xml:space="preserve">
+    <value>過去 {0} 日間にブルースクリーンクラッシュは記録されていません。</value>
+  </data>
+  <data name="Area.Bsod.EmptyPower" xml:space="preserve">
+    <value>過去 {0} 日間のシャットダウンと再起動はすべて正常でした。</value>
+  </data>
+  <data name="Area.Bsod.PowerNote" xml:space="preserve">
+    <value>イベント41は、PCの電源が突然切れた場合、電源ボタン長押しで強制終了された場合、またはWindowsがクラッシュログを書き込む前にリセットされた場合に発生します。</value>
+  </data>
+  <data name="Area.Bsod.EmptyWhea" xml:space="preserve">
+    <value>過去 {0} 日間にWHEAハードウェアエラーイベントは記録されていません。</value>
+  </data>
+  <data name="Area.Bsod.EmptyDumps" xml:space="preserve">
+    <value>C:\Windows\Minidump および C:\Windows\MEMORY.DMP にダンプファイルは見つかりませんでした。</value>
+  </data>
+  <data name="Area.Bsod.DumpsNote" xml:space="preserve">
+    <value>ダンプを展開して「ダンプを分析」を選択すると、Windows Debugging Toolsが実行されます。分析時にMicrosoftからパブリックシンボルをダウンロードする場合があります。</value>
+  </data>
+  <data name="Area.Bsod.NoneSummary" xml:space="preserve">
+    <value>過去 {0} 日間にブルースクリーンや予期しない再起動はありません</value>
+  </data>
+  <data name="Area.CrashDump.InstallHint" xml:space="preserve">
+    <value>シンボル解決付きの完全なスタック分析を行うには、WinDbg（winget install Microsoft.WinDbg）またはWindows SDKのDebugging Tools for Windowsをインストールしてください。</value>
+  </data>
+  <data name="Area.CrashDump.MissingOrInaccessible" xml:space="preserve">
+    <value>ダンプファイルが見つからないか、アクセスできません。</value>
+  </data>
+  <data name="Area.CrashDump.AdminRequired" xml:space="preserve">
+    <value>このダンプファイルの読み取りには管理者権限が必要です。管理者エージェントを接続するか、Remote PC Diagnosticsを管理者として実行して再試行してください。</value>
+  </data>
+  <data name="Area.CrashDump.DebuggerFailed" xml:space="preserve">
+    <value>デバッガーを起動できなかったか、3分以内に完了しませんでした。</value>
+  </data>
+  <data name="Area.CrashDump.BugCheckParams" xml:space="preserve">
+    <value>BugCheckパラメーター：0x{0:x16}, 0x{1:x16}, 0x{2:x16}, 0x{3:x16}</value>
+  </data>
+  <data name="Area.Crashes.BsodReadFailed" xml:space="preserve">
+    <value>ブルースクリーンおよびシャットダウン履歴を読み取れませんでした</value>
+  </data>
+  <data name="Area.Crashes.BsodReadFailedDetail" xml:space="preserve">
+    <value>このPCでブルースクリーンおよびシャットダウン履歴を読み取れませんでした。</value>
+  </data>
+  <data name="Area.Crashes.GraphicsReadFailed" xml:space="preserve">
+    <value>このPCでグラフィックスドライバーのイベントを読み取れませんでした。</value>
+  </data>
+  <data name="Area.Crashes.CauseFailFast" xml:space="preserve">
+    <value>問題を検出したためアプリが終了しました</value>
+  </data>
+  <data name="Area.Crashes.NoAppCrashesSummary" xml:space="preserve">
+    <value>過去 {0} 日間にアプリのクラッシュはありません</value>
+  </data>
+  <data name="Area.Crashes.NoRecentWithOlder" xml:space="preserve">
+    <value>過去 {0} 日間にクラッシュはありません（以前のもの {1} 件）</value>
+  </data>
+  <data name="Area.Crashes.TimelineHeader" xml:space="preserve">
+    <value>履歴タイムライン。近接イベントはタイムスタンプの一致のみに基づいています。</value>
+  </data>
+  <data name="Area.Crashes.TimelineLimited" xml:space="preserve">
+    <value>タイムラインは最新 {0} 件のインシデントに制限されています。</value>
+  </data>
+  <data name="Area.Crashes.TimelineLatencyNote" xml:space="preserve">
+    <value>この検索では過去のディスク遅延や待機チェーンの計測データは収集されていません。</value>
+  </data>
+  <data name="Area.Crashes.ServiceEventsTitle" xml:space="preserve">
+    <value>サービスの起動、依存関係、タイムアウトイベント</value>
+  </data>
+  <data name="Area.Crashes.SomeLogsUnreadable" xml:space="preserve">
+    <value>一部のイベントログを読み取れませんでした。</value>
+  </data>
+  <data name="Area.Crashes.NoMatchingLogs" xml:space="preserve">
+    <value>この期間内に一致するログエントリは見つかりませんでした。</value>
+  </data>
+  <data name="Area.Crashes.QueryUnreadable" xml:space="preserve">
+    <value>このイベントクエリを読み取れませんでした。</value>
+  </data>
+  <data name="Area.Crashes.NoUpdateEvents" xml:space="preserve">
+    <value>この期間内にWindows UpdateまたはMSIインストーラーのイベントはありません。</value>
+  </data>
+  <data name="Area.Crashes.NearbyEventLine" xml:space="preserve">
+    <value>近接イベント · {0} · {1} {2} · {3}</value>
+  </data>
+  <data name="Area.Crashes.NoMatchingEvents" xml:space="preserve">
+    <value>この期間内に一致するイベントはありません。</value>
+  </data>
+  <data name="Area.Crashes.MostCommonCause" xml:space="preserve">
+    <value>最も多い原因：{0}（{2} 件中 {1} 件のクラッシュ）</value>
+  </data>
+  <data name="Area.Crashes.AppVersions" xml:space="preserve">
+    <value>アプリバージョン：{0}</value>
+  </data>
+  <data name="Area.GpuCrash.Live117" xml:space="preserve">
+    <value>ディスプレイドライバーの応答停止（ライブダンプ 0x117）</value>
+  </data>
+  <data name="Area.GpuCrash.Live141" xml:space="preserve">
+    <value>グラフィックスエンジンの応答停止（ライブダンプ 0x141）</value>
+  </data>
+  <data name="Area.GpuCrash.Live1A1" xml:space="preserve">
+    <value>デスクトップの応答停止（ライブダンプ 0x1a1）</value>
+  </data>
+  <data name="Area.GpuCrash.LiveKernelDump" xml:space="preserve">
+    <value>グラフィックスハングレポート（ライブカーネルダンプ）</value>
+  </data>
+  <data name="Area.GpuCrash.Empty" xml:space="preserve">
+    <value>過去 {0} 日間にグラフィックスドライバーのリセットやグラフィックス起因のブルースクリーンはありません。</value>
+  </data>
+  <data name="Area.GpuCrash.StartedAfterUpdate" xml:space="preserve">
+    <value>リセットは {0} のグラフィックスドライバー更新後に始まりました。デバイスマネージャーでドライバーをロールバックするか、GPUメーカーから前のバージョンをクリーン再インストールしてください。</value>
+  </data>
+  <data name="Area.GpuCrash.StartedAfterUpdateVersion" xml:space="preserve">
+    <value>リセットは {0}（バージョン {1}）のグラフィックスドライバー更新後に始まりました。デバイスマネージャーでドライバーをロールバックするか、GPUメーカーから前のバージョンをクリーン再インストールしてください。</value>
+  </data>
+  <data name="Area.GpuCrash.ContinuedAcrossDrivers" xml:space="preserve">
+    <value>複数のグラフィックスドライバーバージョンでリセットが続いているため、ドライバーではなくグラフィックスカード側の問題が疑われます。GPUストレステストを実行し、GPU温度を確認してください。</value>
+  </data>
+  <data name="Area.GpuCrash.BlueScreenNextStep" xml:space="preserve">
+    <value>グラフィックス起因のブルースクリーンは、ドライバーがGPUを回復できなかったことを意味します。GPUメーカーのドライバーをクリーン再インストールしてGPUストレステストを実行してください。失敗または過熱する場合はグラフィックスカードの故障の可能性が高いです。</value>
+  </data>
+  <data name="Area.GpuCrash.RepeatedResetsNextStep" xml:space="preserve">
+    <value>同じドライバーでリセットが繰り返されています。GPUメーカーのグラフィックスドライバーをクリーン再インストールしてください。続く場合はGPUストレステストでグラフィックスカードを確認してください。</value>
+  </data>
+  <data name="Area.GpuCrash.FewResetsNextStep" xml:space="preserve">
+    <value>数回のリセットは特定のゲームやアプリが原因の場合があります。続く場合はグラフィックスドライバーをクリーン再インストールしてからGPUストレステストを実行してください。</value>
+  </data>
+  <data name="Area.DiskSpace.TargetMissing" xml:space="preserve">
+    <value>対象のドライブまたはフォルダー &apos;{0}&apos; が見つかりません。</value>
+  </data>
+  <data name="Area.DiskSpace.PreviousWindowsNote" xml:space="preserve">
+    <value>これはWindowsアップグレード後に元に戻せるよう保持されている以前のWindowsインストールです。「ドライブの健全性と空き容量」ページの「削除できるキャッシュと不要ファイル」にある「以前のWindowsインストール (Windows.old)」から削除してください（エージェント経由でWindowsのディスククリーンアップが実行されます）。手動で削除しないでください。アップグレードから約10日後にWindowsが自動削除します。</value>
+  </data>
+  <data name="Area.DiskSpace.TopFolderMeta" xml:space="preserve">
+    <value>最大フォルダー：{0}（ディスク上で {1}）</value>
+  </data>
+  <data name="Area.DiskSpace.NoFilesLargerThan" xml:space="preserve">
+    <value>{0} より大きいファイルは見つかりませんでした。</value>
+  </data>
+  <data name="Area.DriveHistory.FirstCheck" xml:space="preserve">
+    <value>このドライブの最初の健全性チェック記録</value>
+  </data>
+  <data name="Area.DriveHistory.DegradingReadWrite" xml:space="preserve">
+    <value>劣化中：{2:MMM d, yyyy} 以降、読み取りエラーが +{0}、書き込みエラーが +{1} 増加しました</value>
+  </data>
+  <data name="Area.DriveHistory.DegradingRead" xml:space="preserve">
+    <value>劣化中：{1:MMM d, yyyy} 以降、未訂正の読み取りエラーが +{0} 増加しました</value>
+  </data>
+  <data name="Area.DriveHistory.DegradingWrite" xml:space="preserve">
+    <value>劣化中：{1:MMM d, yyyy} 以降、未訂正の書き込みエラーが +{0} 増加しました</value>
+  </data>
+  <data name="Area.DriveHistory.DegradingStatus" xml:space="preserve">
+    <value>劣化中：{1:MMM d, yyyy} 以降、Windowsの報告状態が正常から {0} に低下しました</value>
+  </data>
+  <data name="Area.DriveHistory.WearIncreased" xml:space="preserve">
+    <value>{1:MMM d, yyyy} 以降、消耗度が {0}% 増加しました</value>
+  </data>
+  <data name="Area.DriveHistory.Stable" xml:space="preserve">
+    <value>{1:MMM d, yyyy} 以降 {0} 回のチェックで安定しています</value>
+  </data>
+  <data name="Area.DriveHealth.FailingVerdict" xml:space="preserve">
+    <value>故障中 – 今すぐファイルをバックアップしてください</value>
+  </data>
+  <data name="Area.DriveHealth.HddBootWarning" xml:space="preserve">
+    <value>Windowsがハードディスク（HDD）にインストールされています。SSDへの換装が最も効果的な高速化です。</value>
+  </data>
+  <data name="Area.DriveHealth.NoDrivesFound" xml:space="preserve">
+    <value>チェック対象のドライブが見つかりませんでした。</value>
+  </data>
+  <data name="Area.DriveHealth.DegradingVerdict" xml:space="preserve">
+    <value>劣化中 – エラーを確認しファイルをバックアップしてください</value>
+  </data>
+  <data name="Area.DriveHealth.StorageSenseOnPolicy" xml:space="preserve">
+    <value>ストレージセンサーはオンです（ポリシーで管理）</value>
+  </data>
+  <data name="Area.DriveHealth.StorageSenseOffPolicy" xml:space="preserve">
+    <value>ストレージセンサーはオフです（ポリシーで管理）</value>
+  </data>
+  <data name="Area.DriveHealth.StorageSenseOffMeta" xml:space="preserve">
+    <value>一時ファイルの自動クリーンアップはオフです</value>
+  </data>
+  <data name="Area.DriveHealth.StorageSensePolicyNote" xml:space="preserve">
+    <value>ストレージセンサーはグループポリシーで管理されているため、ここでは変更できません。</value>
+  </data>
+  <data name="Area.StorageSense.LowDiskDefault" xml:space="preserve">
+    <value>ディスク空き容量が少ないとき（Windows既定）</value>
+  </data>
+  <data name="Area.Duplicates.WindowsOnlyRecycleBin" xml:space="preserve">
+    <value>ごみ箱への削除はWindowsでのみサポートされています。</value>
+  </data>
+  <data name="Area.Duplicates.RecycleBinMeta" xml:space="preserve">
+    <value>削除時は可能な場合にごみ箱へ移動します。</value>
+  </data>
+  <data name="Area.Duplicates.NoneFoundLargerThan" xml:space="preserve">
+    <value>{0} より大きい重複ファイルは見つかりませんでした。</value>
+  </data>
+  <data name="Area.Duplicates.FoundSummary" xml:space="preserve">
+    <value>{0} 組の重複ファイルを検出（余分なコピー {1} 件、無駄な容量 {2}）</value>
+  </data>
+  <data name="Area.Duplicates.MovedOne" xml:space="preserve">
+    <value>重複ファイル 1 件をごみ箱へ移動しました（{0} を解放）。</value>
+  </data>
+  <data name="Area.Duplicates.MovedMany" xml:space="preserve">
+    <value>重複ファイル {0} 件をごみ箱へ移動しました（{1} を解放）。</value>
+  </data>
+  <data name="Area.Duplicates.MovedOnePartial" xml:space="preserve">
+    <value>重複ファイル 1 件をごみ箱へ移動しました（{0} を解放）。{1} 件をスキップ（{2}）。</value>
+  </data>
+  <data name="Area.Duplicates.MovedManyPartial" xml:space="preserve">
+    <value>重複ファイル {0} 件をごみ箱へ移動しました（{1} を解放）。{2} 件をスキップ（{3}）。</value>
+  </data>
+  <data name="Area.Duplicates.SurvivingRequired" xml:space="preserve">
+    <value>安全検証のため、残す重複ファイルのパスが必要です。</value>
+  </data>
+  <data name="Area.Duplicates.SameFileError" xml:space="preserve">
+    <value>削除対象と残す重複ファイルに同じファイルは指定できません。</value>
+  </data>
+  <data name="Area.Duplicates.TargetMissing" xml:space="preserve">
+    <value>削除対象のファイルが既に存在しません。</value>
+  </data>
+  <data name="Area.Duplicates.SurvivingMissing" xml:space="preserve">
+    <value>残す重複ファイルが存在しないため、最後のコピーを保護するために削除を中止しました。</value>
+  </data>
+  <data name="Area.Duplicates.SizeMismatch" xml:space="preserve">
+    <value>ファイルサイズが一致しません。スキャン後に対象ファイルが変更された可能性があります。</value>
+  </data>
+  <data name="Area.Duplicates.HashFailed" xml:space="preserve">
+    <value>重複内容を確認するための暗号ハッシュを計算できませんでした。</value>
+  </data>
+  <data name="Area.Duplicates.ContentMismatch" xml:space="preserve">
+    <value>ファイル内容が残すコピーと一致しません。スキャン後に対象ファイルが変更された可能性があります。</value>
+  </data>
+  <data name="Area.Dns.WebsiteLookups" xml:space="preserve">
+    <value>Webサイトの名前解決：現在のDNS ({0}) {1} · Cloudflare {2} · Google {3}。</value>
+  </data>
+  <data name="Area.Ethernet.NoPort" xml:space="preserve">
+    <value>このPCには有線ネットワークポートが見つかりませんでした。</value>
+  </data>
+  <data name="Area.Ethernet.NoLoopbackPlug" xml:space="preserve">
+    <value>{1:0} 分間 {0} に何も接続されませんでした。ループバックプラグを差し込んで再テストしてください。差し込まれている場合はポートまたはプラグがリンクを確立できていません。</value>
+  </data>
+  <data name="Area.Ethernet.NoCable" xml:space="preserve">
+    <value>{1:0} 分間 {0} にケーブルが接続されませんでした。ネットワークケーブルを差し込んで再テストしてください。接続されている場合は別のケーブルとスイッチポートをお試しください。</value>
+  </data>
+  <data name="Area.Ethernet.LoopbackPassed" xml:space="preserve">
+    <value>{0} のループバックテストに合格：{1}。</value>
+  </data>
+  <data name="Area.Ethernet.LoopbackPassedSpeed" xml:space="preserve">
+    <value>{0}（{1}）のループバックテストに合格：{2}。</value>
+  </data>
+  <data name="Area.Ethernet.LoopbackPartialLoss" xml:space="preserve">
+    <value>{0} で一部のテストフレームが失われました：{1}。プラグを差し直して再テストし、それでも失われる場合はポートの故障です。</value>
+  </data>
+  <data name="Area.Ethernet.LoopbackNoReturn" xml:space="preserve">
+    <value>テストフレームは {0} から送信されましたが戻ってきませんでした（{1}）。ポートの受信側またはプラグが故障しています。別のプラグで確認してください。</value>
+  </data>
+  <data name="Area.Nic.MacMulticast" xml:space="preserve">
+    <value>カードに割り当てできないグループ（マルチキャスト）アドレス</value>
+  </data>
+  <data name="Area.Nic.MacPlaceholder" xml:space="preserve">
+    <value>実際のアドレスではなく既定のプレースホルダー</value>
+  </data>
+  <data name="Area.Nic.Problem16" xml:space="preserve">
+    <value>使用しているすべてのリソースをWindowsが識別できません</value>
+  </data>
+  <data name="Area.Nic.Problem33" xml:space="preserve">
+    <value>必要なリソースをWindowsが特定できません</value>
+  </data>
+  <data name="Area.Nic.Problem34" xml:space="preserve">
+    <value>設定をWindowsが特定できません</value>
+  </data>
+  <data name="Area.Nic.Problem43" xml:space="preserve">
+    <value>問題が報告されたためWindowsが停止しました</value>
+  </data>
+  <data name="Area.Nic.NoPhysicalAdapter" xml:space="preserve">
+    <value>物理ネットワークアダプターがWindowsに一覧表示されていません。</value>
+  </data>
+  <data name="Area.Nic.NoInterruptDetail" xml:space="preserve">
+    <value>PCIネットワークカードはフレーム受信をWindowsに通知するための割り込みが必要です。デバイスマネージャーに表示されていないため、「リソース」タブを確認してください。</value>
+  </data>
+  <data name="Area.Nic.NoCableDetail" xml:space="preserve">
+    <value>このポートにネットワークケーブルを接続して再チェックするか、インタラクティブテストのイーサネットポートテストを使用してください。</value>
+  </data>
+  <data name="Area.Nic.SlowLinkDetail" xml:space="preserve">
+    <value>このカードは 1 Gbps 以上に対応していますが、低速なリンクになっています。通常はケーブル（断線や古いCat 5）、壁のジャック、またはスイッチポートが原因です。別のケーブルとポートでお試しください。</value>
+  </data>
+  <data name="Area.Nic.RouterNoPingReply" xml:space="preserve">
+    <value>応答なし。pingに応答しないルーターもあります。「到達性」カードと比較してください。</value>
+  </data>
+  <data name="Area.Nic.HardwareOkPlugCable" xml:space="preserve">
+    <value>ハードウェア正常 · 有線リンクをテストするには {0} にケーブルを接続してください</value>
+  </data>
+  <data name="Area.Nic.CardNote" xml:space="preserve">
+    <value>ハードウェアアドレスはソフトウェア設定ではなくカード固有のものです。リンク速度とデュプレックスはスイッチとネゴシエーションされた値です。ループバックプラグでのテストやケーブル接続待機にはイーサネットポートテストを使用してください。</value>
+  </data>
+  <data name="Area.WifiConfig.ReadFailed" xml:space="preserve">
+    <value>このPCでWi-FiおよびIPネットワーク構成を読み取れませんでした。</value>
+  </data>
+  <data name="Area.WifiConfig.ConnectedNoIp" xml:space="preserve">
+    <value>接続されていますがIP詳細を読み取れませんでした</value>
+  </data>
+  <data name="Area.WifiConfig.LocationOffMeta" xml:space="preserve">
+    <value>WindowsがWi-Fiネットワークの詳細を非表示にしています</value>
+  </data>
+  <data name="Area.WifiConfig.LocationOffEmpty" xml:space="preserve">
+    <value>Windowsは位置情報がオンのときのみWi-Fiネットワーク名と帯域を表示します。確認するには「設定 &gt; プライバシーとセキュリティ &gt; 位置情報」で位置情報サービスをオンにして再チェックしてください。</value>
+  </data>
+  <data name="Area.WifiConfig.NoWifiMeta" xml:space="preserve">
+    <value>デスクトップ / 有線専用、またはワイヤレスサービス停止中</value>
+  </data>
+  <data name="Area.WifiConfig.SlowLinkNote" xml:space="preserve">
+    <value>Wi-Fiリンク速度が一般的なインターネット回線より低速です</value>
+  </data>
+  <data name="Area.WifiConfig.Prefer5Or6GhzNote" xml:space="preserve">
+    <value>2.4 GHzで接続されていますが、同じネットワークが5 GHzまたは6 GHzでも利用可能で、このWi-Fiアダプターは対応しています。</value>
+  </data>
+  <data name="Area.WifiConfig.IpReadFailed" xml:space="preserve">
+    <value>IPおよびDNS構成を読み取れませんでした。</value>
+  </data>
+  <data name="Area.WifiConfig.NoIpForConnected" xml:space="preserve">
+    <value>接続されているアダプターのIP構成がWindowsから返されませんでした。</value>
+  </data>
+  <data name="Area.WifiConfig.NoAdaptersUp" xml:space="preserve">
+    <value>現在有効なネットワークアダプターはありません</value>
+  </data>
+  <data name="Area.WifiConfig.ProxyOnNote" xml:space="preserve">
+    <value>システムのHTTPプロキシがオンです（{0}）。意図しない設定の場合、インターネット接続を妨げることがあります。</value>
+  </data>
+  <data name="Area.WifiConfig.ProxyNoAddress" xml:space="preserve">
+    <value>アドレス未設定</value>
+  </data>
+  <data name="Area.WifiConfig.VpnActiveNote" xml:space="preserve">
+    <value>VPN / トンネルアダプターが有効：{0}（{1}）。</value>
+  </data>
+  <data name="Area.WifiConfig.UsePublicDnsAction" xml:space="preserve">
+    <value>CloudflareとGoogle DNSを使用（現在 {1:0} ms → {0:0} ms）</value>
+  </data>
+  <data name="Area.WifiConnect.Passed" xml:space="preserve">
+    <value>合格：{0} に {1:0.#} 秒で接続しました。{2}{3}。{4}</value>
+  </data>
+  <data name="Area.WifiConnect.WeakSignal" xml:space="preserve">
+    <value>{0} に接続しましたが、平均信号強度は {1:0} dBm で {2} dBm より弱い状態です。ルーターに近づけてください。他の機器で強い信号が得られる場合、アンテナの緩みや破損の可能性があります。{3}</value>
+  </data>
+  <data name="Area.WifiConnect.InternetLoss" xml:space="preserve">
+    <value>{0} に接続しルーターは応答しましたが、インターネットへのpingの {1:0.#}% が失われました。Wi-Fiは正常です。インターネット回線またはルーターの上位接続が不安定です。{2}</value>
+  </data>
+  <data name="Area.WifiConnect.HighLoss" xml:space="preserve">
+    <value>{0} に接続しましたが、Wi-Fi経由のpingの {1:0.#}% が失われました（{2:0}% 超過）。{3}。信号が強い場合、Wi-Fiカードまたはドライバーの故障の可能性があります。{4}</value>
+  </data>
+  <data name="Area.WifiConnect.CouldNotConnect" xml:space="preserve">
+    <value>{1:0} 秒以内に {0} へ接続できませんでした。パスワードを確認してください。正しく他の機器が接続できる場合、Wi-Fiカードまたはドライバーの故障の可能性があります。{2}</value>
+  </data>
+  <data name="Area.WifiConnect.ConnectRefused" xml:space="preserve">
+    <value>Windowsが {0} への接続を拒否しました（WLANエラー {1}）。{2}</value>
+  </data>
+  <data name="Area.WifiConnect.NoAdapter" xml:space="preserve">
+    <value>非対応：無線がオンのWi-Fiアダプターがありません。原因を確認するにはネットワークチェックを実行してください。</value>
+  </data>
+  <data name="Area.WifiConnect.NoNetwork" xml:space="preserve">
+    <value>接続するネットワークを選択してください。このPCは現在Wi-Fiに接続されていません。</value>
+  </data>
+  <data name="Area.WifiCrowding.Move24Or5" xml:space="preserve">
+    <value>2.4 GHzネットワークをチャネル1、6、または11に変更するか、5 GHzに切り替えてください</value>
+  </data>
+  <data name="Area.WifiCrowding.Move24" xml:space="preserve">
+    <value>2.4 GHzネットワークをチャネル1、6、または11に変更してください</value>
+  </data>
+  <data name="Area.WifiCrowding.Switch5OrMove24" xml:space="preserve">
+    <value>5 GHzに切り替えるか、2.4 GHzネットワークをチャネル {0} に変更してください</value>
+  </data>
+  <data name="Area.WifiCrowding.Move24Channel" xml:space="preserve">
+    <value>2.4 GHzネットワークをチャネル {0} に変更してください</value>
+  </data>
+  <data name="Area.WifiCrowding.MoveBandLessCrowded" xml:space="preserve">
+    <value>{0} ネットワークを混雑の少ないチャネルに変更してください</value>
+  </data>
+  <data name="Area.WifiRadio.ParseError" xml:space="preserve">
+    <value>Wi-Fiの読み取りデータを解析できませんでした：{0}</value>
+  </data>
+  <data name="Area.WifiRadio.ReadError" xml:space="preserve">
+    <value>Wi-Fi無線を読み取れませんでした：{0}</value>
+  </data>
+  <data name="Area.WifiRadio.WlanSvcStopped" xml:space="preserve">
+    <value>停止中のためWindowsはWi-Fiを使用できません</value>
+  </data>
+  <data name="Area.WifiRadio.ScanRefusedRow" xml:space="preserve">
+    <value>Windowsにより拒否されました：位置情報サービスと「デスクトップアプリに位置情報へのアクセスを許可する」をオンにしてください</value>
+  </data>
+  <data name="Area.WifiRadio.LocationNote24H2" xml:space="preserve">
+    <value>Windows 11 24H2以降では、デスクトップアプリへの位置情報アクセスがオンの場合のみWi-Fiネットワーク一覧を取得できます（設定 &gt; プライバシーとセキュリティ &gt; 位置情報）。</value>
+  </data>
+  <data name="Area.WifiRadio.DriverProblem" xml:space="preserve">
+    <value>Wi-Fiカードにドライバーの問題があります（コード {0}）</value>
+  </data>
+  <data name="Area.WifiRadio.ServiceNotRunning" xml:space="preserve">
+    <value>WLAN AutoConfigサービスが実行されていません</value>
+  </data>
+  <data name="Area.WifiRadio.HardwareOff" xml:space="preserve">
+    <value>ハードウェアスイッチによりWi-Fi無線がオフになっています</value>
+  </data>
+  <data name="Area.WifiRadio.SoftwareOff" xml:space="preserve">
+    <value>WindowsでWi-Fiがオフになっています</value>
+  </data>
+  <data name="Area.WifiRadio.On24Only" xml:space="preserve">
+    <value>無線オン · 2.4 GHzのみ</value>
+  </data>
+  <data name="Area.WifiRadio.NotScannedNoAdapter" xml:space="preserve">
+    <value>未スキャン：動作しているWi-Fiアダプターがありません</value>
+  </data>
+  <data name="Area.WifiRadio.NotScannedRadioOff" xml:space="preserve">
+    <value>未スキャン：無線がオフです</value>
+  </data>
+  <data name="Area.WifiRadio.TurnRadioOnEmpty" xml:space="preserve">
+    <value>ネットワークをスキャンするにはWi-Fi無線をオンにしてください。</value>
+  </data>
+  <data name="Area.WifiRadio.ScanRefusedHeadline" xml:space="preserve">
+    <value>WindowsがWi-Fiスキャンを拒否しました（位置情報アクセス）</value>
+  </data>
+  <data name="Area.WifiRadio.ScanRefusedEmpty" xml:space="preserve">
+    <value>Windowsは位置情報の使用を許可されたアプリにのみWi-Fiネットワーク一覧を表示します。「設定 &gt; プライバシーとセキュリティ &gt; 位置情報」（および「デスクトップアプリに位置情報へのアクセスを許可する」）を有効にして再チェックしてください。</value>
+  </data>
+  <data name="Area.WifiRadio.NoNetworksEmpty" xml:space="preserve">
+    <value>無線はオンですがWi-Fiネットワークが見つかりませんでした。近くの他の機器でネットワークが見える場合、Wi-Fiカードまたはアンテナが故障している可能性があります。</value>
+  </data>
+  <data name="Area.WifiRadio.StrongestWeakMeta" xml:space="preserve">
+    <value>最も強いネットワークでも {0} dBm 未満です。ルーターに近づけてください（またはアンテナの緩み・破損の可能性があります）</value>
+  </data>
+  <data name="Area.WifiRadio.ChannelCrowdedMeta" xml:space="preserve">
+    <value>チャネル {0}（{1}）が混雑しています（周囲 {2} 件）：{3}</value>
+  </data>
+  <data name="Area.WifiRadio.FreshScanMeta" xml:space="preserve">
+    <value>最新スキャン · ネットワークごとに最強のアクセスポイントを表示</value>
+  </data>
+  <data name="Area.WifiRadio.TopNetworksShownNote" xml:space="preserve">
+    <value>{1} 件中、信号の強い上位 {0} 件のネットワークを表示しています。</value>
+  </data>
+  <data name="Area.WlanApi.WindowsOnly" xml:space="preserve">
+    <value>Wi-Fiの読み取りはWindowsでのみ利用可能です。</value>
+  </data>
+  <data name="Area.Updates.HResultInstaller" xml:space="preserve">
+    <value>インストーラーエラー（WinREパーティションまたは.NETが原因の場合が多い）</value>
+  </data>
+  <data name="Area.Updates.HResultServicing" xml:space="preserve">
+    <value>サービスまたはコンポーネントストアのエラー（DISM / SFCをお試しください）</value>
+  </data>
+  <data name="Area.Updates.HResultRestartOrInterrupted" xml:space="preserve">
+    <value>再起動が必要か、更新サービスが中断されました</value>
+  </data>
+  <data name="Area.Updates.HResultNetwork" xml:space="preserve">
+    <value>ネットワークまたはWindows Updateサーバーに到達できません</value>
+  </data>
+  <data name="Area.Updates.HResultAppRunning" xml:space="preserve">
+    <value>アプリまたはフレームワークが実行中です — 終了または再起動してから再試行してください</value>
+  </data>
+  <data name="Area.Updates.HResultFileInUse" xml:space="preserve">
+    <value>実行中のアプリがファイルを使用中です — 終了または再起動してから再試行してください</value>
+  </data>
+  <data name="Area.Updates.HResultAnotherInstall" xml:space="preserve">
+    <value>別のインストールがすでに進行中です</value>
+  </data>
+  <data name="Area.Updates.CouldNotAskEmpty" xml:space="preserve">
+    <value>待機中の更新プログラムをWindowsに問い合わせできませんでした。「確認してインストール」でWindows Updateを確認してください。</value>
+  </data>
+  <data name="Area.Updates.NothingWaitingEmpty" xml:space="preserve">
+    <value>Windowsに待機中の更新はありません。「確認してインストール」でWindows Updateの最新情報を確認できます。</value>
+  </data>
+  <data name="Area.Updates.CheckedOnlineNote" xml:space="preserve">
+    <value>Windows Updateは {0} にオンライン確認されました。</value>
+  </data>
+  <data name="Area.Updates.FromLastCheckNote" xml:space="preserve">
+    <value>Windowsによる前回のWindows Update確認結果です。「確認してインストール」で再度オンライン確認します。</value>
+  </data>
+  <data name="Area.Updates.RestartToFinishDrivers" xml:space="preserve">
+    <value>インストールしたドライバーの適用を完了するためWindowsを再起動してください</value>
+  </data>
+  <data name="Area.Updates.CheckedOnlineWu" xml:space="preserve">
+    <value>{0} にWindows Updateでオンライン確認済み</value>
+  </data>
+  <data name="Area.Updates.CheckedOnlineWuAndVendor" xml:space="preserve">
+    <value>{1} にWindows Updateと {0} でオンライン確認済み</value>
+  </data>
+  <data name="Area.Updates.CheckedWuAndVendor" xml:space="preserve">
+    <value>Windows Updateおよび {0} で確認済み</value>
+  </data>
+  <data name="Area.Updates.WuCouldNotAskNote" xml:space="preserve">
+    <value>Windows Updateに問い合わせできませんでした。「確認してインストール」で再度オンライン確認します。</value>
+  </data>
+  <data name="Area.Updates.WuLastCheckNote" xml:space="preserve">
+    <value>Windows Update：Windowsの前回の確認結果です。「確認してインストール」で再度オンライン確認します。</value>
+  </data>
+  <data name="Area.Updates.NoNewerDriverEither" xml:space="preserve">
+    <value>Windows Updateにも {0} にも新しいドライバーはありません。「確認してインストール」でWindows Updateに再確認します。</value>
+  </data>
+  <data name="Area.Updates.NoAnswerEither" xml:space="preserve">
+    <value>Windows Updateおよび {0} から新しいドライバーの応答がありませんでした。「確認してインストール」でWindows Updateに再確認します。</value>
+  </data>
+  <data name="Area.Updates.NoWuVendorFailed" xml:space="preserve">
+    <value>Windows Updateに新しいドライバーはありませんが、{0} を確認できませんでした。「確認してインストール」でWindows Updateに再確認します。</value>
+  </data>
+  <data name="Area.Updates.AlreadyCurrentUses" xml:space="preserve">
+    <value>最新です：デバイスは {0} を使用しています</value>
+  </data>
+  <data name="Area.Updates.PartlyApplied" xml:space="preserve">
+    <value>一部適用済み · デバイスドライバー：{0} · {1} パッケージ：{2}</value>
+  </data>
+  <data name="Area.Updates.DeviceDriverAndPackage" xml:space="preserve">
+    <value>デバイスドライバー：{0} · {1} パッケージ：{2}</value>
+  </data>
+  <data name="Area.Updates.WuAlsoOffersDriver" xml:space="preserve">
+    <value>Windows Updateでもこのデバイスのドライバーが提供されています — 先にWindows Updateのドライバーをインストールしてから再確認してください。</value>
+  </data>
+  <data name="Area.Updates.PendingFileOpsNoNew" xml:space="preserve">
+    <value>ダウンロードする新しい更新はありません · 保留中のファイル操作を完了するため再起動してください</value>
+  </data>
+  <data name="Area.Updates.PendingFileOpsWaiting" xml:space="preserve">
+    <value>Windowsに再起動待ちのファイル操作があります</value>
+  </data>
+  <data name="Area.Updates.WaitingForRestart" xml:space="preserve">
+    <value>更新プログラムのインストールを完了するためWindowsが再起動を待っています{0}</value>
+  </data>
+  <data name="Area.Updates.InstallOneOrAll" xml:space="preserve">
+    <value>1つずつ、またはまとめてインストールできます</value>
+  </data>
+  <data name="Area.Updates.AsOfLastCheck" xml:space="preserve">
+    <value>Windowsによる前回のWindows Update確認時点</value>
+  </data>
+  <data name="Area.Updates.FailedAttemptsDetail" xml:space="preserve">
+    <value>失敗回数（過去 {0} 日間）：{1}</value>
+  </data>
+  <data name="Area.Updates.FailedHistoryBlockingNote" xml:space="preserve">
+    <value>過去 {0} 日間のWindows Update履歴より。現在実行中：{1} — 再試行前に終了すると更新が完了できる場合があります。</value>
+  </data>
+  <data name="Area.Updates.FailedHistoryNote" xml:space="preserve">
+    <value>過去 {0} 日間のWindows Update履歴より。その後成功した更新は表示されません。</value>
+  </data>
+  <data name="Area.Integrity.LogUnreadableBeforeScan" xml:space="preserve">
+    <value>スキャン前にログを読み取れませんでした。</value>
+  </data>
+  <data name="Area.Integrity.NoMatchingLogDetails" xml:space="preserve">
+    <value>ログ抜粋に一致する詳細はありません。</value>
+  </data>
+  <data name="Area.Repair.CombinedTitle" xml:space="preserve">
+    <value>システムファイルを修復（DISM RestoreHealth + SFC /scannow）</value>
+  </data>
+  <data name="Area.Repair.ImageTitle" xml:space="preserve">
+    <value>WindowsイメージからWindowsコンポーネントストアを修復</value>
+  </data>
+  <data name="Area.Repair.DismNoExitCode" xml:space="preserve">
+    <value>DISMが完了しませんでした（終了コードなし）。{0}</value>
+  </data>
+  <data name="Area.Repair.DismAnalyzeFailed" xml:space="preserve">
+    <value>DISMでコンポーネントストアを分析できませんでした（終了コード {0}）。</value>
+  </data>
+  <data name="Area.Repair.CleanupPendingRestart" xml:space="preserve">
+    <value>以前の更新または修復を完了するためWindowsが再起動を待っています（0x800F0806）。PCを再起動してから再度クリーンアップしてください。</value>
+  </data>
+  <data name="Area.Repair.DismCleanupFailed" xml:space="preserve">
+    <value>DISMでコンポーネントストアをクリーンアップできませんでした（終了コード {0}）。出力を確認してください。</value>
+  </data>
+  <data name="Area.Repair.DismNoFailedPackage" xml:space="preserve">
+    <value>DISMの抜粋では失敗した特定のパッケージを特定できませんでした。ログの抜粋を確認してください。</value>
+  </data>
+  <data name="Area.Repair.MissingPayloadPackage" xml:space="preserve">
+    <value>パッケージの修復ペイロードが見つかりません：{0}</value>
+  </data>
+  <data name="Area.Repair.DownloadFailed0906" xml:space="preserve">
+    <value>Windowsが修復ファイルをダウンロードできませんでした（0x800f0906）。インターネット接続とWindows Updateへの到達性を確認して再試行してください。</value>
+  </data>
+  <data name="Area.Repair.SourcePathMissing" xml:space="preserve">
+    <value>修復用に指定されたファイルまたはパスがWindowsで見つかりませんでした（0x80070002/0x80070003）。修復ソースパスが有効でアクセス可能か確認してください。</value>
+  </data>
+  <data name="Area.Repair.DismFailedWithSummary" xml:space="preserve">
+    <value>DISMでコンポーネントストアを修復できませんでした（終了コード {0}）：{1}</value>
+  </data>
+  <data name="Area.Repair.DismFailedSeeLog" xml:space="preserve">
+    <value>DISMでコンポーネントストアを修復できませんでした（終了コード {0}）。{1} DISMログの抜粋を確認してください。</value>
+  </data>
+  <data name="Area.Repair.SfcPendingRestart" xml:space="preserve">
+    <value>システム修復が再起動待ちです。再起動後にSFCが再度実行されます。</value>
+  </data>
+  <data name="Area.Repair.SfcNoExitCode" xml:space="preserve">
+    <value>SFCが完了しませんでした（終了コードなし）。{0}</value>
+  </data>
+  <data name="Area.Repair.CombinedDismFailed" xml:space="preserve">
+    <value>DISM RestoreHealthに失敗しました（SFCは実行されませんでした）：{0}</value>
+  </data>
+  <data name="Area.Repair.ProgressAnalyze" xml:space="preserve">
+    <value>Windowsコンポーネントストアを分析しています。数分かかる場合があります。</value>
+  </data>
+  <data name="Area.Repair.ProgressCleanup" xml:space="preserve">
+    <value>Windowsコンポーネントストアをクリーンアップしています。10〜30分かかる場合があります。</value>
+  </data>
+  <data name="Area.Repair.ProgressSfc" xml:space="preserve">
+    <value>保護されたシステムファイルを修復しています。10〜20分かかる場合があります。</value>
+  </data>
+  <data name="Area.Repair.ProgressRestore" xml:space="preserve">
+    <value>Windowsコンポーネントストアを修復しています。10〜30分かかる場合があります。</value>
+  </data>
+  <data name="Area.Repair.RestartRequested" xml:space="preserve">
+    <value>完了のためにWindowsが再起動を要求しました。</value>
+  </data>
+  <data name="Area.Repair.ImageNotWimOrEsd" xml:space="preserve">
+    <value>指定されたWindowsイメージパスは、このアプリで使用できる .wim または .esd ファイルではありません。</value>
+  </data>
+  <data name="Area.Repair.ImageMissing" xml:space="preserve">
+    <value>Windowsイメージが見つかりません。Windows ISOを再度マウントし、チェックを再実行してから修復してください。</value>
+  </data>
+  <data name="Area.Repair.EditionUnreadable" xml:space="preserve">
+    <value>このPCのWindowsエディションを読み取れませんでした。{0}</value>
+  </data>
+  <data name="Area.Repair.ImageUnreadable" xml:space="preserve">
+    <value>Windowsイメージを読み取れませんでした。破損しているか、Windowsインストールイメージではない可能性があります。</value>
+  </data>
+  <data name="Area.Repair.ImageEditionMismatch" xml:space="preserve">
+    <value>Windowsイメージに {0} エディションがありません（収録：{1}）。このPCと同じエディションおよびバージョンのイメージを使用してください。</value>
+  </data>
+  <data name="Area.Repair.ImageNoneReadable" xml:space="preserve">
+    <value>読み取り不可</value>
+  </data>
+  <data name="Area.Restart.NoticeSetAside" xml:space="preserve">
+    <value>この再起動ではWindowsのサインイン通知が一時的にオフになり、サインイン後に元に戻ります。{0}</value>
+  </data>
+  <data name="Area.Restart.MustPressOk" xml:space="preserve">
+    <value>再起動後にPCの前でOKを押す必要があります。Windowsがサインイン通知を表示し、押されるまでサインインしません。</value>
+  </data>
+  <data name="Area.Restart.AutoSignIn" xml:space="preserve">
+    <value>Windowsは毎回再起動後に自動サインインするよう設定されています。</value>
+  </data>
+  <data name="Area.Restart.RefusedSignBackIn" xml:space="preserve">
+    <value>再起動後にPCでサインインが必要です。Windowsが再サインイン付き再起動を拒否したため{0}、通常の再起動になります。</value>
+  </data>
+  <data name="Area.Restart.SignBackInOff" xml:space="preserve">
+    <value>再起動後にPCでサインインが必要です。Windowsで再起動後の自動再サインインがオフになっています。</value>
+  </data>
+  <data name="Area.Restart.AskedToSignBackIn" xml:space="preserve">
+    <value>同じユーザーで再サインインするようWindowsに要求しました。サインイン画面で止まった場合は、そこでサインインしてください。</value>
+  </data>
+  <data name="Area.ServiceControl.ManualOnlyCollector" xml:space="preserve">
+    <value>手動のみ：コレクターを停止せずにスタートアップの種類を変更</value>
+  </data>
+  <data name="Area.ServiceControl.DescribeStop" xml:space="preserve">
+    <value>Windowsは {0} を停止します。依存する機能は再起動またはサービス開始まで動作しなくなる場合があります。</value>
+  </data>
+  <data name="Area.ServiceControl.DescribeRestart" xml:space="preserve">
+    <value>Windowsは {0} を停止してから再起動します。依存する機能が一時停止する場合があります。</value>
+  </data>
+  <data name="Area.ServiceControl.DependentsStop" xml:space="preserve">
+    <value>実行中の次のサービスが依存しており、同時に停止されます：{0}。</value>
+  </data>
+  <data name="Area.ServiceControl.DependentsRestart" xml:space="preserve">
+    <value>実行中の次のサービスが依存しており、停止後に再起動されます：{0}。</value>
+  </data>
+  <data name="Area.ServiceControl.RefuseVsCollector" xml:space="preserve">
+    <value>Visual Studio診断コレクターでは、スタートアップの種類を「手動」に変更する操作のみ提供されます。</value>
+  </data>
+  <data name="Area.ServiceControl.StoppedWaiting" xml:space="preserve">
+    <value>{0} の待機を中止しました。Windowsがバックグラウンドで変更を完了する場合があります。</value>
+  </data>
+  <data name="Area.ServiceControl.Timeout" xml:space="preserve">
+    <value>{1} の {0} に失敗しました：時間内に応答しませんでした。</value>
+  </data>
+  <data name="Area.Services.NoneFound" xml:space="preserve">
+    <value>このPCでサービスが見つかりませんでした。</value>
+  </data>
+  <data name="Area.Services.StoppedAutoNote" xml:space="preserve">
+    <value>これらは自動起動に設定されています。必要時のみ動作するものや処理後に停止するものもあるため、いくつか停止していても正常です。</value>
+  </data>
+  <data name="Area.Support.PortReachable" xml:space="preserve">
+    <value>サーバーポートに到達可能です。共有アクセスと資格情報はテストしていません。</value>
+  </data>
+  <data name="Area.Support.PortUnreachable" xml:space="preserve">
+    <value>サーバーポートに接続できませんでした</value>
+  </data>
+  <data name="Area.Support.ClockDiff" xml:space="preserve">
+    <value>このPCの時刻はHTTPS応答時刻と約 {0:0} 秒ずれています</value>
+  </data>
+  <data name="Area.Support.Http401" xml:space="preserve">
+    <value>HTTP 401。この匿名リクエストには認証が必要か、拒否されました。</value>
+  </data>
+  <data name="Area.Support.Http403" xml:space="preserve">
+    <value>HTTP 403。サーバーがこの匿名リクエストを拒否しました。</value>
+  </data>
+  <data name="Area.Support.HttpUnsupportedProbe" xml:space="preserve">
+    <value>HTTP {0}。サーバーは応答しましたが、この確認方式には対応していません。</value>
+  </data>
+  <data name="Area.Support.HttpOk" xml:space="preserve">
+    <value>HTTP {0}。エンドポイントが匿名リクエストに応答しました。</value>
+  </data>
+  <data name="Area.Support.HttpRedirect" xml:space="preserve">
+    <value>HTTP {0}。エンドポイントがリクエストをリダイレクトしました。</value>
+  </data>
+  <data name="Area.Support.HttpError" xml:space="preserve">
+    <value>HTTP {0}。サーバーがエラーを返しました。</value>
+  </data>
+  <data name="Area.Support.ClockNotSynced" xml:space="preserve">
+    <value>Windowsは時計が同期されていないと報告しています</value>
+  </data>
+  <data name="Area.Support.NoLogonFailures24h" xml:space="preserve">
+    <value>過去24時間に記録なし</value>
+  </data>
+  <data name="Area.Support.ClockSyncNeedsAdmin" xml:space="preserve">
+    <value>Windowsの時計を同期するには管理者権限（エージェント）が必要です。</value>
+  </data>
+  <data name="Area.Support.ClockPhaseOffset" xml:space="preserve">
+    <value>最後に報告された位相オフセット：{0:+0.000;-0.000;0.000} 秒</value>
+  </data>
+  <data name="Area.CmdRunner.AgentRunError" xml:space="preserve">
+    <value>エージェントが {0} を実行できませんでした：{1}</value>
+  </data>
+  <data name="Area.CmdRunner.AgentNotRunning" xml:space="preserve">
+    <value>エージェントが {0} を実行しませんでした。Remote PC Diagnostics Agentサービスが実行中で接続されているか確認してください。</value>
+  </data>
+  <data name="Area.CmdRunner.AgentChangeFailed" xml:space="preserve">
+    <value>エージェントはこの変更を実行できませんでした。{0}</value>
+  </data>
+  <data name="Area.Reboot.MemoryDropped" xml:space="preserve">
+    <value>プロセスメモリが {0} から {1} に減少しました（RAM約 {2} を解放）</value>
+  </data>
+  <data name="Area.Reboot.MemoryAfter" xml:space="preserve">
+    <value>再起動後のプロセスメモリは {0} です（再起動前は {1}）</value>
+  </data>
+  <data name="Area.Inventory.Code12" xml:space="preserve">
+    <value>空きリソースが不足しています（コード 12）</value>
+  </data>
+  <data name="Area.Inventory.Code24" xml:space="preserve">
+    <value>存在しないか動作していません（コード 24）</value>
+  </data>
+  <data name="Area.Inventory.Code31" xml:space="preserve">
+    <value>必要なドライバーを読み込めません（コード 31）</value>
+  </data>
+  <data name="Area.Inventory.Code39" xml:space="preserve">
+    <value>ドライバーが破損しているか見つかりません（コード 39）</value>
+  </data>
+  <data name="Area.Inventory.Code43" xml:space="preserve">
+    <value>問題が報告されたためデバイスが停止しました（コード 43）</value>
+  </data>
+  <data name="Area.Inventory.Code47" xml:space="preserve">
+    <value>安全な取り外しの準備完了（コード 47）</value>
+  </data>
+  <data name="Area.Fingerprint.WindowsOnly" xml:space="preserve">
+    <value>Windows Biometric FrameworkはWindowsでのみ利用可能です。</value>
+  </data>
+  <data name="Area.Fingerprint.WinBioUnavailable" xml:space="preserve">
+    <value>このPCではWindows Biometric Framework（winbio.dll）を利用できません。</value>
+  </data>
 </root>

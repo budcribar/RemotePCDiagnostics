@@ -76,27 +76,27 @@ public sealed class WindowsPowerSettingController(
     public async Task<PowerSettingWriteOutcome> WriteAcMaxProcessorStateAsync(Guid schemeGuid, int newValue, bool activateIfActive, CancellationToken ct)
     {
         if (newValue is < 0 or > 100)
-            return new(false, "Processor state must be between 0 and 100%.");
+            return new(false, Localization.CoreText.L("Area.Power.RangeError"));
 
         var target = PowerSettingTarget.ForProcessorAcMax(schemeGuid);
         if (IsAcMaxProcessorStateEditable() == false)
-            return new(false, "Maximum processor state is locked by Group Policy and cannot be changed.", PolicyLocked: true, Target: target);
+            return new(false, Localization.CoreText.L("Area.Power.PolicyLocked"), PolicyLocked: true, Target: target);
 
         var oldValue = ReadAcMaxProcessorState(schemeGuid);
         if (oldValue is null)
-            return new(false, "Maximum processor state is not available on the active power scheme.", Target: target);
+            return new(false, Localization.CoreText.L("Area.Power.NotAvailable"), Target: target);
 
         var writeErr = WriteValue(schemeGuid, newValue);
         if (writeErr == WindowsPowerPolicyReader.ErrorAccessDenied)
             return await HandleAccessDeniedWriteAsync(target, newValue, activateIfActive, oldValue.Value, ct).ConfigureAwait(false);
         if (writeErr != 0)
-            return new(false, $"Couldn't update maximum processor state (Windows error {writeErr}).", Target: target, PreviousValue: oldValue);
+            return new(false, Localization.CoreText.L("Area.Power.WriteError", writeErr), Target: target, PreviousValue: oldValue);
 
         if (activateIfActive && ReadActiveSchemeGuid() == schemeGuid
             && TryActivateOrRollback(schemeGuid, target, oldValue.Value) is { } activationFailure)
             return activationFailure;
 
-        return new(true, $"Configured maximum processor state on AC set to {newValue}%.", Target: target, PreviousValue: oldValue);
+        return new(true, Localization.CoreText.L("Area.Power.SetSuccess", newValue), Target: target, PreviousValue: oldValue);
     }
 
     private async Task<PowerSettingWriteOutcome> HandleAccessDeniedWriteAsync(
@@ -104,7 +104,7 @@ public sealed class WindowsPowerSettingController(
     {
         if (agent is not { IsConnected: true })
         {
-            return new(false, "Windows denied permission to edit the active power scheme. " + Session.ElevationService.AdminRepairHint,
+            return new(false, Localization.CoreText.L("Area.Power.AccessDenied", Session.ElevationService.AdminRepairHint),
                 AccessDenied: true, Target: target, PreviousValue: oldValue);
         }
 
@@ -123,11 +123,11 @@ public sealed class WindowsPowerSettingController(
         var observed = ReadAcMaxProcessorState(schemeGuid);
         if (rollbackErr == 0 && observed == oldValue)
         {
-            return new(false, $"Power plan activation failed (error {actErr}); original setting ({oldValue}%) was restored.",
+            return new(false, Localization.CoreText.L("Area.Power.ActivationFailedRestored", actErr, oldValue),
                 ActivationFailed: true, Target: target, PreviousValue: oldValue);
         }
 
-        return new(false, $"Power plan activation failed (error {actErr}) and rollback left the setting at {observed?.ToString(CultureInfo.InvariantCulture) ?? "unknown"}%.",
+        return new(false, Localization.CoreText.L("Area.Power.ActivationFailedPartial", actErr, observed?.ToString(CultureInfo.InvariantCulture) ?? "unknown"),
             ActivationFailed: true, PartialChange: true, ObservedValueAfter: observed, Target: target, PreviousValue: oldValue);
     }
 }

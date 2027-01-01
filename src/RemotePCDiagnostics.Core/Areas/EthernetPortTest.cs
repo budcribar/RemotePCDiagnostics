@@ -93,11 +93,11 @@ public static class EthernetPort
         var speed = r.SpeedBps is { } s ? NetworkAdapter.FormatSpeed(s) : null;
         switch (r.Outcome)
         {
-            case EthernetPortOutcome.NoPort: return (DiagnosticStatus.Warning, "No wired network port found on this PC.");
+            case EthernetPortOutcome.NoPort: return (DiagnosticStatus.Warning, Localization.CoreText.L("Area.Ethernet.NoPort"));
             case EthernetPortOutcome.NoCable:
                 return (DiagnosticStatus.Warning, r.Mode == EthernetPortMode.Loopback
-                    ? $"Nothing was plugged into {port} in {LinkWindow.TotalMinutes:0} minutes. Plug the loopback plug in and run the test again. If it is in, the port or plug isn't making a link."
-                    : $"No cable was plugged into {port} in {LinkWindow.TotalMinutes:0} minutes. Plug a network cable in and run the test again. If it is in, try another cable and switch port.");
+                    ? Localization.CoreText.L("Area.Ethernet.NoLoopbackPlug", port, LinkWindow.TotalMinutes)
+                    : Localization.CoreText.L("Area.Ethernet.NoCable", port, LinkWindow.TotalMinutes));
             case EthernetPortOutcome.NotLoopback:
                 return (DiagnosticStatus.Warning, $"{port} is connected to a network, not a loopback plug. Choose Cable to network, or plug the loopback plug in instead.");
         }
@@ -106,10 +106,12 @@ public static class EthernetPort
             var counts = $"{r.FramesSent} test frames sent, {r.FramesCountedOut} counted going out, {r.FramesCountedIn} back in";
             return r.Outcome switch
             {
-                EthernetPortOutcome.Passed => (DiagnosticStatus.Ok, $"Loopback passed on {port}{(speed is null ? "" : $" at {speed}")}: {counts}."),
-                EthernetPortOutcome.Warning => (DiagnosticStatus.Warning, $"Some test frames were lost on {port}: {counts}. Reseat the plug and run it again; if frames are still lost, the port is faulty."),
+                EthernetPortOutcome.Passed => (DiagnosticStatus.Ok, speed is null
+                    ? Localization.CoreText.L("Area.Ethernet.LoopbackPassed", port, counts)
+                    : Localization.CoreText.L("Area.Ethernet.LoopbackPassedSpeed", port, speed, counts)),
+                EthernetPortOutcome.Warning => (DiagnosticStatus.Warning, Localization.CoreText.L("Area.Ethernet.LoopbackPartialLoss", port, counts)),
                 _ when r.FramesSent is null or 0 || r.FramesCountedOut < r.FramesSent / 2 => (DiagnosticStatus.Error, $"{port} didn't send the test frames ({counts}). The card or its driver is faulty."),
-                _ => (DiagnosticStatus.Error, $"The test frames went out of {port} but didn't come back ({counts}). The port's receive side or the plug is faulty: try another plug to be sure."),
+                _ => (DiagnosticStatus.Error, Localization.CoreText.L("Area.Ethernet.LoopbackNoReturn", port, counts)),
             };
         }
         var own = r.Pings.FirstOrDefault(p => p.Target == "Own address");

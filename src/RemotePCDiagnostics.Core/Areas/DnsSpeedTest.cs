@@ -55,7 +55,7 @@ public sealed record DnsComparison(DnsServerTiming Current, DnsServerTiming Clou
         get
         {
             string Ms(DnsServerTiming t) => t.MedianMs is { } v ? $"{v:0} ms" : "no answer";
-            var line = $"Website lookups: your DNS ({DnsSpeedTest.FormatServers(Current.Address)}) {Ms(Current)} · Cloudflare {Ms(Cloudflare)} · Google {Ms(Google)}.";
+            var line = Localization.CoreText.L("Area.Dns.WebsiteLookups", DnsSpeedTest.FormatServers(Current.Address), Ms(Current), Ms(Cloudflare), Ms(Google));
             return line + (PublicIsFaster
                 ? $" {Best!.Name} is faster on this PC, so switching is suggested."
                 : Current.MedianMs is null ? " Your current DNS didn't answer the test, so it couldn't be compared." : " Your current DNS is as fast or faster here, so switching isn't suggested.");

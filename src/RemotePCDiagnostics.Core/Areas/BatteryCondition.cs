@@ -1,4 +1,5 @@
 using System.Globalization;
+using RemotePCDiagnostics.Core.Localization;
 
 namespace RemotePCDiagnostics.Core.Areas;
 
@@ -51,9 +52,9 @@ public static class BatteryCondition
     public static readonly TimeSpan ChargeWatch = TimeSpan.FromSeconds(90);
     public static readonly TimeSpan ChargeSampleEvery = TimeSpan.FromSeconds(10);
 
-    public const string ChargeForAnHour = "Charge for 60 minutes and retest.";
-    public const string LetItCool = "Battery too hot to test: let it cool for 20 minutes and retest.";
-    public const string Calibrate = "Calibrate the battery: charge it to 100%, unplug and use it until it's below 5%, then charge it to 100% without unplugging. Then retest.";
+    public static string ChargeForAnHour => CoreText.L("Area.Battery.ChargeForAnHour");
+    public static string LetItCool => CoreText.L("Area.Battery.LetItCool");
+    public static string Calibrate => CoreText.L("Area.Battery.Calibrate");
 
     /// <summary>The fault states in one reading. Each is its own row; Error ones fail the check.</summary>
     public static IReadOnlyList<BatteryFinding> Faults(BatteryStatus b)
@@ -63,7 +64,7 @@ public static class BatteryCondition
         {
             case "Pred Fail" or "Error" or "NonRecover" or "Service":
                 list.Add(new("Windows battery status", AreaLevel.Error, $"Windows reports the battery as \"{b.DeviceStatus}\"",
-                    "Windows' battery driver reports this battery as failing. Back up, and replace the battery."));
+                    CoreText.L("Area.Battery.DriverFailingAdvice")));
                 break;
             case "Degraded":
                 list.Add(new("Windows battery status", AreaLevel.Warning, "Windows reports the battery as \"Degraded\""));
@@ -72,12 +73,12 @@ public static class BatteryCondition
 
         if (b.Critical == true)
             list.Add(b.PercentRemaining is > 10
-                ? new("Critical state", AreaLevel.Error, $"Battery reports a critical state at {b.PercentRemaining}% charge",
-                    "A battery that reports critical while it still holds charge usually has a failing cell or controller: replace it.")
+                ? new("Critical state", AreaLevel.Error, CoreText.L("Area.Battery.CriticalAtCharge", b.PercentRemaining),
+                    CoreText.L("Area.Battery.CriticalFailingCellAdvice"))
                 : new("Critical state", AreaLevel.Warning, "Critically low charge", ChargeForAnHour));
 
         if (b.IsCharging == true && b.IsDischarging == true)
-            list.Add(new("Charge state", AreaLevel.Error, "Reports charging and discharging at the same time", ImpossibleState));
+            list.Add(new("Charge state", AreaLevel.Error, CoreText.L("Area.Battery.ChargingAndDischarging"), ImpossibleState));
         else if (b.IsCharging == true && b.PowerOnline == false)
             list.Add(new("Charge state", AreaLevel.Error, "Reports charging while unplugged", ImpossibleState));
 
@@ -85,44 +86,42 @@ public static class BatteryCondition
         {
             if (t >= HotFailC)
                 list.Add(new("Temperature", AreaLevel.Error, $"Too hot: {Temp(t)} (Li-ion limit {HotFailC:0} °C)",
-                    "Shut the PC down and let it cool. A battery that runs this hot can swell: stop using it if the case bulges or lifts."));
+                    CoreText.L("Area.Battery.TooHotAdvice")));
             else if (t >= HotWarnC)
                 list.Add(new("Temperature", AreaLevel.Warning, $"Hot: {Temp(t)}", LetItCool));
             else if (t < ColdWarnC)
-                list.Add(new("Temperature", AreaLevel.Warning, $"Too cold to charge: {Temp(t)}", "Let the PC warm up to room temperature and retest."));
+                list.Add(new("Temperature", AreaLevel.Warning, $"Too cold to charge: {Temp(t)}", CoreText.L("Area.Battery.TooColdAdvice")));
         }
 
         var ratio = VoltageRatio(b);
         var deep = ratio is < DeepDischargeVoltageRatio && (b.PercentRemaining is <= 2 || b.RemainingMwh is { } r && b.DesignCapacity is > 0 && (long)r * 100 <= b.DesignCapacity);
         if (deep)
-            list.Add(new("Deep discharge", AreaLevel.Error, $"Deeply discharged: {Volts(b.VoltageMv)} of {Volts(b.DesignVoltageMv)} design",
-                "The battery ran down far enough that its voltage collapsed. " + ChargeForAnHour + " If it won't take a charge, replace the battery."));
+            list.Add(new("Deep discharge", AreaLevel.Error, CoreText.L("Area.Battery.DeeplyDischarged", Volts(b.VoltageMv), Volts(b.DesignVoltageMv)),
+                CoreText.L("Area.Battery.DeeplyDischargedAdvice", ChargeForAnHour)));
         else if (ratio is < LowVoltageRatio)
-            list.Add(new("Voltage", AreaLevel.Error, $"Far below design: {Volts(b.VoltageMv)} of {Volts(b.DesignVoltageMv)}",
-                "Pack voltage this low with charge left points to a failed cell: replace the battery."));
+            list.Add(new("Voltage", AreaLevel.Error, CoreText.L("Area.Battery.VoltageLow", Volts(b.VoltageMv), Volts(b.DesignVoltageMv)),
+                CoreText.L("Area.Battery.VoltageLowAdvice")));
         else if (ratio is > HighVoltageRatio)
-            list.Add(new("Voltage", AreaLevel.Error, $"Above the design range: {Volts(b.VoltageMv)} of {Volts(b.DesignVoltageMv)}",
-                "Unplug the charger if the PC or battery is warm, and have the battery and charger checked."));
+            list.Add(new("Voltage", AreaLevel.Error, CoreText.L("Area.Battery.VoltageHigh", Volts(b.VoltageMv), Volts(b.DesignVoltageMv)),
+                CoreText.L("Area.Battery.VoltageHighAdvice")));
 
         if (b.ReportedFullChargeMwh == 0 && b.DesignCapacity is > 0)
-            list.Add(new("Capacity data", AreaLevel.Error, "Full charge capacity reads 0 mWh", CorruptCapacity));
+            list.Add(new("Capacity data", AreaLevel.Error, CoreText.L("Area.Battery.CapacityZero"), CorruptCapacity));
         else if (b.MaxCapacity is { } max && b.DesignCapacity is > 0 && max > b.DesignCapacity.Value * CorruptAboveDesignRatio)
             list.Add(new("Capacity data", AreaLevel.Error,
-                $"Full charge capacity is above design: {N(max)} of {N(b.DesignCapacity.Value)} mWh", CorruptCapacity));
+                CoreText.L("Area.Battery.CapacityAboveDesign", N(max), N(b.DesignCapacity.Value)), CorruptCapacity));
         return list;
     }
 
-    private const string ImpossibleState =
-        "The battery's controller is reporting states that can't both be true. Update the BIOS and the battery driver; if it keeps happening, the battery or its controller is faulty.";
-    private const string CorruptCapacity =
-        "The battery's fuel gauge holds corrupt capacity data. " + Calibrate + " If it stays wrong, update the BIOS or replace the battery.";
+    private static string ImpossibleState => CoreText.L("Area.Battery.ImpossibleStateAdvice");
+    private static string CorruptCapacity => CoreText.L("Area.Battery.CorruptCapacityAdvice", Calibrate);
 
     /// <summary>"Calibration needed": the gauge's numbers disagree, or the full charge capacity jumped since the last run. Null when fine.</summary>
     public static BatteryFinding? Calibration(BatteryStatus b, PreviousCapacity? previous = null)
     {
         var reasons = new List<string>();
         if (b.WindowsPercent is { } w && b.PercentRemaining is { } p && Math.Abs(w - p) > PercentDisagreement)
-            reasons.Add($"Windows shows {w}% but the battery's capacity says {p}%");
+            reasons.Add(CoreText.L("Area.Battery.GaugeDisagrees", w, p));
         if (b.RemainingMwh is { } rem && b.MaxCapacity is > 0 && rem > b.MaxCapacity.Value * 1.05)
             reasons.Add($"charge left ({N(rem)} mWh) is more than its full capacity ({N(b.MaxCapacity.Value)} mWh)");
         if (previous is { Mwh: > 0 } prev && b.MaxCapacity is > 0 && Math.Abs(b.MaxCapacity.Value - prev.Mwh) / prev.Mwh > CapacityJumpRatio)
@@ -169,26 +168,25 @@ public static class BatteryCondition
         if (rose)
         {
             var text = last.PercentRemaining > first.PercentRemaining
-                ? $"Charging: {first.PercentRemaining}% to {last.PercentRemaining}% in {Seconds(watched)}"
-                : $"Charging: {N(first.RemainingMwh!.Value)} to {N(last.RemainingMwh!.Value)} mWh in {Seconds(watched)}";
+                ? CoreText.L("Area.Battery.ChargingPercentGain", first.PercentRemaining, last.PercentRemaining, Seconds(watched))
+                : CoreText.L("Area.Battery.ChargingMwhGain", N(first.RemainingMwh!.Value), N(last.RemainingMwh!.Value), Seconds(watched));
             return new(ChargeOutcome.Charging, AreaLevel.Ok, text, watched);
         }
         if (last.IsCharging == true)
             return new(ChargeOutcome.Charging, AreaLevel.Ok, "Charging", watched);
         if (last.PercentRemaining is not { } p)
-            return new(ChargeOutcome.NotChecked, AreaLevel.Neutral, "Not checked: the battery doesn't report its charge", watched);
+            return new(ChargeOutcome.NotChecked, AreaLevel.Neutral, CoreText.L("Area.Battery.NotCheckedNoCharge"), watched);
         if (p >= FullPercent)
             return new(ChargeOutcome.FullyCharged, AreaLevel.Ok, $"Fully charged ({p}%)", watched);
         if (limitPercent is { } l && p >= l - LimitSlackPercent)
-            return new(ChargeOutcome.AtChargeLimit, AreaLevel.Ok, $"Held at the {l}% charge limit ({p}%)", watched);
+            return new(ChargeOutcome.AtChargeLimit, AreaLevel.Ok, CoreText.L("Area.Battery.HeldAtChargeLimit", l, p), watched);
         if (p >= FailBelow(limitPercent))
-            return new(ChargeOutcome.HeldBelowFull, AreaLevel.Neutral, $"Holding at {p}% while plugged in (a charge limit may be set)", watched,
-                "Plugged in but not charging at this level. A charge limit does this (Lenovo Conservation mode, Dell or HP battery settings, Windows smart charging); " +
-                "if none is set, charge for 60 minutes and retest.");
+            return new(ChargeOutcome.HeldBelowFull, AreaLevel.Neutral, CoreText.L("Area.Battery.HoldingWhilePluggedIn", p), watched,
+                CoreText.L("Area.Battery.HoldingAdvice"));
         if (watched <= TimeSpan.Zero)
-            return new(ChargeOutcome.NotChecked, AreaLevel.Neutral, $"Not charging at {p}% (not watched)", watched);
-        return new(ChargeOutcome.NotCharging, AreaLevel.Error, $"Not charging: stayed at {p}% for {Seconds(watched)} while plugged in", watched,
-            "The battery didn't take any charge while plugged in. Try another outlet and the maker's charger; if it still won't charge, the battery or the charging circuit has failed.");
+            return new(ChargeOutcome.NotChecked, AreaLevel.Neutral, CoreText.L("Area.Battery.NotChargingNotWatched", p), watched);
+        return new(ChargeOutcome.NotCharging, AreaLevel.Error, CoreText.L("Area.Battery.NotChargingStayed", p, Seconds(watched)), watched,
+            CoreText.L("Area.Battery.NotChargingAdvice"));
     }
 
     /// <summary>The battery card for battery <paramref name="index"/> of <paramref name="count"/> (id "battery", then "battery-2", ...).</summary>
@@ -210,7 +208,7 @@ public static class BatteryCondition
         var worstFault = faults.Where(f => f.Level == AreaLevel.Error).Select(f => f.Text).FirstOrDefault();
         var headline = worstFault
             ?? (charging is { Outcome: ChargeOutcome.NotCharging } ? "Plugged in, but not charging"
-            : dischargingOnAc ? "Plugged in, but battery is discharging"
+            : dischargingOnAc ? CoreText.L("Area.Battery.PluggedInDischarging")
             : health is { } h ? $"{h}% battery health" : (b.State.Length > 0 ? b.State : "Battery present"));
 
         var metaParts = new List<string>();
@@ -225,8 +223,8 @@ public static class BatteryCondition
         Add("Power state", b.State, dischargingOnAc ? AreaLevel.Warning : AreaLevel.Neutral);
         if (dischargingOnAc)
             Add("Charger warning", b.DischargeRateMw is > 0
-                ? $"Battery is draining ({b.DischargeRateMw.Value / 1000.0:0.0} W) while plugged in"
-                : "Battery is draining while plugged in", AreaLevel.Warning);
+                ? CoreText.L("Area.Battery.DrainingWhilePluggedInWatts", b.DischargeRateMw.Value / 1000.0)
+                : CoreText.L("Area.Battery.DrainingWhilePluggedIn"), AreaLevel.Warning);
         Add("Current charge", b.PercentRemaining is { } p ? $"{p}%" : null);
         Add("Estimated battery health", health is { } hp ? $"{hp}% of original capacity ({b.WearPercent}% wear)" : "Not reported", healthLevel);
         Add("Design capacity", b.DesignCapacity is > 0 ? $"{N(b.DesignCapacity.Value)} mWh" : null);
@@ -248,9 +246,9 @@ public static class BatteryCondition
 
         var notes = new List<string>();
         if (dischargingOnAc)
-            notes.Add("This PC is plugged in, yet the battery is still draining. Check the charger wattage or USB-C dock — an under-wattage adapter can cause severe slowdowns.");
+            notes.Add(CoreText.L("Area.Battery.DrainingNote"));
         if (worn)
-            notes.Add("A battery below 70% health holds significantly less charge than when new and may need replacement.");
+            notes.Add(CoreText.L("Area.Battery.LowHealthNote"));
         foreach (var advice in faults.Select(f => f.Advice).Append(calibration?.Advice).Append(charging?.Level is AreaLevel.Error or AreaLevel.Warning || charging?.Outcome == ChargeOutcome.HeldBelowFull ? charging.Advice : null))
             if (advice is not null && !notes.Contains(advice)) notes.Add(advice);
 

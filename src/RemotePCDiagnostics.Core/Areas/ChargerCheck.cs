@@ -208,7 +208,7 @@ public static class ChargerCheck
             var virtualPc = batteries is { Count: > 0 };
             Add("power", "Power source", virtualPc ? "The host computer (virtual battery)" : "Wall power (no battery)");
             return new(CardId, "Charger (AC adapter)", AreaLevel.Neutral, "Not applicable",
-                virtualPc ? "This is a virtual machine, so it has no charger to test" : "This PC has no battery, so it has no charger to test",
+                virtualPc ? Localization.CoreText.L("Area.Charger.VirtualMachineMeta") : Localization.CoreText.L("Area.Charger.NoBatteryMeta"),
                 ["Detail", "Value"], rows);
         }
 
@@ -220,11 +220,11 @@ public static class ChargerCheck
             var charging = b0.IsCharging == true || b0.ChargeRateMw is > 0;
             Add("charging", "Charging", charging
                 ? b0.ChargeRateMw is > 0 and var mw ? $"Yes, at {Watts(mw)}" : "Yes"
-                : dischargingOnAc ? b0.DischargeRateMw is > 0 and var d ? $"No, the battery is draining at {Watts(d)}" : "No, the battery is draining"
+                : dischargingOnAc ? b0.DischargeRateMw is > 0 and var d ? Localization.CoreText.L("Area.Charger.DrainingAt", Watts(d)) : "No, the battery is draining"
                 : b0.PercentRemaining is >= 95 ? "No (battery full)" : "No", dischargingOnAc ? AreaLevel.Error : AreaLevel.Neutral);
         }
         if (heldBackOnAc && perf?.PerformanceLimitPercent is { } limit)
-            Add("perf-limit", "Processor speed on this charger", $"Held back to {limit}% while plugged in", AreaLevel.Warning);
+            Add("perf-limit", "Processor speed on this charger", Localization.CoreText.L("Area.Charger.HeldBackTo", limit), AreaLevel.Warning);
         // Windows has no API that reports a charger's rated wattage, and the PC makers' tools don't publish it to other apps.
         Add("rated", "Rated wattage", reading?.RatedWattage ?? "Not reported by Windows");
 
@@ -234,7 +234,7 @@ public static class ChargerCheck
                 Add("adapter-device", "AC adapter device", "Needs the Agent");
             else if (reading.Adapters is { } adapters)
             {
-                if (adapters.Count == 0) Add("adapter-device", "AC adapter device", "Not listed (some USB-C laptops have none)");
+                if (adapters.Count == 0) Add("adapter-device", "AC adapter device", Localization.CoreText.L("Area.Charger.AdapterNotListed"));
                 foreach (var a in adapters)
                     Add("adapter-device", "AC adapter device", a.HasProblem ? $"{a.Name}: {a.ProblemText}" : $"{a.Name}: working", a.HasProblem ? AreaLevel.Error : AreaLevel.Ok);
             }
@@ -259,27 +259,27 @@ public static class ChargerCheck
 
         var (headline, meta, note) = state switch
         {
-            ChargerState.Unknown => ("Not reported", "The battery and power state couldn't be read", (string?)null),
-            ChargerState.OnBattery => ("Not connected", "Running on battery", "Plug in the charger and run the check again to test it, or run the charger replug test on Interactive tests."),
+            ChargerState.Unknown => ("Not reported", Localization.CoreText.L("Area.Charger.StateUnreadableMeta"), (string?)null),
+            ChargerState.OnBattery => ("Not connected", "Running on battery", Localization.CoreText.L("Area.Charger.OnBatteryNote")),
             ChargerState.NotFunctioning => ("Not functioning", "Windows reports a problem with the AC adapter",
-                "Device Manager shows a problem with the AC adapter. Restart the PC; if it stays, update the BIOS and chipset drivers, then try a known good charger."),
-            ChargerState.TooSmall => ("Too small", "The PC runs from its battery while plugged in",
-                "The battery drains even though the charger is plugged in, so the charger (or the USB-C dock or cable) can't supply what the PC needs. Use the PC maker's charger with the wattage on the PC's label."),
-            ChargerState.BelowRequirement => ("Below requirement", "The PC runs slowed on this charger",
-                "The processor is held back while plugged in. A charger or USB-C dock below the PC's wattage is the usual cause; heat is another. Try the PC maker's charger."),
+                Localization.CoreText.L("Area.Charger.NotFunctioningNote")),
+            ChargerState.TooSmall => ("Too small", Localization.CoreText.L("Area.Charger.TooSmallMeta"),
+                Localization.CoreText.L("Area.Charger.TooSmallNote")),
+            ChargerState.BelowRequirement => ("Below requirement", Localization.CoreText.L("Area.Charger.BelowRequirementMeta"),
+                Localization.CoreText.L("Area.Charger.BelowRequirementNote")),
             ChargerState.SlowCharger => reading?.SlowCharger is { Count: > 0 }
                 ? ("Slow charger", "Windows warned about a slow USB-C charger",
-                    "Windows reported a slow charger. Use a USB-C charger with Power Delivery at the wattage on the PC's label, and a cable rated for it.")
+                    Localization.CoreText.L("Area.Charger.SlowChargerNote"))
                 : ("Slow charger", "The charger connection keeps dropping",
-                    $"The charger was unplugged and plugged back in within {DropoutWindow.TotalSeconds:0} seconds {Dropouts(reading?.SourceChanges).Count} times in the last 7 days. A loose plug, a worn cable or a worn charging port does this."),
+                    Localization.CoreText.L("Area.Charger.DropoutsNote", DropoutWindow.TotalSeconds, Dropouts(reading?.SourceChanges).Count)),
             _ => ("OK", "Charger connected and working", null),
         };
         if (state == ChargerState.Ok && reading?.UsbC?.Any(u => u.HasProblem) == true)
         {
             level = AreaLevel.Warning;
             headline = "USB-C port issue";
-            meta = "Windows reports a problem with USB-C charging";
-            note = "The USB-C connector manager has a problem in Device Manager, so charging over USB-C may not work. Update the chipset and USB-C (UCSI) drivers from the PC maker.";
+            meta = Localization.CoreText.L("Area.Charger.UsbCIssueMeta");
+            note = Localization.CoreText.L("Area.Charger.UsbCIssueNote");
             rows[0] = rows[0] with { Level = level, Values = [rows[0].Values[0], headline] };
         }
         return new(CardId, "Charger (AC adapter)", level, headline, meta, ["Detail", "Value"], rows, Note: note, PreserveRowOrder: true);

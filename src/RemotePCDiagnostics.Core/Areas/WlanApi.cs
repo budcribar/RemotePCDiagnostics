@@ -248,7 +248,7 @@ public sealed class WlanRadioSource(ILogger? log = null, Func<TimeSpan, Cancella
 
     public async Task<WifiRadioReading> ReadAsync(bool scan, CancellationToken ct)
     {
-        if (!OperatingSystem.IsWindows()) return WifiRadioReading.Unavailable("Wi-Fi is read on Windows only.");
+        if (!OperatingSystem.IsWindows()) return WifiRadioReading.Unavailable(Localization.CoreText.L("Area.WlanApi.WindowsOnly"));
         try
         {
             // The WLAN calls block while Windows shows its "access your precise location?" prompt (Windows 11 24H2 and later), and

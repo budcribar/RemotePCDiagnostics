@@ -88,7 +88,7 @@ public sealed class WifiConfigModule(SystemCommandRunner commands) : AreaModuleB
     public static AreaReport Build(WifiInterfaceInfo? wifi, bool wlanOk, IpConfigSnapshot? ipSnap, DnsComparison? dns = null, int connectedAdapters = 0, WifiBandContext? bandContext = null, bool locationOff = false)
     {
         if (!wlanOk && ipSnap is null)
-            return AreaReport.Failed("Couldn't read Wi-Fi and IP network configuration on this PC.");
+            return AreaReport.Failed(Localization.CoreText.L("Area.WifiConfig.ReadFailed"));
 
         var cards = new List<AreaCard> { BuildWifiCard(wifi, wlanOk, bandContext, locationOff), BuildIpDnsCard(ipSnap, dns, connectedAdapters) };
         var summary = BuildNetworkSummary(wifi, ipSnap, connectedAdapters);
@@ -117,15 +117,15 @@ public sealed class WifiConfigModule(SystemCommandRunner commands) : AreaModuleB
             var primary = ipSnap.Adapters.FirstOrDefault(a => !string.IsNullOrWhiteSpace(a.Gateway)) ?? ipSnap.Adapters[0];
             return Localization.CoreText.L("Summary.NetworkActive", primary.Alias, string.IsNullOrWhiteSpace(primary.IPv4) ? "no IPv4" : primary.IPv4);
         }
-        return connectedAdapters > 0 ? "Connected, but IP details couldn't be read" : "No active network connection";
+        return connectedAdapters > 0 ? Localization.CoreText.L("Area.WifiConfig.ConnectedNoIp") : "No active network connection";
     }
 
     private static AreaCard BuildWifiCard(WifiInterfaceInfo? wifi, bool wlanOk, WifiBandContext? bandContext, bool locationOff)
     {
         if (!wlanOk && locationOff)
-            return new("wifi", "Wi-Fi signal & link", AreaLevel.Warning, "Windows location is off", "Windows hides the Wi-Fi network's details",
+            return new("wifi", "Wi-Fi signal & link", AreaLevel.Warning, "Windows location is off", Localization.CoreText.L("Area.WifiConfig.LocationOffMeta"),
                 ["Detail", "Value"], [],
-                EmptyText: "Windows shows the Wi-Fi network's name and band only when location is on. To see them, turn on Location services in Settings > Privacy & security > Location, then run the check again.");
+                EmptyText: Localization.CoreText.L("Area.WifiConfig.LocationOffEmpty"));
         if (!wlanOk && wifi is null)
             return AreaCard.Failed("wifi", "Wi-Fi signal & link", "Couldn't read wireless adapter status.");
         if (wifi is null)
@@ -148,7 +148,7 @@ public sealed class WifiConfigModule(SystemCommandRunner commands) : AreaModuleB
 
     private static AreaCard BuildNoWifiCard() =>
         new("wifi", "Wi-Fi signal & link", AreaLevel.Neutral, "No Wi-Fi adapter",
-            "Desktop / Ethernet-only or wireless service stopped",
+            Localization.CoreText.L("Area.WifiConfig.NoWifiMeta"),
             ["Detail", "Value"],
             [new(AreaLevel.Neutral, ["Wi-Fi status", "No wireless interface reported by Windows"])]);
 
@@ -186,7 +186,7 @@ public sealed class WifiConfigModule(SystemCommandRunner commands) : AreaModuleB
 
         var minLinkMbps = MinLinkRateMbps(wifi.ReceiveRateMbps, wifi.TransmitRateMbps);
         if (minLinkMbps is > 0 and < SlowLinkRateMbps)
-            rows.Add(new(AreaLevel.Neutral, ["Link speed note", "Wi-Fi link is slower than most internet plans"]));
+            rows.Add(new(AreaLevel.Neutral, ["Link speed note", Localization.CoreText.L("Area.WifiConfig.SlowLinkNote")]));
 
         rows.Add(new(AreaLevel.Neutral, ["Adapter", string.IsNullOrWhiteSpace(wifi.Description) ? wifi.Name : wifi.Description]));
         return rows;
@@ -198,7 +198,7 @@ public sealed class WifiConfigModule(SystemCommandRunner commands) : AreaModuleB
     {
         var notes = new List<string>();
         if (weak) notes.Add(Localization.CoreText.L("Wifi.WeakNote"));
-        if (warn24Ghz) notes.Add("Connected on 2.4 GHz, but the same network is visible on 5 or 6 GHz and this Wi-Fi adapter supports it.");
+        if (warn24Ghz) notes.Add(Localization.CoreText.L("Area.WifiConfig.Prefer5Or6GhzNote"));
         return notes.Count > 0 ? string.Join(" ", notes) : null;
     }
 
@@ -209,7 +209,7 @@ public sealed class WifiConfigModule(SystemCommandRunner commands) : AreaModuleB
     private static AreaCard BuildIpDnsCard(IpConfigSnapshot? snap, DnsComparison? dns, int connectedAdapters)
     {
         if (snap is null)
-            return AreaCard.Failed("ipdns", "IP, gateway, DNS & proxy", "Couldn't read IP and DNS configuration.");
+            return AreaCard.Failed("ipdns", "IP, gateway, DNS & proxy", Localization.CoreText.L("Area.WifiConfig.IpReadFailed"));
 
         var primary = PrimaryAdapter(snap);
         var (level, headline, meta) = EvaluateIpDnsHeader(snap, primary, connectedAdapters);
@@ -221,7 +221,7 @@ public sealed class WifiConfigModule(SystemCommandRunner commands) : AreaModuleB
         cardActions.Add(new(RemediationKind.FlushDnsAndRenewIp, "Flush DNS & renew IP"));
 
         var emptyText = snap.Adapters.Count == 0
-            ? (connectedAdapters > 0 ? "Windows returned no IP configuration for the connected adapter." : "No active IP configurations.")
+            ? (connectedAdapters > 0 ? Localization.CoreText.L("Area.WifiConfig.NoIpForConnected") : "No active IP configurations.")
             : null;
 
         return new("ipdns", "IP, gateway, DNS & proxy", level, headline, meta,
@@ -239,7 +239,7 @@ public sealed class WifiConfigModule(SystemCommandRunner commands) : AreaModuleB
             return connectedAdapters > 0
                 ? (AreaLevel.Warning, "IP details couldn't be read",
                     $"Windows reports {Plural(connectedAdapters, "adapter")} connected but returned no IP configuration. Run the check again.")
-                : (AreaLevel.Warning, "No active IP configuration", "No network adapters are currently up");
+                : (AreaLevel.Warning, "No active IP configuration", Localization.CoreText.L("Area.WifiConfig.NoAdaptersUp"));
         }
         if (!snap.Adapters.Any(a => !string.IsNullOrWhiteSpace(a.Gateway)))
             return (AreaLevel.Warning, "No default gateway", primary is not null ? $"{primary.Alias} ({primary.IPv4})" : "");
@@ -272,10 +272,10 @@ public sealed class WifiConfigModule(SystemCommandRunner commands) : AreaModuleB
         var noteParts = new List<string>();
         if (dns is not null) noteParts.Add(dns.Text);
         if (snap.ProxyEnabled)
-            noteParts.Add($"System HTTP proxy is ON ({(string.IsNullOrWhiteSpace(snap.ProxyServer) ? "no address set" : snap.ProxyServer)}) — can block internet access if unexpected.");
+            noteParts.Add(Localization.CoreText.L("Area.WifiConfig.ProxyOnNote", string.IsNullOrWhiteSpace(snap.ProxyServer) ? Localization.CoreText.L("Area.WifiConfig.ProxyNoAddress") : snap.ProxyServer));
         var vpnAdapter = snap.Adapters.FirstOrDefault(IsLikelyVpn);
         if (vpnAdapter is not null)
-            noteParts.Add($"VPN / tunnel adapter active: {vpnAdapter.Alias} ({vpnAdapter.Description}).");
+            noteParts.Add(Localization.CoreText.L("Area.WifiConfig.VpnActiveNote", vpnAdapter.Alias, vpnAdapter.Description));
         return noteParts.Count > 0 ? string.Join(" ", noteParts) : null;
     }
 
@@ -287,7 +287,7 @@ public sealed class WifiConfigModule(SystemCommandRunner commands) : AreaModuleB
     {
         var list = new List<AreaAction>();
         if (dns is { PublicIsFaster: true } d && !DnsSpeedTest.IsPublicAlready(a.Dns))
-            list.Add(new(RemediationKind.SetPublicDns, $"Use Cloudflare & Google DNS ({d.Best!.MedianMs:0} ms vs {d.Current.MedianMs:0} ms now)", a.Alias, a.Alias));
+            list.Add(new(RemediationKind.SetPublicDns, Localization.CoreText.L("Area.WifiConfig.UsePublicDnsAction", d.Best!.MedianMs, d.Current.MedianMs), a.Alias, a.Alias));
         // Only useful when DNS was set by hand; on automatic there's nothing to reset.
         if (a.DnsManual == true && !DnsSpeedTest.IsPublicAlready(a.Dns))
             list.Add(new(RemediationKind.ResetDhcpDns, "Reset DNS to automatic", a.Alias, a.Alias,

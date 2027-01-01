@@ -496,15 +496,15 @@ public static class PendingUpdates
         var code = $"0x{unchecked((uint)hresult):X8}";
         var hint = unchecked((uint)hresult) switch
         {
-            0x80070643 => "Installer error (often WinRE partition or .NET)",
-            0x800F081F or 0x800F0988 or 0x800F0922 or 0x800F0900 or 0x80073701 => "Servicing or component store error (try DISM / SFC)",
+            0x80070643 => Localization.CoreText.L("Area.Updates.HResultInstaller"),
+            0x800F081F or 0x800F0988 or 0x800F0922 or 0x800F0900 or 0x80073701 => Localization.CoreText.L("Area.Updates.HResultServicing"),
             0x80070070 => "Not enough free disk space",
             0x80070005 => "Access denied",
-            0x8024001E or 0x80240030 => "Restart required or update service interrupted",
-            0x80072EE2 or 0x80072EFD or 0x8024402C or 0x80244022 => "Network or Windows Update server unreachable",
-            0x80073D02 => "App or framework is currently running — close it or restart before retrying",
-            0x80070020 => "File in use by a running app — close it or restart before retrying",
-            0x80070652 => "Another installation is already in progress",
+            0x8024001E or 0x80240030 => Localization.CoreText.L("Area.Updates.HResultRestartOrInterrupted"),
+            0x80072EE2 or 0x80072EFD or 0x8024402C or 0x80244022 => Localization.CoreText.L("Area.Updates.HResultNetwork"),
+            0x80073D02 => Localization.CoreText.L("Area.Updates.HResultAppRunning"),
+            0x80070020 => Localization.CoreText.L("Area.Updates.HResultFileInUse"),
+            0x80070652 => Localization.CoreText.L("Area.Updates.HResultAnotherInstall"),
             0x8024200B or 0x80240022 => "Update package failed to install",
             _ => null
         };
@@ -654,7 +654,7 @@ public static class PendingUpdates
             return new(id, title, AreaLevel.Neutral, StillSearching, "", columns, [], EmptyText: StillSearchingNote);
         if (list is null)
             return new(id, title, AreaLevel.Neutral, "Not available", "", columns, [],
-                EmptyText: "Windows couldn't be asked which updates are waiting. Use \"Check & install\" to check with Windows Update.");
+                EmptyText: Localization.CoreText.L("Area.Updates.CouldNotAskEmpty"));
 
         var mine = list.Updates.Where(u => u.Driver == drivers)
             .OrderByDescending(u => u.Severity.Length > 0)
@@ -666,9 +666,9 @@ public static class PendingUpdates
         var meta = BuildCardMeta(mine.Count, list);
 
         return new(id, title, mine.Count == 0 && !list.RebootRequired ? AreaLevel.Ok : AreaLevel.Neutral, headline, meta, columns, rows,
-            EmptyText: mine.Count == 0 ? "Windows lists nothing waiting. \"Check & install\" asks Windows Update for anything newer." : null,
-            Note: list.CheckedOnline ? $"Windows Update was checked online {list.CheckedAgo()}."
-                : "From Windows' last check with Windows Update. \"Check & install\" checks again online.",
+            EmptyText: mine.Count == 0 ? Localization.CoreText.L("Area.Updates.NothingWaitingEmpty") : null,
+            Note: list.CheckedOnline ? Localization.CoreText.L("Area.Updates.CheckedOnlineNote", list.CheckedAgo())
+                : Localization.CoreText.L("Area.Updates.FromLastCheckNote"),
             Actions: actions.Count > 0 ? actions : null);
     }
 
@@ -734,21 +734,21 @@ public static class PendingUpdates
         else if (wu.Count > 0) parts.Add($"{wu.Count} from Windows Update");
         if (actionableMaker.Count > 0) parts.Add($"{actionableMaker.Count} newer from {vendor.Vendor}");
         if (settledMaker.Count > 0) parts.Add($"{settledMaker.Count} checked with {vendor.Vendor} (no action needed)");
-        if (vendorRestartNeeded && list?.RebootRequired != true) parts.Add("Restart Windows to finish applying installed drivers");
+        if (vendorRestartNeeded && list?.RebootRequired != true) parts.Add(Localization.CoreText.L("Area.Updates.RestartToFinishDrivers"));
         if (vendor.Problem is not null)
         {
             // Only Windows Update answered: don't say the maker was checked too.
-            if (parts.Count == 0) parts.Add(list!.CheckedOnline ? $"Checked online with Windows Update {list.CheckedAgo()}" : "Checked with Windows Update");
+            if (parts.Count == 0) parts.Add(list!.CheckedOnline ? Localization.CoreText.L("Area.Updates.CheckedOnlineWu", list.CheckedAgo()) : "Checked with Windows Update");
             parts.Add($"{vendor.Vendor} couldn't be checked");
         }
-        if (parts.Count == 0) parts.Add(list!.CheckedOnline ? $"Checked online with Windows Update and {vendor.Vendor} {list.CheckedAgo()}" : $"Checked with Windows Update and {vendor.Vendor}");
+        if (parts.Count == 0) parts.Add(list!.CheckedOnline ? Localization.CoreText.L("Area.Updates.CheckedOnlineWuAndVendor", vendor.Vendor, list.CheckedAgo()) : Localization.CoreText.L("Area.Updates.CheckedWuAndVendor", vendor.Vendor));
 
         var notes = new List<string>
         {
             list is null && searching ? StillSearchingNote
-                : list is null ? "Windows Update couldn't be asked: \"Check & install\" checks again online."
-                : list.CheckedOnline ? $"Windows Update was checked online {list.CheckedAgo()}."
-                : "Windows Update: from Windows' last check. \"Check & install\" checks again online.",
+                : list is null ? Localization.CoreText.L("Area.Updates.WuCouldNotAskNote")
+                : list.CheckedOnline ? Localization.CoreText.L("Area.Updates.CheckedOnlineNote", list.CheckedAgo())
+                : Localization.CoreText.L("Area.Updates.WuLastCheckNote"),
         };
         notes.Add(vendor.Problem is { } problem
             ? $"{vendor.Vendor}: {problem}"
@@ -772,9 +772,9 @@ public static class PendingUpdates
         return new(DriverCardId, "Pending driver updates", total == 0 && list is { RebootRequired: false } && !vendorRestartNeeded ? AreaLevel.Ok : AreaLevel.Neutral,
             headline, string.Join(" · ", parts), columns, rows,
             EmptyText: total > 0 || rows.Count > 0 ? null
-                : vendor.Problem is null ? $"Neither Windows Update nor {vendor.Vendor} lists a newer driver. \"Check & install\" asks Windows Update again."
-                : list is null ? $"No answer about newer drivers from Windows Update or {vendor.Vendor}. \"Check & install\" asks Windows Update again."
-                : $"Windows Update lists no newer driver, but {vendor.Vendor} couldn't be checked. \"Check & install\" asks Windows Update again.",
+                : vendor.Problem is null ? Localization.CoreText.L("Area.Updates.NoNewerDriverEither", vendor.Vendor)
+                : list is null ? Localization.CoreText.L("Area.Updates.NoAnswerEither", vendor.Vendor)
+                : Localization.CoreText.L("Area.Updates.NoWuVendorFailed", vendor.Vendor),
             Note: string.Join(" ", notes),
             Actions: actions.Count > 0 ? actions : null,
             PreserveRowOrder: false);
@@ -867,31 +867,31 @@ public static class PendingUpdates
             deviceColumn = settledOutcome.Outcome switch
             {
                 Drivers.VendorDriverOutcomes.AlreadyCurrent => boundDriverPart is not null
-                    ? $"Already current: the device uses {boundDriverPart}"
+                    ? Localization.CoreText.L("Area.Updates.AlreadyCurrentUses", boundDriverPart)
                     : "Already current",
                 Drivers.VendorDriverOutcomes.StagedNoDevice => Localization.CoreText.L("Driver.StagedNoDevice"),
                 Drivers.VendorDriverOutcomes.Partial => boundDriverPart is not null
-                    ? $"Partly applied · Device driver: {boundDriverPart} · {vendor} package: {pkgVerPart}"
+                    ? Localization.CoreText.L("Area.Updates.PartlyApplied", boundDriverPart, vendor, pkgVerPart)
                     : $"Partly applied ({vendor} package: {pkgVerPart})",
                 Drivers.VendorDriverOutcomes.Updated => boundDriverPart is not null
                     ? $"Applied · Device driver: {boundDriverPart}"
                     : $"Applied ({vendor} package: {pkgVerPart})",
                 _ => boundDriverPart is not null
-                    ? $"Device driver: {boundDriverPart} · {vendor} package: {pkgVerPart}"
+                    ? Localization.CoreText.L("Area.Updates.DeviceDriverAndPackage", boundDriverPart, vendor, pkgVerPart)
                     : $"Newer from {vendor} (installed {u.InstalledVersion})",
             };
         }
         else
         {
             deviceColumn = boundDriverPart is not null
-                ? $"Device driver: {boundDriverPart} · {vendor} package: {pkgVerPart}"
+                ? Localization.CoreText.L("Area.Updates.DeviceDriverAndPackage", boundDriverPart, vendor, pkgVerPart)
                 : $"Newer from {vendor} (installed {u.InstalledVersion})";
             if (overlapsWu)
                 deviceColumn += " · Also on Windows Update (install WU first)";
         }
 
         var versionDetailLine = boundDriverPart is not null
-            ? $"Device driver: {boundDriverPart} · {vendor} package: {pkgVerPart}" + (!string.Equals(pkgVerPart, u.AvailableVersion, StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(u.AvailableVersion) ? $" (INF {u.AvailableVersion})" : "")
+            ? Localization.CoreText.L("Area.Updates.DeviceDriverAndPackage", boundDriverPart, vendor, pkgVerPart) + (!string.Equals(pkgVerPart, u.AvailableVersion, StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(u.AvailableVersion) ? $" (INF {u.AvailableVersion})" : "")
             : $"Installed: {u.InstalledVersion} · {vendor}: {u.AvailableVersion}";
 
         var detail = string.Join("\n", new[]
@@ -899,7 +899,7 @@ public static class PendingUpdates
             $"{u.Title} ({u.Category})",
             versionDetailLine,
             settledOutcome is not null ? $"Last install outcome: {settledOutcome.Outcome}" : null,
-            settledOutcome is null && overlapsWu ? "Windows Update also offers a driver for this device — install Windows Update's first and check again." : null,
+            settledOutcome is null && overlapsWu ? Localization.CoreText.L("Area.Updates.WuAlsoOffersDriver") : null,
             u.Released is { } d ? $"Released: {d.ToString("d", CultureInfo.CurrentCulture)}" : null,
             u.PackageId.Length > 0 ? $"Package: {u.PackageId}" : null,
             $"Download: {u.DownloadUrl}",
@@ -1015,14 +1015,14 @@ public static class PendingUpdates
             if (onlyPendingRename)
             {
                 return count == 0
-                    ? "No new updates to download · restart to finish pending file operations"
-                    : "Windows has pending file operations waiting for a restart";
+                    ? Localization.CoreText.L("Area.Updates.PendingFileOpsNoNew")
+                    : Localization.CoreText.L("Area.Updates.PendingFileOpsWaiting");
             }
             var rebootSuffix = list.RebootReasons is { Count: > 0 } ? $" ({string.Join(", ", list.RebootReasons)})" : "";
-            return $"Windows is waiting for a restart to finish installing updates{rebootSuffix}";
+            return Localization.CoreText.L("Area.Updates.WaitingForRestart", rebootSuffix);
         }
-        if (count > 0) return "Install one at a time, or all at once";
-        return list.CheckedOnline ? $"Checked online with Windows Update {list.CheckedAgo()}" : "As of Windows' last check with Windows Update";
+        if (count > 0) return Localization.CoreText.L("Area.Updates.InstallOneOrAll");
+        return list.CheckedOnline ? Localization.CoreText.L("Area.Updates.CheckedOnlineWu", list.CheckedAgo()) : Localization.CoreText.L("Area.Updates.AsOfLastCheck");
     }
 
     private const string StillSearching = "Windows Update is still searching";
@@ -1173,7 +1173,7 @@ public static class PendingUpdates
             {
                 f.Title,
                 $"Last failed: {WindowsEventLog.FormatTime(f.LastFailed)}",
-                $"Failed attempts (last {FailedHistoryDays} days): {f.FailedAttempts}",
+                Localization.CoreText.L("Area.Updates.FailedAttemptsDetail", FailedHistoryDays, f.FailedAttempts),
                 $"Error: {err}",
                 running,
                 string.IsNullOrWhiteSpace(f.Id) ? null : $"Update ID: {f.Id}"
@@ -1207,8 +1207,8 @@ public static class PendingUpdates
         if (list!.RebootRequired) actions.Add(RestartAction);
 
         var note = blocking.Count > 0
-            ? $"From Windows Update history over the last {FailedHistoryDays} days. Currently running: {string.Join(", ", blocking)} — closing them before retrying can let the update finish."
-            : $"From Windows Update history over the last {FailedHistoryDays} days. Updates that later succeeded are not shown.";
+            ? Localization.CoreText.L("Area.Updates.FailedHistoryBlockingNote", FailedHistoryDays, string.Join(", ", blocking))
+            : Localization.CoreText.L("Area.Updates.FailedHistoryNote", FailedHistoryDays);
 
         return new(
             FailedCardId,

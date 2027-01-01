@@ -83,21 +83,21 @@ public static class WindowsRestart
     public static string SignInNote(WindowsRestartResult restart, RestartSignInStatus signIn)
     {
         if (restart.NoticeSetAside)
-            return "Windows' sign-in notice is off for this restart and comes back once someone is signed in. "
-                + SignInNote(restart with { NoticeSetAside = false }, signIn with { SignInNotice = false });
+            return Localization.CoreText.L("Area.Restart.NoticeSetAside",
+                SignInNote(restart with { NoticeSetAside = false }, signIn with { SignInNotice = false }));
         if (signIn.SignInNotice)
-            return "Someone must press OK at the PC after the restart: Windows shows a sign-in notice there and signs nobody in until then.";
+            return Localization.CoreText.L("Area.Restart.MustPressOk");
         if (signIn.AlreadyAutomatic)
-            return "Windows is set to sign in by itself after every restart.";
+            return Localization.CoreText.L("Area.Restart.AutoSignIn");
         if (!restart.AsksToSignBackIn)
         {
             var code = restart.Refusal is { } refused ? $" (code {refused.ExitCode})" : "";
-            return $"Someone must sign in at the PC after the restart: Windows refused a restart that signs back in{code}, so this is a plain restart.";
+            return Localization.CoreText.L("Area.Restart.RefusedSignBackIn", code);
         }
         return signIn.RestartSignOn == false
-            ? "Someone must sign in at the PC after the restart: signing back in after a restart is turned off in Windows."
+            ? Localization.CoreText.L("Area.Restart.SignBackInOff")
             // Never a promise: a PC with every setting right was still left at the sign-in screen after an accepted /g.
-            : "Windows was asked to sign the same user back in. If the PC still stops at the sign-in screen, someone must sign in there.";
+            : Localization.CoreText.L("Area.Restart.AskedToSignBackIn");
     }
 
     /// <summary>

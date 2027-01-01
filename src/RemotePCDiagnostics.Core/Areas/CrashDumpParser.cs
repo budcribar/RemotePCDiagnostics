@@ -67,7 +67,7 @@ public sealed record CrashDumpSummary(
         {
             sb.AppendLine($"BugCheck stop code: {BsodHistoryModule.FormatStopCode(bc)}");
             if (BugCheckParameters is { Length: 4 } p)
-                sb.AppendLine($"BugCheck parameters: 0x{p[0]:x16}, 0x{p[1]:x16}, 0x{p[2]:x16}, 0x{p[3]:x16}");
+                sb.AppendLine(Localization.CoreText.L("Area.CrashDump.BugCheckParams", p[0], p[1], p[2], p[3]));
         }
 
         if (ExceptionCode is { } ex)
