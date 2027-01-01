@@ -662,6 +662,28 @@ public sealed partial class LocalizationTests
             .OrderBy(v => v, StringComparer.Ordinal)
             .ToArray();
 
+    /// <summary>The Agent answers in Windows' language, which can differ from the app's.</summary>
+    [Fact]
+    public void A_message_is_recognized_in_every_language_whatever_the_app_uses()
+    {
+        try
+        {
+            foreach (var agent in SupportedLanguages.All)
+            {
+                SupportedLanguages.Apply(agent.Code);
+                var message = "Setup: " + CoreText.L("Driver.HashMismatch");
+                foreach (var app in SupportedLanguages.All)
+                {
+                    SupportedLanguages.Apply(app.Code);
+                    Assert.True(CoreText.Says(message, "Driver.HashMismatch"), $"{agent.Code} message, {app.Code} app");
+                }
+            }
+            Assert.False(CoreText.Says("The driver installer failed.", "Driver.HashMismatch"));
+            Assert.False(CoreText.Says(null, "Driver.HashMismatch"));
+        }
+        finally { SupportedLanguages.Apply("en-US"); }
+    }
+
     /// <summary>Texts a customer reads in the service report, and what Undo answers.</summary>
     [Fact]
     public void Repair_results_and_undo_texts_follow_the_language()
