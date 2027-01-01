@@ -124,7 +124,7 @@ public sealed partial class AsusBiosUpdateProvider : IBiosUpdateProvider
     {
         var root = doc.RootElement;
         if (root.ValueKind is not (JsonValueKind.Object or JsonValueKind.Array))
-            return BiosLatestInfo.Failed(VendorId, "ASUS BIOS catalog returned an unexpected JSON root type.");
+            return BiosLatestInfo.Failed(VendorId, Localization.CoreText.L("Bios.ListUnreadable", "ASUS"));
 
         var parsedCurrent = ParseAsusVersion(current.Version, current.Family);
         var entries = new List<AsusCatalogCandidate>();
@@ -140,7 +140,7 @@ public sealed partial class AsusBiosUpdateProvider : IBiosUpdateProvider
         if (compatibleTrusted.Count == 0)
         {
             if (compatibleUntrusted.Count > 0 || rejectedUntrusted.Count > 0)
-                return BiosLatestInfo.Failed(VendorId, "ASUS BIOS catalog returned BIOS download URL(s) that failed HTTPS/domain security validation.");
+                return BiosLatestInfo.Failed(VendorId, Localization.CoreText.L("Bios.LinksUnsafe", "ASUS"));
 
             if (sawAnyBiosEntry && sawOnlyBeta)
                 return BiosLatestInfo.Unsupported(VendorId, $"ASUS BIOS catalog for '{modelToken}' contains only beta/pre-release BIOS entries.");

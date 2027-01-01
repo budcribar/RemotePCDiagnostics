@@ -91,7 +91,7 @@
     <value>受限模式</value>
   </data>
   <data name="Topbar.RestrictedModeTooltip" xml:space="preserve">
-    <value>代理未连接。低级硬件传感器和系统修复需要代理。</value>
+    <value>代理未连接。温度传感器和修复功能需要代理。</value>
   </data>
   <data name="Topbar.UpdateAvailable" xml:space="preserve">
     <value>有可用更新</value>
@@ -154,7 +154,7 @@
     <value>操作系统</value>
   </data>
   <data name="About.Arch" xml:space="preserve">
-    <value>进程架构</value>
+    <value>应用架构（x64 或 ARM64）</value>
   </data>
   <data name="About.OverviewVideos" xml:space="preserve">
     <value>概述视频</value>
@@ -211,13 +211,13 @@
     <value>目前无法加载视频（请检查您的互联网连接或访问下面的产品页面）。</value>
   </data>
   <data name="Promo.NoMp4" xml:space="preserve">
-    <value>您的浏览器不支持嵌入式 MP4 播放。</value>
+    <value>无法在此处播放此视频。</value>
   </data>
   <data name="Dashboard.ThisPc" xml:space="preserve">
     <value>此电脑</value>
   </data>
   <data name="Dashboard.QueryingHardware" xml:space="preserve">
-    <value>查询硬件...</value>
+    <value>正在读取此电脑的硬件…</value>
   </data>
   <data name="Dashboard.HardwareInventory" xml:space="preserve">
     <value>硬件库存 →</value>
@@ -316,7 +316,7 @@
     <value>未检测到后台警报。</value>
   </data>
   <data name="Dashboard.HealthMonitorActive" xml:space="preserve">
-    <value>后台遥测和事件日志监视处于活动状态。</value>
+    <value>正在后台监视问题。</value>
   </data>
   <data name="Dashboard.Watch" xml:space="preserve">
     <value>手表</value>
@@ -559,10 +559,10 @@
     <value>此更新将从 Microsoft Store 下载并安装。更新完成后 Remote PC Diagnostics 将关闭。</value>
   </data>
   <data name="UpdateDialog.SilentExplainer" xml:space="preserve">
-    <value>管理员代理将下载更新、验证其校验和（SHA-256）、在不显示 UAC 提示的情况下安装并重启应用。</value>
+    <value>自动下载、验证并安装更新，然后重启应用。</value>
   </data>
   <data name="UpdateDialog.UacExplainer" xml:space="preserve">
-    <value>Windows 会请求管理员批准。管理员代理随后会下载更新，并在安装前验证校验和（SHA-256）。</value>
+    <value>Windows 会请求管理员批准，然后下载、验证并安装更新。</value>
   </data>
   <data name="UpdateDialog.ReleaseNotes" xml:space="preserve">
     <value>在 GitHub 上查看发布说明</value>
@@ -589,7 +589,7 @@
     <value>（{0} 模块）</value>
   </data>
   <data name="About.ModulePluginsDesc" xml:space="preserve">
-    <value>安装在 modules 文件夹中的模块。已签名模块在应用内运行；未签名模块则不会运行。</value>
+    <value>安装在此电脑上的额外模块。已签名的模块在应用内运行，未签名的模块绝不会在应用内运行。</value>
   </data>
   <data name="About.ColModule" xml:space="preserve">
     <value>模块</value>
@@ -616,16 +616,16 @@
     <value>（已加载 {1} 的 {0}）</value>
   </data>
   <data name="About.BuiltInModulesDesc" xml:space="preserve">
-    <value>随应用一起发布的独立 DLL 模块（位于应用旁的 builtin-modules 文件夹）。</value>
+    <value>随应用提供的模块。</value>
   </data>
   <data name="About.UnsignedModules" xml:space="preserve">
     <value>未签名模块</value>
   </data>
   <data name="About.RunUnsignedInUserMode" xml:space="preserve">
-    <value>以用户模式运行未签名模块</value>
+    <value>以受限权限运行未签名模块</value>
   </data>
   <data name="About.UnsignedModulesDesc" xml:space="preserve">
-    <value>未签名模块会在没有管理员权限的独立进程中运行，无法更改此电脑。设置会在下次启动应用时生效。只能在此电脑上更改。</value>
+    <value>未签名模块以受限权限单独运行，无法更改此电脑。下次启动应用时生效。只有在此电脑前的人才能更改此设置。</value>
   </data>
   <data name="SecurityAudit.StartAudit" xml:space="preserve">
     <value>开始审核</value>
@@ -961,10 +961,10 @@
     <value>无法将服务报告上传到门户：{0}</value>
   </data>
   <data name="Workflow.PublishPaymentRequired" xml:space="preserve">
-    <value>商店订阅或试用处于非活动状态（402 需要付款）。在门户/商店页面上更新账单。</value>
+    <value>门店的套餐未激活。请在门户的门店页面续订。</value>
   </data>
   <data name="Workflow.PublishUnauthorized" xml:space="preserve">
-    <value>商店 API 密钥被拒绝（401 未经授权）。检查您的 rpd_live_... 质量保证和品牌推广关键。</value>
+    <value>门户未接受门店的 API 密钥。请在“QA 与品牌”中检查密钥。</value>
   </data>
   <data name="Workflow.Publishing" xml:space="preserve">
     <value>出版…</value>
@@ -1207,7 +1207,7 @@
     <value>不会应用任何自动更改。点击</value>
   </data>
   <data name="Bench.ManualModeSuffix" xml:space="preserve">
-    <value>直接根据您的基线测量后传球。</value>
+    <value>会再次测量并与您的基线进行比较。</value>
   </data>
   <data name="Bench.NameBaselinePlaceholder" xml:space="preserve">
     <value>命名该基线...</value>
@@ -1345,7 +1345,7 @@
     <value>撤消更改...</value>
   </data>
   <data name="Bench.UnmountedDevDrive" xml:space="preserve">
-    <value>检测到开发驱动器，但未分配驱动器号。在 Windows 设置 → 系统 → 存储 → 磁盘和卷 → 属性中分配驱动器号（例如 D:），以将其用于构建和包缓存。</value>
+    <value>找到了 Dev Drive，但它没有驱动器号。请在 Windows 设置 &gt; 系统 &gt; 存储 &gt; 磁盘和卷 &gt; 属性 中分配一个（例如 D:）。</value>
   </data>
   <data name="Bench.UploadToAdmin" xml:space="preserve">
     <value>上传至门户</value>
@@ -1504,7 +1504,7 @@
     <value>详情</value>
   </data>
   <data name="History.EmptyNoEventLog" xml:space="preserve">
-    <value>Windows 事件日志不可用或暂无结果。请启用一次管理员修复模式，以便代理注册应用的事件源。</value>
+    <value>Windows 事件日志中还没有历史记录。请打开一次管理员修复模式以完成设置。</value>
   </data>
   <data name="History.EmptyResults" xml:space="preserve">
     <value>暂无结果。检查或测试完成后，结果会显示在此处。</value>
@@ -1720,16 +1720,16 @@
     <value>实时读数和控制如下。</value>
   </data>
   <data name="Interactive.Keyboard.SummaryStats" xml:space="preserve">
-    <value>{0} 独特按键，{1} 按键峰值翻转</value>
+    <value>已按 {0} 个键，最多同时 {1} 个</value>
   </data>
   <data name="Interactive.Keyboard.SummaryDefault" xml:space="preserve">
-    <value>测试按键开关和 NKRO 同时翻转</value>
+    <value>按下每个键，并同时按下多个键</value>
   </data>
   <data name="Interactive.Display.SummaryStats" xml:space="preserve">
     <value>{0}彩色图案，{1}-pt触摸</value>
   </data>
   <data name="Interactive.Display.SummaryDefault" xml:space="preserve">
-    <value>检查纯黑、纯白、RGB 和均匀性</value>
+    <value>查找坏点和不均匀的颜色</value>
   </data>
   <data name="Interactive.Pointer.SummaryStats" xml:space="preserve">
     <value>{0}：已通过 {2} 步骤中的 {1}</value>
@@ -1819,7 +1819,7 @@
     <value>扬声器输出到麦克风的自动验证</value>
   </data>
   <data name="Interactive.SpeakerToMic.Description" xml:space="preserve">
-    <value>通过扬声器播放一段短暂的 1 kHz 音调，同时麦克风进行监听，以自动验证扬声器输出和麦克风拾音。</value>
+    <value>通过扬声器播放短促的提示音，并检查麦克风能否听到。</value>
   </data>
   <data name="Interactive.SpeakerToMic.StatusRunning" xml:space="preserve">
     <value>播放测试音并聆听...</value>
@@ -1855,10 +1855,10 @@
     <value>监控麦克风...</value>
   </data>
   <data name="Interactive.MicToSpeaker.SummaryDefault" xml:space="preserve">
-    <value>通过带有反馈制动器的扬声器进行实时语音播放</value>
+    <value>通过扬声器听麦克风的声音</value>
   </data>
   <data name="Interactive.MicToSpeaker.Description" xml:space="preserve">
-    <value>通过扬声器播放麦克风，以便电脑上的人员可以现场讲话和听到自己的声音（或以半双工方式录制）。音量上限和自动反馈制动。</value>
+    <value>将麦克风的声音通过扬声器播放，让电脑前的人能听到自己的声音。音量有限制，如果开始啸叫会自动停止。</value>
   </data>
   <data name="Interactive.MicToSpeaker.StatusRunningHalfDuplex" xml:space="preserve">
     <value>录音，然后回放……现在说话。</value>
@@ -2176,7 +2176,7 @@
     <value>使用电缆或环回插头测试有线端口</value>
   </data>
   <data name="Interactive.Ethernet.Description" xml:space="preserve">
-    <value>选择端口和要插入的内容，然后按“开始”。 RPCD 最多等待 {0} 分钟。通过连接网络的电缆，它可以 ping 这台 PC 自己的地址和 DHCP 服务器，并检查速度和双工。使用环回插头，它会发送 {1} 测试帧并检查它们在同一端口上返回。 PC 上的任何内容都没有改变。</value>
+    <value>选择端口和要插入的设备，然后按“开始”。您有 {0} 分钟时间插入。使用网线时，会检查连接及其速度。使用回环插头时，会发送 {1} 条测试消息并检查是否返回。不会更改电脑上的任何内容。</value>
   </data>
   <data name="Interactive.Ethernet.RemoteDisabledTitle" xml:space="preserve">
     <value>交互式测试必须在物理机本地运行</value>
@@ -2233,7 +2233,7 @@
     <value>{0}: {2} 回复的 {1}</value>
   </data>
   <data name="Interactive.Ethernet.TestFrames" xml:space="preserve">
-    <value>测试帧：{0} 已发送，{1} 已计出，{2} 已计入</value>
+    <value>测试消息：已发送 {0}，已发出 {1}，已返回 {2}</value>
   </data>
   <data name="Interactive.UsbPorts.SummaryDefault" xml:space="preserve">
     <value>将设备插入每个 USB 端口并查看其速度</value>
@@ -2611,7 +2611,7 @@
     <value>工作量</value>
   </data>
   <data name="Mod1.NpuTest.WorkloadValue" xml:space="preserve">
-    <value>{0} × {0} float32 矩阵乘法，{1} s</value>
+    <value>{0} × {0} 数学测试，{1} 秒</value>
   </data>
   <data name="Mod1.NpuTest.CpuReferenceHeader" xml:space="preserve">
     <value>CPU参考</value>
@@ -2629,13 +2629,13 @@
     <value>测试 NPU...</value>
   </data>
   <data name="Mod1.NpuTest.ProgressWorkload" xml:space="preserve">
-    <value>{0} 矩阵乘法工作负载</value>
+    <value>{0} 秒数学测试</value>
   </data>
   <data name="Mod1.NpuTest.VerdictPass" xml:space="preserve">
     <value>通过</value>
   </data>
   <data name="Mod1.NpuTest.VerdictSmokeOnly" xml:space="preserve">
-    <value>通过（冒烟测试）</value>
+    <value>通过（仅基本测试）</value>
   </data>
   <data name="Mod1.NpuTest.VerdictNoAdapter" xml:space="preserve">
     <value>驾驶员身体健康</value>
@@ -2650,7 +2650,7 @@
     <value>超时</value>
   </data>
   <data name="Mod1.NpuTest.VerdictMismatch" xml:space="preserve">
-    <value>结果不匹配</value>
+    <value>结果错误</value>
   </data>
   <data name="Mod1.NpuTest.VerdictSlow" xml:space="preserve">
     <value>慢</value>
@@ -2671,7 +2671,7 @@
     <value>{0} 运行 · 每个 {1} 毫秒 · 第一个 {2} 毫秒</value>
   </data>
   <data name="Mod1.NpuTest.FactRunsWithError" xml:space="preserve">
-    <value>{0} 运行 · {1} 每个毫秒 · 第一个 {2} 毫秒 · 最大错误 {3}</value>
+    <value>{0} 次运行 · 每次 {1} 毫秒 · 首次 {2} 毫秒 · 最大误差 {3}</value>
   </data>
   <data name="Mod1.NpuTest.FactRanOn" xml:space="preserve">
     <value>跑到：{0}</value>
@@ -2758,13 +2758,13 @@
     <value>检测到反馈。</value>
   </data>
   <data name="Mod2.Audio.HalfDuplexLabel" xml:space="preserve">
-    <value>半双工（播放，然后录制）</value>
+    <value>逐个进行（不同时进行）</value>
   </data>
   <data name="Mod2.Audio.Microphone" xml:space="preserve">
     <value>麦克风</value>
   </data>
   <data name="Mod2.Audio.RunAgainHalfDuplex" xml:space="preserve">
-    <value>再次以半双工运行</value>
+    <value>再次运行，逐个进行</value>
   </data>
   <data name="Mod2.Audio.Speaker" xml:space="preserve">
     <value>扬声器</value>
@@ -2860,7 +2860,7 @@
     <value>我听到了</value>
   </data>
   <data name="Mod2.MicToSpeaker.Intro" xml:space="preserve">
-    <value>通过扬声器播放麦克风，以便电脑上的人员可以自己说话和听到自己的声音。音量受到限制，如果开始嚎叫，测试会自行停止。该应用程序测量麦克风电平；是否被听到取决于电脑上的人。通过远程会话，您听不到电脑的声音，因此请询问那里的人员。</value>
+    <value>将麦克风的声音通过扬声器播放，让电脑前的人能听到自己的声音。音量有限制，如果开始啸叫会自动停止。在远程会话中您听不到电脑的声音，请询问现场的人。</value>
   </data>
   <data name="Mod2.MicToSpeaker.MicrophoneLevel" xml:space="preserve">
     <value>麦克风电平</value>
@@ -3172,10 +3172,10 @@
     <value>高达 {0} GHz</value>
   </data>
   <data name="Mod2.SpeakerToMic.HalfDuplexTooltip" xml:space="preserve">
-    <value>对于无法同时执行这两项操作的电脑，播放两次音调并一次记录扬声器输出和麦克风。</value>
+    <value>播放提示音两次，并逐个录制扬声器和麦克风。适用于无法同时进行两者的电脑。</value>
   </data>
   <data name="Mod2.SpeakerToMic.Intro" xml:space="preserve">
-    <value>通过扬声器播放短促的 1 kHz 音调（音量上限、淡入和淡出），同时麦克风监听并且应用程序记录 Windows 发送到扬声器的内容。然后，它检查音调是否到达扬声器输出和麦克风。在远程会话中，您自己听不到提示音​​；结果是在PC上测量的。</value>
+    <value>播放短促的提示音，并检查它是否到达扬声器和麦克风。在远程会话中您听不到提示音，由电脑进行测量。</value>
   </data>
   <data name="Mod2.SpeakerToMic.KeepMicUnobstructed" xml:space="preserve">
     <value>保持麦克风畅通无阻</value>
@@ -3184,10 +3184,10 @@
     <value>麦克风听到了什么</value>
   </data>
   <data name="Mod2.SpeakerToMic.ModeFullDuplex" xml:space="preserve">
-    <value>全双工（同时播放和录音）</value>
+    <value>同时播放和录制</value>
   </data>
   <data name="Mod2.SpeakerToMic.ModeHalfDuplex" xml:space="preserve">
-    <value>半双工（一次一个记录）</value>
+    <value>逐个录制</value>
   </data>
   <data name="Mod2.SpeakerToMic.NoTone" xml:space="preserve">
     <value>无提示音</value>
@@ -3199,10 +3199,10 @@
     <value>该驱动程序不支持</value>
   </data>
   <data name="Mod2.SpeakerToMic.PeakRms" xml:space="preserve">
-    <value>峰值 {0} · 有效值 {1}</value>
+    <value>最大 {0} · 平均 {1}</value>
   </data>
   <data name="Mod2.SpeakerToMic.PeakRmsClipping" xml:space="preserve">
-    <value>峰值 {0} · RMS {1} · 削波</value>
+    <value>最大 {0} · 平均 {1} · 声音过大，已失真</value>
   </data>
   <data name="Mod2.SpeakerToMic.ProgressFullDuplex" xml:space="preserve">
     <value>播放测试音并聆听...</value>
@@ -3232,7 +3232,7 @@
     <value>找到音调</value>
   </data>
   <data name="Mod2.SpeakerToMic.ToneNoiseSnr" xml:space="preserve">
-    <value>音调 {0} · 噪声 {1} · 信噪比 {2} dB</value>
+    <value>提示音 {0} · 背景噪声 {1} · 相差 {2} dB</value>
   </data>
   <data name="Mod2.Webcam.BlackFrozenOverexposed" xml:space="preserve">
     <value>黑色/冰冻/曝光过度</value>
@@ -3262,7 +3262,7 @@
     <value>{0} 中的 {1} 秒 · {2} fps</value>
   </data>
   <data name="Mod2.Webcam.Intro" xml:space="preserve">
-    <value>打开相机几秒钟（最多 1280×720，30 fps）并自动检查图像：帧速率、卡顿、亮度、对比度、黑帧或冻结帧以及曝光过度。它还列出了相机提供的格式和控件，命名了持有繁忙相机的应用程序，并单独测试了 IR (Windows Hello) 相机。本地测试显示了一个小的实时预览。帧保留在正在测试的 PC 上的内存中。相机灯将短暂亮起。</value>
+    <value>打开摄像头几秒钟并检查画面：帧率、卡顿、亮度和对比度。还会测试 Windows Hello 摄像头，并列出正在使用摄像头的应用。图像保留在此电脑上。摄像头指示灯会短暂亮起。</value>
   </data>
   <data name="Mod2.Webcam.Length" xml:space="preserve">
     <value>长度</value>
@@ -3286,10 +3286,10 @@
     <value>{0} 失速 · 大约 {1} 帧掉落 · 最长间隙 {2} ms</value>
   </data>
   <data name="Pane.BenchQaCardSubtitle" xml:space="preserve">
-    <value>快速技术人员验证滚动到一页买家二维码证书上</value>
+    <value>由技术人员进行的快速检查，结果会印在 QA 证书上</value>
   </data>
   <data name="Pane.BenchQaCardTitle" xml:space="preserve">
-    <value>交互式工作台 QA：键盘和显示器</value>
+    <value>动手测试：键盘和屏幕</value>
   </data>
   <data name="Pane.DisplayBlankConfirmNo" xml:space="preserve">
     <value>不，屏幕一直黑着</value>
@@ -3331,7 +3331,7 @@
     <value>颜色还可以</value>
   </data>
   <data name="Pane.DisplayDescription" xml:space="preserve">
-    <value>检查纯黑色、白色、RGB 子像素和 50% 灰色均匀性全屏是否有卡住/坏点、压力点或背光渗色，然后键入仅以红色、仅以绿色和仅以蓝色绘制的三个数字：无法看到的数字未通过该颜色通道。测试依次在每个连接的屏幕上运行。触摸屏自动记录多指接触次数。</value>
+    <value>用纯色填满屏幕。请查找亮点或坏点、发亮的边缘和压痕。然后输入以红、绿、蓝显示的数字。会依次测试每个已连接的屏幕，触摸屏会统计您的手指数量。</value>
   </data>
   <data name="Pane.DisplayExit" xml:space="preserve">
     <value>退出</value>
@@ -3415,13 +3415,13 @@
     <value>不起作用</value>
   </data>
   <data name="Pane.KeyboardActiveCaptureHint" xml:space="preserve">
-    <value>扫过每一行并按住多键和弦（Tab、Space 和 F 键被安全捕获）。单击外部以释放焦点。</value>
+    <value>按下每个键，然后同时按住多个键。在此处可以放心按 Tab、空格和 F 键。单击外部即可停止。</value>
   </data>
   <data name="Pane.KeyboardActiveCaptureLabel" xml:space="preserve">
     <value>主动捕捉：</value>
   </data>
   <data name="Pane.KeyboardCaptureZoneAria" xml:space="preserve">
-    <value>键盘翻转和按键矩阵捕获区域</value>
+    <value>键盘测试区域</value>
   </data>
   <data name="Pane.KeyboardFail" xml:space="preserve">
     <value>失败</value>
@@ -3433,7 +3433,7 @@
     <value>按 {0} 显示键盘，然后按下每个键。所有键都亮起后，测试会自动通过。</value>
   </data>
   <data name="Pane.KeyboardIdleHint" xml:space="preserve">
-    <value>单击此处或按 {0} 测试笔记本电脑按键和同时翻转，而无需滚动页面。</value>
+    <value>单击此处或按 {0} 测试按键。键入时页面不会滚动。</value>
   </data>
   <data name="Pane.KeyboardIgnoredKeysSuffix" xml:space="preserve">
     <value>不计算在内（未在此电脑的键盘上输入）</value>
@@ -3466,10 +3466,10 @@
     <value>通过备注</value>
   </data>
   <data name="Pane.KeyboardPeakRolloverSuffix" xml:space="preserve">
-    <value>-关键峰值翻转</value>
+    <value> 个键同时按住</value>
   </data>
   <data name="Pane.KeyboardTitle" xml:space="preserve">
-    <value>键盘矩阵和翻转 (NKRO)</value>
+    <value>键盘：每个键，以及同时按多个键</value>
   </data>
   <data name="Pane.KeyboardUniqueKeysSuffix" xml:space="preserve">
     <value>按下独特的按键</value>
@@ -3490,7 +3490,7 @@
     <value>双击左{0}、右{1}、中{2}</value>
   </data>
   <data name="Pane.PointerDescription" xml:space="preserve">
-    <value>检查整个屏幕上的指针移动、每个按钮、滚动和拖动、触摸板的点击和手指以及触摸屏的每个部分。仅来自该 PC 自身硬件的输入才有效，因此无法从远程会话通过测试。</value>
+    <value>检查指针、每个按钮、滚动、拖动、触摸板和触摸屏。仅此电脑自身的鼠标、触摸板和屏幕有效，因此无法从远程会话通过测试。</value>
   </data>
   <data name="Pane.PointerDeviceLabel" xml:space="preserve">
     <value>设备</value>
@@ -3529,7 +3529,7 @@
     <value>输入未计数（不是来自该设备）</value>
   </data>
   <data name="Pane.PointerInjectedCount" xml:space="preserve">
-    <value>{0} 软件注入</value>
+    <value>{0} 个来自软件，而非设备</value>
   </data>
   <data name="Pane.PointerMostFingers" xml:space="preserve">
     <value>最多手指 {0}</value>
@@ -3757,7 +3757,7 @@
     <value>工作已保存：在 {0} % 处关闭 PC</value>
   </data>
   <data name="Panel.BatteryDrain.Instructions" xml:space="preserve">
-    <value>仅使用电池运行：先拔掉充电器。在运行过程中，代理会阻止电脑休眠、调暗或关闭屏幕，并在之后恢复这些设置。如果没有上述确认，运行会在 {0} % 处停止，并且不会关闭任何内容。插入充电器可将其暂停长达 {1} 分钟。从充满电开始以获得最佳测量效果。</value>
+    <value>请先拔掉充电器。测试期间代理会让电脑和屏幕保持开启，之后恢复您的设置。除非您已在上方确认工作已保存，否则测试会在 {0} % 时停止，且不会关机。插入充电器会暂停测试，最长 {1} 分钟。从满电开始可获得最佳结果。</value>
   </data>
   <data name="Panel.BatteryDrain.LiveCharge" xml:space="preserve">
     <value>充电</value>
@@ -3853,7 +3853,7 @@
     <value>扩展</value>
   </data>
   <data name="Panel.GpuMemory.ExtendedMeta" xml:space="preserve">
-    <value>（每个图形芯片大约 {0}；添加移动反转和重复）</value>
+    <value>（每个图形芯片约 {0}；增加更严格的测试并重复执行）</value>
   </data>
   <data name="Panel.GpuMemory.ColGraphicsChip" xml:space="preserve">
     <value>图形芯片</value>
@@ -3919,7 +3919,7 @@
     <value>{0} 演奏·{2} 的 {1}</value>
   </data>
   <data name="Panel.VideoPlayback.LiveDecodeEngine" xml:space="preserve">
-    <value>·视频解码引擎{0}%</value>
+    <value> · 视频芯片占用 {0}%</value>
   </data>
   <data name="Panel.VideoPlayback.LiveGpuTemp" xml:space="preserve">
     <value>· GPU {0}°C</value>
@@ -4153,7 +4153,7 @@
     <value>未签名的模块。</value>
   </data>
   <data name="Panel.ModuleDetails.UnsignedBody" xml:space="preserve">
-    <value>在单独进程中以用户模式运行：它无法更改此电脑，也没有一键修复功能。</value>
+    <value>以受限权限与应用分开运行：无法更改此电脑，也没有一键修复。</value>
   </data>
   <data name="Panel.ModuleDetails.UiUnavailable" xml:space="preserve">
     <value>此处未显示此模块自己的页面：{0}</value>
@@ -4165,28 +4165,28 @@
     <value>已收集 {0}</value>
   </data>
   <data name="Shared.AppDiagnosis.CollectingAppEvidence" xml:space="preserve">
-    <value>正在收集应用证据。</value>
+    <value>正在读取此应用的崩溃和更新记录。</value>
   </data>
   <data name="Shared.AppDiagnosis.Disclaimer" xml:space="preserve">
-    <value>结果按名称匹配。更新时间仅供参考，不能确定崩溃的原因。</value>
+    <value>结果按应用名称匹配。崩溃前不久的更新并不能证明它导致了崩溃。</value>
   </data>
   <data name="Shared.AppDiagnosis.EmptyCrashes" xml:space="preserve">
-    <value>最新 30 天报告中没有匹配的事件。如果可执行文件名与安装名称不同，请尝试使用文件名。</value>
+    <value>过去 30 天内此应用没有崩溃。如果其程序文件使用其他名称，请尝试该名称。</value>
   </data>
   <data name="Shared.AppDiagnosis.EmptyInstalledVersion" xml:space="preserve">
     <value>没有找到匹配的已安装程序。请尝试使用 Windows 中显示的应用名称。</value>
   </data>
   <data name="Shared.AppDiagnosis.EmptyResourceSnapshot" xml:space="preserve">
-    <value>最新快照中使用资源最多的项目里没有匹配项。该应用可能仍在运行。</value>
+    <value>此应用不在占用内存或处理器最多的应用之列，但它可能仍在运行。</value>
   </data>
   <data name="Shared.AppDiagnosis.EmptyWindowsUpdates" xml:space="preserve">
-    <value>最新清单中没有 Windows 更新记录。</value>
+    <value>未找到最近的 Windows 更新。</value>
   </data>
   <data name="Shared.AppDiagnosis.EnterAppName" xml:space="preserve">
     <value>输入已安装应用的名称以匹配证据。</value>
   </data>
   <data name="Shared.AppDiagnosis.EvidenceUnavailable" xml:space="preserve">
-    <value>证据不可用。请运行或刷新检查。</value>
+    <value>暂无可显示的内容。请运行或刷新检查。</value>
   </data>
   <data name="Shared.AppDiagnosis.ExecutableNameLabel" xml:space="preserve">
     <value>可执行文件名（可选）</value>
@@ -4213,10 +4213,10 @@
     <value>崩溃和卡死</value>
   </data>
   <data name="Shared.AppDiagnosis.SectionInstalledVersion" xml:space="preserve">
-    <value>已安装版本和应用更新时间</value>
+    <value>已安装的版本和上次更新</value>
   </data>
   <data name="Shared.AppDiagnosis.SectionResourceSnapshot" xml:space="preserve">
-    <value>资源快照</value>
+    <value>内存和处理器使用情况</value>
   </data>
   <data name="Shared.AppDiagnosis.SectionWindowsUpdates" xml:space="preserve">
     <value>最近的 Windows 更新</value>
@@ -4270,7 +4270,7 @@
     <value>正在工作...这可能需要长达 {0} 秒。</value>
   </data>
   <data name="Shared.SupportChecks.AccessHeading" xml:space="preserve">
-    <value>资源访问诊断</value>
+    <value>无法打开网站或共享文件夹？</value>
   </data>
   <data name="Shared.SupportChecks.ActiveDisplayStatus" xml:space="preserve">
     <value>有源显示器·{0}</value>
@@ -4303,25 +4303,25 @@
     <value>检测到的设备</value>
   </data>
   <data name="Shared.SupportChecks.DeviceInventoryUnavailable" xml:space="preserve">
-    <value>Windows 设备清单不可用。</value>
+    <value>无法读取 Windows 的设备列表。</value>
   </data>
   <data name="Shared.SupportChecks.DockDisclaimer" xml:space="preserve">
-    <value>Windows 分组可以帮助关联设备。它无法确定哪些设备属于扩展坞或检测到的显示器是否正在显示图像。</value>
+    <value>此列表无法判断哪些设备属于扩展坞，也无法判断屏幕是否显示画面。</value>
   </data>
   <data name="Shared.SupportChecks.DockHeading" xml:space="preserve">
     <value>外部显示器和底座检测</value>
   </data>
   <data name="Shared.SupportChecks.DockSubtitle" xml:space="preserve">
-    <value>扫描 Windows 现在看到的内容。对于重新连接检查，请在连接扩展坞时捕获基线，在本地重新连接，然后进行比较。</value>
+    <value>显示 Windows 当前识别到的内容。要测试扩展坞，请在连接时保存列表，拔下后重新插入，然后进行比较。</value>
   </data>
   <data name="Shared.SupportChecks.GroupNumber" xml:space="preserve">
     <value>{0}组</value>
   </data>
   <data name="Shared.SupportChecks.InvalidResourceUrl" xml:space="preserve">
-    <value>输入不带凭据或查询字符串的 HTTP 或 HTTPS URL，或者网络共享路径。</value>
+    <value>请输入不含用户名、密码以及“?”之后内容的网址，或网络文件夹路径。</value>
   </data>
   <data name="Shared.SupportChecks.InvalidSignInUrl" xml:space="preserve">
-    <value>输入不带凭据或查询字符串的 HTTP 或 HTTPS 登录 URL。</value>
+    <value>请输入登录页面的网址，不要包含用户名、密码以及“?”之后的内容。</value>
   </data>
   <data name="Shared.SupportChecks.MissingSinceBaseline" xml:space="preserve">
     <value>自基线以来缺失：{0}</value>
@@ -4330,13 +4330,13 @@
     <value>新检测到：{0}</value>
   </data>
   <data name="Shared.SupportChecks.NoDevicesReported" xml:space="preserve">
-    <value>没有报告匹配的现有设备。</value>
+    <value>未连接匹配的设备。</value>
   </data>
   <data name="Shared.SupportChecks.PcClockUtc" xml:space="preserve">
     <value>电脑时钟（UTC）</value>
   </data>
   <data name="Shared.SupportChecks.ProbeNote" xml:space="preserve">
-    <value>探测器无需凭据即可从该 PC 运行。使用不带查询字符串或登录令牌的纯 URL。</value>
+    <value>测试从此电脑运行，不会登录。请使用“?”之后不含任何内容的普通网址。</value>
   </data>
   <data name="Shared.SupportChecks.ReportedError" xml:space="preserve">
     <value>报告错误</value>
@@ -4369,7 +4369,7 @@
     <value>不可用</value>
   </data>
   <data name="Shared.SupportChecks.VerifyLogsNote" xml:space="preserve">
-    <value>对于此用户的登录或权限，请验证受影响的会话或服务日志中报告的错误。</value>
+    <value>要检查此用户的登录或权限，请在服务自身的日志中查找该错误。</value>
   </data>
   <data name="Shared.SupportChecks.WebSignIn" xml:space="preserve">
     <value>网站或应用程序登录</value>
@@ -4639,7 +4639,7 @@
     <value>在文件管理器中打开</value>
   </data>
   <data name="Area.CollectingTimeline" xml:space="preserve">
-    <value>正在收集共享时间线。</value>
+    <value>正在读取最近的事件。</value>
   </data>
   <data name="Area.OpenGetHelp" xml:space="preserve">
     <value>在帮助应用中打开</value>
@@ -4690,7 +4690,7 @@
     <value>复制事件详细信息</value>
   </data>
   <data name="Area.CollectEvidenceReview" xml:space="preserve">
-    <value>收集证据并使用 {0} 检查（已选 {1} 项）</value>
+    <value>收集详细信息并使用 {0} 查看（已选 {1} 项）</value>
   </data>
   <data name="Area.MarkGroupReviewed" xml:space="preserve">
     <value>将组标记为已审核</value>
@@ -4699,10 +4699,10 @@
     <value>没有需要审核的事件。</value>
   </data>
   <data name="Area.FindRelatedEvidence" xml:space="preserve">
-    <value>查找相关证据</value>
+    <value>查找相关事件</value>
   </data>
   <data name="Area.IncludeTimeline" xml:space="preserve">
-    <value>包含在共享时间线中</value>
+    <value>添加到时间线</value>
   </data>
   <data name="Area.ShowNeedsReview" xml:space="preserve">
     <value>显示待审核项</value>
@@ -4741,10 +4741,10 @@
     <value>请在此浏览器中登录 Portal 以上传基准测试结果。</value>
   </data>
   <data name="BenchUpload.NotEnrolled" xml:space="preserve">
-    <value>此电脑的 Agent 未在商店注册，无法上传。请通过门户在基准测试页面上传结果，或在 QA 与品牌设置中添加商店的 API 密钥。</value>
+    <value>此电脑未与门店关联，因此无法上传。请从门户在基准测试页面使用“上传结果”，或在“QA 与品牌”中添加门店的 API 密钥。</value>
   </data>
   <data name="BenchUpload.ApiKeyRejected" xml:space="preserve">
-    <value>商店 API 密钥被拒绝。请在 QA 与品牌设置中检查 rpd_live_ 密钥。</value>
+    <value>门户未接受门店的 API 密钥。请在“QA 与品牌”中检查密钥。</value>
   </data>
   <data name="BenchUpload.UploadedManualMany" xml:space="preserve">
     <value>已上传 {0} 项结果。您的商店现在有 {1} 台电脑可供比较。</value>
@@ -4810,13 +4810,13 @@
     <value>未找到门店代码“{0}”或订阅未激活</value>
   </data>
   <data name="Layout.ShopInactiveDetail" xml:space="preserve">
-    <value>门户报告该门店组未处于激活状态。请联系技术员确认门店代码或续订门户套餐。</value>
+    <value>此门店的套餐未激活。请让技术人员检查门店代码或续订套餐。</value>
   </data>
   <data name="Layout.ShopSessionLimitTitle" xml:space="preserve">
     <value>门店“{0}”已达到并发远程会话上限</value>
   </data>
   <data name="Layout.ShopSessionLimitDetail" xml:space="preserve">
-    <value>该门店套餐中的所有并发远程技术员席位均已被占用。请联系门店关闭已结束的会话或升级套餐。</value>
+    <value>此门店正在运行的远程会话已达到套餐上限。请让门店关闭一个会话或升级套餐。</value>
   </data>
   <data name="Layout.ShopUnreachableTitle" xml:space="preserve">
     <value>无法在门户中验证门店“{0}”</value>
@@ -5758,19 +5758,19 @@
     <value>最近一次</value>
   </data>
   <data name="AreaRow.EffectiveUploadMode" xml:space="preserve">
-    <value>当前生效的上传模式</value>
+    <value>正在使用的上传设置</value>
   </data>
   <data name="AreaRow.CbsSummary" xml:space="preserve">
     <value>CBS 摘要</value>
   </data>
   <data name="AreaRow.CbsFindings" xml:space="preserve">
-    <value>扫描期间的 CBS 发现</value>
+    <value>Windows 修复日志中记录的问题</value>
   </data>
   <data name="AreaRow.DismSummary" xml:space="preserve">
     <value>DISM 摘要</value>
   </data>
   <data name="AreaRow.DismErrors" xml:space="preserve">
-    <value>扫描期间的 DISM 日志错误</value>
+    <value>扫描期间 DISM 日志中的错误</value>
   </data>
   <data name="AreaRow.Schedule" xml:space="preserve">
     <value>计划</value>
@@ -5797,7 +5797,7 @@
     <value>Wi-Fi 标准</value>
   </data>
   <data name="AreaRow.LinkSpeedRxTx" xml:space="preserve">
-    <value>连接速率（接收 / 发送）</value>
+    <value>链接速度（接收 / 发送）</value>
   </data>
   <data name="AreaRow.LinkSpeedNote" xml:space="preserve">
     <value>连接速率说明</value>
@@ -5875,7 +5875,7 @@
     <value>录制检查</value>
   </data>
   <data name="Checks.RecordHelp" xml:space="preserve">
-    <value>由 Admin 启动：运行检查，并将检查读取的内容（已移除名称和序列号）发送到您店铺的 Admin。此电脑上不会有任何更改。</value>
+    <value>由门户启动。它会运行检查并将结果发送给您的门店，其中已去除名称和序列号。不会更改此电脑上的任何内容。</value>
   </data>
   <data name="Checks.RecordLink" xml:space="preserve">
     <value>上传链接</value>
@@ -5908,7 +5908,7 @@
     <value>简短模式测试部分可用内存 1 分钟；扩展模式在安全范围内测试尽可能多的内存 5 分钟。</value>
   </data>
   <data name="Panel.GpuMemory.LengthFollowsPage" xml:space="preserve">
-    <value>简短模式运行快速测试；扩展模式增加移动反转和重复。</value>
+    <value>“短”运行快速测试；“扩展”运行更严格的测试并重复执行。</value>
   </data>
   <data name="Checks.ModeShortMinutes" xml:space="preserve">
     <value>短时（约 {0} 分钟）</value>
@@ -6196,7 +6196,7 @@
     <value> · {0} 条门店同步</value>
   </data>
   <data name="Settings.BenignRulesDesc" xml:space="preserve">
-    <value>添加自定义噪声规则，无需重新构建 RPCD 即可实时测试。更改将在下次 Windows/系统错误日志检查时立即生效。自定义规则永远不会隐藏关键事件。</value>
+    <value>选择要视为无害的 Windows 错误。更改从下次 Windows 错误日志检查开始生效。严重错误绝不会被隐藏。</value>
   </data>
   <data name="Settings.BenignRulesFileLabel" xml:space="preserve">
     <value>文件：</value>
@@ -6244,7 +6244,7 @@
     <value>保存 JSON</value>
   </data>
   <data name="Settings.BenignReloadDisk" xml:space="preserve">
-    <value>从磁盘重新加载</value>
+    <value>重新加载已保存的规则</value>
   </data>
   <data name="Settings.BenignColMatch" xml:space="preserve">
     <value>匹配条件</value>
@@ -6259,7 +6259,7 @@
     <value>尚未配置自定义规则。</value>
   </data>
   <data name="Settings.BenignInvalidEventId" xml:space="preserve">
-    <value>无效的事件 ID“{0}”。请使用逗号分隔的整数（例如 10010, 10016）。</value>
+    <value>“{0}”不是有效的事件 ID。请使用逗号分隔的数字，例如 10010, 10016。</value>
   </data>
   <data name="Settings.BenignMissingFields" xml:space="preserve">
     <value>请输入原因以及至少一个匹配字段（来源、事件 ID 或消息包含）。</value>
@@ -6280,7 +6280,7 @@
     <value>已保存 {0} 条自定义规则。重新运行错误日志检查即可实时测试。</value>
   </data>
   <data name="Settings.BenignInvalidJson" xml:space="preserve">
-    <value>无效的 JSON：{0}</value>
+    <value>无法读取规则：{0}</value>
   </data>
   <data name="TestPlan.Preset" xml:space="preserve">
     <value>预设</value>
@@ -6487,7 +6487,7 @@
     <value>重启电脑</value>
   </data>
   <data name="AreaAct.RebootToUefiSetup" xml:space="preserve">
-    <value>重启进入 UEFI 设置</value>
+    <value>重启并进入 BIOS 设置</value>
   </data>
   <data name="AreaAct.Restart" xml:space="preserve">
     <value>重启</value>
@@ -6565,7 +6565,7 @@
     <value>风扇（0 至 {0} RPM）</value>
   </data>
   <data name="Control.GiveBackToHost" xml:space="preserve">
-    <value>将控制权交还主机</value>
+    <value>将控制权交还给电脑前的人</value>
   </data>
   <data name="Control.GiveControl" xml:space="preserve">
     <value>交出控制权</value>
@@ -6577,7 +6577,7 @@
     <value>将控制权交给远程技术员</value>
   </data>
   <data name="Control.HostHasControl" xml:space="preserve">
-    <value>主机拥有控制权</value>
+    <value>电脑前的人拥有控制权</value>
   </data>
   <data name="Control.NoOtherUser" xml:space="preserve">
     <value>没有其他用户连接</value>
@@ -6613,7 +6613,7 @@
     <value>远程技术员拥有控制权</value>
   </data>
   <data name="Control.WaitingForHost" xml:space="preserve">
-    <value>等待主机交出控制权</value>
+    <value>正在等待电脑前的人交出控制权</value>
   </data>
   <data name="Control.You" xml:space="preserve">
     <value>您</value>
@@ -6724,7 +6724,7 @@
     <value>IP、网关、DNS 与代理</value>
   </data>
   <data name="AreaCard.MemoryCommitments" xml:space="preserve">
-    <value>已提交内存</value>
+    <value>已使用和已保留的内存</value>
   </data>
   <data name="AreaCard.MemoryInUse" xml:space="preserve">
     <value>已用内存</value>
@@ -6769,7 +6769,7 @@
     <value>意外断电与重置</value>
   </data>
   <data name="AreaCard.WheaErrors" xml:space="preserve">
-    <value>硬件错误事件 (WHEA)</value>
+    <value>硬件错误</value>
   </data>
   <data name="AreaCard.WindowsDevDrive" xml:space="preserve">
     <value>Windows 开发驱动器</value>
@@ -6806,5 +6806,8 @@
   </data>
   <data name="Control.RestartAppTitle" xml:space="preserve">
     <value>重启 Remote PC Diagnostics 应用（不会重启电脑）</value>
+  </data>
+  <data name="AreaRow.CommitLimit" xml:space="preserve">
+    <value>Windows 可用的最大内存（RAM 加页面文件）</value>
   </data>
 </root>

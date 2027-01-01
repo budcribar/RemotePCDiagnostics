@@ -181,7 +181,7 @@ public sealed class Batch3NetworkTests
         Assert.Equal("A", partialDl.Grade);
         Assert.True(partialDl.IsPartial);
         Assert.Equal("Download", partialDl.MeasuredDirection);
-        Assert.Contains("budget", partialDl.UngradedReason ?? "", StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("couldn't be measured", partialDl.UngradedReason ?? "", StringComparison.OrdinalIgnoreCase);
 
         var ungradedBaseline = BufferbloatResult.Evaluate([10, 10, 10], dl, ul);
         Assert.Null(ungradedBaseline.Grade);
@@ -189,7 +189,7 @@ public sealed class Batch3NetworkTests
 
         var ungradedLoaded = BufferbloatResult.Evaluate(idle, [35, 35], [90], downloadBudgetExhausted: true, uploadBudgetExhausted: true);
         Assert.Null(ungradedLoaded.Grade);
-        Assert.Contains("budget", ungradedLoaded.UngradedReason ?? "", StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("couldn't be measured", ungradedLoaded.UngradedReason ?? "", StringComparison.OrdinalIgnoreCase);
     }
 
     // -------------------------------------------------------------------------
@@ -436,7 +436,7 @@ public sealed class Batch3NetworkTests
         Assert.NotNull(report.UploadMbps);
         Assert.NotNull(report.Bufferbloat);
         Assert.Null(report.Bufferbloat!.Grade);
-        Assert.Contains("ICMP", report.Bufferbloat.UngradedReason ?? "", StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("may block the test", report.Bufferbloat.UngradedReason ?? "", StringComparison.OrdinalIgnoreCase);
     }
 
     // -------------------------------------------------------------------------

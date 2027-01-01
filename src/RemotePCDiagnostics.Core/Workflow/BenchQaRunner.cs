@@ -448,7 +448,7 @@ public sealed class BenchQaRunner
                 ? "Scheduling clean-boot restart for performance benchmark…"
                 : "Running performance & responsiveness benchmark…"
             : runAllBaseChecks
-                ? "Running hardware inventory, SMART, battery, driver & WHEA checks…"
+                ? Localization.CoreText.L("BenchQa.CheckingAll")
                 : "Starting selected hardware QA checks…";
         Raise();
 

@@ -176,7 +176,7 @@ public sealed class SleepWakeModule(SystemCommandRunner commands, Plugins.IHostQ
             Note: !s.AnyStandby
                 ? "This PC can't sleep. That is usually a missing or basic display driver, or a firmware setting; install the PC maker's graphics and chipset drivers."
                 : s.ModernStandby
-                    ? "Modern Standby keeps the PC connected while asleep, like a phone. Apps, updates and devices can keep it busy, so battery drain while asleep is worth watching."
+                    ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Sleep.ModernStandbyNote")
                     : null,
             PreserveRowOrder: true);
     }

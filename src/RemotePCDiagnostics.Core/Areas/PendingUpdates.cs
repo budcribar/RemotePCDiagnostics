@@ -869,7 +869,7 @@ public static class PendingUpdates
                 Drivers.VendorDriverOutcomes.AlreadyCurrent => boundDriverPart is not null
                     ? $"Already current: the device uses {boundDriverPart}"
                     : "Already current",
-                Drivers.VendorDriverOutcomes.StagedNoDevice => "No matching device on this PC (staged to driver store)",
+                Drivers.VendorDriverOutcomes.StagedNoDevice => Localization.CoreText.L("Driver.StagedNoDevice"),
                 Drivers.VendorDriverOutcomes.Partial => boundDriverPart is not null
                     ? $"Partly applied · Device driver: {boundDriverPart} · {vendor} package: {pkgVerPart}"
                     : $"Partly applied ({vendor} package: {pkgVerPart})",

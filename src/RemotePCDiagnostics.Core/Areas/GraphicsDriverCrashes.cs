@@ -300,7 +300,7 @@ public static class GraphicsDriverCrashes
     /// reinstall the driver cleanly.</summary>
     public static string NextStep(IReadOnlyList<Incident> incidents, IReadOnlyList<GpuDriverInstall> installs, AreaLevel level)
     {
-        const string about = "Windows resets the graphics driver when the GPU stops responding for about 2 seconds (Event 4101, a TDR); the screen goes black or flickers and comes back.";
+        var about = Localization.CoreText.L("Graphics.ResetAbout");
         if (incidents.Count == 0) return about;
         if (StartedAfter(incidents, installs) is { } update)
             return $"The resets started after the graphics driver update on {WindowsEventLog.FormatTime(update.Time)}"

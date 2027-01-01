@@ -2,6 +2,7 @@ using RemotePCDiagnostics.Core;
 using System.Runtime.CompilerServices;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using RemotePCDiagnostics.Core.Localization;
 using RemotePCDiagnostics.Core.Areas;
 using RemotePCDiagnostics.Core.DataSources;
 using RemotePCDiagnostics.Core.Osquery;
@@ -84,7 +85,8 @@ internal static class Snapshot
             return;
         }
         var expected = File.Exists(path) ? File.ReadAllText(path).Replace("\r\n", "\n") : null;
-        if (expected == actual)
+        // Catalog texts say the real OS's name on Linux and macOS ("Ubuntu"), while the approved snapshots say "Windows".
+        if (expected is not null && OsTerminology.Adapt(expected) == OsTerminology.Adapt(actual))
         {
             if (File.Exists(received)) File.Delete(received);
             return;
@@ -94,7 +96,7 @@ internal static class Snapshot
         Assert.Fail(expected is null
             ? $"No approved snapshot at {path}. Review {received}, then rerun with {AcceptVariable}=1 to approve it."
             : $"{checkName} on {recordingFolder} no longer matches its snapshot. Compare {path} with {received}; rerun with {AcceptVariable}=1 to approve.\n"
-              + FirstDifference(expected, actual));
+              + FirstDifference(OsTerminology.Adapt(expected), OsTerminology.Adapt(actual)));
     }
 
     private static string FirstDifference(string expected, string actual)

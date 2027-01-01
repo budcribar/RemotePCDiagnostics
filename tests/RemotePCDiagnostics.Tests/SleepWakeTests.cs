@@ -451,7 +451,7 @@ public class SleepWakeTests
         var svc = new RemediationService(new SystemCommandRunner());
         var remPlan = svc.Plan(action);
         Assert.True(remPlan.Allowed);
-        Assert.Contains("WakeToRun", remPlan.WhatWillHappen);
+        Assert.Contains("from waking the PC", remPlan.WhatWillHappen);
         Assert.Equal(UndoSupport.Full, Undoability.Of(RemediationKind.DisableWakeTimer));
         Assert.Equal("disablewaketimer", FixKeys.Of(RemediationKind.DisableWakeTimer));
     }

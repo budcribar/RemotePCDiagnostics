@@ -15,7 +15,7 @@ public sealed record NetworkUsageTotal(string AppId, string App, string User, ul
 public sealed record NetworkUsageReport(string Source, DateTimeOffset StartUtc, DateTimeOffset EndUtc,
     IReadOnlyList<NetworkUsageEntry> Entries, IReadOnlyList<string> Warnings)
 {
-    public const string Limitation = "Historical recorded traffic, not live speed or request frequency. High usage does not prove waste or justify stopping an app. Coverage may be incomplete; absent entries do not prove zero usage. Traffic can include local network transfers and virtual adapters.";
+    public static string Limitation => Localization.CoreText.L("NetUsage.Limitation");
 
     public IReadOnlyList<NetworkUsageTotal> TopApps(int count = 25) => Entries
         .GroupBy(e => (e.AppId, e.App, e.User))

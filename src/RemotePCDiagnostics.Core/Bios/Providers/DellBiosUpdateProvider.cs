@@ -384,7 +384,7 @@ public sealed partial class DellBiosUpdateProvider : IBiosUpdateProvider
             }
 
             if (pr.TimedOut)
-                return BiosLatestInfo.Unavailable(VendorId, "Dell Command | Update BIOS scan timed out.");
+                return BiosLatestInfo.Unavailable(VendorId, Localization.CoreText.L("Bios.DellScanTimedOut"));
 
             var dcuMeta = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
             {
@@ -408,7 +408,7 @@ public sealed partial class DellBiosUpdateProvider : IBiosUpdateProvider
             {
                 return BiosLatestInfo.Failed(
                     VendorId,
-                    $"Dell Command | Update BIOS scan failed with exit code {pr.ExitCode}.");
+                    Localization.CoreText.L("Bios.DellScanFailed", pr.ExitCode));
             }
 
             var reportPath = Path.Combine(reportDir, "DCUApplicableUpdates.xml");

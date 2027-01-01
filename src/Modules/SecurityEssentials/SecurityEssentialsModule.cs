@@ -57,7 +57,7 @@ public sealed class SecurityEssentialsModule(ISecurityEssentialsSource source, I
     {
         if (f.Tpm is { Present: false }) return "This PC has no working security chip (TPM). Turn on the firmware TPM (AMD fTPM or Intel PTT) in the firmware setup.";
         if (f.IsLegacy) return f.IsHome ? "This PC starts in legacy BIOS mode, which can't use Device encryption."
-            : "This PC starts in legacy BIOS mode, and BitLocker can't use the security chip that way. Switching to UEFI start-up needs the drive converted first (MBR2GPT).";
+            : global::RemotePCDiagnostics.Core.Localization.CoreText.L("Encrypt.LegacyBios");
         var reasons = f.AutoEncryptionReasons;
         if (!f.IsHome)
             return reasons?.Contains(AutoEncryptionReason.TpmNotUsable) == true || f.Tpm?.ReadyForStorage == false
@@ -66,7 +66,7 @@ public sealed class SecurityEssentialsModule(ISecurityEssentialsSource source, I
         if (reasons is { Count: > 0 })
             return "Windows won't turn on Device encryption on this PC. " + string.Join(" ", reasons.Select(DeviceEncryptionSupport.Explain));
         if (reasons is null && f.Tpm is { } t && !t.Pcr7BindingPossible)
-            return "Windows can't tie the key to Secure Boot (PCR7 binding isn't possible), so it won't turn on Device encryption. The exact reason needs the Agent to read.";
+            return global::RemotePCDiagnostics.Core.Localization.CoreText.L("Encrypt.SecureBootLinkNeedsAgent");
         return null;
     }
 

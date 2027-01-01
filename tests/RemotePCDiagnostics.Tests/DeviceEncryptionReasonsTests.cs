@@ -49,7 +49,7 @@ public class DeviceEncryptionReasonsTests
             + "Un-allowed DMA capable bus/device(s) detected", Value(card, "Automatic Device encryption"));
         Assert.Equal("Yes, with BitLocker", Value(card, "Can it be turned on?"));
         Assert.Contains("doesn't stop BitLocker", card.Note);
-        Assert.Contains("Modern Standby", card.Note);
+        Assert.Contains("rules for automatic encryption", card.Note);
         Assert.Contains("recovery key", card.Note);
         var open = Assert.Single(card.Actions!);
         Assert.Equal(RemediationKind.OpenSettings, open.Kind);
@@ -87,14 +87,14 @@ public class DeviceEncryptionReasonsTests
 
         var policy = new SecurityFacts(true, "UEFI", "Core", 2, Tpm2NoPcr7)
             { AutoEncryption = new(0, 0, 0xDF, true), PreventDeviceEncryptionPolicy = 1 };
-        Assert.Contains("PreventDeviceEncryption", Encryption(policy).Note);
+        Assert.Contains("your organization stops", Encryption(policy).Note);
     }
 
     [Fact]
     public void Home_without_the_agent_says_what_windows_reported()
     {
         var card = Encryption(new SecurityFacts(true, "UEFI", "Core", 2, Tpm2NoPcr7));
-        Assert.Contains("PCR7 binding isn't possible", Value(card, "Can it be turned on?"));
+        Assert.Contains("link the encryption key to Secure Boot", Value(card, "Can it be turned on?"));
     }
 
     [Fact]

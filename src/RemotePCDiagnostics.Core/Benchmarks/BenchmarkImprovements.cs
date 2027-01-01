@@ -79,7 +79,7 @@ public static class BenchmarkImprovements
                     CreateDevDriveId,
                     BenchmarkGoals.Build,
                     "Create persistent Dev Drive (50 GB ReFS)",
-                    "Creates a 50 GB dynamically expanding ReFS Dev Drive with Defender Performance Mode for faster builds and package restores.",
+                    Localization.CoreText.L("Bench.Improve.DevDriveDetail"),
                     new AreaAction(RemediationKind.CreatePersistentDevDrive, "Create Dev Drive", "50", "Persistent Dev Drive")));
             }
 
@@ -129,7 +129,7 @@ public static class BenchmarkImprovements
                 "power:ac-max-cpu",
                 goal,
                 $"Raise AC maximum processor state from {ctx.AcMaxProcessorStatePercent}% to 100%",
-                "Removes the Windows power-scheme CPU cap on AC power so builds and benchmarks can use full clock speed.",
+                Localization.CoreText.L("Bench.Improve.AcCapDetail"),
                 new AreaAction(RemediationKind.ResetMaxProcessorState, "Set AC max processor to 100%", "", "Maximum processor state")));
         }
 

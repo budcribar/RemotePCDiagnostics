@@ -204,7 +204,7 @@ public static partial class BiosBitLockerSuspender
 
             if (!agentResult.Allowed)
             {
-                var rawRefused = agentResult.Error ?? "The Agent refused or does not support elevated BitLocker suspension. Update Remote PC Diagnostics, then try again.";
+                var rawRefused = agentResult.Error ?? Localization.CoreText.L("Bios.AgentTooOldBitLocker");
                 var refusedMsg = BiosInstallerRunner.RedactSerialNumber(rawRefused, serialNumber);
                 log?.Warn($"BitLocker suspension on {drive} was refused by Agent: {refusedMsg}");
                 return new BiosBitLockerSuspendOutcome(

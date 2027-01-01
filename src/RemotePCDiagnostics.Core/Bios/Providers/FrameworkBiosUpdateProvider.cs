@@ -247,7 +247,7 @@ public sealed partial class FrameworkBiosUpdateProvider : IBiosUpdateProvider
             return RedactLatestInfo(
                 BiosLatestInfo.Failed(
                     VendorId,
-                    "Framework catalog URL failed HTTPS/domain allowlist validation."),
+                    Localization.CoreText.L("Bios.LinksUnsafe", "Framework")),
                 serial);
         }
 
@@ -469,7 +469,7 @@ public sealed partial class FrameworkBiosUpdateProvider : IBiosUpdateProvider
 
         if (!TryValidateVendorUrl(request.Target.DownloadUrl, AllowedHostSuffixes, out var downloadUri))
         {
-            const string msg = "Framework BIOS download URL failed HTTPS/domain allowlist (fwupd.org / frame.work) or path validation.";
+            var msg = Localization.CoreText.L("Bios.DownloadLinkUnsafe");
             LogWarn(msg, serial);
             redactingProgress?.Report(new BiosInstallProgress(BiosInstallStage.Failed, 0, msg));
             return BiosInstallResult.Failed(msg, prev, target);

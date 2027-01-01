@@ -51,7 +51,7 @@
             ]
           }
         ],
-        "note": "Modern Standby keeps the PC connected while asleep, like a phone. Apps, updates and devices can keep it busy, so battery drain while asleep is worth watching.",
+        "note": "This PC stays partly on while asleep, like a phone. Apps and updates can keep it busy, so check how much battery it uses asleep.",
         "preserveRowOrder": true
       },
       {

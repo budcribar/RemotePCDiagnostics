@@ -314,7 +314,7 @@ public sealed class CoolingTestModule(
         }
         if (!restored) notes.Add("The modes in use before the test couldn't all be put back. Check Settings, System, Power (Power mode) and the maker's app.");
         if (stuck.Count > 0)
-            notes.Add("A setting that reads the same whatever is set is either held by the maker's service (or the Windows power mode) or its firmware accepts the request without acting on it. That says nothing about the cooling itself.");
+            notes.Add(Localization.CoreText.L("Cooling.StuckSettingNote"));
 
         var meta = string.Join(" · ", groups.Select(g => $"{g.Title}: {g.NameOf(g.Current)}").Concat(stuck.Select(x => "Not switchable here: " + x)));
         var note = notes.Count > 0 ? string.Join(" ", notes) : null;

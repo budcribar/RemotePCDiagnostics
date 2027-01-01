@@ -374,7 +374,7 @@ public static class AppUpdateInstaller
         throw new InvalidOperationException("Too many redirects while downloading update.");
     }
 
-    public const string MissingChecksumMessage = "The GitHub release has no SHA-256 checksum for the installer. The update was not installed.";
+    public static string MissingChecksumMessage => Localization.CoreText.L("Update.NoChecksum");
 
     /// <summary>
     /// Downloads an installer from a trusted release URL into <paramref name="stagingDirectory"/> and checks it against the

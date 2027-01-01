@@ -165,7 +165,7 @@ public class RpcdRemoteUpdateTests : IDisposable
         var session = await RunAsync(OldVersion, NewVersion, null, installer, OldVersion, includeSha: false);
 
         Assert.Equal(0, installer.Calls);
-        Assert.Contains("SHA-256", session.Current(null, OldVersion, DateTimeOffset.UtcNow)!.Error);
+        Assert.Contains("couldn't be checked for safety", session.Current(null, OldVersion, DateTimeOffset.UtcNow)!.Error);
     }
 
     [Fact]
@@ -400,8 +400,8 @@ public class RpcdRemoteUpdateTests : IDisposable
         Assert.True(status.Terminal);
         Assert.Equal(installed, status.OldVersion);
         Assert.Equal("1.2.0", status.NewVersion);
-        Assert.Contains("does not say which build it is", status.Error);
-        Assert.Contains("Nothing was installed", status.Error);
+        Assert.Contains("may be older", status.Error);
+        Assert.Contains("nothing was installed", status.Error);
         Assert.Contains("prerelease channel", status.Error);
         Assert.DoesNotContain("Cannot tell", status.Error);
     }

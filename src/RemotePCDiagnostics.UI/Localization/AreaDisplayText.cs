@@ -366,6 +366,7 @@ public static class AreaDisplayText
         ["Data read"] = "AreaRow.DataRead",
         ["Slowed down"] = "AreaRow.SlowedDown",
         ["Scan ended"] = "AreaRow.ScanEnded",
+        ["Commit limit (RAM + page file)"] = "AreaRow.CommitLimit",
     };
 
     public static string CardTitle(string title) =>

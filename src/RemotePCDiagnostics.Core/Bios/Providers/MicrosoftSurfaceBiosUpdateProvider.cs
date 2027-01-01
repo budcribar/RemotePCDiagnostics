@@ -242,7 +242,7 @@ public sealed partial class MicrosoftSurfaceBiosUpdateProvider : IBiosUpdateProv
             return RedactLatestInfo(
                 BiosLatestInfo.Failed(
                     VendorId,
-                    "Microsoft Surface catalog URL failed HTTPS/domain allowlist validation."),
+                    Localization.CoreText.L("Bios.LinksUnsafe", "Microsoft Surface")),
                 serial);
         }
 
@@ -443,7 +443,7 @@ public sealed partial class MicrosoftSurfaceBiosUpdateProvider : IBiosUpdateProv
 
         if (!TryValidateVendorUrl(request.Target.DownloadUrl, AllowedHostSuffixes, out var downloadUri))
         {
-            const string msg = "Microsoft Surface firmware download URL failed HTTPS/microsoft.com allowlist or path validation.";
+            var msg = Localization.CoreText.L("Bios.DownloadLinkUnsafe");
             LogWarn(msg, serial);
             redactingProgress?.Report(new BiosInstallProgress(BiosInstallStage.Failed, 0, msg));
             return BiosInstallResult.Failed(msg, prev, target);

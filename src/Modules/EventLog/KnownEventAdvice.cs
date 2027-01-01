@@ -19,9 +19,7 @@ public static class KnownEventAdvice
 {
     public const string BiosCheckButton = "Check for a BIOS update";
 
-    private const string SecureBootBackground =
-        "Windows is replacing the PC's Secure Boot certificates (the 2011 ones expired in 2026) with the 2023 ones. The PC still starts normally, "
-        + "but until the new certificates are in its firmware it can't get future boot security fixes.";
+    private static string SecureBootBackground => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Event.SecureBootBackground");
 
     public static EventAdvice? For(WinEvent e)
     {
@@ -31,8 +29,7 @@ public static class KnownEventAdvice
             {
                 1795 => "The PC's firmware refused the update. Windows tries again at the next restart; a BIOS update from the PC maker usually fixes it.",
                 1796 => e.Message.Contains("SBAT", StringComparison.OrdinalIgnoreCase)
-                    ? "Windows couldn't update the list of revoked boot loaders (SBAT) and tries again at every restart. Microsoft hasn't published a fix for this "
-                      + "error; a newer BIOS from the PC maker is the most likely one. It doesn't stop the PC from starting."
+                    ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Event.SbatFailed")
                     : "The update hit an unexpected error. Windows tries again at the next restart; if it keeps failing, update the BIOS.",
                 1801 => "The new certificates are ready but not in the firmware yet. Windows keeps trying on its own; if this keeps appearing, "
                     + "a BIOS update from the PC maker usually lets it finish.",

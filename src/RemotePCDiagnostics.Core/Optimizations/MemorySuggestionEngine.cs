@@ -207,7 +207,7 @@ public static class MemorySuggestionEngine
         if (ServiceCandidates.TryGetValue(s.Name, out var c)) return c;
         if (IsVisualStudioCollector(s.Name))
             return new("Visual Studio's diagnostics collector supports profiling and diagnostic data collection.",
-                "It will not start automatically at Windows startup. Manual permits on-demand starts; diagnostic tools may require you to start it. Its current running state is unchanged.");
+                Localization.CoreText.L("Service.VsCollectorEffect"));
         if (s.Name.StartsWith("TeamViewer", StringComparison.OrdinalIgnoreCase)) return ServiceCandidates["TeamViewer"];
         if (s.Name.Contains("ImController", StringComparison.OrdinalIgnoreCase))
             return new(
@@ -392,7 +392,7 @@ public static class MemorySuggestionEngine
             var fixedSize = s.AutoPageFile == false;
             if (fixedSize)
             {
-                list.Add(new("commit", "Page file is under pressure", $"Committed memory is {MemoryText.Size(cb)} of a {MemoryText.Size(cl)} limit ({(int)(100.0 * cb / cl)}%). Apps may fail to start if it fills up. The page file has a fixed size on this PC.",
+                list.Add(new("commit", "Page file is under pressure", Localization.CoreText.L("Memory.FixedPageFileDetail", MemoryText.Size(cb), MemoryText.Size(cl), (int)(100.0 * cb / cl)),
                     null, SuggestionRisk.Low, SuggestionKind.Automated,
                     ["Closing apps is the fastest fix", "Letting Windows manage the page file lets it grow when needed (takes effect after a restart)"],
                     [new(MemoryActionType.AutoManagePageFile, "", "Let Windows manage the page file",

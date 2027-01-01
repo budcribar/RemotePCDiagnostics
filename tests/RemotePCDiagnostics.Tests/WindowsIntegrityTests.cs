@@ -33,12 +33,12 @@ public class WindowsIntegrityTests
     }
 
     [Theory]
-    [InlineData("Another servicing or repair operation is currently running.\nWait for this to finish and run sfc again.", 0, "another servicing or repair operation")]
+    [InlineData("Another servicing or repair operation is currently running.\nWait for this to finish and run sfc again.", 0, "busy with another repair or update")]
     [InlineData("There is a system repair pending which requires reboot to complete.  Restart Windows and run sfc again.", 0, "restart")]
     [InlineData("You must be an administrator running a console session in order to use the sfc utility.", 0, "administrator")]
-    [InlineData("Windows Resource Protection could not start the repair service.", 0, "repair service")]
+    [InlineData("Windows Resource Protection could not start the repair service.", 0, "service it needs")]
     [InlineData("Verification 100% complete.\nWindows Resource Protection could not perform the requested operation.", 0, "could not perform the scan")]
-    [InlineData("", 0, "without any output")]
+    [InlineData("", 0, "without scanning anything")]
     [InlineData("Verification 100% complete.\nSomething unexpected.", 2, "Something unexpected.")]
     public async Task Sfc_NoVerdict_IsCouldNotRunWithReason(string output, int exitCode, string reason)
     {
@@ -88,10 +88,10 @@ public class WindowsIntegrityTests
 
     [Theory]
     [InlineData("Error: 1726\n\nThe remote procedure call failed.\n\nThe DISM log file can be found at C:\\Windows\\Logs\\DISM\\dism.log", 1726, "Error: 1726")]
-    [InlineData("Error: 0x800f082f\n\nThe operation failed.", unchecked((int)0x800f082f), "waiting for a restart")]
-    [InlineData("Error: 0x800700b7\n\nCannot create a file when that file already exists.", unchecked((int)0x800700b7), "another servicing")]
+    [InlineData("Error: 0x800f082f\n\nThe operation failed.", unchecked((int)0x800f082f), "needs a restart first")]
+    [InlineData("Error: 0x800700b7\n\nCannot create a file when that file already exists.", unchecked((int)0x800700b7), "busy with another repair or update")]
     [InlineData("Error: 740\n\nElevated permissions are required to run DISM.", 740, "administrator")]
-    [InlineData("", 0, "without any output")]
+    [InlineData("", 0, "without scanning anything")]
     public async Task Dism_NoVerdict_IsCouldNotRunWithReason(string output, int exitCode, string reason)
     {
         var r = await Run(Dism(new(exitCode, output, "")));
@@ -102,7 +102,7 @@ public class WindowsIntegrityTests
 
     [Fact]
     public void Dism_ErrorReason_IncludesMessageNotLogPath() =>
-        Assert.Equal("DISM stopped before it could report a result (Error: 1726). The remote procedure call failed. See the DISM log details below.",
+        Assert.Equal("DISM stopped before it had a result (Error: 1726). The remote procedure call failed. The details are below.",
             DismScanHealthModule.NoResultReason("Error: 1726\n\nThe remote procedure call failed.\n\nThe DISM log file can be found at C:\\x\\dism.log", 1726));
 
     [Fact]
@@ -223,7 +223,7 @@ public class WindowsIntegrityTests
         var r = await Run(Dism(new(0, "The component store is repairable.\nThe operation completed successfully.", ""), []));
         var card = Assert.Single(Assert.IsType<AreaReport>(r.Payload).Cards);
         var row = Assert.Single(card.Rows, x => x.Values[0] == DismScanHealthModule.NoImageRowTitle);
-        Assert.Contains("0x800F0915", row.Values[1]);
+        Assert.Contains("ISO file of the same version and edition", row.Values[1]);
         var kinds = card.Actions!.Select(a => a.Kind).ToList();
         Assert.Contains(RemediationKind.CleanUpComponentStore, kinds);
         Assert.Contains(RemediationKind.RepairComponentStore, kinds);

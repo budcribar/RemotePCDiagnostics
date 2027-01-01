@@ -561,7 +561,7 @@ public sealed class VendorDriverVerificationTests
             Assert.Null(card.Actions); // No "Install all from HP"
             Assert.All(card.Rows, r => Assert.Null(r.Actions)); // No per-row "Install from HP"
             Assert.Contains("Already current: the device uses oem46.inf 24.40.11.1", card.Rows.Single(r => r.Key == "hp:sp173984").Values[1]);
-            Assert.Contains("No matching device on this PC", card.Rows.Single(r => r.Key == "hp:sp165987").Values[1]);
+            Assert.Contains("Nothing on this PC uses this driver yet", card.Rows.Single(r => r.Key == "hp:sp165987").Values[1]);
             Assert.Contains("Partly applied", card.Rows.Single(r => r.Key == "hp:sp151788").Values[1]);
 
             // When HP publishes a newer INF/package version, it comes back as actionable.

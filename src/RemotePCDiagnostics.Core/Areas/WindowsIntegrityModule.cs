@@ -231,7 +231,7 @@ public abstract class WindowsIntegrityModule(SystemCommandRunner commands) : Can
         return codes.Count > 0
             ? $"CBS recorded servicing errors ({string.Join(", ", codes)}). The excerpt did not identify a specific corrupt file or package."
             : excerpt.Contains('\n')
-                ? "The CBS excerpt did not identify a specific corrupt file or package. See the log excerpts for context."
+                ? Localization.CoreText.L("Integrity.LogNoFileNamed")
                 : excerpt;
     }
 
@@ -251,7 +251,7 @@ public abstract class WindowsIntegrityModule(SystemCommandRunner commands) : Can
         try
         {
             using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-            if (stream.Length < offset.Value) return "The log rotated during the scan. Check the archived servicing logs.";
+            if (stream.Length < offset.Value) return Localization.CoreText.L("Integrity.LogRotated");
             const int maxBytes = 1024 * 1024;
             var end = stream.Length;
             var start = Math.Max(offset.Value, end - maxBytes);
@@ -267,7 +267,7 @@ public abstract class WindowsIntegrityModule(SystemCommandRunner commands) : Can
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            return "The servicing log is missing or inaccessible.";
+            return Localization.CoreText.L("Integrity.LogMissing");
         }
     }
 

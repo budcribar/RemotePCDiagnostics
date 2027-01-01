@@ -21,6 +21,16 @@ public static class CoreText
         return OsTerminology.Adapt(string.Format(culture, template, args));
     }
 
+    /// <summary>
+    /// Whether <paramref name="text"/> contains the text of <paramref name="key"/>, in the active language or in English.
+    /// The Agent always answers in English, whatever language the app uses.
+    /// </summary>
+    public static bool Says(string? text, string key) =>
+        text is not null
+        && (text.Contains(L(key), StringComparison.OrdinalIgnoreCase)
+            || Resources.GetString(key, System.Globalization.CultureInfo.InvariantCulture) is { } english
+               && text.Contains(OsTerminology.Adapt(english), StringComparison.OrdinalIgnoreCase));
+
     public static string ModuleName(string? slug, string fallback)
     {
         if (string.IsNullOrWhiteSpace(slug)) return OsTerminology.Adapt(fallback);

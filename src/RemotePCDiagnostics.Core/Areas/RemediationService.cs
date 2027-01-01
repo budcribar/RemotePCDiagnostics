@@ -233,7 +233,7 @@ public sealed class RemediationService(
             ? new(action,
                 $"Install all {batchPkgIds.Count} driver update{(batchPkgIds.Count == 1 ? "" : "s")} from {batchVendor}?",
                 $"Downloads, verifies, and silently installs {batchPkgIds.Count} {batchVendor} driver package{(batchPkgIds.Count == 1 ? "" : "s")} one at a time: {(string.IsNullOrWhiteSpace(action.TargetLabel) ? string.Join(", ", batchPkgIds) : action.TargetLabel)}.",
-                "Installs each package in order through the elevated Agent, verifies its Authenticode signature and SHA-256 hash, rescans hardware, and checks that each driver updated. A failure on one package does not skip the rest. Never restarts the PC automatically.",
+                Localization.CoreText.L("Fix.How.InstallVendorDriverBatch"),
                 AdminNote("Installing display, network, or input drivers may briefly flicker or reconnect. A restart may be required to finish."), true)
             : new(action, "Install vendor drivers?", "", "", "Unsupported vendor driver batch target.", false),
         RemediationKind.CheckAndInstallWindowsUpdates => PendingUpdates.TryParseCloseAndUpdateTarget(action.Target, out var closeProcs)
@@ -261,8 +261,8 @@ public sealed class RemediationService(
             "The PC is currently using a Power Saver scheme that caps CPU clock speeds.",
             "Windows will activate the standard Balanced power plan immediately so the processor can boost to full speed when needed.", null, true),
         RemediationKind.DisableFastStartup => new(action, Localization.CoreText.L("Fix.Title.DisableFastStartup"),
-            "Fast Startup (Hiberboot) saves kernel state to disk on Shut Down instead of performing a full reset, which can cause multi-week uptimes and driver quirks.",
-            "Sets HiberbootEnabled = 0 in the Windows registry so every Shut Down performs a clean boot.", AdminNote(), true),
+            Localization.CoreText.L("Fix.Why.DisableFastStartup"),
+            Localization.CoreText.L("Fix.How.DisableFastStartup"), AdminNote(), true),
         RemediationKind.SetHpBatteryChargeLimit => Battery.HpBatteryCharge.TryParseTarget(action.Target, out var hpName, out var hpValue)
             ? new(action, Localization.CoreText.L("Fix.Title.LimitBatteryCharge"),
                 "This PC stays plugged in at 100% charge, which wears its battery out faster. HP's BIOS can stop charging at about 80%.",
@@ -277,24 +277,24 @@ public sealed class RemediationService(
         RemediationKind.DisableDeviceWake => PlanDisableDeviceWake(action, label),
         RemediationKind.DisableWakeTimer => new(action, Localization.CoreText.L("Fix.Title.StopWaking", label),
             $"Scheduled task '{action.Target}' has a wake timer set so it can wake this PC from sleep.",
-            $"Turns off 'Wake the computer to run this task' (WakeToRun) on '{action.Target}'. The task still runs normally when the PC is awake. Undo turns WakeToRun back on.",
+            Localization.CoreText.L("Fix.How.DisableTaskWake", action.Target),
             DeviceWake.IsSafeTaskPath(action.Target) ? AdminNote() : "This isn't a scheduled task path this app can change.",
             DeviceWake.IsSafeTaskPath(action.Target)),
         RemediationKind.DisableSystemProxy => new(action, Localization.CoreText.L("Fix.Title.DisableSystemProxy"),
-            "A system-wide proxy is currently enabled in Windows Internet Settings.",
-            "Turns off ProxyEnable for the current Windows user so browsers and apps connect directly to the internet.",
+            Localization.CoreText.L("Fix.Why.DisableSystemProxy"),
+            Localization.CoreText.L("Fix.How.DisableSystemProxy"),
             "If this PC is on a corporate network that requires a proxy server, disabling it may block web access.", true),
         RemediationKind.FlushDnsAndRenewIp => new(action, Localization.CoreText.L("Fix.Title.FlushDnsAndRenewIp"),
-            "Clears stale DNS records and refreshes the DHCP lease on active network adapters.",
+            Localization.CoreText.L("Fix.Why.FlushDnsAndRenewIp"),
             "Runs 'ipconfig /flushdns' and 'ipconfig /renew'.",
             session?.Mode == SessionMode.Remote ? "Running in Remote mode: renewing the IP lease may briefly pause this remote session for a few seconds." : null, true),
         RemediationKind.SetPublicDns => new(action, Localization.CoreText.L("Fix.Title.SetPublicDns", label),
-            $"Configures adapter '{label}' to use fast, reliable public DNS servers (1.1.1.1 and 8.8.8.8).",
+            Localization.CoreText.L("Fix.Why.SetPublicDns", label),
             "Updates the IPv4 DNS server addresses on this adapter.", AdminNote(), !string.IsNullOrWhiteSpace(action.Target)),
         RemediationKind.ResetDhcpDns => new(action, Localization.CoreText.L("Fix.Title.ResetDhcpDns", label),
             (action.CurrentSetting is { Length: > 0 } dns ? $"Current DNS servers on {label} at last check: {DnsSpeedTest.FormatServers(dns)}. " : "")
             + $"Restores automatic DNS settings on adapter '{label}'.",
-            "Clears custom static DNS server addresses so Windows uses the DNS provided by the router/DHCP.",
+            Localization.CoreText.L("Fix.How.ResetDhcpDns"),
             AdminNote(), !string.IsNullOrWhiteSpace(action.Target)),
         _ => null,
     };
@@ -305,7 +305,7 @@ public sealed class RemediationService(
         return new(
             action,
             remote ? "Schedule a clean PC restart in 60 seconds (and auto-resume this remote session)?" : "Schedule a clean PC restart in 60 seconds?",
-            "Records current memory and process usage, registers a sign-in task to relaunch Remote PC Diagnostics into the same session, and restarts the PC in 60 seconds. Where Windows allows it, the same user is signed back in automatically with the screen locked.",
+            Localization.CoreText.L("Fix.How.RebootPc"),
             remote
                 ? "After the PC reboots and signs back in, Remote PC Diagnostics will automatically reconnect to this exact remote session link, re-measure running resources, and log the RAM/process reduction in History."
                 : "After the PC reboots and signs back in, Remote PC Diagnostics will automatically relaunch, re-measure running resources, and log the RAM/process reduction in History.",
@@ -318,13 +318,13 @@ public sealed class RemediationService(
     private RemediationPlan PlanDisableDeviceWake(AreaAction action, string label)
     {
         var warning = DeviceWake.IsProtectedBusOrHub(action.Target)
-            ? "Stopping wake on a USB hub, controller, or composite device can disconnect keyboards, mice, or docks plugged into it (Code 43). Disable wake on an individual device instead."
+            ? Localization.CoreText.L("Fix.Note.WakeHub")
             : DeviceWake.IsSafeName(action.Target) ? AdminNote() : "This isn't a device name this app can change.";
         return new(
             action,
             Localization.CoreText.L("Fix.Title.StopWaking", label),
             $"'{label}' is allowed to wake this PC from sleep. A mouse nudged in a bag or a network adapter often wakes a PC by itself and drains the battery.",
-            $"Runs 'powercfg /devicedisablewake' for this one device. The PC then stays asleep when the device is used; the power button (and the lid, on a laptop) still wake it. Undo lets the device wake the PC again.",
+            Localization.CoreText.L("Fix.How.DisableDeviceWake"),
             warning,
             DeviceWake.CanDisableWake(action.Target));
     }
@@ -344,12 +344,12 @@ public sealed class RemediationService(
         RemediationKind.DeleteLargeFile => PlanDeleteLargeFile(action),
         RemediationKind.OptimizeSsd => PlanOptimizeSsd(action, label),
         RemediationKind.RepairComponentStore => new(action, Localization.CoreText.L("Fix.Title.RepairComponentStore"),
-            "Repairs corruption DISM found in the Windows component store (the copies Windows uses to fix its own files)."
+            Localization.CoreText.L("Fix.Why.RepairComponentStore")
             + (action.Target == "needs-source" ? " DISM reported the store cannot be repaired from local files: this needs Windows Update (internet) or a matching installation source." : ""),
-            "Runs 'dism.exe /English /Online /Cleanup-Image /RestoreHealth' (10–30 minutes; may download files from Windows Update). Not undoable.", AdminNote(), true),
+            Localization.CoreText.L("Fix.How.RepairComponentStore"), AdminNote(), true),
         RemediationKind.RepairSystemFiles => new(action, Localization.CoreText.L("Fix.Title.RepairSystemFiles"),
             "Replaces corrupt or changed protected Windows files with good copies from the component store.",
-            "Runs 'sfc.exe /scannow' (10–20 minutes), after DISM RestoreHealth when both run. Not undoable.", AdminNote(), true),
+            Localization.CoreText.L("Fix.How.RepairSystemFiles"), AdminNote(), true),
         RemediationKind.RestartLinuxService => new(action, $"Restart {action.Target}?",
             "Starts a service that failed again. If it fails at once, the journal says why (journalctl -u " + action.Target + " -b).",
             $"The Agent runs 'systemctl restart -- {action.Target}'. Nothing to undo.", AdminNote(),
@@ -404,18 +404,18 @@ public sealed class RemediationService(
             : new(action, action.ButtonText, "", "This SSH setting isn't one this app changes.", "This SSH setting isn't one this app changes.", Allowed: false),
         RemediationKind.RepairWindowsSystemFiles => new(action, Localization.CoreText.L("Fix.Title.RepairWindowsSystemFiles"),
             "Repairs the Windows component store first, then scans and replaces corrupt or changed protected Windows system files.",
-            "Runs 'dism.exe /English /Online /Cleanup-Image /RestoreHealth' (10–30 minutes; may download files from Windows Update), then 'sfc.exe /scannow' (10–20 minutes). Not undoable.",
+            Localization.CoreText.L("Fix.How.RepairWindowsSystemFiles"),
             AdminNote("May need a restart to finish."), true),
         RemediationKind.AnalyzeComponentStore => new(action, "Analyze the Windows component store?",
             "Measures the component store (WinSxS) and reports whether a cleanup is recommended.",
             "Runs 'dism.exe /English /Online /Cleanup-Image /AnalyzeComponentStore' (a few minutes). Changes nothing on the PC.", AdminNote(), true),
         RemediationKind.CleanUpComponentStore => new(action, Localization.CoreText.L("Fix.Title.CleanUpComponentStore"),
             "Removes older versions of Windows components that newer updates have replaced.",
-            "Runs 'dism.exe /English /Online /Cleanup-Image /StartComponentCleanup' (10–30 minutes). Installed updates can still be uninstalled afterwards. On some PCs Windows finds damaged files in the store after it: RPCD checks for that when the cleanup ends, and 'Repair system files' puts them back. Not undoable.",
+            Localization.CoreText.L("Fix.How.CleanUpComponentStore"),
             AdminNote("Restart the PC afterwards, before repairing the store again."), true),
         RemediationKind.RepairComponentStoreFromImage => new(action, "Repair the Windows component store from a Windows image?",
             $"Repairs the component store from '{label}' instead of Windows Update, for when Windows Update doesn't have the files.",
-            "Finds the image of this PC's Windows edition, then runs 'dism.exe /English /Online /Cleanup-Image /RestoreHealth /Source:… /LimitAccess' (10–30 minutes). Not undoable.",
+            Localization.CoreText.L("Fix.How.RepairComponentStoreFromImage"),
             WindowsRepair.IsImagePath(action.Target)
                 ? AdminNote("The image must be the same Windows version and edition as this PC; another version usually fails.")
                 : "This isn't a Windows image file (.wim or .esd) this app can use.",
@@ -450,7 +450,7 @@ public sealed class RemediationService(
         RemediationKind.EnableStorageSense => new(action, Localization.CoreText.L("Fix.Title.EnableStorageSense"),
             "Windows Storage Sense automatically cleans temporary files and old Recycle Bin items so the system drive doesn't silently fill up.",
             string.IsNullOrWhiteSpace(action.Target)
-                ? "Sets HKCU StoragePolicy\\01 = 1 while preserving your existing schedule and retention choices (Windows defaults apply to unset values). Undo restores the setting, but cannot recover files Windows has already deleted."
+                ? Localization.CoreText.L("Fix.How.EnableStorageSense")
                 : $"Sets HKCU StoragePolicy\\01 = 1. {action.Target}",
             "Undo restores the Storage Sense setting, but cannot recover files Windows has already deleted.", true),
         RemediationKind.DisableOfficeAddin => Office.OfficeAddins.TryParseTarget(action.Target, out var officeApp, out _)
@@ -461,7 +461,7 @@ public sealed class RemediationService(
             : new(action, action.ButtonText, "", "That isn't an Office add-in this app can turn off.", "That isn't an Office add-in this app can turn off.", Allowed: false),
         RemediationKind.ResetMaxProcessorState => new(action, Localization.CoreText.L("Fix.Title.ResetMaxProcessorState"),
             "The active power scheme currently limits maximum processor state on AC below 100%.",
-            "Sets the active scheme's AC Maximum processor state (PROCTHROTTLEMAX) to 100% and reapplies it if still active. Undo puts the previous value back on that scheme without switching plans.",
+            Localization.CoreText.L("Fix.How.ResetMaxProcessorState"),
             null, true),
         RemediationKind.MovePackageCacheToDevDrive => DevDrivePackageCaches.TryParseActionTarget(action.Target, out var cacheSpec, out var cacheFolder)
             ? new(action, $"Use Dev Drive for {cacheSpec.ToolName} cache?",
@@ -482,7 +482,7 @@ public sealed class RemediationService(
         RemediationKind.EnableSystemProtection => DriveLetters(action.Target) is { Length: 1 } spDrive
             ? new(action, Localization.CoreText.L("Fix.Title.EnableSystemProtection", spDrive),
                 "Windows System Protection lets Windows save restore points before major updates, driver installs, or repairs so you can roll back if something goes wrong.",
-                $"Enables System Protection on {spDrive}: through the elevated Agent using Windows' default storage cap. Undo turns System Protection back off on {spDrive}:.",
+                Localization.CoreText.L("Fix.How.EnableSystemProtection", spDrive),
                 AdminNote("Windows allocates a small percentage of drive space for restore points automatically."), true)
             : new(action, action.ButtonText, "", "That isn't a valid drive letter.", "That isn't a valid drive letter.", Allowed: false),
         RemediationKind.DisableStartupItem => Startup.StartupFix.Plan(action, label, AdminNote()),
@@ -490,13 +490,13 @@ public sealed class RemediationService(
         RemediationKind.EnlargeRestorePointStorage => DriveLetters(action.Target) is { Length: 1 } ssDrive
             ? new(action, Localization.CoreText.L("Fix.Title.EnlargeRestorePointStorage", ssDrive),
                 $"Windows deleted or skipped restore points on {ssDrive}: because the space set aside for them was full. More room keeps them from being thrown away.",
-                $"Raises the most space restore points may use on {ssDrive}: to {ShadowStorageSize.TargetPercent}% of the drive through the elevated Agent (vssadmin resize shadowstorage). It never lowers a larger limit, and the space is only used as restore points need it. Undo sets the old limit back.",
+                Localization.CoreText.L("Fix.How.ResizeShadowStorage", ShadowStorageSize.TargetPercent, ssDrive),
                 AdminNote("Files and apps are untouched."), true)
             : new(action, action.ButtonText, "", "That isn't a valid drive letter.", "That isn't a valid drive letter.", Allowed: false),
         RemediationKind.CreateRestorePoint => DriveLetters(action.Target) is { Length: 1 } rpDrive
             ? new(action, Localization.CoreText.L("Fix.Title.CreateRestorePoint", rpDrive),
                 "Creates a Windows System Restore snapshot (\"Remote PC Diagnostics\") of system files and settings before making changes.",
-                $"Calls Windows System Restore through the elevated Agent to record a restore point on {rpDrive}:. Leaves user documents untouched.",
+                Localization.CoreText.L("Fix.How.CreateRestorePoint", rpDrive),
                 AdminNote("Windows skips creating another restore point if one was already created within the last 24 hours."), true)
             : new(action, action.ButtonText, "", "That isn't a valid drive letter.", "That isn't a valid drive letter.", Allowed: false),
         _ => null,
@@ -511,8 +511,8 @@ public sealed class RemediationService(
             ? "BIOS update service is not available in this session."
             : AdminNote("Requires AC power. Save open work first: the PC restarts by itself to flash the firmware. Do not turn off or unplug the PC while the BIOS update is applying.");
         return new(action, title,
-            "Downloads, verifies, and stages the official vendor BIOS/UEFI firmware update for this PC.",
-            "Checks AC power, battery level, and BitLocker prerequisites, suspends BitLocker for one reboot if active, verifies the signed vendor package, stages the BIOS update, then restarts the PC in 60 seconds to apply it. The app (and a remote session) reconnects after Windows signs back in. Not undoable.",
+            Localization.CoreText.L("Fix.Why.InstallBiosUpdate"),
+            Localization.CoreText.L("Fix.How.InstallBiosUpdate"),
             warning, bios is not null);
     }
 
@@ -629,10 +629,10 @@ public sealed class RemediationService(
         RemediationKind.AllowCapturePrivacy => PlanAllowCapturePrivacy(action, unavailable, t),
         RemediationKind.StartAudioServices => BuildAudioPlan(action, unavailable, "Start Windows Audio?",
             "Windows Audio isn't running, so no sound can play or be recorded.",
-            "Starts Windows Audio Endpoint Builder, then Windows Audio, through the Agent, and checks they're running.", AdminNote(), t.Length == 0),
+            Localization.CoreText.L("Fix.How.StartAudioServices"), AdminNote(), t.Length == 0),
         RemediationKind.RestartAudioServices => BuildAudioPlan(action, unavailable, "Restart Windows Audio?",
             "Windows Audio isn't answering, so sound devices can't be opened.",
-            "Restarts Windows Audio through the Agent. If the sound devices still don't answer, restarts Windows Audio Endpoint Builder too.",
+            Localization.CoreText.L("Fix.How.RestartAudioServices"),
             AdminNote("Sound will stop for a few seconds, and apps playing audio (calls, music) may need to be restarted."), t.Length == 0),
         RemediationKind.SetAudioServicesAutomatic => BuildAudioPlan(action, unavailable, "Turn Windows Audio back on?",
             "A Windows Audio service is disabled, so no sound can play.",
@@ -2153,7 +2153,7 @@ public sealed class RemediationService(
             }
             if (!string.Equals(catalogUpdate.DownloadUrl.Trim(), downloadUrl.Trim(), StringComparison.OrdinalIgnoreCase))
             {
-                var urlMsg = $"Package {packageId} download URL does not match {vendor}'s live catalog for this model; refresh Device drivers and try again.";
+                var urlMsg = Localization.CoreText.L("Driver.NotInVendorList", vendor);
                 return new(Drivers.VendorDriverOutcomes.Failed, false, false, false, [], 1, urlMsg, "catalog URL mismatch", "", LatestScan: beforeScan);
             }
         }
@@ -2268,7 +2268,7 @@ public sealed class RemediationService(
                 + (string.IsNullOrWhiteSpace(installPr?.StdErr) ? "" : $"; err={installPr.StdErr.Trim()}"));
             var why = SystemCommandRunner.AgentFailure(installPr)
                 ?? (installPr?.StdErr.Trim() is { Length: > 0 } e ? (AreaReportExport.Text(e, 300) ?? e) : $"{vendor} driver installer failed for {packageId} (exit {installerExitCode}).");
-            var hashFailed = why.Contains("hash mismatch", StringComparison.OrdinalIgnoreCase);
+            var hashFailed = Localization.CoreText.Says(why, "Driver.HashMismatch");
             var sigFailed = why.Contains("signature", StringComparison.OrdinalIgnoreCase);
             vendorInstalls?.RecordAudit(new Drivers.VendorDriverInstallRecord(
                 DateTimeOffset.UtcNow, vendor, packageId, label, downloadUrl,
@@ -3156,7 +3156,7 @@ public sealed class RemediationService(
             action,
             title,
             whatItIs,
-            "Each file is re-verified by SHA-256 hash against the kept copy immediately before moving it to the Recycle Bin.",
+            Localization.CoreText.L("Fix.How.RecycleDuplicateFiles"),
             "Files are sent to the Recycle Bin where supported by the drive; drives or folders that bypass the Recycle Bin may delete them permanently.",
             true);
     }

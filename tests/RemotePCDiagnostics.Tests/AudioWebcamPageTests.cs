@@ -256,9 +256,9 @@ public sealed class SpeakerToMicPageTests : BunitContext
         Assert.Equal("Driver note", cut.Find("[data-testid='s2m-notice']").TextContent);
         Assert.NotNull(cut.Find("[data-testid='s2m-offer-halfduplex']"));
         Assert.Contains("Tone found", cut.Find("[data-testid='s2m-card-loopback']").TextContent);
-        Assert.Contains("Clipping", cut.Find("[data-testid='s2m-card-loopback']").TextContent);
+        Assert.Contains("distorted", cut.Find("[data-testid='s2m-card-loopback']").TextContent);
         Assert.Contains("No tone", cut.Find("[data-testid='s2m-card-mic']").TextContent);
-        Assert.Contains("Full duplex", cut.Find("[data-testid='s2m-table']").TextContent);
+        Assert.Contains(RemotePCDiagnostics.UI.Localization.UiText.L("Mod2.SpeakerToMic.ModeFullDuplex"), cut.Find("[data-testid='s2m-table']").TextContent);
         Assert.Contains("Yes", cut.Find("[data-testid='s2m-table']").TextContent);
 
         // Clicking "Run again in half-duplex" enables HalfDuplex on settings and runs the module
@@ -271,7 +271,7 @@ public sealed class SpeakerToMicPageTests : BunitContext
         var repHalf = new SpeakerToMicReport(AudioVerdict.Pass, "Speaker A", "Mic A", micOk, null, 1000, HalfDuplex: true, RawMic: false, Notice: null);
         store.Set(new DiagnosticResult<SpeakerToMicReport>(module.Name, DiagnosticStatus.Ok, "Passed", DateTimeOffset.Now, repHalf));
 
-        cut.WaitForAssertion(() => Assert.Contains("Half-duplex", cut.Find("[data-testid='s2m-table']").TextContent));
+        cut.WaitForAssertion(() => Assert.Contains(RemotePCDiagnostics.UI.Localization.UiText.L("Mod2.SpeakerToMic.ModeHalfDuplex"), cut.Find("[data-testid='s2m-table']").TextContent));
         Assert.Empty(cut.FindAll("[data-testid='s2m-notice']"));
         Assert.Empty(cut.FindAll("[data-testid='s2m-offer-halfduplex']"));
         Assert.Contains("Not available", cut.Find("[data-testid='s2m-card-loopback']").TextContent);
