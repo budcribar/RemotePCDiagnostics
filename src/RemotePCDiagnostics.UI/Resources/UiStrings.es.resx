@@ -6045,6 +6045,54 @@
   <data name="Service.Publish" xml:space="preserve">
     <value>Publicar en el portal</value>
   </data>
+  <data name="Dashboard.FirstRunTitle" xml:space="preserve">
+    <value>Listo para revisar este PC</value>
+  </data>
+  <data name="Dashboard.FirstRunBody" xml:space="preserve">
+    <value>Ejecute un servicio para revisar el hardware, el estado de Windows y las reparaciones en una sola pasada.</value>
+  </data>
+  <data name="Dashboard.StartService" xml:space="preserve">
+    <value>Iniciar un servicio</value>
+  </data>
+  <data name="Dashboard.NotCheckedYet" xml:space="preserve">
+    <value>Aún no revisado</value>
+  </data>
+  <data name="Dashboard.HealthMonitorNotChecked" xml:space="preserve">
+    <value>Aún no se ha ejecutado ninguna comprobación en este PC.</value>
+  </data>
+  <data name="RestrictedDialog.Title" xml:space="preserve">
+    <value>Modo restringido</value>
+  </data>
+  <data name="RestrictedDialog.StoppedBody" xml:space="preserve">
+    <value>El servicio RPCD Agent está instalado en este PC, pero está detenido. Inicie el Agent para habilitar todas las comprobaciones y reparaciones.</value>
+  </data>
+  <data name="RestrictedDialog.HelperBody" xml:space="preserve">
+    <value>Esta aplicación se ejecuta como usuario estándar. Active el modo de reparación de administrador para que el Agent realice las comprobaciones y reparaciones que requieren permisos de administrador.</value>
+  </data>
+  <data name="RestrictedDialog.NoActionBody" xml:space="preserve">
+    <value>Este PC se está ejecutando en modo restringido. Las comprobaciones y reparaciones de administrador no están disponibles en esta edición o cuenta.</value>
+  </data>
+  <data name="Service.AgentNeededStep1" xml:space="preserve">
+    <value>El Agent no está conectado, por lo que se omitirán las comprobaciones y reparaciones que requieren permisos de administrador.</value>
+  </data>
+  <data name="Service.PresetCovers" xml:space="preserve">
+    <value>Incluye: {0}</value>
+  </data>
+  <data name="Service.PresetCoversChecks" xml:space="preserve">
+    <value>comprobaciones de hardware y sistema</value>
+  </data>
+  <data name="Service.PresetCoversDeepScans" xml:space="preserve">
+    <value>análisis profundos</value>
+  </data>
+  <data name="Service.PresetCoversStress" xml:space="preserve">
+    <value>pruebas de esfuerzo</value>
+  </data>
+  <data name="Service.PresetCoversHandsOn" xml:space="preserve">
+    <value>pruebas manuales</value>
+  </data>
+  <data name="Service.PresetCoversBenchmark" xml:space="preserve">
+    <value>prueba de rendimiento</value>
+  </data>
   <data name="Nav.ServiceRunning" xml:space="preserve">
     <value>En curso</value>
   </data>

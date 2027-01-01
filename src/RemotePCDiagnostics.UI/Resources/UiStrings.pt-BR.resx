@@ -6045,6 +6045,54 @@
   <data name="Service.Publish" xml:space="preserve">
     <value>Publicar no portal</value>
   </data>
+  <data name="Dashboard.FirstRunTitle" xml:space="preserve">
+    <value>Pronto para verificar este PC</value>
+  </data>
+  <data name="Dashboard.FirstRunBody" xml:space="preserve">
+    <value>Execute um serviço para verificar hardware, integridade do Windows e correções de uma só vez.</value>
+  </data>
+  <data name="Dashboard.StartService" xml:space="preserve">
+    <value>Iniciar um serviço</value>
+  </data>
+  <data name="Dashboard.NotCheckedYet" xml:space="preserve">
+    <value>Ainda não verificado</value>
+  </data>
+  <data name="Dashboard.HealthMonitorNotChecked" xml:space="preserve">
+    <value>Nenhuma verificação foi executada neste PC ainda.</value>
+  </data>
+  <data name="RestrictedDialog.Title" xml:space="preserve">
+    <value>Modo restrito</value>
+  </data>
+  <data name="RestrictedDialog.StoppedBody" xml:space="preserve">
+    <value>O serviço RPCD Agent está instalado neste PC, mas está parado no momento. Inicie o Agent para habilitar todas as verificações e correções.</value>
+  </data>
+  <data name="RestrictedDialog.HelperBody" xml:space="preserve">
+    <value>Este aplicativo é executado como usuário padrão. Ative o modo de reparo de administrador para permitir que o Agent execute verificações e correções que exigem direitos de administrador.</value>
+  </data>
+  <data name="RestrictedDialog.NoActionBody" xml:space="preserve">
+    <value>Este PC está em modo restrito. Verificações e correções que exigem administrador não estão disponíveis nesta edição ou conta.</value>
+  </data>
+  <data name="Service.AgentNeededStep1" xml:space="preserve">
+    <value>O Agent não está conectado, portanto verificações e correções que exigem direitos de administrador serão ignoradas.</value>
+  </data>
+  <data name="Service.PresetCovers" xml:space="preserve">
+    <value>Abrange: {0}</value>
+  </data>
+  <data name="Service.PresetCoversChecks" xml:space="preserve">
+    <value>verificações de hardware e sistema</value>
+  </data>
+  <data name="Service.PresetCoversDeepScans" xml:space="preserve">
+    <value>varreduras profundas</value>
+  </data>
+  <data name="Service.PresetCoversStress" xml:space="preserve">
+    <value>testes de estresse</value>
+  </data>
+  <data name="Service.PresetCoversHandsOn" xml:space="preserve">
+    <value>testes manuais</value>
+  </data>
+  <data name="Service.PresetCoversBenchmark" xml:space="preserve">
+    <value>benchmark de desempenho</value>
+  </data>
   <data name="Nav.ServiceRunning" xml:space="preserve">
     <value>Em execução</value>
   </data>

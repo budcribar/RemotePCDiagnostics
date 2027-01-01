@@ -6045,6 +6045,54 @@
   <data name="Service.Publish" xml:space="preserve">
     <value>Im Portal veröffentlichen</value>
   </data>
+  <data name="Dashboard.FirstRunTitle" xml:space="preserve">
+    <value>Bereit zur Prüfung dieses PCs</value>
+  </data>
+  <data name="Dashboard.FirstRunBody" xml:space="preserve">
+    <value>Starten Sie einen Service, um Hardware, Windows-Zustand und Reparaturen in einem Durchgang zu prüfen.</value>
+  </data>
+  <data name="Dashboard.StartService" xml:space="preserve">
+    <value>Service starten</value>
+  </data>
+  <data name="Dashboard.NotCheckedYet" xml:space="preserve">
+    <value>Noch nicht geprüft</value>
+  </data>
+  <data name="Dashboard.HealthMonitorNotChecked" xml:space="preserve">
+    <value>Auf diesem PC wurden noch keine Prüfungen ausgeführt.</value>
+  </data>
+  <data name="RestrictedDialog.Title" xml:space="preserve">
+    <value>Eingeschränkter Modus</value>
+  </data>
+  <data name="RestrictedDialog.StoppedBody" xml:space="preserve">
+    <value>Der RPCD Agent-Dienst ist auf diesem PC installiert, aber derzeit beendet. Starten Sie den Agent, um vollständige Prüfungen und Reparaturen zu aktivieren.</value>
+  </data>
+  <data name="RestrictedDialog.HelperBody" xml:space="preserve">
+    <value>Diese App läuft als Standardbenutzer. Aktivieren Sie den Admin-Reparaturmodus, damit der Agent Prüfungen und Reparaturen mit Administratorrechten ausführen kann.</value>
+  </data>
+  <data name="RestrictedDialog.NoActionBody" xml:space="preserve">
+    <value>Dieser PC läuft im eingeschränkten Modus. Prüfungen und Reparaturen mit Administratorrechten sind in dieser Edition oder mit diesem Konto nicht verfügbar.</value>
+  </data>
+  <data name="Service.AgentNeededStep1" xml:space="preserve">
+    <value>Der Agent ist nicht verbunden – Prüfungen und Reparaturen mit Administratorrechten werden übersprungen.</value>
+  </data>
+  <data name="Service.PresetCovers" xml:space="preserve">
+    <value>Umfasst: {0}</value>
+  </data>
+  <data name="Service.PresetCoversChecks" xml:space="preserve">
+    <value>Hardware- &amp; Systemprüfungen</value>
+  </data>
+  <data name="Service.PresetCoversDeepScans" xml:space="preserve">
+    <value>Tiefenscans</value>
+  </data>
+  <data name="Service.PresetCoversStress" xml:space="preserve">
+    <value>Belastungstests</value>
+  </data>
+  <data name="Service.PresetCoversHandsOn" xml:space="preserve">
+    <value>manuelle Tests</value>
+  </data>
+  <data name="Service.PresetCoversBenchmark" xml:space="preserve">
+    <value>Leistungs-Benchmark</value>
+  </data>
   <data name="Nav.ServiceRunning" xml:space="preserve">
     <value>Läuft</value>
   </data>
