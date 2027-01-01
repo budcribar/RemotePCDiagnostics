@@ -7,7 +7,7 @@ public static class StartupAnalysis
 {
     private static readonly string[] Columns = ["Name", "Publisher", "Starts from", "Status", "Impact"];
 
-    private const string ImpactNote = "Impact is estimated from the memory each program is using now, not measured at startup.";
+    private static string ImpactNote => Localization.CoreText.L("Core.Startup.ImpactNote");
 
     private static string Plural(int n, string one, string? many = null) => n == 1 ? $"1 {one}" : $"{n} {many ?? one + "s"}";
 
@@ -15,7 +15,7 @@ public static class StartupAnalysis
     {
         var items = StartupList.Build(r);
         if (items.Count == 0 && r.Tasks is null && r.Services is null && r.Unreadable.Count > 0)
-            return AreaReport.Failed("Couldn't read what starts with Windows on this PC.");
+            return AreaReport.Failed(Localization.CoreText.L("Core.Startup.ReadFailed"));
 
         var flagged = items.Where(i => i.Bloat is not null).ToList();
         var rest = items.Where(i => i.Bloat is null).ToList();
@@ -26,12 +26,12 @@ public static class StartupAnalysis
         cards.Add(r.Tasks is null
             ? Unread("startup-tasks", "Other scheduled tasks", "The scheduled tasks couldn't be read: " + (r.TasksError ?? "no answer."))
             : Card("startup-tasks", "Other scheduled tasks", rest.Where(i => i.Place == StartupPlace.Task).ToList(),
-                "Tasks that run at sign-in or when Windows starts, except Windows' own", "No other task runs at sign-in or when Windows starts.", null));
+                Localization.CoreText.L("Core.Startup.TasksMeta"), Localization.CoreText.L("Core.Startup.TasksEmpty"), null));
         cards.Add(r.Services is null
             ? Unread("startup-services", "Other services", "The services couldn't be read.")
             : Card("startup-services", "Other services", rest.Where(i => i.Place == StartupPlace.Service).ToList(),
-                "Automatic services, except Windows' and Microsoft's own", "No other service was added to this PC.",
-                "Drivers and apps often need their service. The Services check lists every service, Windows' own too."));
+                Localization.CoreText.L("Core.Startup.ServicesMeta"), Localization.CoreText.L("Core.Startup.ServicesEmpty"),
+                Localization.CoreText.L("Core.Startup.ServicesNote")));
 
         var on = items.Count(i => i.Enabled);
         var flaggedOn = flagged.Count(i => i.Enabled);
@@ -56,12 +56,12 @@ public static class StartupAnalysis
         if (trials > 0) found.Add(Plural(trials, "trial or promotion", "trials or promotions"));
         if (extras > 0) found.Add(Plural(extras, "optional PC maker extra"));
         var headline = found.Count > 0 ? $"{string.Join(" and ", found)} start{(trials + extras == 1 ? "s" : "")} with Windows"
-            : items.Count > 0 ? "Known extras are here, but none starts with Windows" : "None found";
+            : items.Count > 0 ? Localization.CoreText.L("Core.Startup.KnownExtrasNoneStart") : "None found";
         return new("startup-bloatware", "Bloatware & trial software", trials > 0 ? AreaLevel.Warning : AreaLevel.Ok, headline,
-            "Trials, promotions and PC makers' extras that often come preinstalled", Columns, Rows(items),
-            EmptyText: "No known trial or PC maker extra starts with this PC.",
-            Note: items.Count == 0 ? null : "Turning one off only stops it from starting by itself. Undo turns it back on. "
-                + (items.Any(i => i.Uninstall is not null) ? "Uninstall removes the program, and Undo can't bring it back. " : "") + ImpactNote,
+            Localization.CoreText.L("Core.Startup.FlaggedMeta"), Columns, Rows(items),
+            EmptyText: Localization.CoreText.L("Core.Startup.FlaggedEmpty"),
+            Note: items.Count == 0 ? null : Localization.CoreText.L("Core.Startup.DisableNote")
+                + (items.Any(i => i.Uninstall is not null) ? Localization.CoreText.L("Core.Startup.UninstallNote") : "") + ImpactNote,
             PreserveRowOrder: true);
     }
 
@@ -84,13 +84,13 @@ public static class StartupAnalysis
         if (i.Bloat is { } b)
         {
             detail.Add($"{b.Name}: {(b.Kind == BloatKind.Trial ? "trial or promotion" : "PC maker extra")}. {b.Why}");
-            if (b.Security) detail.Add("It isn't turned off here, because half-stopped protection can leave the PC unprotected. "
-                + (i.Uninstall is null ? "Uninstall it in Settings > Apps instead: its uninstaller asks questions, so someone has to be at the PC." : "Uninstall it instead."));
+            if (b.Security) detail.Add(Localization.CoreText.L("Core.Startup.SecurityNotDisabled")
+                + (i.Uninstall is null ? Localization.CoreText.L("Core.Startup.UninstallInSettings") : "Uninstall it instead."));
         }
         if (i.Place is StartupPlace.Task) detail.Add("Task: " + i.Where);
         if (i.Place is StartupPlace.Service) detail.Add("Service name: " + i.Where);
-        if (i.Place is StartupPlace.RunOnce) detail.Add("Runs once at the next sign-in, then Windows removes it.");
-        if (i.Publisher.Class == PublisherClass.Unsigned) detail.Add("The program has no digital signature, so who made it can't be confirmed.");
+        if (i.Place is StartupPlace.RunOnce) detail.Add(Localization.CoreText.L("Core.Startup.RunOnceDetail"));
+        if (i.Publisher.Class == PublisherClass.Unsigned) detail.Add(Localization.CoreText.L("Core.Startup.UnsignedDetail"));
         if (i.Command.Length > 0) detail.Add("Runs: " + i.Command);
         var actions = new List<AreaAction>();
         if (i.FixTarget is { } target) actions.Add(new(RemediationKind.DisableStartupItem, i.Place == StartupPlace.Service ? "Start only when needed" : "Turn off at startup", target, i.Name));

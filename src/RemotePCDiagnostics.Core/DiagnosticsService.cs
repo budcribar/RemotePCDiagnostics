@@ -108,8 +108,8 @@ public sealed class DiagnosticsService
         await d2.CancelAsync().ConfigureAwait(false);
         if (second == run) return (await run.ConfigureAwait(false), "");
         var reason = suiteCt.IsCancellationRequested
-            ? "Stopped, but the test did not respond and is still running in the background"
-            : "The test stopped responding and was skipped; it may still be running in the background";
+            ? Localization.CoreText.L("Core.Diag.StoppedStillRunning")
+            : Localization.CoreText.L("Core.Diag.HungSkipped");
         _store.Set(new DiagnosticResult(m.Name, DiagnosticStatus.Error, reason, DateTimeOffset.Now));
         return (null, reason);
     }
@@ -883,7 +883,7 @@ public sealed class DiagnosticsService
         if (batchTargets.Count == 0) batchTargets = [.. all];
         var instances = onlyInstance is null ? batchTargets : all.Where(i => string.Equals(i.Key, onlyInstance, StringComparison.OrdinalIgnoreCase)).ToList();
         if (instances.Count == 0)
-            return CouldNotRun.Result(module.Name, onlyInstance is not null && all.Count > 0 ? "That device is no longer connected"
+            return CouldNotRun.Result(module.Name, onlyInstance is not null && all.Count > 0 ? Localization.CoreText.L("Core.Diag.DeviceDisconnected")
                 : DetectionOf(module.Id)?.NotApplicableReason ?? "No hardware to test");
         var ran = new List<DiagnosticResult>(instances.Count);
         for (var i = 0; i < instances.Count; i++)
@@ -1004,7 +1004,7 @@ public sealed class DiagnosticsService
                 catch (Exception ex) { availability = ModuleAvailability.Unavailable(ex.Message); }
                 if (!availability.IsAvailable)
                 {
-                    steps[i] = steps[i] with { State = StressSuiteStepState.Skipped, Message = "Skipped: not available on this PC" };
+                    steps[i] = steps[i] with { State = StressSuiteStepState.Skipped, Message = Localization.CoreText.L("Core.Diag.SkippedUnavailable") };
                     Log.Info($"Stress suite: {m.Name} skipped (unavailable: {availability.Reason})");
                     continue;
                 }
@@ -1039,7 +1039,7 @@ public sealed class DiagnosticsService
                 }
                 if (m.IsUnavailableResult(r))
                 {
-                    steps[i] = steps[i] with { State = StressSuiteStepState.Skipped, Message = "Skipped: not available on this PC" };
+                    steps[i] = steps[i] with { State = StressSuiteStepState.Skipped, Message = Localization.CoreText.L("Core.Diag.SkippedUnavailable") };
                     continue;
                 }
                 if (!m.IsOverheatedResult(r) && m.IsCouldNotRunResult(r))
@@ -1054,7 +1054,7 @@ public sealed class DiagnosticsService
                     // Too hot is the one result that ends the run: more load on a PC that just overheated is not safe.
                     steps[i] = steps[i] with { State = StressSuiteStepState.Problem, Message = r.Message };
                     return Finish(StressSuiteOutcome.StoppedOnProblem,
-                        $"Stress tests stopped: the PC got too hot during the {m.SuiteName} test. The remaining tests were not run." + ProblemNote(i) + SkippedNote(i), i + 1);
+                        Localization.CoreText.L("Core.Diag.StressStoppedOverheated", m.SuiteName) + ProblemNote(i) + SkippedNote(i), i + 1);
                 }
                 // A test that found a problem does not end the run: the rest still run, so one run shows every failure.
                 steps[i] = steps[i] with { State = r.Status == DiagnosticStatus.Ok ? StressSuiteStepState.Passed : StressSuiteStepState.Problem, Message = r.Message };

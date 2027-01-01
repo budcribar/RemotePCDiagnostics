@@ -4013,4 +4013,2248 @@
   <data name="Wsl.ShutdownConfirm" xml:space="preserve">
     <value>この PC の Linux (WSL) をシャットダウンしますか? Docker を含め、実行中のものはすべて終了し、保存していない作業は失われます。Linux を使用している Claude や Codex のタスクは、再び起動するまで停止します。</value>
   </data>
+  <data name="Core.Alert.TooManyPerDay" xml:space="preserve">
+    <value>この PC は 1 日に {0} 件を超えるアラートを発生させました。最新は {1} です。</value>
+  </data>
+  <data name="Core.Alert.WinUncleanRestart" xml:space="preserve">
+    <value>Windows は正常にシャットダウンせずに再起動しました（クラッシュ、停電、または電源ボタンの長押し）。</value>
+  </data>
+  <data name="Core.Alert.WinThermalOrPower" xml:space="preserve">
+    <value>Windows が温度または電源イベントを報告しました。</value>
+  </data>
+  <data name="Core.Alert.WinBluescreen" xml:space="preserve">
+    <value>Windows がブルースクリーンで停止しました。</value>
+  </data>
+  <data name="Core.Alert.UpdateFailedNamed" xml:space="preserve">
+    <value>更新プログラムをインストールできませんでした: {0}</value>
+  </data>
+  <data name="Core.Alert.LowDisk" xml:space="preserve">
+    <value>ドライブ {0} の空き容量は {2} GB 中 {1} GB（{3}%）です。</value>
+  </data>
+  <data name="Core.Alert.RestartPendingFor" xml:space="preserve">
+    <value>再起動が {0} 保留中です</value>
+  </data>
+  <data name="Core.Alert.BatteryNotCharging" xml:space="preserve">
+    <value>電源に接続されていますが、バッテリーは {0}% のままで充電されていません。</value>
+  </data>
+  <data name="Core.Alert.DiskIoError" xml:space="preserve">
+    <value>ディスクが入出力エラーを報告しました。</value>
+  </data>
+  <data name="Core.Alert.DiskSmartPredictFail" xml:space="preserve">
+    <value>ディスクがまもなく故障すると予測しています。</value>
+  </data>
+  <data name="Core.Alert.LinuxOomProgram" xml:space="preserve">
+    <value>Linux のメモリが不足し、プログラムを停止しました。</value>
+  </data>
+  <data name="Core.Alert.LinuxOomNamed" xml:space="preserve">
+    <value>Linux のメモリが不足し、{0} を停止しました。</value>
+  </data>
+  <data name="Core.Alert.LinuxOverheated" xml:space="preserve">
+    <value>Linux がプロセッサの過熱を報告しました。</value>
+  </data>
+  <data name="Core.Alert.LinuxUncleanRestart" xml:space="preserve">
+    <value>Linux は正常にシャットダウンせずに再起動しました（クラッシュ、停電、または電源ボタンの長押し）。</value>
+  </data>
+  <data name="Core.Alert.BatteryShutoff" xml:space="preserve">
+    <value>PC はバッテリー残量が約 {0}% の状態で電源が切れました。</value>
+  </data>
+  <data name="Core.Alert.StandbyDrainSingle" xml:space="preserve">
+    <value>スリープ中にバッテリーが 1 時間あたり {0} 減少しました（{2} UTC から {1}）。</value>
+  </data>
+  <data name="Core.Alert.StandbyDrainRepeated" xml:space="preserve">
+    <value>スリープ中にバッテリーが 1 時間あたり {0} 減少しました（{2} UTC から {1}）。直近 {4} 回のスリープのうち {3} 回が {5} を超えています。</value>
+  </data>
+  <data name="Core.Alert.WifiDrops" xml:space="preserve">
+    <value>過去 {1} 分間に Wi-Fi が {0} 回切断されました。</value>
+  </data>
+  <data name="Core.Alert.WifiWeak" xml:space="preserve">
+    <value>Wi-Fi 信号が {2} 回連続で弱くなっています（{0} dBm、{1} dBm 未満）。</value>
+  </data>
+  <data name="Core.Audio.MicPrivacyBlocked" xml:space="preserve">
+    <value>マイクへのアクセスは Windows のプライバシー設定（設定 &gt; プライバシーとセキュリティ &gt; マイク）でブロックされています。</value>
+  </data>
+  <data name="Core.Audio.VerdictPass" xml:space="preserve">
+    <value>合格：スピーカーからテスト音が再生され、マイクがそれを聞き取りました。</value>
+  </data>
+  <data name="Core.Audio.VerdictClipped" xml:space="preserve">
+    <value>マイクはテスト音を聞き取りましたが、音量が大きすぎました（クリッピング）。スピーカー音量またはマイクレベルを下げて再実行してください。</value>
+  </data>
+  <data name="Core.Audio.VerdictLoopbackMissing" xml:space="preserve">
+    <value>合格：マイクがテスト音を聞き取りました（アプリはスピーカー出力を直接確認できませんでした）。</value>
+  </data>
+  <data name="Core.Audio.VerdictMicDidNotHear" xml:space="preserve">
+    <value>Windows はテスト音を再生しましたが、マイクが拾えませんでした。スピーカーの故障やミュート、音量不足、またはマイクのミュートや入力レベル不足の可能性があります。</value>
+  </data>
+  <data name="Core.Audio.VerdictNoOutput" xml:space="preserve">
+    <value>テスト音がスピーカー出力に届きませんでした。音量とミュート、選択した出力デバイス、オーディオドライバーを確認してください。</value>
+  </data>
+  <data name="Core.Audio.VerdictNotHeardUnknownOutput" xml:space="preserve">
+    <value>マイクはテスト音を聞き取れませんでした。音量とミュート、選択したデバイス、マイクレベルを確認してください。</value>
+  </data>
+  <data name="Core.Audio.VerdictNoDevice" xml:space="preserve">
+    <value>スキップ：この PC にスピーカーまたはマイクが見つかりませんでした。</value>
+  </data>
+  <data name="Core.Audio.VerdictFeedback" xml:space="preserve">
+    <value>ハウリングが検出されたためテストを停止しました。半二重をオンにするか音量を下げて再試行してください。</value>
+  </data>
+  <data name="Core.Audio.HintConnectDisplaySpeakers" xml:space="preserve">
+    <value>スピーカー内蔵のモニターまたはテレビをこのポートに接続してから再確認してください。</value>
+  </data>
+  <data name="Core.Audio.HintDisplayAudioActive" xml:space="preserve">
+    <value>音声はモニターまたはテレビに出力されています。スピーカーが内蔵されており、本体の音量が上がっている必要があります。</value>
+  </data>
+  <data name="Core.Audio.HintMicMuted" xml:space="preserve">
+    <value>ミュートになっています。ミュートを解除して再録音してください。</value>
+  </data>
+  <data name="Core.Audio.HintMicLow" xml:space="preserve">
+    <value>入力レベルが非常に低いです。レベルを上げて再録音してください。</value>
+  </data>
+  <data name="Core.Audio.HintMicNoSignal" xml:space="preserve">
+    <value>音声が拾われませんでした。ヘッドセットのケーブルやスイッチを確認し、他のアプリがマイクを占有していないか確認してください。</value>
+  </data>
+  <data name="Core.Audio.HintSpeakCloser" xml:space="preserve">
+    <value>マイクに近づいて話すか、マイクレベルを上げてください。</value>
+  </data>
+  <data name="Core.Audio.HintSpeakFurther" xml:space="preserve">
+    <value>少し離れて話すか、マイクレベルを下げてください。</value>
+  </data>
+  <data name="Core.Audio.ResultOnlyLeft" xml:space="preserve">
+    <value>左側しか聞こえませんでした</value>
+  </data>
+  <data name="Core.Audio.HintOnlyLeft" xml:space="preserve">
+    <value>右側のスピーカー、イヤホン、またはケーブルの故障、あるいはバランスの偏りの可能性があります。サウンドチェック画面にバランス修正があります。</value>
+  </data>
+  <data name="Core.Audio.ResultOnlyRight" xml:space="preserve">
+    <value>右側しか聞こえませんでした</value>
+  </data>
+  <data name="Core.Audio.HintOnlyRight" xml:space="preserve">
+    <value>左側のスピーカー、イヤホン、またはケーブルの故障、あるいはバランスの偏りの可能性があります。サウンドチェック画面にバランス修正があります。</value>
+  </data>
+  <data name="Core.Audio.HintSpeakerMuted" xml:space="preserve">
+    <value>ミュートになっています。ミュートを解除して再再生してください。</value>
+  </data>
+  <data name="Core.Audio.HintSpeakerLow" xml:space="preserve">
+    <value>音量が非常に低いです。音量を上げて再再生してください。</value>
+  </data>
+  <data name="Core.Audio.HintUseCantHearSound" xml:space="preserve">
+    <value>原因を調べるには、サウンドチェック画面の「音が聞こえない」を使用してください。</value>
+  </data>
+  <data name="Core.Audio.NoDevicesFound" xml:space="preserve">
+    <value>スピーカーやマイクが見つかりませんでした。</value>
+  </data>
+  <data name="Core.Audio.NoActiveDevice" xml:space="preserve">
+    <value>オンになって接続されているスピーカーやマイクがありません。電源を入れるか接続してください。</value>
+  </data>
+  <data name="Core.Audio.FixAppsMayNeedRestart" xml:space="preserve">
+    <value> 音声を再生または録音していたアプリは再起動が必要な場合があります。</value>
+  </data>
+  <data name="Core.Audio.FixNeedsAgent" xml:space="preserve">
+    <value>Windows Audio は Agent からのみ開始できますが、Agent が接続されていません。 </value>
+  </data>
+  <data name="Core.Audio.FixAgentTimedOut" xml:space="preserve">
+    <value>Agent が時間内に応答しませんでした。 </value>
+  </data>
+  <data name="Core.Audio.FixAgentFailed" xml:space="preserve">
+    <value>Agent は Windows Audio を変更できませんでした。</value>
+  </data>
+  <data name="Core.Audio.FixEndpointBuilderFailed" xml:space="preserve">
+    <value>Windows Audio を再起動しましたがオーディオデバイスは応答せず、Endpoint Builder の再起動にも失敗しました: {0}</value>
+  </data>
+  <data name="Core.Audio.FixStillNotAnswering" xml:space="preserve">
+    <value>Windows Audio と Endpoint Builder を再起動しましたが、オーディオデバイスが応答しません。PC を再起動してください。</value>
+  </data>
+  <data name="Core.Audio.FixRestartedBoth" xml:space="preserve">
+    <value>Windows Audio と Endpoint Builder を再起動しました。</value>
+  </data>
+  <data name="Core.Audio.FixServiceStartUnavailable" xml:space="preserve">
+    <value>このセッションではサービスのスタートアップの種類を変更できません。</value>
+  </data>
+  <data name="Core.Audio.FixServiceNotKeptAuto" xml:space="preserve">
+    <value>Windows は {0} を自動のまま保持しませんでした（ポリシーで設定されている可能性があります）。</value>
+  </data>
+  <data name="Core.Audio.FixNotInstalled" xml:space="preserve">
+    <value>この PC には Windows Audio がインストールされていません。</value>
+  </data>
+  <data name="Core.Audio.FixNeitherDisabled" xml:space="preserve">
+    <value>Windows Audio サービスはいずれも無効になっていませんでした。</value>
+  </data>
+  <data name="Core.Audio.FixNotAudioFix" xml:space="preserve">
+    <value>それは Windows Audio の修復ではありません。</value>
+  </data>
+  <data name="Core.Audio.FixPolicyBlocked" xml:space="preserve">
+    <value>Windows では、このアプリからこの PC のそのサウンド設定を変更できません。代わりにサウンド設定を使用してください。</value>
+  </data>
+  <data name="Core.Audio.FixPolicyBlockedShort" xml:space="preserve">
+    <value>Windows では、このアプリからこの PC のそのサウンド設定を変更できません。</value>
+  </data>
+  <data name="Core.Audio.FixReadMuteFailed" xml:space="preserve">
+    <value>{0} がミュートかどうか読み取れませんでした（取り外された可能性があります）。</value>
+  </data>
+  <data name="Core.Audio.FixReadVolumeFailed" xml:space="preserve">
+    <value>{0} の音量を読み取れませんでした（取り外された可能性があります）。</value>
+  </data>
+  <data name="Core.Audio.FixVolumeNotKept" xml:space="preserve">
+    <value>{0} の音量が {1} に保たれませんでした。オーディオドライバー独自のアプリが設定している可能性があります。</value>
+  </data>
+  <data name="Core.Audio.FixRaisedVolume" xml:space="preserve">
+    <value>{0} を {1} から {2} に上げました。</value>
+  </data>
+  <data name="Core.Audio.FixReadBalanceFailed" xml:space="preserve">
+    <value>{0} の左右レベルを読み取れませんでした。</value>
+  </data>
+  <data name="Core.Audio.FixBalanceAlreadyEven" xml:space="preserve">
+    <value>{0} の左右バランスはすでに均等です。</value>
+  </data>
+  <data name="Core.Audio.FixBalanceNotKept" xml:space="preserve">
+    <value>{0} のバランスが均等に保たれませんでした。オーディオドライバー独自のアプリが設定している可能性があります。</value>
+  </data>
+  <data name="Core.Audio.FixBalanceEvened" xml:space="preserve">
+    <value>{0} のバランスを均等にしました（変更前：左 {1}、右 {2}）。</value>
+  </data>
+  <data name="Core.Audio.FixNotMadeDefault" xml:space="preserve">
+    <value>Windows は {0} を既定に設定しませんでした。</value>
+  </data>
+  <data name="Core.Audio.FixNoDefaultFormat" xml:space="preserve">
+    <value>{0} のドライバーは既定の形式を報告していません。</value>
+  </data>
+  <data name="Core.Audio.FixFormatNotKept" xml:space="preserve">
+    <value>Windows は {0} の既定の形式を保持しませんでした。</value>
+  </data>
+  <data name="Core.Audio.FixEnhancementsAlreadyOff" xml:space="preserve">
+    <value>{0} のオーディオ拡張機能はすでにオフです。</value>
+  </data>
+  <data name="Core.Audio.FixEnhancementsAlreadyOn" xml:space="preserve">
+    <value>{0} のオーディオ拡張機能はすでにオンです。</value>
+  </data>
+  <data name="Core.Audio.FixEnhancementsNotKeptOff" xml:space="preserve">
+    <value>Windows は {0} のオーディオ拡張機能をオフのまま保持しませんでした。</value>
+  </data>
+  <data name="Core.Audio.FixEnhancementsNotKeptOn" xml:space="preserve">
+    <value>Windows は {0} のオーディオ拡張機能をオンのまま保持しませんでした。</value>
+  </data>
+  <data name="Core.Audio.FixNotAppOnDevice" xml:space="preserve">
+    <value>それはオーディオデバイス上のアプリではありません。</value>
+  </data>
+  <data name="Core.Audio.FixUnmutedSession" xml:space="preserve">
+    <value>音量ミキサーで {0} のミュートを解除しました。</value>
+  </data>
+  <data name="Core.Audio.FixPrivacyUnavailable" xml:space="preserve">
+    <value>このセッションではプライバシー設定を変更できません。</value>
+  </data>
+  <data name="Core.Audio.FixPrivacyAgentFailed" xml:space="preserve">
+    <value>このデバイスの {0} アクセスをオンにできませんでした（Agent が接続されていません）。</value>
+  </data>
+  <data name="Core.Audio.FixPrivacyNotKept" xml:space="preserve">
+    <value>Windows は「{0}」をオンのまま保持しませんでした（組織のポリシーで設定されている可能性があります）。</value>
+  </data>
+  <data name="Core.Audio.UndoPrivacyNotRecorded" xml:space="preserve">
+    <value>そのプライバシースイッチは記録されていないため、そのままにしました。</value>
+  </data>
+  <data name="Core.Audio.UndoPrivacyRefused" xml:space="preserve">
+    <value>Windows は元に戻す操作を許可しませんでした。</value>
+  </data>
+  <data name="Core.Audio.UndoDeviceNotRecorded" xml:space="preserve">
+    <value>オーディオデバイスが記録されていないため、そのままにしました。</value>
+  </data>
+  <data name="Core.Audio.UndoAppNotRecorded" xml:space="preserve">
+    <value>アプリが記録されていないため、そのままにしました。</value>
+  </data>
+  <data name="Core.Audio.UndoDeviceGone" xml:space="preserve">
+    <value>そのオーディオデバイスはもうこの PC にありません。</value>
+  </data>
+  <data name="Core.Audio.UndoNoPrevDefault" xml:space="preserve">
+    <value>以前は既定のデバイスがなかったため、新しい設定をそのまま維持しました。</value>
+  </data>
+  <data name="Core.Audio.UndoSettingNotRecorded" xml:space="preserve">
+    <value>そのサウンド設定は記録されていないため、そのままにしました。</value>
+  </data>
+  <data name="Core.Audio.ServiceNotAnsweringTest" xml:space="preserve">
+    <value>Windows Audio が応答しないため、テストで再生や録音ができません。サウンドチェックを実行してオーディオサービスを確認してください。</value>
+  </data>
+  <data name="Core.Audio.CouldNotUseDevice" xml:space="preserve">
+    <value>オーディオデバイスを使用できませんでした: {0}</value>
+  </data>
+  <data name="Core.Audio.TestCouldNotFinish" xml:space="preserve">
+    <value>この PC でオーディオテストを完了できませんでした。もう一度お試しください。</value>
+  </data>
+  <data name="Core.Audio.ServiceDidNotStop" xml:space="preserve">
+    <value>Windows Audio は 15 秒以内に停止しませんでした。</value>
+  </data>
+  <data name="Core.Audio.ReconnectBluetooth" xml:space="preserve">
+    <value>ヘッドセットの電源を入れるかペアリングしてください。</value>
+  </data>
+  <data name="Core.Audio.ReconnectJack" xml:space="preserve">
+    <value>デバイスを接続するか、ジャックを確認してください。</value>
+  </data>
+  <data name="Core.Audio.ReconnectGeneric" xml:space="preserve">
+    <value>デバイスを接続するか電源を入れてください。</value>
+  </data>
+  <data name="Core.Audio.AnswerUnreadable" xml:space="preserve">
+    <value>オーディオの応答を読み取れませんでした: {0}</value>
+  </data>
+  <data name="Core.Audio.UnavailableHere" xml:space="preserve">
+    <value>ここではオーディオデバイスを読み取れません。</value>
+  </data>
+  <data name="Core.Audio.PrivacyDesktopSwitch" xml:space="preserve">
+    <value>デスクトップ アプリが {0} にアクセスできるようにする</value>
+  </data>
+  <data name="Core.Audio.SoundCheckWaiting" xml:space="preserve">
+    <value>左、次に右から音が聞こえましたか？聞こえた内容を選んでください。</value>
+  </data>
+  <data name="Core.Audio.SoundCheckBoth" xml:space="preserve">
+    <value>合格：左右の両方から音が聞こえました。</value>
+  </data>
+  <data name="Core.Audio.SoundCheckOnlyLeft" xml:space="preserve">
+    <value>左側しか聞こえませんでした。右側のスピーカー、イヤホン、またはケーブルの故障、あるいはバランスやモノラル音声の設定の可能性があります。</value>
+  </data>
+  <data name="Core.Audio.SoundCheckOnlyRight" xml:space="preserve">
+    <value>右側しか聞こえませんでした。左側のスピーカー、イヤホン、またはケーブルの故障、あるいはバランスやモノラル音声の設定の可能性があります。</value>
+  </data>
+  <data name="Core.Audio.SoundCheckNothing" xml:space="preserve">
+    <value>音が聞こえませんでした。原因を調べるには「音が聞こえない」を使用してください。</value>
+  </data>
+  <data name="Core.Check.HardwareUnavailable" xml:space="preserve">
+    <value>この PC には、このチェックに必要なハードウェアがありません。</value>
+  </data>
+  <data name="Core.Dashboard.OnDemandNotRun" xml:space="preserve">
+    <value>未実行のオンデマンドテスト：{0} 件（{1}）</value>
+  </data>
+  <data name="Core.History.RecheckedOne" xml:space="preserve">
+    <value>このセッションで 1 回再チェックしました</value>
+  </data>
+  <data name="Core.History.RecheckedMany" xml:space="preserve">
+    <value>このセッションで {0} 回再チェックしました</value>
+  </data>
+  <data name="Core.History.DiskReclaimedMeta" xml:space="preserve">
+    <value>一時ファイルやキャッシュなどから解放</value>
+  </data>
+  <data name="Core.History.NoDiskCleanup" xml:space="preserve">
+    <value>この期間にディスククリーンアップは実行されていません</value>
+  </data>
+  <data name="Core.History.NoMemoryActions" xml:space="preserve">
+    <value>この期間にメモリ操作は実行されていません</value>
+  </data>
+  <data name="Core.Input.CantCheckHere" xml:space="preserve">
+    <value>このコンピューターでは入力を確認できません。</value>
+  </data>
+  <data name="Core.Input.TwoButtonNoWheel" xml:space="preserve">
+    <value>2 ボタンマウスにはホイールがありません。</value>
+  </data>
+  <data name="Core.Bios.SettingsUnreadable" xml:space="preserve">
+    <value>BIOS 設定を読み取れませんでした: {0}</value>
+  </data>
+  <data name="Core.Battery.ShutdownMessage" xml:space="preserve">
+    <value>Remote PC Diagnostics: バッテリーテストが 5% に達しました。この PC は 1 分後にシャットダウンします。</value>
+  </data>
+  <data name="Core.Battery.ActivePlanUnknown" xml:space="preserve">
+    <value>Windows はアクティブな電源プランを報告しませんでした。</value>
+  </data>
+  <data name="Core.Battery.SavePowerSettingsFailed" xml:space="preserve">
+    <value>Agent は変更前に電源設定を保存できなかったため、設定をそのままにしました。</value>
+  </data>
+  <data name="Core.Battery.DrainSettingsNotInPlace" xml:space="preserve">
+    <value>放電テストの電源設定は適用されていません（元に戻されました）。</value>
+  </data>
+  <data name="Core.Battery.ModeMaxLoad" xml:space="preserve">
+    <value>最大負荷（全コア・メモリ、画面オン）</value>
+  </data>
+  <data name="Core.Battery.ProjectedFullDetail" xml:space="preserve">
+    <value>測定されたエネルギーを消費した充電割合で割った値です。この負荷で 100% から 0% まで放電した場合に得られる容量を示します。</value>
+  </data>
+  <data name="Core.Battery.NextStepRecalibrate" xml:space="preserve">
+    <value>電源を抜かずに 100% まで充電し、バッテリー残量計を再調整してください。その後、バッテリーと電源プランを確認してください。</value>
+  </data>
+  <data name="Core.Battery.HeadlineShutOffFail" xml:space="preserve">
+    <value>PC が {0}% で電源オフになりました：バッテリーは表示された残量を供給できません</value>
+  </data>
+  <data name="Core.Battery.HeadlineShutOffWarn" xml:space="preserve">
+    <value>テストの停止基準 {1}% より前の {0}% で PC の電源が切れました</value>
+  </data>
+  <data name="Core.Battery.HeadlineTooLittleDrainedPoints" xml:space="preserve">
+    <value>{0} ポイント放電：残量計を判定するには少なすぎます</value>
+  </data>
+  <data name="Core.Battery.HeadlineTooLittleDrained" xml:space="preserve">
+    <value>放電量が少なすぎて残量計を判定できません</value>
+  </data>
+  <data name="Core.Battery.HeadlineDelivered" xml:space="preserve">
+    <value>満充電あたり {0} を供給（報告値 {2} の {1}）</value>
+  </data>
+  <data name="Core.Battery.EndReachedStop" xml:space="preserve">
+    <value>{0}% に到達：PC をシャットダウンしました</value>
+  </data>
+  <data name="Core.Battery.EndNotConfirmed" xml:space="preserve">
+    <value>{0}% で停止：{1}% でのシャットダウンが確認されませんでした</value>
+  </data>
+  <data name="Core.Battery.EndChargerConnected" xml:space="preserve">
+    <value>停止：充電器が接続されたままになりました</value>
+  </data>
+  <data name="Core.Battery.EndCancelled" xml:space="preserve">
+    <value>完了前の {0}% で停止しました</value>
+  </data>
+  <data name="Core.Battery.EndTimeLimit" xml:space="preserve">
+    <value>停止：このモードの最大実行時間に達しました</value>
+  </data>
+  <data name="Core.Battery.EndReadingsLost" xml:space="preserve">
+    <value>停止：バッテリーまたは Agent が応答しなくなりました</value>
+  </data>
+  <data name="Core.Battery.EndPcShutOff" xml:space="preserve">
+    <value>PC は {0}% で電源が切れました</value>
+  </data>
+  <data name="Core.Battery.EndAppClosed" xml:space="preserve">
+    <value>実行中に {0}% でアプリが終了しました</value>
+  </data>
+  <data name="Core.Battery.LogRowEvery" xml:space="preserve">
+    <value>{0} 分ごとに 1 行</value>
+  </data>
+  <data name="Core.Battery.StartOnBatteryOnly" xml:space="preserve">
+    <value>このテストはバッテリーを測定するため、バッテリー駆動時のみ開始できます。充電器を外してから再実行してください。</value>
+  </data>
+  <data name="Core.Battery.BatteryAtPercent" xml:space="preserve">
+    <value>バッテリー残量は {0}% です</value>
+  </data>
+  <data name="Core.Battery.ChargeBeforeTest" xml:space="preserve">
+    <value>少なくとも {0}% まで充電し（100% が最も正確です）、充電器を外してからテストを実行してください。</value>
+  </data>
+  <data name="Core.Battery.DrainNeedsAdmin" xml:space="preserve">
+    <value>実行中に PC をスリープさせない処理、電源設定の復元、および 5% でのシャットダウンには管理者権限が必要です。 </value>
+  </data>
+  <data name="Core.Battery.PowerRestoreAgentNoAnswer" xml:space="preserve">
+    <value>元に戻せませんでした：Agent が応答しませんでした。3 分以内に自動で復元されます。</value>
+  </data>
+  <data name="Core.Battery.PowerRestoredShuttingDown" xml:space="preserve">
+    <value>スリープ・画面・バッテリー設定を元に戻しました。終了 {0} 秒後に PC をシャットダウンします</value>
+  </data>
+  <data name="Core.Battery.PowerRestored" xml:space="preserve">
+    <value>テスト用にスリープ・画面・バッテリー設定を変更し、元に戻しました</value>
+  </data>
+  <data name="Core.Battery.AgentTooOld" xml:space="preserve">
+    <value>この PC の Agent はバッテリー放電テストに対応していません。RPCD を更新してから再実行してください。</value>
+  </data>
+  <data name="Core.Battery.AgentPowerFailed" xml:space="preserve">
+    <value>Agent による電源設定の変更に失敗しました（終了コード {0}）。</value>
+  </data>
+  <data name="Core.Battery.AgentAnswerNotPowerStatus" xml:space="preserve">
+    <value>Agent の応答は電源設定のステータスではありませんでした。</value>
+  </data>
+  <data name="Core.Battery.HpBiosPasswordSet" xml:space="preserve">
+    <value>この PC には BIOS セットアップパスワードが設定されているため、設定は BIOS セットアップ（起動時に F10）でのみ変更できます。</value>
+  </data>
+  <data name="Core.Battery.HpBiosUnreadable" xml:space="preserve">
+    <value>HP の BIOS 設定を読み取れませんでした（HP の WMI プロバイダーが応答しませんでした）: {0}</value>
+  </data>
+  <data name="Core.Cool.TjMaxReported" xml:space="preserve">
+    <value>CPU 報告の Tj max {0}</value>
+  </data>
+  <data name="Core.Cool.TjMaxAssumed" xml:space="preserve">
+    <value>Tj max 未報告のため {0} と仮定</value>
+  </data>
+  <data name="Core.Cool.IdleMeta" xml:space="preserve">
+    <value>上限 {0}（{1}）· 低負荷は {2} 未満</value>
+  </data>
+  <data name="Core.Cool.NoCpuTempHeadline" xml:space="preserve">
+    <value>非対応：この PC は CPU 温度を報告しません</value>
+  </data>
+  <data name="Core.Cool.NoCpuTempEmpty" xml:space="preserve">
+    <value>CPU 温度がないため、低負荷時の発熱を判定できません。</value>
+  </data>
+  <data name="Core.Cool.ThermalZoneNote" xml:space="preserve">
+    <value>CPU 温度は Windows のサーマルゾーンによる推定値であり、実際のチップ温度と数度異なる場合があります。</value>
+  </data>
+  <data name="Core.Cool.HotAtLowLoad" xml:space="preserve">
+    <value>低負荷時に高温：CPU 使用率 {2} 未満で {1} の間 {0} を超過（最高 {3}）</value>
+  </data>
+  <data name="Core.Cool.HotAtLowLoadNote" xml:space="preserve">
+    <value>作業なしで CPU がここまで高温になる場合は冷却系の問題が疑われます。通気口の詰まり、ファンやヒートシンクのほこり、ファンの停止、サーマルグリスの劣化を確認してください。</value>
+  </data>
+  <data name="Core.Cool.TooBusyToJudge" xml:space="preserve">
+    <value>負荷が高すぎて判定不可：CPU が終始高負荷（平均 {0}）だったため低負荷時の発熱を判定できませんでした。他のアプリを閉じて再実行してください</value>
+  </data>
+  <data name="Core.Cool.WarmAtLowLoad" xml:space="preserve">
+    <value>低負荷時にやや高温：通常 {0}、上限 {1}</value>
+  </data>
+  <data name="Core.Cool.WarmAtLowLoadNote" xml:space="preserve">
+    <value>通気口がふさがっていないか、PC が柔らかい面の上に置かれていないか確認してください。</value>
+  </data>
+  <data name="Core.Cool.IdlePassed" xml:space="preserve">
+    <value>合格：低負荷時は通常 {0}（上限 {1}）</value>
+  </data>
+  <data name="Core.Cool.LoadHotNoFan" xml:space="preserve">
+    <value>高負荷時に高温：CPU が {0} に達したため負荷を早期停止しました（ファン回転数の報告なし）</value>
+  </data>
+  <data name="Core.Cool.LoadHotNoFanNote" xml:space="preserve">
+    <value>冷却がフル負荷に追いつきませんでした。通気口とヒートシンクを清掃し、サーマルグリスを確認し、ファンの動作音を確認してください。</value>
+  </data>
+  <data name="Core.Cool.NoFanReadings" xml:space="preserve">
+    <value>ファン読取値なし：この PC はファン速度を報告しないため、ファン応答を確認できません（{0}）</value>
+  </data>
+  <data name="Core.Cool.NoFanReadingsNote" xml:space="preserve">
+    <value>負荷時にファンの音が大きくなるか確認するか、メーカー製ツールまたは BIOS で確認してください。</value>
+  </data>
+  <data name="Core.Cool.FanZeroRpm" xml:space="preserve">
+    <value>ファン無応答：{0} の間ずっと 0 RPM でした</value>
+  </data>
+  <data name="Core.Cool.FanZeroRpmNote" xml:space="preserve">
+    <value>ファンが固着、未接続、または故障している可能性があります。回転するか確認してください。ファンなしで動作するノート PC は性能低下や熱シャットダウンを起こします。</value>
+  </data>
+  <data name="Core.Cool.LoadHotNoIdleFan" xml:space="preserve">
+    <value>高負荷時に高温：ファンは {0} に達しましたが（低負荷時の比較値なし）、CPU が {1} に達し負荷を早期停止しました</value>
+  </data>
+  <data name="Core.Cool.LoadHotCleanNote" xml:space="preserve">
+    <value>冷却がフル負荷に追いつきませんでした。通気口とヒートシンクを清掃し、サーマルグリスを確認してください。</value>
+  </data>
+  <data name="Core.Cool.NoIdleFanReading" xml:space="preserve">
+    <value>低負荷時のファン読取値なし：負荷時にファンは {0} に達しました（{1}）が、回転数上昇を確認できませんでした</value>
+  </data>
+  <data name="Core.Cool.FanFlatHot" xml:space="preserve">
+    <value>ファン無応答：{1} の間ずっと約 {0} のままでした</value>
+  </data>
+  <data name="Core.Cool.FanFlatHotNote" xml:space="preserve">
+    <value>温度が上がってもファンが加速しませんでした。ファンの故障またはファン制御の不具合の可能性があります。メーカーの BIOS ファン設定を確認し、次にファン本体を確認してください。</value>
+  </data>
+  <data name="Core.Cool.FanFlatNoTemp" xml:space="preserve">
+    <value>ファンが加速しませんでした：負荷時約 {0}、比較できる CPU 温度が読み取れませんでした</value>
+  </data>
+  <data name="Core.Cool.LoadHotFanFlat" xml:space="preserve">
+    <value>高負荷時に高温：CPU が {0} に達し負荷を早期停止しました（ファンは約 {1} のまま）</value>
+  </data>
+  <data name="Core.Cool.FanPassedCool" xml:space="preserve">
+    <value>合格：{0}（十分に低く、ファンが加速する必要がありませんでした）</value>
+  </data>
+  <data name="Core.Cool.LoadHotFanResponded" xml:space="preserve">
+    <value>高負荷時に高温：{0} でしたが、CPU が {1} に達し負荷を早期停止しました</value>
+  </data>
+  <data name="Core.Cool.LoadHotFanRespondedNote" xml:space="preserve">
+    <value>ファンは反応していますが、冷却がフル負荷に追いつきません。通気口とヒートシンクを清掃し、サーマルグリスを確認してください。</value>
+  </data>
+  <data name="Core.Cool.StillHeating" xml:space="preserve">
+    <value>温度上昇継続：{0} でしたが、負荷終了までに CPU 温度が安定しませんでした（最後の {2} で +{1} °C）</value>
+  </data>
+  <data name="Core.Cool.StillHeatingNote" xml:space="preserve">
+    <value>正常な冷却であれば、フル負荷から約 1 分以内に温度が安定します。</value>
+  </data>
+  <data name="Core.Cool.FanControlNotSupported" xml:space="preserve">
+    <value>非対応：{0} では Windows アプリからファン速度を設定できないため、20%〜100% の段階テストは実行されませんでした</value>
+  </data>
+  <data name="Core.Cool.FanControlEmpty" xml:space="preserve">
+    <value>負荷時のファン応答で、ファンが発熱にどう追従するかを確認できます。</value>
+  </data>
+  <data name="Core.Cool.NoFanMaxSwitchNote" xml:space="preserve">
+    <value>この PC には Windows アプリから使える最大ファン回転スイッチがありません。ファン自体の異常ではなく、負荷時のファン応答で発熱への追従を確認できます。</value>
+  </data>
+  <data name="Core.Cool.StaysAutomatic" xml:space="preserve">
+    <value>設定どおりに読み戻されませんでした：自動のままです</value>
+  </data>
+  <data name="Core.Cool.HpFanMaxNotSwitchable" xml:space="preserve">
+    <value>ここでは切替不可：HP の BIOS は最大回転要求を受け付けますが自動のままです</value>
+  </data>
+  <data name="Core.Cool.FanMaxPassedNoRpm" xml:space="preserve">
+    <value>合格：ファンを最大にして元に戻しました（この PC はファン回転数を報告しないため、音が大きくなるか確認してください）</value>
+  </data>
+  <data name="Core.Cool.FanMaxPassedFromTo" xml:space="preserve">
+    <value>合格：最大設定でファンが {0} から {1} に上昇しました</value>
+  </data>
+  <data name="Core.Cool.FanMaxPassedReached" xml:space="preserve">
+    <value>合格：最大設定でファンが {0} に達しました</value>
+  </data>
+  <data name="Core.Cool.FanMaxDidNotSpeedUp" xml:space="preserve">
+    <value>最大設定でもファンが加速しませんでした：約 {0}{1}</value>
+  </data>
+  <data name="Core.Cool.FanMaxDidNotSpeedUpNote" xml:space="preserve">
+    <value>最大速度に設定すると、ファンは大幅に速く大きく回るはずです。ファンの詰まりや故障、および OMEN Gaming Hub による上書きがないか確認してください。</value>
+  </data>
+  <data name="Core.Cool.SamplesMeta" xml:space="preserve">
+    <value>{0} 秒ごとに 1 行：CPU °C、CPU 負荷 %、最速ファン RPM</value>
+  </data>
+  <data name="Core.Cool.AgentTooOld" xml:space="preserve">
+    <value>この PC の Agent はサーマルモード切替に対応していません。RPCD を更新してからテストを再実行してください。</value>
+  </data>
+  <data name="Core.Cool.NotThermalRequest" xml:space="preserve">
+    <value>それはサーマルモードのリクエストではありません。</value>
+  </data>
+  <data name="Core.Cool.ThermalModeError" xml:space="preserve">
+    <value>サーマルモードを読み取りまたは変更できませんでした: {0}</value>
+  </data>
+  <data name="Core.Cool.ThermalSaveFailed" xml:space="preserve">
+    <value>現在のサーマルモードを先に保存できなかったため、何も変更しませんでした。</value>
+  </data>
+  <data name="Core.Cool.NeedsAgent" xml:space="preserve">
+    <value>Agent が必要です：サーマルモードの切替には Agent のみが持つ管理者権限が必要です。</value>
+  </data>
+  <data name="Core.Cool.ProgressWatchingIdle" xml:space="preserve">
+    <value>低負荷時の CPU 温度を監視しています…</value>
+  </data>
+  <data name="Core.Cool.ProgressIdle" xml:space="preserve">
+    <value>低負荷時の発熱：{0} / {1}</value>
+  </data>
+  <data name="Core.Cool.ProgressLoad" xml:space="preserve">
+    <value>フル負荷時のファン応答：{0} / {1}</value>
+  </data>
+  <data name="Core.Cool.ProgressCool" xml:space="preserve">
+    <value>冷却中：{0} / {1}</value>
+  </data>
+  <data name="Core.Cool.InstallAgentToSwitch" xml:space="preserve">
+    <value>これらを切り替えるには、Agent をインストール（または管理者修復モードをオンに）してテストを再実行してください。</value>
+  </data>
+  <data name="Core.Cool.SetBalancedFirst" xml:space="preserve">
+    <value>{0} が「最適なパフォーマンス」に固定されないよう先に設定しました</value>
+  </data>
+  <data name="Core.Cool.DidNotReadBack" xml:space="preserve">
+    <value>設定どおりに読み戻されませんでした：{0} を表示</value>
+  </data>
+  <data name="Core.Cool.FollowsWindowsPowerMode" xml:space="preserve">
+    <value>{0} は Windows の電源モード（{1}）に連動して変化したため、その設定に従います。</value>
+  </data>
+  <data name="Core.Cool.RestoreRetryLater" xml:space="preserve">
+    <value>元に戻せませんでした。Agent が次回起動時に再試行します</value>
+  </data>
+  <data name="Core.Cool.RestoreFailedNote" xml:space="preserve">
+    <value>テスト前のモードをすべて元に戻せませんでした。設定 &gt; システム &gt; 電源（電源モード）およびメーカー製アプリを確認してください。</value>
+  </data>
+  <data name="Core.Cool.ModeFailedNote" xml:space="preserve">
+    <value>設定できない（または別の値として読み戻される）サーマルモードは、メーカーのファームウェアやサービスに原因があります。BIOS とメーカー製アプリを更新してください。</value>
+  </data>
+  <data name="Core.Cool.ProgressFanMax" xml:space="preserve">
+    <value>ファン最大：{0} / {1}</value>
+  </data>
+  <data name="Core.Cool.WinPowerModeNeedsBalanced" xml:space="preserve">
+    <value>Windows の電源モードは「バランス」電源プランでのみ利用可能ですが、この PC は別のプランを使用しています。</value>
+  </data>
+  <data name="Core.Cool.WinPowerModeNotReported" xml:space="preserve">
+    <value>Windows は電源モードを報告しませんでした。</value>
+  </data>
+  <data name="Core.Cool.NotWinPowerMode" xml:space="preserve">
+    <value>それは Windows の電源モードではありません。</value>
+  </data>
+  <data name="Core.Cool.WinPowerModeRefused" xml:space="preserve">
+    <value>Windows は電源モードを拒否しました（エラー {0}）。</value>
+  </data>
+  <data name="Core.Cool.LenovoNotOpen" xml:space="preserve">
+    <value>Lenovo のサーマルモード（Fn+Q、Lenovo Vantage）は他社アプリに公開されていないため、ここからは切り替えられません。</value>
+  </data>
+  <data name="Core.Cool.NoMakerThermalMode" xml:space="preserve">
+    <value>この PC には切り替え可能なメーカー製サーマルモードがありません。</value>
+  </data>
+  <data name="Core.Cool.HpUnknownProfile" xml:space="preserve">
+    <value>この HP PC は未知のサーマルプロファイル {0} を報告したため、切り替えませんでした。</value>
+  </data>
+  <data name="Core.Cool.NotHpProfile" xml:space="preserve">
+    <value>それは HP のサーマルプロファイルではありません。</value>
+  </data>
+  <data name="Core.Cool.HpBiosRefusedProfile" xml:space="preserve">
+    <value>HP の BIOS がプロファイルを拒否しました（{0}）。</value>
+  </data>
+  <data name="Core.Cool.HpWmiMissing" xml:space="preserve">
+    <value>この PC には HP の WMI インターフェイスがありません</value>
+  </data>
+  <data name="Core.Cool.HpBiosRefusedFan" xml:space="preserve">
+    <value>HP の BIOS がファン設定を拒否しました（{0}）。</value>
+  </data>
+  <data name="Core.Cool.DellBiosPasswordSet" xml:space="preserve">
+    <value>BIOS 管理者パスワードが設定されているため、Dell のサーマルモードは BIOS セットアップでのみ変更できます。</value>
+  </data>
+  <data name="Core.Cool.DellBiosRefusedMode" xml:space="preserve">
+    <value>Dell の BIOS がモードを拒否しました（ステータス {0}）。</value>
+  </data>
+  <data name="Core.Cool.DellBiosMissing" xml:space="preserve">
+    <value>この PC には Dell の BIOS 設定インターフェイスがありません。</value>
+  </data>
+  <data name="Core.Cool.DellBiosFailed" xml:space="preserve">
+    <value>Dell の BIOS 設定インターフェイスでエラーが発生しました（{0}）。</value>
+  </data>
+  <data name="Core.Bench.AiDiffPrecision" xml:space="preserve">
+    <value>精度が異なるため（変更前 {0}、変更後 {1}）、両者を比較できません。</value>
+  </data>
+  <data name="Core.Bench.AiDiffProvider" xml:space="preserve">
+    <value>Windows ML プロバイダーが異なるため（変更前 {0}、変更後 {1}）、両者を比較できません。</value>
+  </data>
+  <data name="Core.Bench.AiDiffChip" xml:space="preserve">
+    <value>変更前と変更後で異なるチップで測定されたため、比較できません。</value>
+  </data>
+  <data name="Core.Bench.DnsActionLabel" xml:space="preserve">
+    <value>Cloudflare・Google DNS：{0} ms（現在 {1} ms）</value>
+  </data>
+  <data name="Core.Bench.ImproveCreateDevDrive" xml:space="preserve">
+    <value>永続的な Dev Drive を作成（50 GB ReFS）</value>
+  </data>
+  <data name="Core.Bench.ImproveMoveCacheTitle" xml:space="preserve">
+    <value>{0} パッケージキャッシュを Dev Drive に移動</value>
+  </data>
+  <data name="Core.Bench.ImproveMoveCacheDetail" xml:space="preserve">
+    <value>ユーザー環境変数 {0} を Dev Drive 上のフォルダーに設定し、復元で Dev Drive のパフォーマンスモードを活用できるようにします。</value>
+  </data>
+  <data name="Core.Bench.ImproveRaiseAcCpu" xml:space="preserve">
+    <value>電源接続時の最大プロセッサ状態を {0}% から 100% に引き上げる</value>
+  </data>
+  <data name="Core.Bench.ImproveSwitchBalancedTitle" xml:space="preserve">
+    <value>電源プランを省電力からバランスに切り替える</value>
+  </data>
+  <data name="Core.Bench.ImproveSwitchBalancedDetail" xml:space="preserve">
+    <value>ビルド、ブラウジング、ディスク処理中の省電力スロットリングを防ぎます。</value>
+  </data>
+  <data name="Core.Bench.ImproveStorageSenseDetail" xml:space="preserve">
+    <value>一時ファイルを自動的に整理し、SSD の空き容量とディスク応答速度を良好に保ちます。</value>
+  </data>
+  <data name="Core.Bench.ImproveCleanTempDetail" xml:space="preserve">
+    <value>ディスク応答時間を測定する前に、Windows およびユーザーの一時フォルダーを消去して空き容量を確保します。</value>
+  </data>
+  <data name="Core.Bench.ImprovePublicDnsTitle" xml:space="preserve">
+    <value>高速なパブリック DNS（Cloudflare / Google）に切り替える</value>
+  </data>
+  <data name="Core.Bench.ImprovePublicDnsDetail" xml:space="preserve">
+    <value>ISP の DNS が遅い場合、Web サイトの名前解決（DNS）やページ読み込みを高速化できます。</value>
+  </data>
+  <data name="Core.Bench.StepIdle" xml:space="preserve">
+    <value>アイドル時のバックグラウンド動作を測定しています（{0} 秒）…</value>
+  </data>
+  <data name="Core.Bench.StepIdleResources" xml:space="preserve">
+    <value>使用中メモリとバックグラウンドプロセスを測定しています（{0} 秒）…</value>
+  </data>
+  <data name="Core.Bench.StepSnapshot" xml:space="preserve">
+    <value>ディスク空き容量とバックグラウンド項目を測定しています…</value>
+  </data>
+  <data name="Core.Bench.StepProgramStart" xml:space="preserve">
+    <value>Windows プログラムの起動速度を測定しています…</value>
+  </data>
+  <data name="Core.Bench.StepCSharpBuild" xml:space="preserve">
+    <value>C# クリーンビルドベンチマークを実行しています（コールド・ウォーム）…</value>
+  </data>
+  <data name="Core.Bench.StepAiGpu" xml:space="preserve">
+    <value>GPU 上の AI トークン/秒を測定しています（Windows ML）…</value>
+  </data>
+  <data name="Core.Bench.StepAiNpu" xml:space="preserve">
+    <value>NPU 上の AI トークン/秒を測定しています（Windows ML）…</value>
+  </data>
+  <data name="Core.Bench.BootNotRecordedYet" xml:space="preserve">
+    <value>Windows は再起動後の起動時間をまだ記録していません（サインイン後数分で記録されます）</value>
+  </data>
+  <data name="Core.Bench.BootNoneRecorded" xml:space="preserve">
+    <value>Windows はこの PC の起動時間をまだ記録していません</value>
+  </data>
+  <data name="Core.Bench.ExperimentComplete" xml:space="preserve">
+    <value>実験完了：{1} 件中 {0} 件の改善を適用し、変更前 → 変更後を記録しました。</value>
+  </data>
+  <data name="Core.Bench.SkippedDevDriveFailed" xml:space="preserve">
+    <value>永続的な Dev Drive の作成に失敗したためスキップしました。</value>
+  </data>
+  <data name="Core.Bench.SkippedNoDevDrive" xml:space="preserve">
+    <value>Dev Drive がマウントされていないためスキップしました。</value>
+  </data>
+  <data name="Core.Bench.UseDevDriveAfterTitle" xml:space="preserve">
+    <value>変更後ビルドに Dev Drive（{0}）を使用</value>
+  </data>
+  <data name="Core.Bench.UseDevDriveAfterDetail" xml:space="preserve">
+    <value>既存の Dev Drive {0} で変更後ビルドを実行します。</value>
+  </data>
+  <data name="Core.Bench.InstallRunAfterSdk" xml:space="preserve">
+    <value>{0} をインストールして変更後テストを実行</value>
+  </data>
+  <data name="Core.Bench.DevBusyPcWarning" xml:space="preserve">
+    <value>開発者向けクリーンビルドは数分間 CPU とディスクをフル稼働させます。PC の操作に影響が出ます。</value>
+  </data>
+  <data name="Core.Bench.DevNoteBattery" xml:space="preserve">
+    <value>バッテリー駆動で実行されました。比較可能なスコアには電源接続が必要です。</value>
+  </data>
+  <data name="Core.Bench.DevNotePowerSaver" xml:space="preserve">
+    <value>省電力プランが有効です。比較可能なスコアにはバランス電源プラン（バッテリーと電源プランチェック）に切り替えてください。</value>
+  </data>
+  <data name="Core.Bench.DevNoteThermalThrottle" xml:space="preserve">
+    <value>実行中に CPU のサーマルスロットリングが検出されたため、ベースライン比較から除外されました。</value>
+  </data>
+  <data name="Core.Bench.DevDriveDidNotComplete" xml:space="preserve">
+    <value>Dev Drive 比較は完了しませんでした。</value>
+  </data>
+  <data name="Core.Bench.DevNeedsSdk" xml:space="preserve">
+    <value>C# クリーンビルドベンチマークには .NET SDK {0} 以降が必要です（この PC は {1}）。</value>
+  </data>
+  <data name="Core.Bench.DevDriveNeedsWin11Build" xml:space="preserve">
+    <value>Windows 11 ビルド {0}.{1} 以降が必要です（この PC：{2}）。</value>
+  </data>
+  <data name="Core.Bench.DevDriveDisabled" xml:space="preserve">
+    <value>Dev Drive はポリシーで無効になっているか、この Windows ビルドでは利用できません。</value>
+  </data>
+  <data name="Core.Bench.DevDriveNeedsSpace" xml:space="preserve">
+    <value>一時 VHDX 用に少なくとも {0} GB の空き容量が必要です（空き {1} GB）。</value>
+  </data>
+  <data name="Core.Bench.DevDrivePlugInAc" xml:space="preserve">
+    <value>Dev Drive 比較を実行する前に電源アダプターを接続してください。</value>
+  </data>
+  <data name="Core.Bench.DevSolutionNotFound" xml:space="preserve">
+    <value>選択したソリューション/プロジェクトファイルが見つからないか、.sln / .slnx / .csproj ファイルではありません。</value>
+  </data>
+  <data name="Core.Bench.DevLowTempSpace" xml:space="preserve">
+    <value>実行できませんでした：一時ボリュームの空き容量が {0} GB しかありません（最低 {1} GB 必要）。</value>
+  </data>
+  <data name="Core.Bench.DevGlobalJsonUnreadable" xml:space="preserve">
+    <value>実行できませんでした：{0} を JSON として読み取れないため、.NET {1} SDK を選択できませんでした。</value>
+  </data>
+  <data name="Core.Bench.DevWrongSdkSelected" xml:space="preserve">
+    <value>実行できませんでした：dotnet は {2} で .NET {1} SDK ではなく SDK {0} を選択しました。.NET {1} SDK をインストールするか global.json を確認してください。</value>
+  </data>
+  <data name="Core.Bench.DevStepRestore" xml:space="preserve">
+    <value>C# リストア時間を測定しています（ビルドスコアとは別計上）…</value>
+  </data>
+  <data name="Core.Bench.DevStepCold" xml:space="preserve">
+    <value>C# コールドクリーンビルドを実行しています（{0} 回）…</value>
+  </data>
+  <data name="Core.Bench.DevStepWarm" xml:space="preserve">
+    <value>C# ウォームクリーンビルドを実行しています（{0} 回）…</value>
+  </data>
+  <data name="Core.Bench.DevStepWarmAv" xml:space="preserve">
+    <value>一時的な Defender 除外付きで C# ウォームクリーンビルドを実行しています（{0} 回）…</value>
+  </data>
+  <data name="Core.Bench.DevStepPrepNtfs" xml:space="preserve">
+    <value>NTFS 上に固定 C# ソースを準備しています…</value>
+  </data>
+  <data name="Core.Bench.DevStepNtfsCold" xml:space="preserve">
+    <value>NTFS 上の C# コールドクリーンビルドを測定しています（{0} 回）…</value>
+  </data>
+  <data name="Core.Bench.DevStepNtfsWarm" xml:space="preserve">
+    <value>NTFS 上の C# ウォームクリーンビルドを測定しています（{0} 回）…</value>
+  </data>
+  <data name="Core.Bench.DevStepNtfsWarmAv" xml:space="preserve">
+    <value>Defender 除外付きで NTFS 上の C# ウォームビルドを測定しています（{0} 回）…</value>
+  </data>
+  <data name="Core.Bench.DevNtfsAvRefused" xml:space="preserve">
+    <value>NTFS + AV 除外：Windows が一時除外を拒否しました</value>
+  </data>
+  <data name="Core.Bench.DevStepCreateTempDevDrive" xml:space="preserve">
+    <value>Agent 経由で一時 50 GB Dev Drive VHDX を作成しています…</value>
+  </data>
+  <data name="Core.Bench.DevCreateTempDevDriveFailed" xml:space="preserve">
+    <value>一時 Dev Drive を作成できませんでした。</value>
+  </data>
+  <data name="Core.Bench.DevStepPrepDevDrive" xml:space="preserve">
+    <value>一時 Dev Drive 上に固定 C# ソースを準備しています…</value>
+  </data>
+  <data name="Core.Bench.DevStepDevDriveCold" xml:space="preserve">
+    <value>Dev Drive 上の C# コールドクリーンビルドを測定しています（{0} 回）…</value>
+  </data>
+  <data name="Core.Bench.DevStepDevDriveWarm" xml:space="preserve">
+    <value>Dev Drive 上の C# ウォームクリーンビルドを測定しています（{0} 回）…</value>
+  </data>
+  <data name="Core.Bench.DevStepDevDriveWarmAv" xml:space="preserve">
+    <value>Defender 除外付きで Dev Drive 上の C# ウォームビルドを測定しています（{0} 回）…</value>
+  </data>
+  <data name="Core.Bench.DevDriveAvRefused" xml:space="preserve">
+    <value>Dev Drive + AV 除外：Windows が一時除外を拒否しました</value>
+  </data>
+  <data name="Core.Bench.DevToolFailed" xml:space="preserve">
+    <value>実行できませんでした：{0} が失敗しました（{1}）。</value>
+  </data>
+  <data name="Core.Bench.DevToolFailedDetail" xml:space="preserve">
+    <value>実行できませんでした：{0} が失敗しました（{1}）。{2}</value>
+  </data>
+  <data name="Core.Bench.DevDriveRequiresWin11" xml:space="preserve">
+    <value>Dev Drive には Windows 11（ビルド 22621.2338 以降）が必要です。</value>
+  </data>
+  <data name="Core.Bench.DevDriveUnsupportedWin" xml:space="preserve">
+    <value>このバージョンの Windows は Dev Drive をサポートしていません。</value>
+  </data>
+  <data name="Core.Bench.SpeedoDiffBrowser" xml:space="preserve">
+    <value>ブラウザーが異なるため（変更前 {0}、変更後 {1}）、総合スコアから除外されました。</value>
+  </data>
+  <data name="Core.Bench.SpeedoDiffVersion" xml:space="preserve">
+    <value>Speedometer のバージョンが異なるため（変更前 {0}、変更後 {1}）、総合スコアから除外されました。</value>
+  </data>
+  <data name="Core.Bench.SpeedoDiffLaunchMode" xml:space="preserve">
+    <value>起動モードが異なるため（変更前 {0}、変更後 {1}）、総合スコアから除外されました。</value>
+  </data>
+  <data name="Core.Bench.SpeedoBundledNoIndex" xml:space="preserve">
+    <value>同梱の Speedometer アーカイブに index.html が含まれていません。</value>
+  </data>
+  <data name="Core.Bench.SpeedoBundledExtractFailed" xml:space="preserve">
+    <value>同梱の Speedometer アーカイブを展開できませんでした: {0}</value>
+  </data>
+  <data name="Core.Bench.SpeedoNotInstalled" xml:space="preserve">
+    <value>Speedometer 3 のアセットはこの PC にインストールされていません。</value>
+  </data>
+  <data name="Core.Bench.SpeedoDownloadHttp" xml:space="preserve">
+    <value>Speedometer 3 をダウンロードできませんでした（HTTP {0}）。</value>
+  </data>
+  <data name="Core.Bench.SpeedoDownloadNoIndex" xml:space="preserve">
+    <value>ダウンロードした Speedometer アーカイブに index.html が含まれていません。</value>
+  </data>
+  <data name="Core.Bench.SpeedoDownloadFailed" xml:space="preserve">
+    <value>Speedometer 3 をダウンロードできませんでした: {0}</value>
+  </data>
+  <data name="Core.Bench.SpeedoAttachFailed" xml:space="preserve">
+    <value>{0} のベンチマークタブに接続できませんでした。</value>
+  </data>
+  <data name="Core.Bench.SpeedoBrowserError" xml:space="preserve">
+    <value>Speedometer 3 はブラウザー内のエラーで停止しました。</value>
+  </data>
+  <data name="Core.Bench.SpeedoTimedOut" xml:space="preserve">
+    <value>Speedometer は {0} 分後にタイムアウトしました。</value>
+  </data>
+  <data name="Core.Undo.JournalUnread" xml:space="preserve">
+    <value>元に戻す履歴を読み取れませんでした: {0}</value>
+  </data>
+  <data name="Core.Undo.JournalSaveFailed" xml:space="preserve">
+    <value>元に戻す履歴を保存できませんでした: {0}</value>
+  </data>
+  <data name="Core.Undo.RegNotAllowed" xml:space="preserve">
+    <value>そのレジストリ値はこのアプリが変更する対象ではないため、そのままにしました。</value>
+  </data>
+  <data name="Core.Undo.RegNotKept" xml:space="preserve">
+    <value>Windows は元の値を保持しませんでした（管理者権限が必要か、組織によって管理されています）。</value>
+  </data>
+  <data name="Core.Undo.GroupRemovedAppsDesc" xml:space="preserve">
+    <value>Microsoft Store から再インストールします（インターネットが必要）</value>
+  </data>
+  <data name="Core.Undo.GroupDefenderDesc" xml:space="preserve">
+    <value>Defender のスキャン対象から除外されたフォルダーとプロセス</value>
+  </data>
+  <data name="Core.Undo.GroupStartupDesc" xml:space="preserve">
+    <value>スタートアッププログラム、Windows サービス、タスクスケジューラ</value>
+  </data>
+  <data name="Core.Undo.GroupDevDriveDesc" xml:space="preserve">
+    <value>永続的な Dev Drive と移動済みの開発者キャッシュ</value>
+  </data>
+  <data name="Core.Undo.GroupBrowsersDesc" xml:space="preserve">
+    <value>ブラウザー設定、バックグラウンドモード、ブロック済み拡張機能</value>
+  </data>
+  <data name="Core.Undo.GroupPowerDesc" xml:space="preserve">
+    <value>電源プラン、プロセッサ制限、高速スタートアップ、休止状態、スリープ解除設定</value>
+  </data>
+  <data name="Core.Undo.GroupNetworkDesc" xml:space="preserve">
+    <value>アダプターの DNS サーバーとシステムプロキシ設定</value>
+  </data>
+  <data name="Core.Undo.GroupSecurityDesc" xml:space="preserve">
+    <value>Windows セキュリティ設定とカメラ/マイクのプライバシー</value>
+  </data>
+  <data name="Core.Undo.GroupAudioDesc" xml:space="preserve">
+    <value>オーディオデバイス、アプリのミュート状態、既定のプリンター</value>
+  </data>
+  <data name="Core.Undo.GroupSystemDesc" xml:space="preserve">
+    <value>レジストリ調整、視覚効果、仮想メモリ</value>
+  </data>
+  <data name="Core.Undo.DefenderExclusionRefused" xml:space="preserve">
+    <value>Windows は除外の削除を許可しませんでした。</value>
+  </data>
+  <data name="Core.Undo.SettingNotRecorded" xml:space="preserve">
+    <value>元の設定が記録されていないため、そのままにしました。</value>
+  </data>
+  <data name="Core.Undo.HiberFullRestored" xml:space="preserve">
+    <value>休止状態ファイルをフルサイズに戻しました。休止状態が再び利用可能です。</value>
+  </data>
+  <data name="Core.Undo.HiberRefused" xml:space="preserve">
+    <value>Windows は休止状態ファイルの復元を許可しませんでした。</value>
+  </data>
+  <data name="Core.Undo.ServiceProtectedChange" xml:space="preserve">
+    <value>そのサービスは保護されているため変更できません。</value>
+  </data>
+  <data name="Core.Undo.ServiceProtectedStop" xml:space="preserve">
+    <value>そのサービスは保護されているため停止できません。</value>
+  </data>
+  <data name="Core.Undo.ServiceTimeout" xml:space="preserve">
+    <value>Windows はサービスの変更を時間内に確認できませんでした。</value>
+  </data>
+  <data name="Core.Undo.BrowserRestoreFailed" xml:space="preserve">
+    <value>{1} の {0} 設定を復元できませんでした。</value>
+  </data>
+  <data name="Core.Undo.PowerPlanNotRecorded" xml:space="preserve">
+    <value>元の電源プランが記録されていません。</value>
+  </data>
+  <data name="Core.Undo.PowerPlanSwitchFailed" xml:space="preserve">
+    <value>電源プランを元に戻せませんでした。</value>
+  </data>
+  <data name="Core.Undo.PowerSettingNotAllowed" xml:space="preserve">
+    <value>その電源設定は許可リストにないため、そのままにしました。</value>
+  </data>
+  <data name="Core.Undo.CpuStateNotRecorded" xml:space="preserve">
+    <value>以前のプロセッサ状態の値が記録されていません。</value>
+  </data>
+  <data name="Core.Undo.AcCpuStateRestored" xml:space="preserve">
+    <value>電源接続時の最大プロセッサ状態を {0}% に復元しました。</value>
+  </data>
+  <data name="Core.Undo.EnvVarNotAllowed" xml:space="preserve">
+    <value>環境変数「{0}」は許可リストにないため、そのままにしました。</value>
+  </data>
+  <data name="Core.Undo.EnvVarRemoved" xml:space="preserve">
+    <value>ユーザー環境変数 {0} を削除しました（既定のキャッシュ場所に戻ります）。</value>
+  </data>
+  <data name="Core.Undo.DevDriveNotManaged" xml:space="preserve">
+    <value>永続的な Dev Drive VHDX パスは RPCD 管理対象外のため、そのままにしました。</value>
+  </data>
+  <data name="Core.Undo.DevDriveNeedsAgent" xml:space="preserve">
+    <value>永続的な Dev Drive を切り離して削除するには管理者 Agent が必要です。</value>
+  </data>
+  <data name="Core.Undo.DevDriveRemoved" xml:space="preserve">
+    <value>永続的な Dev Drive を切り離して削除しました（{0}）。</value>
+  </data>
+  <data name="Core.Undo.DevDriveRemoveFailed" xml:space="preserve">
+    <value>永続的な Dev Drive を切り離して削除できませんでした。</value>
+  </data>
+  <data name="Core.Undo.AudioUnavailable" xml:space="preserve">
+    <value>このセッションではサウンド設定を変更できません。</value>
+  </data>
+  <data name="Core.Undo.DeviceNotRecorded" xml:space="preserve">
+    <value>デバイスが記録されていないため、そのままにしました。</value>
+  </data>
+  <data name="Core.Undo.DeviceWakeRefused" xml:space="preserve">
+    <value>Windows が許可しませんでした（管理者権限が必要か、デバイスが接続されていません）。</value>
+  </data>
+  <data name="Core.Undo.TaskNotRecorded" xml:space="preserve">
+    <value>スケジュールされたタスクが記録されていないため、そのままにしました。</value>
+  </data>
+  <data name="Core.Undo.WakeTimerRefused" xml:space="preserve">
+    <value>Windows が許可しませんでした（管理者権限が必要か、スケジュールされたタスクが存在しません）。</value>
+  </data>
+  <data name="Core.Undo.BatteryNotRecorded" xml:space="preserve">
+    <value>元のバッテリー設定が記録されていないため、そのままにしました。</value>
+  </data>
+  <data name="Core.Undo.DriveLetterNotRecorded" xml:space="preserve">
+    <value>ドライブ文字が記録されていないため、システムの保護をそのままにしました。</value>
+  </data>
+  <data name="Core.Undo.ShadowLimitNotRecorded" xml:space="preserve">
+    <value>以前の復元ポイント保存上限が記録されていないため、そのままにしました。</value>
+  </data>
+  <data name="Core.Undo.ShadowStorageRestored" xml:space="preserve">
+    <value>{0}: の復元ポイント保存容量を {1} に戻しました。</value>
+  </data>
+  <data name="Core.Undo.TaskNotAllowed" xml:space="preserve">
+    <value>そのタスクはこのアプリが変更する対象ではないため、そのままにしました。</value>
+  </data>
+  <data name="Core.Undo.TaskNoLongerExists" xml:space="preserve">
+    <value>そのタスクは存在しません（アプリと一緒に削除されました）。元に戻す対象はありません。</value>
+  </data>
+  <data name="Core.Undo.TaskNotReenabled" xml:space="preserve">
+    <value>タスクを再び有効にできませんでした。 </value>
+  </data>
+  <data name="Core.Undo.NeedsAdmin" xml:space="preserve">
+    <value>元に戻せませんでした（管理者権限が必要です）。</value>
+  </data>
+  <data name="Core.Sensor.NeedsAgent" xml:space="preserve">
+    <value>Agent が必要です：デバイスマネージャーは Agent 経由で読み取られます。</value>
+  </data>
+  <data name="Core.Sensor.LocationAccessDenied" xml:space="preserve">
+    <value>アクセス拒否：設定 &gt; プライバシーとセキュリティ &gt; 位置情報 で位置情報がオフになっています</value>
+  </data>
+  <data name="Core.Sensor.ReadyUnreadable" xml:space="preserve">
+    <value>準備完了ですが、読取値を取得できませんでした</value>
+  </data>
+  <data name="Core.Sensor.CardMeta" xml:space="preserve">
+    <value>自動回転、自動明るさ調整、接近時ウェイクを制御するモーション・光・人感・ヒンジセンサー</value>
+  </data>
+  <data name="Core.Sensor.EmptyNone" xml:space="preserve">
+    <value>Windows はこの PC にセンサーを検出していません。ほとんどのデスクトップ PC と多くのノート PC には搭載されていません。</value>
+  </data>
+  <data name="Core.Sensor.DriverProblemMeta" xml:space="preserve">
+    <value>センサーハブやセンサーが起動しないと自動回転・自動明るさ・人感機能が動作しません。デバイスマネージャーとドライバーから再インストールできます</value>
+  </data>
+  <data name="Core.Sensor.DriverOkMeta" xml:space="preserve">
+    <value>デバイスマネージャー内のセンサー、センサーハブ、カバー開閉スイッチ</value>
+  </data>
+  <data name="Core.Sensor.TestTiltInstr" xml:space="preserve">
+    <value>ボールが動き 3 軸すべてにチェックが付くまで、PC を前後・左右に傾け、平置きまたは立ててください（{0} 秒以内）。</value>
+  </data>
+  <data name="Core.Sensor.TestLightInstr" xml:space="preserve">
+    <value>光センサー（通常は画面上部のカメラ横）を手で覆い、明るさが半分以下になったら離してください。</value>
+  </data>
+  <data name="Core.Sensor.TestPresenceInstr" xml:space="preserve">
+    <value>PC の前に座ってください。センサーが検知すると自動で合格になります。「誰もいません」のままなら近づき、検知されない場合は「いいえ」を選んでください。</value>
+  </data>
+  <data name="Core.Sensor.NoLightSensor" xml:space="preserve">
+    <value>この PC には光センサーがありません。</value>
+  </data>
+  <data name="Core.Sensor.NoPresenceSensor" xml:space="preserve">
+    <value>この PC には人感センサーまたは近接センサーがありません。</value>
+  </data>
+  <data name="Core.Sensor.UserSaidNotWorking" xml:space="preserve">
+    <value>ユーザーが動作しないと回答しました。</value>
+  </data>
+  <data name="Core.Sensor.LightNoReadings" xml:space="preserve">
+    <value>光センサーから読取値が送信されませんでした。</value>
+  </data>
+  <data name="Core.Sensor.LightTooDark" xml:space="preserve">
+    <value>暗すぎて判定できません（最大 {0}）：照明をつけて再試行してください。</value>
+  </data>
+  <data name="Core.Sensor.LightDidNotDrop" xml:space="preserve">
+    <value>明るさが半分以下になりませんでした（{0} から最低 {1}）。</value>
+  </data>
+  <data name="Core.Sensor.TestNotRunSummary" xml:space="preserve">
+    <value>傾き、光センサー遮蔽、人感センサーを確認</value>
+  </data>
+  <data name="Core.Sensor.NoTestableSensors" xml:space="preserve">
+    <value>この PC にはテスト可能なセンサーがありません</value>
+  </data>
+  <data name="Core.Sensor.PresenceUse" xml:space="preserve">
+    <value>接近時にスリープ解除、離席時にロック</value>
+  </data>
+  <data name="Core.Sensor.AnswerUnreadable" xml:space="preserve">
+    <value>センサーの応答を読み取れませんでした: {0}</value>
+  </data>
+  <data name="Core.Sensor.WindowsOnly" xml:space="preserve">
+    <value>センサーは Windows でのみ読み取れます。</value>
+  </data>
+  <data name="Core.Sensor.ApuFriendlyLabel" xml:space="preserve">
+    <value>CPU 温度（内蔵グラフィックスからの推定値）</value>
+  </data>
+  <data name="Core.Sensor.DriverMissingNote" xml:space="preserve">
+    <value>CPU 温度の取得にはこの PC で利用できないセンサードライバーが必要です。</value>
+  </data>
+  <data name="Core.Sensor.ProviderUnavailable" xml:space="preserve">
+    <value>このプラットフォームではセンサープロバイダーを利用できません</value>
+  </data>
+  <data name="Core.Sensor.TempMonitorStartFailed" xml:space="preserve">
+    <value>この PC で温度監視を開始できませんでした。</value>
+  </data>
+  <data name="Core.Sensor.SomeReadingsNeedAdmin" xml:space="preserve">
+    <value>一部の読取値には管理者権限が必要なため表示されない場合があります。</value>
+  </data>
+  <data name="Core.Platform.RawInputRefused" xml:space="preserve">
+    <value>Windows が Raw Input の報告を拒否しました。</value>
+  </data>
+  <data name="Core.Platform.SensorApiUnavailable" xml:space="preserve">
+    <value>Windows センサー API を利用できません（0x{0}）。</value>
+  </data>
+  <data name="Core.Platform.SensorListFailed" xml:space="preserve">
+    <value>Windows はセンサーを一覧表示できませんでした（0x{0}）。</value>
+  </data>
+  <data name="Core.Display.ConnectedInactive" xml:space="preserve">
+    <value>接続されていますが、システムは何も表示していません</value>
+  </data>
+  <data name="Core.Display.BelowNative" xml:space="preserve">
+    <value>{0} で動作中（ネイティブ解像度 {1} 未満）</value>
+  </data>
+  <data name="Core.Display.BelowMaxRefresh" xml:space="preserve">
+    <value>{0} で動作中（最大 {1} 対応）</value>
+  </data>
+  <data name="Core.Display.ColorDepth" xml:space="preserve">
+    <value>色深度：チャネルあたり {0} ビット</value>
+  </data>
+  <data name="Core.Display.PrimaryMeta" xml:space="preserve">
+    <value>プライマリ：{0}（{1} {2}）</value>
+  </data>
+  <data name="Core.Display.AllMonitorsMeta" xml:space="preserve">
+    <value>システムが認識するすべてのモニターの接続端子、解像度、スケーリング、HDR</value>
+  </data>
+  <data name="Core.Display.NoDisplayEmpty" xml:space="preserve">
+    <value>ディスプレイが検出されません。モニターのない PC でもチェックは実行できます。出力をテストするにはモニターを接続してください。</value>
+  </data>
+  <data name="Core.Display.EdidNotFoundBuiltIn" xml:space="preserve">
+    <value>未検出（一部の内蔵画面では正常です）</value>
+  </data>
+  <data name="Core.Display.OutputsInactiveMeta" xml:space="preserve">
+    <value>システムはモニターを認識していますが映像を出していません。ディスプレイ設定（拡張または複製）やモニターの入力切替を確認してください</value>
+  </data>
+  <data name="Core.Display.OutputsMeta" xml:space="preserve">
+    <value>グラフィックスドライバーが報告する各端子と接続機器です。映像出力チェックで各ポートをテストできます</value>
+  </data>
+  <data name="Core.Display.SystemLogUnreadable" xml:space="preserve">
+    <value>システムログを読み取れませんでした。</value>
+  </data>
+  <data name="Core.Display.NoDriverResets" xml:space="preserve">
+    <value>過去 {0} 日間にディスプレイドライバーのリセットはありません</value>
+  </data>
+  <data name="Core.Display.NoDriverResetsMeta" xml:space="preserve">
+    <value>画面が一瞬暗転して復帰する現象がドライバーリセットです。記録はありません</value>
+  </data>
+  <data name="Core.Display.DriverResetsMeta" xml:space="preserve">
+    <value>各リセットと該当するグラフィックスアダプター・ディスプレイです。「クラッシュと予期しない再起動」でドライバーバージョンと関連付けられます</value>
+  </data>
+  <data name="Core.Display.NoDriverResetsEmpty" xml:space="preserve">
+    <value>ディスプレイドライバーのリセットは記録されていません。</value>
+  </data>
+  <data name="Core.Display.BiosNoneOff" xml:space="preserve">
+    <value>BIOS で無効化された映像出力はありません</value>
+  </data>
+  <data name="Core.Display.BiosNoSwitches" xml:space="preserve">
+    <value>BIOS に映像出力の切替設定はありません</value>
+  </data>
+  <data name="Core.Display.BiosOffMeta" xml:space="preserve">
+    <value>PC のファームウェア設定でオフになっています。そこで再びオンにするまで映像は出力されません（読み取り専用）</value>
+  </data>
+  <data name="Core.Display.ColorWaiting" xml:space="preserve">
+    <value>{0} のカラー番号の入力待ち</value>
+  </data>
+  <data name="Core.Display.ColorNotChecked" xml:space="preserve">
+    <value>{0} のカラー番号は未確認</value>
+  </data>
+  <data name="Core.Display.ScreensCantBlankHere" xml:space="preserve">
+    <value>ここからは画面をオフにできません。</value>
+  </data>
+  <data name="Core.Display.OutputWaiting" xml:space="preserve">
+    <value>各映像ポート（HDMI、DisplayPort、USB-C、VGA、ドックなど）にモニターを順番に接続し、「完了」を押してください。</value>
+  </data>
+  <data name="Core.Display.OutputAsk" xml:space="preserve">
+    <value>各ポートで映像が表示されましたか？すべてのポートについて「はい」または「いいえ」で回答してください。</value>
+  </data>
+  <data name="Core.Display.OutputPassedWarn" xml:space="preserve">
+    <value>警告付きで合格：{0} で映像が表示されました</value>
+  </data>
+  <data name="Core.Display.OutputPassed" xml:space="preserve">
+    <value>合格：{0} をテストし、すべてで映像が表示されました。</value>
+  </data>
+  <data name="Core.Display.AnswerUnreadable" xml:space="preserve">
+    <value>ディスプレイの応答を読み取れませんでした: {0}</value>
+  </data>
+  <data name="Core.Display.WindowsOnly" xml:space="preserve">
+    <value>ディスプレイは Windows でのみ読み取れます。</value>
+  </data>
+  <data name="Core.Display.EdidBadHeader" xml:space="preserve">
+    <value>モニター識別情報（EDID）が破損しています（先頭ヘッダーが不正です）</value>
+  </data>
+  <data name="Core.Display.EdidBadChecksum" xml:space="preserve">
+    <value>モニター識別情報（EDID）のチェックサムが一致しません</value>
+  </data>
+  <data name="Core.GpuMem.ListFailed" xml:space="preserve">
+    <value>グラフィックスチップを一覧表示できませんでした: {0}</value>
+  </data>
+  <data name="Core.GpuMem.NotSupportedNonWin" xml:space="preserve">
+    <value>非対応：使用可能なドライバーを持つグラフィックスチップが見つかりませんでした。グラフィックスドライバーをインストールまたは更新して再試行してください。</value>
+  </data>
+  <data name="Core.GpuMem.NotSupportedWin" xml:space="preserve">
+    <value>非対応：Windows がこのアプリにグラフィックスチップを提供していません（基本レンダリングドライバーまたはリモートデスクトップのみ）</value>
+  </data>
+  <data name="Core.GpuMem.NoneTested" xml:space="preserve">
+    <value>グラフィックスチップをテストできませんでした: {0}</value>
+  </data>
+  <data name="Core.GpuMem.PartialTested" xml:space="preserve">
+    <value>エラーはありませんでしたが、{2} 中 {0}（{1}）しかテストできませんでした。他のアプリやゲームを閉じて再実行してください</value>
+  </data>
+  <data name="Core.GpuMem.DriverResetHeadline" xml:space="preserve">
+    <value>不合格：テスト中にグラフィックスドライバーが応答を停止しました（デバイス削除）</value>
+  </data>
+  <data name="Core.GpuMem.HungHeadline" xml:space="preserve">
+    <value>不合格：テスト中にグラフィックスチップが応答を停止しました</value>
+  </data>
+  <data name="Core.GpuMem.OverheatedHeadline" xml:space="preserve">
+    <value>早期停止：PC が高温になりました（{0} 完了、これまでのところエラーなし）</value>
+  </data>
+  <data name="Core.GpuMem.DriverResetNote" xml:space="preserve">
+    <value>メモリテスト中に Windows がグラフィックスドライバーをリセットしました（{0}）。ドライバーを更新して再実行してください。繰り返す場合はハードウェア故障の可能性があります。「クラッシュと予期しない再起動」に記録が表示されます。</value>
+  </data>
+  <data name="Core.GpuMem.HungNote" xml:space="preserve">
+    <value>テストステップが完了しませんでした。PC を再起動し、グラフィックスドライバーを更新してから再実行してください。</value>
+  </data>
+  <data name="Core.GpuMem.OverheatedNote" xml:space="preserve">
+    <value>PC を保護するためテストを停止しました。ファンが回転し通気口がふさがっていないか確認してから再実行してください。</value>
+  </data>
+  <data name="Core.GpuMem.PassedEmpty" xml:space="preserve">
+    <value>読み戻した値はすべて書き込み値と一致しました。</value>
+  </data>
+  <data name="Core.GpuMem.IntegratedMeta" xml:space="preserve">
+    <value>内蔵グラフィックス（PC のメモリを共有、最大 {0} をテスト）</value>
+  </data>
+  <data name="Core.Npu.Code3" xml:space="preserve">
+    <value>ドライバーが破損している可能性があります（コード 3）</value>
+  </data>
+  <data name="Core.Npu.Code12" xml:space="preserve">
+    <value>空きリソースが不足しています（コード 12）</value>
+  </data>
+  <data name="Core.Npu.Code21" xml:space="preserve">
+    <value>Windows がこのデバイスを削除しています（コード 21）</value>
+  </data>
+  <data name="Core.Npu.Code24" xml:space="preserve">
+    <value>デバイスが存在しないか、一部のドライバーが未インストールです（コード 24）</value>
+  </data>
+  <data name="Core.Npu.Code28" xml:space="preserve">
+    <value>ドライバーがインストールされていません（コード 28）</value>
+  </data>
+  <data name="Core.Npu.Code31" xml:space="preserve">
+    <value>Windows はドライバーを読み込めません（コード 31）</value>
+  </data>
+  <data name="Core.Npu.Code37" xml:space="preserve">
+    <value>ドライバーの初期化に失敗しました（コード 37）</value>
+  </data>
+  <data name="Core.Npu.Code39" xml:space="preserve">
+    <value>ドライバーが破損しているか見つかりません（コード 39）</value>
+  </data>
+  <data name="Core.Npu.Code43" xml:space="preserve">
+    <value>問題が報告されたため Windows がこのデバイスを停止しました（コード 43）</value>
+  </data>
+  <data name="Core.Npu.Code48" xml:space="preserve">
+    <value>ドライバーの起動がブロックされました（コード 48）</value>
+  </data>
+  <data name="Core.Npu.Code52" xml:space="preserve">
+    <value>ドライバーの署名を検証できません（コード 52）</value>
+  </data>
+  <data name="Core.Office.SettingsUnreadable" xml:space="preserve">
+    <value>この PC の Office 設定を読み取れませんでした。</value>
+  </data>
+  <data name="Core.Office.NoComAddins" xml:space="preserve">
+    <value>Office に COM アドインはインストールされていません。</value>
+  </data>
+  <data name="Core.Office.OutlookLoadTimeExact" xml:space="preserve">
+    <value>Outlook は起動のたびにアドインの読み込みに {0} かかります</value>
+  </data>
+  <data name="Core.Office.OutlookLoadTimeApprox" xml:space="preserve">
+    <value>Outlook は起動のたびにアドインの読み込みに約 {0} かかります</value>
+  </data>
+  <data name="Core.Office.DisableAddinNote" xml:space="preserve">
+    <value>アドインをオフにすると、そのアプリからボタンや機能が非表示になります。元のプログラム自体はインストールされたまま残ります。</value>
+  </data>
+  <data name="Core.Office.AddinKeptOn" xml:space="preserve">
+    <value>常にオンにする設定になっているため、遅くても {0} が自動でオフにしません。</value>
+  </data>
+  <data name="Core.Office.FilesListFailed" xml:space="preserve">
+    <value>Outlook のデータファイルを一覧表示できませんでした。</value>
+  </data>
+  <data name="Core.Office.FileNearLimit" xml:space="preserve">
+    <value>Outlook の上限 {0} に近づいています。上限に達するとメールを追加できなくなります。古いメールをアーカイブまたは削除してください。</value>
+  </data>
+  <data name="Core.Office.FileOnNetwork" xml:space="preserve">
+    <value>ネットワークフォルダーに保存されています。Microsoft 非サポートのため動作が遅くなりファイル破損の恐れがあります。この PC に移動してください。</value>
+  </data>
+  <data name="Core.Office.ArchiveVeryLarge" xml:space="preserve">
+    <value>非常に大きいため Outlook が一時停止することがあります。分割するか、不要なときは Outlook で閉じてください。</value>
+  </data>
+  <data name="Core.Office.MailboxVeryLarge" xml:space="preserve">
+    <value>非常に大きいため Outlook が一時停止することがあります。オフライン保持するメール期間を短くすると小さくなります。</value>
+  </data>
+  <data name="Core.Office.ArchiveOnNetworkHeadline" xml:space="preserve">
+    <value>ネットワークフォルダー内の Outlook アーカイブ</value>
+  </data>
+  <data name="Core.Office.MailNotCached" xml:space="preserve">
+    <value>メールはこの PC に保存されていません</value>
+  </data>
+  <data name="Core.Office.WholeMailboxDetail" xml:space="preserve">
+    <value>メールボックス全体がこの PC にコピーされています。Outlook の「ファイル &gt; アカウント設定 &gt; アカウント設定 &gt; 変更 &gt; オフラインで保持するメール」で変更できます。</value>
+  </data>
+  <data name="Core.Office.SharedFoldersDetail" xml:space="preserve">
+    <value>このアカウントで開ける他人のメールボックスもこの PC にコピーされています。Outlook の「ファイル &gt; アカウント設定 &gt; アカウント設定 &gt; 変更 &gt; 詳細設定 &gt; 詳細」で変更できます。</value>
+  </data>
+  <data name="Core.Office.HeadersOnlyDetail" xml:space="preserve">
+    <value>Outlook は開くたびに各メッセージを取得するため動作が遅く感じられ、検索でも本文が見つかりません。</value>
+  </data>
+  <data name="Core.Hw.SystemReadFailed" xml:space="preserve">
+    <value>この PC のコンピューター情報を読み取れませんでした。</value>
+  </data>
+  <data name="Core.Hw.SystemUnavailable" xml:space="preserve">
+    <value>この PC ではコンピューター情報を利用できません。</value>
+  </data>
+  <data name="Core.Hw.CpuUnavailable" xml:space="preserve">
+    <value>この PC ではプロセッサ情報を利用できません。</value>
+  </data>
+  <data name="Core.Hw.CpuReadFailed" xml:space="preserve">
+    <value>この PC のプロセッサ情報を読み取れませんでした。</value>
+  </data>
+  <data name="Core.Hw.MemoryReadFailed" xml:space="preserve">
+    <value>この PC のメモリ情報を読み取れませんでした。</value>
+  </data>
+  <data name="Core.Hw.MemoryUnavailable" xml:space="preserve">
+    <value>この PC ではメモリ情報を利用できません。</value>
+  </data>
+  <data name="Core.Hw.LowMemoryNote" xml:space="preserve">
+    <value>搭載メモリが 8 GB 未満です。8 GB 以上（16 GB 推奨）に増設すると、Windows やブラウジングの応答性が大きく向上します。</value>
+  </data>
+  <data name="Core.Hw.DualChannelNote" xml:space="preserve">
+    <value>同規格のメモリモジュールを追加するとデュアルチャネル動作が有効になります。</value>
+  </data>
+  <data name="Core.Hw.StorageReadFailed" xml:space="preserve">
+    <value>この PC のストレージ情報を読み取れませんでした。</value>
+  </data>
+  <data name="Core.Hw.StorageUnavailable" xml:space="preserve">
+    <value>この PC ではストレージ情報を利用できません。</value>
+  </data>
+  <data name="Core.Hw.GraphicsReadFailed" xml:space="preserve">
+    <value>この PC のグラフィックス情報を読み取れませんでした。</value>
+  </data>
+  <data name="Core.Hw.GraphicsUnavailable" xml:space="preserve">
+    <value>この PC ではグラフィックス情報を利用できません。</value>
+  </data>
+  <data name="Core.Hw.NetworkReadFailed" xml:space="preserve">
+    <value>この PC のネットワークアダプター情報を読み取れませんでした。</value>
+  </data>
+  <data name="Core.Hw.NetworkUnavailable" xml:space="preserve">
+    <value>この PC ではネットワークアダプター情報を利用できません。</value>
+  </data>
+  <data name="Core.Hw.BiosReadFailed" xml:space="preserve">
+    <value>この PC の BIOS 情報を読み取れませんでした。</value>
+  </data>
+  <data name="Core.Hw.BiosUnavailable" xml:space="preserve">
+    <value>この PC では BIOS 情報を利用できません。</value>
+  </data>
+  <data name="Core.Startup.ImpactNote" xml:space="preserve">
+    <value>影響度は起動時の実測値ではなく、各プログラムが現在使用しているメモリから推定しています。</value>
+  </data>
+  <data name="Core.Startup.ReadFailed" xml:space="preserve">
+    <value>この PC で Windows と一緒に起動する項目を読み取れませんでした。</value>
+  </data>
+  <data name="Core.Startup.TasksMeta" xml:space="preserve">
+    <value>サインイン時または Windows 起動時に実行されるタスク（Windows 標準を除く）</value>
+  </data>
+  <data name="Core.Startup.TasksEmpty" xml:space="preserve">
+    <value>サインイン時や Windows 起動時に実行されるその他のタスクはありません。</value>
+  </data>
+  <data name="Core.Startup.ServicesMeta" xml:space="preserve">
+    <value>自動起動サービス（Windows および Microsoft 標準を除く）</value>
+  </data>
+  <data name="Core.Startup.ServicesEmpty" xml:space="preserve">
+    <value>この PC に追加されたその他のサービスはありません。</value>
+  </data>
+  <data name="Core.Startup.ServicesNote" xml:space="preserve">
+    <value>ドライバーやアプリは専用サービスを必要とすることがあります。「サービス」チェックでは Windows 標準も含め全サービスを確認できます。</value>
+  </data>
+  <data name="Core.Startup.KnownExtrasNoneStart" xml:space="preserve">
+    <value>既知のプリインストールソフトはありますが、Windows と一緒に起動するものはありません</value>
+  </data>
+  <data name="Core.Startup.FlaggedMeta" xml:space="preserve">
+    <value>プリインストールされていることが多い体験版、プロモーション、PC メーカー製ツール</value>
+  </data>
+  <data name="Core.Startup.FlaggedEmpty" xml:space="preserve">
+    <value>既知の体験版やメーカー製ツールはこの PC と一緒に起動していません。</value>
+  </data>
+  <data name="Core.Startup.DisableNote" xml:space="preserve">
+    <value>オフにすると自動起動のみ停止します。「元に戻す」で再びオンにできます。 </value>
+  </data>
+  <data name="Core.Startup.UninstallNote" xml:space="preserve">
+    <value>アンインストールするとプログラムが削除され、「元に戻す」で復元できません。 </value>
+  </data>
+  <data name="Core.Startup.SecurityNotDisabled" xml:space="preserve">
+    <value>保護機能が中途半端に停止すると PC が無防備になるため、ここではオフにしません。 </value>
+  </data>
+  <data name="Core.Startup.UninstallInSettings" xml:space="preserve">
+    <value>代わりに「設定 &gt; アプリ」からアンインストールしてください。アンインストーラーが操作を求めるため PC の前にいる必要があります。</value>
+  </data>
+  <data name="Core.Startup.RunOnceDetail" xml:space="preserve">
+    <value>次回サインイン時に 1 回だけ実行され、その後 Windows により削除されます。</value>
+  </data>
+  <data name="Core.Startup.UnsignedDetail" xml:space="preserve">
+    <value>このプログラムにはデジタル署名がないため、発行元を確認できません。</value>
+  </data>
+  <data name="Core.Startup.BloatTrialPrefix" xml:space="preserve">
+    <value>体験版としてプリインストールされていることがよくあります。</value>
+  </data>
+  <data name="Core.Startup.BloatWebAdvisor" xml:space="preserve">
+    <value>危険な Web サイトを警告するブラウザー拡張機能で、他のソフトと一緒に導入されることがよくあります。ウイルス対策ソフトではありません。</value>
+  </data>
+  <data name="Core.Startup.BloatAntivirusTrial" xml:space="preserve">
+    <value>有料契約をしていない場合はアンインストールしてください。その後は Windows セキュリティが PC を保護します。</value>
+  </data>
+  <data name="Core.Startup.BloatWildTangent" xml:space="preserve">
+    <value>体験版ゲームを配信するプリインストールストアです。</value>
+  </data>
+  <data name="Core.Startup.BloatNoSub" xml:space="preserve">
+    <value>サブスクリプションがない場合は何も機能しません。</value>
+  </data>
+  <data name="Core.Startup.BloatAd" xml:space="preserve">
+    <value>PC メーカーがプリインストールした広告です。</value>
+  </data>
+  <data name="Core.Startup.BloatPowerEngage" xml:space="preserve">
+    <value>プリンターや PC メーカーの登録リマインダーやキャンペーンを表示します。</value>
+  </data>
+  <data name="Core.Startup.BloatAppStore" xml:space="preserve">
+    <value>アプリをおすすめするプリインストールストアです。</value>
+  </data>
+  <data name="Core.Startup.BloatLenovoNow" xml:space="preserve">
+    <value>Lenovo のキャンペーンや登録リマインダーを表示します。</value>
+  </data>
+  <data name="Core.Startup.BloatAsusGiftbox" xml:space="preserve">
+    <value>ASUS のアプリやキャンペーンをおすすめします。</value>
+  </data>
+  <data name="Core.Startup.BloatHpJumpStart" xml:space="preserve">
+    <value>HP のウェルカムアプリ：セットアップのヒント、キャンペーン、製品登録。</value>
+  </data>
+  <data name="Core.Startup.BloatAcerJumpstart" xml:space="preserve">
+    <value>Acer のウェルカムアプリ：おすすめアプリやキャンペーン。</value>
+  </data>
+  <data name="Core.Startup.BloatHpSupportAssistant" xml:space="preserve">
+    <value>HP の更新確認やサポートメッセージを表示します。手動で開けば引き続き利用できます。</value>
+  </data>
+  <data name="Core.Startup.BloatLenovoVantage" xml:space="preserve">
+    <value>Lenovo の更新・設定アプリです。手動で開けば引き続き利用できます。</value>
+  </data>
+  <data name="Core.Startup.BloatDellSupportAssist" xml:space="preserve">
+    <value>PC をスキャンして Dell の更新やサポートプランを提案します。手動で開けば引き続き利用できます。</value>
+  </data>
+  <data name="Core.Startup.BloatDellDataVault" xml:space="preserve">
+    <value>Dell SupportAssist 用のハードウェアデータを収集します。</value>
+  </data>
+  <data name="Core.Startup.BloatDellDigitalDelivery" xml:space="preserve">
+    <value>PC と一緒に購入したソフトをダウンロードします。インストール後は不要です。</value>
+  </data>
+  <data name="Core.Startup.BloatMyAsus" xml:space="preserve">
+    <value>ASUS のサポート・設定アプリです。手動で開けば引き続き利用できます。</value>
+  </data>
+  <data name="Core.Startup.BloatArmouryCrate" xml:space="preserve">
+    <value>ASUS の照明・ゲームプロファイル用アプリです。開くまで照明が既定に戻る場合があります。</value>
+  </data>
+  <data name="Core.Startup.BloatAsusLiveUpdate" xml:space="preserve">
+    <value>MyASUS に置き換えられた古い ASUS アップデーターです。</value>
+  </data>
+  <data name="Core.Startup.BloatAcerCareCenter" xml:space="preserve">
+    <value>Acer の診断・更新アプリです。手動で開けば引き続き利用できます。</value>
+  </data>
+  <data name="Core.Startup.AnswerUnreadable" xml:space="preserve">
+    <value>スタートアップの応答を読み取れませんでした: {0}</value>
+  </data>
+  <data name="Core.Startup.WindowsOnly" xml:space="preserve">
+    <value>スタートアップアプリは Windows でのみ読み取れます。</value>
+  </data>
+  <data name="Core.Startup.FoldersUnreadable" xml:space="preserve">
+    <value>スタートアップフォルダーを読み取れませんでした: {0}</value>
+  </data>
+  <data name="Core.Startup.UninstallNotAllowed" xml:space="preserve">
+    <value>このプログラムはこのアプリからアンインストールできません。</value>
+  </data>
+  <data name="Core.Startup.UninstallReadFailed" xml:space="preserve">
+    <value>インストール済みプログラムを読み取れなかったため、何も変更しませんでした。</value>
+  </data>
+  <data name="Core.Storage.NoSurfaceScanRun" xml:space="preserve">
+    <value>ディスク {0} のサーフェススキャンは実行されていません。</value>
+  </data>
+  <data name="Core.Storage.DiskStoppedAnswering" xml:space="preserve">
+    <value>ディスクが応答しなくなりました（{0}、エラー {1}）。</value>
+  </data>
+  <data name="Core.Storage.SurfaceAgentTooOld" xml:space="preserve">
+    <value>この PC の Agent はサーフェススキャンに対応していません。RPCD を更新してから再実行してください。</value>
+  </data>
+  <data name="Core.Storage.AgentTimeout" xml:space="preserve">
+    <value>Agent が時間内に応答しませんでした。</value>
+  </data>
+  <data name="Core.Storage.SurfaceAgentFailed" xml:space="preserve">
+    <value>Agent のスキャンが失敗しました（終了コード {0}）。</value>
+  </data>
+  <data name="Core.Storage.SurfaceAnswerInvalid" xml:space="preserve">
+    <value>Agent の応答はスキャン状態ではありませんでした。</value>
+  </data>
+  <data name="Core.Storage.NoDiskNumber" xml:space="preserve">
+    <value>Windows はこのドライブに読み取り用のディスク番号を割り当てていません。</value>
+  </data>
+  <data name="Core.Storage.SomeDisksSlow" xml:space="preserve">
+    <value>一部のディスクに遅い領域または不安定な領域があります</value>
+  </data>
+  <data name="Core.Storage.StartingSurfaceScan" xml:space="preserve">
+    <value>ディスク {0} のサーフェススキャンを開始しています…</value>
+  </data>
+  <data name="Core.Storage.AgentStoppedAnsweringScan" xml:space="preserve">
+    <value>Agent がスキャンに関する応答を停止しました。</value>
+  </data>
+  <data name="Core.Storage.ReadingDiskProgress" xml:space="preserve">
+    <value>ディスク {0} を読み取り中：{2} 中 {1} ブロック · 読取不可 {3} · 低速 {4}</value>
+  </data>
+  <data name="Core.Storage.SurfaceNeedsAdmin" xml:space="preserve">
+    <value>サーフェススキャンは生ディスクを読み取るため管理者権限が必要です。 </value>
+  </data>
+  <data name="Core.Storage.SurfaceReadOnlyNote" xml:space="preserve">
+    <value>読み取り専用：スキャンはディスクに一切書き込まず、Windows キャッシュを迂回するためエラーが隠れません。</value>
+  </data>
+  <data name="Core.Storage.SurfaceStoppedEarly" xml:space="preserve">
+    <value>スキャンが完了前に停止しました。</value>
+  </data>
+  <data name="Core.Storage.NoPreviousWindows" xml:space="preserve">
+    <value>この PC に以前の Windows インストールはありません。</value>
+  </data>
+  <data name="Core.Storage.PrevWinNeedsAgent" xml:space="preserve">
+    <value>以前の Windows インストールを削除するには Agent が必要です。 </value>
+  </data>
+  <data name="Core.Storage.PrevWinSetupFailed" xml:space="preserve">
+    <value>Agent は Windows クリーンアップを設定できませんでした: {0}</value>
+  </data>
+  <data name="Core.Storage.PrevWinCleanmgrFailed" xml:space="preserve">
+    <value>Agent は Windows ディスククリーンアップを実行できませんでした。バージョンが古い可能性があります。RPCD を更新して再試行してください。</value>
+  </data>
+  <data name="Core.Storage.PrevWinRemovedFreed" xml:space="preserve">
+    <value>Windows は以前の Windows インストールを削除し、{0} を解放しました。</value>
+  </data>
+  <data name="Core.Storage.PrevWinRemoved" xml:space="preserve">
+    <value>Windows は以前の Windows インストールを削除しました。</value>
+  </data>
+  <data name="Core.Storage.PrevWinTimeout" xml:space="preserve">
+    <value>Windows ディスククリーンアップは {0} 分後{1}も実行中でした。Windows.old の削除を完了するには再実行してください。</value>
+  </data>
+  <data name="Core.Storage.PrevWinPartial" xml:space="preserve">
+    <value>Windows ディスククリーンアップは {0} を解放しましたが、Windows.old の一部が残っています。PC を再起動してから再実行してください。</value>
+  </data>
+  <data name="Core.Storage.PrevWinNotRemoved" xml:space="preserve">
+    <value>Windows ディスククリーンアップは Windows.old を削除しませんでした。PC を再起動して再試行するか、「設定 &gt; システム &gt; ストレージ &gt; 一時ファイル」から削除してください。</value>
+  </data>
+  <data name="Core.Storage.SelfTestDiskCantAsk" xml:space="preserve">
+    <value>ディスク {0} にセルフテストを要求できません。</value>
+  </data>
+  <data name="Core.Storage.SelfTestDiskAbortFailed" xml:space="preserve">
+    <value>ディスク {0} はセルフテストを中止しませんでした: {1}</value>
+  </data>
+  <data name="Core.Storage.SelfTestDiskUnsupported" xml:space="preserve">
+    <value>ディスク {0} はセルフテストを実行できません: {1}</value>
+  </data>
+  <data name="Core.Storage.SelfTestDiskAlreadyRunning" xml:space="preserve">
+    <value>ディスク {0} はすでにセルフテストを実行中です（{1}% 完了）。</value>
+  </data>
+  <data name="Core.Storage.SelfTestDiskStartFailed" xml:space="preserve">
+    <value>ディスク {0} は {1} セルフテストを開始しませんでした: {2}</value>
+  </data>
+  <data name="Core.Storage.SelfTestNeedsAgent" xml:space="preserve">
+    <value>Agent が必要です：ドライブのセルフテストには Agent のみが持つ管理者権限が必要です。Agent をインストール（または管理者修復モードをオンに）して再実行してください。</value>
+  </data>
+  <data name="Core.Storage.SelfTestNoDrives" xml:space="preserve">
+    <value>テスト対象のドライブが Windows から報告されませんでした。</value>
+  </data>
+  <data name="Core.Storage.SelfTestNoneChosenSupported" xml:space="preserve">
+    <value>選択されたドライブはいずれもセルフテストを実行できません。</value>
+  </data>
+  <data name="Core.Storage.SelfTestNoLogEmpty" xml:space="preserve">
+    <value>このドライブには Windows が読み取れるセルフテストログがありません。</value>
+  </data>
+  <data name="Core.Storage.SelfTestEarlierFailureHeadline" xml:space="preserve">
+    <value>今回は未テストですが、ログに {1} 時点での {0} セルフテスト失敗が記録されています</value>
+  </data>
+  <data name="Core.Storage.SelfTestNeverRunEmpty" xml:space="preserve">
+    <value>このドライブではまだセルフテストが実行されていません。</value>
+  </data>
+  <data name="Core.Storage.SelfTestStartErrorNote" xml:space="preserve">
+    <value>テストを再実行してください。繰り返し失敗する場合は、ドライブコントローラーがコマンドを通過させていない可能性があります。</value>
+  </data>
+  <data name="Core.Storage.SelfTestLostStopped" xml:space="preserve">
+    <value>{0} は {2} 経過後も {1}% のままだったため停止されました</value>
+  </data>
+  <data name="Core.Storage.SelfTestLostNoFinish" xml:space="preserve">
+    <value>{0} の完了が報告されませんでした。再実行してください</value>
+  </data>
+  <data name="Core.Storage.SelfTestLostNote" xml:space="preserve">
+    <value>一部のドライブは使用中にセルフテストを中断します。PC がアイドル状態のときに再実行してください。ドライブが問題を報告しているかは「ドライブの健康状態」で確認できます。</value>
+  </data>
+  <data name="Core.Storage.SelfTestNoResult" xml:space="preserve">
+    <value>{0} はドライブのログに結果が残らないまま終了しました。再実行してください</value>
+  </data>
+  <data name="Core.Storage.SelfTestFaultNote" xml:space="preserve">
+    <value>ドライブ自身が故障を検出しました。直ちにバックアップを取り、交換してください。SMART の詳細は「ドライブの健康状態」で確認できます。</value>
+  </data>
+  <data name="Core.Storage.SelfTestInterruptedNote" xml:space="preserve">
+    <value>再起動、スリープ、またはドライブのリセットがあるとセルフテストは中断されます。実行中は PC の電源を入れたままスリープさせないでください。</value>
+  </data>
+  <data name="Core.Storage.SelfTestEarlierFailureNote" xml:space="preserve">
+    <value>過去の失敗は間欠的な故障を示している場合があります。ドライブをバックアップし、拡張テストを実行してください。</value>
+  </data>
+  <data name="Core.Storage.SelfTestAgentExitCode" xml:space="preserve">
+    <value>Agent が終了コード {0} で応答しました。</value>
+  </data>
+  <data name="Core.Storage.SelfTestAgentAnswerInvalid" xml:space="preserve">
+    <value>Agent の応答を読み取れませんでした。</value>
+  </data>
+  <data name="Core.Storage.SelfTestCantAsk" xml:space="preserve">
+    <value>ドライブにセルフテストを要求できませんでした: {0}</value>
+  </data>
+  <data name="Core.Storage.SelfTestBusUsb" xml:space="preserve">
+    <value>このドライブは USB 接続です。USB ブリッジがセルフテストコマンドを通さないため、テストするには内蔵接続（SATA または M.2）してください。</value>
+  </data>
+  <data name="Core.Storage.SelfTestBusRaid" xml:space="preserve">
+    <value>このドライブは RAID コントローラー（または RAID モードの Intel RST）配下にあり、セルフテストコマンドが通りません。RAID ベンダーのツールを使用してください。</value>
+  </data>
+  <data name="Core.Storage.SelfTestBusVirtual" xml:space="preserve">
+    <value>これは仮想ディスク（VHD または仮想マシンディスク）のためセルフテストはありません。</value>
+  </data>
+  <data name="Core.Storage.SelfTestBusSpaces" xml:space="preserve">
+    <value>これは記憶域スペースの仮想ディスクです。プール内の物理ドライブをテストしてください。</value>
+  </data>
+  <data name="Core.Storage.SelfTestBusNetwork" xml:space="preserve">
+    <value>これはネットワークまたは SAN ディスクです。ストレージシステム側からテストしてください。</value>
+  </data>
+  <data name="Core.Storage.SelfTestBusUfs" xml:space="preserve">
+    <value>UFS ストレージには Windows が透過できる ATA / NVMe セルフテストがありません。</value>
+  </data>
+  <data name="Core.Storage.SelfTestNoNvmeLog" xml:space="preserve">
+    <value>Windows はドライブのセルフテストログを返しませんでした{0}。Windows 10 バージョン 1903 以降が必要です。</value>
+  </data>
+  <data name="Core.Storage.SelfTestDescInterruptedReset" xml:space="preserve">
+    <value>リセットまたは再起動により中断</value>
+  </data>
+  <data name="Core.Storage.SelfTestDescFailedUnknown" xml:space="preserve">
+    <value>失敗（ドライブが該当箇所を示しませんでした）</value>
+  </data>
+  <data name="Core.Storage.SelfTestDescFailedSegment" xml:space="preserve">
+    <value>失敗：1 つ以上のテストセグメント</value>
+  </data>
+  <data name="Core.Storage.SelfTestPowerPlanUnreadable" xml:space="preserve">
+    <value>アクティブな電源プランを読み取れませんでした。</value>
+  </data>
+  <data name="Core.Storage.SelfTestPowerSaveFailed" xml:space="preserve">
+    <value>電源設定を先に保存できなかったため、変更しませんでした。</value>
+  </data>
+  <data name="Core.Storage.SelfTestPowerHoldReason" xml:space="preserve">
+    <value>Remote PC Diagnostics: ドライブがセルフテストを実行中です</value>
+  </data>
+  <data name="Core.Storage.SelfTestNvmeCmdFailed" xml:space="preserve">
+    <value>Windows がドライブにコマンドを渡せませんでした（エラー {0}、Windows 10 バージョン 1903 以降が必要）</value>
+  </data>
+  <data name="Core.Storage.SelfTestSmartReadFailed" xml:space="preserve">
+    <value>SMART READ DATA に失敗しました（BIOS で SMART が無効になっている可能性があります）</value>
+  </data>
+  <data name="Core.Storage.CleanNuGetTitle" xml:space="preserve">
+    <value>NuGet ダウンロードキャッシュと古いパッケージバージョン</value>
+  </data>
+  <data name="Core.Storage.CleanNpmDesc" xml:space="preserve">
+    <value>30 日間使用されていない npm キャッシュ内のパッケージを削除します。必要になった際は npm が再ダウンロードします。</value>
+  </data>
+  <data name="Core.Storage.CleanGrokTitle" xml:space="preserve">
+    <value>古い Grok CLI セッションとダウンロード（30 日以上前）</value>
+  </data>
+  <data name="Core.Storage.CleanGrokDesc" xml:space="preserve">
+    <value>~/.grok 内で 30 日間更新されていない Grok CLI セッション履歴とダウンロードを削除します。~/.grok/worktrees のプロジェクトには一切触れません。</value>
+  </data>
+  <data name="Core.Storage.CleanCodexDesc" xml:space="preserve">
+    <value>Codex が保持する旧ランタイムのバックアップ（codex-primary-runtime.previous-*）を削除します。現在使用中のランタイムは保持されます。</value>
+  </data>
+  <data name="Core.Storage.CleanCopilotDesc" xml:space="preserve">
+    <value>Copilot アプリの Web キャッシュを消去します。サインインや会話には影響せず、必要なデータは再取得されます。</value>
+  </data>
+  <data name="Core.Storage.CleanPlaywrightTitle" xml:space="preserve">
+    <value>60 日間使用されていない Playwright テストブラウザー</value>
+  </data>
+  <data name="Core.Storage.CleanVsCodeTitle" xml:space="preserve">
+    <value>古い VS Code バージョン、拡張インストーラー、クラッシュレポート</value>
+  </data>
+  <data name="Core.Storage.CleanVsCodeDesc" xml:space="preserve">
+    <value>更新後に残った古い VS Code バージョン、インストール済み拡張インストーラー（CachedExtensionVSIXs）、古いクラッシュレポート（Crashpad）を削除します。使用中のバージョン・設定・拡張機能には触れません。</value>
+  </data>
+  <data name="Core.Storage.CleanVsCodeExtTitle" xml:space="preserve">
+    <value>古い VS Code 拡張機能バージョンと失敗したインストール</value>
+  </data>
+  <data name="Core.Storage.CleanVsCodeExtDesc" xml:space="preserve">
+    <value>新しいバージョンに置き換えられた古い VS Code 拡張機能と、7 日以上前に失敗したインストールの残骸フォルダーを削除します。VS Code の起動が少し速くなります。インストール済み拡張機能は削除されません。</value>
+  </data>
+  <data name="Core.Storage.CleanOneDriveTitle" xml:space="preserve">
+    <value>OneDrive 診断ログ（30 日以上前）</value>
+  </data>
+  <data name="Core.Storage.CleanOneDriveDesc" xml:space="preserve">
+    <value>30 日以上前の OneDrive 診断ログファイルを削除します。OneDrive のファイルや同期設定には触れません。</value>
+  </data>
+  <data name="Core.Storage.CleanNewOutlookTitle" xml:space="preserve">
+    <value>新しい Outlook のログと Web キャッシュ（30 日以上前）</value>
+  </data>
+  <data name="Core.Storage.CleanNewOutlookDesc" xml:space="preserve">
+    <value>30 日以上前の新しい Outlook のログと Web キャッシュを削除します。メール、予定表、添付ファイル、設定には触れません。</value>
+  </data>
+  <data name="Core.Storage.CleanCrashDumpsDesc" xml:space="preserve">
+    <value>アプリのクラッシュ時に Windows が保存したメモリダンプを削除します。最近のクラッシュ調査のため直近 7 日間分は保持されます。</value>
+  </data>
+  <data name="Core.Storage.CleanWebViewTitle" xml:space="preserve">
+    <value>Store アプリの Web キャッシュ（60 日以上前）</value>
+  </data>
+  <data name="Core.Storage.CleanWebViewDesc" xml:space="preserve">
+    <value>Store アプリ内（組み込み Edge WebView）の 60 日以上前の Web ページキャッシュを削除します。アプリデータやサインインには触れません。</value>
+  </data>
+  <data name="Core.Storage.CleanOutlookOstTitle" xml:space="preserve">
+    <value>未使用の従来版 Outlook オフラインメールボックスコピー（.ost）</value>
+  </data>
+  <data name="Core.Storage.CleanOfficeLocksDesc" xml:space="preserve">
+    <value>Word で Normal.dotm が使用中と表示される原因になる Office テンプレートフォルダー内の残存ロックファイル（~$Normal.dotm 等）を削除します。1 日以上前の小さなロックファイルのみ削除し、テンプレートには触れません。</value>
+  </data>
+  <data name="Core.Storage.CleanOfficeAppLabel" xml:space="preserve">
+    <value>Word、Excel またはその他の Office アプリ</value>
+  </data>
+  <data name="Core.Storage.CleanWindowsOldDesc" xml:space="preserve">
+    <value>Agent 経由で Windows ディスククリーンアップ（「以前の Windows のインストール」）を実行します。大きな空き容量を確保できますが、以前の Windows バージョンへ戻せなくなります（任意）。</value>
+  </data>
+  <data name="Core.Storage.CleanWinUpdateTitle" xml:space="preserve">
+    <value>古い Windows Update ダウンロードファイル（14 日以上前）</value>
+  </data>
+  <data name="Core.Storage.CleanBrowserCacheTitle" xml:space="preserve">
+    <value>古い {0} Web サイトキャッシュ（60 日間未使用）</value>
+  </data>
+  <data name="Core.Storage.GrokWorktreesTitle" xml:space="preserve">
+    <value>Grok エージェントワークツリー（自動削除対象外）</value>
+  </data>
+  <data name="Core.Storage.GrokWorktreesDesc" xml:space="preserve">
+    <value>Grok がエージェント用に ~/.grok/worktrees に作成したプロジェクトコピーです。未保存の作業が含まれる場合があるため、このクリーンアップでは一切触れません。</value>
+  </data>
+  <data name="Core.Storage.CleanSuggestionDetail" xml:space="preserve">
+    <value>約 {0} を解放します。{1} 削除したファイルは元に戻せません。</value>
+  </data>
+  <data name="Core.Storage.CleanSkippedAppOpen" xml:space="preserve">
+    <value>スキップ：{0} が開いているため何も削除しませんでした。閉じてから再実行してください。</value>
+  </data>
+  <data name="Core.Storage.ThrottleBattery" xml:space="preserve">
+    <value>バッテリー駆動（残量 {0}%）：電源に接続されるまで低速で読み取っています。</value>
+  </data>
+  <data name="Core.Storage.ThrottleTemp" xml:space="preserve">
+    <value>ドライブ温度が {0} °C（警告 {1} °C）：冷えるまで低速で読み取っています。</value>
+  </data>
+  <data name="Core.Stress.DiskNotEnoughSpace" xml:space="preserve">
+    <value>テストに必要な空き容量が不足しています</value>
+  </data>
+  <data name="Core.Stress.DiskPassedExplain" xml:space="preserve">
+    <value>ドライブは通常の速度でデータを正しく読み書きしました。</value>
+  </data>
+  <data name="Core.Stress.DiskSlowExplain" xml:space="preserve">
+    <value>ドライブは動作していますが、予想より低速です。古い HDD では正常な場合もありますが、劣化または空き容量不足の可能性があります。</value>
+  </data>
+  <data name="Core.Stress.DiskDataErrorsExplain" xml:space="preserve">
+    <value>ドライブから読み戻したデータが書き込んだ内容と一致しませんでした。ファイルをバックアップし、ドライブの点検を受けてください。</value>
+  </data>
+  <data name="Core.Stress.DiskFullExplain" xml:space="preserve">
+    <value>安全にテストするにはドライブの空き容量が少なすぎます。空き容量を確保して再試行してください。</value>
+  </data>
+  <data name="Core.Stress.DiskErrorExplain" xml:space="preserve">
+    <value>ドライブのテスト中に問題が発生しました。再試行するか別のドライブを選択してください。</value>
+  </data>
+  <data name="Core.Stress.GpuPassedExplain" xml:space="preserve">
+    <value>グラフィックスチップはテスト中ずっと高負荷で動作し、すべての計算結果が正確でした。</value>
+  </data>
+  <data name="Core.Stress.GpuErrorsExplain" xml:space="preserve">
+    <value>高負荷時にグラフィックスチップが誤った結果を返しました。クラッシュや画面乱れ、フリーズの原因になります。ドライバーを更新し、再発する場合はハードウェア故障の可能性があります。</value>
+  </data>
+  <data name="Core.Stress.GpuDriverResetExplain" xml:space="preserve">
+    <value>{0} がグラフィックスドライバーを再起動した際に画面がちらついた可能性があります。古いドライバー、過熱、またはハードウェア障害が原因です。ドライバーを更新して再テストしてください。</value>
+  </data>
+  <data name="Core.Stress.GpuErrorExplain" xml:space="preserve">
+    <value>グラフィックスチップのテスト中に問題が発生しました。もう一度お試しください。</value>
+  </data>
+  <data name="Core.Stress.NetBlockedChecks" xml:space="preserve">
+    <value>PC はインターネットに接続できますが、このネットワークは接続の安定性チェックをブロックしているため、速度とアダプターエラーのみ測定しました。</value>
+  </data>
+  <data name="Core.Stress.NetStable" xml:space="preserve">
+    <value>テスト全体を通して接続は安定していました。</value>
+  </data>
+  <data name="Core.Stress.NetSomeLoss" xml:space="preserve">
+    <value>一部のパケットが届きませんでした。ビデオ通話やゲームで一時的な途切れが起きる場合があります。</value>
+  </data>
+  <data name="Core.Stress.NetUnstable" xml:space="preserve">
+    <value>テスト中に接続が途切れたか大幅に低下しました。ルーターに近づくか、有線ケーブルを使用するか、ルーターを再起動してください。</value>
+  </data>
+  <data name="Core.Stress.NetRouterOnly" xml:space="preserve">
+    <value>ルーターには到達できますが、インターネットに接続できません。ルーターを再起動するか、インターネットプロバイダーにお問い合わせください。</value>
+  </data>
+  <data name="Core.Stress.NetDisconnected" xml:space="preserve">
+    <value>PC がネットワークに接続されていません。Wi-Fi またはネットワークケーブルを確認してください。</value>
+  </data>
+  <data name="Core.Stress.NetErrorExplain" xml:space="preserve">
+    <value>接続のテスト中に問題が発生しました。もう一度お試しください。</value>
+  </data>
+  <data name="Core.Stress.MemStillScheduled" xml:space="preserve">
+    <value>Windows は次回起動時のメモリテストをまだ設定したままです: {0}</value>
+  </data>
+  <data name="Core.Stress.MemRequestSaveFailed" xml:space="preserve">
+    <value>メモリテスト要求を保存できませんでした: {0}</value>
+  </data>
+  <data name="Core.Stress.MemNoBootTest" xml:space="preserve">
+    <value>このバージョンの Windows には起動時メモリテストがありません。</value>
+  </data>
+  <data name="Core.Stress.MemNoBootManagerEntry" xml:space="preserve">
+    <value>この PC のブートマネージャーに Windows メモリテストがありません: {0}</value>
+  </data>
+  <data name="Core.Stress.MemMixRefused" xml:space="preserve">
+    <value>Windows は {0} テストを受け付けませんでした: {1}</value>
+  </data>
+  <data name="Core.Stress.MemScheduleFailed" xml:space="preserve">
+    <value>Windows は次回起動時のメモリテストを設定しませんでした: {0}</value>
+  </data>
+  <data name="Core.Stress.MemAgentFailed" xml:space="preserve">
+    <value>Agent のメモリテスト要求が失敗しました（終了コード {0}）。</value>
+  </data>
+  <data name="Core.Stress.MemBootNoErrors" xml:space="preserve">
+    <value>Windows 起動前メモリテストでメモリを検査し、問題は見つかりませんでした。</value>
+  </data>
+  <data name="Core.Stress.MemBootErrors" xml:space="preserve">
+    <value>Windows 起動前メモリテストで不良メモリが見つかりました。クラッシュやデータ損失の原因になるため、点検または交換してください。</value>
+  </data>
+  <data name="Core.Stress.MemFastStartupWarn" xml:space="preserve">
+    <value>高速スタートアップがオンのため、シャットダウン後の起動ではテストがスキップされます。「再起動」を使用してください。</value>
+  </data>
+  <data name="Core.Stress.MemExtendedWarn" xml:space="preserve">
+    <value>大容量メモリ搭載 PC では拡張テストに数時間かかる場合があります。電源に接続したままにしてください。</value>
+  </data>
+  <data name="Core.Stress.MemCouldNotSet" xml:space="preserve">
+    <value>起動時メモリテストを設定できませんでした: {0}</value>
+  </data>
+  <data name="Core.Stress.MemScheduledNextRestart" xml:space="preserve">
+    <value>起動時メモリテストは次回の Windows 再起動時に実行されるよう設定されました。</value>
+  </data>
+  <data name="Core.Stress.MemRestarting60s" xml:space="preserve">
+    <value>PC は 60 秒後に再起動し、Windows 起動前にメモリテストを実行します。終了後に自動で再起動し、サインイン後にこのアプリで結果を表示します。</value>
+  </data>
+  <data name="Core.Stress.MemRestartNotScheduled" xml:space="preserve">
+    <value>次回の再起動時にテストを実行するよう設定しましたが、再起動を予約できませんでした</value>
+  </data>
+  <data name="Core.Stress.MemCouldNotCancel" xml:space="preserve">
+    <value>起動時メモリテストを解除できませんでした: {0}</value>
+  </data>
+  <data name="Core.Stress.MemCancelled" xml:space="preserve">
+    <value>起動時メモリテストは実行されません。</value>
+  </data>
+  <data name="Core.Usb.SpeedHigh" xml:space="preserve">
+    <value>ハイスピード、USB 2（480 Mbps）</value>
+  </data>
+  <data name="Core.Usb.SpeedSuperPlusUsb4" xml:space="preserve">
+    <value>USB4 経由 SuperSpeed+（10 Gbps 以上）</value>
+  </data>
+  <data name="Core.Usb.SpeedSuperPlus" xml:space="preserve">
+    <value>SuperSpeed+、USB 3（10 Gbps 以上）</value>
+  </data>
+  <data name="Core.Usb.CheckFailed" xml:space="preserve">
+    <value>USB ポートとデバイスを確認できませんでした: {0}</value>
+  </data>
+  <data name="Core.Usb.DevicesReadFailed" xml:space="preserve">
+    <value>USB デバイスを読み取れませんでした: {0}</value>
+  </data>
+  <data name="Core.Usb.SlowLinkMeta" xml:space="preserve">
+    <value>USB 3 デバイスが USB 2 で接続されています。別のポートやケーブルを試すか、ハブを介さず直接接続してください</value>
+  </data>
+  <data name="Core.Usb.SpeedOkMeta" xml:space="preserve">
+    <value>USB 3 接続上の USB 3 デバイス</value>
+  </data>
+  <data name="Core.Usb.SpeedEmpty" xml:space="preserve">
+    <value>本来の速度より遅く動作しているデバイスはありません。</value>
+  </data>
+  <data name="Core.Usb.HubsMeta" xml:space="preserve">
+    <value>使用中ポート数には、各 USB 3 ポートの内部 USB 2 側を含めデバイスが接続されたポートが含まれます</value>
+  </data>
+  <data name="Core.Usb.DocksMeta" xml:space="preserve">
+    <value>接続先のドックやハブ別にまとめたデバイスです。複数が同時に切断される場合はドックやケーブルが原因の可能性があります</value>
+  </data>
+  <data name="Core.Usb.DropsMeta" xml:space="preserve">
+    <value>同じドックやハブ配下の機器が一斉に切れる場合は、各デバイスではなくドック・ケーブル・電源を疑ってください</value>
+  </data>
+  <data name="Core.Usb.EventsLogFailed" xml:space="preserve">
+    <value>Windows がシステムログの照会に応答しなかったため USB エラーを表示できません。チェックを再実行してください。</value>
+  </data>
+  <data name="Core.Usb.NoEvents" xml:space="preserve">
+    <value>過去 {0} 日間に USB エラーはありません</value>
+  </data>
+  <data name="Core.Usb.EventsMeta" xml:space="preserve">
+    <value>Windows が記録したハブおよび USB コントローラーの警告とエラー</value>
+  </data>
+  <data name="Core.Usb.EventsEmpty" xml:space="preserve">
+    <value>Windows に USB ハブやコントローラーのエラーは記録されていません。</value>
+  </data>
+  <data name="Core.Usb.BiosNoSwitches" xml:space="preserve">
+    <value>BIOS に USB ポートの切替設定はありません</value>
+  </data>
+  <data name="Core.Usb.BiosOffMeta" xml:space="preserve">
+    <value>PC のファームウェア設定でオフになっています。そこで再びオンにするまでポートは動作しません（読み取り専用）</value>
+  </data>
+  <data name="Core.Usb.BiosUnsupportedMaker" xml:space="preserve">
+    <value>{0} 製 PC では BIOS 設定の読み取りに対応していません（HP、Lenovo、Dell のみ）。</value>
+  </data>
+  <data name="Core.Usb.BiosMakerUnreadable" xml:space="preserve">
+    <value>PC メーカーを読み取れませんでした。</value>
+  </data>
+  <data name="Core.Usb.BiosNeedsAgent" xml:space="preserve">
+    <value>Agent が必要です：BIOS 設定の読み取りには管理者権限が必要です。</value>
+  </data>
+  <data name="Core.Usb.PortCheckWaiting" xml:space="preserve">
+    <value>USB メモリやマウスを各ポートに順番に差し込み、「完了」を押してください。</value>
+  </data>
+  <data name="Core.Usb.PortCheckAsk" xml:space="preserve">
+    <value>すべてのデバイスが動作しましたか？「はい」または「いいえ」を選んでください。</value>
+  </data>
+  <data name="Core.Usb.PortCheckFailedUser" xml:space="preserve">
+    <value>不合格：動作しないポートまたはデバイスがあると報告されました（{0} テスト済み）。</value>
+  </data>
+  <data name="Core.Usb.PortCheckFailedBroken" xml:space="preserve">
+    <value>不合格：{1} 中 {0} でデバイスが起動しませんでした。</value>
+  </data>
+  <data name="Core.Usb.PortCheckPassed" xml:space="preserve">
+    <value>合格：{0} をテストし、すべてのデバイスが動作しました。</value>
+  </data>
+  <data name="Core.Usb.StatusFailedEnum" xml:space="preserve">
+    <value>Windows がデバイスを識別できませんでした（列挙失敗）</value>
+  </data>
+  <data name="Core.Usb.StatusGeneralFailure" xml:space="preserve">
+    <value>ポートが一般エラーを報告しました</value>
+  </data>
+  <data name="Core.Usb.StatusOvercurrent" xml:space="preserve">
+    <value>デバイスの消費電力が過大です（過電流）</value>
+  </data>
+  <data name="Core.Usb.StatusNotEnoughPower" xml:space="preserve">
+    <value>このポートはデバイスに対する電力が不足しています</value>
+  </data>
+  <data name="Core.Usb.StatusNotEnoughBandwidth" xml:space="preserve">
+    <value>このデバイスに対する USB 帯域幅が不足しています</value>
+  </data>
+  <data name="Core.Usb.StatusLegacyHub" xml:space="preserve">
+    <value>古いハブ配下の高速デバイス</value>
+  </data>
+  <data name="Core.Usb.StatusEnumerating" xml:space="preserve">
+    <value>デバイスはセットアップ中です</value>
+  </data>
+  <data name="Core.Usb.AnswerUnreadable" xml:space="preserve">
+    <value>USB の応答を読み取れませんでした: {0}</value>
+  </data>
+  <data name="Core.Usb.UnavailableHere" xml:space="preserve">
+    <value>ここでは USB デバイスを読み取れません。</value>
+  </data>
+  <data name="Core.Usb.WindowsOnly" xml:space="preserve">
+    <value>USB デバイスは Windows でのみ読み取れます。</value>
+  </data>
+  <data name="Core.Video.NoAv1Advice" xml:space="preserve">
+    <value>このグラフィックスチップは AV1 をデコードできません{0}。YouTube などは AV1 を配信するため、ハードウェアアクセラレーションが有効でも CPU でデコードされます。enhanced-h264ify などの拡張機能で AV1 をブロックし再読み込みしてください。改善しない場合：{1}</value>
+  </data>
+  <data name="Core.Video.AdviceGeneric" xml:space="preserve">
+    <value>このアプリの設定でハードウェアアクセラレーション（またはハードウェアデコード）をオンにし、グラフィックスドライバーを更新してアプリを再起動してください。</value>
+  </data>
+  <data name="Core.Video.AdviceChromium" xml:space="preserve">
+    <value>設定 &gt; システム で「使用可能な場合はグラフィック アクセラレーションを使用する」をオンにしてブラウザーを再起動し、グラフィックスドライバーを更新してください。</value>
+  </data>
+  <data name="Core.Video.AdviceEdge" xml:space="preserve">
+    <value>設定 &gt; システムとパフォーマンス で「使用可能な場合はグラフィック アクセラレーションを使用する」をオンにして Edge を再起動し、グラフィックスドライバーを更新してください。</value>
+  </data>
+  <data name="Core.Video.AdviceFirefox" xml:space="preserve">
+    <value>設定 &gt; 一般 &gt; パフォーマンス で「推奨のパフォーマンス設定を使用する」のチェックを外し、「ハードウェアアクセラレーション機能を使用する」にチェックを入れて Firefox を再起動してください。</value>
+  </data>
+  <data name="Core.Video.AdviceOpera" xml:space="preserve">
+    <value>設定 &gt; システム で「ハードウェアアクセラレーションが使用可能な場合は使用する」をオンにして Opera を再起動してください。</value>
+  </data>
+  <data name="Core.Video.AdviceVlc" xml:space="preserve">
+    <value>ツール &gt; 設定 &gt; 入力/コーデック でハードウェアアクセラレーションによるデコードを自動（または Direct3D11）に設定し、VLC を再起動してください。</value>
+  </data>
+  <data name="Core.Video.AdviceMediaPlayer" xml:space="preserve">
+    <value>メディア プレーヤーはドライバーが対応していれば GPU でデコードします。グラフィックスドライバーを更新し、必要に応じて Store から HEVC または AV1 拡張機能をインストールしてください。</value>
+  </data>
+  <data name="Core.Video.AdviceMoviesTv" xml:space="preserve">
+    <value>グラフィックスドライバーを更新してください。「映画 &amp; テレビ」はドライバーが動画形式に対応していれば GPU でデコードします。</value>
+  </data>
+  <data name="Core.Video.AdviceMpcHc" xml:space="preserve">
+    <value>表示 &gt; オプション &gt; 内部フィルター &gt; ビデオデコーダー でハードウェアデコーダー（D3D11 または DXVA2 native）を選択してください。</value>
+  </data>
+  <data name="Core.Video.AdviceMpcBe" xml:space="preserve">
+    <value>表示 &gt; オプション &gt; 内部フィルター &gt; ビデオデコーダー でハードウェアアクセラレーション（D3D11）をオンにしてください。</value>
+  </data>
+  <data name="Core.Video.AdvicePotPlayer" xml:space="preserve">
+    <value>環境設定 &gt; 映像 &gt; ビデオコーデック/フィルター で内蔵 DXVA（または D3D11）ビデオコーデックを選択してください。</value>
+  </data>
+  <data name="Core.Video.AdviceKodi" xml:space="preserve">
+    <value>設定 &gt; プレーヤー &gt; ビデオ で「ハードウェアアクセラレーションを許可 - DXVA2」をオンにしてください。</value>
+  </data>
+  <data name="Core.Video.AdvicePlex" xml:space="preserve">
+    <value>設定 &gt; 詳細（プレーヤー）でハードウェアデコードをオンにし、Plex を再起動してください。</value>
+  </data>
+  <data name="Core.Video.AdviceSpotify" xml:space="preserve">
+    <value>設定 &gt; 互換性 で「ハードウェアアクセラレーションを有効にする」をオンにして Spotify を再起動してください。</value>
+  </data>
+  <data name="Core.Video.AdviceTeams" xml:space="preserve">
+    <value>設定 &gt; 一般 で「GPU ハードウェアアクセラレーションを無効にする」がオフであることを確認し（表示される場合）、Teams を再起動してください。</value>
+  </data>
+  <data name="Core.Video.AdviceTeamsClassic" xml:space="preserve">
+    <value>設定 &gt; 一般 で「GPU ハードウェアアクセラレーションを無効にする」のチェックを外し、Teams を再起動してください。</value>
+  </data>
+  <data name="Core.Video.AdviceZoom" xml:space="preserve">
+    <value>設定 &gt; ビデオ &gt; 詳細 でビデオ受信時のハードウェアアクセラレーションをオンにしてください。</value>
+  </data>
+  <data name="Core.Video.AdviceDiscord" xml:space="preserve">
+    <value>設定 &gt; 詳細設定 でハードウェアアクセラレーションをオンにし、音声・ビデオでもハードウェアアクセラレーション（H.264）をオンにしてください。</value>
+  </data>
+  <data name="Core.Video.WatchingMediaFor" xml:space="preserve">
+    <value>メディア再生アプリを {0} 秒間監視しています…</value>
+  </data>
+  <data name="Core.Video.WatchingMedia" xml:space="preserve">
+    <value>メディア再生アプリを監視しています…</value>
+  </data>
+  <data name="Core.Video.CancelledStopped" xml:space="preserve">
+    <value>動画再生テストをキャンセルしました：すべてのストリームを停止しました</value>
+  </data>
+  <data name="Core.Video.DecodeMixed" xml:space="preserve">
+    <value>混在（グラフィックスチップ {0}%）</value>
+  </data>
+  <data name="Core.Video.NoteTooManyDropped" xml:space="preserve">
+    <value>少なくとも 1 つのストリームで {0}% を超えるフレームがドロップされました。PC が同時に {1} を処理できませんでした。 </value>
+  </data>
+  <data name="Core.Video.NoteSwDecodePrefix" xml:space="preserve">
+    <value>動画がはるかに遅い CPU でデコードされました。グラフィックスドライバーを更新してください。 </value>
+  </data>
+  <data name="Core.Video.NoteTryFewerStreams" xml:space="preserve">
+    <value>ストリーム数を減らしてみてください。1〜2 本でもカクつく場合は、グラフィックスドライバーを更新し、温度を確認し、他のアプリを閉じてください。</value>
+  </data>
+  <data name="Core.Video.NoteDecoderCrashed" xml:space="preserve">
+    <value>再生中にビデオデコーダーが失敗しました（{0}）。グラフィックスドライバーを更新して再実行してください。繰り返す場合は他のアプリでも動画がフリーズすることがあります。</value>
+  </data>
+  <data name="Core.Video.NoteDriverReset" xml:space="preserve">
+    <value>再生中に Windows がグラフィックスドライバーをリセットしました（{0}）。画面がちらついた可能性があります。ドライバーを更新して再実行してください。繰り返す場合はハードウェア故障の可能性があります。「クラッシュと予期しない再起動」に記録が表示されます。</value>
+  </data>
+  <data name="Core.Video.NoteOverheated" xml:space="preserve">
+    <value>PC を保護するためテストを早期停止しました。ファンが回転し通気口がふさがっていないか確認してから再実行してください。</value>
+  </data>
+  <data name="Core.Video.HeadlineStutter" xml:space="preserve">
+    <value>わずかなカクつき付きで合格：{0}、フレームドロップ {1}%、グラフィックスチップでデコード</value>
+  </data>
+  <data name="Core.Video.HeadlineSwDecode" xml:space="preserve">
+    <value>グラフィックスチップではなく CPU でデコード：{0}、フレームドロップ {1}%</value>
+  </data>
+  <data name="Core.Video.HeadlineTooManyDropped" xml:space="preserve">
+    <value>不合格：ストリーム {0} が {3} でフレームの {1}%（{2}% 超）をドロップしました</value>
+  </data>
+  <data name="Core.Video.HeadlineDecoderCrashed" xml:space="preserve">
+    <value>不合格：再生中にビデオデコーダーが失敗しました（{0}）</value>
+  </data>
+  <data name="Core.Video.HeadlineDriverReset" xml:space="preserve">
+    <value>不合格：再生中にグラフィックスドライバーが応答を停止しました（デバイス削除）</value>
+  </data>
+  <data name="Core.Video.HeadlineOverheated" xml:space="preserve">
+    <value>早期停止：PC が高温になりました（{0}）</value>
+  </data>
+  <data name="Core.Video.MediaGpuDecoded" xml:space="preserve">
+    <value>グラフィックスチップで動画をデコード中：{0}</value>
+  </data>
+  <data name="Core.Video.MediaLightLoad" xml:space="preserve">
+    <value>低い CPU 負荷で再生中：{0}</value>
+  </data>
+  <data name="Core.Video.MediaCpuDecodeNote" xml:space="preserve">
+    <value>CPU でのデコードはバッテリー消費が増え、ファンが回りやすくなり、フレームドロップも起きやすくなります。 </value>
+  </data>
+  <data name="Core.Video.MediaNoSessionsMeta" xml:space="preserve">
+    <value>Windows にメディアセッションが報告されなかったため、動画デコードエンジンを使用中のアプリのみ再生中とみなしています</value>
+  </data>
+  <data name="Core.Video.ClipMissing" xml:space="preserve">
+    <value>このインストールにテスト動画がありません。アプリを再インストールしてください。</value>
+  </data>
+  <data name="Core.Video.StreamLimitReached" xml:space="preserve">
+    <value>同時に開けたストリームは {0} 本まででした（{1}）。</value>
+  </data>
+  <data name="Core.Webcam.PrivacyBlocked" xml:space="preserve">
+    <value>カメラへのアクセスは Windows のプライバシー設定（設定 &gt; プライバシーとセキュリティ &gt; カメラ、「デスクトップ アプリがカメラにアクセスできるようにする」を含む）でブロックされています。</value>
+  </data>
+  <data name="Core.Webcam.Busy" xml:space="preserve">
+    <value>カメラは別のアプリ（Teams、Zoom、カメラアプリなど）で使用中です。そのアプリを閉じてテストを再実行してください。</value>
+  </data>
+  <data name="Core.Webcam.Pass" xml:space="preserve">
+    <value>合格：カメラからライブ映像を取得できました。</value>
+  </data>
+  <data name="Core.Webcam.PassFps" xml:space="preserve">
+    <value>合格：カメラからライブ映像を取得できました（{0} フレーム/秒）。</value>
+  </data>
+  <data name="Core.Webcam.LowFps" xml:space="preserve">
+    <value>カメラは動作していますがフレームレートが低いです。PC の負荷、暗い照明、または遅い USB ポートが原因の可能性があります。</value>
+  </data>
+  <data name="Core.Webcam.LowFpsVal" xml:space="preserve">
+    <value>カメラは動作していますがフレームレートが低いです（{0} fps）。PC の負荷、暗い照明、または遅い USB ポートが原因の可能性があります。</value>
+  </data>
+  <data name="Core.Webcam.Stalled" xml:space="preserve">
+    <value>カメラは動作していますが、テスト中に映像が 1 秒以上停止しました。USB ケーブル/ポートまたはカメラドライバーを確認してください。</value>
+  </data>
+  <data name="Core.Webcam.Dark" xml:space="preserve">
+    <value>カメラは動作していますが映像が非常に暗いです。照明を確認するか、レンズが部分的に覆われていないか確認してください。</value>
+  </data>
+  <data name="Core.Webcam.Overexposed" xml:space="preserve">
+    <value>カメラは動作していますが映像が白飛びしています（明るすぎます）。カメラに強い光が当たっていないか確認してください。</value>
+  </data>
+  <data name="Core.Webcam.AllBlack" xml:space="preserve">
+    <value>カメラから真っ黒なフレームしか届きませんでした。レンズが覆われているか、プライバシーシャッター（ノート PC のスライダーやキー）が閉じている可能性があります。開いて再実行してください。</value>
+  </data>
+  <data name="Core.Webcam.Frozen" xml:space="preserve">
+    <value>カメラが同じフレームを繰り返し送信しました（映像フリーズ）。抜き差しするかカメラドライバーを更新してください。</value>
+  </data>
+  <data name="Core.Webcam.NoFrames" xml:space="preserve">
+    <value>カメラは開きましたがフレームが送信されませんでした。カメラドライバーを確認するか、別の USB ポートを試してください。</value>
+  </data>
+  <data name="Core.Webcam.DeviceError" xml:space="preserve">
+    <value>カメラを開けませんでした。取り外されたか、ドライバーに問題がある可能性があります。</value>
+  </data>
+  <data name="Core.Webcam.NoDevice" xml:space="preserve">
+    <value>スキップ：この PC にカメラが見つかりませんでした。</value>
+  </data>
+  <data name="Core.Webcam.FewerFormats" xml:space="preserve">
+    <value>カメラは動作していますが名称より低い解像度しか提供していません。Windows 標準ドライバーの可能性が高いため、PC メーカー製のカメラドライバーをインストールしてください。</value>
+  </data>
+  <data name="Core.Webcam.ControlsUnreadable" xml:space="preserve">
+    <value>カメラは動作していますが、ドライバーが一部の制御項目（フォーカス、露出など）を報告しませんでした。設定に不具合がある場合はドライバーを更新してください。</value>
+  </data>
+  <data name="Core.Webcam.IrNotSupported" xml:space="preserve">
+    <value>非対応：Windows はデスクトップアプリからこの IR カメラの読み取りを許可していません。Windows Hello では利用可能です（設定 &gt; アカウント &gt; サインイン オプション &gt; 顔認識 でテストしてください）。</value>
+  </data>
+  <data name="Core.Webcam.IrPass" xml:space="preserve">
+    <value>合格：IR カメラからライブ映像を取得できました（{0} フレーム/秒）。</value>
+  </data>
+  <data name="Core.Webcam.IrLowFps" xml:space="preserve">
+    <value>IR カメラは動作していますがフレームレートが非常に低いです（{0} fps、IR カメラとしても {1} 未満）。Windows Hello 顔認証が遅い場合はドライバーを更新してください。</value>
+  </data>
+  <data name="Core.Webcam.IrAllBlack" xml:space="preserve">
+    <value>IR カメラから真っ黒なフレームしか届きませんでした。IR ライトの不具合かレンズが覆われている可能性があります。</value>
+  </data>
+  <data name="Core.Webcam.FewerFormatsNamed" xml:space="preserve">
+    <value>カメラは動作していますが、名称は {2} であるのに対し最大形式は {0}×{1} です。Windows 標準ドライバーの可能性が高いため、PC メーカー製のドライバーをインストールしてください。</value>
+  </data>
+  <data name="Core.Webcam.ControlsUnreadableNamed" xml:space="preserve">
+    <value>カメラは動作していますが、ドライバーが {0} を報告しませんでした。これらの設定に不具合がある場合はドライバーを更新してください。</value>
+  </data>
+  <data name="Core.Webcam.PersonDidNotSee" xml:space="preserve">
+    <value>PC の前のユーザーはカメラ画面に自分が映っていないと回答しました。測定結果：{0}</value>
+  </data>
+  <data name="Core.Workflow.QaCleanBootStopped" xml:space="preserve">
+    <value>クリーンブートベンチマークが完了前に停止したため、残りの QA チェックは開始されませんでした。</value>
+  </data>
+  <data name="Core.Workflow.QaCleanBootFinishedCert" xml:space="preserve">
+    <value>クリーンブート QA ベンチマーク完了 · 証明書を {0} に保存しました</value>
+  </data>
+  <data name="Core.Workflow.QaSchedulingCleanBoot" xml:space="preserve">
+    <value>パフォーマンスベンチマーク用のクリーンブート再起動を予約しています…</value>
+  </data>
+  <data name="Core.Workflow.QaCleanBootNeedsDrafts" xml:space="preserve">
+    <value>クリーンブートベンチマークには下書き保存が必要なため、再起動せずに実行します。</value>
+  </data>
+  <data name="Core.Workflow.QaRestartingCleanBoot" xml:space="preserve">
+    <value>クリーンブートベンチマークのため PC を再起動しています。サインイン後に QA チェックが自動再開されます…</value>
+  </data>
+  <data name="Core.Workflow.QaCleanBootRestartBlocked" xml:space="preserve">
+    <value>クリーンブート再起動を予約できませんでした（{0}）。</value>
+  </data>
+  <data name="Core.Workflow.QaKeyboardCheck" xml:space="preserve">
+    <value>物理キーボードチェック：キースイッチと同時押し（ロールオーバー）を確認しています…</value>
+  </data>
+  <data name="Core.Workflow.QaDisplayCheck" xml:space="preserve">
+    <value>物理ディスプレイチェック：色ムラ、ドット抜け、タッチを確認しています…</value>
+  </data>
+  <data name="Core.Workflow.QaSavingCert" xml:space="preserve">
+    <value>1 ページのハードウェア QA 証明書を保存しています…</value>
+  </data>
+  <data name="Core.Workflow.QaFinishedCert" xml:space="preserve">
+    <value>QA チェック完了 · 証明書を {0} に保存しました</value>
+  </data>
+  <data name="Core.Workflow.CertPostServiceCleanBoot" xml:space="preserve">
+    <value>サービス後パフォーマンス検証済み · クリーンブート</value>
+  </data>
+  <data name="Core.Workflow.CertDiskSpeedSummary" xml:space="preserve">
+    <value>シーケンシャル読込 {0} MB/s · 書込 {1} MB/s · データエラー {2} 件</value>
+  </data>
+  <data name="Core.Workflow.RelayReportTimeout" xml:space="preserve">
+    <value>{0} へのレポートアップロードがタイムアウトしました。</value>
+  </data>
+  <data name="Core.Workflow.RelayBenchNeedsKey" xml:space="preserve">
+    <value>アップロードにはショップ API キー（rpd_live_...）またはこの PC の Agent サインインが必要です。</value>
+  </data>
+  <data name="Core.Workflow.RelayBenchTimeout" xml:space="preserve">
+    <value>{0} へのベンチマーク結果のアップロードがタイムアウトしました。</value>
+  </data>
+  <data name="Core.Workflow.ReuseIntakeBaseline" xml:space="preserve">
+    <value>保存済みの受付ベースラインベンチマークを再利用します。事前再起動なしで選択した修復を適用します。</value>
+  </data>
+  <data name="Core.Workflow.RestartBeforeBenchmark" xml:space="preserve">
+    <value>クリーンな起動状態から変更前ベンチマークを開始するため再起動しています。</value>
+  </data>
+  <data name="Core.Workflow.RestartShutdownNotice" xml:space="preserve">
+    <value>Remote PC Diagnostics: サービスワークフローを続行するため再起動します。作業内容を保存してください。</value>
+  </data>
+  <data name="Core.Workflow.ComputerRefusedRestart" xml:space="preserve">
+    <value>このコンピューターは再起動を受け付けませんでした。</value>
+  </data>
+  <data name="Core.Workflow.RescanAfterRestart" xml:space="preserve">
+    <value>再起動後の再確認中（{0}/{1}）：{2}。数分かかる場合があります…</value>
+  </data>
+  <data name="Core.Workflow.RescanAfterRestartProgress" xml:space="preserve">
+    <value>再起動後の再確認中（{0}/{1}）：{2}：{3}</value>
+  </data>
+  <data name="Core.Workflow.WaitUntilFinished" xml:space="preserve">
+    <value>サービスワークフローが完了するまでお待ちください。</value>
+  </data>
+  <data name="Core.Workflow.FixNotPartOfService" xml:space="preserve">
+    <value>その修復はこのサービスに含まれていません。</value>
+  </data>
+  <data name="Core.Workflow.UndoNeedsAgent" xml:space="preserve">
+    <value>元に戻すリストは Agent が管理しています。管理者修復モードをオンにして再試行してください。</value>
+  </data>
+  <data name="Core.Workflow.UndoBeforeRedo" xml:space="preserve">
+    <value>再適用するには、まずこの修復を元に戻してください。</value>
+  </data>
+  <data name="Core.Workflow.NothingNeededChanging" xml:space="preserve">
+    <value>変更は不要でした：すでに設定済みです。</value>
+  </data>
+  <data name="Core.Workflow.RemoveTaskFailed" xml:space="preserve">
+    <value>スケジュールされたタスク「{0}」を削除できませんでした。タスクスケジューラから削除してください。</value>
+  </data>
+  <data name="Core.Diag.StoppedStillRunning" xml:space="preserve">
+    <value>停止しましたが、テストが応答せずバックグラウンドで実行中のままです</value>
+  </data>
+  <data name="Core.Diag.HungSkipped" xml:space="preserve">
+    <value>テストが応答しなくなったためスキップしました。バックグラウンドで実行中のままの場合があります</value>
+  </data>
+  <data name="Core.Diag.DeviceDisconnected" xml:space="preserve">
+    <value>そのデバイスは接続されていません</value>
+  </data>
+  <data name="Core.Diag.SkippedUnavailable" xml:space="preserve">
+    <value>スキップ：この PC では利用できません</value>
+  </data>
+  <data name="Core.Diag.StressStoppedOverheated" xml:space="preserve">
+    <value>ストレステストを停止しました：{0} テスト中に PC が高温になったため、残りのテストは実行されませんでした。</value>
+  </data>
 </root>

@@ -83,7 +83,7 @@ public sealed record DeviceSensorSnapshot(IReadOnlyList<DeviceSensor> Sensors, s
             return JsonSerializer.Deserialize<DeviceSensorSnapshot>(json, Json) is { } s
                 ? s with { Sensors = s.Sensors ?? [] } : Unavailable("No sensor answer.");
         }
-        catch (JsonException ex) { return Unavailable("The sensor answer couldn't be read: " + ex.Message); }
+        catch (JsonException ex) { return Unavailable(Localization.CoreText.L("Core.Sensor.AnswerUnreadable", ex.Message)); }
     }
 
     /// <summary>The first sensor of a kind that is ready or reporting, else the first of that kind.</summary>
@@ -112,7 +112,7 @@ public sealed class WindowsDeviceSensorSource(ILogger? log = null) : IDeviceSens
     public Task<DeviceSensorSnapshot> ReadAsync(CancellationToken ct = default) =>
         Task.Run(() =>
         {
-            if (!OperatingSystem.IsWindows()) return DeviceSensorSnapshot.Unavailable("Sensors can only be read on Windows.");
+            if (!OperatingSystem.IsWindows()) return DeviceSensorSnapshot.Unavailable(Localization.CoreText.L("Core.Sensor.WindowsOnly"));
             try { return Platform.WindowsSensorReader.Read(ct); }
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
             catch (Exception ex)

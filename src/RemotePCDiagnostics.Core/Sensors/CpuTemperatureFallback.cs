@@ -9,8 +9,8 @@ namespace RemotePCDiagnostics.Core.Sensors;
 public static class CpuTemperatureFallback
 {
     public const string ApuSensorName = "Chip temperature (approximate, from built-in graphics)";
-    public const string ApuFriendlyLabel = "CPU temperature (approximate, from built-in graphics)";
-    public const string DriverMissingNote = "CPU temperature needs a sensor driver that isn't available on this PC.";
+    public static string ApuFriendlyLabel => Localization.CoreText.L("Core.Sensor.ApuFriendlyLabel");
+    public static string DriverMissingNote => Localization.CoreText.L("Core.Sensor.DriverMissingNote");
     public static string ApproximateNote => Localization.CoreText.L("Sensors.ApproximateCpuNote");
 
     public static bool HasRealCpuTemp(IEnumerable<SensorReading> list) =>

@@ -93,7 +93,7 @@ public sealed class MicToSpeakerModule(IAudioIo io, ILogger? log = null, IAudioS
     {
         var (status, msg) = r switch
         {
-            { Notice: AudioVerdicts.PrivacyMessage } => (DiagnosticStatus.Error, AudioVerdicts.PrivacyMessage),
+            _ when r.Notice == AudioVerdicts.PrivacyMessage => (DiagnosticStatus.Error, AudioVerdicts.PrivacyMessage),
             { FeedbackDetected: true } => (DiagnosticStatus.Warning, AudioVerdicts.MessageOf(AudioVerdict.Feedback)),
             { MicHeardSomething: false } => (DiagnosticStatus.Error, "The microphone picked up no sound. Check that it isn't muted and its level isn't at zero."),
             { HeardByListener: true } => (DiagnosticStatus.Ok, "Passed: the microphone picked up sound and it was heard through the speakers."),

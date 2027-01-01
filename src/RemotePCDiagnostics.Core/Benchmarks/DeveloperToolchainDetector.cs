@@ -245,11 +245,11 @@ public sealed class DeveloperToolchainDetector(
     public static DevDriveVolumeStatus ParseFsutilDevDriveQuery(int exitCode, string? output, bool isWindows11Capable)
     {
         if (!isWindows11Capable)
-            return new(false, false, false, null, "Dev Drive requires Windows 11 (build 22621.2338 or later).");
+            return new(false, false, false, null, Localization.CoreText.L("Core.Bench.DevDriveRequiresWin11"));
 
         var text = output ?? "";
         if (exitCode != 0 && text.Contains("invalid", StringComparison.OrdinalIgnoreCase))
-            return new(false, false, false, null, "This version of Windows does not support Dev Drive.");
+            return new(false, false, false, null, Localization.CoreText.L("Core.Bench.DevDriveUnsupportedWin"));
 
         var isNotDev = text.Contains("is NOT a developer volume", StringComparison.OrdinalIgnoreCase)
             || text.Contains("ist kein Entwicklervolume", StringComparison.OrdinalIgnoreCase)

@@ -72,7 +72,7 @@ public sealed record DisplaySnapshot(IReadOnlyList<DisplayOutput> Outputs, strin
     {
         if (string.IsNullOrWhiteSpace(json)) return Unavailable("No display answer.");
         try { return JsonSerializer.Deserialize<DisplaySnapshot>(json, Json) is { } s ? s with { Outputs = s.Outputs ?? [] } : Unavailable("No display answer."); }
-        catch (JsonException ex) { return Unavailable("The display answer couldn't be read: " + ex.Message); }
+        catch (JsonException ex) { return Unavailable(Localization.CoreText.L("Core.Display.AnswerUnreadable", ex.Message)); }
     }
 
     /// <summary>The outputs with a monitor attached.</summary>
@@ -98,7 +98,7 @@ public sealed class WindowsDisplaySource(ILogger? log = null) : IDisplaySource
     {
         return Task.Run(() =>
         {
-            if (!OperatingSystem.IsWindows()) return DisplaySnapshot.Unavailable("Displays can only be read on Windows.");
+            if (!OperatingSystem.IsWindows()) return DisplaySnapshot.Unavailable(Localization.CoreText.L("Core.Display.WindowsOnly"));
             try { return Platform.WindowsDisplayReader.Read(ct); }
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
             catch (Exception ex)

@@ -220,7 +220,7 @@ public static class BatteryDrainReport
 
     public static string ModeArg(BatteryDrainMode mode) => mode == BatteryDrainMode.Balanced ? "balanced" : "max";
     public static BatteryDrainMode? ParseMode(string? arg) => arg switch { "max" => BatteryDrainMode.MaxLoad, "balanced" => BatteryDrainMode.Balanced, _ => null };
-    public static string ModeText(BatteryDrainMode mode) => mode == BatteryDrainMode.Balanced ? "Balanced (light load)" : "Maximum load (all cores and memory, screen on)";
+    public static string ModeText(BatteryDrainMode mode) => mode == BatteryDrainMode.Balanced ? "Balanced (light load)" : Localization.CoreText.L("Core.Battery.ModeMaxLoad");
 
     /// <summary>The run's level: Failed when the PC turned off above 10 %; Warning when the projected full charge is under 80 % of the
     /// reported one (or too little was drained to judge, or the PC turned off before the 5 % stop); Passed otherwise.</summary>
@@ -253,7 +253,7 @@ public static class BatteryDrainReport
         };
         if (m.ProjectedFullMWh is { } projected)
             rows.Add(new(AreaLevel.Neutral, ["Projected full charge from this run", Wh(projected)], Key: "projected-full",
-                Detail: "The energy measured, divided by the share of the charge it used: what a drain from 100 % to 0 % would deliver at this load."));
+                Detail: Localization.CoreText.L("Core.Battery.ProjectedFullDetail")));
         if (m.DeliveredRatio is { } ratio)
             rows.Add(new(!m.CanJudge ? AreaLevel.Neutral : ratio < BatteryDrainLimits.DeliveredWarnBelow ? AreaLevel.Warning : AreaLevel.Ok,
                 ["Delivered vs reported", Pct(ratio * 100) + (m.CanJudge ? "" : $" (under {BatteryDrainLimits.MinPercentToJudge} points drained: too little to judge)")], Key: "delivered-ratio"));
@@ -268,9 +268,10 @@ public static class BatteryDrainReport
             rows.Add(new(AreaLevel.Neutral, ["Voltage", $"{v0 / 1000.0:0.00} V → {v1 / 1000.0:0.00} V"], Key: "voltage"));
         if (m.PausedSeconds > 0) rows.Add(new(AreaLevel.Neutral, ["Paused with the charger connected", Duration(m.PausedSeconds)], Key: "paused"));
         rows.Add(new(AreaLevel.Neutral, ["Shutdown at 5 %", shutdownConfirmed ? "Confirmed" : "Not confirmed (the run stops at 15 % instead)"], Key: "shutdown"));
-        if (powerSettings is { Length: > 0 }) rows.Add(new(powerSettings.StartsWith("Couldn't", StringComparison.Ordinal) ? AreaLevel.Warning : AreaLevel.Neutral,
+        if (powerSettings is { Length: > 0 }) rows.Add(new(
+            powerSettings.StartsWith("Couldn't", StringComparison.Ordinal) || Localization.CoreText.Says(powerSettings, "Core.Battery.PowerRestoreAgentNoAnswer") ? AreaLevel.Warning : AreaLevel.Neutral,
             ["Power settings", powerSettings], Key: "power-settings"));
-        rows.Add(new(AreaLevel.Neutral, ["Next step", "Charge to 100 % without unplugging, so the battery recalibrates its gauge. Then check Battery & power plan."], Key: "next-step"));
+        rows.Add(new(AreaLevel.Neutral, ["Next step", Localization.CoreText.L("Core.Battery.NextStepRecalibrate")], Key: "next-step"));
 
         var card = new AreaCard(CardId, "Battery drain & runtime", level, headline, meta, ["Reading", "Value"], rows, PreserveRowOrder: true,
             Note: Localization.CoreText.L("Battery.DrainNote"))
@@ -300,23 +301,23 @@ public static class BatteryDrainReport
     private static string Headline(BatteryDrainMeasure m, BatteryDrainEnd end, AreaLevel level)
     {
         if (end == BatteryDrainEnd.PcShutOff)
-            return level == AreaLevel.Error ? $"The PC turned off at {m.EndPercent} %: the battery can't deliver the charge it shows"
-                : $"The PC turned off at {m.EndPercent} %, before the test's {BatteryDrainLimits.StopAtPercent} % stop";
-        if (!m.CanJudge) return m.PercentDrained > 0 ? $"Drained {m.PercentDrained} points: too little to judge the gauge" : "Too little drained to judge the gauge";
-        var text = $"Delivered {Wh(m.ProjectedFullMWh ?? 0)} per full charge, {Pct((m.DeliveredRatio ?? 0) * 100)} of the {Wh(m.ReportedFullMWh ?? 0)} reported";
+            return level == AreaLevel.Error ? Localization.CoreText.L("Core.Battery.HeadlineShutOffFail", m.EndPercent)
+                : Localization.CoreText.L("Core.Battery.HeadlineShutOffWarn", m.EndPercent, BatteryDrainLimits.StopAtPercent);
+        if (!m.CanJudge) return m.PercentDrained > 0 ? Localization.CoreText.L("Core.Battery.HeadlineTooLittleDrainedPoints", m.PercentDrained) : Localization.CoreText.L("Core.Battery.HeadlineTooLittleDrained");
+        var text = Localization.CoreText.L("Core.Battery.HeadlineDelivered", Wh(m.ProjectedFullMWh ?? 0), Pct((m.DeliveredRatio ?? 0) * 100), Wh(m.ReportedFullMWh ?? 0));
         return level == AreaLevel.Warning ? text + ": the gauge needs calibrating" : text;
     }
 
     public static string EndText(BatteryDrainEnd end, BatteryDrainMeasure m) => end switch
     {
-        BatteryDrainEnd.ReachedStop => $"Reached {BatteryDrainLimits.StopAtPercent} %: the PC was shut down",
-        BatteryDrainEnd.NotConfirmed => $"Stopped at {m.EndPercent} %: the shutdown at {BatteryDrainLimits.StopAtPercent} % wasn't confirmed",
-        BatteryDrainEnd.ChargerConnected => "Stopped: the charger was connected and stayed connected",
-        BatteryDrainEnd.Cancelled => $"Stopped at {m.EndPercent} % before the end",
-        BatteryDrainEnd.TimeLimit => "Stopped: the longest run for this mode was reached",
-        BatteryDrainEnd.ReadingsLost => "Stopped: the battery or the Agent stopped answering",
-        BatteryDrainEnd.PcShutOff => $"The PC turned off at {m.EndPercent} %",
-        BatteryDrainEnd.AppClosed => $"The app closed during the run, at {m.EndPercent} %",
+        BatteryDrainEnd.ReachedStop => Localization.CoreText.L("Core.Battery.EndReachedStop", BatteryDrainLimits.StopAtPercent),
+        BatteryDrainEnd.NotConfirmed => Localization.CoreText.L("Core.Battery.EndNotConfirmed", m.EndPercent, BatteryDrainLimits.StopAtPercent),
+        BatteryDrainEnd.ChargerConnected => Localization.CoreText.L("Core.Battery.EndChargerConnected"),
+        BatteryDrainEnd.Cancelled => Localization.CoreText.L("Core.Battery.EndCancelled", m.EndPercent),
+        BatteryDrainEnd.TimeLimit => Localization.CoreText.L("Core.Battery.EndTimeLimit"),
+        BatteryDrainEnd.ReadingsLost => Localization.CoreText.L("Core.Battery.EndReadingsLost"),
+        BatteryDrainEnd.PcShutOff => Localization.CoreText.L("Core.Battery.EndPcShutOff", m.EndPercent),
+        BatteryDrainEnd.AppClosed => Localization.CoreText.L("Core.Battery.EndAppClosed", m.EndPercent),
         _ => end.ToString(),
     };
 
@@ -342,7 +343,7 @@ public static class BatteryDrainReport
                 Key: "t" + ((int)s.Seconds).ToString(CultureInfo.InvariantCulture)));
         }
         return new AreaCard(SamplesCardId, "Drain log", AreaLevel.Neutral, $"{samples.Count} readings, one every {BatteryDrainLimits.SampleEvery.TotalSeconds:0} s",
-            $"A row every {LogRowEverySeconds / 60:0} minutes", ["Time", "Charge", "Remaining", "Drain", "Voltage"], rows, PreserveRowOrder: true);
+            Localization.CoreText.L("Core.Battery.LogRowEvery", (LogRowEverySeconds / 60).ToString("0")), ["Time", "Charge", "Remaining", "Drain", "Voltage"], rows, PreserveRowOrder: true);
     }
 
     /// <summary>The report when the run never started: why, and nothing measured.</summary>

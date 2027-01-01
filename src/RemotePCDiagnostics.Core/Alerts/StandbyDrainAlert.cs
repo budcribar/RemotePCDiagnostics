@@ -107,8 +107,8 @@ public static class StandbyDrainAlert
     {
         var latest = v.Latest;
         var why = latest.PercentPerHour >= StandbyDrain.ErrorPercentPerHour
-            ? $"The battery lost {Pct(latest.PercentPerHour)} an hour while asleep ({Hours(latest.Duration)} from {Stamp(latest.Start)} UTC)."
-            : $"The battery lost {Pct(latest.PercentPerHour)} an hour while asleep ({Hours(latest.Duration)} from {Stamp(latest.Start)} UTC), and {v.HighCount} of the last {v.Recent.Count} sleeps were over {Pct(StandbyDrain.WarnPercentPerHour)}.";
+            ? Localization.CoreText.L("Core.Alert.StandbyDrainSingle", Pct(latest.PercentPerHour), Hours(latest.Duration), Stamp(latest.Start))
+            : Localization.CoreText.L("Core.Alert.StandbyDrainRepeated", Pct(latest.PercentPerHour), Hours(latest.Duration), Stamp(latest.Start), v.HighCount, v.Recent.Count, Pct(StandbyDrain.WarnPercentPerHour));
         var cause = evidence.ActiveDuringSleep.Count > 0 ? $" Most active while asleep: {string.Join(", ", evidence.ActiveDuringSleep.Take(3))}."
             : evidence.Wakes is > 0 ? $" Woke {evidence.Wakes} time(s) during that sleep{(evidence.WakeSources.Count > 0 ? $", mostly: {evidence.WakeSources[0]}" : "")}."
             : "";

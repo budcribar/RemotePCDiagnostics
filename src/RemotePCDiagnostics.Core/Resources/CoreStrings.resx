@@ -4013,4 +4013,2248 @@ Undoing needs administrator approval. Run --undo-all again and choose Yes when W
   <data name="Wsl.ShutdownConfirm" xml:space="preserve">
     <value>Shut down Linux on this PC (WSL)? This closes everything running in it, including Docker, and unsaved work is lost. Claude or Codex tasks that use it stop until it starts again.</value>
   </data>
+  <data name="Core.Alert.TooManyPerDay" xml:space="preserve">
+    <value>This PC raised more than {0} alerts in a day; the latest was {1}.</value>
+  </data>
+  <data name="Core.Alert.WinUncleanRestart" xml:space="preserve">
+    <value>Windows restarted without shutting down cleanly (a crash, a power cut or a held power button).</value>
+  </data>
+  <data name="Core.Alert.WinThermalOrPower" xml:space="preserve">
+    <value>Windows reported a thermal or power event.</value>
+  </data>
+  <data name="Core.Alert.WinBluescreen" xml:space="preserve">
+    <value>Windows stopped with a blue screen.</value>
+  </data>
+  <data name="Core.Alert.UpdateFailedNamed" xml:space="preserve">
+    <value>An update failed to install: {0}</value>
+  </data>
+  <data name="Core.Alert.LowDisk" xml:space="preserve">
+    <value>Drive {0} has {1} GB free of {2} GB ({3}%).</value>
+  </data>
+  <data name="Core.Alert.RestartPendingFor" xml:space="preserve">
+    <value>A restart has been pending for {0}</value>
+  </data>
+  <data name="Core.Alert.BatteryNotCharging" xml:space="preserve">
+    <value>The battery stays at {0}% while plugged in and is not charging.</value>
+  </data>
+  <data name="Core.Alert.DiskIoError" xml:space="preserve">
+    <value>A disk reported an input/output error.</value>
+  </data>
+  <data name="Core.Alert.DiskSmartPredictFail" xml:space="preserve">
+    <value>A disk predicts that it will fail soon.</value>
+  </data>
+  <data name="Core.Alert.LinuxOomProgram" xml:space="preserve">
+    <value>Linux ran out of memory and stopped a program.</value>
+  </data>
+  <data name="Core.Alert.LinuxOomNamed" xml:space="preserve">
+    <value>Linux ran out of memory and stopped {0}.</value>
+  </data>
+  <data name="Core.Alert.LinuxOverheated" xml:space="preserve">
+    <value>Linux reported that the processor overheated.</value>
+  </data>
+  <data name="Core.Alert.LinuxUncleanRestart" xml:space="preserve">
+    <value>Linux restarted without shutting down cleanly (a crash, a power cut or a held power button).</value>
+  </data>
+  <data name="Core.Alert.BatteryShutoff" xml:space="preserve">
+    <value>The PC shut off on battery with about {0}% left.</value>
+  </data>
+  <data name="Core.Alert.StandbyDrainSingle" xml:space="preserve">
+    <value>The battery lost {0} an hour while asleep ({1} from {2} UTC).</value>
+  </data>
+  <data name="Core.Alert.StandbyDrainRepeated" xml:space="preserve">
+    <value>The battery lost {0} an hour while asleep ({1} from {2} UTC), and {3} of the last {4} sleeps were over {5}.</value>
+  </data>
+  <data name="Core.Alert.WifiDrops" xml:space="preserve">
+    <value>Wi-Fi dropped {0} times in the last {1} minutes.</value>
+  </data>
+  <data name="Core.Alert.WifiWeak" xml:space="preserve">
+    <value>Wi-Fi signal has been weak ({0} dBm, below {1} dBm) for {2} consecutive readings.</value>
+  </data>
+  <data name="Core.Audio.MicPrivacyBlocked" xml:space="preserve">
+    <value>Microphone access is blocked by Windows privacy settings (Settings &gt; Privacy &amp; security &gt; Microphone).</value>
+  </data>
+  <data name="Core.Audio.VerdictPass" xml:space="preserve">
+    <value>Passed: the speaker played the test tone and the microphone heard it.</value>
+  </data>
+  <data name="Core.Audio.VerdictClipped" xml:space="preserve">
+    <value>The microphone heard the test tone, but it was too loud for it (clipping). Lower the speaker volume or the microphone level and run again.</value>
+  </data>
+  <data name="Core.Audio.VerdictLoopbackMissing" xml:space="preserve">
+    <value>Passed: the microphone heard the test tone (the app couldn&apos;t confirm the speaker output directly).</value>
+  </data>
+  <data name="Core.Audio.VerdictMicDidNotHear" xml:space="preserve">
+    <value>Windows played the tone, but the microphone didn&apos;t pick it up. The speaker may be dead or muted, the volume too low, or the microphone muted or its level too low.</value>
+  </data>
+  <data name="Core.Audio.VerdictNoOutput" xml:space="preserve">
+    <value>The tone didn&apos;t reach the speaker output. Check the volume and mute, the selected output device and the audio driver.</value>
+  </data>
+  <data name="Core.Audio.VerdictNotHeardUnknownOutput" xml:space="preserve">
+    <value>The microphone didn&apos;t hear the test tone. Check the volume and mute, the selected devices and the microphone level.</value>
+  </data>
+  <data name="Core.Audio.VerdictNoDevice" xml:space="preserve">
+    <value>Skipped: no speaker or microphone was found on this PC.</value>
+  </data>
+  <data name="Core.Audio.VerdictFeedback" xml:space="preserve">
+    <value>Feedback detected (howling): the test was stopped. Try again with Half-duplex turned on, or lower the volume.</value>
+  </data>
+  <data name="Core.Audio.HintConnectDisplaySpeakers" xml:space="preserve">
+    <value>Connect a monitor or TV with speakers to this port, then check again.</value>
+  </data>
+  <data name="Core.Audio.HintDisplayAudioActive" xml:space="preserve">
+    <value>Sound goes to the monitor or TV: it needs speakers, and its own volume up.</value>
+  </data>
+  <data name="Core.Audio.HintMicMuted" xml:space="preserve">
+    <value>It&apos;s muted. Unmute it and record again.</value>
+  </data>
+  <data name="Core.Audio.HintMicLow" xml:space="preserve">
+    <value>Its level is very low. Raise it and record again.</value>
+  </data>
+  <data name="Core.Audio.HintMicNoSignal" xml:space="preserve">
+    <value>Nothing was picked up. Check the cable or switch on the headset, and that no other app holds the microphone.</value>
+  </data>
+  <data name="Core.Audio.HintSpeakCloser" xml:space="preserve">
+    <value>Speak closer to the microphone, or raise its level.</value>
+  </data>
+  <data name="Core.Audio.HintSpeakFurther" xml:space="preserve">
+    <value>Speak a little further away, or lower its level.</value>
+  </data>
+  <data name="Core.Audio.ResultOnlyLeft" xml:space="preserve">
+    <value>Only the left side was heard</value>
+  </data>
+  <data name="Core.Audio.HintOnlyLeft" xml:space="preserve">
+    <value>The right speaker, earbud or cable may be faulty, or the balance may be set. The Sound check pane lists the balance fix.</value>
+  </data>
+  <data name="Core.Audio.ResultOnlyRight" xml:space="preserve">
+    <value>Only the right side was heard</value>
+  </data>
+  <data name="Core.Audio.HintOnlyRight" xml:space="preserve">
+    <value>The left speaker, earbud or cable may be faulty, or the balance may be set. The Sound check pane lists the balance fix.</value>
+  </data>
+  <data name="Core.Audio.HintSpeakerMuted" xml:space="preserve">
+    <value>It&apos;s muted. Unmute it and play again.</value>
+  </data>
+  <data name="Core.Audio.HintSpeakerLow" xml:space="preserve">
+    <value>Its volume is very low. Raise it and play again.</value>
+  </data>
+  <data name="Core.Audio.HintUseCantHearSound" xml:space="preserve">
+    <value>Use Can&apos;t hear sound on the Sound check pane to find the cause.</value>
+  </data>
+  <data name="Core.Audio.NoDevicesFound" xml:space="preserve">
+    <value>No speakers or microphones were found.</value>
+  </data>
+  <data name="Core.Audio.NoActiveDevice" xml:space="preserve">
+    <value>No speaker or microphone is turned on and connected. Turn one on or plug one in.</value>
+  </data>
+  <data name="Core.Audio.FixAppsMayNeedRestart" xml:space="preserve">
+    <value> Apps that were playing or recording sound may need to be restarted.</value>
+  </data>
+  <data name="Core.Audio.FixNeedsAgent" xml:space="preserve">
+    <value>Windows Audio can only be started by the Agent, which isn&apos;t connected. </value>
+  </data>
+  <data name="Core.Audio.FixAgentTimedOut" xml:space="preserve">
+    <value>The Agent didn&apos;t answer in time. </value>
+  </data>
+  <data name="Core.Audio.FixAgentFailed" xml:space="preserve">
+    <value>The Agent couldn&apos;t change Windows Audio.</value>
+  </data>
+  <data name="Core.Audio.FixEndpointBuilderFailed" xml:space="preserve">
+    <value>Restarted Windows Audio, but the sound devices still didn&apos;t answer, and restarting the Endpoint Builder failed: {0}</value>
+  </data>
+  <data name="Core.Audio.FixStillNotAnswering" xml:space="preserve">
+    <value>Restarted Windows Audio and its Endpoint Builder, but the sound devices still don&apos;t answer. Restart the PC.</value>
+  </data>
+  <data name="Core.Audio.FixRestartedBoth" xml:space="preserve">
+    <value>Restarted Windows Audio and its Endpoint Builder.</value>
+  </data>
+  <data name="Core.Audio.FixServiceStartUnavailable" xml:space="preserve">
+    <value>Service start-up types can&apos;t be changed in this session.</value>
+  </data>
+  <data name="Core.Audio.FixServiceNotKeptAuto" xml:space="preserve">
+    <value>Windows didn&apos;t keep {0} on Automatic (a policy may set it).</value>
+  </data>
+  <data name="Core.Audio.FixNotInstalled" xml:space="preserve">
+    <value>Windows Audio isn&apos;t installed on this PC.</value>
+  </data>
+  <data name="Core.Audio.FixNeitherDisabled" xml:space="preserve">
+    <value>Neither Windows Audio service was disabled.</value>
+  </data>
+  <data name="Core.Audio.FixNotAudioFix" xml:space="preserve">
+    <value>That isn&apos;t a Windows Audio fix.</value>
+  </data>
+  <data name="Core.Audio.FixPolicyBlocked" xml:space="preserve">
+    <value>Windows doesn&apos;t let this app change that sound setting on this PC. Use Sound settings instead.</value>
+  </data>
+  <data name="Core.Audio.FixPolicyBlockedShort" xml:space="preserve">
+    <value>Windows doesn&apos;t let this app change that sound setting on this PC.</value>
+  </data>
+  <data name="Core.Audio.FixReadMuteFailed" xml:space="preserve">
+    <value>Couldn&apos;t read whether {0} is muted (it may have been unplugged).</value>
+  </data>
+  <data name="Core.Audio.FixReadVolumeFailed" xml:space="preserve">
+    <value>Couldn&apos;t read the volume of {0} (it may have been unplugged).</value>
+  </data>
+  <data name="Core.Audio.FixVolumeNotKept" xml:space="preserve">
+    <value>The volume of {0} didn&apos;t stay at {1}: the sound driver&apos;s own app may be setting it.</value>
+  </data>
+  <data name="Core.Audio.FixRaisedVolume" xml:space="preserve">
+    <value>Raised {0} from {1} to {2}.</value>
+  </data>
+  <data name="Core.Audio.FixReadBalanceFailed" xml:space="preserve">
+    <value>Couldn&apos;t read the left and right levels of {0}.</value>
+  </data>
+  <data name="Core.Audio.FixBalanceAlreadyEven" xml:space="preserve">
+    <value>Left and right are already even on {0}.</value>
+  </data>
+  <data name="Core.Audio.FixBalanceNotKept" xml:space="preserve">
+    <value>The balance of {0} didn&apos;t stay even: the sound driver&apos;s own app may be setting it.</value>
+  </data>
+  <data name="Core.Audio.FixBalanceEvened" xml:space="preserve">
+    <value>Evened out the balance of {0} (left {1}, right {2} before).</value>
+  </data>
+  <data name="Core.Audio.FixNotMadeDefault" xml:space="preserve">
+    <value>Windows didn&apos;t make {0} the default.</value>
+  </data>
+  <data name="Core.Audio.FixNoDefaultFormat" xml:space="preserve">
+    <value>The driver of {0} doesn&apos;t say what its default format is.</value>
+  </data>
+  <data name="Core.Audio.FixFormatNotKept" xml:space="preserve">
+    <value>Windows didn&apos;t keep the default format on {0}.</value>
+  </data>
+  <data name="Core.Audio.FixEnhancementsAlreadyOff" xml:space="preserve">
+    <value>Audio enhancements are already off for {0}.</value>
+  </data>
+  <data name="Core.Audio.FixEnhancementsAlreadyOn" xml:space="preserve">
+    <value>Audio enhancements are already on for {0}.</value>
+  </data>
+  <data name="Core.Audio.FixEnhancementsNotKeptOff" xml:space="preserve">
+    <value>Windows didn&apos;t keep audio enhancements off for {0}.</value>
+  </data>
+  <data name="Core.Audio.FixEnhancementsNotKeptOn" xml:space="preserve">
+    <value>Windows didn&apos;t keep audio enhancements on for {0}.</value>
+  </data>
+  <data name="Core.Audio.FixNotAppOnDevice" xml:space="preserve">
+    <value>That isn&apos;t an app on a sound device.</value>
+  </data>
+  <data name="Core.Audio.FixUnmutedSession" xml:space="preserve">
+    <value>Unmuted {0} in the Volume mixer.</value>
+  </data>
+  <data name="Core.Audio.FixPrivacyUnavailable" xml:space="preserve">
+    <value>Privacy settings can&apos;t be changed in this session.</value>
+  </data>
+  <data name="Core.Audio.FixPrivacyAgentFailed" xml:space="preserve">
+    <value>Couldn&apos;t turn on {0} access for this device (the Agent isn&apos;t connected).</value>
+  </data>
+  <data name="Core.Audio.FixPrivacyNotKept" xml:space="preserve">
+    <value>Windows didn&apos;t keep {0} on (an organization policy may set it).</value>
+  </data>
+  <data name="Core.Audio.UndoPrivacyNotRecorded" xml:space="preserve">
+    <value>That privacy switch wasn&apos;t recorded, so it was left as is.</value>
+  </data>
+  <data name="Core.Audio.UndoPrivacyRefused" xml:space="preserve">
+    <value>Windows didn&apos;t allow putting it back.</value>
+  </data>
+  <data name="Core.Audio.UndoDeviceNotRecorded" xml:space="preserve">
+    <value>The sound device wasn&apos;t recorded, so it was left as is.</value>
+  </data>
+  <data name="Core.Audio.UndoAppNotRecorded" xml:space="preserve">
+    <value>The app wasn&apos;t recorded, so it was left as is.</value>
+  </data>
+  <data name="Core.Audio.UndoDeviceGone" xml:space="preserve">
+    <value>The sound device isn&apos;t on this PC anymore.</value>
+  </data>
+  <data name="Core.Audio.UndoNoPrevDefault" xml:space="preserve">
+    <value>There was no default device before, so the new one was kept.</value>
+  </data>
+  <data name="Core.Audio.UndoSettingNotRecorded" xml:space="preserve">
+    <value>That sound setting wasn&apos;t recorded, so it was left as is.</value>
+  </data>
+  <data name="Core.Audio.ServiceNotAnsweringTest" xml:space="preserve">
+    <value>Windows Audio isn&apos;t answering, so the test can&apos;t play or record. Run the Sound check to see the audio services.</value>
+  </data>
+  <data name="Core.Audio.CouldNotUseDevice" xml:space="preserve">
+    <value>Couldn&apos;t use the audio device: {0}</value>
+  </data>
+  <data name="Core.Audio.TestCouldNotFinish" xml:space="preserve">
+    <value>The audio test couldn&apos;t finish on this PC. Please try again.</value>
+  </data>
+  <data name="Core.Audio.ServiceDidNotStop" xml:space="preserve">
+    <value>Windows Audio didn&apos;t stop within 15 seconds.</value>
+  </data>
+  <data name="Core.Audio.ReconnectBluetooth" xml:space="preserve">
+    <value>Turn on or pair the headset.</value>
+  </data>
+  <data name="Core.Audio.ReconnectJack" xml:space="preserve">
+    <value>Plug the device in, or check the jack.</value>
+  </data>
+  <data name="Core.Audio.ReconnectGeneric" xml:space="preserve">
+    <value>Connect or turn on the device.</value>
+  </data>
+  <data name="Core.Audio.AnswerUnreadable" xml:space="preserve">
+    <value>The audio answer couldn&apos;t be read: {0}</value>
+  </data>
+  <data name="Core.Audio.UnavailableHere" xml:space="preserve">
+    <value>Audio devices can&apos;t be read here.</value>
+  </data>
+  <data name="Core.Audio.PrivacyDesktopSwitch" xml:space="preserve">
+    <value>Let desktop apps access your {0}</value>
+  </data>
+  <data name="Core.Audio.SoundCheckWaiting" xml:space="preserve">
+    <value>Did you hear the sound on the left, then the right? Choose what you heard.</value>
+  </data>
+  <data name="Core.Audio.SoundCheckBoth" xml:space="preserve">
+    <value>Passed: the sound was heard on the left and the right.</value>
+  </data>
+  <data name="Core.Audio.SoundCheckOnlyLeft" xml:space="preserve">
+    <value>Only the left side was heard. The right speaker, earbud or cable may be faulty, or the balance or mono audio may be set.</value>
+  </data>
+  <data name="Core.Audio.SoundCheckOnlyRight" xml:space="preserve">
+    <value>Only the right side was heard. The left speaker, earbud or cable may be faulty, or the balance or mono audio may be set.</value>
+  </data>
+  <data name="Core.Audio.SoundCheckNothing" xml:space="preserve">
+    <value>No sound was heard. Use Can&apos;t hear sound to find the cause.</value>
+  </data>
+  <data name="Core.Check.HardwareUnavailable" xml:space="preserve">
+    <value>This PC doesn&apos;t have the hardware this check needs.</value>
+  </data>
+  <data name="Core.Dashboard.OnDemandNotRun" xml:space="preserve">
+    <value>On-demand tests not run: {0} ({1})</value>
+  </data>
+  <data name="Core.History.RecheckedOne" xml:space="preserve">
+    <value>Re-checked 1 time in this session</value>
+  </data>
+  <data name="Core.History.RecheckedMany" xml:space="preserve">
+    <value>Re-checked {0} times in this session</value>
+  </data>
+  <data name="Core.History.DiskReclaimedMeta" xml:space="preserve">
+    <value>Reclaimed from temp files, cache, etc.</value>
+  </data>
+  <data name="Core.History.NoDiskCleanup" xml:space="preserve">
+    <value>No disk cleanup run in this range</value>
+  </data>
+  <data name="Core.History.NoMemoryActions" xml:space="preserve">
+    <value>No memory actions run in this range</value>
+  </data>
+  <data name="Core.Input.CantCheckHere" xml:space="preserve">
+    <value>Input can&apos;t be checked on this computer.</value>
+  </data>
+  <data name="Core.Input.TwoButtonNoWheel" xml:space="preserve">
+    <value>A 2-button mouse has no wheel.</value>
+  </data>
+  <data name="Core.Bios.SettingsUnreadable" xml:space="preserve">
+    <value>The BIOS settings couldn&apos;t be read: {0}</value>
+  </data>
+  <data name="Core.Battery.ShutdownMessage" xml:space="preserve">
+    <value>Remote PC Diagnostics: the battery test reached 5 %. This PC shuts down in 1 minute.</value>
+  </data>
+  <data name="Core.Battery.ActivePlanUnknown" xml:space="preserve">
+    <value>Windows didn&apos;t say which power plan is active.</value>
+  </data>
+  <data name="Core.Battery.SavePowerSettingsFailed" xml:space="preserve">
+    <value>The Agent couldn&apos;t save the power settings before changing them, so it left them as they are.</value>
+  </data>
+  <data name="Core.Battery.DrainSettingsNotInPlace" xml:space="preserve">
+    <value>The drain test&apos;s power settings aren&apos;t in place (they were put back).</value>
+  </data>
+  <data name="Core.Battery.ModeMaxLoad" xml:space="preserve">
+    <value>Maximum load (all cores and memory, screen on)</value>
+  </data>
+  <data name="Core.Battery.ProjectedFullDetail" xml:space="preserve">
+    <value>The energy measured, divided by the share of the charge it used: what a drain from 100 % to 0 % would deliver at this load.</value>
+  </data>
+  <data name="Core.Battery.NextStepRecalibrate" xml:space="preserve">
+    <value>Charge to 100 % without unplugging, so the battery recalibrates its gauge. Then check Battery &amp; power plan.</value>
+  </data>
+  <data name="Core.Battery.HeadlineShutOffFail" xml:space="preserve">
+    <value>The PC turned off at {0} %: the battery can&apos;t deliver the charge it shows</value>
+  </data>
+  <data name="Core.Battery.HeadlineShutOffWarn" xml:space="preserve">
+    <value>The PC turned off at {0} %, before the test&apos;s {1} % stop</value>
+  </data>
+  <data name="Core.Battery.HeadlineTooLittleDrainedPoints" xml:space="preserve">
+    <value>Drained {0} points: too little to judge the gauge</value>
+  </data>
+  <data name="Core.Battery.HeadlineTooLittleDrained" xml:space="preserve">
+    <value>Too little drained to judge the gauge</value>
+  </data>
+  <data name="Core.Battery.HeadlineDelivered" xml:space="preserve">
+    <value>Delivered {0} per full charge, {1} of the {2} reported</value>
+  </data>
+  <data name="Core.Battery.EndReachedStop" xml:space="preserve">
+    <value>Reached {0} %: the PC was shut down</value>
+  </data>
+  <data name="Core.Battery.EndNotConfirmed" xml:space="preserve">
+    <value>Stopped at {0} %: the shutdown at {1} % wasn&apos;t confirmed</value>
+  </data>
+  <data name="Core.Battery.EndChargerConnected" xml:space="preserve">
+    <value>Stopped: the charger was connected and stayed connected</value>
+  </data>
+  <data name="Core.Battery.EndCancelled" xml:space="preserve">
+    <value>Stopped at {0} % before the end</value>
+  </data>
+  <data name="Core.Battery.EndTimeLimit" xml:space="preserve">
+    <value>Stopped: the longest run for this mode was reached</value>
+  </data>
+  <data name="Core.Battery.EndReadingsLost" xml:space="preserve">
+    <value>Stopped: the battery or the Agent stopped answering</value>
+  </data>
+  <data name="Core.Battery.EndPcShutOff" xml:space="preserve">
+    <value>The PC turned off at {0} %</value>
+  </data>
+  <data name="Core.Battery.EndAppClosed" xml:space="preserve">
+    <value>The app closed during the run, at {0} %</value>
+  </data>
+  <data name="Core.Battery.LogRowEvery" xml:space="preserve">
+    <value>A row every {0} minutes</value>
+  </data>
+  <data name="Core.Battery.StartOnBatteryOnly" xml:space="preserve">
+    <value>The test measures the battery, so it only starts on battery. Unplug the charger, then run it again.</value>
+  </data>
+  <data name="Core.Battery.BatteryAtPercent" xml:space="preserve">
+    <value>The battery is at {0} %</value>
+  </data>
+  <data name="Core.Battery.ChargeBeforeTest" xml:space="preserve">
+    <value>Charge it to at least {0} % (100 % gives the best measurement), unplug the charger, then run the test.</value>
+  </data>
+  <data name="Core.Battery.DrainNeedsAdmin" xml:space="preserve">
+    <value>Keeping the PC awake through the run, putting the power settings back and the shutdown at 5 % need administrator rights. </value>
+  </data>
+  <data name="Core.Battery.PowerRestoreAgentNoAnswer" xml:space="preserve">
+    <value>Couldn&apos;t put back: the Agent didn&apos;t answer. It puts them back by itself within 3 minutes.</value>
+  </data>
+  <data name="Core.Battery.PowerRestoredShuttingDown" xml:space="preserve">
+    <value>Sleep, display and battery settings put back; the PC shuts down {0} s after the end</value>
+  </data>
+  <data name="Core.Battery.PowerRestored" xml:space="preserve">
+    <value>Sleep, display and battery settings were changed for the run and put back</value>
+  </data>
+  <data name="Core.Battery.AgentTooOld" xml:space="preserve">
+    <value>The Agent on this PC is too old for the battery drain test. Update RPCD, then run it again.</value>
+  </data>
+  <data name="Core.Battery.AgentPowerFailed" xml:space="preserve">
+    <value>The Agent&apos;s power settings change failed (exit code {0}).</value>
+  </data>
+  <data name="Core.Battery.AgentAnswerNotPowerStatus" xml:space="preserve">
+    <value>The Agent&apos;s answer wasn&apos;t a power settings status.</value>
+  </data>
+  <data name="Core.Battery.HpBiosPasswordSet" xml:space="preserve">
+    <value>A BIOS setup password is set on this PC, so the setting can only be changed in BIOS setup (F10 at startup).</value>
+  </data>
+  <data name="Core.Battery.HpBiosUnreadable" xml:space="preserve">
+    <value>HP&apos;s BIOS settings couldn&apos;t be read (HP&apos;s WMI provider didn&apos;t answer): {0}</value>
+  </data>
+  <data name="Core.Cool.TjMaxReported" xml:space="preserve">
+    <value>Tj max {0} reported by the CPU</value>
+  </data>
+  <data name="Core.Cool.TjMaxAssumed" xml:space="preserve">
+    <value>Tj max not reported, {0} assumed</value>
+  </data>
+  <data name="Core.Cool.IdleMeta" xml:space="preserve">
+    <value>Limit {0} ({1}) · low load is under {2}</value>
+  </data>
+  <data name="Core.Cool.NoCpuTempHeadline" xml:space="preserve">
+    <value>Not supported: this PC reports no CPU temperature</value>
+  </data>
+  <data name="Core.Cool.NoCpuTempEmpty" xml:space="preserve">
+    <value>Without a CPU temperature the heat at low load can&apos;t be judged.</value>
+  </data>
+  <data name="Core.Cool.ThermalZoneNote" xml:space="preserve">
+    <value>The CPU temperature is Windows&apos; thermal zone estimate, which can read a few degrees off the chip.</value>
+  </data>
+  <data name="Core.Cool.HotAtLowLoad" xml:space="preserve">
+    <value>Hot at low load: above {0} for {1} while the CPU was under {2} busy (hottest {3})</value>
+  </data>
+  <data name="Core.Cool.HotAtLowLoadNote" xml:space="preserve">
+    <value>A CPU this hot without work points to cooling: blocked vents, dust in the fan or heatsink, a fan that doesn&apos;t spin, or dried thermal paste.</value>
+  </data>
+  <data name="Core.Cool.TooBusyToJudge" xml:space="preserve">
+    <value>Too busy to judge: the CPU stayed busy the whole time (average {0}), so its low-load heat couldn&apos;t be judged; close other apps and run it again</value>
+  </data>
+  <data name="Core.Cool.WarmAtLowLoad" xml:space="preserve">
+    <value>Runs warm at low load: typically {0}, limit {1}</value>
+  </data>
+  <data name="Core.Cool.WarmAtLowLoadNote" xml:space="preserve">
+    <value>Check that the vents aren&apos;t blocked and the PC isn&apos;t on a soft surface.</value>
+  </data>
+  <data name="Core.Cool.IdlePassed" xml:space="preserve">
+    <value>Passed: typically {0} at low load (limit {1})</value>
+  </data>
+  <data name="Core.Cool.LoadHotNoFan" xml:space="preserve">
+    <value>Runs hot under load: the CPU reached {0} and the load was stopped early (no fan readings were reported)</value>
+  </data>
+  <data name="Core.Cool.LoadHotNoFanNote" xml:space="preserve">
+    <value>The cooling couldn&apos;t keep up with a full load. Clean the vents and heatsink, check the thermal paste, and listen for the fan.</value>
+  </data>
+  <data name="Core.Cool.NoFanReadings" xml:space="preserve">
+    <value>No fan readings: this PC reports no fan speed, so the fan response can&apos;t be checked ({0})</value>
+  </data>
+  <data name="Core.Cool.NoFanReadingsNote" xml:space="preserve">
+    <value>Listen for the fan getting louder under load, or check it in the maker&apos;s own tool or BIOS.</value>
+  </data>
+  <data name="Core.Cool.FanZeroRpm" xml:space="preserve">
+    <value>Fan not responding: it read 0 RPM the whole time while {0}</value>
+  </data>
+  <data name="Core.Cool.FanZeroRpmNote" xml:space="preserve">
+    <value>The fan may be stuck, unplugged or failed. Check it spins; a laptop that runs without its fan will slow down and can shut down hot.</value>
+  </data>
+  <data name="Core.Cool.LoadHotNoIdleFan" xml:space="preserve">
+    <value>Runs hot under load: fans reached {0} (no low-load fan reading to compare), but the CPU reached {1} and the load was stopped early</value>
+  </data>
+  <data name="Core.Cool.LoadHotCleanNote" xml:space="preserve">
+    <value>The cooling couldn&apos;t keep up with a full load. Clean the vents and heatsink; check the thermal paste.</value>
+  </data>
+  <data name="Core.Cool.NoIdleFanReading" xml:space="preserve">
+    <value>No low-load fan reading: fans reached {0} under load ({1}), so the fan rise couldn&apos;t be checked</value>
+  </data>
+  <data name="Core.Cool.FanFlatHot" xml:space="preserve">
+    <value>Fan not responding: it stayed at about {0} while {1}</value>
+  </data>
+  <data name="Core.Cool.FanFlatHotNote" xml:space="preserve">
+    <value>The fan didn&apos;t speed up for the heat. It may be failing, or the PC&apos;s fan control isn&apos;t working. Check the maker&apos;s BIOS fan settings, then the fan.</value>
+  </data>
+  <data name="Core.Cool.FanFlatNoTemp" xml:space="preserve">
+    <value>Fans didn&apos;t speed up: about {0} under load, and no CPU temperature was readable to compare</value>
+  </data>
+  <data name="Core.Cool.LoadHotFanFlat" xml:space="preserve">
+    <value>Runs hot under load: the CPU reached {0} and the load was stopped early (fan stayed at about {1})</value>
+  </data>
+  <data name="Core.Cool.FanPassedCool" xml:space="preserve">
+    <value>Passed: {0}, little enough that the fans didn&apos;t need to speed up</value>
+  </data>
+  <data name="Core.Cool.LoadHotFanResponded" xml:space="preserve">
+    <value>Runs hot under load: {0}, but the CPU reached {1} and the load was stopped early</value>
+  </data>
+  <data name="Core.Cool.LoadHotFanRespondedNote" xml:space="preserve">
+    <value>The fans respond, but the cooling can&apos;t keep up with a full load. Clean the vents and heatsink; check the thermal paste.</value>
+  </data>
+  <data name="Core.Cool.StillHeating" xml:space="preserve">
+    <value>Still heating: {0}, but the CPU hadn&apos;t leveled off by the end of the load (+{1} °C in the last {2})</value>
+  </data>
+  <data name="Core.Cool.StillHeatingNote" xml:space="preserve">
+    <value>Healthy cooling levels the temperature off within a minute or so of full load.</value>
+  </data>
+  <data name="Core.Cool.FanControlNotSupported" xml:space="preserve">
+    <value>Not supported: {0} doesn&apos;t let Windows apps set the fan speed, so the 20% to 100% steps weren&apos;t run</value>
+  </data>
+  <data name="Core.Cool.FanControlEmpty" xml:space="preserve">
+    <value>Fan response under load shows how the fans follow the heat on their own.</value>
+  </data>
+  <data name="Core.Cool.NoFanMaxSwitchNote" xml:space="preserve">
+    <value>This PC has no fans-at-max switch that Windows apps can use. That says nothing about the fans themselves: Fan response under load shows how they follow the heat.</value>
+  </data>
+  <data name="Core.Cool.StaysAutomatic" xml:space="preserve">
+    <value>Didn&apos;t read back as set: stays automatic</value>
+  </data>
+  <data name="Core.Cool.HpFanMaxNotSwitchable" xml:space="preserve">
+    <value>Not switchable here: HP&apos;s BIOS takes the fans-at-max request but stays on automatic</value>
+  </data>
+  <data name="Core.Cool.FanMaxPassedNoRpm" xml:space="preserve">
+    <value>Passed: the fans were set to max and back (this PC reports no fan speed, so listen for them getting louder)</value>
+  </data>
+  <data name="Core.Cool.FanMaxPassedFromTo" xml:space="preserve">
+    <value>Passed: fans went from {0} to {1} at max</value>
+  </data>
+  <data name="Core.Cool.FanMaxPassedReached" xml:space="preserve">
+    <value>Passed: fans reached {0} at max</value>
+  </data>
+  <data name="Core.Cool.FanMaxDidNotSpeedUp" xml:space="preserve">
+    <value>Fans didn&apos;t speed up at max: about {0}{1}</value>
+  </data>
+  <data name="Core.Cool.FanMaxDidNotSpeedUpNote" xml:space="preserve">
+    <value>Set to full speed, the fans should get much faster and louder. Check the fans aren&apos;t blocked or failing, and that OMEN Gaming Hub isn&apos;t overriding them.</value>
+  </data>
+  <data name="Core.Cool.SamplesMeta" xml:space="preserve">
+    <value>One row every {0} s: CPU °C, CPU load %, fastest fan RPM</value>
+  </data>
+  <data name="Core.Cool.AgentTooOld" xml:space="preserve">
+    <value>The Agent on this PC is too old to switch thermal modes. Update RPCD, then run the test again.</value>
+  </data>
+  <data name="Core.Cool.NotThermalRequest" xml:space="preserve">
+    <value>That isn&apos;t a thermal mode request.</value>
+  </data>
+  <data name="Core.Cool.ThermalModeError" xml:space="preserve">
+    <value>The thermal mode couldn&apos;t be read or changed: {0}</value>
+  </data>
+  <data name="Core.Cool.ThermalSaveFailed" xml:space="preserve">
+    <value>The current thermal modes couldn&apos;t be saved first, so nothing was changed.</value>
+  </data>
+  <data name="Core.Cool.NeedsAgent" xml:space="preserve">
+    <value>Needs the Agent: switching thermal modes needs administrator rights, which only the Agent has.</value>
+  </data>
+  <data name="Core.Cool.ProgressWatchingIdle" xml:space="preserve">
+    <value>Watching the CPU&apos;s heat at low load…</value>
+  </data>
+  <data name="Core.Cool.ProgressIdle" xml:space="preserve">
+    <value>Heat at low load: {0} of {1}</value>
+  </data>
+  <data name="Core.Cool.ProgressLoad" xml:space="preserve">
+    <value>Fan response under full load: {0} of {1}</value>
+  </data>
+  <data name="Core.Cool.ProgressCool" xml:space="preserve">
+    <value>Cooling down: {0} of {1}</value>
+  </data>
+  <data name="Core.Cool.InstallAgentToSwitch" xml:space="preserve">
+    <value>Install the Agent (or turn on Admin Repair Mode) and run the test again to switch them.</value>
+  </data>
+  <data name="Core.Cool.SetBalancedFirst" xml:space="preserve">
+    <value>Set first, so the {0} isn&apos;t held by Best performance</value>
+  </data>
+  <data name="Core.Cool.DidNotReadBack" xml:space="preserve">
+    <value>Didn&apos;t read back as set: reads {0}</value>
+  </data>
+  <data name="Core.Cool.FollowsWindowsPowerMode" xml:space="preserve">
+    <value>The {0} changed with the Windows power mode ({1}), so it follows that setting.</value>
+  </data>
+  <data name="Core.Cool.RestoreRetryLater" xml:space="preserve">
+    <value>Couldn&apos;t be put back; the Agent tries again when it next starts</value>
+  </data>
+  <data name="Core.Cool.RestoreFailedNote" xml:space="preserve">
+    <value>The modes in use before the test couldn&apos;t all be put back. Check Settings, System, Power (Power mode) and the maker&apos;s app.</value>
+  </data>
+  <data name="Core.Cool.ModeFailedNote" xml:space="preserve">
+    <value>A thermal mode that won&apos;t set (or reads back as another) points to the maker&apos;s firmware or its service. Update the BIOS and the maker&apos;s app.</value>
+  </data>
+  <data name="Core.Cool.ProgressFanMax" xml:space="preserve">
+    <value>Fans at max: {0} of {1}</value>
+  </data>
+  <data name="Core.Cool.WinPowerModeNeedsBalanced" xml:space="preserve">
+    <value>Windows offers power modes only on the Balanced power plan, and this PC uses another plan.</value>
+  </data>
+  <data name="Core.Cool.WinPowerModeNotReported" xml:space="preserve">
+    <value>Windows didn&apos;t report its power mode.</value>
+  </data>
+  <data name="Core.Cool.NotWinPowerMode" xml:space="preserve">
+    <value>That isn&apos;t a Windows power mode.</value>
+  </data>
+  <data name="Core.Cool.WinPowerModeRefused" xml:space="preserve">
+    <value>Windows refused the power mode (error {0}).</value>
+  </data>
+  <data name="Core.Cool.LenovoNotOpen" xml:space="preserve">
+    <value>Lenovo&apos;s thermal modes (Fn+Q, Lenovo Vantage) aren&apos;t open to other apps, so they can&apos;t be switched from here.</value>
+  </data>
+  <data name="Core.Cool.NoMakerThermalMode" xml:space="preserve">
+    <value>This PC has no maker thermal mode to switch.</value>
+  </data>
+  <data name="Core.Cool.HpUnknownProfile" xml:space="preserve">
+    <value>This HP reported thermal profile {0}, which this app doesn&apos;t know, so it isn&apos;t switched.</value>
+  </data>
+  <data name="Core.Cool.NotHpProfile" xml:space="preserve">
+    <value>That isn&apos;t an HP thermal profile.</value>
+  </data>
+  <data name="Core.Cool.HpBiosRefusedProfile" xml:space="preserve">
+    <value>HP&apos;s BIOS refused the profile ({0}).</value>
+  </data>
+  <data name="Core.Cool.HpWmiMissing" xml:space="preserve">
+    <value>HP&apos;s WMI interface isn&apos;t on this PC</value>
+  </data>
+  <data name="Core.Cool.HpBiosRefusedFan" xml:space="preserve">
+    <value>HP&apos;s BIOS refused the fan setting ({0}).</value>
+  </data>
+  <data name="Core.Cool.DellBiosPasswordSet" xml:space="preserve">
+    <value>A BIOS admin password is set, so Dell&apos;s thermal mode can only be changed in BIOS setup.</value>
+  </data>
+  <data name="Core.Cool.DellBiosRefusedMode" xml:space="preserve">
+    <value>Dell&apos;s BIOS refused the mode (status {0}).</value>
+  </data>
+  <data name="Core.Cool.DellBiosMissing" xml:space="preserve">
+    <value>Dell&apos;s BIOS settings interface isn&apos;t on this PC.</value>
+  </data>
+  <data name="Core.Cool.DellBiosFailed" xml:space="preserve">
+    <value>Dell&apos;s BIOS settings interface failed ({0}).</value>
+  </data>
+  <data name="Core.Bench.AiDiffPrecision" xml:space="preserve">
+    <value>Different precision ({0} before vs {1} after), so the two can&apos;t be compared.</value>
+  </data>
+  <data name="Core.Bench.AiDiffProvider" xml:space="preserve">
+    <value>Different Windows ML provider ({0} before vs {1} after), so the two can&apos;t be compared.</value>
+  </data>
+  <data name="Core.Bench.AiDiffChip" xml:space="preserve">
+    <value>Measured on a different chip before and after, so the two can&apos;t be compared.</value>
+  </data>
+  <data name="Core.Bench.DnsActionLabel" xml:space="preserve">
+    <value>Cloudflare &amp; Google DNS: {0} ms, now {1} ms</value>
+  </data>
+  <data name="Core.Bench.ImproveCreateDevDrive" xml:space="preserve">
+    <value>Create persistent Dev Drive (50 GB ReFS)</value>
+  </data>
+  <data name="Core.Bench.ImproveMoveCacheTitle" xml:space="preserve">
+    <value>Move {0} package cache to Dev Drive</value>
+  </data>
+  <data name="Core.Bench.ImproveMoveCacheDetail" xml:space="preserve">
+    <value>Sets user environment variable {0} to a folder on the Dev Drive so restores benefit from Dev Drive performance mode.</value>
+  </data>
+  <data name="Core.Bench.ImproveRaiseAcCpu" xml:space="preserve">
+    <value>Raise AC maximum processor state from {0}% to 100%</value>
+  </data>
+  <data name="Core.Bench.ImproveSwitchBalancedTitle" xml:space="preserve">
+    <value>Switch power plan from Power saver to Balanced</value>
+  </data>
+  <data name="Core.Bench.ImproveSwitchBalancedDetail" xml:space="preserve">
+    <value>Prevents Power saver throttling during builds, browsing, and disk work.</value>
+  </data>
+  <data name="Core.Bench.ImproveStorageSenseDetail" xml:space="preserve">
+    <value>Automatically keeps temporary files trimmed so SSD headroom and disk response time stay healthy.</value>
+  </data>
+  <data name="Core.Bench.ImproveCleanTempDetail" xml:space="preserve">
+    <value>Clears Windows and user temp folders to free disk headroom before measuring disk response time.</value>
+  </data>
+  <data name="Core.Bench.ImprovePublicDnsTitle" xml:space="preserve">
+    <value>Switch to fast public DNS (Cloudflare / Google)</value>
+  </data>
+  <data name="Core.Bench.ImprovePublicDnsDetail" xml:space="preserve">
+    <value>Can speed up website lookup time (DNS) and page loads when ISP DNS is slow.</value>
+  </data>
+  <data name="Core.Bench.StepIdle" xml:space="preserve">
+    <value>Measuring background activity while idle ({0} s)…</value>
+  </data>
+  <data name="Core.Bench.StepIdleResources" xml:space="preserve">
+    <value>Measuring memory in use and background processes ({0} s)…</value>
+  </data>
+  <data name="Core.Bench.StepSnapshot" xml:space="preserve">
+    <value>Measuring disk space and background inventory…</value>
+  </data>
+  <data name="Core.Bench.StepProgramStart" xml:space="preserve">
+    <value>Timing how fast Windows programs start…</value>
+  </data>
+  <data name="Core.Bench.StepCSharpBuild" xml:space="preserve">
+    <value>Running C# clean build benchmark (cold &amp; warm)…</value>
+  </data>
+  <data name="Core.Bench.StepAiGpu" xml:space="preserve">
+    <value>Measuring AI tokens/sec on GPU (Windows ML)…</value>
+  </data>
+  <data name="Core.Bench.StepAiNpu" xml:space="preserve">
+    <value>Measuring AI tokens/sec on NPU (Windows ML)…</value>
+  </data>
+  <data name="Core.Bench.BootNotRecordedYet" xml:space="preserve">
+    <value>Windows hasn&apos;t recorded the start-up after the restart yet (it does a few minutes after sign-in)</value>
+  </data>
+  <data name="Core.Bench.BootNoneRecorded" xml:space="preserve">
+    <value>Windows hasn&apos;t recorded any start-up times on this PC</value>
+  </data>
+  <data name="Core.Bench.ExperimentComplete" xml:space="preserve">
+    <value>Experiment complete: applied {0} of {1} improvements and captured Before → After.</value>
+  </data>
+  <data name="Core.Bench.SkippedDevDriveFailed" xml:space="preserve">
+    <value>Skipped because creating the persistent Dev Drive failed.</value>
+  </data>
+  <data name="Core.Bench.SkippedNoDevDrive" xml:space="preserve">
+    <value>Skipped because no Dev Drive is mounted.</value>
+  </data>
+  <data name="Core.Bench.UseDevDriveAfterTitle" xml:space="preserve">
+    <value>Use Dev Drive ({0}) for After build</value>
+  </data>
+  <data name="Core.Bench.UseDevDriveAfterDetail" xml:space="preserve">
+    <value>Running After build on existing Dev Drive {0}.</value>
+  </data>
+  <data name="Core.Bench.InstallRunAfterSdk" xml:space="preserve">
+    <value>Install &amp; run After on {0}</value>
+  </data>
+  <data name="Core.Bench.DevBusyPcWarning" xml:space="preserve">
+    <value>Developer clean builds saturate the CPU and disk for several minutes. The person at the PC will feel it.</value>
+  </data>
+  <data name="Core.Bench.DevNoteBattery" xml:space="preserve">
+    <value>Ran on battery — a comparable score wants the PC plugged in.</value>
+  </data>
+  <data name="Core.Bench.DevNotePowerSaver" xml:space="preserve">
+    <value>Power saver plan is active — switch to the Balanced power plan (Battery &amp; power plan check) for a comparable score.</value>
+  </data>
+  <data name="Core.Bench.DevNoteThermalThrottle" xml:space="preserve">
+    <value>CPU thermal throttling was detected during the run — excluded from baseline comparison.</value>
+  </data>
+  <data name="Core.Bench.DevDriveDidNotComplete" xml:space="preserve">
+    <value>Dev Drive comparison did not complete.</value>
+  </data>
+  <data name="Core.Bench.DevNeedsSdk" xml:space="preserve">
+    <value>The C# clean-build benchmark needs .NET SDK {0} or newer (this PC has {1}).</value>
+  </data>
+  <data name="Core.Bench.DevDriveNeedsWin11Build" xml:space="preserve">
+    <value>Requires Windows 11 build {0}.{1} or later (this PC: {2}).</value>
+  </data>
+  <data name="Core.Bench.DevDriveDisabled" xml:space="preserve">
+    <value>Dev Drive is disabled by policy or unavailable on this Windows build.</value>
+  </data>
+  <data name="Core.Bench.DevDriveNeedsSpace" xml:space="preserve">
+    <value>Needs at least {0} GB free for the temporary VHDX ({1} GB free).</value>
+  </data>
+  <data name="Core.Bench.DevDrivePlugInAc" xml:space="preserve">
+    <value>Plug in AC power before running the Dev Drive comparison.</value>
+  </data>
+  <data name="Core.Bench.DevSolutionNotFound" xml:space="preserve">
+    <value>Selected solution/project file was not found or is not a .sln, .slnx, or .csproj file.</value>
+  </data>
+  <data name="Core.Bench.DevLowTempSpace" xml:space="preserve">
+    <value>Could not run: only {0} GB free on the temp volume (needs at least {1} GB).</value>
+  </data>
+  <data name="Core.Bench.DevGlobalJsonUnreadable" xml:space="preserve">
+    <value>Could not run: {0} could not be read as JSON, so the .NET {1} SDK could not be selected.</value>
+  </data>
+  <data name="Core.Bench.DevWrongSdkSelected" xml:space="preserve">
+    <value>Could not run: dotnet chose SDK {0} instead of the .NET {1} SDK in {2}. Install the .NET {1} SDK or check global.json there.</value>
+  </data>
+  <data name="Core.Bench.DevStepRestore" xml:space="preserve">
+    <value>Timing C# restore (kept separate from build score)…</value>
+  </data>
+  <data name="Core.Bench.DevStepCold" xml:space="preserve">
+    <value>Running cold C# clean builds ({0} repeats)…</value>
+  </data>
+  <data name="Core.Bench.DevStepWarm" xml:space="preserve">
+    <value>Running warm C# clean builds ({0} repeats)…</value>
+  </data>
+  <data name="Core.Bench.DevStepWarmAv" xml:space="preserve">
+    <value>Running warm C# clean builds with temporary Defender exclusion ({0} repeats)…</value>
+  </data>
+  <data name="Core.Bench.DevStepPrepNtfs" xml:space="preserve">
+    <value>Preparing pinned C# sources on NTFS…</value>
+  </data>
+  <data name="Core.Bench.DevStepNtfsCold" xml:space="preserve">
+    <value>Timing cold C# clean builds on NTFS ({0} repeats)…</value>
+  </data>
+  <data name="Core.Bench.DevStepNtfsWarm" xml:space="preserve">
+    <value>Timing warm C# clean builds on NTFS ({0} repeats)…</value>
+  </data>
+  <data name="Core.Bench.DevStepNtfsWarmAv" xml:space="preserve">
+    <value>Timing warm C# builds on NTFS with Defender exclusion ({0} repeats)…</value>
+  </data>
+  <data name="Core.Bench.DevNtfsAvRefused" xml:space="preserve">
+    <value>NTFS + AV exclusion: Windows refused the temporary exclusion</value>
+  </data>
+  <data name="Core.Bench.DevStepCreateTempDevDrive" xml:space="preserve">
+    <value>Creating temporary 50 GB Dev Drive VHDX through Agent…</value>
+  </data>
+  <data name="Core.Bench.DevCreateTempDevDriveFailed" xml:space="preserve">
+    <value>Could not create temporary Dev Drive.</value>
+  </data>
+  <data name="Core.Bench.DevStepPrepDevDrive" xml:space="preserve">
+    <value>Preparing pinned C# sources on temporary Dev Drive…</value>
+  </data>
+  <data name="Core.Bench.DevStepDevDriveCold" xml:space="preserve">
+    <value>Timing cold C# clean builds on Dev Drive ({0} repeats)…</value>
+  </data>
+  <data name="Core.Bench.DevStepDevDriveWarm" xml:space="preserve">
+    <value>Timing warm C# clean builds on Dev Drive ({0} repeats)…</value>
+  </data>
+  <data name="Core.Bench.DevStepDevDriveWarmAv" xml:space="preserve">
+    <value>Timing warm C# builds on Dev Drive with Defender exclusion ({0} repeats)…</value>
+  </data>
+  <data name="Core.Bench.DevDriveAvRefused" xml:space="preserve">
+    <value>Dev Drive + AV exclusion: Windows refused the temporary exclusion</value>
+  </data>
+  <data name="Core.Bench.DevToolFailed" xml:space="preserve">
+    <value>Could not run: {0} failed ({1}).</value>
+  </data>
+  <data name="Core.Bench.DevToolFailedDetail" xml:space="preserve">
+    <value>Could not run: {0} failed ({1}). {2}</value>
+  </data>
+  <data name="Core.Bench.DevDriveRequiresWin11" xml:space="preserve">
+    <value>Dev Drive requires Windows 11 (build 22621.2338 or later).</value>
+  </data>
+  <data name="Core.Bench.DevDriveUnsupportedWin" xml:space="preserve">
+    <value>This version of Windows does not support Dev Drive.</value>
+  </data>
+  <data name="Core.Bench.SpeedoDiffBrowser" xml:space="preserve">
+    <value>Different browser ({0} before vs {1} after) — excluded from overall score.</value>
+  </data>
+  <data name="Core.Bench.SpeedoDiffVersion" xml:space="preserve">
+    <value>Different Speedometer version ({0} before vs {1} after) — excluded from overall score.</value>
+  </data>
+  <data name="Core.Bench.SpeedoDiffLaunchMode" xml:space="preserve">
+    <value>Different launch mode ({0} before vs {1} after) — excluded from overall score.</value>
+  </data>
+  <data name="Core.Bench.SpeedoBundledNoIndex" xml:space="preserve">
+    <value>Bundled Speedometer archive does not contain index.html.</value>
+  </data>
+  <data name="Core.Bench.SpeedoBundledExtractFailed" xml:space="preserve">
+    <value>Bundled Speedometer archive could not be extracted: {0}</value>
+  </data>
+  <data name="Core.Bench.SpeedoNotInstalled" xml:space="preserve">
+    <value>Speedometer 3 assets are not installed on this PC.</value>
+  </data>
+  <data name="Core.Bench.SpeedoDownloadHttp" xml:space="preserve">
+    <value>Could not download Speedometer 3 (HTTP {0}).</value>
+  </data>
+  <data name="Core.Bench.SpeedoDownloadNoIndex" xml:space="preserve">
+    <value>Downloaded Speedometer archive does not contain index.html.</value>
+  </data>
+  <data name="Core.Bench.SpeedoDownloadFailed" xml:space="preserve">
+    <value>Could not download Speedometer 3: {0}</value>
+  </data>
+  <data name="Core.Bench.SpeedoAttachFailed" xml:space="preserve">
+    <value>Could not attach to {0} benchmark tab.</value>
+  </data>
+  <data name="Core.Bench.SpeedoBrowserError" xml:space="preserve">
+    <value>Speedometer 3 stopped with an error in the browser.</value>
+  </data>
+  <data name="Core.Bench.SpeedoTimedOut" xml:space="preserve">
+    <value>Speedometer timed out after {0} minutes.</value>
+  </data>
+  <data name="Core.Undo.JournalUnread" xml:space="preserve">
+    <value>The undo journal couldn&apos;t be read: {0}</value>
+  </data>
+  <data name="Core.Undo.JournalSaveFailed" xml:space="preserve">
+    <value>The undo journal couldn&apos;t be saved: {0}</value>
+  </data>
+  <data name="Core.Undo.RegNotAllowed" xml:space="preserve">
+    <value>That registry value isn&apos;t one this app changes, so it was left as is.</value>
+  </data>
+  <data name="Core.Undo.RegNotKept" xml:space="preserve">
+    <value>Windows didn&apos;t keep the original value (administrator rights needed, or your organization manages it).</value>
+  </data>
+  <data name="Core.Undo.GroupRemovedAppsDesc" xml:space="preserve">
+    <value>Reinstalls from the Microsoft Store (needs internet)</value>
+  </data>
+  <data name="Core.Undo.GroupDefenderDesc" xml:space="preserve">
+    <value>Folders and processes Defender no longer scans</value>
+  </data>
+  <data name="Core.Undo.GroupStartupDesc" xml:space="preserve">
+    <value>Startup programs, Windows services, and scheduled tasks</value>
+  </data>
+  <data name="Core.Undo.GroupDevDriveDesc" xml:space="preserve">
+    <value>Persistent Dev Drive and relocated developer caches</value>
+  </data>
+  <data name="Core.Undo.GroupBrowsersDesc" xml:space="preserve">
+    <value>Browser settings, background mode, and blocked extensions</value>
+  </data>
+  <data name="Core.Undo.GroupPowerDesc" xml:space="preserve">
+    <value>Power plan, processor limits, Fast Startup, hibernation, and wake settings</value>
+  </data>
+  <data name="Core.Undo.GroupNetworkDesc" xml:space="preserve">
+    <value>Adapter DNS servers and system proxy settings</value>
+  </data>
+  <data name="Core.Undo.GroupSecurityDesc" xml:space="preserve">
+    <value>Windows security settings and camera/microphone privacy</value>
+  </data>
+  <data name="Core.Undo.GroupAudioDesc" xml:space="preserve">
+    <value>Sound devices, app mute state, and default printer</value>
+  </data>
+  <data name="Core.Undo.GroupSystemDesc" xml:space="preserve">
+    <value>Registry tweaks, visual effects, and virtual memory</value>
+  </data>
+  <data name="Core.Undo.DefenderExclusionRefused" xml:space="preserve">
+    <value>Windows didn&apos;t allow removing the exclusion.</value>
+  </data>
+  <data name="Core.Undo.SettingNotRecorded" xml:space="preserve">
+    <value>The original setting wasn&apos;t recorded, so it was left as is.</value>
+  </data>
+  <data name="Core.Undo.HiberFullRestored" xml:space="preserve">
+    <value>Hibernation file back to full size; Hibernate is available again.</value>
+  </data>
+  <data name="Core.Undo.HiberRefused" xml:space="preserve">
+    <value>Windows didn&apos;t allow changing the hibernation file back.</value>
+  </data>
+  <data name="Core.Undo.ServiceProtectedChange" xml:space="preserve">
+    <value>That service is protected and cannot be changed.</value>
+  </data>
+  <data name="Core.Undo.ServiceProtectedStop" xml:space="preserve">
+    <value>That service is protected and cannot be stopped.</value>
+  </data>
+  <data name="Core.Undo.ServiceTimeout" xml:space="preserve">
+    <value>Windows didn&apos;t confirm the service changed in time.</value>
+  </data>
+  <data name="Core.Undo.BrowserRestoreFailed" xml:space="preserve">
+    <value>Couldn&apos;t restore the {0} setting in {1}.</value>
+  </data>
+  <data name="Core.Undo.PowerPlanNotRecorded" xml:space="preserve">
+    <value>The original power plan wasn&apos;t recorded.</value>
+  </data>
+  <data name="Core.Undo.PowerPlanSwitchFailed" xml:space="preserve">
+    <value>Couldn&apos;t switch the power plan back.</value>
+  </data>
+  <data name="Core.Undo.PowerSettingNotAllowed" xml:space="preserve">
+    <value>That power setting isn&apos;t on the allowlist, so it was left as is.</value>
+  </data>
+  <data name="Core.Undo.CpuStateNotRecorded" xml:space="preserve">
+    <value>The previous processor state value wasn&apos;t recorded.</value>
+  </data>
+  <data name="Core.Undo.AcCpuStateRestored" xml:space="preserve">
+    <value>Maximum processor state on AC restored to {0}%.</value>
+  </data>
+  <data name="Core.Undo.EnvVarNotAllowed" xml:space="preserve">
+    <value>Environment variable &apos;{0}&apos; isn&apos;t on the allowlist, so it was left as is.</value>
+  </data>
+  <data name="Core.Undo.EnvVarRemoved" xml:space="preserve">
+    <value>Removed user environment variable {0} (reverts to default cache location).</value>
+  </data>
+  <data name="Core.Undo.DevDriveNotManaged" xml:space="preserve">
+    <value>The persistent Dev Drive VHDX path isn&apos;t managed by RPCD, so it was left as is.</value>
+  </data>
+  <data name="Core.Undo.DevDriveNeedsAgent" xml:space="preserve">
+    <value>Administrator Agent is required to detach and remove the persistent Dev Drive.</value>
+  </data>
+  <data name="Core.Undo.DevDriveRemoved" xml:space="preserve">
+    <value>Detached and removed persistent Dev Drive ({0}).</value>
+  </data>
+  <data name="Core.Undo.DevDriveRemoveFailed" xml:space="preserve">
+    <value>Could not detach and remove the persistent Dev Drive.</value>
+  </data>
+  <data name="Core.Undo.AudioUnavailable" xml:space="preserve">
+    <value>Sound settings can&apos;t be changed in this session.</value>
+  </data>
+  <data name="Core.Undo.DeviceNotRecorded" xml:space="preserve">
+    <value>The device wasn&apos;t recorded, so it was left as is.</value>
+  </data>
+  <data name="Core.Undo.DeviceWakeRefused" xml:space="preserve">
+    <value>Windows didn&apos;t allow it (administrator rights needed, or the device is no longer connected).</value>
+  </data>
+  <data name="Core.Undo.TaskNotRecorded" xml:space="preserve">
+    <value>The scheduled task wasn&apos;t recorded, so it was left as is.</value>
+  </data>
+  <data name="Core.Undo.WakeTimerRefused" xml:space="preserve">
+    <value>Windows didn&apos;t allow it (administrator rights needed, or the scheduled task no longer exists).</value>
+  </data>
+  <data name="Core.Undo.BatteryNotRecorded" xml:space="preserve">
+    <value>The original battery setting wasn&apos;t recorded, so it was left as is.</value>
+  </data>
+  <data name="Core.Undo.DriveLetterNotRecorded" xml:space="preserve">
+    <value>The drive letter wasn&apos;t recorded, so System Protection was left as is.</value>
+  </data>
+  <data name="Core.Undo.ShadowLimitNotRecorded" xml:space="preserve">
+    <value>The old restore point storage limit wasn&apos;t recorded, so it was left as is.</value>
+  </data>
+  <data name="Core.Undo.ShadowStorageRestored" xml:space="preserve">
+    <value>Restore point storage on {0}: set back to {1}.</value>
+  </data>
+  <data name="Core.Undo.TaskNotAllowed" xml:space="preserve">
+    <value>That scheduled task isn&apos;t one this app changes, so it was left as is.</value>
+  </data>
+  <data name="Core.Undo.TaskNoLongerExists" xml:space="preserve">
+    <value>The task no longer exists (it was removed with its app); nothing to turn back on.</value>
+  </data>
+  <data name="Core.Undo.TaskNotReenabled" xml:space="preserve">
+    <value>The task wasn&apos;t turned back on. </value>
+  </data>
+  <data name="Core.Undo.NeedsAdmin" xml:space="preserve">
+    <value>Couldn&apos;t put it back (administrator rights required).</value>
+  </data>
+  <data name="Core.Sensor.NeedsAgent" xml:space="preserve">
+    <value>Needs the Agent: Device Manager is read through the Agent.</value>
+  </data>
+  <data name="Core.Sensor.LocationAccessDenied" xml:space="preserve">
+    <value>Access denied: location is turned off in Settings &gt; Privacy &amp; security &gt; Location</value>
+  </data>
+  <data name="Core.Sensor.ReadyUnreadable" xml:space="preserve">
+    <value>Ready, but its reading couldn&apos;t be read</value>
+  </data>
+  <data name="Core.Sensor.CardMeta" xml:space="preserve">
+    <value>Motion, light, presence and hinge sensors that drive auto-rotate, auto-brightness and wake on approach</value>
+  </data>
+  <data name="Core.Sensor.EmptyNone" xml:space="preserve">
+    <value>Windows lists no sensors on this PC. Most desktops and many laptops have none.</value>
+  </data>
+  <data name="Core.Sensor.DriverProblemMeta" xml:space="preserve">
+    <value>A sensor hub or sensor that doesn&apos;t start stops auto-rotate, auto-brightness and presence. Device Manager &amp; drivers can reinstall it</value>
+  </data>
+  <data name="Core.Sensor.DriverOkMeta" xml:space="preserve">
+    <value>The sensors, sensor hubs and lid switch in Device Manager</value>
+  </data>
+  <data name="Core.Sensor.TestTiltInstr" xml:space="preserve">
+    <value>Tilt the PC forward and back, then side to side, then lay it flat or stand it up, until the ball has moved and all three axes show a tick. Within {0} s.</value>
+  </data>
+  <data name="Core.Sensor.TestLightInstr" xml:space="preserve">
+    <value>Cover the light sensor with your hand (it&apos;s usually next to the camera above the screen) until the level drops by half, then uncover it.</value>
+  </data>
+  <data name="Core.Sensor.TestPresenceInstr" xml:space="preserve">
+    <value>Sit in front of the PC. It passes by itself as soon as the sensor detects you. If it keeps showing No one, lean in close; answer No if it never sees you.</value>
+  </data>
+  <data name="Core.Sensor.NoLightSensor" xml:space="preserve">
+    <value>This PC has no light sensor.</value>
+  </data>
+  <data name="Core.Sensor.NoPresenceSensor" xml:space="preserve">
+    <value>This PC has no presence or proximity sensor.</value>
+  </data>
+  <data name="Core.Sensor.UserSaidNotWorking" xml:space="preserve">
+    <value>The person said it doesn&apos;t work.</value>
+  </data>
+  <data name="Core.Sensor.LightNoReadings" xml:space="preserve">
+    <value>The light sensor sent no readings.</value>
+  </data>
+  <data name="Core.Sensor.LightTooDark" xml:space="preserve">
+    <value>Too dark to tell ({0} at most): turn on a light and try again.</value>
+  </data>
+  <data name="Core.Sensor.LightDidNotDrop" xml:space="preserve">
+    <value>The light level never dropped by half ({0} to {1} at the lowest).</value>
+  </data>
+  <data name="Core.Sensor.TestNotRunSummary" xml:space="preserve">
+    <value>Tilt, cover the light sensor and check presence</value>
+  </data>
+  <data name="Core.Sensor.NoTestableSensors" xml:space="preserve">
+    <value>This PC has no sensors the test can check</value>
+  </data>
+  <data name="Core.Sensor.PresenceUse" xml:space="preserve">
+    <value>Wake on approach, lock on leave</value>
+  </data>
+  <data name="Core.Sensor.AnswerUnreadable" xml:space="preserve">
+    <value>The sensor answer couldn&apos;t be read: {0}</value>
+  </data>
+  <data name="Core.Sensor.WindowsOnly" xml:space="preserve">
+    <value>Sensors can only be read on Windows.</value>
+  </data>
+  <data name="Core.Sensor.ApuFriendlyLabel" xml:space="preserve">
+    <value>CPU temperature (approximate, from built-in graphics)</value>
+  </data>
+  <data name="Core.Sensor.DriverMissingNote" xml:space="preserve">
+    <value>CPU temperature needs a sensor driver that isn&apos;t available on this PC.</value>
+  </data>
+  <data name="Core.Sensor.ProviderUnavailable" xml:space="preserve">
+    <value>Sensor provider not available on this platform</value>
+  </data>
+  <data name="Core.Sensor.TempMonitorStartFailed" xml:space="preserve">
+    <value>Temperature monitoring couldn&apos;t start on this PC.</value>
+  </data>
+  <data name="Core.Sensor.SomeReadingsNeedAdmin" xml:space="preserve">
+    <value>Some readings need administrator rights and may be missing.</value>
+  </data>
+  <data name="Core.Platform.RawInputRefused" xml:space="preserve">
+    <value>Windows refused to report raw input.</value>
+  </data>
+  <data name="Core.Platform.SensorApiUnavailable" xml:space="preserve">
+    <value>The Windows Sensor API isn&apos;t available (0x{0}).</value>
+  </data>
+  <data name="Core.Platform.SensorListFailed" xml:space="preserve">
+    <value>Windows couldn&apos;t list the sensors (0x{0}).</value>
+  </data>
+  <data name="Core.Display.ConnectedInactive" xml:space="preserve">
+    <value>Connected, but the system isn&apos;t showing anything on it</value>
+  </data>
+  <data name="Core.Display.BelowNative" xml:space="preserve">
+    <value>Running at {0}, below its native {1}</value>
+  </data>
+  <data name="Core.Display.BelowMaxRefresh" xml:space="preserve">
+    <value>Running at {0}, it can do {1}</value>
+  </data>
+  <data name="Core.Display.ColorDepth" xml:space="preserve">
+    <value>Colour depth: {0} bits per channel</value>
+  </data>
+  <data name="Core.Display.PrimaryMeta" xml:space="preserve">
+    <value>Primary: {0} at {1} {2}</value>
+  </data>
+  <data name="Core.Display.AllMonitorsMeta" xml:space="preserve">
+    <value>Every monitor the system sees, its connector, mode, scaling and HDR</value>
+  </data>
+  <data name="Core.Display.NoDisplayEmpty" xml:space="preserve">
+    <value>No display detected. On a PC with no monitor, the checks still run; plug one in to test its outputs.</value>
+  </data>
+  <data name="Core.Display.EdidNotFoundBuiltIn" xml:space="preserve">
+    <value>Not found (normal for some built-in screens)</value>
+  </data>
+  <data name="Core.Display.OutputsInactiveMeta" xml:space="preserve">
+    <value>The system sees the monitor but shows nothing on it: check display settings (Extend or Duplicate), or the monitor&apos;s input</value>
+  </data>
+  <data name="Core.Display.OutputsMeta" xml:space="preserve">
+    <value>Each connector the graphics drivers report, and what&apos;s plugged into it. Use the Video output check to try each port</value>
+  </data>
+  <data name="Core.Display.SystemLogUnreadable" xml:space="preserve">
+    <value>The System log couldn&apos;t be read.</value>
+  </data>
+  <data name="Core.Display.NoDriverResets" xml:space="preserve">
+    <value>No display driver resets in the last {0} days</value>
+  </data>
+  <data name="Core.Display.NoDriverResetsMeta" xml:space="preserve">
+    <value>The screen going black for a moment and coming back is a driver reset; none were logged</value>
+  </data>
+  <data name="Core.Display.DriverResetsMeta" xml:space="preserve">
+    <value>Each reset with the graphics adapter and the displays on it. Crashes &amp; unexpected restarts ties them to the driver version</value>
+  </data>
+  <data name="Core.Display.NoDriverResetsEmpty" xml:space="preserve">
+    <value>No display driver resets were logged.</value>
+  </data>
+  <data name="Core.Display.BiosNoneOff" xml:space="preserve">
+    <value>No video outputs turned off in the BIOS</value>
+  </data>
+  <data name="Core.Display.BiosNoSwitches" xml:space="preserve">
+    <value>The BIOS has no video output switches</value>
+  </data>
+  <data name="Core.Display.BiosOffMeta" xml:space="preserve">
+    <value>Turned off in the PC&apos;s firmware setup: those ports show no picture until they&apos;re turned back on there (read only)</value>
+  </data>
+  <data name="Core.Display.ColorWaiting" xml:space="preserve">
+    <value>Waiting for the color numbers on {0}</value>
+  </data>
+  <data name="Core.Display.ColorNotChecked" xml:space="preserve">
+    <value>Color numbers not checked on {0}</value>
+  </data>
+  <data name="Core.Display.ScreensCantBlankHere" xml:space="preserve">
+    <value>The screens can&apos;t be turned off from here.</value>
+  </data>
+  <data name="Core.Display.OutputWaiting" xml:space="preserve">
+    <value>Plug a monitor into each video port in turn (HDMI, DisplayPort, USB-C, VGA, the dock&apos;s), then press Finish.</value>
+  </data>
+  <data name="Core.Display.OutputAsk" xml:space="preserve">
+    <value>Did the picture appear on each? Answer Yes or No for every port.</value>
+  </data>
+  <data name="Core.Display.OutputPassedWarn" xml:space="preserve">
+    <value>Passed with warnings: {0} showed a picture</value>
+  </data>
+  <data name="Core.Display.OutputPassed" xml:space="preserve">
+    <value>Passed: {0} tested, the picture appeared on each.</value>
+  </data>
+  <data name="Core.Display.AnswerUnreadable" xml:space="preserve">
+    <value>The display answer couldn&apos;t be read: {0}</value>
+  </data>
+  <data name="Core.Display.WindowsOnly" xml:space="preserve">
+    <value>Displays can only be read on Windows.</value>
+  </data>
+  <data name="Core.Display.EdidBadHeader" xml:space="preserve">
+    <value>The monitor&apos;s identity (EDID) is damaged: it doesn&apos;t start the way EDID must</value>
+  </data>
+  <data name="Core.Display.EdidBadChecksum" xml:space="preserve">
+    <value>The monitor&apos;s identity (EDID) failed its checksum</value>
+  </data>
+  <data name="Core.GpuMem.ListFailed" xml:space="preserve">
+    <value>The graphics chips couldn&apos;t be listed: {0}</value>
+  </data>
+  <data name="Core.GpuMem.NotSupportedNonWin" xml:space="preserve">
+    <value>Not supported: no graphics chip with a usable driver was found. Install or update the graphics driver and try again.</value>
+  </data>
+  <data name="Core.GpuMem.NotSupportedWin" xml:space="preserve">
+    <value>Not supported: Windows made no graphics chip available to this app (Basic Render Driver or Remote Desktop only)</value>
+  </data>
+  <data name="Core.GpuMem.NoneTested" xml:space="preserve">
+    <value>No graphics chip could be tested: {0}</value>
+  </data>
+  <data name="Core.GpuMem.PartialTested" xml:space="preserve">
+    <value>No errors, but only {0} ({1} of {2}) could be tested; close other apps and games and run it again</value>
+  </data>
+  <data name="Core.GpuMem.DriverResetHeadline" xml:space="preserve">
+    <value>Failed: the graphics driver stopped responding during the test (device removed)</value>
+  </data>
+  <data name="Core.GpuMem.HungHeadline" xml:space="preserve">
+    <value>Failed: the graphics chip stopped responding during the test</value>
+  </data>
+  <data name="Core.GpuMem.OverheatedHeadline" xml:space="preserve">
+    <value>Stopped early: the PC got too hot ({0} finished, no errors so far)</value>
+  </data>
+  <data name="Core.GpuMem.DriverResetNote" xml:space="preserve">
+    <value>Windows reset the graphics driver while its memory was being tested ({0}). Update the graphics driver and run it again; if it keeps happening, the graphics hardware may be faulty. Crashes &amp; unexpected restarts shows the driver resets Windows logged.</value>
+  </data>
+  <data name="Core.GpuMem.HungNote" xml:space="preserve">
+    <value>A test step never finished. Restart the PC, update the graphics driver and run it again.</value>
+  </data>
+  <data name="Core.GpuMem.OverheatedNote" xml:space="preserve">
+    <value>The test stopped to protect the PC. Check that the fans spin and the vents aren&apos;t blocked, then run it again.</value>
+  </data>
+  <data name="Core.GpuMem.PassedEmpty" xml:space="preserve">
+    <value>Every value read back matched what was written.</value>
+  </data>
+  <data name="Core.GpuMem.IntegratedMeta" xml:space="preserve">
+    <value>Built-in graphics (shares the PC&apos;s memory, up to {0} tested)</value>
+  </data>
+  <data name="Core.Npu.Code3" xml:space="preserve">
+    <value>Driver may be corrupted (code 3)</value>
+  </data>
+  <data name="Core.Npu.Code12" xml:space="preserve">
+    <value>Not enough free resources (code 12)</value>
+  </data>
+  <data name="Core.Npu.Code21" xml:space="preserve">
+    <value>Windows is removing this device (code 21)</value>
+  </data>
+  <data name="Core.Npu.Code24" xml:space="preserve">
+    <value>Device not present or not all drivers installed (code 24)</value>
+  </data>
+  <data name="Core.Npu.Code28" xml:space="preserve">
+    <value>Drivers are not installed (code 28)</value>
+  </data>
+  <data name="Core.Npu.Code31" xml:space="preserve">
+    <value>Windows cannot load the drivers (code 31)</value>
+  </data>
+  <data name="Core.Npu.Code37" xml:space="preserve">
+    <value>Driver failed to initialise (code 37)</value>
+  </data>
+  <data name="Core.Npu.Code39" xml:space="preserve">
+    <value>Driver is corrupted or missing (code 39)</value>
+  </data>
+  <data name="Core.Npu.Code43" xml:space="preserve">
+    <value>Windows stopped this device after it reported problems (code 43)</value>
+  </data>
+  <data name="Core.Npu.Code48" xml:space="preserve">
+    <value>Driver blocked from starting (code 48)</value>
+  </data>
+  <data name="Core.Npu.Code52" xml:space="preserve">
+    <value>Driver signature can&apos;t be verified (code 52)</value>
+  </data>
+  <data name="Core.Office.SettingsUnreadable" xml:space="preserve">
+    <value>Couldn&apos;t read the Office settings on this PC.</value>
+  </data>
+  <data name="Core.Office.NoComAddins" xml:space="preserve">
+    <value>No COM add-ins are installed in Office.</value>
+  </data>
+  <data name="Core.Office.OutlookLoadTimeExact" xml:space="preserve">
+    <value>Outlook spends {0} loading add-ins each time it opens</value>
+  </data>
+  <data name="Core.Office.OutlookLoadTimeApprox" xml:space="preserve">
+    <value>Outlook spends about {0} loading add-ins each time it opens</value>
+  </data>
+  <data name="Core.Office.DisableAddinNote" xml:space="preserve">
+    <value>Turning an add-in off removes its buttons and features from that app. The program it belongs to stays installed.</value>
+  </data>
+  <data name="Core.Office.AddinKeptOn" xml:space="preserve">
+    <value>Someone chose to always keep it on, so {0} won&apos;t turn it off by itself when it&apos;s slow.</value>
+  </data>
+  <data name="Core.Office.FilesListFailed" xml:space="preserve">
+    <value>Outlook&apos;s data files couldn&apos;t be listed.</value>
+  </data>
+  <data name="Core.Office.FileNearLimit" xml:space="preserve">
+    <value>Almost at Outlook&apos;s {0} limit. When it&apos;s full, Outlook stops adding mail to it. Archive or delete old mail.</value>
+  </data>
+  <data name="Core.Office.FileOnNetwork" xml:space="preserve">
+    <value>It&apos;s in a network folder. Microsoft doesn&apos;t support that: it is slow and can damage the file. Move it to this PC.</value>
+  </data>
+  <data name="Core.Office.ArchiveVeryLarge" xml:space="preserve">
+    <value>Very large. Outlook can pause while it works with it. Split it, or close it in Outlook when it isn&apos;t needed.</value>
+  </data>
+  <data name="Core.Office.MailboxVeryLarge" xml:space="preserve">
+    <value>Very large. Outlook can pause while it works with it. Keeping fewer months of mail offline makes it smaller.</value>
+  </data>
+  <data name="Core.Office.ArchiveOnNetworkHeadline" xml:space="preserve">
+    <value>Outlook archive in a network folder</value>
+  </data>
+  <data name="Core.Office.MailNotCached" xml:space="preserve">
+    <value>Mail isn&apos;t kept on this PC</value>
+  </data>
+  <data name="Core.Office.WholeMailboxDetail" xml:space="preserve">
+    <value>The whole mailbox is copied to this PC. In Outlook: File &gt; Account Settings &gt; Account Settings &gt; Change &gt; Mail to keep offline.</value>
+  </data>
+  <data name="Core.Office.SharedFoldersDetail" xml:space="preserve">
+    <value>Other people&apos;s mailboxes this account can open are copied to this PC too. In Outlook: File &gt; Account Settings &gt; Account Settings &gt; Change &gt; More Settings &gt; Advanced.</value>
+  </data>
+  <data name="Core.Office.HeadersOnlyDetail" xml:space="preserve">
+    <value>Outlook fetches each message when it&apos;s opened, which feels slow, and search misses the text of messages.</value>
+  </data>
+  <data name="Core.Hw.SystemReadFailed" xml:space="preserve">
+    <value>Couldn&apos;t read computer details on this PC.</value>
+  </data>
+  <data name="Core.Hw.SystemUnavailable" xml:space="preserve">
+    <value>Computer details aren&apos;t available on this PC.</value>
+  </data>
+  <data name="Core.Hw.CpuUnavailable" xml:space="preserve">
+    <value>Processor details aren&apos;t available on this PC.</value>
+  </data>
+  <data name="Core.Hw.CpuReadFailed" xml:space="preserve">
+    <value>Couldn&apos;t read processor details on this PC.</value>
+  </data>
+  <data name="Core.Hw.MemoryReadFailed" xml:space="preserve">
+    <value>Couldn&apos;t read memory details on this PC.</value>
+  </data>
+  <data name="Core.Hw.MemoryUnavailable" xml:space="preserve">
+    <value>Memory details aren&apos;t available on this PC.</value>
+  </data>
+  <data name="Core.Hw.LowMemoryNote" xml:space="preserve">
+    <value>Less than 8 GB of memory is installed. Upgrading to at least 8 GB (16 GB recommended) will noticeably improve Windows and browsing responsiveness.</value>
+  </data>
+  <data name="Core.Hw.DualChannelNote" xml:space="preserve">
+    <value>Adding a matching module would enable dual-channel memory.</value>
+  </data>
+  <data name="Core.Hw.StorageReadFailed" xml:space="preserve">
+    <value>Couldn&apos;t read storage details on this PC.</value>
+  </data>
+  <data name="Core.Hw.StorageUnavailable" xml:space="preserve">
+    <value>Storage details aren&apos;t available on this PC.</value>
+  </data>
+  <data name="Core.Hw.GraphicsReadFailed" xml:space="preserve">
+    <value>Couldn&apos;t read graphics details on this PC.</value>
+  </data>
+  <data name="Core.Hw.GraphicsUnavailable" xml:space="preserve">
+    <value>Graphics details aren&apos;t available on this PC.</value>
+  </data>
+  <data name="Core.Hw.NetworkReadFailed" xml:space="preserve">
+    <value>Couldn&apos;t read network adapter details on this PC.</value>
+  </data>
+  <data name="Core.Hw.NetworkUnavailable" xml:space="preserve">
+    <value>Network adapter details aren&apos;t available on this PC.</value>
+  </data>
+  <data name="Core.Hw.BiosReadFailed" xml:space="preserve">
+    <value>Couldn&apos;t read BIOS details on this PC.</value>
+  </data>
+  <data name="Core.Hw.BiosUnavailable" xml:space="preserve">
+    <value>BIOS details aren&apos;t available on this PC.</value>
+  </data>
+  <data name="Core.Startup.ImpactNote" xml:space="preserve">
+    <value>Impact is estimated from the memory each program is using now, not measured at startup.</value>
+  </data>
+  <data name="Core.Startup.ReadFailed" xml:space="preserve">
+    <value>Couldn&apos;t read what starts with Windows on this PC.</value>
+  </data>
+  <data name="Core.Startup.TasksMeta" xml:space="preserve">
+    <value>Tasks that run at sign-in or when Windows starts, except Windows&apos; own</value>
+  </data>
+  <data name="Core.Startup.TasksEmpty" xml:space="preserve">
+    <value>No other task runs at sign-in or when Windows starts.</value>
+  </data>
+  <data name="Core.Startup.ServicesMeta" xml:space="preserve">
+    <value>Automatic services, except Windows&apos; and Microsoft&apos;s own</value>
+  </data>
+  <data name="Core.Startup.ServicesEmpty" xml:space="preserve">
+    <value>No other service was added to this PC.</value>
+  </data>
+  <data name="Core.Startup.ServicesNote" xml:space="preserve">
+    <value>Drivers and apps often need their service. The Services check lists every service, Windows&apos; own too.</value>
+  </data>
+  <data name="Core.Startup.KnownExtrasNoneStart" xml:space="preserve">
+    <value>Known extras are here, but none starts with Windows</value>
+  </data>
+  <data name="Core.Startup.FlaggedMeta" xml:space="preserve">
+    <value>Trials, promotions and PC makers&apos; extras that often come preinstalled</value>
+  </data>
+  <data name="Core.Startup.FlaggedEmpty" xml:space="preserve">
+    <value>No known trial or PC maker extra starts with this PC.</value>
+  </data>
+  <data name="Core.Startup.DisableNote" xml:space="preserve">
+    <value>Turning one off only stops it from starting by itself. Undo turns it back on. </value>
+  </data>
+  <data name="Core.Startup.UninstallNote" xml:space="preserve">
+    <value>Uninstall removes the program, and Undo can&apos;t bring it back. </value>
+  </data>
+  <data name="Core.Startup.SecurityNotDisabled" xml:space="preserve">
+    <value>It isn&apos;t turned off here, because half-stopped protection can leave the PC unprotected. </value>
+  </data>
+  <data name="Core.Startup.UninstallInSettings" xml:space="preserve">
+    <value>Uninstall it in Settings &gt; Apps instead: its uninstaller asks questions, so someone has to be at the PC.</value>
+  </data>
+  <data name="Core.Startup.RunOnceDetail" xml:space="preserve">
+    <value>Runs once at the next sign-in, then Windows removes it.</value>
+  </data>
+  <data name="Core.Startup.UnsignedDetail" xml:space="preserve">
+    <value>The program has no digital signature, so who made it can&apos;t be confirmed.</value>
+  </data>
+  <data name="Core.Startup.BloatTrialPrefix" xml:space="preserve">
+    <value>Often preinstalled as a trial. </value>
+  </data>
+  <data name="Core.Startup.BloatWebAdvisor" xml:space="preserve">
+    <value>A browser add-on that warns about risky websites, often installed along with other software. It isn&apos;t an antivirus.</value>
+  </data>
+  <data name="Core.Startup.BloatAntivirusTrial" xml:space="preserve">
+    <value>If nobody pays for it, uninstall it: Windows Security then protects the PC.</value>
+  </data>
+  <data name="Core.Startup.BloatWildTangent" xml:space="preserve">
+    <value>A preinstalled store of trial games.</value>
+  </data>
+  <data name="Core.Startup.BloatNoSub" xml:space="preserve">
+    <value>Without a subscription it does nothing.</value>
+  </data>
+  <data name="Core.Startup.BloatAd" xml:space="preserve">
+    <value>An advertisement preinstalled by the PC maker.</value>
+  </data>
+  <data name="Core.Startup.BloatPowerEngage" xml:space="preserve">
+    <value>Shows registration reminders and offers for the printer or PC maker.</value>
+  </data>
+  <data name="Core.Startup.BloatAppStore" xml:space="preserve">
+    <value>A preinstalled store that suggests apps.</value>
+  </data>
+  <data name="Core.Startup.BloatLenovoNow" xml:space="preserve">
+    <value>Shows Lenovo offers and registration reminders.</value>
+  </data>
+  <data name="Core.Startup.BloatAsusGiftbox" xml:space="preserve">
+    <value>Suggests apps and offers from ASUS.</value>
+  </data>
+  <data name="Core.Startup.BloatHpJumpStart" xml:space="preserve">
+    <value>HP&apos;s welcome app: setup tips, offers and registration.</value>
+  </data>
+  <data name="Core.Startup.BloatAcerJumpstart" xml:space="preserve">
+    <value>Acer&apos;s welcome app: suggested apps and offers.</value>
+  </data>
+  <data name="Core.Startup.BloatHpSupportAssistant" xml:space="preserve">
+    <value>Looks for HP updates and shows support messages. It still works when you open it.</value>
+  </data>
+  <data name="Core.Startup.BloatLenovoVantage" xml:space="preserve">
+    <value>Lenovo&apos;s updates and settings app. It still works when you open it.</value>
+  </data>
+  <data name="Core.Startup.BloatDellSupportAssist" xml:space="preserve">
+    <value>Scans the PC and suggests Dell updates and support plans. It still works when you open it.</value>
+  </data>
+  <data name="Core.Startup.BloatDellDataVault" xml:space="preserve">
+    <value>Collects hardware data for Dell SupportAssist.</value>
+  </data>
+  <data name="Core.Startup.BloatDellDigitalDelivery" xml:space="preserve">
+    <value>Downloads software bought with the PC. Not needed once that is installed.</value>
+  </data>
+  <data name="Core.Startup.BloatMyAsus" xml:space="preserve">
+    <value>ASUS&apos;s support and settings app. It still works when you open it.</value>
+  </data>
+  <data name="Core.Startup.BloatArmouryCrate" xml:space="preserve">
+    <value>ASUS&apos;s app for lighting and game profiles. Lighting may go back to its default until it&apos;s opened.</value>
+  </data>
+  <data name="Core.Startup.BloatAsusLiveUpdate" xml:space="preserve">
+    <value>An old ASUS updater, replaced by MyASUS.</value>
+  </data>
+  <data name="Core.Startup.BloatAcerCareCenter" xml:space="preserve">
+    <value>Acer&apos;s checkup and update app. It still works when you open it.</value>
+  </data>
+  <data name="Core.Startup.AnswerUnreadable" xml:space="preserve">
+    <value>The startup answer couldn&apos;t be read: {0}</value>
+  </data>
+  <data name="Core.Startup.WindowsOnly" xml:space="preserve">
+    <value>Startup apps can only be read on Windows.</value>
+  </data>
+  <data name="Core.Startup.FoldersUnreadable" xml:space="preserve">
+    <value>The Startup folders couldn&apos;t be read: {0}</value>
+  </data>
+  <data name="Core.Startup.UninstallNotAllowed" xml:space="preserve">
+    <value>This isn&apos;t a program this app can uninstall.</value>
+  </data>
+  <data name="Core.Startup.UninstallReadFailed" xml:space="preserve">
+    <value>Couldn&apos;t read the installed programs, so nothing was changed.</value>
+  </data>
+  <data name="Core.Storage.NoSurfaceScanRun" xml:space="preserve">
+    <value>No surface scan of disk {0} has run.</value>
+  </data>
+  <data name="Core.Storage.DiskStoppedAnswering" xml:space="preserve">
+    <value>The disk stopped answering ({0}, error {1}).</value>
+  </data>
+  <data name="Core.Storage.SurfaceAgentTooOld" xml:space="preserve">
+    <value>The Agent on this PC is too old for the surface scan. Update RPCD, then run it again.</value>
+  </data>
+  <data name="Core.Storage.AgentTimeout" xml:space="preserve">
+    <value>The Agent didn&apos;t answer in time.</value>
+  </data>
+  <data name="Core.Storage.SurfaceAgentFailed" xml:space="preserve">
+    <value>The Agent&apos;s scan failed (exit code {0}).</value>
+  </data>
+  <data name="Core.Storage.SurfaceAnswerInvalid" xml:space="preserve">
+    <value>The Agent&apos;s answer wasn&apos;t a scan status.</value>
+  </data>
+  <data name="Core.Storage.NoDiskNumber" xml:space="preserve">
+    <value>Windows gives this drive no disk number to read.</value>
+  </data>
+  <data name="Core.Storage.SomeDisksSlow" xml:space="preserve">
+    <value>Some disks have slow or weak spots</value>
+  </data>
+  <data name="Core.Storage.StartingSurfaceScan" xml:space="preserve">
+    <value>Starting the surface scan of disk {0}…</value>
+  </data>
+  <data name="Core.Storage.AgentStoppedAnsweringScan" xml:space="preserve">
+    <value>The Agent stopped answering about the scan.</value>
+  </data>
+  <data name="Core.Storage.ReadingDiskProgress" xml:space="preserve">
+    <value>Reading disk {0}: {1} of {2} blocks · {3} unreadable · {4} slow</value>
+  </data>
+  <data name="Core.Storage.SurfaceNeedsAdmin" xml:space="preserve">
+    <value>The surface scan reads the raw disk, which needs administrator rights. </value>
+  </data>
+  <data name="Core.Storage.SurfaceReadOnlyNote" xml:space="preserve">
+    <value>Read-only: the scan never writes to the disk, and reads past Windows&apos; cache so the cache can&apos;t hide an error.</value>
+  </data>
+  <data name="Core.Storage.SurfaceStoppedEarly" xml:space="preserve">
+    <value>The scan stopped before it finished.</value>
+  </data>
+  <data name="Core.Storage.NoPreviousWindows" xml:space="preserve">
+    <value>There&apos;s no previous Windows installation on this PC.</value>
+  </data>
+  <data name="Core.Storage.PrevWinNeedsAgent" xml:space="preserve">
+    <value>Removing the previous Windows installation needs the Agent. </value>
+  </data>
+  <data name="Core.Storage.PrevWinSetupFailed" xml:space="preserve">
+    <value>The Agent couldn&apos;t set up Windows&apos; cleanup: {0}</value>
+  </data>
+  <data name="Core.Storage.PrevWinCleanmgrFailed" xml:space="preserve">
+    <value>The Agent couldn&apos;t run Windows&apos; Disk Cleanup. It may be too old for this; update RPCD and try again.</value>
+  </data>
+  <data name="Core.Storage.PrevWinRemovedFreed" xml:space="preserve">
+    <value>Windows removed the previous Windows installation and freed {0}.</value>
+  </data>
+  <data name="Core.Storage.PrevWinRemoved" xml:space="preserve">
+    <value>Windows removed the previous Windows installation.</value>
+  </data>
+  <data name="Core.Storage.PrevWinTimeout" xml:space="preserve">
+    <value>Windows&apos; Disk Cleanup was still running after {0} minutes{1}. Run it again to finish removing Windows.old.</value>
+  </data>
+  <data name="Core.Storage.PrevWinPartial" xml:space="preserve">
+    <value>Windows&apos; Disk Cleanup freed {0}, but part of Windows.old is still there. Restart the PC and run it again to remove the rest.</value>
+  </data>
+  <data name="Core.Storage.PrevWinNotRemoved" xml:space="preserve">
+    <value>Windows&apos; Disk Cleanup didn&apos;t remove Windows.old. Restart the PC and try again, or remove it from Settings &gt; System &gt; Storage &gt; Temporary files.</value>
+  </data>
+  <data name="Core.Storage.SelfTestDiskCantAsk" xml:space="preserve">
+    <value>Disk {0} can&apos;t be asked for a self-test.</value>
+  </data>
+  <data name="Core.Storage.SelfTestDiskAbortFailed" xml:space="preserve">
+    <value>Disk {0} didn&apos;t abort its self-test: {1}</value>
+  </data>
+  <data name="Core.Storage.SelfTestDiskUnsupported" xml:space="preserve">
+    <value>Disk {0} can&apos;t run a self-test: {1}</value>
+  </data>
+  <data name="Core.Storage.SelfTestDiskAlreadyRunning" xml:space="preserve">
+    <value>Disk {0} is already running a self-test ({1}% done).</value>
+  </data>
+  <data name="Core.Storage.SelfTestDiskStartFailed" xml:space="preserve">
+    <value>Disk {0} didn&apos;t start its {1} self-test: {2}</value>
+  </data>
+  <data name="Core.Storage.SelfTestNeedsAgent" xml:space="preserve">
+    <value>Needs the Agent: the drive&apos;s self-test needs administrator rights, which only the Agent has. Install the Agent (or turn on Admin Repair Mode) and run it again.</value>
+  </data>
+  <data name="Core.Storage.SelfTestNoDrives" xml:space="preserve">
+    <value>Windows reported no drives to test.</value>
+  </data>
+  <data name="Core.Storage.SelfTestNoneChosenSupported" xml:space="preserve">
+    <value>None of the chosen drives can run a self-test.</value>
+  </data>
+  <data name="Core.Storage.SelfTestNoLogEmpty" xml:space="preserve">
+    <value>The drive keeps no self-test log that Windows can read.</value>
+  </data>
+  <data name="Core.Storage.SelfTestEarlierFailureHeadline" xml:space="preserve">
+    <value>Not tested this time; its log shows a failed {0} self-test at {1}</value>
+  </data>
+  <data name="Core.Storage.SelfTestNeverRunEmpty" xml:space="preserve">
+    <value>No self-test has run on this drive yet.</value>
+  </data>
+  <data name="Core.Storage.SelfTestStartErrorNote" xml:space="preserve">
+    <value>Run the test again; if it keeps failing, the drive&apos;s controller may not pass the command through.</value>
+  </data>
+  <data name="Core.Storage.SelfTestLostStopped" xml:space="preserve">
+    <value>The {0} was only at {1}% after {2} and was stopped</value>
+  </data>
+  <data name="Core.Storage.SelfTestLostNoFinish" xml:space="preserve">
+    <value>The {0} didn&apos;t report finishing; run it again</value>
+  </data>
+  <data name="Core.Storage.SelfTestLostNote" xml:space="preserve">
+    <value>Some drives stop testing themselves while they are busy. Run the test again when the PC is idle. Drive health shows whether the drive has reported any problems.</value>
+  </data>
+  <data name="Core.Storage.SelfTestNoResult" xml:space="preserve">
+    <value>The {0} ended without a result in the drive&apos;s log; run it again</value>
+  </data>
+  <data name="Core.Storage.SelfTestFaultNote" xml:space="preserve">
+    <value>The drive found a fault in itself. Back up this drive now, then replace it. Drive health shows its SMART details.</value>
+  </data>
+  <data name="Core.Storage.SelfTestInterruptedNote" xml:space="preserve">
+    <value>A restart, sleep, or the drive being reset stops a self-test. Keep the PC on and awake while it runs.</value>
+  </data>
+  <data name="Core.Storage.SelfTestEarlierFailureNote" xml:space="preserve">
+    <value>An earlier failure can mean the fault comes and goes. Back up the drive and run the extended test.</value>
+  </data>
+  <data name="Core.Storage.SelfTestAgentExitCode" xml:space="preserve">
+    <value>The Agent answered with exit code {0}.</value>
+  </data>
+  <data name="Core.Storage.SelfTestAgentAnswerInvalid" xml:space="preserve">
+    <value>The Agent&apos;s answer couldn&apos;t be read.</value>
+  </data>
+  <data name="Core.Storage.SelfTestCantAsk" xml:space="preserve">
+    <value>The drive couldn&apos;t be asked for a self-test: {0}</value>
+  </data>
+  <data name="Core.Storage.SelfTestBusUsb" xml:space="preserve">
+    <value>The drive is connected over USB: the USB bridge doesn&apos;t pass the drive&apos;s self-test commands through. Connect it internally (SATA or M.2) to test it.</value>
+  </data>
+  <data name="Core.Storage.SelfTestBusRaid" xml:space="preserve">
+    <value>The drive is behind a RAID controller (or Intel RST in RAID mode), which doesn&apos;t pass self-test commands to the drive. Use the RAID vendor&apos;s tool.</value>
+  </data>
+  <data name="Core.Storage.SelfTestBusVirtual" xml:space="preserve">
+    <value>This is a virtual disk (a VHD or a virtual machine&apos;s disk), which has no self-test.</value>
+  </data>
+  <data name="Core.Storage.SelfTestBusSpaces" xml:space="preserve">
+    <value>This is a Storage Spaces virtual disk. Test the physical drives in the pool instead.</value>
+  </data>
+  <data name="Core.Storage.SelfTestBusNetwork" xml:space="preserve">
+    <value>This is a network or SAN disk; test it from the storage system.</value>
+  </data>
+  <data name="Core.Storage.SelfTestBusUfs" xml:space="preserve">
+    <value>UFS storage has no ATA or NVMe self-test that Windows passes through.</value>
+  </data>
+  <data name="Core.Storage.SelfTestNoNvmeLog" xml:space="preserve">
+    <value>Windows didn&apos;t return the drive&apos;s self-test log{0}. Windows 10 version 1903 or later is needed.</value>
+  </data>
+  <data name="Core.Storage.SelfTestDescInterruptedReset" xml:space="preserve">
+    <value>Interrupted by a reset or restart</value>
+  </data>
+  <data name="Core.Storage.SelfTestDescFailedUnknown" xml:space="preserve">
+    <value>Failed (the drive didn&apos;t say which part)</value>
+  </data>
+  <data name="Core.Storage.SelfTestDescFailedSegment" xml:space="preserve">
+    <value>Failed: one or more test segments</value>
+  </data>
+  <data name="Core.Storage.SelfTestPowerPlanUnreadable" xml:space="preserve">
+    <value>The active power plan couldn&apos;t be read.</value>
+  </data>
+  <data name="Core.Storage.SelfTestPowerSaveFailed" xml:space="preserve">
+    <value>The power settings couldn&apos;t be saved first, so they weren&apos;t changed.</value>
+  </data>
+  <data name="Core.Storage.SelfTestPowerHoldReason" xml:space="preserve">
+    <value>Remote PC Diagnostics: a drive is running its self-test</value>
+  </data>
+  <data name="Core.Storage.SelfTestNvmeCmdFailed" xml:space="preserve">
+    <value>Windows didn&apos;t pass the command to the drive (error {0}; Windows 10 version 1903 or later is needed)</value>
+  </data>
+  <data name="Core.Storage.SelfTestSmartReadFailed" xml:space="preserve">
+    <value>SMART READ DATA failed (SMART may be turned off in the BIOS)</value>
+  </data>
+  <data name="Core.Storage.CleanNuGetTitle" xml:space="preserve">
+    <value>NuGet download cache &amp; old package versions</value>
+  </data>
+  <data name="Core.Storage.CleanNpmDesc" xml:space="preserve">
+    <value>Removes package downloads in npm&apos;s cache that haven&apos;t been used for 30 days. npm downloads a package again the next time a project needs it.</value>
+  </data>
+  <data name="Core.Storage.CleanGrokTitle" xml:space="preserve">
+    <value>Old Grok CLI sessions &amp; downloads (older than 30 days)</value>
+  </data>
+  <data name="Core.Storage.CleanGrokDesc" xml:space="preserve">
+    <value>Removes Grok CLI session history and downloaded files in ~/.grok that haven&apos;t changed for 30 days. Project worktrees in ~/.grok/worktrees are never touched by this cleanup.</value>
+  </data>
+  <data name="Core.Storage.CleanCodexDesc" xml:space="preserve">
+    <value>Removes the backup copies Codex keeps of its previous runtimes (codex-primary-runtime.previous-*). The runtime Codex uses now is kept.</value>
+  </data>
+  <data name="Core.Storage.CleanCopilotDesc" xml:space="preserve">
+    <value>Clears the Copilot app&apos;s web cache. Sign-in and conversations aren&apos;t affected; the app downloads what it needs again.</value>
+  </data>
+  <data name="Core.Storage.CleanPlaywrightTitle" xml:space="preserve">
+    <value>Playwright test browsers not used for 60 days</value>
+  </data>
+  <data name="Core.Storage.CleanVsCodeTitle" xml:space="preserve">
+    <value>Old VS Code versions, extension installers &amp; crash reports</value>
+  </data>
+  <data name="Core.Storage.CleanVsCodeDesc" xml:space="preserve">
+    <value>Removes copies of older VS Code versions left behind by updates, already-installed extension installers (CachedExtensionVSIXs) and old crash reports (Crashpad). The VS Code version in use, settings and extensions aren&apos;t touched.</value>
+  </data>
+  <data name="Core.Storage.CleanVsCodeExtTitle" xml:space="preserve">
+    <value>Old VS Code extension versions &amp; failed installs</value>
+  </data>
+  <data name="Core.Storage.CleanVsCodeExtDesc" xml:space="preserve">
+    <value>Removes older copies of VS Code extensions that a newer version replaced, and folders left by extension installs that failed more than 7 days ago. VS Code then starts a little faster. Extensions VS Code lists as installed are never removed.</value>
+  </data>
+  <data name="Core.Storage.CleanOneDriveTitle" xml:space="preserve">
+    <value>OneDrive diagnostic logs (older than 30 days)</value>
+  </data>
+  <data name="Core.Storage.CleanOneDriveDesc" xml:space="preserve">
+    <value>Removes OneDrive&apos;s own diagnostic log files that are more than 30 days old. Your OneDrive files and sync settings aren&apos;t touched.</value>
+  </data>
+  <data name="Core.Storage.CleanNewOutlookTitle" xml:space="preserve">
+    <value>New Outlook logs &amp; web caches (older than 30 days)</value>
+  </data>
+  <data name="Core.Storage.CleanNewOutlookDesc" xml:space="preserve">
+    <value>Removes the new Outlook&apos;s log files and web caches that are more than 30 days old. Mail, calendar, attachments and settings aren&apos;t touched.</value>
+  </data>
+  <data name="Core.Storage.CleanCrashDumpsDesc" xml:space="preserve">
+    <value>Removes memory dumps Windows saved when apps crashed. Dumps from the last 7 days are kept in case they&apos;re needed to look into a recent crash.</value>
+  </data>
+  <data name="Core.Storage.CleanWebViewTitle" xml:space="preserve">
+    <value>Store app web caches (older than 60 days)</value>
+  </data>
+  <data name="Core.Storage.CleanWebViewDesc" xml:space="preserve">
+    <value>Removes web page caches inside Store apps (their built-in Edge WebView) that are more than 60 days old. App data and sign-ins aren&apos;t touched.</value>
+  </data>
+  <data name="Core.Storage.CleanOutlookOstTitle" xml:space="preserve">
+    <value>Unused classic Outlook offline mailbox copy (.ost)</value>
+  </data>
+  <data name="Core.Storage.CleanOfficeLocksDesc" xml:space="preserve">
+    <value>Removes leftover lock files (~$Normal.dotm and similar) in the Office templates folder, which can make Word say Normal.dotm is in use. Only tiny lock files older than a day are removed; templates and recovered documents aren&apos;t touched.</value>
+  </data>
+  <data name="Core.Storage.CleanOfficeAppLabel" xml:space="preserve">
+    <value>Word, Excel or another Office app</value>
+  </data>
+  <data name="Core.Storage.CleanWindowsOldDesc" xml:space="preserve">
+    <value>Has Windows&apos; own Disk Cleanup (&quot;Previous Windows installation(s)&quot;) remove what a Windows upgrade kept, through the Agent. It frees a large amount of disk space, but you will no longer be able to go back to the previous Windows version. Opt-in.</value>
+  </data>
+  <data name="Core.Storage.CleanWinUpdateTitle" xml:space="preserve">
+    <value>Old Windows Update download files (older than 14 days)</value>
+  </data>
+  <data name="Core.Storage.CleanBrowserCacheTitle" xml:space="preserve">
+    <value>Old {0} website caches (not used for 60 days)</value>
+  </data>
+  <data name="Core.Storage.GrokWorktreesTitle" xml:space="preserve">
+    <value>Grok agent worktrees (not deleted automatically)</value>
+  </data>
+  <data name="Core.Storage.GrokWorktreesDesc" xml:space="preserve">
+    <value>Project copies Grok made for its agents in ~/.grok/worktrees. They can hold unsaved work, so they need their own review before anything is deleted; this cleanup never touches them.</value>
+  </data>
+  <data name="Core.Storage.CleanSuggestionDetail" xml:space="preserve">
+    <value>Frees about {0}. {1} Deleted files can&apos;t be put back.</value>
+  </data>
+  <data name="Core.Storage.CleanSkippedAppOpen" xml:space="preserve">
+    <value>Skipped: {0} is open, so nothing was deleted. Close it and run this again.</value>
+  </data>
+  <data name="Core.Storage.ThrottleBattery" xml:space="preserve">
+    <value>On battery at {0} %: reading slowly until the PC is plugged in.</value>
+  </data>
+  <data name="Core.Storage.ThrottleTemp" xml:space="preserve">
+    <value>The drive is at {0} °C (warning {1} °C): reading slowly until it cools down.</value>
+  </data>
+  <data name="Core.Stress.DiskNotEnoughSpace" xml:space="preserve">
+    <value>Not enough free space to test</value>
+  </data>
+  <data name="Core.Stress.DiskPassedExplain" xml:space="preserve">
+    <value>The drive read and wrote data correctly at normal speed.</value>
+  </data>
+  <data name="Core.Stress.DiskSlowExplain" xml:space="preserve">
+    <value>The drive works, but it is slower than expected. This is normal for some older hard drives; otherwise it may be worn out or very full.</value>
+  </data>
+  <data name="Core.Stress.DiskDataErrorsExplain" xml:space="preserve">
+    <value>Data read back from the drive didn&apos;t match what was written. Back up your files and have the drive checked.</value>
+  </data>
+  <data name="Core.Stress.DiskFullExplain" xml:space="preserve">
+    <value>The drive is too full to test safely. Free up some space and try again.</value>
+  </data>
+  <data name="Core.Stress.DiskErrorExplain" xml:space="preserve">
+    <value>Something went wrong while testing the drive. Try again, or pick a different drive.</value>
+  </data>
+  <data name="Core.Stress.GpuPassedExplain" xml:space="preserve">
+    <value>Your graphics chip worked hard for the whole test and every answer it gave was correct.</value>
+  </data>
+  <data name="Core.Stress.GpuErrorsExplain" xml:space="preserve">
+    <value>Your graphics chip gave wrong answers under load. This can cause crashes, glitches or freezes. Try updating the graphics driver; if it keeps happening the hardware may be faulty.</value>
+  </data>
+  <data name="Core.Stress.GpuDriverResetExplain" xml:space="preserve">
+    <value>The screen may have flickered while {0} restarted the graphics driver. This can be caused by an outdated driver, overheating or a hardware problem. Try updating the graphics driver and run the test again.</value>
+  </data>
+  <data name="Core.Stress.GpuErrorExplain" xml:space="preserve">
+    <value>Something went wrong while testing the graphics chip. Please try again.</value>
+  </data>
+  <data name="Core.Stress.NetBlockedChecks" xml:space="preserve">
+    <value>Your PC can reach the internet, but this network blocks the checks used to measure how steady the connection is, so only speed and adapter errors were measured.</value>
+  </data>
+  <data name="Core.Stress.NetStable" xml:space="preserve">
+    <value>Your connection stayed steady for the whole test.</value>
+  </data>
+  <data name="Core.Stress.NetSomeLoss" xml:space="preserve">
+    <value>A few messages didn&apos;t make it through. You may notice brief hiccups in video calls or games.</value>
+  </data>
+  <data name="Core.Stress.NetUnstable" xml:space="preserve">
+    <value>Your connection dropped out or slowed down a lot during the test. Try moving closer to the router, using a cable, or restarting the router.</value>
+  </data>
+  <data name="Core.Stress.NetRouterOnly" xml:space="preserve">
+    <value>Your PC can reach the router, but not the internet. Try restarting the router, or contact your internet provider.</value>
+  </data>
+  <data name="Core.Stress.NetDisconnected" xml:space="preserve">
+    <value>Your PC isn&apos;t connected to a network. Check Wi-Fi or the network cable.</value>
+  </data>
+  <data name="Core.Stress.NetErrorExplain" xml:space="preserve">
+    <value>Something went wrong while testing the connection. Please try again.</value>
+  </data>
+  <data name="Core.Stress.MemStillScheduled" xml:space="preserve">
+    <value>Windows still has the memory test set for the next start: {0}</value>
+  </data>
+  <data name="Core.Stress.MemRequestSaveFailed" xml:space="preserve">
+    <value>The memory test request couldn&apos;t be saved: {0}</value>
+  </data>
+  <data name="Core.Stress.MemNoBootTest" xml:space="preserve">
+    <value>This version of Windows has no boot memory test.</value>
+  </data>
+  <data name="Core.Stress.MemNoBootManagerEntry" xml:space="preserve">
+    <value>This PC&apos;s boot manager has no Windows memory test: {0}</value>
+  </data>
+  <data name="Core.Stress.MemMixRefused" xml:space="preserve">
+    <value>Windows didn&apos;t take the {0} test: {1}</value>
+  </data>
+  <data name="Core.Stress.MemScheduleFailed" xml:space="preserve">
+    <value>Windows didn&apos;t set the memory test for the next start: {0}</value>
+  </data>
+  <data name="Core.Stress.MemAgentFailed" xml:space="preserve">
+    <value>The Agent&apos;s memory test request failed (exit code {0}).</value>
+  </data>
+  <data name="Core.Stress.MemBootNoErrors" xml:space="preserve">
+    <value>Windows&apos; boot memory test checked this PC&apos;s memory before Windows started and found no problems.</value>
+  </data>
+  <data name="Core.Stress.MemBootErrors" xml:space="preserve">
+    <value>Windows&apos; boot memory test found faulty memory. Faulty memory causes crashes and lost work: have the memory checked or replaced.</value>
+  </data>
+  <data name="Core.Stress.MemFastStartupWarn" xml:space="preserve">
+    <value>Fast Startup is on, so Shut down and then turning the PC on skips the test. Use Restart.</value>
+  </data>
+  <data name="Core.Stress.MemExtendedWarn" xml:space="preserve">
+    <value>The extended test can take several hours on a PC with a lot of memory. Keep it plugged in.</value>
+  </data>
+  <data name="Core.Stress.MemCouldNotSet" xml:space="preserve">
+    <value>The boot memory test couldn&apos;t be set: {0}</value>
+  </data>
+  <data name="Core.Stress.MemScheduledNextRestart" xml:space="preserve">
+    <value>The boot memory test is set for the next time Windows restarts.</value>
+  </data>
+  <data name="Core.Stress.MemRestarting60s" xml:space="preserve">
+    <value>The PC restarts in 60 seconds and runs the memory test before Windows starts. It restarts again by itself when the test is done, and this app shows the result after sign-in.</value>
+  </data>
+  <data name="Core.Stress.MemRestartNotScheduled" xml:space="preserve">
+    <value>The test is set for the next restart, but the restart couldn&apos;t be scheduled</value>
+  </data>
+  <data name="Core.Stress.MemCouldNotCancel" xml:space="preserve">
+    <value>The boot memory test couldn&apos;t be taken off: {0}</value>
+  </data>
+  <data name="Core.Stress.MemCancelled" xml:space="preserve">
+    <value>The boot memory test won&apos;t run.</value>
+  </data>
+  <data name="Core.Usb.SpeedHigh" xml:space="preserve">
+    <value>High speed, USB 2 (480 Mbps)</value>
+  </data>
+  <data name="Core.Usb.SpeedSuperPlusUsb4" xml:space="preserve">
+    <value>SuperSpeed+ over USB4 (10 Gbps or more)</value>
+  </data>
+  <data name="Core.Usb.SpeedSuperPlus" xml:space="preserve">
+    <value>SuperSpeed+, USB 3 (10 Gbps or more)</value>
+  </data>
+  <data name="Core.Usb.CheckFailed" xml:space="preserve">
+    <value>Couldn&apos;t check the USB ports and devices: {0}</value>
+  </data>
+  <data name="Core.Usb.DevicesReadFailed" xml:space="preserve">
+    <value>The USB devices couldn&apos;t be read: {0}</value>
+  </data>
+  <data name="Core.Usb.SlowLinkMeta" xml:space="preserve">
+    <value>A USB 3 device on a USB 2 link: try another port or cable, or plug it in directly instead of through a hub</value>
+  </data>
+  <data name="Core.Usb.SpeedOkMeta" xml:space="preserve">
+    <value>USB 3 devices on USB 3 links</value>
+  </data>
+  <data name="Core.Usb.SpeedEmpty" xml:space="preserve">
+    <value>No device is running below the speed it can do.</value>
+  </data>
+  <data name="Core.Usb.HubsMeta" xml:space="preserve">
+    <value>Ports in use counts the hub&apos;s ports with a device on them, including the hidden USB 2 half of each USB 3 port</value>
+  </data>
+  <data name="Core.Usb.DocksMeta" xml:space="preserve">
+    <value>Devices grouped by the dock or hub they sit behind. Several of them dropping at once points at the dock or its cable</value>
+  </data>
+  <data name="Core.Usb.DropsMeta" xml:space="preserve">
+    <value>When everything behind one dock or hub goes at the same moment, suspect the dock, its cable or its power, not the devices</value>
+  </data>
+  <data name="Core.Usb.EventsLogFailed" xml:space="preserve">
+    <value>Windows didn&apos;t answer the System log query, so USB errors it logged aren&apos;t shown. Run the check again.</value>
+  </data>
+  <data name="Core.Usb.NoEvents" xml:space="preserve">
+    <value>No USB errors in the last {0} days</value>
+  </data>
+  <data name="Core.Usb.EventsMeta" xml:space="preserve">
+    <value>Hub and USB controller warnings and errors Windows logged</value>
+  </data>
+  <data name="Core.Usb.EventsEmpty" xml:space="preserve">
+    <value>Windows logged no USB hub or controller errors.</value>
+  </data>
+  <data name="Core.Usb.BiosNoSwitches" xml:space="preserve">
+    <value>The BIOS has no USB port switches</value>
+  </data>
+  <data name="Core.Usb.BiosOffMeta" xml:space="preserve">
+    <value>Turned off in the PC&apos;s firmware setup: those ports can&apos;t work until they&apos;re turned back on there (read only)</value>
+  </data>
+  <data name="Core.Usb.BiosUnsupportedMaker" xml:space="preserve">
+    <value>Reading BIOS settings isn&apos;t supported on {0} PCs (only HP, Lenovo and Dell).</value>
+  </data>
+  <data name="Core.Usb.BiosMakerUnreadable" xml:space="preserve">
+    <value>The PC maker couldn&apos;t be read.</value>
+  </data>
+  <data name="Core.Usb.BiosNeedsAgent" xml:space="preserve">
+    <value>Needs the Agent: BIOS settings can only be read with administrator rights.</value>
+  </data>
+  <data name="Core.Usb.PortCheckWaiting" xml:space="preserve">
+    <value>Plug a USB stick or mouse into each port in turn, then press Finish.</value>
+  </data>
+  <data name="Core.Usb.PortCheckAsk" xml:space="preserve">
+    <value>Did every device work? Choose Yes or No.</value>
+  </data>
+  <data name="Core.Usb.PortCheckFailedUser" xml:space="preserve">
+    <value>Failed: the person reported a port or device that didn&apos;t work ({0} tested).</value>
+  </data>
+  <data name="Core.Usb.PortCheckFailedBroken" xml:space="preserve">
+    <value>Failed: {0} of {1} had a device that didn&apos;t start.</value>
+  </data>
+  <data name="Core.Usb.PortCheckPassed" xml:space="preserve">
+    <value>Passed: {0} tested, every device worked.</value>
+  </data>
+  <data name="Core.Usb.StatusFailedEnum" xml:space="preserve">
+    <value>Windows couldn&apos;t identify the device (failed enumeration)</value>
+  </data>
+  <data name="Core.Usb.StatusGeneralFailure" xml:space="preserve">
+    <value>The port reported a general failure</value>
+  </data>
+  <data name="Core.Usb.StatusOvercurrent" xml:space="preserve">
+    <value>The device drew too much power (over-current)</value>
+  </data>
+  <data name="Core.Usb.StatusNotEnoughPower" xml:space="preserve">
+    <value>Not enough power on this port for the device</value>
+  </data>
+  <data name="Core.Usb.StatusNotEnoughBandwidth" xml:space="preserve">
+    <value>Not enough USB bandwidth for the device</value>
+  </data>
+  <data name="Core.Usb.StatusLegacyHub" xml:space="preserve">
+    <value>A fast device behind an older hub</value>
+  </data>
+  <data name="Core.Usb.StatusEnumerating" xml:space="preserve">
+    <value>The device is still being set up</value>
+  </data>
+  <data name="Core.Usb.AnswerUnreadable" xml:space="preserve">
+    <value>The USB answer couldn&apos;t be read: {0}</value>
+  </data>
+  <data name="Core.Usb.UnavailableHere" xml:space="preserve">
+    <value>USB devices can&apos;t be read here.</value>
+  </data>
+  <data name="Core.Usb.WindowsOnly" xml:space="preserve">
+    <value>USB devices can only be read on Windows.</value>
+  </data>
+  <data name="Core.Video.NoAv1Advice" xml:space="preserve">
+    <value>This graphics chip can&apos;t decode AV1{0}, and YouTube and many other sites send AV1, so the browser decodes it on the processor even with graphics acceleration on. To move it to the chip, block AV1 with a browser extension such as enhanced-h264ify and reload the video. If that doesn&apos;t help: {1}</value>
+  </data>
+  <data name="Core.Video.AdviceGeneric" xml:space="preserve">
+    <value>Turn on hardware acceleration (or hardware decoding) in this app&apos;s settings, update the graphics driver, and restart the app.</value>
+  </data>
+  <data name="Core.Video.AdviceChromium" xml:space="preserve">
+    <value>Turn on &quot;Use graphics acceleration when available&quot; in Settings &gt; System, restart the browser, and update the graphics driver.</value>
+  </data>
+  <data name="Core.Video.AdviceEdge" xml:space="preserve">
+    <value>Turn on &quot;Use graphics acceleration when available&quot; in Settings &gt; System and performance, restart Edge, and update the graphics driver.</value>
+  </data>
+  <data name="Core.Video.AdviceFirefox" xml:space="preserve">
+    <value>In Settings &gt; General &gt; Performance, untick &quot;Use recommended performance settings&quot; and tick &quot;Use hardware acceleration when available&quot;, then restart Firefox.</value>
+  </data>
+  <data name="Core.Video.AdviceOpera" xml:space="preserve">
+    <value>Turn on &quot;Use hardware acceleration when available&quot; in Settings &gt; System, then restart Opera.</value>
+  </data>
+  <data name="Core.Video.AdviceVlc" xml:space="preserve">
+    <value>In Tools &gt; Preferences &gt; Input / Codecs, set Hardware-accelerated decoding to Automatic (or Direct3D11), then restart VLC.</value>
+  </data>
+  <data name="Core.Video.AdviceMediaPlayer" xml:space="preserve">
+    <value>Media Player decodes on the graphics chip when the driver allows it: update the graphics driver, and install the HEVC or AV1 extension from the Store if the video uses it.</value>
+  </data>
+  <data name="Core.Video.AdviceMoviesTv" xml:space="preserve">
+    <value>Update the graphics driver; Movies &amp; TV decodes on the graphics chip when the driver supports the video&apos;s format.</value>
+  </data>
+  <data name="Core.Video.AdviceMpcHc" xml:space="preserve">
+    <value>In View &gt; Options &gt; Internal Filters &gt; Video Decoder, choose a hardware decoder (D3D11 or DXVA2 native).</value>
+  </data>
+  <data name="Core.Video.AdviceMpcBe" xml:space="preserve">
+    <value>In View &gt; Options &gt; Internal Filters &gt; Video Decoder, turn on hardware acceleration (D3D11).</value>
+  </data>
+  <data name="Core.Video.AdvicePotPlayer" xml:space="preserve">
+    <value>In Preferences &gt; Video &gt; Video Codec/Filter, choose the built-in DXVA (or D3D11) video codec.</value>
+  </data>
+  <data name="Core.Video.AdviceKodi" xml:space="preserve">
+    <value>In Settings &gt; Player &gt; Videos, turn on &quot;Allow hardware acceleration - DXVA2&quot;.</value>
+  </data>
+  <data name="Core.Video.AdvicePlex" xml:space="preserve">
+    <value>In Settings &gt; Advanced (Player), turn on hardware decoding, then restart Plex.</value>
+  </data>
+  <data name="Core.Video.AdviceSpotify" xml:space="preserve">
+    <value>In Settings &gt; Compatibility, turn on &quot;Enable hardware acceleration&quot;, then restart Spotify.</value>
+  </data>
+  <data name="Core.Video.AdviceTeams" xml:space="preserve">
+    <value>In Settings &gt; General, make sure &quot;Disable GPU hardware acceleration&quot; is off (if shown), then restart Teams.</value>
+  </data>
+  <data name="Core.Video.AdviceTeamsClassic" xml:space="preserve">
+    <value>In Settings &gt; General, untick &quot;Disable GPU hardware acceleration&quot;, then restart Teams.</value>
+  </data>
+  <data name="Core.Video.AdviceZoom" xml:space="preserve">
+    <value>In Settings &gt; Video &gt; Advanced, turn on hardware acceleration for receiving video.</value>
+  </data>
+  <data name="Core.Video.AdviceDiscord" xml:space="preserve">
+    <value>In Settings &gt; Advanced, turn on Hardware Acceleration, and in Voice &amp; Video turn on hardware acceleration (H.264).</value>
+  </data>
+  <data name="Core.Video.WatchingMediaFor" xml:space="preserve">
+    <value>Watching the apps that play media for {0} seconds…</value>
+  </data>
+  <data name="Core.Video.WatchingMedia" xml:space="preserve">
+    <value>Watching the apps that play media…</value>
+  </data>
+  <data name="Core.Video.CancelledStopped" xml:space="preserve">
+    <value>Video playback test cancelled: every stream was stopped</value>
+  </data>
+  <data name="Core.Video.DecodeMixed" xml:space="preserve">
+    <value>Mixed ({0}% graphics chip)</value>
+  </data>
+  <data name="Core.Video.NoteTooManyDropped" xml:space="preserve">
+    <value>At least one stream dropped more than {0}% of its frames: the PC couldn&apos;t keep up with {1} at once. </value>
+  </data>
+  <data name="Core.Video.NoteSwDecodePrefix" xml:space="preserve">
+    <value>The video was decoded on the processor, which is much slower: update the graphics driver. </value>
+  </data>
+  <data name="Core.Video.NoteTryFewerStreams" xml:space="preserve">
+    <value>Try fewer streams; if even one or two stutter, update the graphics driver, check the temperature, and close other apps.</value>
+  </data>
+  <data name="Core.Video.NoteDecoderCrashed" xml:space="preserve">
+    <value>The video decoder failed during playback ({0}). Update the graphics driver and run it again; if it keeps happening, videos may freeze or crash in other apps too.</value>
+  </data>
+  <data name="Core.Video.NoteDriverReset" xml:space="preserve">
+    <value>Windows reset the graphics driver during playback ({0}). The screen may have flickered. Update the graphics driver and run it again; if it keeps happening the graphics hardware may be faulty. Crashes &amp; unexpected restarts shows the resets Windows logged.</value>
+  </data>
+  <data name="Core.Video.NoteOverheated" xml:space="preserve">
+    <value>The test stopped early to protect the PC. Check that the fans spin and the vents aren&apos;t blocked, then run it again.</value>
+  </data>
+  <data name="Core.Video.HeadlineStutter" xml:space="preserve">
+    <value>Passed with some stutter: {0}, {1}% of frames dropped, decoded on the graphics chip</value>
+  </data>
+  <data name="Core.Video.HeadlineSwDecode" xml:space="preserve">
+    <value>Decoded on the processor, not the graphics chip: {0}, {1}% of frames dropped</value>
+  </data>
+  <data name="Core.Video.HeadlineTooManyDropped" xml:space="preserve">
+    <value>Failed: stream {0} dropped {1}% of its frames (over {2}%) with {3}</value>
+  </data>
+  <data name="Core.Video.HeadlineDecoderCrashed" xml:space="preserve">
+    <value>Failed: the video decoder failed during playback ({0})</value>
+  </data>
+  <data name="Core.Video.HeadlineDriverReset" xml:space="preserve">
+    <value>Failed: the graphics driver stopped responding during playback (device removed)</value>
+  </data>
+  <data name="Core.Video.HeadlineOverheated" xml:space="preserve">
+    <value>Stopped early: the PC got too hot ({0})</value>
+  </data>
+  <data name="Core.Video.MediaGpuDecoded" xml:space="preserve">
+    <value>Video decoded on the graphics chip: {0}</value>
+  </data>
+  <data name="Core.Video.MediaLightLoad" xml:space="preserve">
+    <value>Playing with light processor load: {0}</value>
+  </data>
+  <data name="Core.Video.MediaCpuDecodeNote" xml:space="preserve">
+    <value>Decoding on the processor uses more battery, makes the fan run and drops frames sooner. </value>
+  </data>
+  <data name="Core.Video.MediaNoSessionsMeta" xml:space="preserve">
+    <value>Windows listed no media sessions, so only apps using the video decode engine count as playing</value>
+  </data>
+  <data name="Core.Video.ClipMissing" xml:space="preserve">
+    <value>The test video is missing from this install. Reinstall the app.</value>
+  </data>
+  <data name="Core.Video.StreamLimitReached" xml:space="preserve">
+    <value>Only {0} streams could be opened at once ({1}).</value>
+  </data>
+  <data name="Core.Webcam.PrivacyBlocked" xml:space="preserve">
+    <value>Camera access is blocked by Windows privacy settings (Settings &gt; Privacy &amp; security &gt; Camera, including &quot;Let desktop apps access your camera&quot;).</value>
+  </data>
+  <data name="Core.Webcam.Busy" xml:space="preserve">
+    <value>The camera is in use by another app (for example Teams, Zoom or the Camera app). Close that app and run the test again.</value>
+  </data>
+  <data name="Core.Webcam.Pass" xml:space="preserve">
+    <value>Passed: the camera delivered a live picture.</value>
+  </data>
+  <data name="Core.Webcam.PassFps" xml:space="preserve">
+    <value>Passed: the camera delivered a live picture ({0} frames per second).</value>
+  </data>
+  <data name="Core.Webcam.LowFps" xml:space="preserve">
+    <value>The camera works, but the frame rate is low. A busy PC, poor light or a slow USB port can cause this.</value>
+  </data>
+  <data name="Core.Webcam.LowFpsVal" xml:space="preserve">
+    <value>The camera works, but the frame rate is low ({0} fps). A busy PC, poor light or a slow USB port can cause this.</value>
+  </data>
+  <data name="Core.Webcam.Stalled" xml:space="preserve">
+    <value>The camera works, but the picture paused for over a second during the test (frame stall). Check the USB cable/port or the camera driver.</value>
+  </data>
+  <data name="Core.Webcam.Dark" xml:space="preserve">
+    <value>The camera works, but the picture is very dark. Check the lighting or whether something partly covers the lens.</value>
+  </data>
+  <data name="Core.Webcam.Overexposed" xml:space="preserve">
+    <value>The camera works, but the picture is mostly blown out (too bright). Check for a bright light pointing at the camera.</value>
+  </data>
+  <data name="Core.Webcam.AllBlack" xml:space="preserve">
+    <value>The camera sent only black frames. The lens may be covered or the privacy shutter closed (a slider or a key on many laptops). Open it and run again.</value>
+  </data>
+  <data name="Core.Webcam.Frozen" xml:space="preserve">
+    <value>The camera sent the same frame over and over (frozen picture). Try unplugging/replugging it or updating the camera driver.</value>
+  </data>
+  <data name="Core.Webcam.NoFrames" xml:space="preserve">
+    <value>The camera opened but sent no frames. Check the camera driver, or try another USB port.</value>
+  </data>
+  <data name="Core.Webcam.DeviceError" xml:space="preserve">
+    <value>Couldn&apos;t open the camera. It may have been unplugged, or its driver has a problem.</value>
+  </data>
+  <data name="Core.Webcam.NoDevice" xml:space="preserve">
+    <value>Skipped: no camera was found on this PC.</value>
+  </data>
+  <data name="Core.Webcam.FewerFormats" xml:space="preserve">
+    <value>The camera works, but it offers a lower resolution than its name says. It is likely using the generic Windows driver: install the camera driver from the PC maker.</value>
+  </data>
+  <data name="Core.Webcam.ControlsUnreadable" xml:space="preserve">
+    <value>The camera works, but its driver didn&apos;t report some of its controls (focus, exposure…). Update the camera driver if those settings misbehave.</value>
+  </data>
+  <data name="Core.Webcam.IrNotSupported" xml:space="preserve">
+    <value>Not supported: Windows doesn&apos;t let desktop apps read this IR camera. Windows Hello can still use it: test it with Settings &gt; Accounts &gt; Sign-in options &gt; Facial recognition.</value>
+  </data>
+  <data name="Core.Webcam.IrPass" xml:space="preserve">
+    <value>Passed: the IR camera delivered a live picture ({0} frames per second).</value>
+  </data>
+  <data name="Core.Webcam.IrLowFps" xml:space="preserve">
+    <value>The IR camera works, but its frame rate is very low ({0} fps, under {1} even for an IR camera). Update the camera driver if Windows Hello face sign-in is slow.</value>
+  </data>
+  <data name="Core.Webcam.IrAllBlack" xml:space="preserve">
+    <value>The IR camera sent only black frames: its IR light may not be working, or the lens is covered.</value>
+  </data>
+  <data name="Core.Webcam.FewerFormatsNamed" xml:space="preserve">
+    <value>The camera works, but its best format is {0}×{1} although its name says {2}. It is likely using the generic Windows driver: install the camera driver from the PC maker.</value>
+  </data>
+  <data name="Core.Webcam.ControlsUnreadableNamed" xml:space="preserve">
+    <value>The camera works, but its driver didn&apos;t report {0}. Update the camera driver if those settings misbehave.</value>
+  </data>
+  <data name="Core.Webcam.PersonDidNotSee" xml:space="preserve">
+    <value>The person at the PC said they didn&apos;t see themselves in the camera window. Measured: {0}</value>
+  </data>
+  <data name="Core.Workflow.QaCleanBootStopped" xml:space="preserve">
+    <value>Clean-boot benchmark was stopped before finishing; remaining QA checks were not started.</value>
+  </data>
+  <data name="Core.Workflow.QaCleanBootFinishedCert" xml:space="preserve">
+    <value>Clean-boot QA benchmark finished · Certificate saved to {0}</value>
+  </data>
+  <data name="Core.Workflow.QaSchedulingCleanBoot" xml:space="preserve">
+    <value>Scheduling clean-boot restart for performance benchmark…</value>
+  </data>
+  <data name="Core.Workflow.QaCleanBootNeedsDrafts" xml:space="preserve">
+    <value>Clean-boot benchmark requires draft storage; running without restart.</value>
+  </data>
+  <data name="Core.Workflow.QaRestartingCleanBoot" xml:space="preserve">
+    <value>Restarting PC for a clean-boot performance benchmark; QA checks will continue automatically after sign-in…</value>
+  </data>
+  <data name="Core.Workflow.QaCleanBootRestartBlocked" xml:space="preserve">
+    <value>Clean-boot restart could not be scheduled ({0}).</value>
+  </data>
+  <data name="Core.Workflow.QaKeyboardCheck" xml:space="preserve">
+    <value>Physical keyboard check: verify key switches &amp; simultaneous rollover…</value>
+  </data>
+  <data name="Core.Workflow.QaDisplayCheck" xml:space="preserve">
+    <value>Physical display check: inspect color uniformity, dead pixels &amp; touch…</value>
+  </data>
+  <data name="Core.Workflow.QaSavingCert" xml:space="preserve">
+    <value>Saving 1-page Buyer Hardware QA Certificate…</value>
+  </data>
+  <data name="Core.Workflow.QaFinishedCert" xml:space="preserve">
+    <value>QA run finished · Certificate saved to {0}</value>
+  </data>
+  <data name="Core.Workflow.CertPostServiceCleanBoot" xml:space="preserve">
+    <value>Verified post-service performance · clean boot</value>
+  </data>
+  <data name="Core.Workflow.CertDiskSpeedSummary" xml:space="preserve">
+    <value>Seq read {0} MB/s · Seq write {1} MB/s · {2} data errors</value>
+  </data>
+  <data name="Core.Workflow.RelayReportTimeout" xml:space="preserve">
+    <value>Timed out uploading report to {0}.</value>
+  </data>
+  <data name="Core.Workflow.RelayBenchNeedsKey" xml:space="preserve">
+    <value>A shop API key (rpd_live_...) or this PC&apos;s Agent sign-in is needed to upload.</value>
+  </data>
+  <data name="Core.Workflow.RelayBenchTimeout" xml:space="preserve">
+    <value>Timed out uploading benchmark results to {0}.</value>
+  </data>
+  <data name="Core.Workflow.ReuseIntakeBaseline" xml:space="preserve">
+    <value>Reusing saved Intake baseline benchmark — applying selected fixes without a pre-fix restart.</value>
+  </data>
+  <data name="Core.Workflow.RestartBeforeBenchmark" xml:space="preserve">
+    <value>Restarting so the before benchmark starts from a fresh boot.</value>
+  </data>
+  <data name="Core.Workflow.RestartShutdownNotice" xml:space="preserve">
+    <value>Remote PC Diagnostics: restarting to continue the service workflow. Please save your work.</value>
+  </data>
+  <data name="Core.Workflow.ComputerRefusedRestart" xml:space="preserve">
+    <value>This computer didn&apos;t accept the restart.</value>
+  </data>
+  <data name="Core.Workflow.RescanAfterRestart" xml:space="preserve">
+    <value>Checking again after the restart ({0} of {1}): {2}. This can take several minutes…</value>
+  </data>
+  <data name="Core.Workflow.RescanAfterRestartProgress" xml:space="preserve">
+    <value>Checking again after the restart ({0} of {1}): {2}: {3}</value>
+  </data>
+  <data name="Core.Workflow.WaitUntilFinished" xml:space="preserve">
+    <value>Wait until the service workflow has finished.</value>
+  </data>
+  <data name="Core.Workflow.FixNotPartOfService" xml:space="preserve">
+    <value>That fix isn&apos;t part of this service.</value>
+  </data>
+  <data name="Core.Workflow.UndoNeedsAgent" xml:space="preserve">
+    <value>The undo list is kept by the Agent. Turn on Admin Repair Mode, then try again.</value>
+  </data>
+  <data name="Core.Workflow.UndoBeforeRedo" xml:space="preserve">
+    <value>Undo this fix first, then it can be redone.</value>
+  </data>
+  <data name="Core.Workflow.NothingNeededChanging" xml:space="preserve">
+    <value>Nothing needed changing: it&apos;s already set.</value>
+  </data>
+  <data name="Core.Workflow.RemoveTaskFailed" xml:space="preserve">
+    <value>Couldn&apos;t remove the scheduled task &quot;{0}&quot;. Delete it in Task Scheduler.</value>
+  </data>
+  <data name="Core.Diag.StoppedStillRunning" xml:space="preserve">
+    <value>Stopped, but the test did not respond and is still running in the background</value>
+  </data>
+  <data name="Core.Diag.HungSkipped" xml:space="preserve">
+    <value>The test stopped responding and was skipped; it may still be running in the background</value>
+  </data>
+  <data name="Core.Diag.DeviceDisconnected" xml:space="preserve">
+    <value>That device is no longer connected</value>
+  </data>
+  <data name="Core.Diag.SkippedUnavailable" xml:space="preserve">
+    <value>Skipped: not available on this PC</value>
+  </data>
+  <data name="Core.Diag.StressStoppedOverheated" xml:space="preserve">
+    <value>Stress tests stopped: the PC got too hot during the {0} test. The remaining tests were not run.</value>
+  </data>
 </root>

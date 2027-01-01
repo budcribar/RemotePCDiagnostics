@@ -54,8 +54,8 @@ public sealed class AgentDriveSelfTest(ISelfTestDevices devices, SelfTestPowerGu
                         return Start(disk, kind);
                     case "abort" when action.Disk is { } disk:
                         var before = SelfTestDecoder.Decode(devices.Read(disk));
-                        if (before.Protocol == SelfTestProtocol.None) return Failed($"Disk {disk} can't be asked for a self-test.");
-                        if (devices.Abort(disk, before.Protocol) is { } abortWhy) return Failed($"Disk {disk} didn't abort its self-test: {abortWhy}");
+                        if (before.Protocol == SelfTestProtocol.None) return Failed(Localization.CoreText.L("Core.Storage.SelfTestDiskCantAsk", disk));
+                        if (devices.Abort(disk, before.Protocol) is { } abortWhy) return Failed(Localization.CoreText.L("Core.Storage.SelfTestDiskAbortFailed", disk, abortWhy));
                         log.Info($"[selftest] Disk {disk}: abort sent.");
                         return Answer([devices.Read(disk)]);
                     default:
@@ -72,13 +72,13 @@ public sealed class AgentDriveSelfTest(ISelfTestDevices devices, SelfTestPowerGu
     private ProcessResult Start(int disk, SelfTestKind kind)
     {
         var state = SelfTestDecoder.Decode(devices.Read(disk));
-        if (!state.Supported) return Failed($"Disk {disk} can't run a self-test: {state.Unsupported}");
-        if (state.IsRunning) return Failed($"Disk {disk} is already running a self-test ({state.PercentDone ?? 0}% done).");
+        if (!state.Supported) return Failed(Localization.CoreText.L("Core.Storage.SelfTestDiskUnsupported", disk, state.Unsupported));
+        if (state.IsRunning) return Failed(Localization.CoreText.L("Core.Storage.SelfTestDiskAlreadyRunning", disk, state.PercentDone ?? 0));
         var powerNote = guard.Hold();
         if (devices.Start(disk, state.Protocol, kind) is { } why)
         {
             ReleaseWhenIdle();
-            return Failed($"Disk {disk} didn't start its {KindArg(kind)} self-test: {why}");
+            return Failed(Localization.CoreText.L("Core.Storage.SelfTestDiskStartFailed", disk, KindArg(kind), why));
         }
         log.Info($"[selftest] Disk {disk} ({state.Model}): {KindArg(kind)} self-test started." + (powerNote is null ? "" : " " + powerNote));
         // The drive takes a moment to report the test; the app polls status from here, so don't release the power guard yet.

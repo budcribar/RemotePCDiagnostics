@@ -34,8 +34,8 @@ public static class WindowsPowerMode
     {
         const string title = "Windows power mode";
         if (activePlan is { } plan && plan != BalancedPlan)
-            return new(CoolingModes.WindowsKind, title, overlay?.ToString(), [], "Windows offers power modes only on the Balanced power plan, and this PC uses another plan.");
-        if (overlay is null) return new(CoolingModes.WindowsKind, title, null, [], "Windows didn't report its power mode.");
+            return new(CoolingModes.WindowsKind, title, overlay?.ToString(), [], Localization.CoreText.L("Core.Cool.WinPowerModeNeedsBalanced"));
+        if (overlay is null) return new(CoolingModes.WindowsKind, title, null, [], Localization.CoreText.L("Core.Cool.WinPowerModeNotReported"));
         // Windows 10's middle position reads as Balanced here, so restore puts the same position back.
         var current = overlay == BetterPerformance ? Balanced : overlay.Value;
         return new(CoolingModes.WindowsKind, title, current.ToString(), Options);
@@ -61,9 +61,9 @@ public sealed partial class WindowsPowerModeSetting : IThermalModeSetting
 
     public string? Set(string id)
     {
-        if (!Guid.TryParse(id, out var g)) return "That isn't a Windows power mode.";
+        if (!Guid.TryParse(id, out var g)) return Localization.CoreText.L("Core.Cool.NotWinPowerMode");
         var rc = PowerSetActiveOverlayScheme(in g);
-        return rc == 0 ? null : $"Windows refused the power mode (error {rc}).";
+        return rc == 0 ? null : Localization.CoreText.L("Core.Cool.WinPowerModeRefused", rc);
     }
 
     [LibraryImport("powrprof.dll")]
@@ -120,10 +120,10 @@ public sealed class NoMakerSetting(string? maker) : IThermalModeSetting
     public string Kind => CoolingModes.MakerKind;
 
     public CoolingModeGroup? Read() => new(Kind, "Maker thermal mode", null, [],
-        maker == PcMaker.Lenovo ? "Lenovo's thermal modes (Fn+Q, Lenovo Vantage) aren't open to other apps, so they can't be switched from here."
+        maker == PcMaker.Lenovo ? Localization.CoreText.L("Core.Cool.LenovoNotOpen")
         : $"{(maker is { Length: > 0 } ? maker : "This PC's maker")} doesn't offer thermal modes that Windows apps can switch.");
 
-    public string? Set(string id) => "This PC has no maker thermal mode to switch.";
+    public string? Set(string id) => Localization.CoreText.L("Core.Cool.NoMakerThermalMode");
 }
 
 /// <summary>
@@ -150,15 +150,15 @@ public sealed class HpThermalProfileSetting(IHpBiosCalls bios) : IThermalModeSet
         var current = data[0].ToString(System.Globalization.CultureInfo.InvariantCulture);
         return Profiles.Any(p => p.Id == current)
             ? new(Kind, "HP thermal profile", current, Profiles)
-            : new(Kind, "HP thermal profile", current, [], $"This HP reported thermal profile {current}, which this app doesn't know, so it isn't switched.");
+            : new(Kind, "HP thermal profile", current, [], Localization.CoreText.L("Core.Cool.HpUnknownProfile", current));
     }
 
     public string? Set(string id)
     {
         if (!byte.TryParse(id, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var b) || Profiles.All(p => p.Id != id))
-            return "That isn't an HP thermal profile.";
+            return Localization.CoreText.L("Core.Cool.NotHpProfile");
         var (code, _) = bios.Call(WriteCommand, Query, [b, 0, 0, 0]);
-        return code == 0 ? null : $"HP's BIOS refused the profile ({Describe(code)}).";
+        return code == 0 ? null : Localization.CoreText.L("Core.Cool.HpBiosRefusedProfile", Describe(code));
     }
 
     public static string Describe(int code) => code switch
@@ -168,7 +168,7 @@ public sealed class HpThermalProfileSetting(IHpBiosCalls bios) : IThermalModeSet
         2 => "unknown command",
         3 or 4 => "not supported",
         5 => "wrong data size",
-        -1 => "HP's WMI interface isn't on this PC",
+        -1 => Localization.CoreText.L("Core.Cool.HpWmiMissing"),
         _ => $"code {code}",
     };
 }
@@ -199,7 +199,7 @@ public sealed class HpFanMaxSetting(IHpBiosCalls bios) : IThermalModeSetting
     {
         if (id is not (Auto or Max)) return "That isn't a fan setting.";
         var (code, _) = bios.Call(GamingCommand, SetQuery, [id == Max ? (byte)1 : (byte)0, 0, 0, 0]);
-        return code == 0 ? null : $"HP's BIOS refused the fan setting ({HpThermalProfileSetting.Describe(code)}).";
+        return code == 0 ? null : Localization.CoreText.L("Core.Cool.HpBiosRefusedFan", HpThermalProfileSetting.Describe(code));
     }
 }
 
@@ -278,7 +278,7 @@ public sealed class DellThermalManagementSetting : IThermalModeSetting
                 {
                     var current = (o["CurrentValue"] as string[])?.FirstOrDefault() ?? o["CurrentValue"] as string;
                     var options = (o["PossibleValue"] as string[] ?? []).Where(v => !string.IsNullOrWhiteSpace(v)).Select(v => new CoolingModeOption(v.Trim(), Name(v.Trim()))).ToList();
-                    if (PasswordSet()) return new(Kind, "Dell thermal management", current, [], "A BIOS admin password is set, so Dell's thermal mode can only be changed in BIOS setup.");
+                    if (PasswordSet()) return new(Kind, "Dell thermal management", current, [], Localization.CoreText.L("Core.Cool.DellBiosPasswordSet"));
                     return new(Kind, "Dell thermal management", current, options);
                 }
             }
@@ -321,13 +321,13 @@ public sealed class DellThermalManagementSetting : IThermalModeSetting
                     args["AttributeValue"] = id;
                     using var outArgs = o.InvokeMethod("SetAttribute", args, null);
                     var status = Convert.ToUInt32(outArgs?["Status"] ?? 1u, System.Globalization.CultureInfo.InvariantCulture);
-                    return status == 0 ? null : $"Dell's BIOS refused the mode (status {status}).";
+                    return status == 0 ? null : Localization.CoreText.L("Core.Cool.DellBiosRefusedMode", status);
                 }
             }
-            return "Dell's BIOS settings interface isn't on this PC.";
+            return Localization.CoreText.L("Core.Cool.DellBiosMissing");
         }
-        catch (ManagementException ex) { return $"Dell's BIOS settings interface failed ({ex.Message.Trim()})."; }
-        catch (COMException ex) { return $"Dell's BIOS settings interface failed ({ex.Message.Trim()})."; }
+        catch (ManagementException ex) { return Localization.CoreText.L("Core.Cool.DellBiosFailed", ex.Message.Trim()); }
+        catch (COMException ex) { return Localization.CoreText.L("Core.Cool.DellBiosFailed", ex.Message.Trim()); }
     }
 }
 

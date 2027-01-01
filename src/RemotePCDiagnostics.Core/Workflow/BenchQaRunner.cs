@@ -222,7 +222,7 @@ public sealed class BenchQaRunner
         var measured = run.Completed || run.Measurements.Any(m => m.Median is not null);
         if (!measured)
         {
-            Status = "Clean-boot benchmark was stopped before finishing; remaining QA checks were not started.";
+            Status = Localization.CoreText.L("Core.Workflow.QaCleanBootStopped");
             Raise();
             return;
         }
@@ -232,7 +232,7 @@ public sealed class BenchQaRunner
             if (workflow is not null)
                 SaveCertificate(workflow, cont.Stage);
             Status = LastSavedCertificatePath is { Length: > 0 } savedPath
-                ? $"Clean-boot QA benchmark finished · Certificate saved to {savedPath}"
+                ? Localization.CoreText.L("Core.Workflow.QaCleanBootFinishedCert", savedPath)
                 : "Clean-boot QA benchmark finished.";
             Raise();
             return;
@@ -445,7 +445,7 @@ public sealed class BenchQaRunner
         LastSavedCertificateId = null;
         Status = includeBenchmark
             ? cleanBoot
-                ? "Scheduling clean-boot restart for performance benchmark…"
+                ? Localization.CoreText.L("Core.Workflow.QaSchedulingCleanBoot")
                 : "Running performance & responsiveness benchmark…"
             : runAllBaseChecks
                 ? Localization.CoreText.L("BenchQa.CheckingAll")
@@ -461,7 +461,7 @@ public sealed class BenchQaRunner
                 {
                     if (activeDrafts is null)
                     {
-                        Status = "Clean-boot benchmark requires draft storage; running without restart.";
+                        Status = Localization.CoreText.L("Core.Workflow.QaCleanBootNeedsDrafts");
                         Raise();
                     }
                     else
@@ -472,12 +472,12 @@ public sealed class BenchQaRunner
                         if (passStart.Started)
                         {
                             PendingCleanBootRestart = true;
-                            Status = passStart.Restart?.Message ?? "Restarting PC for a clean-boot performance benchmark; QA checks will continue automatically after sign-in…";
+                            Status = passStart.Restart?.Message ?? Localization.CoreText.L("Core.Workflow.QaRestartingCleanBoot");
                             log.Info($"[bench-qa] Scheduled clean-boot {targetBenchPhase} benchmark; {remainingItems.Count} QA items queued for post-restart continuation");
                             return;
                         }
                         activeDrafts.ClearPendingContinuation();
-                        Status = $"Clean-boot restart could not be scheduled ({passStart.Blocked?.Reason ?? "restart unavailable"}).";
+                        Status = Localization.CoreText.L("Core.Workflow.QaCleanBootRestartBlocked", passStart.Blocked?.Reason ?? "restart unavailable");
                         log.Warn($"[bench-qa] Clean-boot benchmark blocked: {passStart.Blocked?.Setting} - {passStart.Blocked?.Reason}");
                         return;
                     }
@@ -677,7 +677,7 @@ public sealed class BenchQaRunner
             if (includeKeyboard)
             {
                 token.ThrowIfCancellationRequested();
-                Status = "Physical keyboard check: verify key switches & simultaneous rollover…";
+                Status = Localization.CoreText.L("Core.Workflow.QaKeyboardCheck");
                 Raise();
                 await WaitForPersonAsync("keyboard", waitInteractive, token).ConfigureAwait(false);
                 MarkItemDone("keyboard", raise: false);
@@ -689,7 +689,7 @@ public sealed class BenchQaRunner
             if (includeDisplay)
             {
                 token.ThrowIfCancellationRequested();
-                Status = "Physical display check: inspect color uniformity, dead pixels & touch…";
+                Status = Localization.CoreText.L("Core.Workflow.QaDisplayCheck");
                 Raise();
                 await WaitForPersonAsync("display", waitInteractive, token).ConfigureAwait(false);
                 MarkItemDone("display", raise: false);
@@ -718,14 +718,14 @@ public sealed class BenchQaRunner
             }
             if (workflow is not null)
             {
-                Status = "Saving 1-page Buyer Hardware QA Certificate…";
+                Status = Localization.CoreText.L("Core.Workflow.QaSavingCert");
                 Raise();
                 SaveCertificate(workflow, effectiveStage);
                 CompletedSteps = TotalSteps;
             }
 
             Status = LastSavedCertificatePath is { Length: > 0 } savedPath
-                ? $"QA run finished · Certificate saved to {savedPath}"
+                ? Localization.CoreText.L("Core.Workflow.QaFinishedCert", savedPath)
                 : "QA run finished.";
             log.Info($"[bench-qa] Finished: cert={LastSavedCertificatePath ?? "(in-memory)"}");
         }

@@ -192,7 +192,7 @@ public sealed class WindowsDiskScanConditions(int disk, IWmiSource? wmi = null) 
     public string? ThrottleReason()
     {
         if (GetSystemPowerStatus(out var power) && power.ACLineStatus == 0 && power.BatteryLifePercent is < LowBatteryPercent)
-            return $"On battery at {power.BatteryLifePercent} %: reading slowly until the PC is plugged in.";
+            return Localization.CoreText.L("Core.Storage.ThrottleBattery", power.BatteryLifePercent);
         // The counter is a WMI query: every 30 seconds is plenty for a temperature.
         if (DateTime.UtcNow >= _nextTemperature)
         {
@@ -210,7 +210,7 @@ public sealed class WindowsDiskScanConditions(int disk, IWmiSource? wmi = null) 
         var counter = _wmi.QueryAsync(DriveReader.StorageNamespace, DriveReader.CounterSql(_objectId)).GetAwaiter().GetResult().Rows?.FirstOrDefault();
         if (counter?.Long("Temperature") is not { } t || t is <= 0 or >= 150) return null;
         var warning = counter!.Long("TemperatureMax") is > 30 and < 150 and var max ? max : DriveHealth.HotC;
-        return t >= warning ? $"The drive is at {t} °C (warning {warning} °C): reading slowly until it cools down." : null;
+        return t >= warning ? Localization.CoreText.L("Core.Storage.ThrottleTemp", t, warning) : null;
     }
 
     [StructLayout(LayoutKind.Sequential)]

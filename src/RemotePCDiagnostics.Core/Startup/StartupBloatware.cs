@@ -21,38 +21,38 @@ public sealed record BloatRule(string Name, BloatKind Kind, string Why, IReadOnl
 /// </summary>
 public static class StartupBloatware
 {
-    private const string TrialNote = "Often preinstalled as a trial. ";
+    private static string TrialNote => Localization.CoreText.L("Core.Startup.BloatTrialPrefix");
 
-    public static IReadOnlyList<BloatRule> Rules { get; } =
+    public static IReadOnlyList<BloatRule> Rules =>
     [
         // Trials and promotions
         // Before McAfee: it isn't the antivirus, so stopping it leaves nothing unprotected.
-        new("McAfee WebAdvisor", BloatKind.Trial, "A browser add-on that warns about risky websites, often installed along with other software. It isn't an antivirus.", ["WebAdvisor"]),
-        new("McAfee", BloatKind.Trial, TrialNote + "If nobody pays for it, uninstall it: Windows Security then protects the PC.", ["McAfee"], Security: true),
-        new("Norton", BloatKind.Trial, TrialNote + "If nobody pays for it, uninstall it: Windows Security then protects the PC.", ["Norton Security", "Norton 360", "NortonLifeLock", "NortonSecurity", @"\Norton\"], Security: true),
-        new("WildTangent Games", BloatKind.Trial, "A preinstalled store of trial games.", ["WildTangent"], ["GamesAppIntegrationService"]),
-        new("ExpressVPN", BloatKind.Trial, TrialNote + "Without a subscription it does nothing.", ["ExpressVPN"]),
-        new("Booking.com", BloatKind.Trial, "An advertisement preinstalled by the PC maker.", ["Booking.com"]),
-        new("PowerENGAGE", BloatKind.Trial, "Shows registration reminders and offers for the printer or PC maker.", ["PowerENGAGE"]),
-        new("Lenovo App Explorer", BloatKind.Trial, "A preinstalled store that suggests apps.", ["Lenovo App Explorer", "SweetLabs", "Host App Service"]),
-        new("Lenovo Now", BloatKind.Trial, "Shows Lenovo offers and registration reminders.", ["LenovoNow", "Lenovo Now"]),
-        new("ASUS GIFTBOX", BloatKind.Trial, "Suggests apps and offers from ASUS.", ["ASUS GIFTBOX", "ASUSGiftBox"]),
-        new("HP JumpStart", BloatKind.Trial, "HP's welcome app: setup tips, offers and registration.", ["HP JumpStart", "HPJumpStart"]),
-        new("Acer Jumpstart", BloatKind.Trial, "Acer's welcome app: suggested apps and offers.", ["Acer Jumpstart", "AcerJumpstart", "Acer Collection"]),
+        new("McAfee WebAdvisor", BloatKind.Trial, Localization.CoreText.L("Core.Startup.BloatWebAdvisor"), ["WebAdvisor"]),
+        new("McAfee", BloatKind.Trial, TrialNote + Localization.CoreText.L("Core.Startup.BloatAntivirusTrial"), ["McAfee"], Security: true),
+        new("Norton", BloatKind.Trial, TrialNote + Localization.CoreText.L("Core.Startup.BloatAntivirusTrial"), ["Norton Security", "Norton 360", "NortonLifeLock", "NortonSecurity", @"\Norton\"], Security: true),
+        new("WildTangent Games", BloatKind.Trial, Localization.CoreText.L("Core.Startup.BloatWildTangent"), ["WildTangent"], ["GamesAppIntegrationService"]),
+        new("ExpressVPN", BloatKind.Trial, TrialNote + Localization.CoreText.L("Core.Startup.BloatNoSub"), ["ExpressVPN"]),
+        new("Booking.com", BloatKind.Trial, Localization.CoreText.L("Core.Startup.BloatAd"), ["Booking.com"]),
+        new("PowerENGAGE", BloatKind.Trial, Localization.CoreText.L("Core.Startup.BloatPowerEngage"), ["PowerENGAGE"]),
+        new("Lenovo App Explorer", BloatKind.Trial, Localization.CoreText.L("Core.Startup.BloatAppStore"), ["Lenovo App Explorer", "SweetLabs", "Host App Service"]),
+        new("Lenovo Now", BloatKind.Trial, Localization.CoreText.L("Core.Startup.BloatLenovoNow"), ["LenovoNow", "Lenovo Now"]),
+        new("ASUS GIFTBOX", BloatKind.Trial, Localization.CoreText.L("Core.Startup.BloatAsusGiftbox"), ["ASUS GIFTBOX", "ASUSGiftBox"]),
+        new("HP JumpStart", BloatKind.Trial, Localization.CoreText.L("Core.Startup.BloatHpJumpStart"), ["HP JumpStart", "HPJumpStart"]),
+        new("Acer Jumpstart", BloatKind.Trial, Localization.CoreText.L("Core.Startup.BloatAcerJumpstart"), ["Acer Jumpstart", "AcerJumpstart", "Acer Collection"]),
         new("Dell Customer Connect", BloatKind.Trial, "Shows Dell surveys and offers.", ["Dell Customer Connect", "DellCustomerConnect", "Dell Product Registration", "DellProductRegistration"]),
 
         // PC makers' own extras
         new("HP Touchpoint Analytics", BloatKind.MakerExtra, "Sends usage and hardware data to HP. The PC works the same without it.", ["TouchpointAnalytics", "Touchpoint Analytics"], ["HpTouchpointAnalyticsService"]),
-        new("HP Support Assistant", BloatKind.MakerExtra, "Looks for HP updates and shows support messages. It still works when you open it.", ["HP Support Assistant", "HPSupportAssistant", "HP Support Framework", "HPSupportSolutionsFramework"], ["HPSupportSolutionsFrameworkService"]),
+        new("HP Support Assistant", BloatKind.MakerExtra, Localization.CoreText.L("Core.Startup.BloatHpSupportAssistant"), ["HP Support Assistant", "HPSupportAssistant", "HP Support Framework", "HPSupportSolutionsFramework"], ["HPSupportSolutionsFrameworkService"]),
         new("HP Insights / HP helper services", BloatKind.MakerExtra, "Helpers for HP's own apps. Those apps start them when needed.", ["HPAppHelperCap", "HPDiagsCap", "HPNetworkCap", "HPSysInfoCap"], ["HPAppHelperCap", "HPDiagsCap", "HPNetworkCap", "HPSysInfoCap"]),
-        new("Lenovo Vantage", BloatKind.MakerExtra, "Lenovo's updates and settings app. It still works when you open it.", ["LenovoVantage", "Lenovo Vantage", "LenovoCompanion"], ["LenovoVantageService"]),
-        new("Dell SupportAssist", BloatKind.MakerExtra, "Scans the PC and suggests Dell updates and support plans. It still works when you open it.", ["SupportAssist"], ["SupportAssistAgent"]),
-        new("Dell Data Vault", BloatKind.MakerExtra, "Collects hardware data for Dell SupportAssist.", ["DellDataVault", "Dell Data Vault"], ["DDVDataCollector", "DDVRulesProcessor", "DDVCollectorSvcApi"]),
-        new("Dell Digital Delivery", BloatKind.MakerExtra, "Downloads software bought with the PC. Not needed once that is installed.", ["Dell Digital Delivery", "DellDigitalDelivery"]),
-        new("MyASUS", BloatKind.MakerExtra, "ASUS's support and settings app. It still works when you open it.", ["MyASUS", "ASUSPCAssistant"]),
-        new("Armoury Crate", BloatKind.MakerExtra, "ASUS's app for lighting and game profiles. Lighting may go back to its default until it's opened.", ["Armoury Crate", "ArmouryCrate"], ["ArmouryCrateService"]),
-        new("ASUS Live Update", BloatKind.MakerExtra, "An old ASUS updater, replaced by MyASUS.", ["ASUS Live Update", "ASUSLiveUpdate"]),
-        new("Acer Care Center", BloatKind.MakerExtra, "Acer's checkup and update app. It still works when you open it.", ["Acer Care Center", "AcerCareCenter", @"\Care Center\"], ["ACCSvc"]),
+        new("Lenovo Vantage", BloatKind.MakerExtra, Localization.CoreText.L("Core.Startup.BloatLenovoVantage"), ["LenovoVantage", "Lenovo Vantage", "LenovoCompanion"], ["LenovoVantageService"]),
+        new("Dell SupportAssist", BloatKind.MakerExtra, Localization.CoreText.L("Core.Startup.BloatDellSupportAssist"), ["SupportAssist"], ["SupportAssistAgent"]),
+        new("Dell Data Vault", BloatKind.MakerExtra, Localization.CoreText.L("Core.Startup.BloatDellDataVault"), ["DellDataVault", "Dell Data Vault"], ["DDVDataCollector", "DDVRulesProcessor", "DDVCollectorSvcApi"]),
+        new("Dell Digital Delivery", BloatKind.MakerExtra, Localization.CoreText.L("Core.Startup.BloatDellDigitalDelivery"), ["Dell Digital Delivery", "DellDigitalDelivery"]),
+        new("MyASUS", BloatKind.MakerExtra, Localization.CoreText.L("Core.Startup.BloatMyAsus"), ["MyASUS", "ASUSPCAssistant"]),
+        new("Armoury Crate", BloatKind.MakerExtra, Localization.CoreText.L("Core.Startup.BloatArmouryCrate"), ["Armoury Crate", "ArmouryCrate"], ["ArmouryCrateService"]),
+        new("ASUS Live Update", BloatKind.MakerExtra, Localization.CoreText.L("Core.Startup.BloatAsusLiveUpdate"), ["ASUS Live Update", "ASUSLiveUpdate"]),
+        new("Acer Care Center", BloatKind.MakerExtra, Localization.CoreText.L("Core.Startup.BloatAcerCareCenter"), ["Acer Care Center", "AcerCareCenter", @"\Care Center\"], ["ACCSvc"]),
     ];
 
     /// <summary>The rule an entry matches by its name, command or package, or null.</summary>

@@ -13,45 +13,45 @@ public sealed record UndoChangeGroup(string Key, string Title, string Descriptio
 /// </summary>
 public static class UndoChangeGroups
 {
-    public static readonly UndoChangeCategory RemovedApps = new(
+    public static UndoChangeCategory RemovedApps => new(
         "removed-apps", "Removed programs & Store apps",
-        "Reinstalls from the Microsoft Store (needs internet)", 10);
+        Localization.CoreText.L("Core.Undo.GroupRemovedAppsDesc"), 10);
 
-    public static readonly UndoChangeCategory DefenderExclusions = new(
+    public static UndoChangeCategory DefenderExclusions => new(
         "defender-exclusions", "Windows Defender exclusions",
-        "Folders and processes Defender no longer scans", 20);
+        Localization.CoreText.L("Core.Undo.GroupDefenderDesc"), 20);
 
-    public static readonly UndoChangeCategory StartupAndServices = new(
+    public static UndoChangeCategory StartupAndServices => new(
         "startup-services", "Startup apps, services & tasks",
-        "Startup programs, Windows services, and scheduled tasks", 30);
+        Localization.CoreText.L("Core.Undo.GroupStartupDesc"), 30);
 
-    public static readonly UndoChangeCategory DevDriveAndCaches = new(
+    public static UndoChangeCategory DevDriveAndCaches => new(
         "dev-drive", "Dev Drive & package caches",
-        "Persistent Dev Drive and relocated developer caches", 40);
+        Localization.CoreText.L("Core.Undo.GroupDevDriveDesc"), 40);
 
-    public static readonly UndoChangeCategory Browsers = new(
+    public static UndoChangeCategory Browsers => new(
         "browsers", "Browsers & extensions",
-        "Browser settings, background mode, and blocked extensions", 50);
+        Localization.CoreText.L("Core.Undo.GroupBrowsersDesc"), 50);
 
-    public static readonly UndoChangeCategory PowerAndSleep = new(
+    public static UndoChangeCategory PowerAndSleep => new(
         "power-sleep", "Power, sleep & wake",
-        "Power plan, processor limits, Fast Startup, hibernation, and wake settings", 60);
+        Localization.CoreText.L("Core.Undo.GroupPowerDesc"), 60);
 
-    public static readonly UndoChangeCategory Network = new(
+    public static UndoChangeCategory Network => new(
         "network", "Network & DNS",
-        "Adapter DNS servers and system proxy settings", 70);
+        Localization.CoreText.L("Core.Undo.GroupNetworkDesc"), 70);
 
-    public static readonly UndoChangeCategory SecurityAndPrivacy = new(
+    public static UndoChangeCategory SecurityAndPrivacy => new(
         "security-privacy", "Security & privacy",
-        "Windows security settings and camera/microphone privacy", 80);
+        Localization.CoreText.L("Core.Undo.GroupSecurityDesc"), 80);
 
-    public static readonly UndoChangeCategory AudioAndDevices = new(
+    public static UndoChangeCategory AudioAndDevices => new(
         "audio-devices", "Audio & devices",
-        "Sound devices, app mute state, and default printer", 90);
+        Localization.CoreText.L("Core.Undo.GroupAudioDesc"), 90);
 
-    public static readonly UndoChangeCategory SystemSettings = new(
+    public static UndoChangeCategory SystemSettings => new(
         "system-settings", "Windows & system settings",
-        "Registry tweaks, visual effects, and virtual memory", 100);
+        Localization.CoreText.L("Core.Undo.GroupSystemDesc"), 100);
 
     public static readonly UndoChangeCategory Permanent = new(
         "permanent", "Permanent changes",

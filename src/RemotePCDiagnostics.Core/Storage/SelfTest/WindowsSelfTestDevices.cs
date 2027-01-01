@@ -172,7 +172,7 @@ public sealed class WindowsSelfTestDevices : ISelfTestDevices
         BinaryPrimitives.WriteUInt32LittleEndian(s[(header + 4)..], 0xFFFFFFFF);
         BinaryPrimitives.WriteUInt32LittleEndian(s[(header + 40)..], code);
         if (!DeviceIoControl(h, IoctlStorageProtocolCommand, buf, buf.Length, buf, buf.Length, out _, IntPtr.Zero))
-            return $"Windows didn't pass the command to the drive (error {Marshal.GetLastWin32Error()}; Windows 10 version 1903 or later is needed)";
+            return Localization.CoreText.L("Core.Storage.SelfTestNvmeCmdFailed", Marshal.GetLastWin32Error());
         var status = BinaryPrimitives.ReadUInt32LittleEndian(s[16..]); // ReturnStatus: 1 = success
         if (status != 1) return $"the drive answered with status {status} (error code {BinaryPrimitives.ReadUInt32LittleEndian(s[20..])})";
         return null;
@@ -184,7 +184,7 @@ public sealed class WindowsSelfTestDevices : ISelfTestDevices
     {
         var data = new byte[SelfTestDecoder.AtaPageBytes];
         if (!AtaCommand(h, 0xD0, 0, sectorCount: 1, dataIn: data))
-            return answer with { Error = answer.Bus is "Sata" or "Ata" ? "SMART READ DATA failed (SMART may be turned off in the BIOS)" : "the drive doesn't answer ATA commands" };
+            return answer with { Error = answer.Bus is "Sata" or "Ata" ? Localization.CoreText.L("Core.Storage.SelfTestSmartReadFailed") : "the drive doesn't answer ATA commands" };
         answer = answer with { Protocol = "ata", SmartData = Convert.ToHexString(data) };
         var log = new byte[SelfTestDecoder.AtaPageBytes];
         return AtaCommand(h, 0xD5, 0x06, sectorCount: 1, dataIn: log)

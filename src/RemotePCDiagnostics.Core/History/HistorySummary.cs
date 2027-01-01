@@ -60,12 +60,12 @@ public sealed record HistoryImpactSummary(
     public string DiskHeadline => DiskReclaimedBytes > 0 ? HardwareInventory.FormatBytes(DiskReclaimedBytes) : "0 B";
     public string DiskMeta => TempFilesCleaned > 0
         ? $"{TempFilesCleaned.ToString("N0", CultureInfo.InvariantCulture)} file(s) cleaned"
-        : DiskReclaimedBytes > 0 ? "Reclaimed from temp files, cache, etc." : "No disk cleanup run in this range";
+        : DiskReclaimedBytes > 0 ? Localization.CoreText.L("Core.History.DiskReclaimedMeta") : Localization.CoreText.L("Core.History.NoDiskCleanup");
 
     public string MemoryHeadline => MemorySavedBytes > 0 ? HardwareInventory.FormatBytes(MemorySavedBytes) : "0 B";
     public string MemoryMeta => MemoryFixesCount > 0
         ? $"{AreaModuleBase.Plural(MemoryFixesCount, "memory optimization")} applied"
-        : "No memory actions run in this range";
+        : Localization.CoreText.L("Core.History.NoMemoryActions");
 
     public string FixesHeadline => SuccessfulFixesCount == 1
         ? Localization.CoreText.L("History.FixesAppliedOne")

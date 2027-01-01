@@ -65,8 +65,8 @@ public sealed class VideoPlaybackModule(
             if (mode == VideoPlaybackMode.MediaApps)
             {
                 LastMediaApps = null;
-                progress.ReportStep(0, 100, $"Watching the apps that play media for {o.MediaAppsWindow.TotalSeconds:0} seconds…");
-                RaiseUpdated(new DiagnosticResult<double>(Name, DiagnosticStatus.Running, "Watching the apps that play media…", started, 0));
+                progress.ReportStep(0, 100, Localization.CoreText.L("Core.Video.WatchingMediaFor", o.MediaAppsWindow.TotalSeconds.ToString("0")));
+                RaiseUpdated(new DiagnosticResult<double>(Name, DiagnosticStatus.Running, Localization.CoreText.L("Core.Video.WatchingMedia"), started, 0));
                 var apps = await new MediaAppsCheck(source, clockFactory?.Invoke(), Logger).RunAsync(o.MediaAppsWindow, scanCt).ConfigureAwait(false);
                 LastMediaApps = apps;
                 return MediaAppsReport(apps);
@@ -131,7 +131,7 @@ public sealed class VideoPlaybackModule(
     {
         var o = options ?? new VideoPlaybackOptions();
         if (r.Outcome == VideoPlaybackOutcome.Cancelled)
-            return AreaReport.ScanCancelled() with { Summary = "Video playback test cancelled: every stream was stopped" };
+            return AreaReport.ScanCancelled() with { Summary = Localization.CoreText.L("Core.Video.CancelledStopped") };
         if (r.Outcome == VideoPlaybackOutcome.NotSupported)
             return new AreaReport([], "Not supported: " + r.Reason, DiagnosticStatus.Warning) { NotOnThisPc = true };
         var headline = StressHeadline(r, o);
@@ -146,7 +146,7 @@ public sealed class VideoPlaybackModule(
             s.Frames.ToString("N0", CultureInfo.InvariantCulture),
             $"{s.LateFrames:N0} ({s.LatePercent:0.#}%)",
             $"{s.DroppedFrames:N0} ({s.DroppedPercent:0.#}%)",
-            s.Frames == 0 ? "—" : !s.SoftwareDecode ? "Graphics chip" : s.GraphicsChipFrames == 0 ? "Processor" : $"Mixed ({s.GraphicsChipFrames * 100 / s.Frames}% graphics chip)",
+            s.Frames == 0 ? "—" : !s.SoftwareDecode ? "Graphics chip" : s.GraphicsChipFrames == 0 ? "Processor" : Localization.CoreText.L("Core.Video.DecodeMixed", s.GraphicsChipFrames * 100 / s.Frames),
             r.Clip?.HasAudio == false ? "—" : s.AudioGlitches.ToString("N0", CultureInfo.InvariantCulture),
             $"{s.WorstLag.TotalMilliseconds:0} ms",
             StreamText(s),
@@ -161,16 +161,14 @@ public sealed class VideoPlaybackModule(
             VideoPlaybackOutcome.Passed when stuttered => $"Playback kept up, but at least one stream dropped more than {o.DropWarnPercent:0.#}% of its frames "
                 + $"or had late audio for more than {o.AudioGlitchWarnPercent:0.#}% of it, so video may stutter now and then. Close other apps, check the temperature, "
                 + "and update the graphics driver if it keeps happening.",
-            VideoPlaybackOutcome.TooManyDropped => $"At least one stream dropped more than {o.DropFailPercent:0}% of its frames: the PC couldn't keep up with {Plural(r.MostStreams, "video")} at once. "
-                + (r.SoftwareDecode ? "The video was decoded on the processor, which is much slower: update the graphics driver. " : "")
-                + "Try fewer streams; if even one or two stutter, update the graphics driver, check the temperature, and close other apps.",
-            VideoPlaybackOutcome.DecoderCrashed => "The video decoder failed during playback (" + (r.Reason ?? "no reason given") + "). Update the graphics driver and run it again; "
-                + "if it keeps happening, videos may freeze or crash in other apps too.",
-            VideoPlaybackOutcome.DriverReset => "Windows reset the graphics driver during playback (" + (r.Reason ?? "device removed") + "). The screen may have flickered. Update the graphics driver "
-                + "and run it again; if it keeps happening the graphics hardware may be faulty. Crashes & unexpected restarts shows the resets Windows logged.",
+            VideoPlaybackOutcome.TooManyDropped => Localization.CoreText.L("Core.Video.NoteTooManyDropped", o.DropFailPercent.ToString("0"), Plural(r.MostStreams, "video"))
+                + (r.SoftwareDecode ? Localization.CoreText.L("Core.Video.NoteSwDecodePrefix") : "")
+                + Localization.CoreText.L("Core.Video.NoteTryFewerStreams"),
+            VideoPlaybackOutcome.DecoderCrashed => Localization.CoreText.L("Core.Video.NoteDecoderCrashed", r.Reason ?? "no reason given"),
+            VideoPlaybackOutcome.DriverReset => Localization.CoreText.L("Core.Video.NoteDriverReset", r.Reason ?? "device removed"),
             VideoPlaybackOutcome.SoftwareDecode => "The video was decoded by the processor, not the graphics chip. That uses more battery and makes video stutter sooner. "
                 + "Update (or reinstall) the graphics driver; Windows' basic display driver can't decode video on the graphics chip.",
-            VideoPlaybackOutcome.Overheated => "The test stopped early to protect the PC. Check that the fans spin and the vents aren't blocked, then run it again.",
+            VideoPlaybackOutcome.Overheated => Localization.CoreText.L("Core.Video.NoteOverheated"),
             _ => r.Reason,
         };
         var card = new AreaCard("playback", "Video playback", level, headline, StressMeta(r), columns, rows,
@@ -196,13 +194,13 @@ public sealed class VideoPlaybackModule(
         var worst = r.Streams.Count == 0 ? null : r.Streams.MaxBy(s => s.DroppedPercent);
         return r.Outcome switch
         {
-            VideoPlaybackOutcome.Passed when r.Streams.Any(s => Stuttered(s, o)) => $"Passed with some stutter: {what}, {r.DroppedPercent:0.#}% of frames dropped, decoded on the graphics chip",
+            VideoPlaybackOutcome.Passed when r.Streams.Any(s => Stuttered(s, o)) => Localization.CoreText.L("Core.Video.HeadlineStutter", what, r.DroppedPercent.ToString("0.#")),
             VideoPlaybackOutcome.Passed => Localization.CoreText.L("Summary.VideoPlaybackPassed", what, $"{r.DroppedPercent:0.#}"),
-            VideoPlaybackOutcome.SoftwareDecode => $"Decoded on the processor, not the graphics chip: {what}, {r.DroppedPercent:0.#}% of frames dropped",
-            VideoPlaybackOutcome.TooManyDropped => $"Failed: stream {worst?.Index} dropped {worst?.DroppedPercent:0.#}% of its frames (over {o.DropFailPercent:0}%) with {what}",
-            VideoPlaybackOutcome.DecoderCrashed => $"Failed: the video decoder failed during playback ({what})",
-            VideoPlaybackOutcome.DriverReset => "Failed: the graphics driver stopped responding during playback (device removed)",
-            VideoPlaybackOutcome.Overheated => $"Stopped early: the PC got too hot ({what})",
+            VideoPlaybackOutcome.SoftwareDecode => Localization.CoreText.L("Core.Video.HeadlineSwDecode", what, r.DroppedPercent.ToString("0.#")),
+            VideoPlaybackOutcome.TooManyDropped => Localization.CoreText.L("Core.Video.HeadlineTooManyDropped", worst?.Index, worst?.DroppedPercent.ToString("0.#"), o.DropFailPercent.ToString("0"), what),
+            VideoPlaybackOutcome.DecoderCrashed => Localization.CoreText.L("Core.Video.HeadlineDecoderCrashed", what),
+            VideoPlaybackOutcome.DriverReset => Localization.CoreText.L("Core.Video.HeadlineDriverReset"),
+            VideoPlaybackOutcome.Overheated => Localization.CoreText.L("Core.Video.HeadlineOverheated", what),
             VideoPlaybackOutcome.NotSupported => "Not supported: " + r.Reason,
             VideoPlaybackOutcome.Cancelled => "Cancelled",
             _ => "Couldn't run: " + r.Reason,
@@ -283,12 +281,12 @@ public sealed class VideoPlaybackModule(
             level = AreaLevel.Ok;
             var gpu = playing.Where(a => a.Verdict == MediaAppVerdict.GraphicsChip).Select(a => a.DisplayName).ToList();
             headline = gpu.Count > 0
-                ? $"Video decoded on the graphics chip: {string.Join(", ", gpu)}"
-                : $"Playing with light processor load: {string.Join(", ", playing.Select(a => a.DisplayName))}";
+                ? Localization.CoreText.L("Core.Video.MediaGpuDecoded", string.Join(", ", gpu))
+                : Localization.CoreText.L("Core.Video.MediaLightLoad", string.Join(", ", playing.Select(a => a.DisplayName)));
             if (!r.EnginesAvailable) headline += " (this PC doesn't report the video decode engine)";
         }
         var note = slow.Count == 0 ? null
-            : "Decoding on the processor uses more battery, makes the fan run and drops frames sooner. " + string.Join(" ", slow.Select(a => $"{a.DisplayName}: {a.Advice}"));
+            : Localization.CoreText.L("Core.Video.MediaCpuDecodeNote") + string.Join(" ", slow.Select(a => $"{a.DisplayName}: {a.Advice}"));
         var card = new AreaCard("media-apps", "Media apps", level, headline, MediaMeta(r), columns, rows, EmptyText: "No media app is open.", Note: note, PreserveRowOrder: true);
         return new AreaReport([card], headline, AreaReport.Worst([level]))
         {
@@ -299,7 +297,7 @@ public sealed class VideoPlaybackModule(
     private static string MediaMeta(MediaAppsResult r)
     {
         var parts = new List<string> { $"Watched for {r.Window.TotalSeconds:0} s" };
-        if (!r.SessionsAvailable) parts.Add("Windows listed no media sessions, so only apps using the video decode engine count as playing");
+        if (!r.SessionsAvailable) parts.Add(Localization.CoreText.L("Core.Video.MediaNoSessionsMeta"));
         if (!r.EnginesAvailable) parts.Add("video decode engine load not reported on this PC");
         if (r.OtherDecodePercent >= MediaAppsCheck.DecodeActivePercent) parts.Add($"Windows itself decoding {r.OtherDecodePercent:0.#}%");
         if (r.HardwareDecodeFormats is { Count: > 0 } f)

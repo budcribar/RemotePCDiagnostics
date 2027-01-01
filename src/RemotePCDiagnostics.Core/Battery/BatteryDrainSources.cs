@@ -103,7 +103,7 @@ public interface IBatteryDrainAgent
 public sealed class AgentBatteryDrainSource(SystemCommandRunner commands) : IBatteryDrainAgent
 {
     public static readonly TimeSpan CallTimeout = TimeSpan.FromSeconds(30);
-    public const string TooOldText = "The Agent on this PC is too old for the battery drain test. Update RPCD, then run it again.";
+    public static string TooOldText => Localization.CoreText.L("Core.Battery.AgentTooOld");
 
     public async Task<BatteryDrainAgentAnswer> SendAsync(string verb, CancellationToken ct)
     {
@@ -120,9 +120,9 @@ public sealed class AgentBatteryDrainSource(SystemCommandRunner commands) : IBat
         {
             var why = pr.StdErr.Trim();
             return why.StartsWith("Unknown script", StringComparison.Ordinal) ? new(null, TooOldText, NeedsAgent: true)
-                : new(null, why.Length > 0 ? why : $"The Agent's power settings change failed (exit code {pr.ExitCode}).");
+                : new(null, why.Length > 0 ? why : Localization.CoreText.L("Core.Battery.AgentPowerFailed", pr.ExitCode));
         }
-        return BatteryDrainPowerAnswer.Parse(pr.StdOut) is { } a ? new(a) : new(null, "The Agent's answer wasn't a power settings status.");
+        return BatteryDrainPowerAnswer.Parse(pr.StdOut) is { } a ? new(a) : new(null, Localization.CoreText.L("Core.Battery.AgentAnswerNotPowerStatus"));
     }
 }
 

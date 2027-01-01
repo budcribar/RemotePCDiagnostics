@@ -142,7 +142,7 @@ public enum AudioVerdict
 
 public static class AudioVerdicts
 {
-    public const string PrivacyMessage = "Microphone access is blocked by Windows privacy settings (Settings > Privacy & security > Microphone).";
+    public static string PrivacyMessage => Localization.CoreText.L("Core.Audio.MicPrivacyBlocked");
 
     /// <summary>The speaker-to-mic decision table. <paramref name="loopbackTone"/> null = output capture was not available.</summary>
     public static AudioVerdict Decide(bool? loopbackTone, bool micTone, bool micClipped = false, bool micAccessDenied = false)
@@ -168,15 +168,15 @@ public static class AudioVerdicts
 
     public static string MessageOf(AudioVerdict v) => v switch
     {
-        AudioVerdict.Pass => "Passed: the speaker played the test tone and the microphone heard it.",
-        AudioVerdict.PassClipped => "The microphone heard the test tone, but it was too loud for it (clipping). Lower the speaker volume or the microphone level and run again.",
-        AudioVerdict.PassLoopbackMissing => "Passed: the microphone heard the test tone (the app couldn't confirm the speaker output directly).",
-        AudioVerdict.MicDidNotHear => "Windows played the tone, but the microphone didn't pick it up. The speaker may be dead or muted, the volume too low, or the microphone muted or its level too low.",
-        AudioVerdict.NoOutput => "The tone didn't reach the speaker output. Check the volume and mute, the selected output device and the audio driver.",
-        AudioVerdict.NotHeardUnknownOutput => "The microphone didn't hear the test tone. Check the volume and mute, the selected devices and the microphone level.",
+        AudioVerdict.Pass => Localization.CoreText.L("Core.Audio.VerdictPass"),
+        AudioVerdict.PassClipped => Localization.CoreText.L("Core.Audio.VerdictClipped"),
+        AudioVerdict.PassLoopbackMissing => Localization.CoreText.L("Core.Audio.VerdictLoopbackMissing"),
+        AudioVerdict.MicDidNotHear => Localization.CoreText.L("Core.Audio.VerdictMicDidNotHear"),
+        AudioVerdict.NoOutput => Localization.CoreText.L("Core.Audio.VerdictNoOutput"),
+        AudioVerdict.NotHeardUnknownOutput => Localization.CoreText.L("Core.Audio.VerdictNotHeardUnknownOutput"),
         AudioVerdict.MicAccessDenied => PrivacyMessage,
-        AudioVerdict.NoDevice => "Skipped: no speaker or microphone was found on this PC.",
-        AudioVerdict.Feedback => "Feedback detected (howling): the test was stopped. Try again with Half-duplex turned on, or lower the volume.",
+        AudioVerdict.NoDevice => Localization.CoreText.L("Core.Audio.VerdictNoDevice"),
+        AudioVerdict.Feedback => Localization.CoreText.L("Core.Audio.VerdictFeedback"),
         _ => v.ToString(),
     };
 }

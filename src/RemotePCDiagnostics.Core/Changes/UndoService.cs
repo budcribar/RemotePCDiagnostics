@@ -227,11 +227,11 @@ public sealed class UndoService(IChangeJournal journal, SystemCommandRunner comm
                     : await memory.RemoveDefenderExclusionsAsync([value], [], ct).ConfigureAwait(false);
                 return removed
                     ? Ok($"Defender scans {(kindD == "process" ? "files opened by " + Path.GetFileName(value) : value)} again.")
-                    : Fail("Windows didn't allow removing the exclusion.");
+                    : Fail(Localization.CoreText.L("Core.Undo.DefenderExclusionRefused"));
 
             case ChangeKind.SecuritySetting:
                 if (Security.SecurityFixes.Find(c.Target) is not { } sf || Security.SecurityFixes.ParsePrevious(sf.Key, c.Previous) is null)
-                    return Fail("The original setting wasn't recorded, so it was left as is.");
+                    return Fail(Localization.CoreText.L("Core.Undo.SettingNotRecorded"));
                 // The Agent rebuilds the restore from the key and the journaled value (it checks both again).
                 return await AgentScript(AgentScripts.Of(AgentScripts.SecurityRestore, sf.Key, c.Previous ?? ""), c, Localization.CoreText.L("Undo.SettingBack"), ct).ConfigureAwait(false);
 
@@ -241,11 +241,11 @@ public sealed class UndoService(IChangeJournal journal, SystemCommandRunner comm
                     var hm = await memory.SetHibernateTypeAsync(false, ct).ConfigureAwait(false);
                     if (!hm.Success) return Fail(hm.Message);
                     Hibernation.RemoveAddedValues(memory, c.PreviousExtra, log);
-                    return Ok("Hibernation file back to full size; Hibernate is available again.");
+                    return Ok(Localization.CoreText.L("Core.Undo.HiberFullRestored"));
                 }
                 var hr = await commands.RunAdminToolAsync(SystemCommandRunner.SystemTool("powercfg.exe"), ["/h", "/type", "full"], ct).ConfigureAwait(false);
-                if (hr is not { ExitCode: 0 }) return Fail(SystemCommandRunner.AgentFailure(hr) ?? "Windows didn't allow changing the hibernation file back.");
-                return Ok("Hibernation file back to full size; Hibernate is available again.");
+                if (hr is not { ExitCode: 0 }) return Fail(SystemCommandRunner.AgentFailure(hr) ?? Localization.CoreText.L("Core.Undo.HiberRefused"));
+                return Ok(Localization.CoreText.L("Core.Undo.HiberFullRestored"));
 
             case ChangeKind.RegistryValue:
                 if (memory is null) return Fail("Not available.");
@@ -270,7 +270,7 @@ public sealed class UndoService(IChangeJournal journal, SystemCommandRunner comm
             case ChangeKind.ServiceStartType:
                 if (memory is null || !MemorySuggestionService.StartTypes.Contains(c.Previous)) return Fail("The original setting wasn't recorded.");
                 if (ServiceProtection.ProtectsStartType(c.Target))
-                    return Fail("That service is protected and cannot be changed.");
+                    return Fail(Localization.CoreText.L("Core.Undo.ServiceProtectedChange"));
                 memory.SetServiceStartType(c.Target, c.Previous!);
                 ServiceDelayedStart.Restore(memory, c.Target, c.PreviousExtra, log);
                 return Ok(Localization.CoreText.L("Undo.ServiceRestored", c.Target, MemorySuggestionService.LocalizeStartType(c.Previous)));
@@ -278,20 +278,20 @@ public sealed class UndoService(IChangeJournal journal, SystemCommandRunner comm
             case ChangeKind.ServiceRunning:
                 if (services is null) return Fail("Service control isn't available.");
                 if (c.Previous != "Running" && (ServiceProtection.IsProtected(c.Target) || ServiceProtection.IsSelfComponent(c.Target) || services.IsDriver(c.Target)))
-                    return Fail("That service is protected and cannot be stopped.");
+                    return Fail(Localization.CoreText.L("Core.Undo.ServiceProtectedStop"));
                 var targetState = c.Previous == "Running" ? ServiceState.Running : ServiceState.Stopped;
                 if (services.GetState(c.Target) == targetState) return Ok(c.Previous == "Running" ? "Already running." : "Already stopped.");
                 if (c.Previous == "Running") services.Start(c.Target); else services.Stop(c.Target);
                 var target = c.Previous == "Running" ? ServiceState.Running : ServiceState.Stopped;
                 return await services.WaitForStateAsync(c.Target, target, TimeSpan.FromSeconds(30), ct).ConfigureAwait(false)
-                    ? Ok(Localization.CoreText.L(c.Previous == "Running" ? "Undo.StartedAgain" : "Undo.StoppedAgain")) : Fail("Windows didn't confirm the service changed in time.");
+                    ? Ok(Localization.CoreText.L(c.Previous == "Running" ? "Undo.StartedAgain" : "Undo.StoppedAgain")) : Fail(Localization.CoreText.L("Core.Undo.ServiceTimeout"));
 
             case ChangeKind.BrowserSettings:
                 if (memory is null || c.Previous is null) return Fail("The original setting wasn't recorded.");
                 if (!Enum.TryParse<BrowserKind>(c.Target, out var kind)) return Fail("The browser wasn't recognized.");
                 if (memory.IsBrowserRunning(kind)) return Fail($"Close {BrowserPrefs.Label(kind)} first, then undo.");
                 if (!BrowserSuggestions.TryRestoreMemorySaver(memory, kind, c.Previous))
-                    return Fail($"Couldn't restore the {BrowserPrefs.FeatureName(kind)} setting in {BrowserPrefs.Label(kind)}.");
+                    return Fail(Localization.CoreText.L("Core.Undo.BrowserRestoreFailed", BrowserPrefs.FeatureName(kind), BrowserPrefs.Label(kind)));
                 return Ok("Browser setting restored.");
 
             case ChangeKind.BrowserLocalStateValue:
@@ -308,63 +308,63 @@ public sealed class UndoService(IChangeJournal journal, SystemCommandRunner comm
                 return Set(c, s => s.SetFastStartup(Dword(c.Previous)), Localization.CoreText.L("Undo.FastStartupRestored"));
 
             case ChangeKind.PowerPlan:
-                if (c.Previous is null || !Guid.TryParse(c.Previous, out var g)) return Fail("The original power plan wasn't recorded.");
+                if (c.Previous is null || !Guid.TryParse(c.Previous, out var g)) return Fail(Localization.CoreText.L("Core.Undo.PowerPlanNotRecorded"));
                 var pr = await commands.RunAsync(SystemCommandRunner.SystemTool("powercfg.exe"), ["/setactive", g.ToString()], ct).ConfigureAwait(false);
-                return pr is { ExitCode: 0 } ? Ok(Localization.CoreText.L("Undo.PowerPlan")) : Fail("Couldn't switch the power plan back.");
+                return pr is { ExitCode: 0 } ? Ok(Localization.CoreText.L("Undo.PowerPlan")) : Fail(Localization.CoreText.L("Core.Undo.PowerPlanSwitchFailed"));
 
             case ChangeKind.PowerSetting:
                 if (!PowerSettingTarget.TryParse(c.Target, out var psTarget))
-                    return Fail("That power setting isn't on the allowlist, so it was left as is.");
+                    return Fail(Localization.CoreText.L("Core.Undo.PowerSettingNotAllowed"));
                 if (c.Previous is null || !int.TryParse(c.Previous, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var prevPct) || prevPct is < 0 or > 100)
-                    return Fail("The previous processor state value wasn't recorded.");
+                    return Fail(Localization.CoreText.L("Core.Undo.CpuStateNotRecorded"));
                 var psCtrl = powerSettings ?? new WindowsPowerSettingController(commands.ElevatedBridge, log);
                 // Restore on the recorded scheme without activating it if the user has switched to a different plan.
                 var psRes = await psCtrl.WriteAcMaxProcessorStateAsync(psTarget.SchemeGuid, prevPct, activateIfActive: true, ct).ConfigureAwait(false);
-                return psRes.Success ? Ok($"Maximum processor state on AC restored to {prevPct}%.") : Fail(psRes.Message);
+                return psRes.Success ? Ok(Localization.CoreText.L("Core.Undo.AcCpuStateRestored", prevPct)) : Fail(psRes.Message);
 
             case ChangeKind.UserEnvironmentVariable:
                 if (!DevDrivePackageCaches.IsAllowlisted(c.Target))
-                    return Fail($"Environment variable '{c.Target}' isn't on the allowlist, so it was left as is.");
+                    return Fail(Localization.CoreText.L("Core.Undo.EnvVarNotAllowed", c.Target));
                 var envStore = userEnv ?? new WindowsUserEnvironmentStore();
                 if (c.Previous is null)
                 {
                     envStore.Delete(c.Target);
-                    return Ok($"Removed user environment variable {c.Target} (reverts to default cache location).");
+                    return Ok(Localization.CoreText.L("Core.Undo.EnvVarRemoved", c.Target));
                 }
                 envStore.Write(c.Target, c.Previous);
                 return Ok($"Restored {c.Target} to {c.Previous}.");
 
             case ChangeKind.PersistentDevDrive:
                 if (!DevDriveRules.IsRpcdPersistentDevDriveVhdx(c.Target, persistentDevDriveFolder))
-                    return Fail("The persistent Dev Drive VHDX path isn't managed by RPCD, so it was left as is.");
+                    return Fail(Localization.CoreText.L("Core.Undo.DevDriveNotManaged"));
                 var tweaks = machineTweaks ?? (commands.ElevatedBridge is { } b ? new AgentMachineTweaks(b, log) : null);
                 if (tweaks is null)
-                    return Fail("Administrator Agent is required to detach and remove the persistent Dev Drive.");
+                    return Fail(Localization.CoreText.L("Core.Undo.DevDriveNeedsAgent"));
                 var devDriveRemoved = await tweaks.RemovePersistentDevDriveAsync(c.Target, ct).ConfigureAwait(false);
                 return devDriveRemoved
-                    ? Ok($"Detached and removed persistent Dev Drive ({c.Previous ?? c.Target}).")
-                    : Fail("Could not detach and remove the persistent Dev Drive.");
+                    ? Ok(Localization.CoreText.L("Core.Undo.DevDriveRemoved", c.Previous ?? c.Target))
+                    : Fail(Localization.CoreText.L("Core.Undo.DevDriveRemoveFailed"));
             case ChangeKind.AudioEndpoint or ChangeKind.AudioSession or ChangeKind.CapturePrivacy:
-                return audio is null ? Fail("Sound settings can't be changed in this session.") : await audio.UndoAsync(c, ct).ConfigureAwait(false);
+                return audio is null ? Fail(Localization.CoreText.L("Core.Undo.AudioUnavailable")) : await audio.UndoAsync(c, ct).ConfigureAwait(false);
 
             case ChangeKind.DeviceWake:
-                if (!DeviceWake.IsSafeName(c.Target)) return Fail("The device wasn't recorded, so it was left as is.");
+                if (!DeviceWake.IsSafeName(c.Target)) return Fail(Localization.CoreText.L("Core.Undo.DeviceNotRecorded"));
                 var wr = await commands.RunAdminToolAsync(DeviceWake.PowerCfg, ["/deviceenablewake", c.Target], ct).ConfigureAwait(false);
                 return wr is { ExitCode: 0 } ? Ok($"{c.Target} can wake the PC again.")
-                    : Fail("Windows didn't allow it (administrator rights needed, or the device is no longer connected).");
+                    : Fail(Localization.CoreText.L("Core.Undo.DeviceWakeRefused"));
 
             case ChangeKind.WakeTimer:
-                if (!DeviceWake.IsSafeTaskPath(c.Target)) return Fail("The scheduled task wasn't recorded, so it was left as is.");
+                if (!DeviceWake.IsSafeTaskPath(c.Target)) return Fail(Localization.CoreText.L("Core.Undo.TaskNotRecorded"));
                 var tr = await commands.RunAgentScriptAsync(Session.AgentScripts.Of(Session.AgentScripts.TaskWakeToRun, c.Target, "true"), null, ct).ConfigureAwait(false);
                 return tr is { ExitCode: 0 } ? Ok($"{DeviceWake.ShortTaskName(c.Target)} can wake the PC again.")
-                    : Fail("Windows didn't allow it (administrator rights needed, or the scheduled task no longer exists).");
+                    : Fail(Localization.CoreText.L("Core.Undo.WakeTimerRefused"));
 
             case ChangeKind.SystemProxy:
                 return Set(c, s => s.SetUserProxyEnable(Dword(c.Previous)), "System proxy setting restored.");
 
             case ChangeKind.HpBiosSetting:
                 if (!Battery.HpBatteryCharge.IsSetting(c.Target) || !Battery.HpBatteryCharge.IsValue(c.Previous))
-                    return Fail("The original battery setting wasn't recorded, so it was left as is.");
+                    return Fail(Localization.CoreText.L("Core.Undo.BatteryNotRecorded"));
                 // The Agent checks again that the setting lists the value; HP applies a BIOS setting at the next restart.
                 return await AgentScript(Session.AgentScripts.Of(Session.AgentScripts.HpBatterySet, c.Target, c.Previous!), c,
                     $"{c.Target} set back to \"{c.Previous}\" (takes effect after a restart).", ct).ConfigureAwait(false);
@@ -372,16 +372,16 @@ public sealed class UndoService(IChangeJournal journal, SystemCommandRunner comm
             case ChangeKind.SystemProtection:
                 var drive = RemediationService.DriveLetters(c.Target);
                 if (drive.Length != 1)
-                    return Fail("The drive letter wasn't recorded, so System Protection was left as is.");
+                    return Fail(Localization.CoreText.L("Core.Undo.DriveLetterNotRecorded"));
                 return await AgentScript(Session.AgentScripts.Of(Session.AgentScripts.SystemProtection, "disable", drive), c,
                     Localization.CoreText.L("Undo.SystemProtectionOff", drive), ct).ConfigureAwait(false);
 
             case ChangeKind.ShadowStorage:
                 var ssDrive = RemediationService.DriveLetters(c.Target);
                 if (ssDrive.Length != 1 || !ulong.TryParse(c.Previous, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var oldMax))
-                    return Fail("The old restore point storage limit wasn't recorded, so it was left as is.");
+                    return Fail(Localization.CoreText.L("Core.Undo.ShadowLimitNotRecorded"));
                 return await AgentScript(Session.AgentScripts.Of(Session.AgentScripts.ShadowStorage, "set", ssDrive, c.Previous!), c,
-                    $"Restore point storage on {ssDrive}: set back to {Session.ShadowStorageSize.Describe(oldMax, 0)}.", ct).ConfigureAwait(false);
+                    Localization.CoreText.L("Core.Undo.ShadowStorageRestored", ssDrive, Session.ShadowStorageSize.Describe(oldMax, 0)), ct).ConfigureAwait(false);
 
             case ChangeKind.AdapterDns:
                 if (!SystemSettingsRules.IsAdapterName(c.Target)) return Fail("Invalid network adapter name.");
@@ -393,12 +393,12 @@ public sealed class UndoService(IChangeJournal journal, SystemCommandRunner comm
 
             case ChangeKind.ScheduledTask:
                 if (memory is null) return Fail("Not available.");
-                if (!ScheduledTaskAllowlist.IsAllowed(c.Target)) return Fail("That scheduled task isn't one this app changes, so it was left as is.");
+                if (!ScheduledTaskAllowlist.IsAllowed(c.Target)) return Fail(Localization.CoreText.L("Core.Undo.TaskNotAllowed"));
                 var taskState = await memory.GetScheduledTaskStateAsync(c.Target, ct).ConfigureAwait(false);
-                if (taskState == ScheduledTaskAllowlist.Missing) return Ok("The task no longer exists (it was removed with its app); nothing to turn back on.");
+                if (taskState == ScheduledTaskAllowlist.Missing) return Ok(Localization.CoreText.L("Core.Undo.TaskNoLongerExists"));
                 if (ScheduledTaskAllowlist.IsEnabledState(taskState)) return Ok("The task is already on.");
                 return ScheduledTaskAllowlist.IsEnabledState(await memory.SetScheduledTaskEnabledAsync(c.Target, true, ct).ConfigureAwait(false))
-                    ? Ok(Localization.CoreText.L("Undo.TaskOn")) : Fail("The task wasn't turned back on. " + ElevationService.AdminRepairHint);
+                    ? Ok(Localization.CoreText.L("Undo.TaskOn")) : Fail(Localization.CoreText.L("Core.Undo.TaskNotReenabled") + ElevationService.AdminRepairHint);
 
             case ChangeKind.PageFile:
                 if (memory is null || c.Previous is null) return Fail("The original page file size wasn't recorded.");
@@ -420,7 +420,7 @@ public sealed class UndoService(IChangeJournal journal, SystemCommandRunner comm
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             LogError($"{c.Kind} {c.Target}: {ex.GetType().Name}: {ex.Message}");
-            return new(c, false, AdminRequiredException.MessageOr(ex, "Couldn't put it back (administrator rights required)."));
+            return new(c, false, AdminRequiredException.MessageOr(ex, Localization.CoreText.L("Core.Undo.NeedsAdmin")));
         }
     }
 

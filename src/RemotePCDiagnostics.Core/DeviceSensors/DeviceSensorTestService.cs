@@ -142,9 +142,9 @@ public sealed class DeviceSensorTestService : IDisposable
 
     public static string Instructions(SensorTestStep step) => step switch
     {
-        SensorTestStep.Tilt => $"Tilt the PC forward and back, then side to side, then lay it flat or stand it up, until the ball has moved and all three axes show a tick. Within {TiltSeconds} s.",
-        SensorTestStep.Light => "Cover the light sensor with your hand (it's usually next to the camera above the screen) until the level drops by half, then uncover it.",
-        SensorTestStep.Presence => "Sit in front of the PC. It passes by itself as soon as the sensor detects you. If it keeps showing No one, lean in close; answer No if it never sees you.",
+        SensorTestStep.Tilt => Localization.CoreText.L("Core.Sensor.TestTiltInstr", TiltSeconds),
+        SensorTestStep.Light => Localization.CoreText.L("Core.Sensor.TestLightInstr"),
+        SensorTestStep.Presence => Localization.CoreText.L("Core.Sensor.TestPresenceInstr"),
         _ => "",
     };
 
@@ -212,8 +212,8 @@ public sealed class DeviceSensorTestService : IDisposable
                             : step switch
                             {
                                 SensorTestStep.Tilt => "This PC has no accelerometer.",
-                                SensorTestStep.Light => "This PC has no light sensor.",
-                                _ => "This PC has no presence or proximity sensor.",
+                                SensorTestStep.Light => Localization.CoreText.L("Core.Sensor.NoLightSensor"),
+                                _ => Localization.CoreText.L("Core.Sensor.NoPresenceSensor"),
                             });
                     if (sensor.State is DeviceSensorStatus.Error or DeviceSensorStatus.AccessDenied or DeviceSensorStatus.NotAvailable)
                         return new SensorStepResult(step, SensorStepState.Failed, $"{DeviceSensorAnalysis.Name(sensor)} is {DeviceSensorTypes.StateText(sensor.State).ToLowerInvariant()}.",
@@ -255,7 +255,7 @@ public sealed class DeviceSensorTestService : IDisposable
 
     public void Skip() => EndStep(SensorStepState.Skipped, "Skipped by the person.");
 
-    public void DoesNotWork() => EndStep(SensorStepState.Failed, "The person said it doesn't work.");
+    public void DoesNotWork() => EndStep(SensorStepState.Failed, Localization.CoreText.L("Core.Sensor.UserSaidNotWorking"));
 
     /// <summary>The person's answer to whether the presence reading followed them.</summary>
     public void ConfirmPresence(bool follows)
@@ -403,9 +403,9 @@ public sealed class DeviceSensorTestService : IDisposable
             SensorTestStep.Tilt => _current.RangeX is null
                 ? "The accelerometer sent no readings."
                 : $"No change on {string.Join(", ", StillAxes(_current))} in {TiltSeconds} s.",
-            SensorTestStep.Light => _current.LuxHigh is null ? "The light sensor sent no readings."
-                : _current.LuxHigh < MinLightLux ? $"Too dark to tell ({Lx(_current.LuxHigh)} at most): turn on a light and try again."
-                : $"The light level never dropped by half ({Lx(_current.LuxHigh)} to {Lx(_current.LuxLow)} at the lowest).",
+            SensorTestStep.Light => _current.LuxHigh is null ? Localization.CoreText.L("Core.Sensor.LightNoReadings")
+                : _current.LuxHigh < MinLightLux ? Localization.CoreText.L("Core.Sensor.LightTooDark", Lx(_current.LuxHigh))
+                : Localization.CoreText.L("Core.Sensor.LightDidNotDrop", Lx(_current.LuxHigh), Lx(_current.LuxLow)),
             _ => "No answer.",
         };
         SetStepLocked(step, step == SensorTestStep.Presence ? SensorStepState.Skipped : SensorStepState.Failed, reason);
@@ -441,13 +441,13 @@ public sealed class DeviceSensorTestService : IDisposable
     /// <summary>One line on how the test went, for the row on the page and the export.</summary>
     public static string Summary(SensorTestSnapshot s)
     {
-        if (s.Verdict == SensorTestVerdict.NotRun) return "Tilt, cover the light sensor and check presence";
+        if (s.Verdict == SensorTestVerdict.NotRun) return Localization.CoreText.L("Core.Sensor.TestNotRunSummary");
         if (s.Verdict == SensorTestVerdict.Running && s.Current is { } now) return Title(now) + (s.SecondsLeft > 0 ? $" · {s.SecondsLeft} s left" : "");
         var passed = s.Steps.Count(x => x.State == SensorStepState.Passed);
         var failed = s.Steps.Where(x => x.State == SensorStepState.Failed).ToList();
         var tested = s.Steps.Count(x => x.State is SensorStepState.Passed or SensorStepState.Failed);
         if (s.Steps.Count > 0 && s.Steps.All(x => x.State == SensorStepState.NotSupported))
-            return s.ReadError is { Length: > 0 } err ? "The sensors couldn't be read: " + err : "This PC has no sensors the test can check";
+            return s.ReadError is { Length: > 0 } err ? "The sensors couldn't be read: " + err : Localization.CoreText.L("Core.Sensor.NoTestableSensors");
         if (failed.Count > 0) return $"{Title(failed[0].Step)}: {failed[0].Reason}";
         if (s.Verdict == SensorTestVerdict.Cancelled) return "Stopped";
         if (s.ReadError is { Length: > 0 } readErr && tested == 0) return "The sensors couldn't be read: " + readErr;

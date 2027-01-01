@@ -10,7 +10,7 @@ public sealed record CheckChoice(string Id, string Title, string Category, bool 
 public static class CheckEnableRules
 {
     /// <summary>Shown when a check is hidden because this PC lacks the hardware it measures.</summary>
-    public const string UnavailableReason = "This PC doesn't have the hardware this check needs.";
+    public static string UnavailableReason => Localization.CoreText.L("Core.Check.HardwareUnavailable");
 
     /// <summary>The reason stored on a result when a turned-off check is asked to run. History and the Checks row show it as Skipped.</summary>
     public const string TurnedOffReason = "this check is turned off";

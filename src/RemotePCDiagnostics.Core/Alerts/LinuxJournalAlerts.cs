@@ -180,22 +180,22 @@ public static class LinuxJournalAlerts
             case DiskIoError:
             case SmartBadSectors:
                 return [new AlertSignal(AlertKinds.DiskErrors, AlertLevel.Warning, instance, instance,
-                    summary.Length > 0 ? summary : "A disk reported an input/output error.", [new AlertFactItem("journal", e.Provider)], source,
+                    summary.Length > 0 ? summary : Localization.CoreText.L("Core.Alert.DiskIoError"), [new AlertFactItem("journal", e.Provider)], source,
                     new AlertEscalation(3, TimeSpan.FromDays(1), AlertLevel.Critical))];
             case SmartFailed:
                 return [new AlertSignal(AlertKinds.SmartFailure, AlertLevel.Critical, instance, instance,
-                    summary.Length > 0 ? summary : "A disk predicts that it will fail soon.", null, source)];
+                    summary.Length > 0 ? summary : Localization.CoreText.L("Core.Alert.DiskSmartPredictFail"), null, source)];
             case FileSystemError:
                 return [new AlertSignal(AlertKinds.FsCorruption, AlertLevel.Critical, instance, instance,
                     summary.Length > 0 ? summary : "Linux found file system errors.", null, source)];
             case OutOfMemory:
                 readLevelsNow = true;
                 return [new AlertSignal(AlertKinds.LowMemory, AlertLevel.Warning, "", "Memory",
-                    instance.Length > 0 ? $"Linux ran out of memory and stopped {instance}." : "Linux ran out of memory and stopped a program.",
+                    instance.Length > 0 ? Localization.CoreText.L("Core.Alert.LinuxOomNamed", instance) : Localization.CoreText.L("Core.Alert.LinuxOomProgram"),
                     instance.Length > 0 ? [new AlertFactItem("stopped", instance)] : null, source)];
             case Overheating:
                 return [new AlertSignal(AlertKinds.Overheating, AlertLevel.Warning, "", "",
-                    summary.Length > 0 ? summary : "Linux reported that the processor overheated.", null, source)];
+                    summary.Length > 0 ? summary : Localization.CoreText.L("Core.Alert.LinuxOverheated"), null, source)];
             case AppCrash:
                 if (instance.Length == 0) return [];
                 return [new AlertSignal(AlertKinds.AppCrash, AlertLevel.Info, instance.ToLowerInvariant(), instance,
@@ -207,11 +207,11 @@ public static class LinuxJournalAlerts
                     $"Automatic updates failed ({instance}).", null, source)];
             case UncleanShutdown:
                 var shutdown = new AlertSignal(AlertKinds.UnexpectedShutdown, AlertLevel.Warning, "", "",
-                    "Linux restarted without shutting down cleanly (a crash, a power cut or a held power button).", null, source);
+                    Localization.CoreText.L("Core.Alert.LinuxUncleanRestart"), null, source);
                 var asleep = e.Properties.Count > 1 && e.Properties[1] == "asleep";
                 if (!asleep && lastPower is { OnBattery: true, Percent: > 10 } p && e.TimeUtc >= p.TimeUtc && e.TimeUtc - p.TimeUtc <= AlertRules.PowerReadingMaxAge)
                     return [shutdown, new AlertSignal(AlertKinds.BatteryFailing, AlertLevel.Warning, "shutoff", "Battery",
-                        $"The PC shut off on battery with about {p.Percent}% left.", [new AlertFactItem("percent_before", p.Percent.ToString()!)], source)];
+                        Localization.CoreText.L("Core.Alert.BatteryShutoff", p.Percent), [new AlertFactItem("percent_before", p.Percent.ToString()!)], source)];
                 return [shutdown];
         }
         return [];

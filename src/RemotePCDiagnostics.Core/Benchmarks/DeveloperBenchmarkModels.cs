@@ -103,8 +103,7 @@ public static class DeveloperScoring
     public const int MinWindows11DevDriveBuild = 22621;
     public const int MinWindows11DevDriveRevision = 2338;
 
-    public const string BusyPcWarning =
-        "Developer clean builds saturate the CPU and disk for several minutes. The person at the PC will feel it.";
+    public static string BusyPcWarning => Localization.CoreText.L("Core.Bench.DevBusyPcWarning");
 
     /// <summary>
     /// Classifies a CPU into a coarse bucket from its name and physical/logical core count.
@@ -221,11 +220,11 @@ public static class DeveloperScoring
     {
         var notes = new List<string>();
         if (onBattery == true)
-            notes.Add("Ran on battery — a comparable score wants the PC plugged in.");
+            notes.Add(Localization.CoreText.L("Core.Bench.DevNoteBattery"));
         if (RemotePCDiagnostics.Core.Areas.PowerPlanNames.IsPowerSaver(powerPlan))
-            notes.Add("Power saver plan is active — switch to the Balanced power plan (Battery & power plan check) for a comparable score.");
+            notes.Add(Localization.CoreText.L("Core.Bench.DevNotePowerSaver"));
         if (thermallyThrottling == true)
-            notes.Add("CPU thermal throttling was detected during the run — excluded from baseline comparison.");
+            notes.Add(Localization.CoreText.L("Core.Bench.DevNoteThermalThrottle"));
         return (notes.Count == 0, notes);
     }
 
@@ -359,7 +358,7 @@ public sealed record DevDriveComparisonResult(
 
     public string FormatSummary()
     {
-        if (!Succeeded) return Note ?? "Dev Drive comparison did not complete.";
+        if (!Succeeded) return Note ?? Localization.CoreText.L("Core.Bench.DevDriveDidNotComplete");
         static string FormatDelta(double? pct) => pct is { } p
             ? (p >= 0 ? string.Create(CultureInfo.InvariantCulture, $"{p:0.0}% faster") : string.Create(CultureInfo.InvariantCulture, $"{-p:0.0}% slower"))
             : "n/a";

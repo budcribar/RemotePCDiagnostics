@@ -90,28 +90,28 @@ public static class AlertRules
                     new AlertEscalation(3, TimeSpan.FromDays(1), AlertLevel.Critical))];
             case ("disk", 52):
                 return [new AlertSignal(AlertKinds.SmartFailure, AlertLevel.Critical, Prop(0), Prop(0),
-                    summary.Length > 0 ? summary : "A disk predicts that it will fail soon.", null, source)];
+                    summary.Length > 0 ? summary : Localization.CoreText.L("Core.Alert.DiskSmartPredictFail"), null, source)];
             case ("Ntfs", 55 or 98):
                 var volume = e.Properties.Select(p => (p ?? "").Trim()).FirstOrDefault(LooksLikeVolume) ?? Prop(0);
                 return [new AlertSignal(AlertKinds.FsCorruption, AlertLevel.Critical, volume, volume,
                     summary.Length > 0 ? summary : "Windows found file system corruption.", null, source)];
             case ("Kernel-Power", 41):
                 var shutdown = new AlertSignal(AlertKinds.UnexpectedShutdown, AlertLevel.Warning, "", "",
-                    "Windows restarted without shutting down cleanly (a crash, a power cut or a held power button).", null, source);
+                    Localization.CoreText.L("Core.Alert.WinUncleanRestart"), null, source);
                 // A battery that dies while the PC sleeps, or a held power button, is not a failing battery (event data 5 and 6).
                 var asleep = Prop(5) is not ("" or "0" or "false" or "False");
                 var button = Prop(6) is not ("" or "0");
                 if (!asleep && !button && lastPower is { OnBattery: true, Percent: > 10 } p && e.TimeUtc >= p.TimeUtc && e.TimeUtc - p.TimeUtc <= PowerReadingMaxAge)
                     return [shutdown, new AlertSignal(AlertKinds.BatteryFailing, AlertLevel.Warning, "shutoff", "Battery",
-                        $"The PC shut off on battery with about {p.Percent}% left.", [new AlertFactItem("percent_before", p.Percent.ToString()!)], source)];
+                        Localization.CoreText.L("Core.Alert.BatteryShutoff", p.Percent), [new AlertFactItem("percent_before", p.Percent.ToString()!)], source)];
                 return [shutdown];
             case ("Kernel-Power", 86):
                 return [new AlertSignal(AlertKinds.Overheating, AlertLevel.Warning, "", "",
-                    summary.Length > 0 ? summary : "Windows reported a thermal or power event.", null, source)];
+                    summary.Length > 0 ? summary : Localization.CoreText.L("Core.Alert.WinThermalOrPower"), null, source)];
             case ("WER-SystemErrorReporting", 1001):
                 var code = Prop(0).Split(' ', 2)[0];
                 return [new AlertSignal(AlertKinds.Bluescreen, AlertLevel.Critical, code, code.Length > 0 ? $"Stop code {code}" : "",
-                    summary.Length > 0 ? summary : "Windows stopped with a blue screen.", code.Length > 0 ? [new AlertFactItem("bugcheck", code)] : null, source)];
+                    summary.Length > 0 ? summary : Localization.CoreText.L("Core.Alert.WinBluescreen"), code.Length > 0 ? [new AlertFactItem("bugcheck", code)] : null, source)];
             case ("WindowsUpdateClient", 20):
                 var rawError = Prop(0);
                 var hasHr = TryParseHResult(rawError, out var hr);
@@ -121,7 +121,7 @@ public static class AlertRules
                 var title = Prop(1);
                 var id = title.Length > 0 ? title.ToLowerInvariant() : Prop(2);
                 return [new AlertSignal(AlertKinds.UpdateFailed, AlertLevel.Warning, id, title,
-                    title.Length > 0 ? $"An update failed to install: {title}" : "An update failed to install.",
+                    title.Length > 0 ? Localization.CoreText.L("Core.Alert.UpdateFailedNamed", title) : "An update failed to install.",
                     errorText.Length > 0 ? [new AlertFactItem("error", errorText)] : null, source)];
         }
         return [];
@@ -140,7 +140,7 @@ public static class AlertRules
         {
             var level = d.FreeGb < AlertSettings.CriticalFreeGb ? AlertLevel.Critical : AlertLevel.Warning;
             return (LevelDecision.Raise, new AlertSignal(AlertKinds.LowDisk, level, d.Drive, d.Drive,
-                $"Drive {d.Drive} has {d.FreeGb:0.#} GB free of {d.TotalGb:0} GB ({percent:0}%).",
+                Localization.CoreText.L("Core.Alert.LowDisk", d.Drive, d.FreeGb.ToString("0.#"), d.TotalGb.ToString("0"), percent.ToString("0")),
                 [new AlertFactItem("free_gb", d.FreeGb.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)),
                  new AlertFactItem("free_percent", percent.ToString("0", System.Globalization.CultureInfo.InvariantCulture))]));
         }
@@ -192,7 +192,7 @@ public static class AlertRules
         var seen = since.ToUniversalTime().ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture);
         var wait = pending < TimeSpan.FromHours(1)
             ? "A restart is pending"
-            : $"A restart has been pending for {FormatPending(pending)}";
+            : Localization.CoreText.L("Core.Alert.RestartPendingFor", FormatPending(pending));
         return $"{wait} ({why}). First seen {seen} UTC.";
     }
 
@@ -214,7 +214,7 @@ public static class AlertRules
         if (earlier is not { HasBattery: true, OnBattery: false, Charging: false, Percent: { } before }) return null;
         if (now.TimeUtc - earlier.TimeUtc < TimeSpan.FromMinutes(30) || p > before) return null;
         return new AlertSignal(AlertKinds.BatteryFailing, AlertLevel.Warning, "charging", "Battery",
-            $"The battery stays at {p}% while plugged in and is not charging.", [new AlertFactItem("percent", p.ToString())]);
+            Localization.CoreText.L("Core.Alert.BatteryNotCharging", p), [new AlertFactItem("percent", p.ToString())]);
     }
 
     /// <summary>"Microsoft-Windows-Kernel-Power" → "Kernel-Power".</summary>

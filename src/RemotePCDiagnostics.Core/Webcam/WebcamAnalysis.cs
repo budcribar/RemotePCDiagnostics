@@ -151,8 +151,8 @@ public enum WebcamVerdict
 
 public static class WebcamVerdicts
 {
-    public const string PrivacyMessage = "Camera access is blocked by Windows privacy settings (Settings > Privacy & security > Camera, including \"Let desktop apps access your camera\").";
-    public const string BusyMessage = "The camera is in use by another app (for example Teams, Zoom or the Camera app). Close that app and run the test again.";
+    public static string PrivacyMessage => Localization.CoreText.L("Core.Webcam.PrivacyBlocked");
+    public static string BusyMessage => Localization.CoreText.L("Core.Webcam.Busy");
 
     /// <summary>Most frames black = covered.</summary>
     public const double BlackFractionLimit = 0.9;
@@ -219,21 +219,21 @@ public static class WebcamVerdicts
 
     public static string MessageOf(WebcamVerdict v, WebcamStats? s = null) => v switch
     {
-        WebcamVerdict.Pass => $"Passed: the camera delivered a live picture{(s is null ? "" : $" ({s.Fps:0.#} frames per second)")}.",
-        WebcamVerdict.LowFps => $"The camera works, but the frame rate is low{(s is null ? "" : $" ({s.Fps:0.#} fps)")}. A busy PC, poor light or a slow USB port can cause this.",
-        WebcamVerdict.Stalled => "The camera works, but the picture paused for over a second during the test (frame stall). Check the USB cable/port or the camera driver.",
-        WebcamVerdict.Dark => "The camera works, but the picture is very dark. Check the lighting or whether something partly covers the lens.",
-        WebcamVerdict.Overexposed => "The camera works, but the picture is mostly blown out (too bright). Check for a bright light pointing at the camera.",
-        WebcamVerdict.AllBlack => "The camera sent only black frames. The lens may be covered or the privacy shutter closed (a slider or a key on many laptops). Open it and run again.",
-        WebcamVerdict.Frozen => "The camera sent the same frame over and over (frozen picture). Try unplugging/replugging it or updating the camera driver.",
-        WebcamVerdict.NoFrames => "The camera opened but sent no frames. Check the camera driver, or try another USB port.",
+        WebcamVerdict.Pass => s is null ? Localization.CoreText.L("Core.Webcam.Pass") : Localization.CoreText.L("Core.Webcam.PassFps", s.Fps.ToString("0.#")),
+        WebcamVerdict.LowFps => s is null ? Localization.CoreText.L("Core.Webcam.LowFps") : Localization.CoreText.L("Core.Webcam.LowFpsVal", s.Fps.ToString("0.#")),
+        WebcamVerdict.Stalled => Localization.CoreText.L("Core.Webcam.Stalled"),
+        WebcamVerdict.Dark => Localization.CoreText.L("Core.Webcam.Dark"),
+        WebcamVerdict.Overexposed => Localization.CoreText.L("Core.Webcam.Overexposed"),
+        WebcamVerdict.AllBlack => Localization.CoreText.L("Core.Webcam.AllBlack"),
+        WebcamVerdict.Frozen => Localization.CoreText.L("Core.Webcam.Frozen"),
+        WebcamVerdict.NoFrames => Localization.CoreText.L("Core.Webcam.NoFrames"),
         WebcamVerdict.AccessDenied => PrivacyMessage,
         WebcamVerdict.Busy => BusyMessage,
-        WebcamVerdict.DeviceError => "Couldn't open the camera. It may have been unplugged, or its driver has a problem.",
-        WebcamVerdict.NoDevice => "Skipped: no camera was found on this PC.",
-        WebcamVerdict.FewerFormats => "The camera works, but it offers a lower resolution than its name says. It is likely using the generic Windows driver: install the camera driver from the PC maker.",
-        WebcamVerdict.ControlsUnreadable => "The camera works, but its driver didn't report some of its controls (focus, exposure…). Update the camera driver if those settings misbehave.",
-        WebcamVerdict.NotSupported => "Not supported: Windows doesn't let desktop apps read this IR camera. Windows Hello can still use it: test it with Settings > Accounts > Sign-in options > Facial recognition.",
+        WebcamVerdict.DeviceError => Localization.CoreText.L("Core.Webcam.DeviceError"),
+        WebcamVerdict.NoDevice => Localization.CoreText.L("Core.Webcam.NoDevice"),
+        WebcamVerdict.FewerFormats => Localization.CoreText.L("Core.Webcam.FewerFormats"),
+        WebcamVerdict.ControlsUnreadable => Localization.CoreText.L("Core.Webcam.ControlsUnreadable"),
+        WebcamVerdict.NotSupported => Localization.CoreText.L("Core.Webcam.IrNotSupported"),
         _ => v.ToString(),
     };
 
@@ -243,21 +243,21 @@ public static class WebcamVerdicts
     {
         var text = r.Verdict switch
         {
-            WebcamVerdict.Pass when r.Kind == WebcamKind.Infrared => $"Passed: the IR camera delivered a live picture ({r.Stats.Fps:0.#} frames per second).",
+            WebcamVerdict.Pass when r.Kind == WebcamKind.Infrared => Localization.CoreText.L("Core.Webcam.IrPass", r.Stats.Fps.ToString("0.#")),
             WebcamVerdict.LowFps when r.Kind == WebcamKind.Infrared =>
-                $"The IR camera works, but its frame rate is very low ({r.Stats.Fps:0.#} fps, under {MinIrFps:0} even for an IR camera). Update the camera driver if Windows Hello face sign-in is slow.",
-            WebcamVerdict.AllBlack when r.Kind == WebcamKind.Infrared => "The IR camera sent only black frames: its IR light may not be working, or the lens is covered.",
+                Localization.CoreText.L("Core.Webcam.IrLowFps", r.Stats.Fps.ToString("0.#"), MinIrFps.ToString("0")),
+            WebcamVerdict.AllBlack when r.Kind == WebcamKind.Infrared => Localization.CoreText.L("Core.Webcam.IrAllBlack"),
             WebcamVerdict.FewerFormats when r.Capability is { } c =>
-                $"The camera works, but its best format is {c.MaxWidth}×{c.MaxHeight} although its name says {c.ClassName}. It is likely using the generic Windows driver: install the camera driver from the PC maker.",
+                Localization.CoreText.L("Core.Webcam.FewerFormatsNamed", c.MaxWidth, c.MaxHeight, c.ClassName),
             WebcamVerdict.ControlsUnreadable when WebcamControls.Unreadable(r.Controls) is { Count: > 0 } bad =>
-                $"The camera works, but its driver didn't report {string.Join(", ", bad.Select(c => WebcamControls.Display(c.Name).ToLowerInvariant()))}. Update the camera driver if those settings misbehave.",
+                Localization.CoreText.L("Core.Webcam.ControlsUnreadableNamed", string.Join(", ", bad.Select(c => WebcamControls.Display(c.Name).ToLowerInvariant()))),
             WebcamVerdict.Busy when r.Holders.Count > 0 =>
                 $"The camera is in use by {string.Join(", ", r.Holders.Select(h => h.App))}. Close that app and run the test again.",
             _ => MessageOf(r.Verdict, r.Stats),
         };
         return r.PersonSawPicture switch
         {
-            false => "The person at the PC said they didn't see themselves in the camera window. Measured: " + text,
+            false => Localization.CoreText.L("Core.Webcam.PersonDidNotSee", text),
             true when StatusOf(r.Verdict) == DiagnosticStatus.Ok => text.TrimEnd('.') + ", and the person at the PC sees themselves.",
             _ => text,
         };

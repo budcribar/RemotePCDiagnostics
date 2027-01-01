@@ -53,8 +53,7 @@ public static class DeveloperCSharpPin
     {
         if (TargetFrameworkForSdk(major) is not null) return null;
         var shown = string.IsNullOrWhiteSpace(version) ? "an unrecognized version" : version.Trim();
-        return string.Create(CultureInfo.InvariantCulture,
-            $"The C# clean-build benchmark needs .NET SDK {MinSdkMajor} or newer (this PC has {shown}).");
+        return Localization.CoreText.L("Core.Bench.DevNeedsSdk", MinSdkMajor, shown);
     }
 
     /// <summary>
@@ -229,22 +228,22 @@ public sealed class DeveloperBuildRunner(
         var winStr = build > 0 ? $"{build}.{ubr}" : "unknown";
         var osOk = DeveloperToolchainDetector.IsWindows11DevDriveCapable(build, ubr);
         if (!osOk)
-            return new(false, $"Requires Windows 11 build {DeveloperScoring.MinWindows11DevDriveBuild}.{DeveloperScoring.MinWindows11DevDriveRevision} or later (this PC: {winStr}).", winStr);
+            return new(false, Localization.CoreText.L("Core.Bench.DevDriveNeedsWin11Build", DeveloperScoring.MinWindows11DevDriveBuild, DeveloperScoring.MinWindows11DevDriveRevision, winStr), winStr);
 
         var devDrive = await env.QueryDevDriveAsync(null, ct).ConfigureAwait(false);
         if (!devDrive.SupportedByOs || !devDrive.PolicyEnabled)
-            return new(false, "Dev Drive is disabled by policy or unavailable on this Windows build.", winStr, false);
+            return new(false, Localization.CoreText.L("Core.Bench.DevDriveDisabled"), winStr, false);
 
         if (!env.IsAgentConnected)
             return new(false, "Requires the elevated Agent helper. " + ElevationService.AdminRepairHint, winStr, true, false);
 
         var freeGb = env.ReadTempVolumeFreeGb();
         if (freeGb is null || freeGb.Value < DeveloperScoring.MinDevDriveFreeDiskGb)
-            return new(false, string.Create(CultureInfo.InvariantCulture, $"Needs at least {DeveloperScoring.MinDevDriveFreeDiskGb:0} GB free for the temporary VHDX ({freeGb?.ToString("0.0", CultureInfo.InvariantCulture) ?? "unknown"} GB free)."), winStr, true, true, freeGb);
+            return new(false, Localization.CoreText.L("Core.Bench.DevDriveNeedsSpace", DeveloperScoring.MinDevDriveFreeDiskGb.ToString("0", CultureInfo.InvariantCulture), freeGb?.ToString("0.0", CultureInfo.InvariantCulture) ?? "unknown"), winStr, true, true, freeGb);
 
         var cond = env.ReadConditions();
         if (cond.OnBattery == true)
-            return new(false, "Plug in AC power before running the Dev Drive comparison.", winStr, true, true, freeGb, false);
+            return new(false, Localization.CoreText.L("Core.Bench.DevDrivePlugInAc"), winStr, true, true, freeGb, false);
 
         return new(true, null, winStr, true, true, freeGb, cond.OnBattery != true);
     }
@@ -272,15 +271,14 @@ public sealed class DeveloperBuildRunner(
                 || ext.Equals(".slnx", StringComparison.OrdinalIgnoreCase)
                 || ext.Equals(".csproj", StringComparison.OrdinalIgnoreCase)))
             {
-                return Failed(DeveloperLanguage.CSharp, "Selected solution/project file was not found or is not a .sln, .slnx, or .csproj file.", dotnet);
+                return Failed(DeveloperLanguage.CSharp, Localization.CoreText.L("Core.Bench.DevSolutionNotFound"), dotnet);
             }
         }
         else
         {
             var freeGb = env.ReadTempVolumeFreeGb();
             if (freeGb is not null && freeGb.Value < DeveloperScoring.MinFreeDiskGb)
-                return Failed(DeveloperLanguage.CSharp, string.Create(CultureInfo.InvariantCulture,
-                    $"Could not run: only {freeGb.Value:0.0} GB free on the temp volume (needs at least {DeveloperScoring.MinFreeDiskGb:0} GB)."), dotnet);
+                return Failed(DeveloperLanguage.CSharp, Localization.CoreText.L("Core.Bench.DevLowTempSpace", freeGb.Value.ToString("0.0", CultureInfo.InvariantCulture), DeveloperScoring.MinFreeDiskGb.ToString("0", CultureInfo.InvariantCulture)), dotnet);
         }
 
         var tempRoot = !string.IsNullOrWhiteSpace(options.WorkRootOverride)
@@ -328,7 +326,7 @@ public sealed class DeveloperBuildRunner(
                     if (DotNetSdkPin.WithSdkPin(originalGlobalJson, pinMajor) is not { } pinned)
                     {
                         originalGlobalJson = null;
-                        return Failed(DeveloperLanguage.CSharp, $"Could not run: {globalJsonPath} could not be read as JSON, so the .NET {pinMajor} SDK could not be selected.", dotnet);
+                        return Failed(DeveloperLanguage.CSharp, Localization.CoreText.L("Core.Bench.DevGlobalJsonUnreadable", globalJsonPath, pinMajor), dotnet);
                     }
                     tempGlobalJsonPath = globalJsonPath;
                     await File.WriteAllTextAsync(globalJsonPath, pinned, ct).ConfigureAwait(false);
@@ -354,7 +352,7 @@ public sealed class DeveloperBuildRunner(
                 // Measuring another SDK and labelling it as the pinned one would make the comparison meaningless.
                 if (actualSdkMajor != pinMajor)
                     return Failed(DeveloperLanguage.CSharp,
-                        $"Could not run: dotnet chose SDK {actualSdkVersion} instead of the .NET {pinMajor} SDK in {workDir}. Install the .NET {pinMajor} SDK or check global.json there.", dotnet);
+                        Localization.CoreText.L("Core.Bench.DevWrongSdkSelected", actualSdkVersion, pinMajor, workDir), dotnet);
             }
             Log($"C# clean build benchmark ({pinId}) running on .NET SDK {actualSdkVersion} in {workDir}");
 
@@ -369,7 +367,7 @@ public sealed class DeveloperBuildRunner(
 
             // 1. Restore (timed separately, excluded from build score)
             buildServersUsed = true;
-            progress.ReportStep(++step, totalSteps, "Timing C# restore (kept separate from build score)…");
+            progress.ReportStep(++step, totalSteps, Localization.CoreText.L("Core.Bench.DevStepRestore"));
             var (restoreOk, restoreSecs, restoreFail) = await TimedCommandAsync(dotnet.ExecutablePath, ["restore", projectPath, "--ignore-failed-sources", "-v", "q"], options.EffectiveTimeout, ct, workDir).ConfigureAwait(false);
             if (!restoreOk)
                 return FailCommand(DeveloperLanguage.CSharp, "dotnet restore", restoreFail, dotnet, sha256, restoreSecs);
@@ -378,7 +376,7 @@ public sealed class DeveloperBuildRunner(
             var usedHyperfine = false;
 
             // 2. Cold clean builds (shut down build servers & disable node reuse / shared compilation so Before and After start equally cold)
-            progress.ReportStep(++step, totalSteps, $"Running cold C# clean builds ({options.ColdRepeats} repeats)…");
+            progress.ReportStep(++step, totalSteps, Localization.CoreText.L("Core.Bench.DevStepCold", options.ColdRepeats));
             await ShutdownBuildServersAsync(dotnet.ExecutablePath, workDir, ct).ConfigureAwait(false);
             var (coldSamples, coldFail) = await MeasureCleanBuildsAsync(dotnet.ExecutablePath, projectPath, workDir, options.ColdRepeats, warmups: 0, hyperfine, options.EffectiveTimeout, ct, isolateBuildServer: true, useDotnetClean: isCustomSolution).ConfigureAwait(false);
             if (coldFail is not null || coldSamples.Count == 0)
@@ -386,7 +384,7 @@ public sealed class DeveloperBuildRunner(
             if (hyperfine is not null) usedHyperfine = true;
 
             // 3. Warm clean builds (2 warmups discarded by default so VBCSCompiler/MSBuild nodes reach steady state; compiler outputs deleted before EVERY repeat)
-            progress.ReportStep(++step, totalSteps, $"Running warm C# clean builds ({options.WarmRepeats} repeats)…");
+            progress.ReportStep(++step, totalSteps, Localization.CoreText.L("Core.Bench.DevStepWarm", options.WarmRepeats));
             var (warmSamples, warmFail) = await MeasureCleanBuildsAsync(dotnet.ExecutablePath, projectPath, workDir, options.WarmRepeats, options.WarmWarmups, hyperfine, options.EffectiveTimeout, ct, isolateBuildServer: false, useDotnetClean: isCustomSolution).ConfigureAwait(false);
             if (warmFail is not null || warmSamples.Count == 0)
                 return FailCommand(DeveloperLanguage.CSharp, "warm dotnet build", warmFail, dotnet, sha256, restoreSecs);
@@ -396,7 +394,7 @@ public sealed class DeveloperBuildRunner(
             double? warmExcludedMedian = null;
             if (!isCustomSolution && options.IncludeAntivirusComparison && machineTweaks is not null && env.IsAgentConnected)
             {
-                progress.ReportStep(step + 1, totalSteps, $"Running warm C# clean builds with temporary Defender exclusion ({options.WarmRepeats} repeats)…");
+                progress.ReportStep(step + 1, totalSteps, Localization.CoreText.L("Core.Bench.DevStepWarmAv", options.WarmRepeats));
                 var (added, _) = await machineTweaks.AddTempBuildDefenderExclusionAsync(workDir, CancellationToken.None).ConfigureAwait(false);
                 if (added)
                 {
@@ -538,17 +536,17 @@ public sealed class DeveloperBuildRunner(
         try
         {
             // 1. NTFS pass first (order: NTFS, [optional NTFS+AV exclusion,] Dev Drive, [optional Dev Drive+AV exclusion])
-            progress.ReportStep(++step, totalSteps, "Preparing pinned C# sources on NTFS…");
+            progress.ReportStep(++step, totalSteps, Localization.CoreText.L("Core.Bench.DevStepPrepNtfs"));
             var (ntfsProj, sha256) = DeveloperCSharpPin.Materialize(ntfsDir, dotnet.MajorVersion!.Value);
             var (rOk, _, rFail) = await TimedCommandAsync(dotnet.ExecutablePath, ["restore", ntfsProj, "--ignore-failed-sources", "-v", "q"], options.EffectiveTimeout, ct, ntfsDir).ConfigureAwait(false);
             if (!rOk)
                 return new(false, DeveloperCSharpPin.PinId, sha256, Note: (rFail ?? CommandFailure.Empty).Format("NTFS dotnet restore"));
 
             var hyperfine = options.AllowHyperfine ? env.FindHyperfine() : null;
-            progress.ReportStep(++step, totalSteps, $"Timing cold C# clean builds on NTFS ({options.ColdRepeats} repeats)…");
+            progress.ReportStep(++step, totalSteps, Localization.CoreText.L("Core.Bench.DevStepNtfsCold", options.ColdRepeats));
             await ShutdownBuildServersAsync(dotnet.ExecutablePath, ntfsDir, ct).ConfigureAwait(false);
             var (ntfsColdSamples, ntfsColdFail) = await MeasureCleanBuildsAsync(dotnet.ExecutablePath, ntfsProj, ntfsDir, options.ColdRepeats, 0, hyperfine, options.EffectiveTimeout, ct, isolateBuildServer: true).ConfigureAwait(false);
-            progress.ReportStep(++step, totalSteps, $"Timing warm C# clean builds on NTFS ({options.WarmRepeats} repeats)…");
+            progress.ReportStep(++step, totalSteps, Localization.CoreText.L("Core.Bench.DevStepNtfsWarm", options.WarmRepeats));
             var (ntfsWarmSamples, ntfsWarmFail) = await MeasureCleanBuildsAsync(dotnet.ExecutablePath, ntfsProj, ntfsDir, options.WarmRepeats, options.WarmWarmups, hyperfine, options.EffectiveTimeout, ct, isolateBuildServer: false).ConfigureAwait(false);
             var ntfsCold = DeveloperScoring.Median(ntfsColdSamples);
             var ntfsWarm = DeveloperScoring.Median(ntfsWarmSamples);
@@ -559,7 +557,7 @@ public sealed class DeveloperBuildRunner(
             double? ntfsExcludedWarm = null;
             if (includeAv)
             {
-                progress.ReportStep(++step, totalSteps, $"Timing warm C# builds on NTFS with Defender exclusion ({options.WarmRepeats} repeats)…");
+                progress.ReportStep(++step, totalSteps, Localization.CoreText.L("Core.Bench.DevStepNtfsWarmAv", options.WarmRepeats));
                 var (added, _) = await machineTweaks.AddTempBuildDefenderExclusionAsync(ntfsDir, CancellationToken.None).ConfigureAwait(false);
                 if (added)
                 {
@@ -583,18 +581,18 @@ public sealed class DeveloperBuildRunner(
                     }
                 }
                 else
-                    notMeasured.Add("NTFS + AV exclusion: Windows refused the temporary exclusion");
+                    notMeasured.Add(Localization.CoreText.L("Core.Bench.DevNtfsAvRefused"));
             }
 
             // 2. Ask Agent to create & mount temporary ~50 GB Dev Drive VHDX
-            progress.ReportStep(++step, totalSteps, "Creating temporary 50 GB Dev Drive VHDX through Agent…");
+            progress.ReportStep(++step, totalSteps, Localization.CoreText.L("Core.Bench.DevStepCreateTempDevDrive"));
             // Not cancelled while the Agent creates it: the Agent finishes the mount anyway, and only its answer says which VHDX to
             // remove. A cancel is honoured as soon as the answer is in, and the finally below removes the drive.
             var mount = await machineTweaks.CreateTempDevDriveAsync(DevDriveRules.DefaultSizeGb, env.ReadCurrentUserSid(), CancellationToken.None).ConfigureAwait(false);
             if (!string.IsNullOrWhiteSpace(mount.VhdxPath))
                 vhdxPath = mount.VhdxPath;
             if (!mount.Ok || string.IsNullOrWhiteSpace(mount.VhdxPath) || string.IsNullOrWhiteSpace(mount.BuildFolder))
-                return new(false, DeveloperCSharpPin.PinId, sha256, Note: mount.Error ?? "Could not create temporary Dev Drive.");
+                return new(false, DeveloperCSharpPin.PinId, sha256, Note: mount.Error ?? Localization.CoreText.L("Core.Bench.DevCreateTempDevDriveFailed"));
             ct.ThrowIfCancellationRequested();
 
             devDriveBuildDir = Path.Combine(mount.BuildFolder, $"{DevDriveRules.BuildTempPrefix}{Guid.NewGuid():N}");
@@ -603,16 +601,16 @@ public sealed class DeveloperBuildRunner(
             var devDriveStatus = await env.QueryDevDriveAsync(mount.DriveLetter, ct).ConfigureAwait(false);
 
             // 3. Dev Drive pass
-            progress.ReportStep(++step, totalSteps, "Preparing pinned C# sources on temporary Dev Drive…");
+            progress.ReportStep(++step, totalSteps, Localization.CoreText.L("Core.Bench.DevStepPrepDevDrive"));
             var (ddProj, _) = DeveloperCSharpPin.Materialize(devDriveBuildDir, dotnet.MajorVersion!.Value);
             var (ddRestoreOk, _, ddRestoreFail) = await TimedCommandAsync(dotnet.ExecutablePath, ["restore", ddProj, "--ignore-failed-sources", "-v", "q"], options.EffectiveTimeout, ct, devDriveBuildDir).ConfigureAwait(false);
             if (!ddRestoreOk)
                 return new(false, DeveloperCSharpPin.PinId, sha256, Note: (ddRestoreFail ?? CommandFailure.Empty).Format("Dev Drive dotnet restore"));
 
-            progress.ReportStep(++step, totalSteps, $"Timing cold C# clean builds on Dev Drive ({options.ColdRepeats} repeats)…");
+            progress.ReportStep(++step, totalSteps, Localization.CoreText.L("Core.Bench.DevStepDevDriveCold", options.ColdRepeats));
             await ShutdownBuildServersAsync(dotnet.ExecutablePath, devDriveBuildDir, ct).ConfigureAwait(false);
             var (ddColdSamples, ddColdFail) = await MeasureCleanBuildsAsync(dotnet.ExecutablePath, ddProj, devDriveBuildDir, options.ColdRepeats, 0, hyperfine, options.EffectiveTimeout, ct, isolateBuildServer: true).ConfigureAwait(false);
-            progress.ReportStep(++step, totalSteps, $"Timing warm C# clean builds on Dev Drive ({options.WarmRepeats} repeats)…");
+            progress.ReportStep(++step, totalSteps, Localization.CoreText.L("Core.Bench.DevStepDevDriveWarm", options.WarmRepeats));
             var (ddWarmSamples, ddWarmFail) = await MeasureCleanBuildsAsync(dotnet.ExecutablePath, ddProj, devDriveBuildDir, options.WarmRepeats, options.WarmWarmups, hyperfine, options.EffectiveTimeout, ct, isolateBuildServer: false).ConfigureAwait(false);
             var ddCold = DeveloperScoring.Median(ddColdSamples);
             var ddWarm = DeveloperScoring.Median(ddWarmSamples);
@@ -623,7 +621,7 @@ public sealed class DeveloperBuildRunner(
             double? devDriveExcludedWarm = null;
             if (includeAv)
             {
-                progress.ReportStep(step + 1, totalSteps, $"Timing warm C# builds on Dev Drive with Defender exclusion ({options.WarmRepeats} repeats)…");
+                progress.ReportStep(step + 1, totalSteps, Localization.CoreText.L("Core.Bench.DevStepDevDriveWarmAv", options.WarmRepeats));
                 var (ddAdded, _) = await machineTweaks.AddTempBuildDefenderExclusionAsync(devDriveBuildDir, CancellationToken.None).ConfigureAwait(false);
                 if (ddAdded)
                 {
@@ -647,7 +645,7 @@ public sealed class DeveloperBuildRunner(
                     }
                 }
                 else
-                    notMeasured.Add("Dev Drive + AV exclusion: Windows refused the temporary exclusion");
+                    notMeasured.Add(Localization.CoreText.L("Core.Bench.DevDriveAvRefused"));
             }
 
             // Removed here rather than only in finally, so a drive that is left behind is reported with the result.
@@ -947,8 +945,8 @@ public sealed class DeveloperBuildRunner(
             : "exit " + exitCode.ToString(CultureInfo.InvariantCulture);
         var detail = ScrubPaths(SummarizeToolOutput(stdOut, stdErr), workDir, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
         return detail is null
-            ? $"Could not run: {what} failed ({how})."
-            : $"Could not run: {what} failed ({how}). {detail}";
+            ? Localization.CoreText.L("Core.Bench.DevToolFailed", what, how)
+            : Localization.CoreText.L("Core.Bench.DevToolFailedDetail", what, how, detail);
     }
 
     /// <summary>First error lines from a dotnet/MSBuild log, or the last few lines when none are marked as errors.</summary>

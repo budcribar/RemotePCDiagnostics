@@ -26,7 +26,7 @@ public static class SensorDevices
         if (!q.Success)
         {
             var needsAgent = q.Error?.Contains(AgentWmiSource.NotConnected, StringComparison.Ordinal) == true;
-            return new([], needsAgent ? "Needs the Agent: Device Manager is read through the Agent." : "Device Manager couldn't be read: " + q.Error, needsAgent);
+            return new([], needsAgent ? Localization.CoreText.L("Core.Sensor.NeedsAgent") : "Device Manager couldn't be read: " + q.Error, needsAgent);
         }
         return new([.. q.Rows!.Select(r => new SensorDevice(
             r.Str("Name") is { Length: > 0 } n ? n : "Unknown sensor device", r.Str("PNPClass"), r.Str("DeviceID"),
@@ -63,9 +63,9 @@ public static class DeviceSensorAnalysis
         {
             DeviceSensorStatus.Error => "The sensor reports an error",
             DeviceSensorStatus.AccessDenied => s.Kind == DeviceSensorKind.Location
-                ? "Access denied: location is turned off in Settings > Privacy & security > Location"
+                ? Localization.CoreText.L("Core.Sensor.LocationAccessDenied")
                 : "Access denied to this app",
-            DeviceSensorStatus.Ready when s.ReadError is not null => "Ready, but its reading couldn't be read",
+            DeviceSensorStatus.Ready when s.ReadError is not null => Localization.CoreText.L("Core.Sensor.ReadyUnreadable"),
             _ => null,
         };
 
@@ -137,9 +137,9 @@ public static class DeviceSensorAnalysis
         cards.Add(new AreaCard("sensors", "Sensors", errors > 0 ? AreaLevel.Error : warnings > 0 ? AreaLevel.Warning : s.Sensors.Count > 0 ? AreaLevel.Ok : AreaLevel.Neutral,
             headline,
             kinds.Count > 0 ? string.Join(", ", kinds) + (testable ? ". Use the Sensor test to try them by hand" : "")
-                : "Motion, light, presence and hinge sensors that drive auto-rotate, auto-brightness and wake on approach",
+                : Localization.CoreText.L("Core.Sensor.CardMeta"),
             ["Sensor", "Type", "State", "Maker", "Connected", "Reading", "Status"], rows,
-            EmptyText: "Windows lists no sensors on this PC. Most desktops and many laptops have none.", PreserveRowOrder: true)
+            EmptyText: Localization.CoreText.L("Core.Sensor.EmptyNone"), PreserveRowOrder: true)
             { OpenPage = testable ? new AreaPageLink("interactive?test=devicesensors", TestNames.ForModule(ModuleSlugs.DeviceSensors)) : null });
         parts.Add(s.Sensors.Count == 0 ? "No sensors" : Plural(s.Sensors.Count, "sensor"));
         if (errors > 0) parts.Add(Plural(errors, "sensor error"));
@@ -166,8 +166,8 @@ public static class DeviceSensorAnalysis
             bad > 0 ? $"{Plural(bad, "sensor device")} with a driver problem"
                 : off > 0 ? $"{Plural(off, "sensor device")} disabled"
                 : $"{Plural(r.Devices.Count, "sensor device")}, all working",
-            bad > 0 ? "A sensor hub or sensor that doesn't start stops auto-rotate, auto-brightness and presence. Device Manager & drivers can reinstall it"
-                : "The sensors, sensor hubs and lid switch in Device Manager",
+            bad > 0 ? Localization.CoreText.L("Core.Sensor.DriverProblemMeta")
+                : Localization.CoreText.L("Core.Sensor.DriverOkMeta"),
             ["Device", "Kind", "Maker", "Status"], rows, PreserveRowOrder: true)
             { RunCheck = bad > 0 ? new AreaCheckLink(ModuleSlugs.DeviceDrivers, "Device Manager & drivers") : null });
         if (bad > 0) parts.Add(Plural(bad, "sensor driver problem"));

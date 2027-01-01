@@ -96,15 +96,15 @@ public sealed class BatteryDrainModule(
             return BatteryDrainReport.NotStarted("No battery", "This PC reports no battery, so there is nothing to drain.", notOnThisPc: true);
         if (first.OnAc)
             return BatteryDrainReport.NotStarted("Unplug the charger to start",
-                "The test measures the battery, so it only starts on battery. Unplug the charger, then run it again.");
+                Localization.CoreText.L("Core.Battery.StartOnBatteryOnly"));
         if (first.PercentOrComputed <= BatteryDrainLimits.ConfirmByPercent)
-            return BatteryDrainReport.NotStarted($"The battery is at {first.PercentOrComputed} %",
-                $"Charge it to at least {Math.Max(BatteryDrainLimits.MinPercentToJudge + BatteryDrainLimits.ConfirmByPercent, 50)} % (100 % gives the best measurement), unplug the charger, then run the test.");
+            return BatteryDrainReport.NotStarted(Localization.CoreText.L("Core.Battery.BatteryAtPercent", first.PercentOrComputed),
+                Localization.CoreText.L("Core.Battery.ChargeBeforeTest", Math.Max(BatteryDrainLimits.MinPercentToJudge + BatteryDrainLimits.ConfirmByPercent, 50)));
 
         var applied = await agent.SendAsync(BatteryDrainPowerAction.Apply, ct).ConfigureAwait(false);
         if (applied.NeedsAgent)
-            return BatteryDrainReport.NotStarted(BatteryDrainReport.NeedsAgentSummary, applied.Error is { } e && e.Contains("too old", StringComparison.Ordinal) ? e
-                : "Keeping the PC awake through the run, putting the power settings back and the shutdown at 5 % need administrator rights. " + ElevationService.AdminRepairHint,
+            return BatteryDrainReport.NotStarted(BatteryDrainReport.NeedsAgentSummary, applied.Error is { } e && (e.Contains("too old", StringComparison.Ordinal) || e == AgentBatteryDrainSource.TooOldText) ? e
+                : Localization.CoreText.L("Core.Battery.DrainNeedsAdmin") + ElevationService.AdminRepairHint,
                 needsAgent: true);
         if (!applied.Ok) return BatteryDrainReport.NotStarted("Couldn't change the power settings", applied.Error ?? "The Agent didn't change them.");
 
@@ -232,10 +232,10 @@ public sealed class BatteryDrainModule(
     private static string PowerText(BatteryDrainAgentAnswer? a, bool applied)
     {
         if (!applied) return "";
-        if (a is null) return "Couldn't put back: the Agent didn't answer. It puts them back by itself within 3 minutes.";
+        if (a is null) return Localization.CoreText.L("Core.Battery.PowerRestoreAgentNoAnswer");
         if (!a.Ok) return "Couldn't put back now: " + a.Error + ". The Agent tries again within 3 minutes and at its next start.";
         return a.Answer!.ShutdownInSeconds is { } s
-            ? $"Sleep, display and battery settings put back; the PC shuts down {s} s after the end"
-            : "Sleep, display and battery settings were changed for the run and put back";
+            ? Localization.CoreText.L("Core.Battery.PowerRestoredShuttingDown", s)
+            : Localization.CoreText.L("Core.Battery.PowerRestored");
     }
 }

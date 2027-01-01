@@ -217,7 +217,7 @@ public sealed unsafe class WindowsRawInputMonitor(ILogger? log = null) : IPhysic
                 registered = RegisterPointers(hwnd, RidevInputSink) && (_hookOwnsKeyboard || RegisterKeyboard(hwnd, RidevInputSink));
                 if (registered) Interlocked.Exchange(ref _hwnd, hwnd);
             }
-            if (!registered) { Fail("Windows refused to report raw input."); DestroyWindow(hwnd); return; }
+            if (!registered) { Fail(Localization.CoreText.L("Core.Platform.RawInputRefused")); DestroyWindow(hwnd); return; }
             ready.TrySetResult();
             Msg msg;
             while (GetMessageW(&msg, 0, 0, 0) > 0)

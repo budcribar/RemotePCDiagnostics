@@ -347,7 +347,7 @@ public sealed partial class ShopRelayClient(HttpClient? httpClient = null, ILogg
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException or InvalidOperationException)
         {
             var msg = ex is TaskCanceledException
-                ? $"Timed out uploading report to {relayBase}."
+                ? Localization.CoreText.L("Core.Workflow.RelayReportTimeout", relayBase)
                 : ex.Message;
             LogWarn($"PublishReportAsync error for '{request.Id}' on {relayBase}: {msg}");
             return new ShopReportPublishResult.NetworkError(msg);
@@ -416,7 +416,7 @@ public sealed partial class ShopRelayClient(HttpClient? httpClient = null, ILogg
         ArgumentNullException.ThrowIfNull(request);
         var trimmedKey = apiKey?.Trim() ?? "";
         if (!IsUploadCredential(trimmedKey))
-            return new ShopBenchmarkUploadResult.InvalidRequest("A shop API key (rpd_live_...) or this PC's Agent sign-in is needed to upload.");
+            return new ShopBenchmarkUploadResult.InvalidRequest(Localization.CoreText.L("Core.Workflow.RelayBenchNeedsKey"));
         if (request.Results.Count == 0)
             return new ShopBenchmarkUploadResult.InvalidRequest("no_results");
 
@@ -461,7 +461,7 @@ public sealed partial class ShopRelayClient(HttpClient? httpClient = null, ILogg
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException or InvalidOperationException)
         {
-            var msg = ex is TaskCanceledException ? $"Timed out uploading benchmark results to {shopBase}." : ex.Message;
+            var msg = ex is TaskCanceledException ? Localization.CoreText.L("Core.Workflow.RelayBenchTimeout", shopBase) : ex.Message;
             LogWarn($"UploadBenchmarkAsync error on {shopBase}: {msg}");
             return new ShopBenchmarkUploadResult.NetworkError(msg);
         }

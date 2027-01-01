@@ -83,7 +83,7 @@ public sealed record DiskSpeedReport(
         DiskSpeedOutcome.Passed => PassedText,
         DiskSpeedOutcome.SlowDrive => "Slow drive",
         DiskSpeedOutcome.DataErrors => "Data errors found",
-        DiskSpeedOutcome.NotEnoughSpace => "Not enough free space to test",
+        DiskSpeedOutcome.NotEnoughSpace => Localization.CoreText.L("Core.Stress.DiskNotEnoughSpace"),
         DiskSpeedOutcome.Overheated => "Stopped: drive got too hot",
         DiskSpeedOutcome.StoppedByUser => "Stopped by you",
         _ => "Couldn't finish the test",
@@ -91,13 +91,13 @@ public sealed record DiskSpeedReport(
 
     public string Explanation => Outcome switch
     {
-        DiskSpeedOutcome.Passed => "The drive read and wrote data correctly at normal speed.",
-        DiskSpeedOutcome.SlowDrive => "The drive works, but it is slower than expected. This is normal for some older hard drives; otherwise it may be worn out or very full.",
-        DiskSpeedOutcome.DataErrors => "Data read back from the drive didn't match what was written. Back up your files and have the drive checked.",
-        DiskSpeedOutcome.NotEnoughSpace => "The drive is too full to test safely. Free up some space and try again.",
+        DiskSpeedOutcome.Passed => Localization.CoreText.L("Core.Stress.DiskPassedExplain"),
+        DiskSpeedOutcome.SlowDrive => Localization.CoreText.L("Core.Stress.DiskSlowExplain"),
+        DiskSpeedOutcome.DataErrors => Localization.CoreText.L("Core.Stress.DiskDataErrorsExplain"),
+        DiskSpeedOutcome.NotEnoughSpace => Localization.CoreText.L("Core.Stress.DiskFullExplain"),
         DiskSpeedOutcome.Overheated => "The test stopped early to protect your PC. Make sure the PC has good airflow.",
         DiskSpeedOutcome.StoppedByUser => "The test was stopped before it finished.",
-        _ => "Something went wrong while testing the drive. Try again, or pick a different drive.",
+        _ => Localization.CoreText.L("Core.Stress.DiskErrorExplain"),
     };
 
     public static string Speed(double? mbps) => mbps is { } v ? $"{v:N0} MB/s" : "—";

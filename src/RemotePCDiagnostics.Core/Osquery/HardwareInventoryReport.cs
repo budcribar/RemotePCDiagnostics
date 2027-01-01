@@ -24,8 +24,8 @@ public static class HardwareInventoryReport
 
     private static AreaCard System(HardwareInventory inv, SystemInfo? sys)
     {
-        if (!inv.System.Success) return AreaCard.Failed("system", "Computer", "Couldn't read computer details on this PC.");
-        if (sys is null) return new("system", "Computer", AreaLevel.Neutral, "", "", [], [], EmptyText: "Computer details aren't available on this PC.");
+        if (!inv.System.Success) return AreaCard.Failed("system", "Computer", Localization.CoreText.L("Core.Hw.SystemReadFailed"));
+        if (sys is null) return new("system", "Computer", AreaLevel.Neutral, "", "", [], [], EmptyText: Localization.CoreText.L("Core.Hw.SystemUnavailable"));
         return new("system", "Computer", AreaLevel.Ok, Join(sys.HardwareVendor, sys.HardwareModel), sys.HardwareVersion, ["Detail", "Value"],
             Details(("Manufacturer", sys.HardwareVendor), ("Model", sys.HardwareModel), ("Version", sys.HardwareVersion),
                 ("Motherboard", Join(sys.BoardVendor, sys.BoardModel, sys.BoardVersion)),
@@ -37,8 +37,8 @@ public static class HardwareInventoryReport
         var cpus = inv.Cpus.Items.Count == 0 && sys is { CpuBrand.Length: > 0 } ? [HardwareInventory.CpuFromSystemPublic(sys)] : inv.Cpus.Items;
         if (cpus.Count == 0)
             return inv.Cpus.Success
-                ? new("cpu", "Processor", AreaLevel.Neutral, "", "", [], [], EmptyText: "Processor details aren't available on this PC.")
-                : AreaCard.Failed("cpu", "Processor", "Couldn't read processor details on this PC.");
+                ? new("cpu", "Processor", AreaLevel.Neutral, "", "", [], [], EmptyText: Localization.CoreText.L("Core.Hw.CpuUnavailable"))
+                : AreaCard.Failed("cpu", "Processor", Localization.CoreText.L("Core.Hw.CpuReadFailed"));
         var first = cpus[0];
         var meta = string.Join(" · ", new[]
         {
@@ -56,8 +56,8 @@ public static class HardwareInventoryReport
     private static AreaCard Memory(HardwareInventory inv)
     {
         var total = inv.TotalMemoryBytes is > 0 ? HardwareInventory.FormatBytes(inv.TotalMemoryBytes) : "";
-        if (!inv.Memory.Success && total.Length == 0) return AreaCard.Failed("memory", "Memory", "Couldn't read memory details on this PC.");
-        if (total.Length == 0) return new("memory", "Memory", AreaLevel.Neutral, "", "", [], [], EmptyText: "Memory details aren't available on this PC.");
+        if (!inv.Memory.Success && total.Length == 0) return AreaCard.Failed("memory", "Memory", Localization.CoreText.L("Core.Hw.MemoryReadFailed"));
+        if (total.Length == 0) return new("memory", "Memory", AreaLevel.Neutral, "", "", [], [], EmptyText: Localization.CoreText.L("Core.Hw.MemoryUnavailable"));
         var slots = inv.Memory.Items;
         var used = slots.Where(d => d.IsPopulated).ToList();
         var meta = used.Count > 0 ? $"{used.Count} of {slots.Count} slots in use" + (used[0].MemoryType is { Length: > 0 } t ? $" · {t}" : "") : "Installed memory";
@@ -75,12 +75,12 @@ public static class HardwareInventoryReport
         var level = belowEightGb ? AreaLevel.Warning : AreaLevel.Ok;
         var notes = new List<string>();
         if (belowEightGb)
-            notes.Add("Less than 8 GB of memory is installed. Upgrading to at least 8 GB (16 GB recommended) will noticeably improve Windows and browsing responsiveness.");
+            notes.Add(Localization.CoreText.L("Core.Hw.LowMemoryNote"));
         else if (exactlyEightGb)
             notes.Add("8 GB is the practical minimum for comfortable everyday Windows use; 16 GB+ is recommended for heavier multitasking or local AI.");
 
         if (IsSinglePopulatedUpgradeableSlot(slots, used))
-            notes.Add("Adding a matching module would enable dual-channel memory.");
+            notes.Add(Localization.CoreText.L("Core.Hw.DualChannelNote"));
 
         return new("memory", "Memory", level, total, meta, columns, rows, Note: notes.Count > 0 ? string.Join(" ", notes) : null);
     }
@@ -99,9 +99,9 @@ public static class HardwareInventoryReport
 
     private static AreaCard Disks(HardwareInventory inv)
     {
-        if (!inv.Disks.Success) return AreaCard.Failed("disks", "Storage", "Couldn't read storage details on this PC.");
+        if (!inv.Disks.Success) return AreaCard.Failed("disks", "Storage", Localization.CoreText.L("Core.Hw.StorageReadFailed"));
         var disks = inv.Disks.Items;
-        if (disks.Count == 0) return new("disks", "Storage", AreaLevel.Neutral, "", "", [], [], EmptyText: "Storage details aren't available on this PC.");
+        if (disks.Count == 0) return new("disks", "Storage", AreaLevel.Neutral, "", "", [], [], EmptyText: Localization.CoreText.L("Core.Hw.StorageUnavailable"));
         string[] columns = ["Model", "Manufacturer", "Size", "Connection", "Partitions"];
         var rows = disks.Select(d => new AreaRow(AreaLevel.Neutral,
             [d.HardwareModel, d.Manufacturer, d.SizeBytes is > 0 ? HardwareInventory.FormatBytes(d.SizeBytes) : "", d.Type, d.Partitions?.ToString() ?? ""])).ToList();
@@ -111,9 +111,9 @@ public static class HardwareInventoryReport
 
     private static AreaCard Gpus(HardwareInventory inv)
     {
-        if (!inv.Gpus.Success) return AreaCard.Failed("gpu", "Graphics", "Couldn't read graphics details on this PC.");
+        if (!inv.Gpus.Success) return AreaCard.Failed("gpu", "Graphics", Localization.CoreText.L("Core.Hw.GraphicsReadFailed"));
         var gpus = inv.Gpus.Items.Where(g => g.Model.Length > 0).ToList();
-        if (gpus.Count == 0) return new("gpu", "Graphics", AreaLevel.Neutral, "", "", [], [], EmptyText: "Graphics details aren't available on this PC.");
+        if (gpus.Count == 0) return new("gpu", "Graphics", AreaLevel.Neutral, "", "", [], [], EmptyText: Localization.CoreText.L("Core.Hw.GraphicsUnavailable"));
         string[] columns = ["Model", "Manufacturer", "Driver version", "Driver date", "Display mode"];
         var rows = gpus.Select(g => new AreaRow(AreaLevel.Neutral, [g.Model, g.Manufacturer, g.DriverVersion, g.DriverDate, g.VideoMode])).ToList();
         return new("gpu", "Graphics", AreaLevel.Ok, gpus[0].Model,
@@ -122,10 +122,10 @@ public static class HardwareInventoryReport
 
     private static AreaCard Network(HardwareInventory inv)
     {
-        if (!inv.NetworkAdapters.Success) return AreaCard.Failed("network", "Network adapters", "Couldn't read network adapter details on this PC.");
+        if (!inv.NetworkAdapters.Success) return AreaCard.Failed("network", "Network adapters", Localization.CoreText.L("Core.Hw.NetworkReadFailed"));
         var adapters = inv.PhysicalNetworkAdapters.Where(a => a.Description.Length > 0).ToList();
         if (adapters.Count == 0)
-            return new("network", "Network adapters", AreaLevel.Neutral, "", "", [], [], EmptyText: "Network adapter details aren't available on this PC.");
+            return new("network", "Network adapters", AreaLevel.Neutral, "", "", [], [], EmptyText: Localization.CoreText.L("Core.Hw.NetworkUnavailable"));
         string[] columns = ["Name", "Model", "Manufacturer", "Status", "Speed"];
         var rows = adapters.Select(a => new AreaRow(AreaLevel.Neutral, [a.Name, a.Description, a.Manufacturer, a.Status, FormatSpeed(a.SpeedBps)])).ToList();
         return new("network", "Network adapters", AreaLevel.Ok, adapters.Count == 1 ? "1 adapter" : $"{adapters.Count} adapters",
@@ -134,9 +134,9 @@ public static class HardwareInventoryReport
 
     private static AreaCard Bios(HardwareInventory inv)
     {
-        if (!inv.Bios.Success) return AreaCard.Failed("bios", "BIOS", "Couldn't read BIOS details on this PC.");
+        if (!inv.Bios.Success) return AreaCard.Failed("bios", "BIOS", Localization.CoreText.L("Core.Hw.BiosReadFailed"));
         var b = inv.Bios.Items.FirstOrDefault(x => x.Vendor.Length + x.Version.Length > 0);
-        if (b is null) return new("bios", "BIOS", AreaLevel.Neutral, "", "", [], [], EmptyText: "BIOS details aren't available on this PC.");
+        if (b is null) return new("bios", "BIOS", AreaLevel.Neutral, "", "", [], [], EmptyText: Localization.CoreText.L("Core.Hw.BiosUnavailable"));
         return new("bios", "BIOS", AreaLevel.Ok, Join(b.Vendor, b.Version), b.Date, ["Detail", "Value"],
             Details(("Vendor", b.Vendor), ("Version", b.Version), ("Release date", b.Date), ("Revision", b.Revision)));
     }

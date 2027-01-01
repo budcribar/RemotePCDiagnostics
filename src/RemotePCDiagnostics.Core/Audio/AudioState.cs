@@ -66,10 +66,10 @@ public sealed record AudioEndpointInfo(
         ? "Turn the device back on."
         : Bus switch
         {
-            AudioBus.Bluetooth => "Turn on or pair the headset.",
+            AudioBus.Bluetooth => Localization.CoreText.L("Core.Audio.ReconnectBluetooth"),
             AudioBus.Usb => "Plug the USB device in.",
-            AudioBus.Internal => "Plug the device in, or check the jack.",
-            _ => "Connect or turn on the device.",
+            AudioBus.Internal => Localization.CoreText.L("Core.Audio.ReconnectJack"),
+            _ => Localization.CoreText.L("Core.Audio.ReconnectGeneric"),
         };
 }
 
@@ -102,7 +102,7 @@ public sealed record AudioState(IReadOnlyList<AudioEndpointInfo> Endpoints, IRea
     {
         if (string.IsNullOrWhiteSpace(json)) return Unavailable("No audio answer.");
         try { return JsonSerializer.Deserialize<AudioState>(json, Json) ?? Unavailable("No audio answer."); }
-        catch (JsonException ex) { return Unavailable("The audio answer couldn't be read: " + ex.Message); }
+        catch (JsonException ex) { return Unavailable(Localization.CoreText.L("Core.Audio.AnswerUnreadable", ex.Message)); }
     }
 }
 
@@ -115,7 +115,7 @@ public interface IAudioStateSource
 /// <summary>No Core Audio (CI, non-Windows).</summary>
 public sealed class NullAudioStateSource : IAudioStateSource
 {
-    public Task<AudioState> ReadAsync(CancellationToken ct = default) => Task.FromResult(AudioState.Unavailable("Audio devices can't be read here."));
+    public Task<AudioState> ReadAsync(CancellationToken ct = default) => Task.FromResult(AudioState.Unavailable(Localization.CoreText.L("Core.Audio.UnavailableHere")));
 }
 
 /// <summary>
@@ -155,7 +155,7 @@ public static class CapturePrivacy
     /// <summary>The switch's name as Windows Settings shows it.</summary>
     public static string SwitchName(RegistryRoot root, bool nonPackaged, string thing) =>
         root == RegistryRoot.LocalMachine ? $"{thing} access for this device"
-        : nonPackaged ? $"Let desktop apps access your {thing.ToLowerInvariant()}" : $"Let apps access your {thing.ToLowerInvariant()}";
+        : nonPackaged ? Localization.CoreText.L("Core.Audio.PrivacyDesktopSwitch", thing.ToLowerInvariant()) : $"Let apps access your {thing.ToLowerInvariant()}";
 
     /// <summary>Journal target (<c>ChangeKind.CapturePrivacy</c>): "HKLM|microphone", "HKCU|microphone", "HKCU|microphone|NonPackaged".</summary>
     public static string JournalTarget(RegistryRoot root, string capability, bool nonPackaged) =>

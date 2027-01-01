@@ -44,9 +44,9 @@ public static class UsbAnalysis
     {
         UsbSpeed.Low => "Low speed (1.5 Mbps)",
         UsbSpeed.Full => "Full speed (12 Mbps)",
-        UsbSpeed.High => "High speed, USB 2 (480 Mbps)",
+        UsbSpeed.High => Localization.CoreText.L("Core.Usb.SpeedHigh"),
         UsbSpeed.Super => usb4 ? "SuperSpeed over USB4 (5 Gbps)" : "SuperSpeed, USB 3 (5 Gbps)",
-        UsbSpeed.SuperPlus => usb4 ? "SuperSpeed+ over USB4 (10 Gbps or more)" : "SuperSpeed+, USB 3 (10 Gbps or more)",
+        UsbSpeed.SuperPlus => usb4 ? Localization.CoreText.L("Core.Usb.SpeedSuperPlusUsb4") : Localization.CoreText.L("Core.Usb.SpeedSuperPlus"),
         _ => "Unknown",
     };
 
@@ -157,12 +157,12 @@ public static class UsbAnalysis
     public static AreaReport Build(UsbSnapshot tree, IReadOnlyList<WinEvent>? events, UsbFirmwareReading? firmware, IReadOnlyList<UsbDrop>? drops = null)
     {
         if (tree.Error is not null && events is null && firmware is not { Read: true })
-            return AreaReport.Failed("Couldn't check the USB ports and devices: " + tree.Error);
+            return AreaReport.Failed(Localization.CoreText.L("Core.Usb.CheckFailed", tree.Error));
         var cards = new List<AreaCard>();
         var parts = new List<string>();
 
         if (tree.Error is { } err)
-            cards.Add(AreaCard.Failed("devices", "USB devices", "The USB devices couldn't be read: " + err));
+            cards.Add(AreaCard.Failed("devices", "USB devices", Localization.CoreText.L("Core.Usb.DevicesReadFailed", err)));
         else
         {
             var devices = Devices(tree);
@@ -245,10 +245,10 @@ public static class UsbAnalysis
         var known = devices.Count(d => d.Port?.SuperSpeedCapable is not null);
         cards.Add(new("speed", "USB 3 speed", slow.Count > 0 ? AreaLevel.Warning : AreaLevel.Ok,
             slow.Count > 0 ? $"{Plural(slow.Count, "device")} running below its speed" : known > 0 ? "Every device runs at its full speed" : "No speed limits found",
-            slow.Count > 0 ? "A USB 3 device on a USB 2 link: try another port or cable, or plug it in directly instead of through a hub" : "USB 3 devices on USB 3 links",
+            slow.Count > 0 ? Localization.CoreText.L("Core.Usb.SlowLinkMeta") : Localization.CoreText.L("Core.Usb.SpeedOkMeta"),
             ["Device", "Connected to", "Runs at", "Can run at"],
             [.. slow.Select(d => new AreaRow(AreaLevel.Warning, [d.Node.Name, d.Where, SpeedText(d.Speed, d.Usb4), CapableText(d.Port!)], Key: d.Node.Id))],
-            EmptyText: "No device is running below the speed it can do."));
+            EmptyText: Localization.CoreText.L("Core.Usb.SpeedEmpty")));
         if (slow.Count > 0) parts.Add($"{Plural(slow.Count, "slow USB link")}");
     }
 
@@ -271,7 +271,7 @@ public static class UsbAnalysis
         var controllers = tree.Nodes.Count(n => n.Kind == UsbNodeKind.Controller);
         cards.Add(new("controllers", "Controllers & hubs", bad > 0 ? AreaLevel.Error : AreaLevel.Ok,
             bad > 0 ? $"{Plural(bad, "controller or hub")} with a problem" : $"{Plural(controllers, "USB controller")} working",
-            "Ports in use counts the hub's ports with a device on them, including the hidden USB 2 half of each USB 3 port",
+            Localization.CoreText.L("Core.Usb.HubsMeta"),
             ["Controller or hub", "Kind", "Type", "Ports in use", "Status"], rows, EmptyText: "No USB controllers were found.", PreserveRowOrder: true));
         if (bad > 0) parts.Add($"{Plural(bad, "controller or hub")} with a problem");
     }
@@ -303,7 +303,7 @@ public static class UsbAnalysis
         }).ToList();
         cards.Add(new("docks", "Docks & USB hubs", rows.Any(r => r.Level == AreaLevel.Warning) ? AreaLevel.Warning : AreaLevel.Ok,
             Plural(rows.Count, "dock or hub") + " connected",
-            "Devices grouped by the dock or hub they sit behind. Several of them dropping at once points at the dock or its cable",
+            Localization.CoreText.L("Core.Usb.DocksMeta"),
             ["Dock or hub", "Connected to", "Devices", "Also has", "Status"], rows));
     }
 
@@ -324,7 +324,7 @@ public static class UsbAnalysis
     {
         cards.Add(new("drops", "Devices dropping together", AreaLevel.Warning,
             $"{Plural(drops.Count, "dock or hub")} lost several devices at once",
-            "When everything behind one dock or hub goes at the same moment, suspect the dock, its cable or its power, not the devices",
+            Localization.CoreText.L("Core.Usb.DropsMeta"),
             ["Dock or hub", "Devices that dropped", "When"],
             [.. drops.Select(d => new AreaRow(AreaLevel.Warning, [d.HubName, string.Join(", ", d.Devices), d.At.ToLocalTime().ToString("g", CultureInfo.CurrentCulture)], Key: d.HubId))]));
         parts.Add($"{Plural(drops.Count, "dock drop")}");
@@ -357,7 +357,7 @@ public static class UsbAnalysis
         if (events is null)
         {
             // Not a USB problem: the card says what's missing without turning the check red.
-            const string why = "Windows didn't answer the System log query, so USB errors it logged aren't shown. Run the check again.";
+            var why = Localization.CoreText.L("Core.Usb.EventsLogFailed");
             cards.Add(new("events", "USB errors in the System log", AreaLevel.Neutral, "Not read", why, [], [], Note: why));
             return;
         }
@@ -392,10 +392,10 @@ public static class UsbAnalysis
                 [x.Last.UtcTicks.ToString("D20", CultureInfo.InvariantCulture), null, null, null], Detail: x.Sample.Message)),
         ];
         cards.Add(new("events", "USB errors in the System log", usb.Count > 0 ? AreaLevel.Warning : AreaLevel.Ok,
-            usb.Count > 0 ? $"{Plural(usb.Count, "USB error")} in the last {EventDays} days" : $"No USB errors in the last {EventDays} days",
-            meta.Count > 0 ? string.Join(" · ", meta) : "Hub and USB controller warnings and errors Windows logged",
+            usb.Count > 0 ? $"{Plural(usb.Count, "USB error")} in the last {EventDays} days" : Localization.CoreText.L("Core.Usb.NoEvents", EventDays),
+            meta.Count > 0 ? string.Join(" · ", meta) : Localization.CoreText.L("Core.Usb.EventsMeta"),
             ["When", "Source", "Event", "Message"], rows,
-            EmptyText: "Windows logged no USB hub or controller errors.") { EventCount = usb.Count });
+            EmptyText: Localization.CoreText.L("Core.Usb.EventsEmpty")) { EventCount = usb.Count });
         if (usb.Count > 0) parts.Add($"{Plural(usb.Count, "USB error")} logged");
     }
 
@@ -410,8 +410,8 @@ public static class UsbAnalysis
         }
         var off = firmware.Disabled;
         cards.Add(new("firmware", "USB ports in the BIOS", off.Count > 0 ? AreaLevel.Warning : AreaLevel.Ok,
-            off.Count > 0 ? "USB ports disabled in BIOS: " + string.Join(", ", off.Select(s => s.Name)) : firmware.Settings.Count > 0 ? "No USB ports turned off in the BIOS" : "The BIOS has no USB port switches",
-            off.Count > 0 ? "Turned off in the PC's firmware setup: those ports can't work until they're turned back on there (read only)" : $"{firmware.Maker} BIOS settings, read only",
+            off.Count > 0 ? "USB ports disabled in BIOS: " + string.Join(", ", off.Select(s => s.Name)) : firmware.Settings.Count > 0 ? "No USB ports turned off in the BIOS" : Localization.CoreText.L("Core.Usb.BiosNoSwitches"),
+            off.Count > 0 ? Localization.CoreText.L("Core.Usb.BiosOffMeta") : $"{firmware.Maker} BIOS settings, read only",
             ["Setting", "Value"],
             [.. firmware.Settings.OrderByDescending(s => s.Disabled).Select(s => new AreaRow(s.Disabled ? AreaLevel.Warning : AreaLevel.Ok, [s.Name, s.Value], Key: s.Name))],
             EmptyText: $"{firmware.Maker}'s BIOS lists no setting that turns USB ports off."));

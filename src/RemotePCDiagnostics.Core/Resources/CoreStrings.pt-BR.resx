@@ -4013,4 +4013,2248 @@ Desfazer exige a aprovação de um administrador. Execute --undo-all novamente e
   <data name="Wsl.ShutdownConfirm" xml:space="preserve">
     <value>Desligar o Linux neste PC (WSL)? Isso fecha tudo o que está em execução nele, incluindo o Docker, e o trabalho não salvo é perdido. Tarefas do Claude ou do Codex que o usam param até que ele inicie novamente.</value>
   </data>
+  <data name="Core.Alert.TooManyPerDay" xml:space="preserve">
+    <value>Este PC gerou mais de {0} alertas em um dia; o último foi {1}.</value>
+  </data>
+  <data name="Core.Alert.WinUncleanRestart" xml:space="preserve">
+    <value>O Windows reiniciou sem desligar corretamente (falha, queda de energia ou botão liga/desliga pressionado).</value>
+  </data>
+  <data name="Core.Alert.WinThermalOrPower" xml:space="preserve">
+    <value>O Windows relatou um evento térmico ou de energia.</value>
+  </data>
+  <data name="Core.Alert.WinBluescreen" xml:space="preserve">
+    <value>O Windows parou com uma tela azul.</value>
+  </data>
+  <data name="Core.Alert.UpdateFailedNamed" xml:space="preserve">
+    <value>Falha ao instalar uma atualização: {0}</value>
+  </data>
+  <data name="Core.Alert.LowDisk" xml:space="preserve">
+    <value>A unidade {0} tem {1} GB livres de {2} GB ({3}%).</value>
+  </data>
+  <data name="Core.Alert.RestartPendingFor" xml:space="preserve">
+    <value>Uma reinicialização está pendente há {0}</value>
+  </data>
+  <data name="Core.Alert.BatteryNotCharging" xml:space="preserve">
+    <value>A bateria permanece em {0}% enquanto conectada e não está carregando.</value>
+  </data>
+  <data name="Core.Alert.DiskIoError" xml:space="preserve">
+    <value>Um disco relatou um erro de entrada/saída.</value>
+  </data>
+  <data name="Core.Alert.DiskSmartPredictFail" xml:space="preserve">
+    <value>Um disco prevê que falhará em breve.</value>
+  </data>
+  <data name="Core.Alert.LinuxOomProgram" xml:space="preserve">
+    <value>O Linux ficou sem memória e interrompeu um programa.</value>
+  </data>
+  <data name="Core.Alert.LinuxOomNamed" xml:space="preserve">
+    <value>O Linux ficou sem memória e interrompeu {0}.</value>
+  </data>
+  <data name="Core.Alert.LinuxOverheated" xml:space="preserve">
+    <value>O Linux relatou que o processador superaqueceu.</value>
+  </data>
+  <data name="Core.Alert.LinuxUncleanRestart" xml:space="preserve">
+    <value>O Linux reiniciou sem desligar corretamente (falha, queda de energia ou botão liga/desliga pressionado).</value>
+  </data>
+  <data name="Core.Alert.BatteryShutoff" xml:space="preserve">
+    <value>O PC desligou na bateria com cerca de {0}% restantes.</value>
+  </data>
+  <data name="Core.Alert.StandbyDrainSingle" xml:space="preserve">
+    <value>A bateria perdeu {0} por hora durante a suspensão ({1} a partir de {2} UTC).</value>
+  </data>
+  <data name="Core.Alert.StandbyDrainRepeated" xml:space="preserve">
+    <value>A bateria perdeu {0} por hora durante a suspensão ({1} a partir de {2} UTC), e {3} das últimas {4} suspensões ficaram acima de {5}.</value>
+  </data>
+  <data name="Core.Alert.WifiDrops" xml:space="preserve">
+    <value>O Wi-Fi caiu {0} vezes nos últimos {1} minutos.</value>
+  </data>
+  <data name="Core.Alert.WifiWeak" xml:space="preserve">
+    <value>O sinal de Wi-Fi esteve fraco ({0} dBm, abaixo de {1} dBm) por {2} leituras consecutivas.</value>
+  </data>
+  <data name="Core.Audio.MicPrivacyBlocked" xml:space="preserve">
+    <value>O acesso ao microfone está bloqueado pelas configurações de privacidade do Windows (Configurações &gt; Privacidade e segurança &gt; Microfone).</value>
+  </data>
+  <data name="Core.Audio.VerdictPass" xml:space="preserve">
+    <value>Aprovado: o alto-falante reproduziu o tom de teste e o microfone o captou.</value>
+  </data>
+  <data name="Core.Audio.VerdictClipped" xml:space="preserve">
+    <value>O microfone captou o tom de teste, mas estava alto demais (distorção). Abaixe o volume do alto-falante ou o nível do microfone e execute novamente.</value>
+  </data>
+  <data name="Core.Audio.VerdictLoopbackMissing" xml:space="preserve">
+    <value>Aprovado: o microfone captou o tom de teste (o aplicativo não pôde confirmar diretamente a saída do alto-falante).</value>
+  </data>
+  <data name="Core.Audio.VerdictMicDidNotHear" xml:space="preserve">
+    <value>O Windows reproduziu o tom, mas o microfone não o captou. O alto-falante pode estar com defeito ou mudo, o volume baixo demais, ou o microfone mudo ou com nível baixo demais.</value>
+  </data>
+  <data name="Core.Audio.VerdictNoOutput" xml:space="preserve">
+    <value>O tom não chegou à saída do alto-falante. Verifique o volume e o mudo, o dispositivo de saída selecionado e o driver de áudio.</value>
+  </data>
+  <data name="Core.Audio.VerdictNotHeardUnknownOutput" xml:space="preserve">
+    <value>O microfone não captou o tom de teste. Verifique o volume e o mudo, os dispositivos selecionados e o nível do microfone.</value>
+  </data>
+  <data name="Core.Audio.VerdictNoDevice" xml:space="preserve">
+    <value>Ignorado: nenhum alto-falante ou microfone foi encontrado neste PC.</value>
+  </data>
+  <data name="Core.Audio.VerdictFeedback" xml:space="preserve">
+    <value>Microfonia detectada: o teste foi interrompido. Tente novamente com o modo half-duplex ativado ou abaixe o volume.</value>
+  </data>
+  <data name="Core.Audio.HintConnectDisplaySpeakers" xml:space="preserve">
+    <value>Conecte um monitor ou TV com alto-falantes a esta porta e verifique novamente.</value>
+  </data>
+  <data name="Core.Audio.HintDisplayAudioActive" xml:space="preserve">
+    <value>O som vai para o monitor ou TV: ele precisa ter alto-falantes e o próprio volume aumentado.</value>
+  </data>
+  <data name="Core.Audio.HintMicMuted" xml:space="preserve">
+    <value>Está mudo. Reative o som e grave novamente.</value>
+  </data>
+  <data name="Core.Audio.HintMicLow" xml:space="preserve">
+    <value>O nível está muito baixo. Aumente-o e grave novamente.</value>
+  </data>
+  <data name="Core.Audio.HintMicNoSignal" xml:space="preserve">
+    <value>Nada foi captado. Verifique o cabo ou o botão do headset e se nenhum outro aplicativo está usando o microfone.</value>
+  </data>
+  <data name="Core.Audio.HintSpeakCloser" xml:space="preserve">
+    <value>Fale mais perto do microfone ou aumente o nível.</value>
+  </data>
+  <data name="Core.Audio.HintSpeakFurther" xml:space="preserve">
+    <value>Fale um pouco mais longe ou abaixe o nível.</value>
+  </data>
+  <data name="Core.Audio.ResultOnlyLeft" xml:space="preserve">
+    <value>Apenas o lado esquerdo foi ouvido</value>
+  </data>
+  <data name="Core.Audio.HintOnlyLeft" xml:space="preserve">
+    <value>O alto-falante direito, fone ou cabo pode estar com defeito, ou o balanço pode estar alterado. O painel de verificação de som lista a correção de balanço.</value>
+  </data>
+  <data name="Core.Audio.ResultOnlyRight" xml:space="preserve">
+    <value>Apenas o lado direito foi ouvido</value>
+  </data>
+  <data name="Core.Audio.HintOnlyRight" xml:space="preserve">
+    <value>O alto-falante esquerdo, fone ou cabo pode estar com defeito, ou o balanço pode estar alterado. O painel de verificação de som lista a correção de balanço.</value>
+  </data>
+  <data name="Core.Audio.HintSpeakerMuted" xml:space="preserve">
+    <value>Está mudo. Reative o som e reproduza novamente.</value>
+  </data>
+  <data name="Core.Audio.HintSpeakerLow" xml:space="preserve">
+    <value>O volume está muito baixo. Aumente-o e reproduza novamente.</value>
+  </data>
+  <data name="Core.Audio.HintUseCantHearSound" xml:space="preserve">
+    <value>Use «Não consigo ouvir som» no painel de verificação de som para encontrar a causa.</value>
+  </data>
+  <data name="Core.Audio.NoDevicesFound" xml:space="preserve">
+    <value>Nenhum alto-falante ou microfone foi encontrado.</value>
+  </data>
+  <data name="Core.Audio.NoActiveDevice" xml:space="preserve">
+    <value>Nenhum alto-falante ou microfone está ligado e conectado. Ligue ou conecte um dispositivo.</value>
+  </data>
+  <data name="Core.Audio.FixAppsMayNeedRestart" xml:space="preserve">
+    <value> Os aplicativos que estavam reproduzindo ou gravando som podem precisar ser reiniciados.</value>
+  </data>
+  <data name="Core.Audio.FixNeedsAgent" xml:space="preserve">
+    <value>O Windows Audio só pode ser iniciado pelo Agente, que não está conectado. </value>
+  </data>
+  <data name="Core.Audio.FixAgentTimedOut" xml:space="preserve">
+    <value>O Agente não respondeu a tempo. </value>
+  </data>
+  <data name="Core.Audio.FixAgentFailed" xml:space="preserve">
+    <value>O Agente não pôde alterar o Windows Audio.</value>
+  </data>
+  <data name="Core.Audio.FixEndpointBuilderFailed" xml:space="preserve">
+    <value>O Windows Audio foi reiniciado, mas os dispositivos de som continuaram sem responder e a reinicialização do Construtor de Pontos de Extremidade falhou: {0}</value>
+  </data>
+  <data name="Core.Audio.FixStillNotAnswering" xml:space="preserve">
+    <value>O Windows Audio e o Construtor de Pontos de Extremidade foram reiniciados, mas os dispositivos de som ainda não respondem. Reinicie o PC.</value>
+  </data>
+  <data name="Core.Audio.FixRestartedBoth" xml:space="preserve">
+    <value>Windows Audio e o Construtor de Pontos de Extremidade foram reiniciados.</value>
+  </data>
+  <data name="Core.Audio.FixServiceStartUnavailable" xml:space="preserve">
+    <value>Os tipos de inicialização de serviço não podem ser alterados nesta sessão.</value>
+  </data>
+  <data name="Core.Audio.FixServiceNotKeptAuto" xml:space="preserve">
+    <value>O Windows não manteve {0} em Automático (uma política pode estar definindo isso).</value>
+  </data>
+  <data name="Core.Audio.FixNotInstalled" xml:space="preserve">
+    <value>O Windows Audio não está instalado neste PC.</value>
+  </data>
+  <data name="Core.Audio.FixNeitherDisabled" xml:space="preserve">
+    <value>Nenhum serviço do Windows Audio estava desabilitado.</value>
+  </data>
+  <data name="Core.Audio.FixNotAudioFix" xml:space="preserve">
+    <value>Essa não é uma correção do Windows Audio.</value>
+  </data>
+  <data name="Core.Audio.FixPolicyBlocked" xml:space="preserve">
+    <value>O Windows não permite que este aplicativo altere essa configuração de som neste PC. Use as configurações de som.</value>
+  </data>
+  <data name="Core.Audio.FixPolicyBlockedShort" xml:space="preserve">
+    <value>O Windows não permite que este aplicativo altere essa configuração de som neste PC.</value>
+  </data>
+  <data name="Core.Audio.FixReadMuteFailed" xml:space="preserve">
+    <value>Não foi possível verificar se {0} está mudo (pode ter sido desconectado).</value>
+  </data>
+  <data name="Core.Audio.FixReadVolumeFailed" xml:space="preserve">
+    <value>Não foi possível ler o volume de {0} (pode ter sido desconectado).</value>
+  </data>
+  <data name="Core.Audio.FixVolumeNotKept" xml:space="preserve">
+    <value>O volume de {0} não permaneceu em {1}: o aplicativo do próprio driver de som pode estar alterando-o.</value>
+  </data>
+  <data name="Core.Audio.FixRaisedVolume" xml:space="preserve">
+    <value>Volume de {0} aumentado de {1} para {2}.</value>
+  </data>
+  <data name="Core.Audio.FixReadBalanceFailed" xml:space="preserve">
+    <value>Não foi possível ler os níveis esquerdo e direito de {0}.</value>
+  </data>
+  <data name="Core.Audio.FixBalanceAlreadyEven" xml:space="preserve">
+    <value>Os canais esquerdo e direito já estão equilibrados em {0}.</value>
+  </data>
+  <data name="Core.Audio.FixBalanceNotKept" xml:space="preserve">
+    <value>O balanço de {0} não permaneceu equilibrado: o aplicativo do próprio driver de som pode estar alterando-o.</value>
+  </data>
+  <data name="Core.Audio.FixBalanceEvened" xml:space="preserve">
+    <value>Balanço de {0} equilibrado (antes esquerda {1}, direita {2}).</value>
+  </data>
+  <data name="Core.Audio.FixNotMadeDefault" xml:space="preserve">
+    <value>O Windows não definiu {0} como padrão.</value>
+  </data>
+  <data name="Core.Audio.FixNoDefaultFormat" xml:space="preserve">
+    <value>O driver de {0} não informa qual é o formato padrão.</value>
+  </data>
+  <data name="Core.Audio.FixFormatNotKept" xml:space="preserve">
+    <value>O Windows não manteve o formato padrão em {0}.</value>
+  </data>
+  <data name="Core.Audio.FixEnhancementsAlreadyOff" xml:space="preserve">
+    <value>Os aprimoramentos de áudio já estão desativados para {0}.</value>
+  </data>
+  <data name="Core.Audio.FixEnhancementsAlreadyOn" xml:space="preserve">
+    <value>Os aprimoramentos de áudio já estão ativados para {0}.</value>
+  </data>
+  <data name="Core.Audio.FixEnhancementsNotKeptOff" xml:space="preserve">
+    <value>O Windows não manteve os aprimoramentos de áudio desativados para {0}.</value>
+  </data>
+  <data name="Core.Audio.FixEnhancementsNotKeptOn" xml:space="preserve">
+    <value>O Windows não manteve os aprimoramentos de áudio ativados para {0}.</value>
+  </data>
+  <data name="Core.Audio.FixNotAppOnDevice" xml:space="preserve">
+    <value>Isso não é um aplicativo em um dispositivo de som.</value>
+  </data>
+  <data name="Core.Audio.FixUnmutedSession" xml:space="preserve">
+    <value>Som de {0} reativado no Mixer de volume.</value>
+  </data>
+  <data name="Core.Audio.FixPrivacyUnavailable" xml:space="preserve">
+    <value>As configurações de privacidade não podem ser alteradas nesta sessão.</value>
+  </data>
+  <data name="Core.Audio.FixPrivacyAgentFailed" xml:space="preserve">
+    <value>Não foi possível ativar o acesso a {0} para este dispositivo (o Agente não está conectado).</value>
+  </data>
+  <data name="Core.Audio.FixPrivacyNotKept" xml:space="preserve">
+    <value>O Windows não manteve «{0}» ativado (uma política da organização pode estar definindo isso).</value>
+  </data>
+  <data name="Core.Audio.UndoPrivacyNotRecorded" xml:space="preserve">
+    <value>Essa opção de privacidade não foi registrada, portanto foi mantida como estava.</value>
+  </data>
+  <data name="Core.Audio.UndoPrivacyRefused" xml:space="preserve">
+    <value>O Windows não permitiu restaurar.</value>
+  </data>
+  <data name="Core.Audio.UndoDeviceNotRecorded" xml:space="preserve">
+    <value>O dispositivo de som não foi registrado, portanto foi mantido como estava.</value>
+  </data>
+  <data name="Core.Audio.UndoAppNotRecorded" xml:space="preserve">
+    <value>O aplicativo não foi registrado, portanto foi mantido como estava.</value>
+  </data>
+  <data name="Core.Audio.UndoDeviceGone" xml:space="preserve">
+    <value>O dispositivo de som não está mais neste PC.</value>
+  </data>
+  <data name="Core.Audio.UndoNoPrevDefault" xml:space="preserve">
+    <value>Não havia um dispositivo padrão antes, portanto o novo foi mantido.</value>
+  </data>
+  <data name="Core.Audio.UndoSettingNotRecorded" xml:space="preserve">
+    <value>Essa configuração de som não foi registrada, portanto foi mantida como estava.</value>
+  </data>
+  <data name="Core.Audio.ServiceNotAnsweringTest" xml:space="preserve">
+    <value>O Windows Audio não está respondendo, então o teste não pode reproduzir nem gravar. Execute a verificação de som para ver os serviços de áudio.</value>
+  </data>
+  <data name="Core.Audio.CouldNotUseDevice" xml:space="preserve">
+    <value>Não foi possível usar o dispositivo de áudio: {0}</value>
+  </data>
+  <data name="Core.Audio.TestCouldNotFinish" xml:space="preserve">
+    <value>O teste de áudio não pôde ser concluído neste PC. Tente novamente.</value>
+  </data>
+  <data name="Core.Audio.ServiceDidNotStop" xml:space="preserve">
+    <value>O Windows Audio não parou em 15 segundos.</value>
+  </data>
+  <data name="Core.Audio.ReconnectBluetooth" xml:space="preserve">
+    <value>Ligue ou pareie o headset.</value>
+  </data>
+  <data name="Core.Audio.ReconnectJack" xml:space="preserve">
+    <value>Conecte o dispositivo ou verifique a entrada.</value>
+  </data>
+  <data name="Core.Audio.ReconnectGeneric" xml:space="preserve">
+    <value>Conecte ou ligue o dispositivo.</value>
+  </data>
+  <data name="Core.Audio.AnswerUnreadable" xml:space="preserve">
+    <value>Não foi possível ler a resposta de áudio: {0}</value>
+  </data>
+  <data name="Core.Audio.UnavailableHere" xml:space="preserve">
+    <value>Os dispositivos de áudio não podem ser lidos aqui.</value>
+  </data>
+  <data name="Core.Audio.PrivacyDesktopSwitch" xml:space="preserve">
+    <value>Permitir que aplicativos da área de trabalho acessem seu {0}</value>
+  </data>
+  <data name="Core.Audio.SoundCheckWaiting" xml:space="preserve">
+    <value>Você ouviu o som à esquerda e depois à direita? Escolha o que ouviu.</value>
+  </data>
+  <data name="Core.Audio.SoundCheckBoth" xml:space="preserve">
+    <value>Aprovado: o som foi ouvido à esquerda e à direita.</value>
+  </data>
+  <data name="Core.Audio.SoundCheckOnlyLeft" xml:space="preserve">
+    <value>Apenas o lado esquerdo foi ouvido. O alto-falante direito, fone ou cabo pode estar com defeito, ou o balanço ou áudio mono pode estar ativado.</value>
+  </data>
+  <data name="Core.Audio.SoundCheckOnlyRight" xml:space="preserve">
+    <value>Apenas o lado direito foi ouvido. O alto-falante esquerdo, fone ou cabo pode estar com defeito, ou o balanço ou áudio mono pode estar ativado.</value>
+  </data>
+  <data name="Core.Audio.SoundCheckNothing" xml:space="preserve">
+    <value>Nenhum som foi ouvido. Use «Não consigo ouvir som» para encontrar a causa.</value>
+  </data>
+  <data name="Core.Check.HardwareUnavailable" xml:space="preserve">
+    <value>Este PC não tem o hardware necessário para esta verificação.</value>
+  </data>
+  <data name="Core.Dashboard.OnDemandNotRun" xml:space="preserve">
+    <value>Testes sob demanda não executados: {0} ({1})</value>
+  </data>
+  <data name="Core.History.RecheckedOne" xml:space="preserve">
+    <value>Verificado novamente 1 vez nesta sessão</value>
+  </data>
+  <data name="Core.History.RecheckedMany" xml:space="preserve">
+    <value>Verificado novamente {0} vezes nesta sessão</value>
+  </data>
+  <data name="Core.History.DiskReclaimedMeta" xml:space="preserve">
+    <value>Recuperado de arquivos temporários, cache, etc.</value>
+  </data>
+  <data name="Core.History.NoDiskCleanup" xml:space="preserve">
+    <value>Nenhuma limpeza de disco executada neste período</value>
+  </data>
+  <data name="Core.History.NoMemoryActions" xml:space="preserve">
+    <value>Nenhuma ação de memória executada neste período</value>
+  </data>
+  <data name="Core.Input.CantCheckHere" xml:space="preserve">
+    <value>Não é possível verificar a entrada neste computador.</value>
+  </data>
+  <data name="Core.Input.TwoButtonNoWheel" xml:space="preserve">
+    <value>Um mouse de 2 botões não tem roda de rolagem.</value>
+  </data>
+  <data name="Core.Bios.SettingsUnreadable" xml:space="preserve">
+    <value>Não foi possível ler as configurações do BIOS: {0}</value>
+  </data>
+  <data name="Core.Battery.ShutdownMessage" xml:space="preserve">
+    <value>Remote PC Diagnostics: o teste de bateria atingiu 5%. Este PC será desligado em 1 minuto.</value>
+  </data>
+  <data name="Core.Battery.ActivePlanUnknown" xml:space="preserve">
+    <value>O Windows não informou qual plano de energia está ativo.</value>
+  </data>
+  <data name="Core.Battery.SavePowerSettingsFailed" xml:space="preserve">
+    <value>O Agente não conseguiu salvar as configurações de energia antes de alterá-las, então as manteve como estavam.</value>
+  </data>
+  <data name="Core.Battery.DrainSettingsNotInPlace" xml:space="preserve">
+    <value>As configurações de energia do teste de descarga não estão mais aplicadas (foram restauradas).</value>
+  </data>
+  <data name="Core.Battery.ModeMaxLoad" xml:space="preserve">
+    <value>Carga máxima (todos os núcleos e memória, tela ligada)</value>
+  </data>
+  <data name="Core.Battery.ProjectedFullDetail" xml:space="preserve">
+    <value>A energia medida dividida pela fração de carga usada: o que uma descarga de 100% a 0% entregaria nessa carga.</value>
+  </data>
+  <data name="Core.Battery.NextStepRecalibrate" xml:space="preserve">
+    <value>Carregue até 100% sem desconectar para que a bateria recalibre o medidor. Depois verifique Bateria e plano de energia.</value>
+  </data>
+  <data name="Core.Battery.HeadlineShutOffFail" xml:space="preserve">
+    <value>O PC desligou em {0}%: a bateria não consegue entregar a carga que mostra</value>
+  </data>
+  <data name="Core.Battery.HeadlineShutOffWarn" xml:space="preserve">
+    <value>O PC desligou em {0}%, antes da parada de {1}% do teste</value>
+  </data>
+  <data name="Core.Battery.HeadlineTooLittleDrainedPoints" xml:space="preserve">
+    <value>Descarregou {0} pontos: muito pouco para avaliar o medidor</value>
+  </data>
+  <data name="Core.Battery.HeadlineTooLittleDrained" xml:space="preserve">
+    <value>Descarga insuficiente para avaliar o medidor</value>
+  </data>
+  <data name="Core.Battery.HeadlineDelivered" xml:space="preserve">
+    <value>Entregou {0} por carga completa, {1} dos {2} informados</value>
+  </data>
+  <data name="Core.Battery.EndReachedStop" xml:space="preserve">
+    <value>Atingiu {0}%: o PC foi desligado</value>
+  </data>
+  <data name="Core.Battery.EndNotConfirmed" xml:space="preserve">
+    <value>Parado em {0}%: o desligamento em {1}% não foi confirmado</value>
+  </data>
+  <data name="Core.Battery.EndChargerConnected" xml:space="preserve">
+    <value>Parado: o carregador foi conectado e permaneceu conectado</value>
+  </data>
+  <data name="Core.Battery.EndCancelled" xml:space="preserve">
+    <value>Parado em {0}% antes do fim</value>
+  </data>
+  <data name="Core.Battery.EndTimeLimit" xml:space="preserve">
+    <value>Parado: o tempo máximo de execução para este modo foi atingido</value>
+  </data>
+  <data name="Core.Battery.EndReadingsLost" xml:space="preserve">
+    <value>Parado: a bateria ou o Agente parou de responder</value>
+  </data>
+  <data name="Core.Battery.EndPcShutOff" xml:space="preserve">
+    <value>O PC desligou em {0}%</value>
+  </data>
+  <data name="Core.Battery.EndAppClosed" xml:space="preserve">
+    <value>O aplicativo fechou durante o teste, em {0}%</value>
+  </data>
+  <data name="Core.Battery.LogRowEvery" xml:space="preserve">
+    <value>Uma linha a cada {0} minutos</value>
+  </data>
+  <data name="Core.Battery.StartOnBatteryOnly" xml:space="preserve">
+    <value>O teste mede a bateria, portanto só inicia na bateria. Desconecte o carregador e execute novamente.</value>
+  </data>
+  <data name="Core.Battery.BatteryAtPercent" xml:space="preserve">
+    <value>A bateria está em {0}%</value>
+  </data>
+  <data name="Core.Battery.ChargeBeforeTest" xml:space="preserve">
+    <value>Carregue até pelo menos {0}% (100% oferece a melhor medição), desconecte o carregador e execute o teste.</value>
+  </data>
+  <data name="Core.Battery.DrainNeedsAdmin" xml:space="preserve">
+    <value>Manter o PC ativo durante o teste, restaurar as configurações de energia e desligar em 5% exigem direitos de administrador. </value>
+  </data>
+  <data name="Core.Battery.PowerRestoreAgentNoAnswer" xml:space="preserve">
+    <value>Não foi possível restaurar: o Agente não respondeu. Ele restaura automaticamente em até 3 minutos.</value>
+  </data>
+  <data name="Core.Battery.PowerRestoredShuttingDown" xml:space="preserve">
+    <value>Configurações de suspensão, tela e bateria restauradas; o PC desliga {0} s após o fim</value>
+  </data>
+  <data name="Core.Battery.PowerRestored" xml:space="preserve">
+    <value>As configurações de suspensão, tela e bateria foram alteradas para o teste e restauradas</value>
+  </data>
+  <data name="Core.Battery.AgentTooOld" xml:space="preserve">
+    <value>O Agente neste PC é muito antigo para o teste de descarga de bateria. Atualize o RPCD e execute novamente.</value>
+  </data>
+  <data name="Core.Battery.AgentPowerFailed" xml:space="preserve">
+    <value>A alteração das configurações de energia pelo Agente falhou (código de saída {0}).</value>
+  </data>
+  <data name="Core.Battery.AgentAnswerNotPowerStatus" xml:space="preserve">
+    <value>A resposta do Agente não era um status das configurações de energia.</value>
+  </data>
+  <data name="Core.Battery.HpBiosPasswordSet" xml:space="preserve">
+    <value>Uma senha de configuração do BIOS está definida neste PC, portanto a configuração só pode ser alterada no BIOS (F10 na inicialização).</value>
+  </data>
+  <data name="Core.Battery.HpBiosUnreadable" xml:space="preserve">
+    <value>Não foi possível ler as configurações do BIOS da HP (o provedor WMI da HP não respondeu): {0}</value>
+  </data>
+  <data name="Core.Cool.TjMaxReported" xml:space="preserve">
+    <value>Tj max {0} informado pela CPU</value>
+  </data>
+  <data name="Core.Cool.TjMaxAssumed" xml:space="preserve">
+    <value>Tj max não informado, assumindo {0}</value>
+  </data>
+  <data name="Core.Cool.IdleMeta" xml:space="preserve">
+    <value>Limite {0} ({1}) · carga baixa é abaixo de {2}</value>
+  </data>
+  <data name="Core.Cool.NoCpuTempHeadline" xml:space="preserve">
+    <value>Não compatível: este PC não informa a temperatura da CPU</value>
+  </data>
+  <data name="Core.Cool.NoCpuTempEmpty" xml:space="preserve">
+    <value>Sem a temperatura da CPU, não é possível avaliar o aquecimento em baixa carga.</value>
+  </data>
+  <data name="Core.Cool.ThermalZoneNote" xml:space="preserve">
+    <value>A temperatura da CPU é uma estimativa da zona térmica do Windows, que pode variar alguns graus em relação ao chip.</value>
+  </data>
+  <data name="Core.Cool.HotAtLowLoad" xml:space="preserve">
+    <value>Quente em baixa carga: acima de {0} por {1} com a CPU abaixo de {2} (máximo {3})</value>
+  </data>
+  <data name="Core.Cool.HotAtLowLoadNote" xml:space="preserve">
+    <value>Uma CPU tão quente sem carga indica problema de refrigeração: saídas obstruídas, poeira na ventoinha ou dissipador, ventoinha parada ou pasta térmica ressecada.</value>
+  </data>
+  <data name="Core.Cool.TooBusyToJudge" xml:space="preserve">
+    <value>Ocupado demais para avaliar: a CPU ficou ocupada o tempo todo (média {0}), então não foi possível avaliar o calor em baixa carga; feche outros aplicativos e execute novamente</value>
+  </data>
+  <data name="Core.Cool.WarmAtLowLoad" xml:space="preserve">
+    <value>Fica morno em baixa carga: normalmente {0}, limite {1}</value>
+  </data>
+  <data name="Core.Cool.WarmAtLowLoadNote" xml:space="preserve">
+    <value>Verifique se as saídas de ar não estão obstruídas e se o PC não está sobre uma superfície macia.</value>
+  </data>
+  <data name="Core.Cool.IdlePassed" xml:space="preserve">
+    <value>Aprovado: normalmente {0} em baixa carga (limite {1})</value>
+  </data>
+  <data name="Core.Cool.LoadHotNoFan" xml:space="preserve">
+    <value>Esquenta sob carga: a CPU atingiu {0} e a carga foi interrompida cedo (nenhuma leitura de ventoinha informada)</value>
+  </data>
+  <data name="Core.Cool.LoadHotNoFanNote" xml:space="preserve">
+    <value>A refrigeração não deu conta da carga total. Limpe as saídas de ar e o dissipador, verifique a pasta térmica e ouça a ventoinha.</value>
+  </data>
+  <data name="Core.Cool.NoFanReadings" xml:space="preserve">
+    <value>Sem leituras de ventoinha: este PC não informa a velocidade da ventoinha, então a resposta não pode ser verificada ({0})</value>
+  </data>
+  <data name="Core.Cool.NoFanReadingsNote" xml:space="preserve">
+    <value>Ouça se a ventoinha fica mais forte sob carga, ou verifique na ferramenta do fabricante ou no BIOS.</value>
+  </data>
+  <data name="Core.Cool.FanZeroRpm" xml:space="preserve">
+    <value>Ventoinha não responde: marcou 0 RPM o tempo todo enquanto {0}</value>
+  </data>
+  <data name="Core.Cool.FanZeroRpmNote" xml:space="preserve">
+    <value>A ventoinha pode estar travada, desconectada ou com defeito. Verifique se ela gira; um notebook sem ventoinha fica lento e pode desligar por calor.</value>
+  </data>
+  <data name="Core.Cool.LoadHotNoIdleFan" xml:space="preserve">
+    <value>Esquenta sob carga: as ventoinhas atingiram {0} (sem leitura em baixa carga para comparar), mas a CPU atingiu {1} e a carga foi interrompida cedo</value>
+  </data>
+  <data name="Core.Cool.LoadHotCleanNote" xml:space="preserve">
+    <value>A refrigeração não deu conta da carga total. Limpe as saídas de ar e o dissipador; verifique a pasta térmica.</value>
+  </data>
+  <data name="Core.Cool.NoIdleFanReading" xml:space="preserve">
+    <value>Sem leitura de ventoinha em baixa carga: as ventoinhas atingiram {0} sob carga ({1}), então o aumento não pôde ser verificado</value>
+  </data>
+  <data name="Core.Cool.FanFlatHot" xml:space="preserve">
+    <value>Ventoinha não responde: permaneceu em cerca de {0} enquanto {1}</value>
+  </data>
+  <data name="Core.Cool.FanFlatHotNote" xml:space="preserve">
+    <value>A ventoinha não acelerou com o calor. Ela pode estar falhando ou o controle de ventoinha do PC não está funcionando. Verifique as configurações de ventoinha no BIOS do fabricante e depois a ventoinha.</value>
+  </data>
+  <data name="Core.Cool.FanFlatNoTemp" xml:space="preserve">
+    <value>As ventoinhas não aceleraram: cerca de {0} sob carga, e não foi possível ler a temperatura da CPU para comparar</value>
+  </data>
+  <data name="Core.Cool.LoadHotFanFlat" xml:space="preserve">
+    <value>Esquenta sob carga: a CPU atingiu {0} e a carga foi interrompida cedo (a ventoinha ficou em cerca de {1})</value>
+  </data>
+  <data name="Core.Cool.FanPassedCool" xml:space="preserve">
+    <value>Aprovado: {0}, pouco o suficiente para que as ventoinhas não precisassem acelerar</value>
+  </data>
+  <data name="Core.Cool.LoadHotFanResponded" xml:space="preserve">
+    <value>Esquenta sob carga: {0}, mas a CPU atingiu {1} e a carga foi interrompida cedo</value>
+  </data>
+  <data name="Core.Cool.LoadHotFanRespondedNote" xml:space="preserve">
+    <value>As ventoinhas respondem, mas a refrigeração não dá conta da carga total. Limpe as saídas de ar e o dissipador; verifique a pasta térmica.</value>
+  </data>
+  <data name="Core.Cool.StillHeating" xml:space="preserve">
+    <value>Ainda aquecendo: {0}, mas a CPU não estabilizou até o fim da carga (+{1} °C nos últimos {2})</value>
+  </data>
+  <data name="Core.Cool.StillHeatingNote" xml:space="preserve">
+    <value>Uma refrigeração saudável estabiliza a temperatura em cerca de um minuto de carga total.</value>
+  </data>
+  <data name="Core.Cool.FanControlNotSupported" xml:space="preserve">
+    <value>Não compatível: {0} não permite que aplicativos do Windows definam a velocidade da ventoinha, portanto as etapas de 20% a 100% não foram executadas</value>
+  </data>
+  <data name="Core.Cool.FanControlEmpty" xml:space="preserve">
+    <value>A resposta da ventoinha sob carga mostra como as ventoinhas acompanham o calor por conta própria.</value>
+  </data>
+  <data name="Core.Cool.NoFanMaxSwitchNote" xml:space="preserve">
+    <value>Este PC não tem um botão de ventoinhas no máximo que aplicativos do Windows possam usar. Isso não indica problema nas ventoinhas: a resposta sob carga mostra como elas acompanham o calor.</value>
+  </data>
+  <data name="Core.Cool.StaysAutomatic" xml:space="preserve">
+    <value>Não foi lido como definido: permanece automático</value>
+  </data>
+  <data name="Core.Cool.HpFanMaxNotSwitchable" xml:space="preserve">
+    <value>Não alternável aqui: o BIOS da HP aceita o pedido de ventoinhas no máximo, mas permanece no automático</value>
+  </data>
+  <data name="Core.Cool.FanMaxPassedNoRpm" xml:space="preserve">
+    <value>Aprovado: as ventoinhas foram colocadas no máximo e restauradas (este PC não informa a velocidade, então ouça se ficaram mais fortes)</value>
+  </data>
+  <data name="Core.Cool.FanMaxPassedFromTo" xml:space="preserve">
+    <value>Aprovado: as ventoinhas foram de {0} para {1} no máximo</value>
+  </data>
+  <data name="Core.Cool.FanMaxPassedReached" xml:space="preserve">
+    <value>Aprovado: as ventoinhas atingiram {0} no máximo</value>
+  </data>
+  <data name="Core.Cool.FanMaxDidNotSpeedUp" xml:space="preserve">
+    <value>As ventoinhas não aceleraram no máximo: cerca de {0}{1}</value>
+  </data>
+  <data name="Core.Cool.FanMaxDidNotSpeedUpNote" xml:space="preserve">
+    <value>Na velocidade máxima, as ventoinhas devem ficar muito mais rápidas e barulhentas. Verifique se não estão bloqueadas ou com defeito e se o OMEN Gaming Hub não está sobrescrevendo.</value>
+  </data>
+  <data name="Core.Cool.SamplesMeta" xml:space="preserve">
+    <value>Uma linha a cada {0} s: CPU °C, carga CPU %, ventoinha mais rápida RPM</value>
+  </data>
+  <data name="Core.Cool.AgentTooOld" xml:space="preserve">
+    <value>O Agente neste PC é muito antigo para alternar modos térmicos. Atualize o RPCD e execute o teste novamente.</value>
+  </data>
+  <data name="Core.Cool.NotThermalRequest" xml:space="preserve">
+    <value>Essa não é uma solicitação de modo térmico.</value>
+  </data>
+  <data name="Core.Cool.ThermalModeError" xml:space="preserve">
+    <value>Não foi possível ler ou alterar o modo térmico: {0}</value>
+  </data>
+  <data name="Core.Cool.ThermalSaveFailed" xml:space="preserve">
+    <value>Não foi possível salvar os modos térmicos atuais antes, então nada foi alterado.</value>
+  </data>
+  <data name="Core.Cool.NeedsAgent" xml:space="preserve">
+    <value>Requer o Agente: alternar modos térmicos exige direitos de administrador, que apenas o Agente possui.</value>
+  </data>
+  <data name="Core.Cool.ProgressWatchingIdle" xml:space="preserve">
+    <value>Monitorando a temperatura da CPU em baixa carga…</value>
+  </data>
+  <data name="Core.Cool.ProgressIdle" xml:space="preserve">
+    <value>Calor em baixa carga: {0} de {1}</value>
+  </data>
+  <data name="Core.Cool.ProgressLoad" xml:space="preserve">
+    <value>Resposta da ventoinha sob carga total: {0} de {1}</value>
+  </data>
+  <data name="Core.Cool.ProgressCool" xml:space="preserve">
+    <value>Resfriando: {0} de {1}</value>
+  </data>
+  <data name="Core.Cool.InstallAgentToSwitch" xml:space="preserve">
+    <value>Instale o Agente (ou ative o Modo de Reparo de Administrador) e execute o teste novamente para alterná-los.</value>
+  </data>
+  <data name="Core.Cool.SetBalancedFirst" xml:space="preserve">
+    <value>Definido primeiro para que {0} não fique preso em Melhor desempenho</value>
+  </data>
+  <data name="Core.Cool.DidNotReadBack" xml:space="preserve">
+    <value>Não foi lido como definido: mostra {0}</value>
+  </data>
+  <data name="Core.Cool.FollowsWindowsPowerMode" xml:space="preserve">
+    <value>{0} mudou com o modo de energia do Windows ({1}), portanto segue essa configuração.</value>
+  </data>
+  <data name="Core.Cool.RestoreRetryLater" xml:space="preserve">
+    <value>Não foi possível restaurar; o Agente tentará novamente na próxima inicialização</value>
+  </data>
+  <data name="Core.Cool.RestoreFailedNote" xml:space="preserve">
+    <value>Nem todos os modos em uso antes do teste puderam ser restaurados. Verifique Configurações &gt; Sistema &gt; Energia (Modo de energia) e o aplicativo do fabricante.</value>
+  </data>
+  <data name="Core.Cool.ModeFailedNote" xml:space="preserve">
+    <value>Um modo térmico que não aplica (ou retorna outro) indica problema no firmware ou serviço do fabricante. Atualize o BIOS e o aplicativo do fabricante.</value>
+  </data>
+  <data name="Core.Cool.ProgressFanMax" xml:space="preserve">
+    <value>Ventoinhas no máximo: {0} de {1}</value>
+  </data>
+  <data name="Core.Cool.WinPowerModeNeedsBalanced" xml:space="preserve">
+    <value>O Windows oferece modos de energia apenas no plano Equilibrado, e este PC usa outro plano.</value>
+  </data>
+  <data name="Core.Cool.WinPowerModeNotReported" xml:space="preserve">
+    <value>O Windows não informou seu modo de energia.</value>
+  </data>
+  <data name="Core.Cool.NotWinPowerMode" xml:space="preserve">
+    <value>Esse não é um modo de energia do Windows.</value>
+  </data>
+  <data name="Core.Cool.WinPowerModeRefused" xml:space="preserve">
+    <value>O Windows recusou o modo de energia (erro {0}).</value>
+  </data>
+  <data name="Core.Cool.LenovoNotOpen" xml:space="preserve">
+    <value>Os modos térmicos da Lenovo (Fn+Q, Lenovo Vantage) não são abertos a outros aplicativos, portanto não podem ser alternados por aqui.</value>
+  </data>
+  <data name="Core.Cool.NoMakerThermalMode" xml:space="preserve">
+    <value>Este PC não possui modo térmico do fabricante para alternar.</value>
+  </data>
+  <data name="Core.Cool.HpUnknownProfile" xml:space="preserve">
+    <value>Este HP informou o perfil térmico {0}, desconhecido por este aplicativo, portanto não foi alternado.</value>
+  </data>
+  <data name="Core.Cool.NotHpProfile" xml:space="preserve">
+    <value>Esse não é um perfil térmico da HP.</value>
+  </data>
+  <data name="Core.Cool.HpBiosRefusedProfile" xml:space="preserve">
+    <value>O BIOS da HP recusou o perfil ({0}).</value>
+  </data>
+  <data name="Core.Cool.HpWmiMissing" xml:space="preserve">
+    <value>A interface WMI da HP não está neste PC</value>
+  </data>
+  <data name="Core.Cool.HpBiosRefusedFan" xml:space="preserve">
+    <value>O BIOS da HP recusou a configuração da ventoinha ({0}).</value>
+  </data>
+  <data name="Core.Cool.DellBiosPasswordSet" xml:space="preserve">
+    <value>Uma senha de administrador do BIOS está definida, portanto o modo térmico da Dell só pode ser alterado na configuração do BIOS.</value>
+  </data>
+  <data name="Core.Cool.DellBiosRefusedMode" xml:space="preserve">
+    <value>O BIOS da Dell recusou o modo (status {0}).</value>
+  </data>
+  <data name="Core.Cool.DellBiosMissing" xml:space="preserve">
+    <value>A interface de configurações do BIOS da Dell não está neste PC.</value>
+  </data>
+  <data name="Core.Cool.DellBiosFailed" xml:space="preserve">
+    <value>A interface de configurações do BIOS da Dell falhou ({0}).</value>
+  </data>
+  <data name="Core.Bench.AiDiffPrecision" xml:space="preserve">
+    <value>Precisão diferente ({0} antes vs. {1} depois), portanto os dois não podem ser comparados.</value>
+  </data>
+  <data name="Core.Bench.AiDiffProvider" xml:space="preserve">
+    <value>Provedor Windows ML diferente ({0} antes vs. {1} depois), portanto os dois não podem ser comparados.</value>
+  </data>
+  <data name="Core.Bench.AiDiffChip" xml:space="preserve">
+    <value>Medido em um chip diferente antes e depois, portanto os dois não podem ser comparados.</value>
+  </data>
+  <data name="Core.Bench.DnsActionLabel" xml:space="preserve">
+    <value>DNS Cloudflare e Google: {0} ms, agora {1} ms</value>
+  </data>
+  <data name="Core.Bench.ImproveCreateDevDrive" xml:space="preserve">
+    <value>Criar Dev Drive persistente (50 GB ReFS)</value>
+  </data>
+  <data name="Core.Bench.ImproveMoveCacheTitle" xml:space="preserve">
+    <value>Mover o cache de pacotes do {0} para o Dev Drive</value>
+  </data>
+  <data name="Core.Bench.ImproveMoveCacheDetail" xml:space="preserve">
+    <value>Define a variável de ambiente de usuário {0} para uma pasta no Dev Drive para que as restaurações aproveitem o modo de desempenho.</value>
+  </data>
+  <data name="Core.Bench.ImproveRaiseAcCpu" xml:space="preserve">
+    <value>Aumentar o estado máximo do processador na tomada de {0}% para 100%</value>
+  </data>
+  <data name="Core.Bench.ImproveSwitchBalancedTitle" xml:space="preserve">
+    <value>Alternar o plano de energia de Economia de energia para Equilibrado</value>
+  </data>
+  <data name="Core.Bench.ImproveSwitchBalancedDetail" xml:space="preserve">
+    <value>Evita a limitação do modo Economia de energia durante compilações, navegação e trabalho em disco.</value>
+  </data>
+  <data name="Core.Bench.ImproveStorageSenseDetail" xml:space="preserve">
+    <value>Mantém arquivos temporários limpos automaticamente para preservar o espaço do SSD e o tempo de resposta do disco.</value>
+  </data>
+  <data name="Core.Bench.ImproveCleanTempDetail" xml:space="preserve">
+    <value>Limpa as pastas temporárias do Windows e do usuário para liberar espaço antes de medir o tempo de resposta do disco.</value>
+  </data>
+  <data name="Core.Bench.ImprovePublicDnsTitle" xml:space="preserve">
+    <value>Alternar para DNS público rápido (Cloudflare / Google)</value>
+  </data>
+  <data name="Core.Bench.ImprovePublicDnsDetail" xml:space="preserve">
+    <value>Pode acelerar a resolução de sites (DNS) e o carregamento de páginas quando o DNS do provedor é lento.</value>
+  </data>
+  <data name="Core.Bench.StepIdle" xml:space="preserve">
+    <value>Medindo a atividade em segundo plano em repouso ({0} s)…</value>
+  </data>
+  <data name="Core.Bench.StepIdleResources" xml:space="preserve">
+    <value>Medindo memória em uso e processos em segundo plano ({0} s)…</value>
+  </data>
+  <data name="Core.Bench.StepSnapshot" xml:space="preserve">
+    <value>Medindo espaço em disco e inventário em segundo plano…</value>
+  </data>
+  <data name="Core.Bench.StepProgramStart" xml:space="preserve">
+    <value>Medindo a velocidade de inicialização dos programas do Windows…</value>
+  </data>
+  <data name="Core.Bench.StepCSharpBuild" xml:space="preserve">
+    <value>Executando benchmark de compilação limpa de C# (frio e quente)…</value>
+  </data>
+  <data name="Core.Bench.StepAiGpu" xml:space="preserve">
+    <value>Medindo tokens/s de IA na GPU (Windows ML)…</value>
+  </data>
+  <data name="Core.Bench.StepAiNpu" xml:space="preserve">
+    <value>Medindo tokens/s de IA na NPU (Windows ML)…</value>
+  </data>
+  <data name="Core.Bench.BootNotRecordedYet" xml:space="preserve">
+    <value>O Windows ainda não registrou a inicialização após o reinício (isso ocorre alguns minutos após o login)</value>
+  </data>
+  <data name="Core.Bench.BootNoneRecorded" xml:space="preserve">
+    <value>O Windows não registrou tempos de inicialização neste PC</value>
+  </data>
+  <data name="Core.Bench.ExperimentComplete" xml:space="preserve">
+    <value>Experimento concluído: aplicadas {0} de {1} melhorias e capturado Antes → Depois.</value>
+  </data>
+  <data name="Core.Bench.SkippedDevDriveFailed" xml:space="preserve">
+    <value>Ignorado porque a criação do Dev Drive persistente falhou.</value>
+  </data>
+  <data name="Core.Bench.SkippedNoDevDrive" xml:space="preserve">
+    <value>Ignorado porque nenhum Dev Drive está montado.</value>
+  </data>
+  <data name="Core.Bench.UseDevDriveAfterTitle" xml:space="preserve">
+    <value>Usar Dev Drive ({0}) para a compilação Depois</value>
+  </data>
+  <data name="Core.Bench.UseDevDriveAfterDetail" xml:space="preserve">
+    <value>Executando compilação Depois no Dev Drive existente {0}.</value>
+  </data>
+  <data name="Core.Bench.InstallRunAfterSdk" xml:space="preserve">
+    <value>Instalar e executar Depois no {0}</value>
+  </data>
+  <data name="Core.Bench.DevBusyPcWarning" xml:space="preserve">
+    <value>As compilações limpas saturam a CPU e o disco por vários minutos. A pessoa no PC vai notar.</value>
+  </data>
+  <data name="Core.Bench.DevNoteBattery" xml:space="preserve">
+    <value>Executado na bateria — uma pontuação comparável requer o PC na tomada.</value>
+  </data>
+  <data name="Core.Bench.DevNotePowerSaver" xml:space="preserve">
+    <value>O plano Economia de energia está ativo — alterne para o plano Equilibrado (verificação Bateria e plano de energia) para uma pontuação comparável.</value>
+  </data>
+  <data name="Core.Bench.DevNoteThermalThrottle" xml:space="preserve">
+    <value>Foi detectada limitação térmica da CPU durante o teste — excluído da comparação de referência.</value>
+  </data>
+  <data name="Core.Bench.DevDriveDidNotComplete" xml:space="preserve">
+    <value>A comparação do Dev Drive não foi concluída.</value>
+  </data>
+  <data name="Core.Bench.DevNeedsSdk" xml:space="preserve">
+    <value>O benchmark de compilação limpa de C# precisa do .NET SDK {0} ou mais recente (este PC tem {1}).</value>
+  </data>
+  <data name="Core.Bench.DevDriveNeedsWin11Build" xml:space="preserve">
+    <value>Requer Windows 11 build {0}.{1} ou posterior (este PC: {2}).</value>
+  </data>
+  <data name="Core.Bench.DevDriveDisabled" xml:space="preserve">
+    <value>O Dev Drive está desativado por política ou indisponível nesta versão do Windows.</value>
+  </data>
+  <data name="Core.Bench.DevDriveNeedsSpace" xml:space="preserve">
+    <value>Precisa de pelo menos {0} GB livres para o VHDX temporário ({1} GB livres).</value>
+  </data>
+  <data name="Core.Bench.DevDrivePlugInAc" xml:space="preserve">
+    <value>Conecte à energia elétrica antes de executar a comparação do Dev Drive.</value>
+  </data>
+  <data name="Core.Bench.DevSolutionNotFound" xml:space="preserve">
+    <value>O arquivo de solução/projeto selecionado não foi encontrado ou não é um arquivo .sln, .slnx ou .csproj.</value>
+  </data>
+  <data name="Core.Bench.DevLowTempSpace" xml:space="preserve">
+    <value>Não foi possível executar: apenas {0} GB livres no volume temporário (precisa de pelo menos {1} GB).</value>
+  </data>
+  <data name="Core.Bench.DevGlobalJsonUnreadable" xml:space="preserve">
+    <value>Não foi possível executar: {0} não pôde ser lido como JSON, então o SDK .NET {1} não pôde ser selecionado.</value>
+  </data>
+  <data name="Core.Bench.DevWrongSdkSelected" xml:space="preserve">
+    <value>Não foi possível executar: dotnet escolheu o SDK {0} em vez do SDK .NET {1} em {2}. Instale o SDK .NET {1} ou verifique o global.json.</value>
+  </data>
+  <data name="Core.Bench.DevStepRestore" xml:space="preserve">
+    <value>Medindo restauração de C# (separada da pontuação de compilação)…</value>
+  </data>
+  <data name="Core.Bench.DevStepCold" xml:space="preserve">
+    <value>Executando compilações limpas de C# a frio ({0} repetições)…</value>
+  </data>
+  <data name="Core.Bench.DevStepWarm" xml:space="preserve">
+    <value>Executando compilações limpas de C# a quente ({0} repetições)…</value>
+  </data>
+  <data name="Core.Bench.DevStepWarmAv" xml:space="preserve">
+    <value>Executando compilações limpas de C# a quente com exclusão temporária do Defender ({0} repetições)…</value>
+  </data>
+  <data name="Core.Bench.DevStepPrepNtfs" xml:space="preserve">
+    <value>Preparando fontes C# fixados em NTFS…</value>
+  </data>
+  <data name="Core.Bench.DevStepNtfsCold" xml:space="preserve">
+    <value>Medindo compilações limpas de C# a frio em NTFS ({0} repetições)…</value>
+  </data>
+  <data name="Core.Bench.DevStepNtfsWarm" xml:space="preserve">
+    <value>Medindo compilações limpas de C# a quente em NTFS ({0} repetições)…</value>
+  </data>
+  <data name="Core.Bench.DevStepNtfsWarmAv" xml:space="preserve">
+    <value>Medindo compilações de C# a quente em NTFS com exclusão do Defender ({0} repetições)…</value>
+  </data>
+  <data name="Core.Bench.DevNtfsAvRefused" xml:space="preserve">
+    <value>NTFS + exclusão AV: o Windows recusou a exclusão temporária</value>
+  </data>
+  <data name="Core.Bench.DevStepCreateTempDevDrive" xml:space="preserve">
+    <value>Criando VHDX temporário de Dev Drive de 50 GB pelo Agente…</value>
+  </data>
+  <data name="Core.Bench.DevCreateTempDevDriveFailed" xml:space="preserve">
+    <value>Não foi possível criar o Dev Drive temporário.</value>
+  </data>
+  <data name="Core.Bench.DevStepPrepDevDrive" xml:space="preserve">
+    <value>Preparando fontes C# fixados no Dev Drive temporário…</value>
+  </data>
+  <data name="Core.Bench.DevStepDevDriveCold" xml:space="preserve">
+    <value>Medindo compilações limpas de C# a frio no Dev Drive ({0} repetições)…</value>
+  </data>
+  <data name="Core.Bench.DevStepDevDriveWarm" xml:space="preserve">
+    <value>Medindo compilações limpas de C# a quente no Dev Drive ({0} repetições)…</value>
+  </data>
+  <data name="Core.Bench.DevStepDevDriveWarmAv" xml:space="preserve">
+    <value>Medindo compilações de C# a quente no Dev Drive com exclusão do Defender ({0} repetições)…</value>
+  </data>
+  <data name="Core.Bench.DevDriveAvRefused" xml:space="preserve">
+    <value>Dev Drive + exclusão AV: o Windows recusou a exclusão temporária</value>
+  </data>
+  <data name="Core.Bench.DevToolFailed" xml:space="preserve">
+    <value>Não foi possível executar: {0} falhou ({1}).</value>
+  </data>
+  <data name="Core.Bench.DevToolFailedDetail" xml:space="preserve">
+    <value>Não foi possível executar: {0} falhou ({1}). {2}</value>
+  </data>
+  <data name="Core.Bench.DevDriveRequiresWin11" xml:space="preserve">
+    <value>O Dev Drive requer Windows 11 (build 22621.2338 ou posterior).</value>
+  </data>
+  <data name="Core.Bench.DevDriveUnsupportedWin" xml:space="preserve">
+    <value>Esta versão do Windows não oferece suporte ao Dev Drive.</value>
+  </data>
+  <data name="Core.Bench.SpeedoDiffBrowser" xml:space="preserve">
+    <value>Navegador diferente ({0} antes vs. {1} depois) — excluído da pontuação geral.</value>
+  </data>
+  <data name="Core.Bench.SpeedoDiffVersion" xml:space="preserve">
+    <value>Versão diferente do Speedometer ({0} antes vs. {1} depois) — excluído da pontuação geral.</value>
+  </data>
+  <data name="Core.Bench.SpeedoDiffLaunchMode" xml:space="preserve">
+    <value>Modo de inicialização diferente ({0} antes vs. {1} depois) — excluído da pontuação geral.</value>
+  </data>
+  <data name="Core.Bench.SpeedoBundledNoIndex" xml:space="preserve">
+    <value>O arquivo Speedometer incluído não contém index.html.</value>
+  </data>
+  <data name="Core.Bench.SpeedoBundledExtractFailed" xml:space="preserve">
+    <value>Não foi possível extrair o arquivo Speedometer incluído: {0}</value>
+  </data>
+  <data name="Core.Bench.SpeedoNotInstalled" xml:space="preserve">
+    <value>Os arquivos do Speedometer 3 não estão instalados neste PC.</value>
+  </data>
+  <data name="Core.Bench.SpeedoDownloadHttp" xml:space="preserve">
+    <value>Não foi possível baixar o Speedometer 3 (HTTP {0}).</value>
+  </data>
+  <data name="Core.Bench.SpeedoDownloadNoIndex" xml:space="preserve">
+    <value>O arquivo Speedometer baixado não contém index.html.</value>
+  </data>
+  <data name="Core.Bench.SpeedoDownloadFailed" xml:space="preserve">
+    <value>Não foi possível baixar o Speedometer 3: {0}</value>
+  </data>
+  <data name="Core.Bench.SpeedoAttachFailed" xml:space="preserve">
+    <value>Não foi possível conectar à guia de benchmark do {0}.</value>
+  </data>
+  <data name="Core.Bench.SpeedoBrowserError" xml:space="preserve">
+    <value>O Speedometer 3 parou com um erro no navegador.</value>
+  </data>
+  <data name="Core.Bench.SpeedoTimedOut" xml:space="preserve">
+    <value>O Speedometer atingiu o tempo limite após {0} minutos.</value>
+  </data>
+  <data name="Core.Undo.JournalUnread" xml:space="preserve">
+    <value>Não foi possível ler o registro de desfazer: {0}</value>
+  </data>
+  <data name="Core.Undo.JournalSaveFailed" xml:space="preserve">
+    <value>Não foi possível salvar o registro de desfazer: {0}</value>
+  </data>
+  <data name="Core.Undo.RegNotAllowed" xml:space="preserve">
+    <value>Esse valor do Registro não é alterado por este aplicativo, portanto foi mantido como estava.</value>
+  </data>
+  <data name="Core.Undo.RegNotKept" xml:space="preserve">
+    <value>O Windows não manteve o valor original (direitos de administrador necessários ou gerenciado pela sua organização).</value>
+  </data>
+  <data name="Core.Undo.GroupRemovedAppsDesc" xml:space="preserve">
+    <value>Reinstala pela Microsoft Store (precisa de internet)</value>
+  </data>
+  <data name="Core.Undo.GroupDefenderDesc" xml:space="preserve">
+    <value>Pastas e processos que o Defender não verifica mais</value>
+  </data>
+  <data name="Core.Undo.GroupStartupDesc" xml:space="preserve">
+    <value>Programas de inicialização, serviços do Windows e tarefas agendadas</value>
+  </data>
+  <data name="Core.Undo.GroupDevDriveDesc" xml:space="preserve">
+    <value>Dev Drive persistente e caches de desenvolvimento movidos</value>
+  </data>
+  <data name="Core.Undo.GroupBrowsersDesc" xml:space="preserve">
+    <value>Configurações do navegador, modo em segundo plano e extensões bloqueadas</value>
+  </data>
+  <data name="Core.Undo.GroupPowerDesc" xml:space="preserve">
+    <value>Plano de energia, limites do processador, inicialização rápida, hibernação e despertar</value>
+  </data>
+  <data name="Core.Undo.GroupNetworkDesc" xml:space="preserve">
+    <value>Servidores DNS do adaptador e configurações de proxy do sistema</value>
+  </data>
+  <data name="Core.Undo.GroupSecurityDesc" xml:space="preserve">
+    <value>Configurações de segurança do Windows e privacidade de câmera/microfone</value>
+  </data>
+  <data name="Core.Undo.GroupAudioDesc" xml:space="preserve">
+    <value>Dispositivos de som, estado mudo de aplicativos e impressora padrão</value>
+  </data>
+  <data name="Core.Undo.GroupSystemDesc" xml:space="preserve">
+    <value>Ajustes do Registro, efeitos visuais e memória virtual</value>
+  </data>
+  <data name="Core.Undo.DefenderExclusionRefused" xml:space="preserve">
+    <value>O Windows não permitiu remover a exclusão.</value>
+  </data>
+  <data name="Core.Undo.SettingNotRecorded" xml:space="preserve">
+    <value>A configuração original não foi registrada, portanto foi mantida como estava.</value>
+  </data>
+  <data name="Core.Undo.HiberFullRestored" xml:space="preserve">
+    <value>Arquivo de hibernação restaurado ao tamanho completo; Hibernar está disponível novamente.</value>
+  </data>
+  <data name="Core.Undo.HiberRefused" xml:space="preserve">
+    <value>O Windows não permitiu restaurar o arquivo de hibernação.</value>
+  </data>
+  <data name="Core.Undo.ServiceProtectedChange" xml:space="preserve">
+    <value>Esse serviço está protegido e não pode ser alterado.</value>
+  </data>
+  <data name="Core.Undo.ServiceProtectedStop" xml:space="preserve">
+    <value>Esse serviço está protegido e não pode ser parado.</value>
+  </data>
+  <data name="Core.Undo.ServiceTimeout" xml:space="preserve">
+    <value>O Windows não confirmou a alteração do serviço a tempo.</value>
+  </data>
+  <data name="Core.Undo.BrowserRestoreFailed" xml:space="preserve">
+    <value>Não foi possível restaurar a configuração {0} no {1}.</value>
+  </data>
+  <data name="Core.Undo.PowerPlanNotRecorded" xml:space="preserve">
+    <value>O plano de energia original não foi registrado.</value>
+  </data>
+  <data name="Core.Undo.PowerPlanSwitchFailed" xml:space="preserve">
+    <value>Não foi possível restaurar o plano de energia.</value>
+  </data>
+  <data name="Core.Undo.PowerSettingNotAllowed" xml:space="preserve">
+    <value>Essa configuração de energia não está na lista permitida, portanto foi mantida como estava.</value>
+  </data>
+  <data name="Core.Undo.CpuStateNotRecorded" xml:space="preserve">
+    <value>O valor anterior do estado do processador não foi registrado.</value>
+  </data>
+  <data name="Core.Undo.AcCpuStateRestored" xml:space="preserve">
+    <value>Estado máximo do processador na tomada restaurado para {0}%.</value>
+  </data>
+  <data name="Core.Undo.EnvVarNotAllowed" xml:space="preserve">
+    <value>A variável de ambiente «{0}» não está na lista permitida, portanto foi mantida como estava.</value>
+  </data>
+  <data name="Core.Undo.EnvVarRemoved" xml:space="preserve">
+    <value>Variável de ambiente de usuário {0} removida (retorna ao local padrão do cache).</value>
+  </data>
+  <data name="Core.Undo.DevDriveNotManaged" xml:space="preserve">
+    <value>O caminho do VHDX do Dev Drive persistente não é gerenciado pelo RPCD, portanto foi mantido como estava.</value>
+  </data>
+  <data name="Core.Undo.DevDriveNeedsAgent" xml:space="preserve">
+    <value>O Agente administrador é necessário para desconectar e remover o Dev Drive persistente.</value>
+  </data>
+  <data name="Core.Undo.DevDriveRemoved" xml:space="preserve">
+    <value>Dev Drive persistente desconectado e removido ({0}).</value>
+  </data>
+  <data name="Core.Undo.DevDriveRemoveFailed" xml:space="preserve">
+    <value>Não foi possível desconectar e remover o Dev Drive persistente.</value>
+  </data>
+  <data name="Core.Undo.AudioUnavailable" xml:space="preserve">
+    <value>As configurações de som não podem ser alteradas nesta sessão.</value>
+  </data>
+  <data name="Core.Undo.DeviceNotRecorded" xml:space="preserve">
+    <value>O dispositivo não foi registrado, portanto foi mantido como estava.</value>
+  </data>
+  <data name="Core.Undo.DeviceWakeRefused" xml:space="preserve">
+    <value>O Windows não permitiu (direitos de administrador necessários ou dispositivo desconectado).</value>
+  </data>
+  <data name="Core.Undo.TaskNotRecorded" xml:space="preserve">
+    <value>A tarefa agendada não foi registrada, portanto foi mantida como estava.</value>
+  </data>
+  <data name="Core.Undo.WakeTimerRefused" xml:space="preserve">
+    <value>O Windows não permitiu (direitos de administrador necessários ou a tarefa agendada não existe mais).</value>
+  </data>
+  <data name="Core.Undo.BatteryNotRecorded" xml:space="preserve">
+    <value>A configuração original da bateria não foi registrada, portanto foi mantida como estava.</value>
+  </data>
+  <data name="Core.Undo.DriveLetterNotRecorded" xml:space="preserve">
+    <value>A letra da unidade não foi registrada, portanto a Proteção do Sistema foi mantida como estava.</value>
+  </data>
+  <data name="Core.Undo.ShadowLimitNotRecorded" xml:space="preserve">
+    <value>O limite anterior de armazenamento de pontos de restauração não foi registrado, portanto foi mantido como estava.</value>
+  </data>
+  <data name="Core.Undo.ShadowStorageRestored" xml:space="preserve">
+    <value>Armazenamento de pontos de restauração em {0}: restaurado para {1}.</value>
+  </data>
+  <data name="Core.Undo.TaskNotAllowed" xml:space="preserve">
+    <value>Essa tarefa agendada não é alterada por este aplicativo, portanto foi mantida como estava.</value>
+  </data>
+  <data name="Core.Undo.TaskNoLongerExists" xml:space="preserve">
+    <value>A tarefa não existe mais (foi removida com o aplicativo); nada para reativar.</value>
+  </data>
+  <data name="Core.Undo.TaskNotReenabled" xml:space="preserve">
+    <value>A tarefa não foi reativada. </value>
+  </data>
+  <data name="Core.Undo.NeedsAdmin" xml:space="preserve">
+    <value>Não foi possível restaurar (direitos de administrador necessários).</value>
+  </data>
+  <data name="Core.Sensor.NeedsAgent" xml:space="preserve">
+    <value>Requer o Agente: o Gerenciador de Dispositivos é lido pelo Agente.</value>
+  </data>
+  <data name="Core.Sensor.LocationAccessDenied" xml:space="preserve">
+    <value>Acesso negado: a localização está desativada em Configurações &gt; Privacidade e segurança &gt; Localização</value>
+  </data>
+  <data name="Core.Sensor.ReadyUnreadable" xml:space="preserve">
+    <value>Pronto, mas não foi possível ler sua medição</value>
+  </data>
+  <data name="Core.Sensor.CardMeta" xml:space="preserve">
+    <value>Sensores de movimento, luz, presença e dobradiça para rotação automática, brilho automático e despertar por aproximação</value>
+  </data>
+  <data name="Core.Sensor.EmptyNone" xml:space="preserve">
+    <value>O Windows não lista sensores neste PC. A maioria dos desktops e muitos notebooks não possuem.</value>
+  </data>
+  <data name="Core.Sensor.DriverProblemMeta" xml:space="preserve">
+    <value>Um hub de sensores ou sensor que não inicia impede rotação automática, brilho automático e presença. O Gerenciador de Dispositivos e drivers pode reinstalá-lo</value>
+  </data>
+  <data name="Core.Sensor.DriverOkMeta" xml:space="preserve">
+    <value>Os sensores, hubs de sensores e sensor de tampa no Gerenciador de Dispositivos</value>
+  </data>
+  <data name="Core.Sensor.TestTiltInstr" xml:space="preserve">
+    <value>Incline o PC para frente e para trás, depois de um lado para o outro, e deixe-o plano ou em pé até que a bola se mova e os três eixos mostrem um visto. Em {0} s.</value>
+  </data>
+  <data name="Core.Sensor.TestLightInstr" xml:space="preserve">
+    <value>Cubra o sensor de luz com a mão (geralmente ao lado da câmera acima da tela) até o nível cair pela metade e depois descubra-o.</value>
+  </data>
+  <data name="Core.Sensor.TestPresenceInstr" xml:space="preserve">
+    <value>Sente-se em frente ao PC. O teste passa automaticamente assim que o sensor detectar você. Se continuar mostrando Ninguém, aproxime-se; responda Não se nunca detectar.</value>
+  </data>
+  <data name="Core.Sensor.NoLightSensor" xml:space="preserve">
+    <value>Este PC não tem sensor de luz.</value>
+  </data>
+  <data name="Core.Sensor.NoPresenceSensor" xml:space="preserve">
+    <value>Este PC não tem sensor de presença ou proximidade.</value>
+  </data>
+  <data name="Core.Sensor.UserSaidNotWorking" xml:space="preserve">
+    <value>A pessoa informou que não funciona.</value>
+  </data>
+  <data name="Core.Sensor.LightNoReadings" xml:space="preserve">
+    <value>O sensor de luz não enviou leituras.</value>
+  </data>
+  <data name="Core.Sensor.LightTooDark" xml:space="preserve">
+    <value>Escuro demais para avaliar (no máximo {0}): acenda uma luz e tente novamente.</value>
+  </data>
+  <data name="Core.Sensor.LightDidNotDrop" xml:space="preserve">
+    <value>O nível de luz nunca caiu pela metade (de {0} para {1} no mínimo).</value>
+  </data>
+  <data name="Core.Sensor.TestNotRunSummary" xml:space="preserve">
+    <value>Incline, cubra o sensor de luz e verifique a presença</value>
+  </data>
+  <data name="Core.Sensor.NoTestableSensors" xml:space="preserve">
+    <value>Este PC não tem sensores que o teste possa verificar</value>
+  </data>
+  <data name="Core.Sensor.PresenceUse" xml:space="preserve">
+    <value>Despertar ao aproximar, bloquear ao sair</value>
+  </data>
+  <data name="Core.Sensor.AnswerUnreadable" xml:space="preserve">
+    <value>Não foi possível ler a resposta do sensor: {0}</value>
+  </data>
+  <data name="Core.Sensor.WindowsOnly" xml:space="preserve">
+    <value>Os sensores só podem ser lidos no Windows.</value>
+  </data>
+  <data name="Core.Sensor.ApuFriendlyLabel" xml:space="preserve">
+    <value>Temperatura da CPU (aproximada, dos gráficos integrados)</value>
+  </data>
+  <data name="Core.Sensor.DriverMissingNote" xml:space="preserve">
+    <value>A temperatura da CPU requer um driver de sensor indisponível neste PC.</value>
+  </data>
+  <data name="Core.Sensor.ProviderUnavailable" xml:space="preserve">
+    <value>Provedor de sensores indisponível nesta plataforma</value>
+  </data>
+  <data name="Core.Sensor.TempMonitorStartFailed" xml:space="preserve">
+    <value>Não foi possível iniciar o monitoramento de temperatura neste PC.</value>
+  </data>
+  <data name="Core.Sensor.SomeReadingsNeedAdmin" xml:space="preserve">
+    <value>Algumas leituras exigem direitos de administrador e podem estar ausentes.</value>
+  </data>
+  <data name="Core.Platform.RawInputRefused" xml:space="preserve">
+    <value>O Windows recusou informar a entrada bruta.</value>
+  </data>
+  <data name="Core.Platform.SensorApiUnavailable" xml:space="preserve">
+    <value>A API de sensores do Windows não está disponível (0x{0}).</value>
+  </data>
+  <data name="Core.Platform.SensorListFailed" xml:space="preserve">
+    <value>O Windows não pôde listar os sensores (0x{0}).</value>
+  </data>
+  <data name="Core.Display.ConnectedInactive" xml:space="preserve">
+    <value>Conectado, mas o sistema não está exibindo nada nele</value>
+  </data>
+  <data name="Core.Display.BelowNative" xml:space="preserve">
+    <value>Rodando em {0}, abaixo da resolução nativa {1}</value>
+  </data>
+  <data name="Core.Display.BelowMaxRefresh" xml:space="preserve">
+    <value>Rodando em {0}, suporta {1}</value>
+  </data>
+  <data name="Core.Display.ColorDepth" xml:space="preserve">
+    <value>Profundidade de cor: {0} bits por canal</value>
+  </data>
+  <data name="Core.Display.PrimaryMeta" xml:space="preserve">
+    <value>Principal: {0} em {1} {2}</value>
+  </data>
+  <data name="Core.Display.AllMonitorsMeta" xml:space="preserve">
+    <value>Todos os monitores vistos pelo sistema, conector, modo, escala e HDR</value>
+  </data>
+  <data name="Core.Display.NoDisplayEmpty" xml:space="preserve">
+    <value>Nenhum monitor detectado. Em um PC sem monitor, as verificações continuam rodando; conecte um para testar as saídas.</value>
+  </data>
+  <data name="Core.Display.EdidNotFoundBuiltIn" xml:space="preserve">
+    <value>Não encontrado (normal em algumas telas integradas)</value>
+  </data>
+  <data name="Core.Display.OutputsInactiveMeta" xml:space="preserve">
+    <value>O sistema vê o monitor, mas não exibe nada nele: verifique as configurações de vídeo (Estender ou Duplicar) ou a entrada do monitor</value>
+  </data>
+  <data name="Core.Display.OutputsMeta" xml:space="preserve">
+    <value>Cada conector informado pelos drivers gráficos e o que está conectado. Use a verificação de saída de vídeo para testar cada porta</value>
+  </data>
+  <data name="Core.Display.SystemLogUnreadable" xml:space="preserve">
+    <value>Não foi possível ler o log do Sistema.</value>
+  </data>
+  <data name="Core.Display.NoDriverResets" xml:space="preserve">
+    <value>Nenhuma reinicialização do driver de vídeo nos últimos {0} dias</value>
+  </data>
+  <data name="Core.Display.NoDriverResetsMeta" xml:space="preserve">
+    <value>A tela escurecer por um momento e voltar é uma reinicialização do driver; nenhuma foi registrada</value>
+  </data>
+  <data name="Core.Display.DriverResetsMeta" xml:space="preserve">
+    <value>Cada reinicialização com o adaptador gráfico e seus monitores. Travamentos e reinicializações inesperadas os relacionam à versão do driver</value>
+  </data>
+  <data name="Core.Display.NoDriverResetsEmpty" xml:space="preserve">
+    <value>Nenhuma reinicialização do driver de vídeo foi registrada.</value>
+  </data>
+  <data name="Core.Display.BiosNoneOff" xml:space="preserve">
+    <value>Nenhuma saída de vídeo desativada no BIOS</value>
+  </data>
+  <data name="Core.Display.BiosNoSwitches" xml:space="preserve">
+    <value>O BIOS não possui opções de saída de vídeo</value>
+  </data>
+  <data name="Core.Display.BiosOffMeta" xml:space="preserve">
+    <value>Desativadas na configuração de firmware do PC: essas portas não exibem imagem até serem reativadas lá (somente leitura)</value>
+  </data>
+  <data name="Core.Display.ColorWaiting" xml:space="preserve">
+    <value>Aguardando os números de cor em {0}</value>
+  </data>
+  <data name="Core.Display.ColorNotChecked" xml:space="preserve">
+    <value>Números de cor não verificados em {0}</value>
+  </data>
+  <data name="Core.Display.ScreensCantBlankHere" xml:space="preserve">
+    <value>As telas não podem ser desligadas daqui.</value>
+  </data>
+  <data name="Core.Display.OutputWaiting" xml:space="preserve">
+    <value>Conecte um monitor em cada porta de vídeo por vez (HDMI, DisplayPort, USB-C, VGA, dock) e clique em Concluir.</value>
+  </data>
+  <data name="Core.Display.OutputAsk" xml:space="preserve">
+    <value>A imagem apareceu em cada uma? Responda Sim ou Não para cada porta.</value>
+  </data>
+  <data name="Core.Display.OutputPassedWarn" xml:space="preserve">
+    <value>Aprovado com avisos: {0} exibiram imagem</value>
+  </data>
+  <data name="Core.Display.OutputPassed" xml:space="preserve">
+    <value>Aprovado: {0} testadas, a imagem apareceu em cada uma.</value>
+  </data>
+  <data name="Core.Display.AnswerUnreadable" xml:space="preserve">
+    <value>Não foi possível ler a resposta de vídeo: {0}</value>
+  </data>
+  <data name="Core.Display.WindowsOnly" xml:space="preserve">
+    <value>Os monitores só podem ser lidos no Windows.</value>
+  </data>
+  <data name="Core.Display.EdidBadHeader" xml:space="preserve">
+    <value>A identidade do monitor (EDID) está danificada: não começa no formato EDID esperado</value>
+  </data>
+  <data name="Core.Display.EdidBadChecksum" xml:space="preserve">
+    <value>A identidade do monitor (EDID) falhou na soma de verificação</value>
+  </data>
+  <data name="Core.GpuMem.ListFailed" xml:space="preserve">
+    <value>Não foi possível listar os chips gráficos: {0}</value>
+  </data>
+  <data name="Core.GpuMem.NotSupportedNonWin" xml:space="preserve">
+    <value>Não compatível: nenhum chip gráfico com driver utilizável foi encontrado. Instale ou atualize o driver gráfico e tente novamente.</value>
+  </data>
+  <data name="Core.GpuMem.NotSupportedWin" xml:space="preserve">
+    <value>Não compatível: o Windows não disponibilizou nenhum chip gráfico para este aplicativo (apenas Driver Básico ou Área de Trabalho Remota)</value>
+  </data>
+  <data name="Core.GpuMem.NoneTested" xml:space="preserve">
+    <value>Nenhum chip gráfico pôde ser testado: {0}</value>
+  </data>
+  <data name="Core.GpuMem.PartialTested" xml:space="preserve">
+    <value>Sem erros, mas apenas {0} ({1} de {2}) puderam ser testados; feche outros aplicativos e jogos e execute novamente</value>
+  </data>
+  <data name="Core.GpuMem.DriverResetHeadline" xml:space="preserve">
+    <value>Falhou: o driver gráfico parou de responder durante o teste (dispositivo removido)</value>
+  </data>
+  <data name="Core.GpuMem.HungHeadline" xml:space="preserve">
+    <value>Falhou: o chip gráfico parou de responder durante o teste</value>
+  </data>
+  <data name="Core.GpuMem.OverheatedHeadline" xml:space="preserve">
+    <value>Interrompido cedo: o PC esquentou demais ({0} concluídos, sem erros até agora)</value>
+  </data>
+  <data name="Core.GpuMem.DriverResetNote" xml:space="preserve">
+    <value>O Windows reiniciou o driver gráfico durante o teste de memória ({0}). Atualize o driver gráfico e execute novamente; se continuar acontecendo, o hardware gráfico pode estar com defeito. Travamentos e reinicializações inesperadas mostra os registros.</value>
+  </data>
+  <data name="Core.GpuMem.HungNote" xml:space="preserve">
+    <value>Uma etapa do teste não terminou. Reinicie o PC, atualize o driver gráfico e execute novamente.</value>
+  </data>
+  <data name="Core.GpuMem.OverheatedNote" xml:space="preserve">
+    <value>O teste parou para proteger o PC. Verifique se as ventoinhas giram e se as saídas de ar não estão obstruídas, depois execute novamente.</value>
+  </data>
+  <data name="Core.GpuMem.PassedEmpty" xml:space="preserve">
+    <value>Cada valor lido correspondeu ao que foi gravado.</value>
+  </data>
+  <data name="Core.GpuMem.IntegratedMeta" xml:space="preserve">
+    <value>Gráficos integrados (compartilha a memória do PC, até {0} testados)</value>
+  </data>
+  <data name="Core.Npu.Code3" xml:space="preserve">
+    <value>O driver pode estar corrompido (código 3)</value>
+  </data>
+  <data name="Core.Npu.Code12" xml:space="preserve">
+    <value>Recursos livres insuficientes (código 12)</value>
+  </data>
+  <data name="Core.Npu.Code21" xml:space="preserve">
+    <value>O Windows está removendo este dispositivo (código 21)</value>
+  </data>
+  <data name="Core.Npu.Code24" xml:space="preserve">
+    <value>Dispositivo ausente ou nem todos os drivers instalados (código 24)</value>
+  </data>
+  <data name="Core.Npu.Code28" xml:space="preserve">
+    <value>Os drivers não estão instalados (código 28)</value>
+  </data>
+  <data name="Core.Npu.Code31" xml:space="preserve">
+    <value>O Windows não pode carregar os drivers (código 31)</value>
+  </data>
+  <data name="Core.Npu.Code37" xml:space="preserve">
+    <value>Falha ao inicializar o driver (código 37)</value>
+  </data>
+  <data name="Core.Npu.Code39" xml:space="preserve">
+    <value>O driver está corrompido ou ausente (código 39)</value>
+  </data>
+  <data name="Core.Npu.Code43" xml:space="preserve">
+    <value>O Windows interrompeu este dispositivo porque ele relatou problemas (código 43)</value>
+  </data>
+  <data name="Core.Npu.Code48" xml:space="preserve">
+    <value>Driver bloqueado ao iniciar (código 48)</value>
+  </data>
+  <data name="Core.Npu.Code52" xml:space="preserve">
+    <value>A assinatura do driver não pode ser verificada (código 52)</value>
+  </data>
+  <data name="Core.Office.SettingsUnreadable" xml:space="preserve">
+    <value>Não foi possível ler as configurações do Office neste PC.</value>
+  </data>
+  <data name="Core.Office.NoComAddins" xml:space="preserve">
+    <value>Nenhum suplemento COM está instalado no Office.</value>
+  </data>
+  <data name="Core.Office.OutlookLoadTimeExact" xml:space="preserve">
+    <value>O Outlook leva {0} carregando suplementos sempre que abre</value>
+  </data>
+  <data name="Core.Office.OutlookLoadTimeApprox" xml:space="preserve">
+    <value>O Outlook leva cerca de {0} carregando suplementos sempre que abre</value>
+  </data>
+  <data name="Core.Office.DisableAddinNote" xml:space="preserve">
+    <value>Desativar um suplemento remove seus botões e recursos desse aplicativo. O programa ao qual pertence continua instalado.</value>
+  </data>
+  <data name="Core.Office.AddinKeptOn" xml:space="preserve">
+    <value>Alguém optou por mantê-lo sempre ativado, então o {0} não o desativará sozinho quando estiver lento.</value>
+  </data>
+  <data name="Core.Office.FilesListFailed" xml:space="preserve">
+    <value>Não foi possível listar os arquivos de dados do Outlook.</value>
+  </data>
+  <data name="Core.Office.FileNearLimit" xml:space="preserve">
+    <value>Quase no limite de {0} do Outlook. Quando enche, o Outlook para de adicionar e-mails. Arquive ou exclua e-mails antigos.</value>
+  </data>
+  <data name="Core.Office.FileOnNetwork" xml:space="preserve">
+    <value>Está em uma pasta de rede. A Microsoft não oferece suporte a isso: é lento e pode corromper o arquivo. Mova-o para este PC.</value>
+  </data>
+  <data name="Core.Office.ArchiveVeryLarge" xml:space="preserve">
+    <value>Muito grande. O Outlook pode travar ao trabalhar com ele. Divida-o ou feche-o no Outlook quando não for necessário.</value>
+  </data>
+  <data name="Core.Office.MailboxVeryLarge" xml:space="preserve">
+    <value>Muito grande. O Outlook pode travar ao trabalhar com ele. Manter menos meses de e-mail offline reduz o tamanho.</value>
+  </data>
+  <data name="Core.Office.ArchiveOnNetworkHeadline" xml:space="preserve">
+    <value>Arquivo do Outlook em uma pasta de rede</value>
+  </data>
+  <data name="Core.Office.MailNotCached" xml:space="preserve">
+    <value>Os e-mails não são mantidos neste PC</value>
+  </data>
+  <data name="Core.Office.WholeMailboxDetail" xml:space="preserve">
+    <value>Toda a caixa de correio é copiada para este PC. No Outlook: Arquivo &gt; Configurações de Conta &gt; Configurações de Conta &gt; Alterar &gt; Email para manter offline.</value>
+  </data>
+  <data name="Core.Office.SharedFoldersDetail" xml:space="preserve">
+    <value>Caixas de correio de outras pessoas que esta conta pode abrir também são copiadas para este PC. No Outlook: Arquivo &gt; Configurações de Conta &gt; Configurações de Conta &gt; Alterar &gt; Mais Configurações &gt; Avançado.</value>
+  </data>
+  <data name="Core.Office.HeadersOnlyDetail" xml:space="preserve">
+    <value>O Outlook baixa cada mensagem ao abri-la, o que parece lento, e a busca ignora o texto das mensagens.</value>
+  </data>
+  <data name="Core.Hw.SystemReadFailed" xml:space="preserve">
+    <value>Não foi possível ler os detalhes do computador neste PC.</value>
+  </data>
+  <data name="Core.Hw.SystemUnavailable" xml:space="preserve">
+    <value>Os detalhes do computador não estão disponíveis neste PC.</value>
+  </data>
+  <data name="Core.Hw.CpuUnavailable" xml:space="preserve">
+    <value>Os detalhes do processador não estão disponíveis neste PC.</value>
+  </data>
+  <data name="Core.Hw.CpuReadFailed" xml:space="preserve">
+    <value>Não foi possível ler os detalhes do processador neste PC.</value>
+  </data>
+  <data name="Core.Hw.MemoryReadFailed" xml:space="preserve">
+    <value>Não foi possível ler os detalhes de memória neste PC.</value>
+  </data>
+  <data name="Core.Hw.MemoryUnavailable" xml:space="preserve">
+    <value>Os detalhes de memória não estão disponíveis neste PC.</value>
+  </data>
+  <data name="Core.Hw.LowMemoryNote" xml:space="preserve">
+    <value>Há menos de 8 GB de memória instalados. Atualizar para pelo menos 8 GB (16 GB recomendados) melhorará visivelmente a fluidez do Windows e da navegação.</value>
+  </data>
+  <data name="Core.Hw.DualChannelNote" xml:space="preserve">
+    <value>Adicionar um módulo compatível ativaria a memória em canal duplo.</value>
+  </data>
+  <data name="Core.Hw.StorageReadFailed" xml:space="preserve">
+    <value>Não foi possível ler os detalhes de armazenamento neste PC.</value>
+  </data>
+  <data name="Core.Hw.StorageUnavailable" xml:space="preserve">
+    <value>Os detalhes de armazenamento não estão disponíveis neste PC.</value>
+  </data>
+  <data name="Core.Hw.GraphicsReadFailed" xml:space="preserve">
+    <value>Não foi possível ler os detalhes gráficos neste PC.</value>
+  </data>
+  <data name="Core.Hw.GraphicsUnavailable" xml:space="preserve">
+    <value>Os detalhes gráficos não estão disponíveis neste PC.</value>
+  </data>
+  <data name="Core.Hw.NetworkReadFailed" xml:space="preserve">
+    <value>Não foi possível ler os detalhes do adaptador de rede neste PC.</value>
+  </data>
+  <data name="Core.Hw.NetworkUnavailable" xml:space="preserve">
+    <value>Os detalhes do adaptador de rede não estão disponíveis neste PC.</value>
+  </data>
+  <data name="Core.Hw.BiosReadFailed" xml:space="preserve">
+    <value>Não foi possível ler os detalhes do BIOS neste PC.</value>
+  </data>
+  <data name="Core.Hw.BiosUnavailable" xml:space="preserve">
+    <value>Os detalhes do BIOS não estão disponíveis neste PC.</value>
+  </data>
+  <data name="Core.Startup.ImpactNote" xml:space="preserve">
+    <value>O impacto é estimado com base na memória que cada programa usa agora, não medido na inicialização.</value>
+  </data>
+  <data name="Core.Startup.ReadFailed" xml:space="preserve">
+    <value>Não foi possível ler o que inicia com o Windows neste PC.</value>
+  </data>
+  <data name="Core.Startup.TasksMeta" xml:space="preserve">
+    <value>Tarefas executadas ao entrar ou iniciar o Windows, exceto as do próprio Windows</value>
+  </data>
+  <data name="Core.Startup.TasksEmpty" xml:space="preserve">
+    <value>Nenhuma outra tarefa é executada ao entrar ou iniciar o Windows.</value>
+  </data>
+  <data name="Core.Startup.ServicesMeta" xml:space="preserve">
+    <value>Serviços automáticos, exceto os do Windows e da Microsoft</value>
+  </data>
+  <data name="Core.Startup.ServicesEmpty" xml:space="preserve">
+    <value>Nenhum outro serviço foi adicionado a este PC.</value>
+  </data>
+  <data name="Core.Startup.ServicesNote" xml:space="preserve">
+    <value>Drivers e aplicativos costumam precisar de seus serviços. A verificação de Serviços lista todos, inclusive os do Windows.</value>
+  </data>
+  <data name="Core.Startup.KnownExtrasNoneStart" xml:space="preserve">
+    <value>Há extras conhecidos instalados, mas nenhum inicia com o Windows</value>
+  </data>
+  <data name="Core.Startup.FlaggedMeta" xml:space="preserve">
+    <value>Testes, promoções e extras do fabricante que costumam vir pré-instalados</value>
+  </data>
+  <data name="Core.Startup.FlaggedEmpty" xml:space="preserve">
+    <value>Nenhum teste ou extra conhecido do fabricante inicia com este PC.</value>
+  </data>
+  <data name="Core.Startup.DisableNote" xml:space="preserve">
+    <value>Desativar um item apenas impede que ele inicie sozinho. Desfazer o ativa novamente. </value>
+  </data>
+  <data name="Core.Startup.UninstallNote" xml:space="preserve">
+    <value>Desinstalar remove o programa, e Desfazer não pode trazê-lo de volta. </value>
+  </data>
+  <data name="Core.Startup.SecurityNotDisabled" xml:space="preserve">
+    <value>Não é desativado aqui porque uma proteção parcialmente parada pode deixar o PC desprotegido. </value>
+  </data>
+  <data name="Core.Startup.UninstallInSettings" xml:space="preserve">
+    <value>Desinstale em Configurações &gt; Aplicativos: o desinstalador faz perguntas, então alguém precisa estar no PC.</value>
+  </data>
+  <data name="Core.Startup.RunOnceDetail" xml:space="preserve">
+    <value>Executa uma vez no próximo login e depois o Windows o remove.</value>
+  </data>
+  <data name="Core.Startup.UnsignedDetail" xml:space="preserve">
+    <value>O programa não possui assinatura digital, portanto não é possível confirmar o fabricante.</value>
+  </data>
+  <data name="Core.Startup.BloatTrialPrefix" xml:space="preserve">
+    <value>Frequentemente pré-instalado como avaliação. </value>
+  </data>
+  <data name="Core.Startup.BloatWebAdvisor" xml:space="preserve">
+    <value>Uma extensão de navegador que alerta sobre sites arriscados, muitas vezes instalada com outros programas. Não é um antivírus.</value>
+  </data>
+  <data name="Core.Startup.BloatAntivirusTrial" xml:space="preserve">
+    <value>Se ninguém paga por ele, desinstale-o: a Segurança do Windows protegerá o PC.</value>
+  </data>
+  <data name="Core.Startup.BloatWildTangent" xml:space="preserve">
+    <value>Uma loja pré-instalada de jogos de avaliação.</value>
+  </data>
+  <data name="Core.Startup.BloatNoSub" xml:space="preserve">
+    <value>Sem assinatura, não faz nada.</value>
+  </data>
+  <data name="Core.Startup.BloatAd" xml:space="preserve">
+    <value>Um anúncio pré-instalado pelo fabricante do PC.</value>
+  </data>
+  <data name="Core.Startup.BloatPowerEngage" xml:space="preserve">
+    <value>Exibe lembretes de registro e ofertas do fabricante da impressora ou do PC.</value>
+  </data>
+  <data name="Core.Startup.BloatAppStore" xml:space="preserve">
+    <value>Uma loja pré-instalada que sugere aplicativos.</value>
+  </data>
+  <data name="Core.Startup.BloatLenovoNow" xml:space="preserve">
+    <value>Exibe ofertas da Lenovo e lembretes de registro.</value>
+  </data>
+  <data name="Core.Startup.BloatAsusGiftbox" xml:space="preserve">
+    <value>Sugere aplicativos e ofertas da ASUS.</value>
+  </data>
+  <data name="Core.Startup.BloatHpJumpStart" xml:space="preserve">
+    <value>Aplicativo de boas-vindas da HP: dicas de configuração, ofertas e registro.</value>
+  </data>
+  <data name="Core.Startup.BloatAcerJumpstart" xml:space="preserve">
+    <value>Aplicativo de boas-vindas da Acer: aplicativos sugeridos e ofertas.</value>
+  </data>
+  <data name="Core.Startup.BloatHpSupportAssistant" xml:space="preserve">
+    <value>Procura atualizações da HP e exibe mensagens de suporte. Continua funcionando quando você abre.</value>
+  </data>
+  <data name="Core.Startup.BloatLenovoVantage" xml:space="preserve">
+    <value>Aplicativo de atualizações e configurações da Lenovo. Continua funcionando quando você abre.</value>
+  </data>
+  <data name="Core.Startup.BloatDellSupportAssist" xml:space="preserve">
+    <value>Verifica o PC e sugere atualizações e planos de suporte da Dell. Continua funcionando quando você abre.</value>
+  </data>
+  <data name="Core.Startup.BloatDellDataVault" xml:space="preserve">
+    <value>Coleta dados de hardware para o Dell SupportAssist.</value>
+  </data>
+  <data name="Core.Startup.BloatDellDigitalDelivery" xml:space="preserve">
+    <value>Baixa softwares comprados com o PC. Não é mais necessário após a instalação.</value>
+  </data>
+  <data name="Core.Startup.BloatMyAsus" xml:space="preserve">
+    <value>Aplicativo de suporte e configurações da ASUS. Continua funcionando quando você abre.</value>
+  </data>
+  <data name="Core.Startup.BloatArmouryCrate" xml:space="preserve">
+    <value>Aplicativo da ASUS para iluminação e perfis de jogos. A iluminação pode voltar ao padrão até ser aberto.</value>
+  </data>
+  <data name="Core.Startup.BloatAsusLiveUpdate" xml:space="preserve">
+    <value>Um atualizador antigo da ASUS, substituído pelo MyASUS.</value>
+  </data>
+  <data name="Core.Startup.BloatAcerCareCenter" xml:space="preserve">
+    <value>Aplicativo de verificação e atualização da Acer. Continua funcionando quando você abre.</value>
+  </data>
+  <data name="Core.Startup.AnswerUnreadable" xml:space="preserve">
+    <value>Não foi possível ler a resposta de inicialização: {0}</value>
+  </data>
+  <data name="Core.Startup.WindowsOnly" xml:space="preserve">
+    <value>Os aplicativos de inicialização só podem ser lidos no Windows.</value>
+  </data>
+  <data name="Core.Startup.FoldersUnreadable" xml:space="preserve">
+    <value>Não foi possível ler as pastas de inicialização: {0}</value>
+  </data>
+  <data name="Core.Startup.UninstallNotAllowed" xml:space="preserve">
+    <value>Este não é um programa que este aplicativo possa desinstalar.</value>
+  </data>
+  <data name="Core.Startup.UninstallReadFailed" xml:space="preserve">
+    <value>Não foi possível ler os programas instalados, então nada foi alterado.</value>
+  </data>
+  <data name="Core.Storage.NoSurfaceScanRun" xml:space="preserve">
+    <value>Nenhuma verificação de superfície do disco {0} foi executada.</value>
+  </data>
+  <data name="Core.Storage.DiskStoppedAnswering" xml:space="preserve">
+    <value>O disco parou de responder ({0}, erro {1}).</value>
+  </data>
+  <data name="Core.Storage.SurfaceAgentTooOld" xml:space="preserve">
+    <value>O Agente neste PC é muito antigo para a verificação de superfície. Atualize o RPCD e execute novamente.</value>
+  </data>
+  <data name="Core.Storage.AgentTimeout" xml:space="preserve">
+    <value>O Agente não respondeu a tempo.</value>
+  </data>
+  <data name="Core.Storage.SurfaceAgentFailed" xml:space="preserve">
+    <value>A verificação do Agente falhou (código de saída {0}).</value>
+  </data>
+  <data name="Core.Storage.SurfaceAnswerInvalid" xml:space="preserve">
+    <value>A resposta do Agente não era um status de verificação.</value>
+  </data>
+  <data name="Core.Storage.NoDiskNumber" xml:space="preserve">
+    <value>O Windows não atribui um número de disco legível a esta unidade.</value>
+  </data>
+  <data name="Core.Storage.SomeDisksSlow" xml:space="preserve">
+    <value>Alguns discos têm áreas lentas ou fracas</value>
+  </data>
+  <data name="Core.Storage.StartingSurfaceScan" xml:space="preserve">
+    <value>Iniciando a verificação de superfície do disco {0}…</value>
+  </data>
+  <data name="Core.Storage.AgentStoppedAnsweringScan" xml:space="preserve">
+    <value>O Agente parou de responder sobre a verificação.</value>
+  </data>
+  <data name="Core.Storage.ReadingDiskProgress" xml:space="preserve">
+    <value>Lendo disco {0}: {1} de {2} blocos · {3} ilegíveis · {4} lentos</value>
+  </data>
+  <data name="Core.Storage.SurfaceNeedsAdmin" xml:space="preserve">
+    <value>A verificação de superfície lê o disco bruto, o que exige direitos de administrador. </value>
+  </data>
+  <data name="Core.Storage.SurfaceReadOnlyNote" xml:space="preserve">
+    <value>Somente leitura: a verificação nunca grava no disco e ignora o cache do Windows para que ele não esconda erros.</value>
+  </data>
+  <data name="Core.Storage.SurfaceStoppedEarly" xml:space="preserve">
+    <value>A verificação parou antes de terminar.</value>
+  </data>
+  <data name="Core.Storage.NoPreviousWindows" xml:space="preserve">
+    <value>Não há nenhuma instalação anterior do Windows neste PC.</value>
+  </data>
+  <data name="Core.Storage.PrevWinNeedsAgent" xml:space="preserve">
+    <value>Remover a instalação anterior do Windows requer o Agente. </value>
+  </data>
+  <data name="Core.Storage.PrevWinSetupFailed" xml:space="preserve">
+    <value>O Agente não conseguiu configurar a limpeza do Windows: {0}</value>
+  </data>
+  <data name="Core.Storage.PrevWinCleanmgrFailed" xml:space="preserve">
+    <value>O Agente não conseguiu executar a Limpeza de Disco do Windows. Ele pode estar desatualizado; atualize o RPCD e tente novamente.</value>
+  </data>
+  <data name="Core.Storage.PrevWinRemovedFreed" xml:space="preserve">
+    <value>O Windows removeu a instalação anterior e liberou {0}.</value>
+  </data>
+  <data name="Core.Storage.PrevWinRemoved" xml:space="preserve">
+    <value>O Windows removeu a instalação anterior do Windows.</value>
+  </data>
+  <data name="Core.Storage.PrevWinTimeout" xml:space="preserve">
+    <value>A Limpeza de Disco do Windows ainda estava em execução após {0} minutos{1}. Execute novamente para terminar de remover Windows.old.</value>
+  </data>
+  <data name="Core.Storage.PrevWinPartial" xml:space="preserve">
+    <value>A Limpeza de Disco liberou {0}, mas parte de Windows.old ainda está lá. Reinicie o PC e execute novamente para remover o restante.</value>
+  </data>
+  <data name="Core.Storage.PrevWinNotRemoved" xml:space="preserve">
+    <value>A Limpeza de Disco não removeu Windows.old. Reinicie o PC e tente novamente, ou remova em Configurações &gt; Sistema &gt; Armazenamento &gt; Arquivos temporários.</value>
+  </data>
+  <data name="Core.Storage.SelfTestDiskCantAsk" xml:space="preserve">
+    <value>Não é possível solicitar autoteste ao disco {0}.</value>
+  </data>
+  <data name="Core.Storage.SelfTestDiskAbortFailed" xml:space="preserve">
+    <value>O disco {0} não cancelou o autoteste: {1}</value>
+  </data>
+  <data name="Core.Storage.SelfTestDiskUnsupported" xml:space="preserve">
+    <value>O disco {0} não pode executar um autoteste: {1}</value>
+  </data>
+  <data name="Core.Storage.SelfTestDiskAlreadyRunning" xml:space="preserve">
+    <value>O disco {0} já está executando um autoteste ({1}% concluído).</value>
+  </data>
+  <data name="Core.Storage.SelfTestDiskStartFailed" xml:space="preserve">
+    <value>O disco {0} não iniciou o autoteste ({1}): {2}</value>
+  </data>
+  <data name="Core.Storage.SelfTestNeedsAgent" xml:space="preserve">
+    <value>Requer o Agente: o autoteste da unidade exige direitos de administrador, que apenas o Agente possui. Instale o Agente (ou ative o Modo de Reparo de Administrador) e execute novamente.</value>
+  </data>
+  <data name="Core.Storage.SelfTestNoDrives" xml:space="preserve">
+    <value>O Windows não informou nenhuma unidade para testar.</value>
+  </data>
+  <data name="Core.Storage.SelfTestNoneChosenSupported" xml:space="preserve">
+    <value>Nenhuma das unidades escolhidas pode executar um autoteste.</value>
+  </data>
+  <data name="Core.Storage.SelfTestNoLogEmpty" xml:space="preserve">
+    <value>A unidade não mantém um log de autoteste que o Windows possa ler.</value>
+  </data>
+  <data name="Core.Storage.SelfTestEarlierFailureHeadline" xml:space="preserve">
+    <value>Não testado desta vez; o log mostra um autoteste {0} com falha em {1}</value>
+  </data>
+  <data name="Core.Storage.SelfTestNeverRunEmpty" xml:space="preserve">
+    <value>Nenhum autoteste foi executado nesta unidade ainda.</value>
+  </data>
+  <data name="Core.Storage.SelfTestStartErrorNote" xml:space="preserve">
+    <value>Execute o teste novamente; se continuar falhando, o controlador da unidade pode não estar repassando o comando.</value>
+  </data>
+  <data name="Core.Storage.SelfTestLostStopped" xml:space="preserve">
+    <value>O {0} estava apenas em {1}% após {2} e foi interrompido</value>
+  </data>
+  <data name="Core.Storage.SelfTestLostNoFinish" xml:space="preserve">
+    <value>O {0} não informou a conclusão; execute novamente</value>
+  </data>
+  <data name="Core.Storage.SelfTestLostNote" xml:space="preserve">
+    <value>Algumas unidades interrompem o autoteste quando estão ocupadas. Execute novamente com o PC ocioso. A integridade da unidade mostra se há problemas relatados.</value>
+  </data>
+  <data name="Core.Storage.SelfTestNoResult" xml:space="preserve">
+    <value>O {0} terminou sem resultado no log da unidade; execute novamente</value>
+  </data>
+  <data name="Core.Storage.SelfTestFaultNote" xml:space="preserve">
+    <value>A unidade encontrou uma falha interna. Faça backup imediatamente e substitua-a. A integridade da unidade mostra os detalhes SMART.</value>
+  </data>
+  <data name="Core.Storage.SelfTestInterruptedNote" xml:space="preserve">
+    <value>Uma reinicialização, suspensão ou redefinição da unidade interrompe o autoteste. Mantenha o PC ligado e ativo enquanto ele executa.</value>
+  </data>
+  <data name="Core.Storage.SelfTestEarlierFailureNote" xml:space="preserve">
+    <value>Uma falha anterior pode indicar um defeito intermitente. Faça backup da unidade e execute o teste estendido.</value>
+  </data>
+  <data name="Core.Storage.SelfTestAgentExitCode" xml:space="preserve">
+    <value>O Agente respondeu com o código de saída {0}.</value>
+  </data>
+  <data name="Core.Storage.SelfTestAgentAnswerInvalid" xml:space="preserve">
+    <value>Não foi possível ler a resposta do Agente.</value>
+  </data>
+  <data name="Core.Storage.SelfTestCantAsk" xml:space="preserve">
+    <value>Não foi possível solicitar autoteste à unidade: {0}</value>
+  </data>
+  <data name="Core.Storage.SelfTestBusUsb" xml:space="preserve">
+    <value>A unidade está conectada via USB: a ponte USB não repassa comandos de autoteste. Conecte internamente (SATA ou M.2) para testar.</value>
+  </data>
+  <data name="Core.Storage.SelfTestBusRaid" xml:space="preserve">
+    <value>A unidade está atrás de uma controladora RAID (ou Intel RST em modo RAID), que não repassa comandos de autoteste. Use a ferramenta do fabricante RAID.</value>
+  </data>
+  <data name="Core.Storage.SelfTestBusVirtual" xml:space="preserve">
+    <value>Este é um disco virtual (VHD ou disco de máquina virtual), que não possui autoteste.</value>
+  </data>
+  <data name="Core.Storage.SelfTestBusSpaces" xml:space="preserve">
+    <value>Este é um disco virtual de Espaços de Armazenamento. Teste as unidades físicas do pool.</value>
+  </data>
+  <data name="Core.Storage.SelfTestBusNetwork" xml:space="preserve">
+    <value>Este é um disco de rede ou SAN; teste-o a partir do sistema de armazenamento.</value>
+  </data>
+  <data name="Core.Storage.SelfTestBusUfs" xml:space="preserve">
+    <value>O armazenamento UFS não possui autoteste ATA ou NVMe repassado pelo Windows.</value>
+  </data>
+  <data name="Core.Storage.SelfTestNoNvmeLog" xml:space="preserve">
+    <value>O Windows não retornou o log de autoteste da unidade{0}. É necessário Windows 10 versão 1903 ou posterior.</value>
+  </data>
+  <data name="Core.Storage.SelfTestDescInterruptedReset" xml:space="preserve">
+    <value>Interrompido por uma redefinição ou reinicialização</value>
+  </data>
+  <data name="Core.Storage.SelfTestDescFailedUnknown" xml:space="preserve">
+    <value>Falhou (a unidade não informou qual parte)</value>
+  </data>
+  <data name="Core.Storage.SelfTestDescFailedSegment" xml:space="preserve">
+    <value>Falhou: um ou mais segmentos de teste</value>
+  </data>
+  <data name="Core.Storage.SelfTestPowerPlanUnreadable" xml:space="preserve">
+    <value>Não foi possível ler o plano de energia ativo.</value>
+  </data>
+  <data name="Core.Storage.SelfTestPowerSaveFailed" xml:space="preserve">
+    <value>Não foi possível salvar as configurações de energia antes, então não foram alteradas.</value>
+  </data>
+  <data name="Core.Storage.SelfTestPowerHoldReason" xml:space="preserve">
+    <value>Remote PC Diagnostics: uma unidade está executando autoteste</value>
+  </data>
+  <data name="Core.Storage.SelfTestNvmeCmdFailed" xml:space="preserve">
+    <value>O Windows não enviou o comando para a unidade (erro {0}; é necessário Windows 10 versão 1903 ou posterior)</value>
+  </data>
+  <data name="Core.Storage.SelfTestSmartReadFailed" xml:space="preserve">
+    <value>Falha em SMART READ DATA (o SMART pode estar desativado no BIOS)</value>
+  </data>
+  <data name="Core.Storage.CleanNuGetTitle" xml:space="preserve">
+    <value>Cache de downloads do NuGet e versões antigas de pacotes</value>
+  </data>
+  <data name="Core.Storage.CleanNpmDesc" xml:space="preserve">
+    <value>Remove pacotes baixados no cache do npm sem uso há 30 dias. O npm baixa novamente quando um projeto precisar.</value>
+  </data>
+  <data name="Core.Storage.CleanGrokTitle" xml:space="preserve">
+    <value>Sessões e downloads antigos do Grok CLI (mais de 30 dias)</value>
+  </data>
+  <data name="Core.Storage.CleanGrokDesc" xml:space="preserve">
+    <value>Remove histórico de sessões e downloads do Grok CLI em ~/.grok sem alteração há 30 dias. Os worktrees em ~/.grok/worktrees nunca são tocados.</value>
+  </data>
+  <data name="Core.Storage.CleanCodexDesc" xml:space="preserve">
+    <value>Remove as cópias de backup que o Codex mantém de runtimes anteriores (codex-primary-runtime.previous-*). O runtime atual é mantido.</value>
+  </data>
+  <data name="Core.Storage.CleanCopilotDesc" xml:space="preserve">
+    <value>Limpa o cache web do aplicativo Copilot. Login e conversas não são afetados; o aplicativo baixa o necessário novamente.</value>
+  </data>
+  <data name="Core.Storage.CleanPlaywrightTitle" xml:space="preserve">
+    <value>Navegadores de teste do Playwright sem uso há 60 dias</value>
+  </data>
+  <data name="Core.Storage.CleanVsCodeTitle" xml:space="preserve">
+    <value>Versões antigas do VS Code, instaladores de extensões e relatórios de falha</value>
+  </data>
+  <data name="Core.Storage.CleanVsCodeDesc" xml:space="preserve">
+    <value>Remove cópias de versões antigas do VS Code, instaladores já instalados (CachedExtensionVSIXs) e relatórios antigos (Crashpad). A versão atual, configurações e extensões não são tocadas.</value>
+  </data>
+  <data name="Core.Storage.CleanVsCodeExtTitle" xml:space="preserve">
+    <value>Versões antigas de extensões do VS Code e instalações com falha</value>
+  </data>
+  <data name="Core.Storage.CleanVsCodeExtDesc" xml:space="preserve">
+    <value>Remove cópias antigas de extensões do VS Code substituídas e pastas de instalações com falha há mais de 7 dias. O VS Code inicia um pouco mais rápido. Extensões instaladas nunca são removidas.</value>
+  </data>
+  <data name="Core.Storage.CleanOneDriveTitle" xml:space="preserve">
+    <value>Logs de diagnóstico do OneDrive (mais de 30 dias)</value>
+  </data>
+  <data name="Core.Storage.CleanOneDriveDesc" xml:space="preserve">
+    <value>Remove arquivos de log de diagnóstico do OneDrive com mais de 30 dias. Seus arquivos e configurações de sincronização não são tocados.</value>
+  </data>
+  <data name="Core.Storage.CleanNewOutlookTitle" xml:space="preserve">
+    <value>Logs e caches web do novo Outlook (mais de 30 dias)</value>
+  </data>
+  <data name="Core.Storage.CleanNewOutlookDesc" xml:space="preserve">
+    <value>Remove logs e caches web do novo Outlook com mais de 30 dias. E-mails, calendário, anexos e configurações não são tocados.</value>
+  </data>
+  <data name="Core.Storage.CleanCrashDumpsDesc" xml:space="preserve">
+    <value>Remove despejos de memória salvos pelo Windows quando aplicativos travaram. Os dos últimos 7 dias são mantidos para análise.</value>
+  </data>
+  <data name="Core.Storage.CleanWebViewTitle" xml:space="preserve">
+    <value>Caches web de aplicativos da Loja (mais de 60 dias)</value>
+  </data>
+  <data name="Core.Storage.CleanWebViewDesc" xml:space="preserve">
+    <value>Remove caches de páginas web com mais de 60 dias dentro de aplicativos da Loja (Edge WebView). Dados e logins não são tocados.</value>
+  </data>
+  <data name="Core.Storage.CleanOutlookOstTitle" xml:space="preserve">
+    <value>Cópia offline não utilizada da caixa de correio do Outlook clássico (.ost)</value>
+  </data>
+  <data name="Core.Storage.CleanOfficeLocksDesc" xml:space="preserve">
+    <value>Remove arquivos de bloqueio residuais (~$Normal.dotm e similares) na pasta de modelos do Office. Apenas arquivos minúsculos com mais de um dia são removidos; modelos e documentos não são tocados.</value>
+  </data>
+  <data name="Core.Storage.CleanOfficeAppLabel" xml:space="preserve">
+    <value>Word, Excel ou outro aplicativo do Office</value>
+  </data>
+  <data name="Core.Storage.CleanWindowsOldDesc" xml:space="preserve">
+    <value>Usa a Limpeza de Disco do Windows («Instalações anteriores do Windows») pelo Agente. Libera muito espaço em disco, mas não será mais possível voltar à versão anterior do Windows. Opcional.</value>
+  </data>
+  <data name="Core.Storage.CleanWinUpdateTitle" xml:space="preserve">
+    <value>Arquivos antigos de download do Windows Update (mais de 14 dias)</value>
+  </data>
+  <data name="Core.Storage.CleanBrowserCacheTitle" xml:space="preserve">
+    <value>Caches antigos de sites do {0} (sem uso há 60 dias)</value>
+  </data>
+  <data name="Core.Storage.GrokWorktreesTitle" xml:space="preserve">
+    <value>Worktrees de agentes do Grok (não excluídos automaticamente)</value>
+  </data>
+  <data name="Core.Storage.GrokWorktreesDesc" xml:space="preserve">
+    <value>Cópias de projetos criadas pelo Grok para seus agentes em ~/.grok/worktrees. Podem conter trabalho não salvo e exigem revisão antes de excluir; esta limpeza nunca os toca.</value>
+  </data>
+  <data name="Core.Storage.CleanSuggestionDetail" xml:space="preserve">
+    <value>Libera cerca de {0}. {1} Arquivos excluídos não podem ser restaurados.</value>
+  </data>
+  <data name="Core.Storage.CleanSkippedAppOpen" xml:space="preserve">
+    <value>Ignorado: {0} está aberto, então nada foi excluído. Feche-o e execute novamente.</value>
+  </data>
+  <data name="Core.Storage.ThrottleBattery" xml:space="preserve">
+    <value>Na bateria em {0}%: lendo lentamente até o PC ser conectado à tomada.</value>
+  </data>
+  <data name="Core.Storage.ThrottleTemp" xml:space="preserve">
+    <value>A unidade está a {0} °C (aviso {1} °C): lendo lentamente até esfriar.</value>
+  </data>
+  <data name="Core.Stress.DiskNotEnoughSpace" xml:space="preserve">
+    <value>Espaço livre insuficiente para testar</value>
+  </data>
+  <data name="Core.Stress.DiskPassedExplain" xml:space="preserve">
+    <value>A unidade leu e gravou dados corretamente em velocidade normal.</value>
+  </data>
+  <data name="Core.Stress.DiskSlowExplain" xml:space="preserve">
+    <value>A unidade funciona, mas está mais lenta que o esperado. Isso é normal em discos rígidos antigos; caso contrário, pode estar desgastada ou muito cheia.</value>
+  </data>
+  <data name="Core.Stress.DiskDataErrorsExplain" xml:space="preserve">
+    <value>Os dados lidos não corresponderam ao que foi gravado. Faça backup dos seus arquivos e leve a unidade para verificação.</value>
+  </data>
+  <data name="Core.Stress.DiskFullExplain" xml:space="preserve">
+    <value>A unidade está cheia demais para testar com segurança. Libere espaço e tente novamente.</value>
+  </data>
+  <data name="Core.Stress.DiskErrorExplain" xml:space="preserve">
+    <value>Algo deu errado ao testar a unidade. Tente novamente ou escolha outra unidade.</value>
+  </data>
+  <data name="Core.Stress.GpuPassedExplain" xml:space="preserve">
+    <value>Seu chip gráfico trabalhou duro durante todo o teste e todas as respostas foram corretas.</value>
+  </data>
+  <data name="Core.Stress.GpuErrorsExplain" xml:space="preserve">
+    <value>Seu chip gráfico retornou respostas erradas sob carga. Isso pode causar travamentos ou falhas visuais. Atualize o driver gráfico; se persistir, o hardware pode estar com defeito.</value>
+  </data>
+  <data name="Core.Stress.GpuDriverResetExplain" xml:space="preserve">
+    <value>A tela pode ter piscado enquanto o {0} reiniciava o driver gráfico. Isso pode ser causado por driver desatualizado, superaquecimento ou problema de hardware. Atualize o driver e teste novamente.</value>
+  </data>
+  <data name="Core.Stress.GpuErrorExplain" xml:space="preserve">
+    <value>Algo deu errado ao testar o chip gráfico. Tente novamente.</value>
+  </data>
+  <data name="Core.Stress.NetBlockedChecks" xml:space="preserve">
+    <value>Seu PC acessa a internet, mas esta rede bloqueia os testes de estabilidade, então apenas velocidade e erros do adaptador foram medidos.</value>
+  </data>
+  <data name="Core.Stress.NetStable" xml:space="preserve">
+    <value>Sua conexão permaneceu estável durante todo o teste.</value>
+  </data>
+  <data name="Core.Stress.NetSomeLoss" xml:space="preserve">
+    <value>Alguns pacotes não chegaram. Você pode notar breves engasgos em chamadas de vídeo ou jogos.</value>
+  </data>
+  <data name="Core.Stress.NetUnstable" xml:space="preserve">
+    <value>Sua conexão caiu ou ficou muito lenta durante o teste. Aproxime-se do roteador, use um cabo ou reinicie o roteador.</value>
+  </data>
+  <data name="Core.Stress.NetRouterOnly" xml:space="preserve">
+    <value>Seu PC alcança o roteador, mas não a internet. Tente reiniciar o roteador ou contate seu provedor de internet.</value>
+  </data>
+  <data name="Core.Stress.NetDisconnected" xml:space="preserve">
+    <value>Seu PC não está conectado a uma rede. Verifique o Wi-Fi ou o cabo de rede.</value>
+  </data>
+  <data name="Core.Stress.NetErrorExplain" xml:space="preserve">
+    <value>Algo deu errado ao testar a conexão. Tente novamente.</value>
+  </data>
+  <data name="Core.Stress.MemStillScheduled" xml:space="preserve">
+    <value>O Windows ainda mantém o teste de memória agendado para a próxima inicialização: {0}</value>
+  </data>
+  <data name="Core.Stress.MemRequestSaveFailed" xml:space="preserve">
+    <value>Não foi possível salvar a solicitação do teste de memória: {0}</value>
+  </data>
+  <data name="Core.Stress.MemNoBootTest" xml:space="preserve">
+    <value>Esta versão do Windows não possui teste de memória na inicialização.</value>
+  </data>
+  <data name="Core.Stress.MemNoBootManagerEntry" xml:space="preserve">
+    <value>O gerenciador de inicialização deste PC não possui o teste de memória do Windows: {0}</value>
+  </data>
+  <data name="Core.Stress.MemMixRefused" xml:space="preserve">
+    <value>O Windows não aceitou o teste {0}: {1}</value>
+  </data>
+  <data name="Core.Stress.MemScheduleFailed" xml:space="preserve">
+    <value>O Windows não configurou o teste de memória para a próxima inicialização: {0}</value>
+  </data>
+  <data name="Core.Stress.MemAgentFailed" xml:space="preserve">
+    <value>A solicitação de teste de memória do Agente falhou (código de saída {0}).</value>
+  </data>
+  <data name="Core.Stress.MemBootNoErrors" xml:space="preserve">
+    <value>O teste de memória na inicialização do Windows verificou a memória antes de iniciar e não encontrou problemas.</value>
+  </data>
+  <data name="Core.Stress.MemBootErrors" xml:space="preserve">
+    <value>O teste de memória na inicialização do Windows encontrou memória com defeito. Isso causa travamentos e perda de trabalho: leve para verificação ou troca.</value>
+  </data>
+  <data name="Core.Stress.MemFastStartupWarn" xml:space="preserve">
+    <value>A Inicialização Rápida está ativada, então Desligar e ligar novamente pula o teste. Use Reiniciar.</value>
+  </data>
+  <data name="Core.Stress.MemExtendedWarn" xml:space="preserve">
+    <value>O teste estendido pode levar várias horas em um PC com muita memória. Mantenha-o na tomada.</value>
+  </data>
+  <data name="Core.Stress.MemCouldNotSet" xml:space="preserve">
+    <value>Não foi possível configurar o teste de memória na inicialização: {0}</value>
+  </data>
+  <data name="Core.Stress.MemScheduledNextRestart" xml:space="preserve">
+    <value>O teste de memória na inicialização está agendado para a próxima reinicialização do Windows.</value>
+  </data>
+  <data name="Core.Stress.MemRestarting60s" xml:space="preserve">
+    <value>O PC reinicia em 60 segundos e executa o teste de memória antes de iniciar o Windows. Ele reinicia sozinho ao terminar e o aplicativo mostra o resultado após o login.</value>
+  </data>
+  <data name="Core.Stress.MemRestartNotScheduled" xml:space="preserve">
+    <value>O teste está agendado para o próximo reinício, mas não foi possível agendar a reinicialização</value>
+  </data>
+  <data name="Core.Stress.MemCouldNotCancel" xml:space="preserve">
+    <value>Não foi possível cancelar o teste de memória na inicialização: {0}</value>
+  </data>
+  <data name="Core.Stress.MemCancelled" xml:space="preserve">
+    <value>O teste de memória na inicialização não será executado.</value>
+  </data>
+  <data name="Core.Usb.SpeedHigh" xml:space="preserve">
+    <value>Alta velocidade, USB 2 (480 Mbps)</value>
+  </data>
+  <data name="Core.Usb.SpeedSuperPlusUsb4" xml:space="preserve">
+    <value>SuperSpeed+ via USB4 (10 Gbps ou mais)</value>
+  </data>
+  <data name="Core.Usb.SpeedSuperPlus" xml:space="preserve">
+    <value>SuperSpeed+, USB 3 (10 Gbps ou mais)</value>
+  </data>
+  <data name="Core.Usb.CheckFailed" xml:space="preserve">
+    <value>Não foi possível verificar as portas e dispositivos USB: {0}</value>
+  </data>
+  <data name="Core.Usb.DevicesReadFailed" xml:space="preserve">
+    <value>Não foi possível ler os dispositivos USB: {0}</value>
+  </data>
+  <data name="Core.Usb.SlowLinkMeta" xml:space="preserve">
+    <value>Um dispositivo USB 3 em uma conexão USB 2: tente outra porta ou cabo, ou conecte diretamente em vez de usar um hub</value>
+  </data>
+  <data name="Core.Usb.SpeedOkMeta" xml:space="preserve">
+    <value>Dispositivos USB 3 em conexões USB 3</value>
+  </data>
+  <data name="Core.Usb.SpeedEmpty" xml:space="preserve">
+    <value>Nenhum dispositivo está operando abaixo da sua velocidade.</value>
+  </data>
+  <data name="Core.Usb.HubsMeta" xml:space="preserve">
+    <value>Portas em uso conta as portas do hub com dispositivo conectado, incluindo a metade USB 2 oculta de cada porta USB 3</value>
+  </data>
+  <data name="Core.Usb.DocksMeta" xml:space="preserve">
+    <value>Dispositivos agrupados pelo dock ou hub. Vários desconectando juntos indicam problema no dock ou no cabo</value>
+  </data>
+  <data name="Core.Usb.DropsMeta" xml:space="preserve">
+    <value>Quando tudo atrás de um dock ou hub cai ao mesmo tempo, suspeite do dock, cabo ou energia, não dos dispositivos</value>
+  </data>
+  <data name="Core.Usb.EventsLogFailed" xml:space="preserve">
+    <value>O Windows não respondeu à consulta do log do Sistema, então os erros USB não são exibidos. Execute a verificação novamente.</value>
+  </data>
+  <data name="Core.Usb.NoEvents" xml:space="preserve">
+    <value>Nenhum erro USB nos últimos {0} dias</value>
+  </data>
+  <data name="Core.Usb.EventsMeta" xml:space="preserve">
+    <value>Avisos e erros de hubs e controladores USB registrados pelo Windows</value>
+  </data>
+  <data name="Core.Usb.EventsEmpty" xml:space="preserve">
+    <value>O Windows não registrou erros de hub ou controlador USB.</value>
+  </data>
+  <data name="Core.Usb.BiosNoSwitches" xml:space="preserve">
+    <value>O BIOS não possui opções de portas USB</value>
+  </data>
+  <data name="Core.Usb.BiosOffMeta" xml:space="preserve">
+    <value>Desativadas na configuração de firmware do PC: essas portas não funcionam até serem reativadas lá (somente leitura)</value>
+  </data>
+  <data name="Core.Usb.BiosUnsupportedMaker" xml:space="preserve">
+    <value>A leitura das configurações do BIOS não é compatível com PCs {0} (apenas HP, Lenovo e Dell).</value>
+  </data>
+  <data name="Core.Usb.BiosMakerUnreadable" xml:space="preserve">
+    <value>Não foi possível ler o fabricante do PC.</value>
+  </data>
+  <data name="Core.Usb.BiosNeedsAgent" xml:space="preserve">
+    <value>Requer o Agente: as configurações do BIOS só podem ser lidas com direitos de administrador.</value>
+  </data>
+  <data name="Core.Usb.PortCheckWaiting" xml:space="preserve">
+    <value>Conecte um pendrive ou mouse em cada porta por vez e clique em Concluir.</value>
+  </data>
+  <data name="Core.Usb.PortCheckAsk" xml:space="preserve">
+    <value>Todos os dispositivos funcionaram? Escolha Sim ou Não.</value>
+  </data>
+  <data name="Core.Usb.PortCheckFailedUser" xml:space="preserve">
+    <value>Falhou: a pessoa relatou uma porta ou dispositivo que não funcionou ({0} testadas).</value>
+  </data>
+  <data name="Core.Usb.PortCheckFailedBroken" xml:space="preserve">
+    <value>Falhou: {0} de {1} tiveram um dispositivo que não iniciou.</value>
+  </data>
+  <data name="Core.Usb.PortCheckPassed" xml:space="preserve">
+    <value>Aprovado: {0} testadas, todos os dispositivos funcionaram.</value>
+  </data>
+  <data name="Core.Usb.StatusFailedEnum" xml:space="preserve">
+    <value>O Windows não conseguiu identificar o dispositivo (falha de enumeração)</value>
+  </data>
+  <data name="Core.Usb.StatusGeneralFailure" xml:space="preserve">
+    <value>A porta relatou uma falha geral</value>
+  </data>
+  <data name="Core.Usb.StatusOvercurrent" xml:space="preserve">
+    <value>O dispositivo consumiu energia demais (sobrecorrente)</value>
+  </data>
+  <data name="Core.Usb.StatusNotEnoughPower" xml:space="preserve">
+    <value>Energia insuficiente nesta porta para o dispositivo</value>
+  </data>
+  <data name="Core.Usb.StatusNotEnoughBandwidth" xml:space="preserve">
+    <value>Largura de banda USB insuficiente para o dispositivo</value>
+  </data>
+  <data name="Core.Usb.StatusLegacyHub" xml:space="preserve">
+    <value>Um dispositivo rápido atrás de um hub mais antigo</value>
+  </data>
+  <data name="Core.Usb.StatusEnumerating" xml:space="preserve">
+    <value>O dispositivo ainda está sendo configurado</value>
+  </data>
+  <data name="Core.Usb.AnswerUnreadable" xml:space="preserve">
+    <value>Não foi possível ler a resposta USB: {0}</value>
+  </data>
+  <data name="Core.Usb.UnavailableHere" xml:space="preserve">
+    <value>Os dispositivos USB não podem ser lidos aqui.</value>
+  </data>
+  <data name="Core.Usb.WindowsOnly" xml:space="preserve">
+    <value>Os dispositivos USB só podem ser lidos no Windows.</value>
+  </data>
+  <data name="Core.Video.NoAv1Advice" xml:space="preserve">
+    <value>Este chip gráfico não decodifica AV1{0}, e o YouTube e outros sites enviam AV1, fazendo o navegador decodificar no processador mesmo com aceleração ativada. Bloqueie AV1 com uma extensão como enhanced-h264ify e recarregue o vídeo. Se não ajudar: {1}</value>
+  </data>
+  <data name="Core.Video.AdviceGeneric" xml:space="preserve">
+    <value>Ative a aceleração de hardware (ou decodificação por hardware) nas configurações do aplicativo, atualize o driver gráfico e reinicie o aplicativo.</value>
+  </data>
+  <data name="Core.Video.AdviceChromium" xml:space="preserve">
+    <value>Ative «Usar aceleração gráfica quando disponível» em Configurações &gt; Sistema, reinicie o navegador e atualize o driver gráfico.</value>
+  </data>
+  <data name="Core.Video.AdviceEdge" xml:space="preserve">
+    <value>Ative «Usar aceleração gráfica quando disponível» em Configurações &gt; Sistema e desempenho, reinicie o Edge e atualize o driver gráfico.</value>
+  </data>
+  <data name="Core.Video.AdviceFirefox" xml:space="preserve">
+    <value>Em Configurações &gt; Geral &gt; Desempenho, desmarque «Usar configurações recomendadas de desempenho» e marque «Usar aceleração de hardware quando disponível», depois reinicie o Firefox.</value>
+  </data>
+  <data name="Core.Video.AdviceOpera" xml:space="preserve">
+    <value>Ative «Usar aceleração de hardware quando disponível» em Configurações &gt; Sistema e reinicie o Opera.</value>
+  </data>
+  <data name="Core.Video.AdviceVlc" xml:space="preserve">
+    <value>Em Ferramentas &gt; Preferências &gt; Entrada / Codecs, defina Decodificação acelerada por hardware como Automático (ou Direct3D11) e reinicie o VLC.</value>
+  </data>
+  <data name="Core.Video.AdviceMediaPlayer" xml:space="preserve">
+    <value>O Media Player decodifica no chip gráfico quando o driver permite: atualize o driver gráfico e instale a extensão HEVC ou AV1 da Loja se o vídeo precisar.</value>
+  </data>
+  <data name="Core.Video.AdviceMoviesTv" xml:space="preserve">
+    <value>Atualize o driver gráfico; Filmes e TV decodifica no chip gráfico quando o driver oferece suporte ao formato do vídeo.</value>
+  </data>
+  <data name="Core.Video.AdviceMpcHc" xml:space="preserve">
+    <value>Em Exibir &gt; Opções &gt; Filtros Internos &gt; Decodificador de Vídeo, escolha um decodificador de hardware (D3D11 ou DXVA2 nativo).</value>
+  </data>
+  <data name="Core.Video.AdviceMpcBe" xml:space="preserve">
+    <value>Em Exibir &gt; Opções &gt; Filtros Internos &gt; Decodificador de Vídeo, ative a aceleração por hardware (D3D11).</value>
+  </data>
+  <data name="Core.Video.AdvicePotPlayer" xml:space="preserve">
+    <value>Em Preferências &gt; Vídeo &gt; Codec/Filtro de Vídeo, escolha o codec integrado DXVA (ou D3D11).</value>
+  </data>
+  <data name="Core.Video.AdviceKodi" xml:space="preserve">
+    <value>Em Configurações &gt; Reprodutor &gt; Vídeos, ative «Permitir aceleração de hardware - DXVA2».</value>
+  </data>
+  <data name="Core.Video.AdvicePlex" xml:space="preserve">
+    <value>Em Configurações &gt; Avançado (Reprodutor), ative a decodificação por hardware e reinicie o Plex.</value>
+  </data>
+  <data name="Core.Video.AdviceSpotify" xml:space="preserve">
+    <value>Em Configurações &gt; Compatibilidade, ative «Ativar aceleração de hardware» e reinicie o Spotify.</value>
+  </data>
+  <data name="Core.Video.AdviceTeams" xml:space="preserve">
+    <value>Em Configurações &gt; Geral, certifique-se de que «Desabilitar aceleração de hardware de GPU» está desativada (se exibida) e reinicie o Teams.</value>
+  </data>
+  <data name="Core.Video.AdviceTeamsClassic" xml:space="preserve">
+    <value>Em Configurações &gt; Geral, desmarque «Desabilitar aceleração de hardware de GPU» e reinicie o Teams.</value>
+  </data>
+  <data name="Core.Video.AdviceZoom" xml:space="preserve">
+    <value>Em Configurações &gt; Vídeo &gt; Avançado, ative a aceleração de hardware para recebimento de vídeo.</value>
+  </data>
+  <data name="Core.Video.AdviceDiscord" xml:space="preserve">
+    <value>Em Configurações &gt; Avançado, ative Aceleração de Hardware, e em Voz e Vídeo ative a aceleração de hardware (H.264).</value>
+  </data>
+  <data name="Core.Video.WatchingMediaFor" xml:space="preserve">
+    <value>Monitorando os aplicativos que reproduzem mídia por {0} segundos…</value>
+  </data>
+  <data name="Core.Video.WatchingMedia" xml:space="preserve">
+    <value>Monitorando os aplicativos que reproduzem mídia…</value>
+  </data>
+  <data name="Core.Video.CancelledStopped" xml:space="preserve">
+    <value>Teste de reprodução de vídeo cancelado: todos os fluxos foram interrompidos</value>
+  </data>
+  <data name="Core.Video.DecodeMixed" xml:space="preserve">
+    <value>Misto ({0}% chip gráfico)</value>
+  </data>
+  <data name="Core.Video.NoteTooManyDropped" xml:space="preserve">
+    <value>Pelo menos um fluxo perdeu mais de {0}% dos quadros: o PC não conseguiu acompanhar {1} ao mesmo tempo. </value>
+  </data>
+  <data name="Core.Video.NoteSwDecodePrefix" xml:space="preserve">
+    <value>O vídeo foi decodificado no processador, o que é muito mais lento: atualize o driver gráfico. </value>
+  </data>
+  <data name="Core.Video.NoteTryFewerStreams" xml:space="preserve">
+    <value>Tente menos fluxos; se mesmo um ou dois travarem, atualize o driver gráfico, verifique a temperatura e feche outros aplicativos.</value>
+  </data>
+  <data name="Core.Video.NoteDecoderCrashed" xml:space="preserve">
+    <value>O decodificador de vídeo falhou durante a reprodução ({0}). Atualize o driver gráfico e execute novamente; se persistir, vídeos podem travar em outros aplicativos.</value>
+  </data>
+  <data name="Core.Video.NoteDriverReset" xml:space="preserve">
+    <value>O Windows reiniciou o driver gráfico durante a reprodução ({0}). A tela pode ter piscado. Atualize o driver e teste novamente; se continuar, o hardware gráfico pode estar com defeito. Travamentos e reinicializações inesperadas mostra os registros.</value>
+  </data>
+  <data name="Core.Video.NoteOverheated" xml:space="preserve">
+    <value>O teste parou cedo para proteger o PC. Verifique se as ventoinhas giram e se as saídas de ar não estão obstruídas, depois execute novamente.</value>
+  </data>
+  <data name="Core.Video.HeadlineStutter" xml:space="preserve">
+    <value>Aprovado com alguns engasgos: {0}, {1}% de quadros perdidos, decodificado no chip gráfico</value>
+  </data>
+  <data name="Core.Video.HeadlineSwDecode" xml:space="preserve">
+    <value>Decodificado no processador, não no chip gráfico: {0}, {1}% de quadros perdidos</value>
+  </data>
+  <data name="Core.Video.HeadlineTooManyDropped" xml:space="preserve">
+    <value>Falhou: o fluxo {0} perdeu {1}% dos quadros (acima de {2}%) com {3}</value>
+  </data>
+  <data name="Core.Video.HeadlineDecoderCrashed" xml:space="preserve">
+    <value>Falhou: o decodificador de vídeo falhou durante a reprodução ({0})</value>
+  </data>
+  <data name="Core.Video.HeadlineDriverReset" xml:space="preserve">
+    <value>Falhou: o driver gráfico parou de responder durante a reprodução (dispositivo removido)</value>
+  </data>
+  <data name="Core.Video.HeadlineOverheated" xml:space="preserve">
+    <value>Interrompido cedo: o PC esquentou demais ({0})</value>
+  </data>
+  <data name="Core.Video.MediaGpuDecoded" xml:space="preserve">
+    <value>Vídeo decodificado no chip gráfico: {0}</value>
+  </data>
+  <data name="Core.Video.MediaLightLoad" xml:space="preserve">
+    <value>Reproduzindo com baixa carga no processador: {0}</value>
+  </data>
+  <data name="Core.Video.MediaCpuDecodeNote" xml:space="preserve">
+    <value>Decodificar no processador consome mais bateria, aciona a ventoinha e perde quadros mais cedo. </value>
+  </data>
+  <data name="Core.Video.MediaNoSessionsMeta" xml:space="preserve">
+    <value>O Windows não listou sessões de mídia, então apenas aplicativos usando o motor de decodificação contam como em reprodução</value>
+  </data>
+  <data name="Core.Video.ClipMissing" xml:space="preserve">
+    <value>O vídeo de teste está ausente nesta instalação. Reinstale o aplicativo.</value>
+  </data>
+  <data name="Core.Video.StreamLimitReached" xml:space="preserve">
+    <value>Apenas {0} fluxos puderam ser abertos ao mesmo tempo ({1}).</value>
+  </data>
+  <data name="Core.Webcam.PrivacyBlocked" xml:space="preserve">
+    <value>O acesso à câmera está bloqueado pelas configurações de privacidade do Windows (Configurações &gt; Privacidade e segurança &gt; Câmera, incluindo «Permitir que aplicativos da área de trabalho acessem sua câmera»).</value>
+  </data>
+  <data name="Core.Webcam.Busy" xml:space="preserve">
+    <value>A câmera está em uso por outro aplicativo (por exemplo Teams, Zoom ou Câmera). Feche esse aplicativo e execute o teste novamente.</value>
+  </data>
+  <data name="Core.Webcam.Pass" xml:space="preserve">
+    <value>Aprovado: a câmera entregou uma imagem ao vivo.</value>
+  </data>
+  <data name="Core.Webcam.PassFps" xml:space="preserve">
+    <value>Aprovado: a câmera entregou uma imagem ao vivo ({0} quadros por segundo).</value>
+  </data>
+  <data name="Core.Webcam.LowFps" xml:space="preserve">
+    <value>A câmera funciona, mas a taxa de quadros está baixa. Um PC ocupado, pouca luz ou uma porta USB lenta pode causar isso.</value>
+  </data>
+  <data name="Core.Webcam.LowFpsVal" xml:space="preserve">
+    <value>A câmera funciona, mas a taxa de quadros está baixa ({0} fps). Um PC ocupado, pouca luz ou uma porta USB lenta pode causar isso.</value>
+  </data>
+  <data name="Core.Webcam.Stalled" xml:space="preserve">
+    <value>A câmera funciona, mas a imagem pausou por mais de um segundo durante o teste. Verifique o cabo/porta USB ou o driver da câmera.</value>
+  </data>
+  <data name="Core.Webcam.Dark" xml:space="preserve">
+    <value>A câmera funciona, mas a imagem está muito escura. Verifique a iluminação ou se algo cobre parcialmente a lente.</value>
+  </data>
+  <data name="Core.Webcam.Overexposed" xml:space="preserve">
+    <value>A câmera funciona, mas a imagem está superexposta (clara demais). Verifique se há uma luz forte apontada para a câmera.</value>
+  </data>
+  <data name="Core.Webcam.AllBlack" xml:space="preserve">
+    <value>A câmera enviou apenas quadros pretos. A lente pode estar coberta ou o obturador de privacidade fechado (um botão ou tecla em muitos notebooks). Abra-o e execute novamente.</value>
+  </data>
+  <data name="Core.Webcam.Frozen" xml:space="preserve">
+    <value>A câmera enviou o mesmo quadro repetidamente (imagem congelada). Tente desconectar e reconectar ou atualizar o driver.</value>
+  </data>
+  <data name="Core.Webcam.NoFrames" xml:space="preserve">
+    <value>A câmera abriu, mas não enviou quadros. Verifique o driver da câmera ou tente outra porta USB.</value>
+  </data>
+  <data name="Core.Webcam.DeviceError" xml:space="preserve">
+    <value>Não foi possível abrir a câmera. Ela pode ter sido desconectada ou o driver está com problema.</value>
+  </data>
+  <data name="Core.Webcam.NoDevice" xml:space="preserve">
+    <value>Ignorado: nenhuma câmera foi encontrada neste PC.</value>
+  </data>
+  <data name="Core.Webcam.FewerFormats" xml:space="preserve">
+    <value>A câmera funciona, mas oferece uma resolução menor do que indica seu nome. Provavelmente usa o driver genérico do Windows: instale o driver do fabricante do PC.</value>
+  </data>
+  <data name="Core.Webcam.ControlsUnreadable" xml:space="preserve">
+    <value>A câmera funciona, mas o driver não informou alguns controles (foco, exposição…). Atualize o driver da câmera se esses ajustes falharem.</value>
+  </data>
+  <data name="Core.Webcam.IrNotSupported" xml:space="preserve">
+    <value>Não compatível: o Windows não permite que aplicativos da área de trabalho leiam esta câmera IR. O Windows Hello ainda pode usá-la: teste em Configurações &gt; Contas &gt; Opções de entrada &gt; Reconhecimento facial.</value>
+  </data>
+  <data name="Core.Webcam.IrPass" xml:space="preserve">
+    <value>Aprovado: a câmera IR entregou uma imagem ao vivo ({0} quadros por segundo).</value>
+  </data>
+  <data name="Core.Webcam.IrLowFps" xml:space="preserve">
+    <value>A câmera IR funciona, mas sua taxa de quadros está muito baixa ({0} fps, abaixo de {1} mesmo para uma câmera IR). Atualize o driver se o Windows Hello estiver lento.</value>
+  </data>
+  <data name="Core.Webcam.IrAllBlack" xml:space="preserve">
+    <value>A câmera IR enviou apenas quadros pretos: a luz IR pode não estar funcionando ou a lente está coberta.</value>
+  </data>
+  <data name="Core.Webcam.FewerFormatsNamed" xml:space="preserve">
+    <value>A câmera funciona, mas seu melhor formato é {0}×{1} embora o nome diga {2}. Provavelmente usa o driver genérico do Windows: instale o driver do fabricante do PC.</value>
+  </data>
+  <data name="Core.Webcam.ControlsUnreadableNamed" xml:space="preserve">
+    <value>A câmera funciona, mas o driver não informou {0}. Atualize o driver da câmera se esses ajustes falharem.</value>
+  </data>
+  <data name="Core.Webcam.PersonDidNotSee" xml:space="preserve">
+    <value>A pessoa no PC informou que não se viu na janela da câmera. Medido: {0}</value>
+  </data>
+  <data name="Core.Workflow.QaCleanBootStopped" xml:space="preserve">
+    <value>O benchmark de inicialização limpa parou antes de terminar; as verificações de QA restantes não foram iniciadas.</value>
+  </data>
+  <data name="Core.Workflow.QaCleanBootFinishedCert" xml:space="preserve">
+    <value>Benchmark de QA em inicialização limpa concluído · Certificado salvo em {0}</value>
+  </data>
+  <data name="Core.Workflow.QaSchedulingCleanBoot" xml:space="preserve">
+    <value>Agendando reinicialização limpa para o benchmark de desempenho…</value>
+  </data>
+  <data name="Core.Workflow.QaCleanBootNeedsDrafts" xml:space="preserve">
+    <value>O benchmark de inicialização limpa requer armazenamento de rascunho; executando sem reiniciar.</value>
+  </data>
+  <data name="Core.Workflow.QaRestartingCleanBoot" xml:space="preserve">
+    <value>Reiniciando o PC para benchmark de inicialização limpa; as verificações de QA continuarão automaticamente após o login…</value>
+  </data>
+  <data name="Core.Workflow.QaCleanBootRestartBlocked" xml:space="preserve">
+    <value>Não foi possível agendar a reinicialização limpa ({0}).</value>
+  </data>
+  <data name="Core.Workflow.QaKeyboardCheck" xml:space="preserve">
+    <value>Verificação física do teclado: verifique as teclas e o pressionamento simultâneo…</value>
+  </data>
+  <data name="Core.Workflow.QaDisplayCheck" xml:space="preserve">
+    <value>Verificação física da tela: inspecione uniformidade de cores, pixels mortos e toque…</value>
+  </data>
+  <data name="Core.Workflow.QaSavingCert" xml:space="preserve">
+    <value>Salvando certificado de QA de hardware de 1 página…</value>
+  </data>
+  <data name="Core.Workflow.QaFinishedCert" xml:space="preserve">
+    <value>Execução de QA concluída · Certificado salvo em {0}</value>
+  </data>
+  <data name="Core.Workflow.CertPostServiceCleanBoot" xml:space="preserve">
+    <value>Desempenho verificado pós-serviço · inicialização limpa</value>
+  </data>
+  <data name="Core.Workflow.CertDiskSpeedSummary" xml:space="preserve">
+    <value>Leitura seq. {0} MB/s · Gravação seq. {1} MB/s · {2} erros de dados</value>
+  </data>
+  <data name="Core.Workflow.RelayReportTimeout" xml:space="preserve">
+    <value>Tempo esgotado ao enviar o relatório para {0}.</value>
+  </data>
+  <data name="Core.Workflow.RelayBenchNeedsKey" xml:space="preserve">
+    <value>É necessária uma chave de API da assistência (rpd_live_...) ou o login do Agente deste PC para enviar.</value>
+  </data>
+  <data name="Core.Workflow.RelayBenchTimeout" xml:space="preserve">
+    <value>Tempo esgotado ao enviar os resultados do benchmark para {0}.</value>
+  </data>
+  <data name="Core.Workflow.ReuseIntakeBaseline" xml:space="preserve">
+    <value>Reutilizando o benchmark base salvo — aplicando as correções selecionadas sem reiniciar antes.</value>
+  </data>
+  <data name="Core.Workflow.RestartBeforeBenchmark" xml:space="preserve">
+    <value>Reiniciando para que o benchmark inicial comece de uma inicialização limpa.</value>
+  </data>
+  <data name="Core.Workflow.RestartShutdownNotice" xml:space="preserve">
+    <value>Remote PC Diagnostics: reiniciando para continuar o fluxo de serviço. Salve seu trabalho.</value>
+  </data>
+  <data name="Core.Workflow.ComputerRefusedRestart" xml:space="preserve">
+    <value>Este computador não aceitou a reinicialização.</value>
+  </data>
+  <data name="Core.Workflow.RescanAfterRestart" xml:space="preserve">
+    <value>Verificando novamente após a reinicialização ({0} de {1}): {2}. Isso pode levar alguns minutos…</value>
+  </data>
+  <data name="Core.Workflow.RescanAfterRestartProgress" xml:space="preserve">
+    <value>Verificando novamente após a reinicialização ({0} de {1}): {2}: {3}</value>
+  </data>
+  <data name="Core.Workflow.WaitUntilFinished" xml:space="preserve">
+    <value>Aguarde até que o fluxo de serviço termine.</value>
+  </data>
+  <data name="Core.Workflow.FixNotPartOfService" xml:space="preserve">
+    <value>Essa correção não faz parte deste serviço.</value>
+  </data>
+  <data name="Core.Workflow.UndoNeedsAgent" xml:space="preserve">
+    <value>A lista de desfazer é mantida pelo Agente. Ative o Modo de Reparo de Administrador e tente novamente.</value>
+  </data>
+  <data name="Core.Workflow.UndoBeforeRedo" xml:space="preserve">
+    <value>Desfaça esta correção primeiro para poder refazê-la.</value>
+  </data>
+  <data name="Core.Workflow.NothingNeededChanging" xml:space="preserve">
+    <value>Nada precisou ser alterado: já está configurado.</value>
+  </data>
+  <data name="Core.Workflow.RemoveTaskFailed" xml:space="preserve">
+    <value>Não foi possível remover a tarefa agendada «{0}». Exclua-a no Agendador de Tarefas.</value>
+  </data>
+  <data name="Core.Diag.StoppedStillRunning" xml:space="preserve">
+    <value>Parado, mas o teste não respondeu e ainda está em execução em segundo plano</value>
+  </data>
+  <data name="Core.Diag.HungSkipped" xml:space="preserve">
+    <value>O teste parou de responder e foi ignorado; pode ainda estar em execução em segundo plano</value>
+  </data>
+  <data name="Core.Diag.DeviceDisconnected" xml:space="preserve">
+    <value>Esse dispositivo não está mais conectado</value>
+  </data>
+  <data name="Core.Diag.SkippedUnavailable" xml:space="preserve">
+    <value>Ignorado: não disponível neste PC</value>
+  </data>
+  <data name="Core.Diag.StressStoppedOverheated" xml:space="preserve">
+    <value>Testes de estresse interrompidos: o PC esquentou demais durante o teste {0}. Os demais testes não foram executados.</value>
+  </data>
 </root>

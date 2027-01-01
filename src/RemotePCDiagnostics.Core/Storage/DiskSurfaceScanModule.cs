@@ -36,7 +36,7 @@ public interface IDiskScanSource
 public sealed class AgentDiskScanSource(SystemCommandRunner commands) : IDiskScanSource
 {
     public static readonly TimeSpan CallTimeout = TimeSpan.FromSeconds(30);
-    public const string TooOldText = "The Agent on this PC is too old for the surface scan. Update RPCD, then run it again.";
+    public static string TooOldText => Localization.CoreText.L("Core.Storage.SurfaceAgentTooOld");
 
     public async Task<DiskScanAnswer> SendAsync(DiskScanRequest request, CancellationToken ct)
     {
@@ -47,16 +47,16 @@ public sealed class AgentDiskScanSource(SystemCommandRunner commands) : IDiskSca
     /// <summary>The answer in <paramref name="pr"/>: a status, the Agent missing (or too old), or why it failed.</summary>
     public static DiskScanAnswer Read(ProcessResult? pr)
     {
-        if (pr is null) return new(null, "The Agent didn't answer in time.");
+        if (pr is null) return new(null, Localization.CoreText.L("Core.Storage.AgentTimeout"));
         if (SystemCommandRunner.AgentFailure(pr) is { } missing)
             return missing.StartsWith("Unknown script", StringComparison.Ordinal) ? new(null, TooOldText, NeedsAgent: true) : new(null, missing, NeedsAgent: true);
         if (pr.ExitCode != 0)
         {
             var why = pr.StdErr.Trim();
             return why.StartsWith("Unknown script", StringComparison.Ordinal) ? new(null, TooOldText, NeedsAgent: true)
-                : new(null, why.Length > 0 ? why : $"The Agent's scan failed (exit code {pr.ExitCode}).");
+                : new(null, why.Length > 0 ? why : Localization.CoreText.L("Core.Storage.SurfaceAgentFailed", pr.ExitCode));
         }
-        return DiskScanStatus.Parse(pr.StdOut) is { } status ? DiskScanAnswer.Of(status) : new(null, "The Agent's answer wasn't a scan status.");
+        return DiskScanStatus.Parse(pr.StdOut) is { } status ? DiskScanAnswer.Of(status) : new(null, Localization.CoreText.L("Core.Storage.SurfaceAnswerInvalid"));
     }
 }
 
@@ -150,7 +150,7 @@ public sealed class DiskSurfaceScanModule(IWmiSource wmi, IDiskScanSource scans,
         var hasInternal = drives.Any(d => d.Number is not null && !StorageBus.IsExternal(d.Drive.BusType));
         var instances = DriveHealthModule.Instances(drives.Select(d => d.Drive).ToList());
         return drives.Select((d, i) => new ScanDisk(d.Number, d.Drive, d.Number is null
-            ? instances[i].Instance with { NotApplicableReason = "Windows gives this drive no disk number to read." }
+            ? instances[i].Instance with { NotApplicableReason = Localization.CoreText.L("Core.Storage.NoDiskNumber") }
             : instances[i].Instance with
             {
                 Details = $"Disk {d.Number}",
@@ -220,7 +220,7 @@ public sealed class DiskSurfaceScanModule(IWmiSource wmi, IDiskScanSource scans,
         var status = reports.Select(r => r.Status).Max();
         var bad = reports.Count(r => r.Status == DiagnosticStatus.Error);
         var summary = bad > 0 ? $"{Plural(bad, "disk")} with problems" : reports.All(r => r.NotOnThisPc) ? NeedsAgentSummary
-            : status == DiagnosticStatus.Warning ? "Some disks have slow or weak spots" : "Every disk read cleanly";
+            : status == DiagnosticStatus.Warning ? Localization.CoreText.L("Core.Storage.SomeDisksSlow") : "Every disk read cleanly";
         return new AreaReport(cards, summary, status, Cancelled: reports.Any(r => r.Cancelled))
         {
             NotOnThisPc = reports.All(r => r.NotOnThisPc),
@@ -237,7 +237,7 @@ public sealed class DiskSurfaceScanModule(IWmiSource wmi, IDiskScanSource scans,
         lock (_cancelGate) _scan = scan;
         try
         {
-            progress.ReportStep(0, 1000, $"Starting the surface scan of disk {number}…");
+            progress.ReportStep(0, 1000, Localization.CoreText.L("Core.Storage.StartingSurfaceScan", number));
             var limit = Mode == DiskScanMode.Full ? Math.Clamp(TimeLimitMinutes, 0, DiskReadScanAction.MaxTimeLimitMinutes) : 0;
             DiskScanAnswer answer;
             try
@@ -266,7 +266,7 @@ public sealed class DiskSurfaceScanModule(IWmiSource wmi, IDiskScanSource scans,
                 catch (OperationCanceledException) { break; }
                 answer = await scans.SendAsync(new(DiskReadScanAction.Status, number), CancellationToken.None).ConfigureAwait(false);
                 if (answer.Status is { } next) { status = next; failures = 0; }
-                else if (++failures >= MaxPollFailures) return CouldNotRunReport(disk, answer.Error ?? "The Agent stopped answering about the scan.");
+                else if (++failures >= MaxPollFailures) return CouldNotRunReport(disk, answer.Error ?? Localization.CoreText.L("Core.Storage.AgentStoppedAnsweringScan"));
             }
             if (status.IsRunning)
             {
@@ -288,14 +288,14 @@ public sealed class DiskSurfaceScanModule(IWmiSource wmi, IDiskScanSource scans,
 
     private static void Report(IProgress<string>? progress, int disk, DiskScanStatus s) =>
         progress.ReportStep((int)(s.Fraction * 1000), 1000,
-            $"Reading disk {disk}: {s.Read:N0} of {s.Planned:N0} blocks · {s.Unreadable:N0} unreadable · {s.Slow:N0} slow" + (s.Throttle is { } t && s.IsRunning ? $" · {t}" : ""));
+            Localization.CoreText.L("Core.Storage.ReadingDiskProgress", disk, s.Read.ToString("N0"), s.Planned.ToString("N0"), s.Unreadable.ToString("N0"), s.Slow.ToString("N0")) + (s.Throttle is { } t && s.IsRunning ? $" · {t}" : ""));
 
     private static string CardId(ScanDisk disk) => disk.Number is { } n ? $"disk{n}" : disk.Instance.Key is { Length: > 0 } k ? k : "disk";
 
     public static AreaReport NeedsAgentReport(ScanDisk disk, string? why)
     {
-        var text = why is { Length: > 0 } && why.Contains("too old", StringComparison.Ordinal) ? why
-            : "The surface scan reads the raw disk, which needs administrator rights. " + ElevationService.AdminRepairHint;
+        var text = why is { Length: > 0 } && (why.Contains("too old", StringComparison.Ordinal) || why == AgentDiskScanSource.TooOldText) ? why
+            : Localization.CoreText.L("Core.Storage.SurfaceNeedsAdmin") + ElevationService.AdminRepairHint;
         var card = new AreaCard(CardId(disk), disk.Drive.Label, AreaLevel.Neutral, NeedsAgentSummary, "Skipped", ["Reading", "Value"],
             [new(AreaLevel.Neutral, ["Why", text])]);
         return new AreaReport([card], NeedsAgentSummary, DiagnosticStatus.Warning) { NotOnThisPc = true };
@@ -366,10 +366,10 @@ public sealed class DiskSurfaceScanModule(IWmiSource wmi, IDiskScanSource scans,
 
         var card = new AreaCard(cardId, label, failedEarly ? AreaLevel.Neutral : level, (failedEarly ? CouldNotRun.OutcomeText : headline) + partial, meta,
             ["Reading", "Value"], rows, PreserveRowOrder: true,
-            Note: "Read-only: the scan never writes to the disk, and reads past Windows' cache so the cache can't hide an error.");
+            Note: Localization.CoreText.L("Core.Storage.SurfaceReadOnlyNote"));
         var status = level switch { AreaLevel.Error => DiagnosticStatus.Error, AreaLevel.Warning => DiagnosticStatus.Warning, _ => DiagnosticStatus.Ok };
         var report = new AreaReport([card], card.Headline, failedEarly ? DiagnosticStatus.Error : status, Cancelled: s.State == DiskScanStatus.Stopped && level != AreaLevel.Error);
-        return failedEarly ? report with { CouldNotRunReason = s.Error ?? "The scan stopped before it finished." } : report;
+        return failedEarly ? report with { CouldNotRunReason = s.Error ?? Localization.CoreText.L("Core.Storage.SurfaceStoppedEarly") } : report;
     }
 
     private static string Duration(double seconds) =>

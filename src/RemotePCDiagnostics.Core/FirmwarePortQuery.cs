@@ -21,7 +21,7 @@ public static class FirmwarePortQuery
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             warn?.Invoke($"{module}: BIOS settings unreadable: {ex.Message}");
-            return unread("The BIOS settings couldn't be read: " + ex.Message);
+            return unread(Localization.CoreText.L("Core.Bios.SettingsUnreadable", ex.Message));
         }
     }
 }

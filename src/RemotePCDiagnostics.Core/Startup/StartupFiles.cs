@@ -38,7 +38,7 @@ public sealed record StartupFilesSnapshot(IReadOnlyList<StartupFolderItem> Folde
                 ? s with { Folder = s.Folder ?? [], StoreApps = s.StoreApps ?? [], Programs = s.Programs ?? [] }
                 : Unavailable("No startup answer.");
         }
-        catch (JsonException ex) { return Unavailable("The startup answer couldn't be read: " + ex.Message); }
+        catch (JsonException ex) { return Unavailable(Localization.CoreText.L("Core.Startup.AnswerUnreadable", ex.Message)); }
     }
 }
 
@@ -59,7 +59,7 @@ public sealed class WindowsStartupFilesSource(ILogger? log = null, IBiosSignatur
 
     public async Task<StartupFilesSnapshot> ReadAsync(IReadOnlyList<string> commands, CancellationToken ct = default)
     {
-        if (!OperatingSystem.IsWindows()) return StartupFilesSnapshot.Unavailable("Startup apps can only be read on Windows.");
+        if (!OperatingSystem.IsWindows()) return StartupFilesSnapshot.Unavailable(Localization.CoreText.L("Core.Startup.WindowsOnly"));
         try
         {
             var folder = new List<StartupFolderItem>();
@@ -81,7 +81,7 @@ public sealed class WindowsStartupFilesSource(ILogger? log = null, IBiosSignatur
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             log.Warn($"Startup programs unreadable: {ex.GetType().Name}: {ex.Message}");
-            return StartupFilesSnapshot.Unavailable("The Startup folders couldn't be read: " + ex.Message);
+            return StartupFilesSnapshot.Unavailable(Localization.CoreText.L("Core.Startup.FoldersUnreadable", ex.Message));
         }
     }
 

@@ -102,14 +102,14 @@ public static class Displays
     public static IReadOnlyList<string> Problems(DisplayOutput o, bool anotherActive = false)
     {
         var list = new List<string>();
-        if (IsInactiveWarning(o, anotherActive)) list.Add("Connected, but the system isn't showing anything on it");
+        if (IsInactiveWarning(o, anotherActive)) list.Add(Localization.CoreText.L("Core.Display.ConnectedInactive"));
         if (EdidProblem(o) is { } edid) list.Add(edid);
         if (BelowNative(o))
         {
             var (nw, nh) = Native(o);
-            list.Add($"Running at {Mode(o.Width, o.Height)}, below its native {Mode(nw, nh)}");
+            list.Add(Localization.CoreText.L("Core.Display.BelowNative", Mode(o.Width, o.Height), Mode(nw, nh)));
         }
-        if (BelowMaxRefresh(o)) list.Add($"Running at {Hz(o.RefreshHz)}, it can do {Hz(o.MaxRefreshHz)}");
+        if (BelowMaxRefresh(o)) list.Add(Localization.CoreText.L("Core.Display.BelowMaxRefresh", Hz(o.RefreshHz), Hz(o.MaxRefreshHz)));
         return list;
     }
 
@@ -193,7 +193,7 @@ public static class DisplayAnalysis
             if (o.Edid?.Year is { } year) detail.Add("Made: " + year.ToString(CultureInfo.InvariantCulture));
             if (o.MaxWidth is > 0) detail.Add("Largest mode: " + Displays.Mode(o.MaxWidth, o.MaxHeight));
             if (o.Rotation != 0) detail.Add($"Rotated {o.Rotation}°");
-            if (o.BitsPerColor is > 0) detail.Add($"Colour depth: {o.BitsPerColor} bits per channel");
+            if (o.BitsPerColor is > 0) detail.Add(Localization.CoreText.L("Core.Display.ColorDepth", o.BitsPerColor));
             if (o.Active && o.X is not null) detail.Add($"Position: {o.X}, {o.Y}" + (o.Primary ? " (primary)" : ""));
             if (o.GdiName is { } gdi) detail.Add("Display name: " + gdi);
             foreach (var p in problems) detail.Add("Look at: " + p);
@@ -210,12 +210,12 @@ public static class DisplayAnalysis
             : active < monitors.Count ? $"{active} of {Plural(monitors.Count, "display")} in use"
             : $"{Plural(monitors.Count, "display")}, all working";
         var meta = primary is not null
-            ? $"Primary: {Displays.Name(primary)} at {Displays.Mode(primary.Width, primary.Height)} {Displays.Hz(primary.RefreshHz)}"
+            ? Localization.CoreText.L("Core.Display.PrimaryMeta", Displays.Name(primary), Displays.Mode(primary.Width, primary.Height), Displays.Hz(primary.RefreshHz))
               + (primary.ScalePercent is > 0 ? $", {Displays.Scale(primary)} scaling" : "")
-            : "Every monitor the system sees, its connector, mode, scaling and HDR";
+            : Localization.CoreText.L("Core.Display.AllMonitorsMeta");
         cards.Add(new("displays", "Displays", warn > 0 ? AreaLevel.Warning : AreaLevel.Ok, headline, meta,
             ["Display", "Connected by", "Resolution", "Refresh rate", "Scaling", "HDR", "Graphics", "Status"], rows,
-            EmptyText: "No display detected. On a PC with no monitor, the checks still run; plug one in to test its outputs.", PreserveRowOrder: true));
+            EmptyText: Localization.CoreText.L("Core.Display.NoDisplayEmpty"), PreserveRowOrder: true));
         parts.Add(monitors.Count == 0 ? "No display" : active == monitors.Count ? (monitors.Count == 1 ? Localization.CoreText.L("Summary.DisplayOne") : Localization.CoreText.L("Summary.DisplayMany", monitors.Count)) : $"{active} of {Plural(monitors.Count, "display")} in use");
         if (warn > 0) parts.Add(warn == 1 ? Localization.CoreText.L("Summary.DisplayIssueOne") : Localization.CoreText.L("Summary.DisplayIssueMany", warn));
     }
@@ -227,7 +227,7 @@ public static class DisplayAnalysis
         var rows = monitors.Select(o =>
         {
             var problem = Displays.EdidProblem(o);
-            var state = problem ?? (o.Edid is null ? "Not found (normal for some built-in screens)" : "Valid");
+            var state = problem ?? (o.Edid is null ? Localization.CoreText.L("Core.Display.EdidNotFoundBuiltIn") : "Valid");
             var e = o.Edid;
             return new AreaRow(problem is not null ? AreaLevel.Warning : e is null ? AreaLevel.Neutral : AreaLevel.Ok,
                 [Displays.Name(o), Displays.Where(o, s), e?.Version is { } v ? "EDID " + v : "", e is null ? "" : Plural(e.Blocks, "block"), state], Key: o.Key);
@@ -256,8 +256,8 @@ public static class DisplayAnalysis
         cards.Add(new("outputs", "Video outputs", inactive > 0 ? AreaLevel.Warning : AreaLevel.Ok,
             inactive > 0 ? $"{Plural(inactive, "monitor")} connected but not in use"
                 : $"{Plural(outputs.Count, "video output")} on {Plural(adapters, "graphics adapter")}, {inUse} in use",
-            inactive > 0 ? "The system sees the monitor but shows nothing on it: check display settings (Extend or Duplicate), or the monitor's input"
-                : "Each connector the graphics drivers report, and what's plugged into it. Use the Video output check to try each port",
+            inactive > 0 ? Localization.CoreText.L("Core.Display.OutputsInactiveMeta")
+                : Localization.CoreText.L("Core.Display.OutputsMeta"),
             ["Graphics", "Connector", "Monitor", "State"], rows, PreserveRowOrder: true)
             { OpenPage = new AreaPageLink("interactive?test=displayoutputs", TestNames.ForModule(ModuleSlugs.DisplayOutputCheck)) });
         if (inactive > 0) parts.Add(Plural(inactive, "monitor") + " not in use");
@@ -267,7 +267,7 @@ public static class DisplayAnalysis
     {
         if (events is null)
         {
-            cards.Add(AreaCard.Failed("resets", "Display driver resets", "The System log couldn't be read."));
+            cards.Add(AreaCard.Failed("resets", "Display driver resets", Localization.CoreText.L("Core.Display.SystemLogUnreadable")));
             return;
         }
         var incidents = GraphicsDriverCrashes.Incidents(events.Where(GraphicsDriverCrashes.IsResetEvent).ToList(), [], [], []);
@@ -283,12 +283,12 @@ public static class DisplayAnalysis
         }).ToList();
         var repeated = incidents.Count >= RepeatedResets;
         cards.Add(new("resets", "Display driver resets", repeated ? AreaLevel.Warning : incidents.Count > 0 ? AreaLevel.Neutral : AreaLevel.Ok,
-            incidents.Count == 0 ? $"No display driver resets in the last {GraphicsDriverCrashes.Days} days"
+            incidents.Count == 0 ? Localization.CoreText.L("Core.Display.NoDriverResets", GraphicsDriverCrashes.Days)
                 : $"{Plural(incidents.Count, "display driver reset")} in the last {GraphicsDriverCrashes.Days} days",
-            incidents.Count == 0 ? "The screen going black for a moment and coming back is a driver reset; none were logged"
-                : "Each reset with the graphics adapter and the displays on it. Crashes & unexpected restarts ties them to the driver version",
+            incidents.Count == 0 ? Localization.CoreText.L("Core.Display.NoDriverResetsMeta")
+                : Localization.CoreText.L("Core.Display.DriverResetsMeta"),
             ["When", "What", "Graphics", "Displays on it"], rows,
-            EmptyText: "No display driver resets were logged.") { EventCount = incidents.Count, WindowDays = GraphicsDriverCrashes.Days });
+            EmptyText: Localization.CoreText.L("Core.Display.NoDriverResetsEmpty")) { EventCount = incidents.Count, WindowDays = GraphicsDriverCrashes.Days });
         if (incidents.Count > 0) parts.Add(Plural(incidents.Count, "driver reset"));
     }
 
@@ -304,8 +304,8 @@ public static class DisplayAnalysis
         var off = firmware.Disabled;
         cards.Add(new("firmware", "Video ports in the BIOS", off.Count > 0 ? AreaLevel.Warning : AreaLevel.Ok,
             off.Count > 0 ? "Video outputs disabled in BIOS: " + string.Join(", ", off.Select(x => x.Name))
-                : firmware.Settings.Count > 0 ? "No video outputs turned off in the BIOS" : "The BIOS has no video output switches",
-            off.Count > 0 ? "Turned off in the PC's firmware setup: those ports show no picture until they're turned back on there (read only)"
+                : firmware.Settings.Count > 0 ? Localization.CoreText.L("Core.Display.BiosNoneOff") : Localization.CoreText.L("Core.Display.BiosNoSwitches"),
+            off.Count > 0 ? Localization.CoreText.L("Core.Display.BiosOffMeta")
                 : $"{firmware.Maker} BIOS settings, read only",
             ["Setting", "Value"],
             [.. firmware.Settings.OrderByDescending(x => x.Disabled).Select(x => new AreaRow(x.Disabled ? AreaLevel.Warning : AreaLevel.Ok, [x.Name, x.Value], Key: x.Name))],

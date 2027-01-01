@@ -20,7 +20,7 @@ public sealed class VideoPlaybackTest(
         var duration = VideoPlaybackOptions.ClampDuration(o.Duration);
         var clip = source.Clip;
         if (clip is null)
-            return new VideoPlaybackResult(VideoPlaybackOutcome.CouldNotRun, TimeSpan.Zero, null, [], 0, null, null, null, null, "The test video is missing from this install. Reinstall the app.");
+            return new VideoPlaybackResult(VideoPlaybackOutcome.CouldNotRun, TimeSpan.Zero, null, [], 0, null, null, null, null, Localization.CoreText.L("Core.Video.ClipMissing"));
 
         var streams = new List<Stream>();
         var finished = new List<VideoStreamResult>();
@@ -76,7 +76,7 @@ public sealed class VideoPlaybackTest(
                         log.Warn($"Video playback: stream {nextIndex} didn't open: {ex.Message}");
                         if (streams.Count == 0 && finished.Count == 0)
                             return new VideoPlaybackResult(VideoPlaybackOutcome.CouldNotRun, TimeSpan.Zero, clip, [], 0, null, null, startTemp, maxTemp, "The video decoder didn't start: " + ex.Message);
-                        reason ??= $"Only {streams.Count} streams could be opened at once ({ex.Message}).";
+                        reason ??= Localization.CoreText.L("Core.Video.StreamLimitReached", streams.Count, ex.Message);
                         openCap = streams.Count; // don't retry every second
                         break;
                     }

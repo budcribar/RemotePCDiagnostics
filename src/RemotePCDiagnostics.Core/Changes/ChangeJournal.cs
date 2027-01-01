@@ -163,7 +163,7 @@ public sealed class FileChangeJournal : MemoryChangeJournal
         void MarkUnread(Exception ex)
         {
             _unread = true;
-            Problem = $"The undo journal couldn't be read: {ex.Message}";
+            Problem = Localization.CoreText.L("Core.Undo.JournalUnread", ex.Message);
             log.Warn($"Change journal read failed: {ex.Message}");
         }
     }
@@ -209,7 +209,7 @@ public sealed class FileChangeJournal : MemoryChangeJournal
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            Problem = $"The undo journal couldn't be saved: {ex.Message}";
+            Problem = Localization.CoreText.L("Core.Undo.JournalSaveFailed", ex.Message);
             _log.Warn($"Change journal write failed: {ex.Message}");
         }
     }

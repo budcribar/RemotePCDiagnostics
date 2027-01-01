@@ -32,7 +32,7 @@ public static class BenchmarkFixes
         }
 
         if (Ran(BenchmarkKind.DnsLookup) && dns is { Comparison: { PublicIsFaster: true } times } && !DnsSpeedTest.IsPublicAlready(dns.Servers))
-            actions.Add(new(RemediationKind.SetPublicDns, $"Cloudflare & Google DNS: {times.Best!.MedianMs:0} ms, now {times.Current.MedianMs:0} ms", dns.Adapter, dns.Adapter));
+            actions.Add(new(RemediationKind.SetPublicDns, Localization.CoreText.L("Core.Bench.DnsActionLabel", $"{times.Best!.MedianMs:0}", $"{times.Current.MedianMs:0}"), dns.Adapter, dns.Adapter));
 
         if (Ran(BenchmarkKind.DeveloperCSharp))
         {

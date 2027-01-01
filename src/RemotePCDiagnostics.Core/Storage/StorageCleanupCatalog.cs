@@ -50,7 +50,7 @@ public static class StorageCleanupCatalog
     /// <summary>Built on each use, so the texts follow the app's current language.</summary>
     public static IReadOnlyList<StorageCategory> All =>
     [
-        new("storage-nuget", "NuGet download cache & old package versions",
+        new("storage-nuget", Localization.CoreText.L("Core.Storage.CleanNuGetTitle"),
             Localization.CoreText.L("Cleanup.NuGet"),
             AutoChecked: true, ["devenv", "MSBuild"], "Visual Studio",
             c => [NuGetHttpCache(c), NuGetPackages(c)],
@@ -70,19 +70,19 @@ public static class StorageCleanupCatalog
             }, UsesProjects: true),
 
         new("storage-npm", "npm download cache (older than 30 days)",
-            "Removes package downloads in npm's cache that haven't been used for 30 days. npm downloads a package again the next time a project needs it.",
+            Localization.CoreText.L("Core.Storage.CleanNpmDesc"),
             AutoChecked: true, [], "npm",
             c => [L(c, "npm-cache", "_cacache")],
             (c, _) => [StorageTarget.Contents(L(c, "npm-cache", "_cacache"), c.UtcNow - CacheAge)]),
 
-        new("storage-grok", "Old Grok CLI sessions & downloads (older than 30 days)",
-            "Removes Grok CLI session history and downloaded files in ~/.grok that haven't changed for 30 days. Project worktrees in ~/.grok/worktrees are never touched by this cleanup.",
+        new("storage-grok", Localization.CoreText.L("Core.Storage.CleanGrokTitle"),
+            Localization.CoreText.L("Core.Storage.CleanGrokDesc"),
             AutoChecked: true, ["grok"], "Grok",
             c => [U(c, ".grok", "sessions"), U(c, ".grok", "downloads")],
             (c, ct) => [.. StaleEntries(U(c, ".grok", "sessions"), c.UtcNow - CacheAge, c.UtcNow, ct), .. StaleEntries(U(c, ".grok", "downloads"), c.UtcNow - CacheAge, c.UtcNow, ct)]),
 
         new("storage-codex", "Old OpenAI Codex runtime backups",
-            "Removes the backup copies Codex keeps of its previous runtimes (codex-primary-runtime.previous-*). The runtime Codex uses now is kept.",
+            Localization.CoreText.L("Core.Storage.CleanCodexDesc"),
             AutoChecked: true, ["codex"], "Codex",
             c => [U(c, ".cache", "codex-runtimes")],
             (c, _) => [.. Children(U(c, ".cache", "codex-runtimes"), dirs: true)
@@ -90,41 +90,39 @@ public static class StorageCleanupCatalog
                 .Select(d => StorageTarget.Folder(U(c, ".cache", "codex-runtimes"), d.FullName))]),
 
         new("storage-copilot", "Microsoft Copilot app cache",
-            "Clears the Copilot app's web cache. Sign-in and conversations aren't affected; the app downloads what it needs again.",
+            Localization.CoreText.L("Core.Storage.CleanCopilotDesc"),
             AutoChecked: true, ["Copilot", "M365Copilot"], "Copilot",
             c => [L(c, "Microsoft", "Copilot", "User Data", "Default", "Cache")],
             (c, _) => [StorageTarget.Contents(L(c, "Microsoft", "Copilot", "User Data", "Default", "Cache"))]),
 
-        new("storage-playwright", "Playwright test browsers not used for 60 days",
+        new("storage-playwright", Localization.CoreText.L("Core.Storage.CleanPlaywrightTitle"),
             Localization.CoreText.L("Cleanup.Playwright"),
             AutoChecked: false, [], "Playwright",
             c => [L(c, "ms-playwright")],
             (c, ct) => [.. StaleEntries(L(c, "ms-playwright"), c.UtcNow - BrowserCacheAge, c.UtcNow, ct, skip: n => n.Equals(".links", StringComparison.OrdinalIgnoreCase))]),
 
-        new("storage-vscode", "Old VS Code versions, extension installers & crash reports",
-            "Removes copies of older VS Code versions left behind by updates, already-installed extension installers (CachedExtensionVSIXs) and old crash reports (Crashpad). " +
-            "The VS Code version in use, settings and extensions aren't touched.",
+        new("storage-vscode", Localization.CoreText.L("Core.Storage.CleanVsCodeTitle"),
+            Localization.CoreText.L("Core.Storage.CleanVsCodeDesc"),
             AutoChecked: true, VsCodeApps, "VS Code",
             c => [VsCodeInstall(c), R(c, "Code", "CachedExtensionVSIXs"), R(c, "Code", "Crashpad")],
             (c, _) => [.. OldVsCodeVersions(VsCodeInstall(c), c.UtcNow).Select(d => StorageTarget.Folder(VsCodeInstall(c), d)),
                 StorageTarget.Contents(R(c, "Code", "CachedExtensionVSIXs")), StorageTarget.Contents(R(c, "Code", "Crashpad"))]),
 
-        new("storage-vscode-extensions", "Old VS Code extension versions & failed installs",
-            "Removes older copies of VS Code extensions that a newer version replaced, and folders left by extension installs that failed more than 7 days ago. " +
-            "VS Code then starts a little faster. Extensions VS Code lists as installed are never removed.",
+        new("storage-vscode-extensions", Localization.CoreText.L("Core.Storage.CleanVsCodeExtTitle"),
+            Localization.CoreText.L("Core.Storage.CleanVsCodeExtDesc"),
             AutoChecked: true, VsCodeApps, "VS Code",
             c => [VsCodeExtensions(c)],
             (c, ct) => [.. SupersededExtensions(VsCodeExtensions(c), c.Log).Concat(StagingFolders(VsCodeExtensions(c), c.UtcNow, ct))
                 .Select(d => StorageTarget.Folder(VsCodeExtensions(c), d))]),
 
-        new("storage-onedrive-logs", "OneDrive diagnostic logs (older than 30 days)",
-            "Removes OneDrive's own diagnostic log files that are more than 30 days old. Your OneDrive files and sync settings aren't touched.",
+        new("storage-onedrive-logs", Localization.CoreText.L("Core.Storage.CleanOneDriveTitle"),
+            Localization.CoreText.L("Core.Storage.CleanOneDriveDesc"),
             AutoChecked: true, ["OneDrive"], "OneDrive",
             c => [L(c, "Microsoft", "OneDrive", "logs")],
             (c, _) => [StorageTarget.Contents(L(c, "Microsoft", "OneDrive", "logs"), c.UtcNow - CacheAge)]),
 
-        new("storage-outlook-cache", "New Outlook logs & web caches (older than 30 days)",
-            "Removes the new Outlook's log files and web caches that are more than 30 days old. Mail, calendar, attachments and settings aren't touched.",
+        new("storage-outlook-cache", Localization.CoreText.L("Core.Storage.CleanNewOutlookTitle"),
+            Localization.CoreText.L("Core.Storage.CleanNewOutlookDesc"),
             AutoChecked: true, OutlookApps, "Outlook",
             c => [L(c, "Microsoft", "Olk", "logs"), L(c, "Microsoft", "Olk", "EBWebView", "Default", "Cache"), L(c, "Microsoft", "Olk", "EBWebView", "Default", "Code Cache")],
             (c, _) => [StorageTarget.Contents(L(c, "Microsoft", "Olk", "logs"), c.UtcNow - CacheAge),
@@ -132,18 +130,18 @@ public static class StorageCleanupCatalog
                 StorageTarget.Contents(L(c, "Microsoft", "Olk", "EBWebView", "Default", "Code Cache"), c.UtcNow - CacheAge)]),
 
         new("storage-crashdumps", "Old app crash dumps",
-            "Removes memory dumps Windows saved when apps crashed. Dumps from the last 7 days are kept in case they're needed to look into a recent crash.",
+            Localization.CoreText.L("Core.Storage.CleanCrashDumpsDesc"),
             AutoChecked: true, [], "Windows Error Reporting",
             c => [L(c, "CrashDumps")],
             (c, _) => [StorageTarget.Contents(L(c, "CrashDumps"), c.UtcNow - CrashDumpAge, "*.dmp", topLevelOnly: true)]),
 
-        new("storage-app-webview", "Store app web caches (older than 60 days)",
-            "Removes web page caches inside Store apps (their built-in Edge WebView) that are more than 60 days old. App data and sign-ins aren't touched.",
+        new("storage-app-webview", Localization.CoreText.L("Core.Storage.CleanWebViewTitle"),
+            Localization.CoreText.L("Core.Storage.CleanWebViewDesc"),
             AutoChecked: true, [], "the app",
             c => [.. AppWebViewCaches(c)],
             (c, _) => [.. AppWebViewCaches(c).Select(r => StorageTarget.Contents(r, c.UtcNow - BrowserCacheAge))]),
 
-        new("storage-outlook-ost", "Unused classic Outlook offline mailbox copy (.ost)",
+        new("storage-outlook-ost", Localization.CoreText.L("Core.Storage.CleanOutlookOstTitle"),
             Localization.CoreText.L("Cleanup.OutlookOst"),
             AutoChecked: false, OutlookApps, "Outlook",
             c => [L(c, "Microsoft", "Outlook")],
@@ -153,21 +151,20 @@ public static class StorageCleanupCatalog
         BrowserCategory("storage-browser-edge", "Microsoft Edge", ["msedge"], EdgeUserData),
 
         new("storage-office-locks", "Leftover Office lock files",
-            "Removes leftover lock files (~$Normal.dotm and similar) in the Office templates folder, which can make Word say Normal.dotm is in use. " +
-            "Only tiny lock files older than a day are removed; templates and recovered documents aren't touched.",
-            AutoChecked: true, OfficeApps, "Word, Excel or another Office app",
+            Localization.CoreText.L("Core.Storage.CleanOfficeLocksDesc"),
+            AutoChecked: true, OfficeApps, Localization.CoreText.L("Core.Storage.CleanOfficeAppLabel"),
             c => [R(c, "Microsoft", "Templates")],
             (c, _) => [StorageTarget.Contents(R(c, "Microsoft", "Templates"), c.UtcNow - TimeSpan.FromDays(1), "~$*", topLevelOnly: true, maxFileBytes: LockFileMaxBytes)],
             MinBytes: 1),
 
         new(WindowsOldId, "Previous Windows installation (Windows.old)",
-            "Has Windows' own Disk Cleanup (\"Previous Windows installation(s)\") remove what a Windows upgrade kept, through the Agent. It frees a large amount of disk space, but you will no longer be able to go back to the previous Windows version. Opt-in.",
+            Localization.CoreText.L("Core.Storage.CleanWindowsOldDesc"),
             AutoChecked: false, [], "Windows",
             c => [WindowsOld(c)],
             (c, _) => Directory.Exists(WindowsOld(c)) ? [StorageTarget.Contents(WindowsOld(c))] : [],
             MinBytes: 100L << 20),
 
-        new("storage-windows-update", "Old Windows Update download files (older than 14 days)",
+        new("storage-windows-update", Localization.CoreText.L("Core.Storage.CleanWinUpdateTitle"),
             Localization.CoreText.L("Cleanup.WindowsUpdate"),
             AutoChecked: true, [], "Windows Update",
             c => [SoftwareDistributionDownload(c)],
@@ -176,7 +173,7 @@ public static class StorageCleanupCatalog
     ];
 
     private static StorageCategory BrowserCategory(string id, string browser, string[] apps, Func<StorageScanContext, string> userData) => new(
-        id, $"Old {browser} website caches (not used for 60 days)",
+        id, Localization.CoreText.L("Core.Storage.CleanBrowserCacheTitle", browser),
         Localization.CoreText.L("Cleanup.Browser", browser),
         AutoChecked: true, apps, browser,
         c => [.. BrowserProfiles(userData(c)).SelectMany(p => new[] { Path.Combine(p, "Service Worker", "CacheStorage"), Path.Combine(p, "Code Cache") })],
@@ -402,8 +399,8 @@ public static class StorageCleanupCatalog
         try { bytes = StorageCleanupEngine.Measure(StorageTarget.Contents(root), ct).Bytes; }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; }
         return bytes > 10L << 20
-            ? new StorageCleanupItem(GrokWorktreesId, "Grok agent worktrees (not deleted automatically)",
-                "Project copies Grok made for its agents in ~/.grok/worktrees. They can hold unsaved work, so they need their own review before anything is deleted; this cleanup never touches them.",
+            ? new StorageCleanupItem(GrokWorktreesId, Localization.CoreText.L("Core.Storage.GrokWorktreesTitle"),
+                Localization.CoreText.L("Core.Storage.GrokWorktreesDesc"),
                 bytes, AutoCheckedByDefault: false, Category: ReviewCategory)
             : null;
     }
@@ -414,7 +411,7 @@ public static class StorageCleanupCatalog
         {
             var c = Find(i.Id)!;
             var size = StorageCleanupEngine.SizeText(i.SizeBytes);
-            return new MemorySuggestion(c.Id, c.Title, $"Frees about {size}. {c.Description} Deleted files can't be put back.", null, SuggestionRisk.Low, SuggestionKind.Automated, [],
+            return new MemorySuggestion(c.Id, c.Title, Localization.CoreText.L("Core.Storage.CleanSuggestionDetail", size, c.Description), null, SuggestionRisk.Low, SuggestionKind.Automated, [],
                 [new MemoryAction(MemoryActionType.CleanStorage, c.Id, "Delete", $"Permanently delete about {size}? This can't be undone.")],
                 SuggestionCategory, c.BlockingApps.Count > 0 ? $"Skipped while {c.AppLabel} is open." : null, i.AutoCheckedByDefault);
         })];

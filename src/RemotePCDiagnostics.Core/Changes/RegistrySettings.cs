@@ -114,10 +114,10 @@ public static class RegistryAllowlist
     /// the ones below it are deleted again while they're empty (<see cref="RegistryKeyCleanup.Remove"/>; best effort, never fails the undo).</param>
     public static (bool Ok, string Message) Restore(IRegistryTweaks sys, string target, string? previous, string? createdKey = null, ILogger? log = null)
     {
-        if (Find(target) is not { } s) return (false, "That registry value isn't one this app changes, so it was left as is.");
+        if (Find(target) is not { } s) return (false, Localization.CoreText.L("Core.Undo.RegNotAllowed"));
         if (!TryDecode(previous, out var v)) return (false, "The original value wasn't recorded.");
         if (v is { } old) sys.WriteDword(s, old); else sys.DeleteDword(s);
-        if (sys.ReadDword(s) != v) return (false, "Windows didn't keep the original value (administrator rights needed, or your organization manages it).");
+        if (sys.ReadDword(s) != v) return (false, Localization.CoreText.L("Core.Undo.RegNotKept"));
         if (v is null) RegistryKeyCleanup.Remove(sys, s.Root, s.Key, createdKey, log);
         return (true, v is null ? Localization.CoreText.L("Undo.SettingRemoved") : Localization.CoreText.L("Undo.SettingBackTo", v));
     }

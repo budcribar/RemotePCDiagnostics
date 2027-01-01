@@ -62,7 +62,7 @@ public sealed class SelfTestPowerGuard(ISelfTestPowerSystem power, string journa
                 catch (Exception ex) { log.Warn($"[selftest] Couldn't hold the PC awake: {ex.Message}"); }
             }
             if (File.Exists(journalPath)) return null; // already changed (and journaled) for a test that is still running
-            if (power.ActiveScheme() is not { } scheme) return "The active power plan couldn't be read.";
+            if (power.ActiveScheme() is not { } scheme) return Localization.CoreText.L("Core.Storage.SelfTestPowerPlanUnreadable");
             var saved = new List<SavedPowerValue>();
             foreach (var (sub, setting, _) in Targets)
                 foreach (var ac in new[] { true, false })
@@ -73,7 +73,7 @@ public sealed class SelfTestPowerGuard(ISelfTestPowerSystem power, string journa
             {
                 // Without the journal a crash couldn't put them back, so they aren't changed at all.
                 log.Warn($"[selftest] Couldn't journal the power settings, so they weren't changed: {ex.Message}");
-                return "The power settings couldn't be saved first, so they weren't changed.";
+                return Localization.CoreText.L("Core.Storage.SelfTestPowerSaveFailed");
             }
             foreach (var v in saved)
             {
@@ -160,7 +160,7 @@ public sealed class WindowsSelfTestPowerSystem : ISelfTestPowerSystem, IDisposab
                 if (!PowerSetRequest(_request, PowerRequestSystemRequired)) throw new InvalidOperationException($"PowerSetRequest failed ({Marshal.GetLastWin32Error()}).");
                 return;
             }
-            var context = new REASON_CONTEXT { Version = 0, Flags = 1, SimpleReasonString = "Remote PC Diagnostics: a drive is running its self-test" };
+            var context = new REASON_CONTEXT { Version = 0, Flags = 1, SimpleReasonString = Localization.CoreText.L("Core.Storage.SelfTestPowerHoldReason") };
             var handle = PowerCreateRequest(ref context);
             if (handle == IntPtr.Zero || handle == new IntPtr(-1)) throw new InvalidOperationException($"PowerCreateRequest failed ({Marshal.GetLastWin32Error()}).");
             if (!PowerSetRequest(handle, PowerRequestSystemRequired))

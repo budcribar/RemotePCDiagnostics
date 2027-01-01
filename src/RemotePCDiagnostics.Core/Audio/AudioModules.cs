@@ -78,7 +78,7 @@ public abstract class AudioModuleBase(IAudioIo io, ILogger? log, IAudioStateSour
             switch (e.Probe)
             {
                 case AudioProbeOutcome.TimedOut or AudioProbeOutcome.ServiceNotRunning:
-                    return "Windows Audio isn't answering, so the test can't play or record. Run the Sound check to see the audio services.";
+                    return Localization.CoreText.L("Core.Audio.ServiceNotAnsweringTest");
                 case AudioProbeOutcome.DeviceInUse:
                     return $"The {what} \"{e.Name}\" is being used by another app in exclusive mode. Close music, recording or game apps and try again.";
             }
@@ -92,7 +92,7 @@ public abstract class AudioModuleBase(IAudioIo io, ILogger? log, IAudioStateSour
     {
         LogError($"{Name}: {ex}");
         if (IsAccessDenied(ex)) return new DiagnosticResult(Name, DiagnosticStatus.Error, AudioVerdicts.PrivacyMessage, DateTimeOffset.Now, payload);
-        var msg = ex is AudioDeviceException ? $"Couldn't use the audio device: {ex.Message}" : "The audio test couldn't finish on this PC. Please try again.";
+        var msg = ex is AudioDeviceException ? Localization.CoreText.L("Core.Audio.CouldNotUseDevice", ex.Message) : Localization.CoreText.L("Core.Audio.TestCouldNotFinish");
         return new DiagnosticResult(Name, DiagnosticStatus.Error, msg, DateTimeOffset.Now, payload);
     }
 }

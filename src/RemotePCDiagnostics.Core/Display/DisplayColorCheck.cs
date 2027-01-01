@@ -140,8 +140,8 @@ public static class DisplayColorCheck
     {
         ColorCheckState.Passed => $"Color channels OK on {screen.Name}",
         ColorCheckState.Failed => $"{Capitalize(Names(screen.FailedChannels))} {(screen.FailedChannels.Count == 1 ? "channel" : "channels")} failed on {screen.Name}",
-        ColorCheckState.WaitingForAnswers => $"Waiting for the color numbers on {screen.Name}",
-        _ => $"Color numbers not checked on {screen.Name}",
+        ColorCheckState.WaitingForAnswers => Localization.CoreText.L("Core.Display.ColorWaiting", screen.Name),
+        _ => Localization.CoreText.L("Core.Display.ColorNotChecked", screen.Name),
     };
 
     private static string Capitalize(string s) => s.Length == 0 ? s : char.ToUpperInvariant(s[0]) + s[1..];
@@ -166,5 +166,5 @@ public sealed class NullScreenControl : IScreenControl
     public IReadOnlyList<ScreenInfo> ListScreens() => [];
 
     public Task<string?> BlankScreensAsync(TimeSpan off, CancellationToken ct = default) =>
-        Task.FromResult<string?>("The screens can't be turned off from here.");
+        Task.FromResult<string?>(Localization.CoreText.L("Core.Display.ScreensCantBlankHere"));
 }

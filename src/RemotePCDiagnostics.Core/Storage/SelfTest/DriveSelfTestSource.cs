@@ -45,7 +45,7 @@ public sealed class AgentDriveSelfTestSource(SystemCommandRunner commands) : IDr
         if (r.ExitCode == SystemCommandRunner.AgentFailedExitCode && !commands.HasAdminRights)
             return SelfTestReply.Failed(string.IsNullOrWhiteSpace(r.StdErr) ? "The Agent isn't connected." : r.StdErr.Trim(), noAgent: true);
         if (r.TimedOut) return SelfTestReply.Failed("The Agent didn't answer in time.");
-        if (r.ExitCode != 0) return SelfTestReply.Failed(string.IsNullOrWhiteSpace(r.StdErr) ? $"The Agent answered with exit code {r.ExitCode}." : r.StdErr.Trim());
-        return SelfTestAnswer.Parse(r.StdOut) is { } answer ? new(answer, null) : SelfTestReply.Failed("The Agent's answer couldn't be read.");
+        if (r.ExitCode != 0) return SelfTestReply.Failed(string.IsNullOrWhiteSpace(r.StdErr) ? Localization.CoreText.L("Core.Storage.SelfTestAgentExitCode", r.ExitCode) : r.StdErr.Trim());
+        return SelfTestAnswer.Parse(r.StdOut) is { } answer ? new(answer, null) : SelfTestReply.Failed(Localization.CoreText.L("Core.Storage.SelfTestAgentAnswerInvalid"));
     }
 }

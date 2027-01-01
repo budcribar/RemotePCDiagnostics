@@ -37,10 +37,10 @@ public sealed record SpeedometerRunIdentity(
     public static string MismatchReason(SpeedometerRunIdentity before, SpeedometerRunIdentity after)
     {
         if (!string.Equals(before.Engine, after.Engine, StringComparison.OrdinalIgnoreCase))
-            return $"Different browser ({before.BrowserName} before vs {after.BrowserName} after) — excluded from overall score.";
+            return Localization.CoreText.L("Core.Bench.SpeedoDiffBrowser", before.BrowserName, after.BrowserName);
         if (!string.Equals(before.SpeedometerVersion, after.SpeedometerVersion, StringComparison.OrdinalIgnoreCase))
-            return $"Different Speedometer version ({before.SpeedometerVersion} before vs {after.SpeedometerVersion} after) — excluded from overall score.";
-        return $"Different launch mode ({before.LaunchMode} before vs {after.LaunchMode} after) — excluded from overall score.";
+            return Localization.CoreText.L("Core.Bench.SpeedoDiffVersion", before.SpeedometerVersion, after.SpeedometerVersion);
+        return Localization.CoreText.L("Core.Bench.SpeedoDiffLaunchMode", before.LaunchMode, after.LaunchMode);
     }
 }
 
@@ -118,16 +118,16 @@ public static class SpeedometerPackage
             {
                 using var fs = File.OpenRead(zipPath);
                 var root = ExtractToCache(fs, target, expectedSha256);
-                return root is not null ? (root, null) : (null, "Bundled Speedometer archive does not contain index.html.");
+                return root is not null ? (root, null) : (null, Localization.CoreText.L("Core.Bench.SpeedoBundledNoIndex"));
             }
             catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException or CryptographicException)
             {
-                return (null, $"Bundled Speedometer archive could not be extracted: {ex.Message}");
+                return (null, Localization.CoreText.L("Core.Bench.SpeedoBundledExtractFailed", ex.Message));
             }
         }
 
         if (string.IsNullOrWhiteSpace(downloadUrl))
-            return (null, "Speedometer 3 assets are not installed on this PC.");
+            return (null, Localization.CoreText.L("Core.Bench.SpeedoNotInstalled"));
 
         try
         {
@@ -135,17 +135,17 @@ public static class SpeedometerPackage
             var client = http ?? ownedClient!;
             using var resp = await client.GetAsync(downloadUrl, ct).ConfigureAwait(false);
             if (!resp.IsSuccessStatusCode)
-                return (null, $"Could not download Speedometer 3 (HTTP {(int)resp.StatusCode}).");
+                return (null, Localization.CoreText.L("Core.Bench.SpeedoDownloadHttp", (int)resp.StatusCode));
             await using var ms = new MemoryStream();
             await resp.Content.CopyToAsync(ms, ct).ConfigureAwait(false);
             ms.Position = 0;
             var root = ExtractToCache(ms, target, expectedSha256);
-            return root is not null ? (root, null) : (null, "Downloaded Speedometer archive does not contain index.html.");
+            return root is not null ? (root, null) : (null, Localization.CoreText.L("Core.Bench.SpeedoDownloadNoIndex"));
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
         catch (Exception ex)
         {
-            return (null, $"Could not download Speedometer 3: {ex.Message}");
+            return (null, Localization.CoreText.L("Core.Bench.SpeedoDownloadFailed", ex.Message));
         }
     }
 
@@ -799,7 +799,7 @@ public static class SpeedometerProcessRunner
 
             var wsUri = await CdpClient.DiscoverPageWebSocketAsync(cdpPort.Value, TimeSpan.FromSeconds(10), linked.Token).ConfigureAwait(false);
             if (wsUri is null)
-                return new(null, browser.Engine, browser.DisplayName, browser.Version, Note: $"Could not attach to {browser.DisplayName} benchmark tab.");
+                return new(null, browser.Engine, browser.DisplayName, browser.Version, Note: Localization.CoreText.L("Core.Bench.SpeedoAttachFailed", browser.DisplayName));
 
             if (OperatingSystem.IsWindows())
                 log.Info($"[benchmark] speedometer: {RunAtFullSpeed(profileDir)} browser process(es) kept out of efficiency mode");
@@ -828,7 +828,7 @@ public static class SpeedometerProcessRunner
                     return new(null, browser.Engine, browser.DisplayName, browser.Version, Note: $"{browser.DisplayName} closed before Speedometer finished.");
                 }
                 if (CdpClient.IsErrorJson(raw))
-                    return new(null, browser.Engine, browser.DisplayName, browser.Version, Note: "Speedometer 3 stopped with an error in the browser.");
+                    return new(null, browser.Engine, browser.DisplayName, browser.Version, Note: Localization.CoreText.L("Core.Bench.SpeedoBrowserError"));
                 if (CdpClient.TryParseScoreJson(raw, out var score, out var ci))
                 {
                     log.Info($"[benchmark] speedometer done: browser={browser.DisplayName} score={score:0.00}");
@@ -842,7 +842,7 @@ public static class SpeedometerProcessRunner
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {
-            return new(null, browser.Engine, browser.DisplayName, browser.Version, Note: $"Speedometer timed out after {timeout.TotalMinutes:0.#} minutes.");
+            return new(null, browser.Engine, browser.DisplayName, browser.Version, Note: Localization.CoreText.L("Core.Bench.SpeedoTimedOut", timeout.TotalMinutes.ToString("0.#")));
         }
         finally
         {

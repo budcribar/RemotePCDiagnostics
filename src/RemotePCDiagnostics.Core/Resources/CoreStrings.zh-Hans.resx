@@ -4013,4 +4013,2248 @@
   <data name="Wsl.ShutdownConfirm" xml:space="preserve">
     <value>要关闭此电脑上的 Linux (WSL) 吗？这会关闭其中运行的所有内容（包括 Docker），未保存的工作将丢失。使用它的 Claude 或 Codex 任务会停止，直到它再次启动。</value>
   </data>
+  <data name="Core.Alert.TooManyPerDay" xml:space="preserve">
+    <value>此电脑在一天内触发了超过 {0} 条警报；最新一条为 {1}。</value>
+  </data>
+  <data name="Core.Alert.WinUncleanRestart" xml:space="preserve">
+    <value>Windows 未正常关机即重新启动（崩溃、断电或长按电源按钮）。</value>
+  </data>
+  <data name="Core.Alert.WinThermalOrPower" xml:space="preserve">
+    <value>Windows 报告了温度或电源事件。</value>
+  </data>
+  <data name="Core.Alert.WinBluescreen" xml:space="preserve">
+    <value>Windows 因蓝屏而停止。</value>
+  </data>
+  <data name="Core.Alert.UpdateFailedNamed" xml:space="preserve">
+    <value>更新安装失败：{0}</value>
+  </data>
+  <data name="Core.Alert.LowDisk" xml:space="preserve">
+    <value>驱动器 {0} 可用空间为 {1} GB，共 {2} GB（{3}%）。</value>
+  </data>
+  <data name="Core.Alert.RestartPendingFor" xml:space="preserve">
+    <value>重启已挂起 {0}</value>
+  </data>
+  <data name="Core.Alert.BatteryNotCharging" xml:space="preserve">
+    <value>电池在接通电源时保持在 {0}% 且未在充电。</value>
+  </data>
+  <data name="Core.Alert.DiskIoError" xml:space="preserve">
+    <value>磁盘报告了输入/输出错误。</value>
+  </data>
+  <data name="Core.Alert.DiskSmartPredictFail" xml:space="preserve">
+    <value>磁盘预测即将发生故障。</value>
+  </data>
+  <data name="Core.Alert.LinuxOomProgram" xml:space="preserve">
+    <value>Linux 内存不足并停止了一个程序。</value>
+  </data>
+  <data name="Core.Alert.LinuxOomNamed" xml:space="preserve">
+    <value>Linux 内存不足并停止了 {0}。</value>
+  </data>
+  <data name="Core.Alert.LinuxOverheated" xml:space="preserve">
+    <value>Linux 报告处理器过热。</value>
+  </data>
+  <data name="Core.Alert.LinuxUncleanRestart" xml:space="preserve">
+    <value>Linux 未正常关机即重新启动（崩溃、断电或长按电源按钮）。</value>
+  </data>
+  <data name="Core.Alert.BatteryShutoff" xml:space="preserve">
+    <value>电脑在电池剩余约 {0}% 时关机。</value>
+  </data>
+  <data name="Core.Alert.StandbyDrainSingle" xml:space="preserve">
+    <value>电池在睡眠期间每小时消耗 {0}（自 {2} UTC 起持续 {1}）。</value>
+  </data>
+  <data name="Core.Alert.StandbyDrainRepeated" xml:space="preserve">
+    <value>电池在睡眠期间每小时消耗 {0}（自 {2} UTC 起持续 {1}），且最近 {4} 次睡眠中有 {3} 次超过 {5}。</value>
+  </data>
+  <data name="Core.Alert.WifiDrops" xml:space="preserve">
+    <value>Wi-Fi 在过去 {1} 分钟内断开了 {0} 次。</value>
+  </data>
+  <data name="Core.Alert.WifiWeak" xml:space="preserve">
+    <value>Wi-Fi 信号已连续 {2} 次读数偏弱（{0} dBm，低于 {1} dBm）。</value>
+  </data>
+  <data name="Core.Audio.MicPrivacyBlocked" xml:space="preserve">
+    <value>麦克风访问被 Windows 隐私设置阻止（设置 &gt; 隐私和安全性 &gt; 麦克风）。</value>
+  </data>
+  <data name="Core.Audio.VerdictPass" xml:space="preserve">
+    <value>通过：扬声器播放了测试音，麦克风也听到了该声音。</value>
+  </data>
+  <data name="Core.Audio.VerdictClipped" xml:space="preserve">
+    <value>麦克风听到了测试音，但音量过大（削波）。请降低扬声器音量或麦克风电平，然后重新运行。</value>
+  </data>
+  <data name="Core.Audio.VerdictLoopbackMissing" xml:space="preserve">
+    <value>通过：麦克风听到了测试音（应用无法直接确认扬声器输出）。</value>
+  </data>
+  <data name="Core.Audio.VerdictMicDidNotHear" xml:space="preserve">
+    <value>Windows 播放了测试音，但麦克风未拾取到。扬声器可能损坏或已静音、音量过低，或麦克风已静音或电平过低。</value>
+  </data>
+  <data name="Core.Audio.VerdictNoOutput" xml:space="preserve">
+    <value>测试音未到达扬声器输出。请检查音量和静音状态、所选输出设备以及音频驱动程序。</value>
+  </data>
+  <data name="Core.Audio.VerdictNotHeardUnknownOutput" xml:space="preserve">
+    <value>麦克风未听到测试音。请检查音量和静音状态、所选设备以及麦克风电平。</value>
+  </data>
+  <data name="Core.Audio.VerdictNoDevice" xml:space="preserve">
+    <value>已跳过：此电脑上未找到扬声器或麦克风。</value>
+  </data>
+  <data name="Core.Audio.VerdictFeedback" xml:space="preserve">
+    <value>检测到啸叫反馈：测试已停止。请开启半双工或降低音量后重试。</value>
+  </data>
+  <data name="Core.Audio.HintConnectDisplaySpeakers" xml:space="preserve">
+    <value>请将带扬声器的显示器或电视连接到此端口，然后再检查。</value>
+  </data>
+  <data name="Core.Audio.HintDisplayAudioActive" xml:space="preserve">
+    <value>声音输出到显示器或电视：该设备需要自带扬声器，且其自身音量已调高。</value>
+  </data>
+  <data name="Core.Audio.HintMicMuted" xml:space="preserve">
+    <value>已静音。请取消静音后重新录制。</value>
+  </data>
+  <data name="Core.Audio.HintMicLow" xml:space="preserve">
+    <value>电平非常低。请调高后重新录制。</value>
+  </data>
+  <data name="Core.Audio.HintMicNoSignal" xml:space="preserve">
+    <value>未拾取到任何声音。请检查耳机线缆或开关，并确认没有其他应用占用麦克风。</value>
+  </data>
+  <data name="Core.Audio.HintSpeakCloser" xml:space="preserve">
+    <value>请靠近麦克风说话，或调高麦克风电平。</value>
+  </data>
+  <data name="Core.Audio.HintSpeakFurther" xml:space="preserve">
+    <value>请稍微远离麦克风说话，或降低麦克风电平。</value>
+  </data>
+  <data name="Core.Audio.ResultOnlyLeft" xml:space="preserve">
+    <value>仅听到左侧声音</value>
+  </data>
+  <data name="Core.Audio.HintOnlyLeft" xml:space="preserve">
+    <value>右侧扬声器、耳机或线缆可能存在故障，或者声道平衡已偏移。声音检查面板列出了平衡修复项。</value>
+  </data>
+  <data name="Core.Audio.ResultOnlyRight" xml:space="preserve">
+    <value>仅听到右侧声音</value>
+  </data>
+  <data name="Core.Audio.HintOnlyRight" xml:space="preserve">
+    <value>左侧扬声器、耳机或线缆可能存在故障，或者声道平衡已偏移。声音检查面板列出了平衡修复项。</value>
+  </data>
+  <data name="Core.Audio.HintSpeakerMuted" xml:space="preserve">
+    <value>已静音。请取消静音后重新播放。</value>
+  </data>
+  <data name="Core.Audio.HintSpeakerLow" xml:space="preserve">
+    <value>音量非常低。请调高后重新播放。</value>
+  </data>
+  <data name="Core.Audio.HintUseCantHearSound" xml:space="preserve">
+    <value>请使用声音检查面板中的“听不到声音”功能查找原因。</value>
+  </data>
+  <data name="Core.Audio.NoDevicesFound" xml:space="preserve">
+    <value>未找到扬声器或麦克风。</value>
+  </data>
+  <data name="Core.Audio.NoActiveDevice" xml:space="preserve">
+    <value>没有已开启并连接的扬声器或麦克风。请开启或插入一个设备。</value>
+  </data>
+  <data name="Core.Audio.FixAppsMayNeedRestart" xml:space="preserve">
+    <value> 正在播放或录制声音的应用可能需要重新启动。</value>
+  </data>
+  <data name="Core.Audio.FixNeedsAgent" xml:space="preserve">
+    <value>Windows Audio 只能由 Agent 启动，但 Agent 当前未连接。 </value>
+  </data>
+  <data name="Core.Audio.FixAgentTimedOut" xml:space="preserve">
+    <value>Agent 未及时响应。 </value>
+  </data>
+  <data name="Core.Audio.FixAgentFailed" xml:space="preserve">
+    <value>Agent 无法更改 Windows Audio。</value>
+  </data>
+  <data name="Core.Audio.FixEndpointBuilderFailed" xml:space="preserve">
+    <value>已重启 Windows Audio，但音频设备仍无响应，且重启 Endpoint Builder 失败：{0}</value>
+  </data>
+  <data name="Core.Audio.FixStillNotAnswering" xml:space="preserve">
+    <value>已重启 Windows Audio 及其 Endpoint Builder，但音频设备仍无响应。请重启电脑。</value>
+  </data>
+  <data name="Core.Audio.FixRestartedBoth" xml:space="preserve">
+    <value>已重启 Windows Audio 及其 Endpoint Builder。</value>
+  </data>
+  <data name="Core.Audio.FixServiceStartUnavailable" xml:space="preserve">
+    <value>无法在此会话中更改服务启动类型。</value>
+  </data>
+  <data name="Core.Audio.FixServiceNotKeptAuto" xml:space="preserve">
+    <value>Windows 未将 {0} 保持为“自动”（可能受策略控制）。</value>
+  </data>
+  <data name="Core.Audio.FixNotInstalled" xml:space="preserve">
+    <value>此电脑未安装 Windows Audio。</value>
+  </data>
+  <data name="Core.Audio.FixNeitherDisabled" xml:space="preserve">
+    <value>两个 Windows Audio 服务均未被禁用。</value>
+  </data>
+  <data name="Core.Audio.FixNotAudioFix" xml:space="preserve">
+    <value>那不是 Windows Audio 修复项。</value>
+  </data>
+  <data name="Core.Audio.FixPolicyBlocked" xml:space="preserve">
+    <value>Windows 不允许此应用在此电脑上更改该声音设置。请改用“声音设置”。</value>
+  </data>
+  <data name="Core.Audio.FixPolicyBlockedShort" xml:space="preserve">
+    <value>Windows 不允许此应用在此电脑上更改该声音设置。</value>
+  </data>
+  <data name="Core.Audio.FixReadMuteFailed" xml:space="preserve">
+    <value>无法读取 {0} 是否已静音（可能已被拔出）。</value>
+  </data>
+  <data name="Core.Audio.FixReadVolumeFailed" xml:space="preserve">
+    <value>无法读取 {0} 的音量（可能已被拔出）。</value>
+  </data>
+  <data name="Core.Audio.FixVolumeNotKept" xml:space="preserve">
+    <value>{0} 的音量未保持在 {1}：音频驱动程序自带的应用可能正在覆盖它。</value>
+  </data>
+  <data name="Core.Audio.FixRaisedVolume" xml:space="preserve">
+    <value>已将 {0} 从 {1} 提高到 {2}。</value>
+  </data>
+  <data name="Core.Audio.FixReadBalanceFailed" xml:space="preserve">
+    <value>无法读取 {0} 的左右声道电平。</value>
+  </data>
+  <data name="Core.Audio.FixBalanceAlreadyEven" xml:space="preserve">
+    <value>{0} 的左右声道已经平衡。</value>
+  </data>
+  <data name="Core.Audio.FixBalanceNotKept" xml:space="preserve">
+    <value>{0} 的声道平衡未保持均衡：音频驱动程序自带的应用可能正在覆盖它。</value>
+  </data>
+  <data name="Core.Audio.FixBalanceEvened" xml:space="preserve">
+    <value>已平衡 {0} 的声道（此前左 {1}、右 {2}）。</value>
+  </data>
+  <data name="Core.Audio.FixNotMadeDefault" xml:space="preserve">
+    <value>Windows 未将 {0} 设为默认设备。</value>
+  </data>
+  <data name="Core.Audio.FixNoDefaultFormat" xml:space="preserve">
+    <value>{0} 的驱动程序未报告其默认格式。</value>
+  </data>
+  <data name="Core.Audio.FixFormatNotKept" xml:space="preserve">
+    <value>Windows 未在 {0} 上保持默认格式。</value>
+  </data>
+  <data name="Core.Audio.FixEnhancementsAlreadyOff" xml:space="preserve">
+    <value>{0} 的音频增强功能已处于关闭状态。</value>
+  </data>
+  <data name="Core.Audio.FixEnhancementsAlreadyOn" xml:space="preserve">
+    <value>{0} 的音频增强功能已处于开启状态。</value>
+  </data>
+  <data name="Core.Audio.FixEnhancementsNotKeptOff" xml:space="preserve">
+    <value>Windows 未将 {0} 的音频增强功能保持为关闭状态。</value>
+  </data>
+  <data name="Core.Audio.FixEnhancementsNotKeptOn" xml:space="preserve">
+    <value>Windows 未将 {0} 的音频增强功能保持为开启状态。</value>
+  </data>
+  <data name="Core.Audio.FixNotAppOnDevice" xml:space="preserve">
+    <value>那不是音频设备上的应用。</value>
+  </data>
+  <data name="Core.Audio.FixUnmutedSession" xml:space="preserve">
+    <value>已在音量合成器中取消 {0} 的静音。</value>
+  </data>
+  <data name="Core.Audio.FixPrivacyUnavailable" xml:space="preserve">
+    <value>无法在此会话中更改隐私设置。</value>
+  </data>
+  <data name="Core.Audio.FixPrivacyAgentFailed" xml:space="preserve">
+    <value>无法为此设备开启 {0} 访问权限（Agent 未连接）。</value>
+  </data>
+  <data name="Core.Audio.FixPrivacyNotKept" xml:space="preserve">
+    <value>Windows 未将“{0}”保持为开启状态（可能受组织策略控制）。</value>
+  </data>
+  <data name="Core.Audio.UndoPrivacyNotRecorded" xml:space="preserve">
+    <value>该隐私开关未被记录，因此保持原样。</value>
+  </data>
+  <data name="Core.Audio.UndoPrivacyRefused" xml:space="preserve">
+    <value>Windows 不允许将其还原。</value>
+  </data>
+  <data name="Core.Audio.UndoDeviceNotRecorded" xml:space="preserve">
+    <value>音频设备未被记录，因此保持原样。</value>
+  </data>
+  <data name="Core.Audio.UndoAppNotRecorded" xml:space="preserve">
+    <value>该应用未被记录，因此保持原样。</value>
+  </data>
+  <data name="Core.Audio.UndoDeviceGone" xml:space="preserve">
+    <value>此电脑上已不存在该音频设备。</value>
+  </data>
+  <data name="Core.Audio.UndoNoPrevDefault" xml:space="preserve">
+    <value>此前没有默认设备，因此保留了新的默认设备。</value>
+  </data>
+  <data name="Core.Audio.UndoSettingNotRecorded" xml:space="preserve">
+    <value>该声音设置未被记录，因此保持原样。</value>
+  </data>
+  <data name="Core.Audio.ServiceNotAnsweringTest" xml:space="preserve">
+    <value>Windows Audio 无响应，因此测试无法播放或录制。请运行声音检查以查看音频服务。</value>
+  </data>
+  <data name="Core.Audio.CouldNotUseDevice" xml:space="preserve">
+    <value>无法使用该音频设备：{0}</value>
+  </data>
+  <data name="Core.Audio.TestCouldNotFinish" xml:space="preserve">
+    <value>无法在此电脑上完成音频测试。请重试。</value>
+  </data>
+  <data name="Core.Audio.ServiceDidNotStop" xml:space="preserve">
+    <value>Windows Audio 未在 15 秒内停止。</value>
+  </data>
+  <data name="Core.Audio.ReconnectBluetooth" xml:space="preserve">
+    <value>请开启或配对耳机。</value>
+  </data>
+  <data name="Core.Audio.ReconnectJack" xml:space="preserve">
+    <value>请插入设备，或检查插孔。</value>
+  </data>
+  <data name="Core.Audio.ReconnectGeneric" xml:space="preserve">
+    <value>请连接或开启设备。</value>
+  </data>
+  <data name="Core.Audio.AnswerUnreadable" xml:space="preserve">
+    <value>无法读取音频响应：{0}</value>
+  </data>
+  <data name="Core.Audio.UnavailableHere" xml:space="preserve">
+    <value>此处无法读取音频设备。</value>
+  </data>
+  <data name="Core.Audio.PrivacyDesktopSwitch" xml:space="preserve">
+    <value>允许桌面应用访问您的{0}</value>
+  </data>
+  <data name="Core.Audio.SoundCheckWaiting" xml:space="preserve">
+    <value>您是否先在左侧听到声音，然后在右侧听到声音？请选择您听到的情况。</value>
+  </data>
+  <data name="Core.Audio.SoundCheckBoth" xml:space="preserve">
+    <value>通过：左右两侧均听到了声音。</value>
+  </data>
+  <data name="Core.Audio.SoundCheckOnlyLeft" xml:space="preserve">
+    <value>仅听到左侧声音。右侧扬声器、耳机或线缆可能存在故障，或者声道平衡或单声道音频已开启。</value>
+  </data>
+  <data name="Core.Audio.SoundCheckOnlyRight" xml:space="preserve">
+    <value>仅听到右侧声音。左侧扬声器、耳机或线缆可能存在故障，或者声道平衡或单声道音频已开启。</value>
+  </data>
+  <data name="Core.Audio.SoundCheckNothing" xml:space="preserve">
+    <value>未听到声音。请使用“听不到声音”功能查找原因。</value>
+  </data>
+  <data name="Core.Check.HardwareUnavailable" xml:space="preserve">
+    <value>此电脑没有此项检查所需的硬件。</value>
+  </data>
+  <data name="Core.Dashboard.OnDemandNotRun" xml:space="preserve">
+    <value>未运行的按需测试：{0} 项（{1}）</value>
+  </data>
+  <data name="Core.History.RecheckedOne" xml:space="preserve">
+    <value>本次会话中已重新检查 1 次</value>
+  </data>
+  <data name="Core.History.RecheckedMany" xml:space="preserve">
+    <value>本次会话中已重新检查 {0} 次</value>
+  </data>
+  <data name="Core.History.DiskReclaimedMeta" xml:space="preserve">
+    <value>从临时文件、缓存等中释放</value>
+  </data>
+  <data name="Core.History.NoDiskCleanup" xml:space="preserve">
+    <value>此时间范围内未运行磁盘清理</value>
+  </data>
+  <data name="Core.History.NoMemoryActions" xml:space="preserve">
+    <value>此时间范围内未执行内存操作</value>
+  </data>
+  <data name="Core.Input.CantCheckHere" xml:space="preserve">
+    <value>无法在此计算机上检查输入。</value>
+  </data>
+  <data name="Core.Input.TwoButtonNoWheel" xml:space="preserve">
+    <value>双键鼠标没有滚轮。</value>
+  </data>
+  <data name="Core.Bios.SettingsUnreadable" xml:space="preserve">
+    <value>无法读取 BIOS 设置：{0}</value>
+  </data>
+  <data name="Core.Battery.ShutdownMessage" xml:space="preserve">
+    <value>Remote PC Diagnostics：电池测试已达到 5%。此电脑将在 1 分钟后关机。</value>
+  </data>
+  <data name="Core.Battery.ActivePlanUnknown" xml:space="preserve">
+    <value>Windows 未报告当前活动的电源计划。</value>
+  </data>
+  <data name="Core.Battery.SavePowerSettingsFailed" xml:space="preserve">
+    <value>Agent 无法在更改前保存电源设置，因此保持原样。</value>
+  </data>
+  <data name="Core.Battery.DrainSettingsNotInPlace" xml:space="preserve">
+    <value>放电测试的电源设置未处于应用状态（已被还原）。</value>
+  </data>
+  <data name="Core.Battery.ModeMaxLoad" xml:space="preserve">
+    <value>最大负载（所有核心与内存，屏幕常亮）</value>
+  </data>
+  <data name="Core.Battery.ProjectedFullDetail" xml:space="preserve">
+    <value>所测能量除以消耗的电量比例：即在此负载下从 100% 放电至 0% 所能提供的电量。</value>
+  </data>
+  <data name="Core.Battery.NextStepRecalibrate" xml:space="preserve">
+    <value>请在不拔掉电源的情况下充至 100%，以便电池重新校准电量计，然后再检查“电池与电源计划”。</value>
+  </data>
+  <data name="Core.Battery.HeadlineShutOffFail" xml:space="preserve">
+    <value>电脑在 {0}% 时关机：电池无法提供其显示的电量</value>
+  </data>
+  <data name="Core.Battery.HeadlineShutOffWarn" xml:space="preserve">
+    <value>电脑在 {0}% 时关机，早于测试设定的 {1}% 停止点</value>
+  </data>
+  <data name="Core.Battery.HeadlineTooLittleDrainedPoints" xml:space="preserve">
+    <value>仅放电 {0} 个百分点：不足以判断电量计</value>
+  </data>
+  <data name="Core.Battery.HeadlineTooLittleDrained" xml:space="preserve">
+    <value>放电量太少，无法判断电量计</value>
+  </data>
+  <data name="Core.Battery.HeadlineDelivered" xml:space="preserve">
+    <value>每次满充提供 {0}，为报告容量 {2} 的 {1}</value>
+  </data>
+  <data name="Core.Battery.EndReachedStop" xml:space="preserve">
+    <value>已达到 {0}%：电脑已关机</value>
+  </data>
+  <data name="Core.Battery.EndNotConfirmed" xml:space="preserve">
+    <value>已在 {0}% 停止：未确认在 {1}% 时关机</value>
+  </data>
+  <data name="Core.Battery.EndChargerConnected" xml:space="preserve">
+    <value>已停止：充电器已连接且保持连接</value>
+  </data>
+  <data name="Core.Battery.EndCancelled" xml:space="preserve">
+    <value>在 {0}% 时提前停止</value>
+  </data>
+  <data name="Core.Battery.EndTimeLimit" xml:space="preserve">
+    <value>已停止：已达到此模式的最长运行时间</value>
+  </data>
+  <data name="Core.Battery.EndReadingsLost" xml:space="preserve">
+    <value>已停止：电池或 Agent 停止响应</value>
+  </data>
+  <data name="Core.Battery.EndPcShutOff" xml:space="preserve">
+    <value>电脑在 {0}% 时关机</value>
+  </data>
+  <data name="Core.Battery.EndAppClosed" xml:space="preserve">
+    <value>应用在运行期间于 {0}% 时关闭</value>
+  </data>
+  <data name="Core.Battery.LogRowEvery" xml:space="preserve">
+    <value>每 {0} 分钟记录一行</value>
+  </data>
+  <data name="Core.Battery.StartOnBatteryOnly" xml:space="preserve">
+    <value>此测试用于测量电池，因此仅在电池供电时启动。请拔下充电器后重新运行。</value>
+  </data>
+  <data name="Core.Battery.BatteryAtPercent" xml:space="preserve">
+    <value>电池电量为 {0}%</value>
+  </data>
+  <data name="Core.Battery.ChargeBeforeTest" xml:space="preserve">
+    <value>请至少充电至 {0}%（100% 可获得最佳测量结果），拔下充电器后再运行测试。</value>
+  </data>
+  <data name="Core.Battery.DrainNeedsAdmin" xml:space="preserve">
+    <value>在运行期间保持电脑唤醒、还原电源设置以及在 5% 时关机需要管理员权限。 </value>
+  </data>
+  <data name="Core.Battery.PowerRestoreAgentNoAnswer" xml:space="preserve">
+    <value>无法还原：Agent 未响应。它将在 3 分钟内自动还原。</value>
+  </data>
+  <data name="Core.Battery.PowerRestoredShuttingDown" xml:space="preserve">
+    <value>睡眠、显示和电池设置已还原；电脑将在结束后 {0} 秒关机</value>
+  </data>
+  <data name="Core.Battery.PowerRestored" xml:space="preserve">
+    <value>已为测试更改并还原睡眠、显示和电池设置</value>
+  </data>
+  <data name="Core.Battery.AgentTooOld" xml:space="preserve">
+    <value>此电脑上的 Agent 版本过旧，无法运行电池放电测试。请更新 RPCD 后重试。</value>
+  </data>
+  <data name="Core.Battery.AgentPowerFailed" xml:space="preserve">
+    <value>Agent 更改电源设置失败（退出代码 {0}）。</value>
+  </data>
+  <data name="Core.Battery.AgentAnswerNotPowerStatus" xml:space="preserve">
+    <value>Agent 的响应不是电源设置状态。</value>
+  </data>
+  <data name="Core.Battery.HpBiosPasswordSet" xml:space="preserve">
+    <value>此电脑设置了 BIOS 设置密码，因此只能在 BIOS 设置中更改此项（开机按 F10）。</value>
+  </data>
+  <data name="Core.Battery.HpBiosUnreadable" xml:space="preserve">
+    <value>无法读取 HP 的 BIOS 设置（HP WMI 提供程序未响应）：{0}</value>
+  </data>
+  <data name="Core.Cool.TjMaxReported" xml:space="preserve">
+    <value>CPU 报告的 Tj max 为 {0}</value>
+  </data>
+  <data name="Core.Cool.TjMaxAssumed" xml:space="preserve">
+    <value>未报告 Tj max，按 {0} 估算</value>
+  </data>
+  <data name="Core.Cool.IdleMeta" xml:space="preserve">
+    <value>上限 {0}（{1}）· 低负载低于 {2}</value>
+  </data>
+  <data name="Core.Cool.NoCpuTempHeadline" xml:space="preserve">
+    <value>不支持：此电脑未报告 CPU 温度</value>
+  </data>
+  <data name="Core.Cool.NoCpuTempEmpty" xml:space="preserve">
+    <value>没有 CPU 温度数据，无法判断低负载发热量。</value>
+  </data>
+  <data name="Core.Cool.ThermalZoneNote" xml:space="preserve">
+    <value>该 CPU 温度为 Windows 热区估算值，可能与芯片实际温度相差几度。</value>
+  </data>
+  <data name="Core.Cool.HotAtLowLoad" xml:space="preserve">
+    <value>低负载时过热：CPU 占用率低于 {2} 时超过 {0} 达 {1}（最高 {3}）</value>
+  </data>
+  <data name="Core.Cool.HotAtLowLoadNote" xml:space="preserve">
+    <value>CPU 在无负载时温度如此之高，通常指向散热问题：通风口堵塞、风扇或散热片积灰、风扇不转或导热硅脂干涸。</value>
+  </data>
+  <data name="Core.Cool.TooBusyToJudge" xml:space="preserve">
+    <value>负载过高无法判断：CPU 全程处于忙碌状态（平均 {0}），无法判断低负载发热量；请关闭其他应用后重试</value>
+  </data>
+  <data name="Core.Cool.WarmAtLowLoad" xml:space="preserve">
+    <value>低负载时偏热：通常 {0}，上限 {1}</value>
+  </data>
+  <data name="Core.Cool.WarmAtLowLoadNote" xml:space="preserve">
+    <value>请检查通风口是否被遮挡，以及电脑是否放在柔软的表面上。</value>
+  </data>
+  <data name="Core.Cool.IdlePassed" xml:space="preserve">
+    <value>通过：低负载时通常为 {0}（上限 {1}）</value>
+  </data>
+  <data name="Core.Cool.LoadHotNoFan" xml:space="preserve">
+    <value>高负载时过热：CPU 达到 {0}，负载已提前停止（未报告风扇读数）</value>
+  </data>
+  <data name="Core.Cool.LoadHotNoFanNote" xml:space="preserve">
+    <value>散热无法应对满载。请清理通风口和散热片、检查导热硅脂，并聆听风扇是否运转。</value>
+  </data>
+  <data name="Core.Cool.NoFanReadings" xml:space="preserve">
+    <value>无风扇读数：此电脑未报告风扇转速，因此无法检查风扇响应（{0}）</value>
+  </data>
+  <data name="Core.Cool.NoFanReadingsNote" xml:space="preserve">
+    <value>请在负载下聆听风扇声音是否变大，或在制造商工具或 BIOS 中检查。</value>
+  </data>
+  <data name="Core.Cool.FanZeroRpm" xml:space="preserve">
+    <value>风扇无响应：{0} 期间一直显示 0 RPM</value>
+  </data>
+  <data name="Core.Cool.FanZeroRpmNote" xml:space="preserve">
+    <value>风扇可能卡住、未插好或已损坏。请检查其是否转动；无风扇运行的笔记本电脑会降频并可能因过热关机。</value>
+  </data>
+  <data name="Core.Cool.LoadHotNoIdleFan" xml:space="preserve">
+    <value>高负载时过热：风扇达到 {0}（无低负载读数可对比），但 CPU 达到 {1}，负载已提前停止</value>
+  </data>
+  <data name="Core.Cool.LoadHotCleanNote" xml:space="preserve">
+    <value>散热无法应对满载。请清理通风口和散热片，并检查导热硅脂。</value>
+  </data>
+  <data name="Core.Cool.NoIdleFanReading" xml:space="preserve">
+    <value>无低负载风扇读数：负载下风扇达到 {0}（{1}），因此无法检查转速提升</value>
+  </data>
+  <data name="Core.Cool.FanFlatHot" xml:space="preserve">
+    <value>风扇无响应：{1} 期间一直停留在约 {0}</value>
+  </data>
+  <data name="Core.Cool.FanFlatHotNote" xml:space="preserve">
+    <value>风扇未随温度升高而加速。可能是风扇故障或风扇控制异常。请先检查制造商的 BIOS 风扇设置，再检查风扇。</value>
+  </data>
+  <data name="Core.Cool.FanFlatNoTemp" xml:space="preserve">
+    <value>风扇未加速：负载下约 {0}，且无法读取 CPU 温度进行对比</value>
+  </data>
+  <data name="Core.Cool.LoadHotFanFlat" xml:space="preserve">
+    <value>高负载时过热：CPU 达到 {0}，负载已提前停止（风扇停留在约 {1}）</value>
+  </data>
+  <data name="Core.Cool.FanPassedCool" xml:space="preserve">
+    <value>通过：{0}，温升很小，风扇无需加速</value>
+  </data>
+  <data name="Core.Cool.LoadHotFanResponded" xml:space="preserve">
+    <value>高负载时过热：{0}，但 CPU 达到 {1}，负载已提前停止</value>
+  </data>
+  <data name="Core.Cool.LoadHotFanRespondedNote" xml:space="preserve">
+    <value>风扇有响应，但散热无法应对满载。请清理通风口和散热片，并检查导热硅脂。</value>
+  </data>
+  <data name="Core.Cool.StillHeating" xml:space="preserve">
+    <value>仍在升温：{0}，但负载结束时 CPU 温度尚未趋于稳定（最后 {2} 上升 +{1} °C）</value>
+  </data>
+  <data name="Core.Cool.StillHeatingNote" xml:space="preserve">
+    <value>健康的散热系统会在满载约一分钟内使温度趋于稳定。</value>
+  </data>
+  <data name="Core.Cool.FanControlNotSupported" xml:space="preserve">
+    <value>不支持：{0} 不允许 Windows 应用设置风扇转速，因此未运行 20% 至 100% 阶梯测试</value>
+  </data>
+  <data name="Core.Cool.FanControlEmpty" xml:space="preserve">
+    <value>“负载下风扇响应”展示了风扇如何自行随温度变化。</value>
+  </data>
+  <data name="Core.Cool.NoFanMaxSwitchNote" xml:space="preserve">
+    <value>此电脑没有可供 Windows 应用使用的“风扇全速”开关。这并不代表风扇本身有问题：“负载下风扇响应”展示了它们如何随温度变化。</value>
+  </data>
+  <data name="Core.Cool.StaysAutomatic" xml:space="preserve">
+    <value>回读未生效：仍保持自动</value>
+  </data>
+  <data name="Core.Cool.HpFanMaxNotSwitchable" xml:space="preserve">
+    <value>此处无法切换：HP 的 BIOS 接受了风扇全速请求，但仍保持自动</value>
+  </data>
+  <data name="Core.Cool.FanMaxPassedNoRpm" xml:space="preserve">
+    <value>通过：已将风扇设为全速并还原（此电脑未报告风扇转速，请聆听风扇声音是否变大）</value>
+  </data>
+  <data name="Core.Cool.FanMaxPassedFromTo" xml:space="preserve">
+    <value>通过：全速时风扇从 {0} 提升至 {1}</value>
+  </data>
+  <data name="Core.Cool.FanMaxPassedReached" xml:space="preserve">
+    <value>通过：全速时风扇达到 {0}</value>
+  </data>
+  <data name="Core.Cool.FanMaxDidNotSpeedUp" xml:space="preserve">
+    <value>全速时风扇未加速：约 {0}{1}</value>
+  </data>
+  <data name="Core.Cool.FanMaxDidNotSpeedUpNote" xml:space="preserve">
+    <value>设为全速时，风扇应明显更快、更响。请检查风扇是否被卡住或故障，以及 OMEN Gaming Hub 是否覆盖了设置。</value>
+  </data>
+  <data name="Core.Cool.SamplesMeta" xml:space="preserve">
+    <value>每 {0} 秒一行：CPU °C、CPU 负载 %、最高风扇 RPM</value>
+  </data>
+  <data name="Core.Cool.AgentTooOld" xml:space="preserve">
+    <value>此电脑上的 Agent 版本过旧，无法切换散热模式。请更新 RPCD 后重新运行测试。</value>
+  </data>
+  <data name="Core.Cool.NotThermalRequest" xml:space="preserve">
+    <value>那不是散热模式请求。</value>
+  </data>
+  <data name="Core.Cool.ThermalModeError" xml:space="preserve">
+    <value>无法读取或更改散热模式：{0}</value>
+  </data>
+  <data name="Core.Cool.ThermalSaveFailed" xml:space="preserve">
+    <value>无法先保存当前散热模式，因此未作任何更改。</value>
+  </data>
+  <data name="Core.Cool.NeedsAgent" xml:space="preserve">
+    <value>需要 Agent：切换散热模式需要管理员权限，而只有 Agent 具备该权限。</value>
+  </data>
+  <data name="Core.Cool.ProgressWatchingIdle" xml:space="preserve">
+    <value>正在监测低负载下的 CPU 温度…</value>
+  </data>
+  <data name="Core.Cool.ProgressIdle" xml:space="preserve">
+    <value>低负载发热：{0} / {1}</value>
+  </data>
+  <data name="Core.Cool.ProgressLoad" xml:space="preserve">
+    <value>满载下风扇响应：{0} / {1}</value>
+  </data>
+  <data name="Core.Cool.ProgressCool" xml:space="preserve">
+    <value>正在冷却：{0} / {1}</value>
+  </data>
+  <data name="Core.Cool.InstallAgentToSwitch" xml:space="preserve">
+    <value>请安装 Agent（或开启管理员修复模式），然后重新运行测试以切换这些模式。</value>
+  </data>
+  <data name="Core.Cool.SetBalancedFirst" xml:space="preserve">
+    <value>已先设置，以避免 {0} 被“最佳性能”锁定</value>
+  </data>
+  <data name="Core.Cool.DidNotReadBack" xml:space="preserve">
+    <value>回读未生效：当前显示 {0}</value>
+  </data>
+  <data name="Core.Cool.FollowsWindowsPowerMode" xml:space="preserve">
+    <value>{0} 随 Windows 电源模式（{1}）一起变化，因此跟随该设置。</value>
+  </data>
+  <data name="Core.Cool.RestoreRetryLater" xml:space="preserve">
+    <value>无法还原；Agent 将在下次启动时重试</value>
+  </data>
+  <data name="Core.Cool.RestoreFailedNote" xml:space="preserve">
+    <value>测试前使用的模式未能全部还原。请检查“设置 &gt; 系统 &gt; 电源（电源模式）”以及制造商应用。</value>
+  </data>
+  <data name="Core.Cool.ModeFailedNote" xml:space="preserve">
+    <value>无法设置（或回读为其他模式）的散热模式通常指向制造商固件或其服务问题。请更新 BIOS 和制造商应用。</value>
+  </data>
+  <data name="Core.Cool.ProgressFanMax" xml:space="preserve">
+    <value>风扇全速：{0} / {1}</value>
+  </data>
+  <data name="Core.Cool.WinPowerModeNeedsBalanced" xml:space="preserve">
+    <value>Windows 仅在“平衡”电源计划下提供电源模式，而此电脑正使用其他计划。</value>
+  </data>
+  <data name="Core.Cool.WinPowerModeNotReported" xml:space="preserve">
+    <value>Windows 未报告其电源模式。</value>
+  </data>
+  <data name="Core.Cool.NotWinPowerMode" xml:space="preserve">
+    <value>那不是 Windows 电源模式。</value>
+  </data>
+  <data name="Core.Cool.WinPowerModeRefused" xml:space="preserve">
+    <value>Windows 拒绝了该电源模式（错误 {0}）。</value>
+  </data>
+  <data name="Core.Cool.LenovoNotOpen" xml:space="preserve">
+    <value>Lenovo 的散热模式（Fn+Q、Lenovo Vantage）未向其他应用开放，因此无法在此处切换。</value>
+  </data>
+  <data name="Core.Cool.NoMakerThermalMode" xml:space="preserve">
+    <value>此电脑没有可切换的制造商散热模式。</value>
+  </data>
+  <data name="Core.Cool.HpUnknownProfile" xml:space="preserve">
+    <value>此 HP 电脑报告了未知的散热配置文件 {0}，因此未进行切换。</value>
+  </data>
+  <data name="Core.Cool.NotHpProfile" xml:space="preserve">
+    <value>那不是 HP 散热配置文件。</value>
+  </data>
+  <data name="Core.Cool.HpBiosRefusedProfile" xml:space="preserve">
+    <value>HP BIOS 拒绝了该配置文件（{0}）。</value>
+  </data>
+  <data name="Core.Cool.HpWmiMissing" xml:space="preserve">
+    <value>此电脑上没有 HP WMI 接口</value>
+  </data>
+  <data name="Core.Cool.HpBiosRefusedFan" xml:space="preserve">
+    <value>HP BIOS 拒绝了该风扇设置（{0}）。</value>
+  </data>
+  <data name="Core.Cool.DellBiosPasswordSet" xml:space="preserve">
+    <value>已设置 BIOS 管理员密码，因此 Dell 散热模式只能在 BIOS 设置中更改。</value>
+  </data>
+  <data name="Core.Cool.DellBiosRefusedMode" xml:space="preserve">
+    <value>Dell BIOS 拒绝了该模式（状态 {0}）。</value>
+  </data>
+  <data name="Core.Cool.DellBiosMissing" xml:space="preserve">
+    <value>此电脑上没有 Dell BIOS 设置接口。</value>
+  </data>
+  <data name="Core.Cool.DellBiosFailed" xml:space="preserve">
+    <value>Dell BIOS 设置接口失败（{0}）。</value>
+  </data>
+  <data name="Core.Bench.AiDiffPrecision" xml:space="preserve">
+    <value>精度不同（之前为 {0}，之后为 {1}），因此无法比较。</value>
+  </data>
+  <data name="Core.Bench.AiDiffProvider" xml:space="preserve">
+    <value>Windows ML 提供程序不同（之前为 {0}，之后为 {1}），因此无法比较。</value>
+  </data>
+  <data name="Core.Bench.AiDiffChip" xml:space="preserve">
+    <value>前后在不同芯片上测量，因此无法比较。</value>
+  </data>
+  <data name="Core.Bench.DnsActionLabel" xml:space="preserve">
+    <value>Cloudflare 和 Google DNS：{0} ms，当前 {1} ms</value>
+  </data>
+  <data name="Core.Bench.ImproveCreateDevDrive" xml:space="preserve">
+    <value>创建持久开发驱动器（50 GB ReFS）</value>
+  </data>
+  <data name="Core.Bench.ImproveMoveCacheTitle" xml:space="preserve">
+    <value>将 {0} 包缓存移至开发驱动器</value>
+  </data>
+  <data name="Core.Bench.ImproveMoveCacheDetail" xml:space="preserve">
+    <value>将用户环境变量 {0} 设为开发驱动器上的文件夹，以便还原操作受益于开发驱动器性能模式。</value>
+  </data>
+  <data name="Core.Bench.ImproveRaiseAcCpu" xml:space="preserve">
+    <value>将交流电源下的最大处理器状态从 {0}% 提高到 100%</value>
+  </data>
+  <data name="Core.Bench.ImproveSwitchBalancedTitle" xml:space="preserve">
+    <value>将电源计划从“节能”切换为“平衡”</value>
+  </data>
+  <data name="Core.Bench.ImproveSwitchBalancedDetail" xml:space="preserve">
+    <value>防止在构建、浏览和磁盘操作期间因节能模式导致降频。</value>
+  </data>
+  <data name="Core.Bench.ImproveStorageSenseDetail" xml:space="preserve">
+    <value>自动清理临时文件，以保持 SSD 预留空间和磁盘响应时间处于健康状态。</value>
+  </data>
+  <data name="Core.Bench.ImproveCleanTempDetail" xml:space="preserve">
+    <value>清理 Windows 和用户临时文件夹，在测量磁盘响应时间前释放磁盘空间。</value>
+  </data>
+  <data name="Core.Bench.ImprovePublicDnsTitle" xml:space="preserve">
+    <value>切换到高速公共 DNS（Cloudflare / Google）</value>
+  </data>
+  <data name="Core.Bench.ImprovePublicDnsDetail" xml:space="preserve">
+    <value>当运营商 DNS 较慢时，可加快网站解析（DNS）和页面加载速度。</value>
+  </data>
+  <data name="Core.Bench.StepIdle" xml:space="preserve">
+    <value>正在测量空闲时的后台活动（{0} 秒）…</value>
+  </data>
+  <data name="Core.Bench.StepIdleResources" xml:space="preserve">
+    <value>正在测量已用内存和后台进程（{0} 秒）…</value>
+  </data>
+  <data name="Core.Bench.StepSnapshot" xml:space="preserve">
+    <value>正在测量磁盘空间和后台清单…</value>
+  </data>
+  <data name="Core.Bench.StepProgramStart" xml:space="preserve">
+    <value>正在测试 Windows 程序的启动速度…</value>
+  </data>
+  <data name="Core.Bench.StepCSharpBuild" xml:space="preserve">
+    <value>正在运行 C# 全新构建基准测试（冷启动与热启动）…</value>
+  </data>
+  <data name="Core.Bench.StepAiGpu" xml:space="preserve">
+    <value>正在测量 GPU 上的 AI 每秒令牌数（Windows ML）…</value>
+  </data>
+  <data name="Core.Bench.StepAiNpu" xml:space="preserve">
+    <value>正在测量 NPU 上的 AI 每秒令牌数（Windows ML）…</value>
+  </data>
+  <data name="Core.Bench.BootNotRecordedYet" xml:space="preserve">
+    <value>Windows 尚未记录重启后的启动时间（通常在登录后几分钟内记录）</value>
+  </data>
+  <data name="Core.Bench.BootNoneRecorded" xml:space="preserve">
+    <value>Windows 未在此电脑上记录任何启动时间</value>
+  </data>
+  <data name="Core.Bench.ExperimentComplete" xml:space="preserve">
+    <value>实验完成：已应用 {0}/{1} 项改进，并记录了“之前 → 之后”的对比结果。</value>
+  </data>
+  <data name="Core.Bench.SkippedDevDriveFailed" xml:space="preserve">
+    <value>已跳过，因为创建持久开发驱动器失败。</value>
+  </data>
+  <data name="Core.Bench.SkippedNoDevDrive" xml:space="preserve">
+    <value>已跳过，因为未挂载任何开发驱动器。</value>
+  </data>
+  <data name="Core.Bench.UseDevDriveAfterTitle" xml:space="preserve">
+    <value>使用开发驱动器（{0}）进行后续构建</value>
+  </data>
+  <data name="Core.Bench.UseDevDriveAfterDetail" xml:space="preserve">
+    <value>正在现有开发驱动器 {0} 上运行后续构建。</value>
+  </data>
+  <data name="Core.Bench.InstallRunAfterSdk" xml:space="preserve">
+    <value>安装并在 {0} 上运行后续测试</value>
+  </data>
+  <data name="Core.Bench.DevBusyPcWarning" xml:space="preserve">
+    <value>开发者全新构建会使 CPU 和磁盘满载运行数分钟。使用该电脑的人会明显感觉到卡顿。</value>
+  </data>
+  <data name="Core.Bench.DevNoteBattery" xml:space="preserve">
+    <value>在电池供电下运行——要获得可比分数，电脑需接通电源。</value>
+  </data>
+  <data name="Core.Bench.DevNotePowerSaver" xml:space="preserve">
+    <value>当前处于节能电源计划——请切换为“平衡”电源计划（可在“电池与电源计划”检查中切换）以获得可比分数。</value>
+  </data>
+  <data name="Core.Bench.DevNoteThermalThrottle" xml:space="preserve">
+    <value>运行期间检测到 CPU 热节流——已从基准对比中排除。</value>
+  </data>
+  <data name="Core.Bench.DevDriveDidNotComplete" xml:space="preserve">
+    <value>开发驱动器对比未完成。</value>
+  </data>
+  <data name="Core.Bench.DevNeedsSdk" xml:space="preserve">
+    <value>C# 全新构建基准测试需要 .NET SDK {0} 或更高版本（此电脑当前为 {1}）。</value>
+  </data>
+  <data name="Core.Bench.DevDriveNeedsWin11Build" xml:space="preserve">
+    <value>需要 Windows 11 内部版本 {0}.{1} 或更高版本（此电脑：{2}）。</value>
+  </data>
+  <data name="Core.Bench.DevDriveDisabled" xml:space="preserve">
+    <value>开发驱动器已被策略禁用，或在此 Windows 版本中不可用。</value>
+  </data>
+  <data name="Core.Bench.DevDriveNeedsSpace" xml:space="preserve">
+    <value>临时 VHDX 至少需要 {0} GB 可用空间（当前可用 {1} GB）。</value>
+  </data>
+  <data name="Core.Bench.DevDrivePlugInAc" xml:space="preserve">
+    <value>运行开发驱动器对比前，请接通交流电源。</value>
+  </data>
+  <data name="Core.Bench.DevSolutionNotFound" xml:space="preserve">
+    <value>未找到所选解决方案/项目文件，或其不是 .sln、.slnx 或 .csproj 文件。</value>
+  </data>
+  <data name="Core.Bench.DevLowTempSpace" xml:space="preserve">
+    <value>无法运行：临时卷仅剩 {0} GB 可用空间（至少需要 {1} GB）。</value>
+  </data>
+  <data name="Core.Bench.DevGlobalJsonUnreadable" xml:space="preserve">
+    <value>无法运行：无法将 {0} 解析为 JSON，因此未能选择 .NET {1} SDK。</value>
+  </data>
+  <data name="Core.Bench.DevWrongSdkSelected" xml:space="preserve">
+    <value>无法运行：dotnet 在 {2} 中选择了 SDK {0} 而非 .NET {1} SDK。请安装 .NET {1} SDK 或检查该处的 global.json。</value>
+  </data>
+  <data name="Core.Bench.DevStepRestore" xml:space="preserve">
+    <value>正在计时 C# 还原（不计入构建分数）…</value>
+  </data>
+  <data name="Core.Bench.DevStepCold" xml:space="preserve">
+    <value>正在运行冷启动 C# 全新构建（{0} 次）…</value>
+  </data>
+  <data name="Core.Bench.DevStepWarm" xml:space="preserve">
+    <value>正在运行热启动 C# 全新构建（{0} 次）…</value>
+  </data>
+  <data name="Core.Bench.DevStepWarmAv" xml:space="preserve">
+    <value>正在使用临时 Defender 排除项运行热启动 C# 全新构建（{0} 次）…</value>
+  </data>
+  <data name="Core.Bench.DevStepPrepNtfs" xml:space="preserve">
+    <value>正在 NTFS 上准备固定版本的 C# 源码…</value>
+  </data>
+  <data name="Core.Bench.DevStepNtfsCold" xml:space="preserve">
+    <value>正在计时 NTFS 上的冷启动 C# 全新构建（{0} 次）…</value>
+  </data>
+  <data name="Core.Bench.DevStepNtfsWarm" xml:space="preserve">
+    <value>正在计时 NTFS 上的热启动 C# 全新构建（{0} 次）…</value>
+  </data>
+  <data name="Core.Bench.DevStepNtfsWarmAv" xml:space="preserve">
+    <value>正在计时带 Defender 排除项的 NTFS 热启动 C# 构建（{0} 次）…</value>
+  </data>
+  <data name="Core.Bench.DevNtfsAvRefused" xml:space="preserve">
+    <value>NTFS + 杀毒排除：Windows 拒绝了临时排除项</value>
+  </data>
+  <data name="Core.Bench.DevStepCreateTempDevDrive" xml:space="preserve">
+    <value>正在通过 Agent 创建临时 50 GB 开发驱动器 VHDX…</value>
+  </data>
+  <data name="Core.Bench.DevCreateTempDevDriveFailed" xml:space="preserve">
+    <value>无法创建临时开发驱动器。</value>
+  </data>
+  <data name="Core.Bench.DevStepPrepDevDrive" xml:space="preserve">
+    <value>正在临时开发驱动器上准备固定版本的 C# 源码…</value>
+  </data>
+  <data name="Core.Bench.DevStepDevDriveCold" xml:space="preserve">
+    <value>正在计时开发驱动器上的冷启动 C# 全新构建（{0} 次）…</value>
+  </data>
+  <data name="Core.Bench.DevStepDevDriveWarm" xml:space="preserve">
+    <value>正在计时开发驱动器上的热启动 C# 全新构建（{0} 次）…</value>
+  </data>
+  <data name="Core.Bench.DevStepDevDriveWarmAv" xml:space="preserve">
+    <value>正在计时带 Defender 排除项的开发驱动器热启动 C# 构建（{0} 次）…</value>
+  </data>
+  <data name="Core.Bench.DevDriveAvRefused" xml:space="preserve">
+    <value>开发驱动器 + 杀毒排除：Windows 拒绝了临时排除项</value>
+  </data>
+  <data name="Core.Bench.DevToolFailed" xml:space="preserve">
+    <value>无法运行：{0} 失败（{1}）。</value>
+  </data>
+  <data name="Core.Bench.DevToolFailedDetail" xml:space="preserve">
+    <value>无法运行：{0} 失败（{1}）。{2}</value>
+  </data>
+  <data name="Core.Bench.DevDriveRequiresWin11" xml:space="preserve">
+    <value>开发驱动器需要 Windows 11（内部版本 22621.2338 或更高版本）。</value>
+  </data>
+  <data name="Core.Bench.DevDriveUnsupportedWin" xml:space="preserve">
+    <value>此版本的 Windows 不支持开发驱动器。</value>
+  </data>
+  <data name="Core.Bench.SpeedoDiffBrowser" xml:space="preserve">
+    <value>浏览器不同（之前为 {0}，之后为 {1}）——已从总分中排除。</value>
+  </data>
+  <data name="Core.Bench.SpeedoDiffVersion" xml:space="preserve">
+    <value>Speedometer 版本不同（之前为 {0}，之后为 {1}）——已从总分中排除。</value>
+  </data>
+  <data name="Core.Bench.SpeedoDiffLaunchMode" xml:space="preserve">
+    <value>启动模式不同（之前为 {0}，之后为 {1}）——已从总分中排除。</value>
+  </data>
+  <data name="Core.Bench.SpeedoBundledNoIndex" xml:space="preserve">
+    <value>内置的 Speedometer 压缩包中不包含 index.html。</value>
+  </data>
+  <data name="Core.Bench.SpeedoBundledExtractFailed" xml:space="preserve">
+    <value>无法解压内置的 Speedometer 压缩包：{0}</value>
+  </data>
+  <data name="Core.Bench.SpeedoNotInstalled" xml:space="preserve">
+    <value>此电脑上未安装 Speedometer 3 资源。</value>
+  </data>
+  <data name="Core.Bench.SpeedoDownloadHttp" xml:space="preserve">
+    <value>无法下载 Speedometer 3（HTTP {0}）。</value>
+  </data>
+  <data name="Core.Bench.SpeedoDownloadNoIndex" xml:space="preserve">
+    <value>下载的 Speedometer 压缩包中不包含 index.html。</value>
+  </data>
+  <data name="Core.Bench.SpeedoDownloadFailed" xml:space="preserve">
+    <value>无法下载 Speedometer 3：{0}</value>
+  </data>
+  <data name="Core.Bench.SpeedoAttachFailed" xml:space="preserve">
+    <value>无法连接到 {0} 基准测试标签页。</value>
+  </data>
+  <data name="Core.Bench.SpeedoBrowserError" xml:space="preserve">
+    <value>Speedometer 3 因浏览器中的错误而停止。</value>
+  </data>
+  <data name="Core.Bench.SpeedoTimedOut" xml:space="preserve">
+    <value>Speedometer 在 {0} 分钟后超时。</value>
+  </data>
+  <data name="Core.Undo.JournalUnread" xml:space="preserve">
+    <value>无法读取撤销日志：{0}</value>
+  </data>
+  <data name="Core.Undo.JournalSaveFailed" xml:space="preserve">
+    <value>无法保存撤销日志：{0}</value>
+  </data>
+  <data name="Core.Undo.RegNotAllowed" xml:space="preserve">
+    <value>该注册表值不是此应用更改的项目，因此保持原样。</value>
+  </data>
+  <data name="Core.Undo.RegNotKept" xml:space="preserve">
+    <value>Windows 未保留原始值（需要管理员权限，或由您的组织管理）。</value>
+  </data>
+  <data name="Core.Undo.GroupRemovedAppsDesc" xml:space="preserve">
+    <value>从 Microsoft Store 重新安装（需要联网）</value>
+  </data>
+  <data name="Core.Undo.GroupDefenderDesc" xml:space="preserve">
+    <value>Defender 不再扫描的文件夹和进程</value>
+  </data>
+  <data name="Core.Undo.GroupStartupDesc" xml:space="preserve">
+    <value>启动程序、Windows 服务和计划任务</value>
+  </data>
+  <data name="Core.Undo.GroupDevDriveDesc" xml:space="preserve">
+    <value>持久开发驱动器和已迁移的开发者缓存</value>
+  </data>
+  <data name="Core.Undo.GroupBrowsersDesc" xml:space="preserve">
+    <value>浏览器设置、后台模式和已阻止的扩展</value>
+  </data>
+  <data name="Core.Undo.GroupPowerDesc" xml:space="preserve">
+    <value>电源计划、处理器限制、快速启动、休眠和唤醒设置</value>
+  </data>
+  <data name="Core.Undo.GroupNetworkDesc" xml:space="preserve">
+    <value>适配器 DNS 服务器和系统代理设置</value>
+  </data>
+  <data name="Core.Undo.GroupSecurityDesc" xml:space="preserve">
+    <value>Windows 安全设置及摄像头/麦克风隐私</value>
+  </data>
+  <data name="Core.Undo.GroupAudioDesc" xml:space="preserve">
+    <value>音频设备、应用静音状态和默认打印机</value>
+  </data>
+  <data name="Core.Undo.GroupSystemDesc" xml:space="preserve">
+    <value>注册表调整、视觉效果和虚拟内存</value>
+  </data>
+  <data name="Core.Undo.DefenderExclusionRefused" xml:space="preserve">
+    <value>Windows 不允许移除该排除项。</value>
+  </data>
+  <data name="Core.Undo.SettingNotRecorded" xml:space="preserve">
+    <value>原始设置未被记录，因此保持原样。</value>
+  </data>
+  <data name="Core.Undo.HiberFullRestored" xml:space="preserve">
+    <value>休眠文件已恢复为完整大小；休眠功能现已重新可用。</value>
+  </data>
+  <data name="Core.Undo.HiberRefused" xml:space="preserve">
+    <value>Windows 不允许还原休眠文件。</value>
+  </data>
+  <data name="Core.Undo.ServiceProtectedChange" xml:space="preserve">
+    <value>该服务受保护，无法更改。</value>
+  </data>
+  <data name="Core.Undo.ServiceProtectedStop" xml:space="preserve">
+    <value>该服务受保护，无法停止。</value>
+  </data>
+  <data name="Core.Undo.ServiceTimeout" xml:space="preserve">
+    <value>Windows 未及时确认服务状态已更改。</value>
+  </data>
+  <data name="Core.Undo.BrowserRestoreFailed" xml:space="preserve">
+    <value>无法在 {1} 中还原 {0} 设置。</value>
+  </data>
+  <data name="Core.Undo.PowerPlanNotRecorded" xml:space="preserve">
+    <value>未记录原始电源计划。</value>
+  </data>
+  <data name="Core.Undo.PowerPlanSwitchFailed" xml:space="preserve">
+    <value>无法切换回原电源计划。</value>
+  </data>
+  <data name="Core.Undo.PowerSettingNotAllowed" xml:space="preserve">
+    <value>该电源设置不在允许列表中，因此保持原样。</value>
+  </data>
+  <data name="Core.Undo.CpuStateNotRecorded" xml:space="preserve">
+    <value>未记录先前的处理器状态值。</value>
+  </data>
+  <data name="Core.Undo.AcCpuStateRestored" xml:space="preserve">
+    <value>交流电源下的最大处理器状态已还原为 {0}%。</value>
+  </data>
+  <data name="Core.Undo.EnvVarNotAllowed" xml:space="preserve">
+    <value>环境变量“{0}”不在允许列表中，因此保持原样。</value>
+  </data>
+  <data name="Core.Undo.EnvVarRemoved" xml:space="preserve">
+    <value>已移除用户环境变量 {0}（恢复默认缓存位置）。</value>
+  </data>
+  <data name="Core.Undo.DevDriveNotManaged" xml:space="preserve">
+    <value>该持久开发驱动器 VHDX 路径不由 RPCD 管理，因此保持原样。</value>
+  </data>
+  <data name="Core.Undo.DevDriveNeedsAgent" xml:space="preserve">
+    <value>需要管理员 Agent 才能分离并移除持久开发驱动器。</value>
+  </data>
+  <data name="Core.Undo.DevDriveRemoved" xml:space="preserve">
+    <value>已分离并移除持久开发驱动器（{0}）。</value>
+  </data>
+  <data name="Core.Undo.DevDriveRemoveFailed" xml:space="preserve">
+    <value>无法分离并移除持久开发驱动器。</value>
+  </data>
+  <data name="Core.Undo.AudioUnavailable" xml:space="preserve">
+    <value>无法在此会话中更改声音设置。</value>
+  </data>
+  <data name="Core.Undo.DeviceNotRecorded" xml:space="preserve">
+    <value>该设备未被记录，因此保持原样。</value>
+  </data>
+  <data name="Core.Undo.DeviceWakeRefused" xml:space="preserve">
+    <value>Windows 不允许此操作（需要管理员权限，或设备已断开连接）。</value>
+  </data>
+  <data name="Core.Undo.TaskNotRecorded" xml:space="preserve">
+    <value>该计划任务未被记录，因此保持原样。</value>
+  </data>
+  <data name="Core.Undo.WakeTimerRefused" xml:space="preserve">
+    <value>Windows 不允许此操作（需要管理员权限，或该计划任务已不存在）。</value>
+  </data>
+  <data name="Core.Undo.BatteryNotRecorded" xml:space="preserve">
+    <value>原始电池设置未被记录，因此保持原样。</value>
+  </data>
+  <data name="Core.Undo.DriveLetterNotRecorded" xml:space="preserve">
+    <value>未记录驱动器号，因此系统保护保持原样。</value>
+  </data>
+  <data name="Core.Undo.ShadowLimitNotRecorded" xml:space="preserve">
+    <value>未记录旧的还原点存储上限，因此保持原样。</value>
+  </data>
+  <data name="Core.Undo.ShadowStorageRestored" xml:space="preserve">
+    <value>{0}: 上的还原点存储空间已还原为 {1}。</value>
+  </data>
+  <data name="Core.Undo.TaskNotAllowed" xml:space="preserve">
+    <value>该计划任务不是此应用更改的项目，因此保持原样。</value>
+  </data>
+  <data name="Core.Undo.TaskNoLongerExists" xml:space="preserve">
+    <value>该任务已不存在（已随其应用一起移除）；无需重新启用。</value>
+  </data>
+  <data name="Core.Undo.TaskNotReenabled" xml:space="preserve">
+    <value>未能重新启用该任务。 </value>
+  </data>
+  <data name="Core.Undo.NeedsAdmin" xml:space="preserve">
+    <value>无法还原（需要管理员权限）。</value>
+  </data>
+  <data name="Core.Sensor.NeedsAgent" xml:space="preserve">
+    <value>需要 Agent：设备管理器需通过 Agent 读取。</value>
+  </data>
+  <data name="Core.Sensor.LocationAccessDenied" xml:space="preserve">
+    <value>访问被拒绝：已在“设置 &gt; 隐私和安全性 &gt; 位置”中关闭位置服务</value>
+  </data>
+  <data name="Core.Sensor.ReadyUnreadable" xml:space="preserve">
+    <value>已就绪，但无法读取其读数</value>
+  </data>
+  <data name="Core.Sensor.CardMeta" xml:space="preserve">
+    <value>用于驱动自动旋转、自动亮度和靠近唤醒的运动、光线、存在与铰链传感器</value>
+  </data>
+  <data name="Core.Sensor.EmptyNone" xml:space="preserve">
+    <value>Windows 未在此电脑上列出任何传感器。大多数台式机和许多笔记本电脑都没有这些传感器。</value>
+  </data>
+  <data name="Core.Sensor.DriverProblemMeta" xml:space="preserve">
+    <value>无法启动的传感器集线器或传感器会导致自动旋转、自动亮度和存在检测失效。可通过“设备管理器和驱动程序”重新安装</value>
+  </data>
+  <data name="Core.Sensor.DriverOkMeta" xml:space="preserve">
+    <value>设备管理器中的传感器、传感器集线器和盖子开关</value>
+  </data>
+  <data name="Core.Sensor.TestTiltInstr" xml:space="preserve">
+    <value>请前后、左右倾斜电脑，再平放或立起，直到小球移动且三个轴均显示勾选标记（{0} 秒内）。</value>
+  </data>
+  <data name="Core.Sensor.TestLightInstr" xml:space="preserve">
+    <value>用手遮住光线传感器（通常位于屏幕上方摄像头旁边），直到亮度下降一半后再移开。</value>
+  </data>
+  <data name="Core.Sensor.TestPresenceInstr" xml:space="preserve">
+    <value>请坐在电脑前。传感器检测到您后将自动通过。如果一直显示“无人”，请靠近一些；如果始终检测不到，请选择“否”。</value>
+  </data>
+  <data name="Core.Sensor.NoLightSensor" xml:space="preserve">
+    <value>此电脑没有光线传感器。</value>
+  </data>
+  <data name="Core.Sensor.NoPresenceSensor" xml:space="preserve">
+    <value>此电脑没有存在或接近传感器。</value>
+  </data>
+  <data name="Core.Sensor.UserSaidNotWorking" xml:space="preserve">
+    <value>用户表示该功能无法正常工作。</value>
+  </data>
+  <data name="Core.Sensor.LightNoReadings" xml:space="preserve">
+    <value>光线传感器未发送任何读数。</value>
+  </data>
+  <data name="Core.Sensor.LightTooDark" xml:space="preserve">
+    <value>环境过暗，无法判断（最高 {0}）：请开灯后重试。</value>
+  </data>
+  <data name="Core.Sensor.LightDidNotDrop" xml:space="preserve">
+    <value>亮度从未下降一半（从 {0} 最低降至 {1}）。</value>
+  </data>
+  <data name="Core.Sensor.TestNotRunSummary" xml:space="preserve">
+    <value>倾斜设备、遮盖光线传感器并检查存在检测</value>
+  </data>
+  <data name="Core.Sensor.NoTestableSensors" xml:space="preserve">
+    <value>此电脑没有此测试可检查的传感器</value>
+  </data>
+  <data name="Core.Sensor.PresenceUse" xml:space="preserve">
+    <value>靠近时唤醒，离开时锁定</value>
+  </data>
+  <data name="Core.Sensor.AnswerUnreadable" xml:space="preserve">
+    <value>无法读取传感器响应：{0}</value>
+  </data>
+  <data name="Core.Sensor.WindowsOnly" xml:space="preserve">
+    <value>仅在 Windows 上可读取传感器。</value>
+  </data>
+  <data name="Core.Sensor.ApuFriendlyLabel" xml:space="preserve">
+    <value>CPU 温度（估算值，来自集成显卡）</value>
+  </data>
+  <data name="Core.Sensor.DriverMissingNote" xml:space="preserve">
+    <value>读取 CPU 温度需要此电脑上不可用的传感器驱动程序。</value>
+  </data>
+  <data name="Core.Sensor.ProviderUnavailable" xml:space="preserve">
+    <value>此平台上传感器提供程序不可用</value>
+  </data>
+  <data name="Core.Sensor.TempMonitorStartFailed" xml:space="preserve">
+    <value>无法在此电脑上启动温度监测。</value>
+  </data>
+  <data name="Core.Sensor.SomeReadingsNeedAdmin" xml:space="preserve">
+    <value>部分读数需要管理员权限，可能会缺失。</value>
+  </data>
+  <data name="Core.Platform.RawInputRefused" xml:space="preserve">
+    <value>Windows 拒绝报告原始输入。</value>
+  </data>
+  <data name="Core.Platform.SensorApiUnavailable" xml:space="preserve">
+    <value>Windows 传感器 API 不可用（0x{0}）。</value>
+  </data>
+  <data name="Core.Platform.SensorListFailed" xml:space="preserve">
+    <value>Windows 无法列出传感器（0x{0}）。</value>
+  </data>
+  <data name="Core.Display.ConnectedInactive" xml:space="preserve">
+    <value>已连接，但系统未在其上显示任何内容</value>
+  </data>
+  <data name="Core.Display.BelowNative" xml:space="preserve">
+    <value>当前运行于 {0}，低于其原生分辨率 {1}</value>
+  </data>
+  <data name="Core.Display.BelowMaxRefresh" xml:space="preserve">
+    <value>当前刷新率为 {0}，最高支持 {1}</value>
+  </data>
+  <data name="Core.Display.ColorDepth" xml:space="preserve">
+    <value>色深：每通道 {0} 位</value>
+  </data>
+  <data name="Core.Display.PrimaryMeta" xml:space="preserve">
+    <value>主显示器：{0}（{1} {2}）</value>
+  </data>
+  <data name="Core.Display.AllMonitorsMeta" xml:space="preserve">
+    <value>系统检测到的每台显示器及其接口、模式、缩放和 HDR</value>
+  </data>
+  <data name="Core.Display.NoDisplayEmpty" xml:space="preserve">
+    <value>未检测到显示器。在无显示器的电脑上检查仍可运行；请接入显示器以测试视频输出。</value>
+  </data>
+  <data name="Core.Display.EdidNotFoundBuiltIn" xml:space="preserve">
+    <value>未找到（部分内置屏幕属正常现象）</value>
+  </data>
+  <data name="Core.Display.OutputsInactiveMeta" xml:space="preserve">
+    <value>系统检测到显示器但未输出画面：请检查显示设置（扩展或复制）或显示器的输入源</value>
+  </data>
+  <data name="Core.Display.OutputsMeta" xml:space="preserve">
+    <value>显卡驱动程序报告的每个接口及所连设备。可使用“视频输出检查”逐个测试端口</value>
+  </data>
+  <data name="Core.Display.SystemLogUnreadable" xml:space="preserve">
+    <value>无法读取系统日志。</value>
+  </data>
+  <data name="Core.Display.NoDriverResets" xml:space="preserve">
+    <value>过去 {0} 天内没有显示驱动程序重置</value>
+  </data>
+  <data name="Core.Display.NoDriverResetsMeta" xml:space="preserve">
+    <value>屏幕短暂黑屏后恢复即为驱动程序重置；未记录到此类事件</value>
+  </data>
+  <data name="Core.Display.DriverResetsMeta" xml:space="preserve">
+    <value>每次重置对应的显卡及所连显示器。“崩溃与意外重启”会将其与驱动程序版本关联</value>
+  </data>
+  <data name="Core.Display.NoDriverResetsEmpty" xml:space="preserve">
+    <value>未记录到显示驱动程序重置。</value>
+  </data>
+  <data name="Core.Display.BiosNoneOff" xml:space="preserve">
+    <value>BIOS 中未禁用任何视频输出</value>
+  </data>
+  <data name="Core.Display.BiosNoSwitches" xml:space="preserve">
+    <value>BIOS 中没有视频输出开关</value>
+  </data>
+  <data name="Core.Display.BiosOffMeta" xml:space="preserve">
+    <value>在电脑固件设置中已关闭：需在该处重新开启后这些端口才会显示画面（只读）</value>
+  </data>
+  <data name="Core.Display.ColorWaiting" xml:space="preserve">
+    <value>等待 {0} 上的颜色数字</value>
+  </data>
+  <data name="Core.Display.ColorNotChecked" xml:space="preserve">
+    <value>未检查 {0} 上的颜色数字</value>
+  </data>
+  <data name="Core.Display.ScreensCantBlankHere" xml:space="preserve">
+    <value>无法从此处关闭屏幕。</value>
+  </data>
+  <data name="Core.Display.OutputWaiting" xml:space="preserve">
+    <value>请依次将显示器插入每个视频端口（HDMI、DisplayPort、USB-C、VGA、扩展坞等），然后按“完成”。</value>
+  </data>
+  <data name="Core.Display.OutputAsk" xml:space="preserve">
+    <value>每个端口都正常显示画面了吗？请为每个端口选择“是”或“否”。</value>
+  </data>
+  <data name="Core.Display.OutputPassedWarn" xml:space="preserve">
+    <value>带警告通过：{0} 显示了画面</value>
+  </data>
+  <data name="Core.Display.OutputPassed" xml:space="preserve">
+    <value>通过：已测试 {0}，每个端口均正常显示画面。</value>
+  </data>
+  <data name="Core.Display.AnswerUnreadable" xml:space="preserve">
+    <value>无法读取显示器响应：{0}</value>
+  </data>
+  <data name="Core.Display.WindowsOnly" xml:space="preserve">
+    <value>仅在 Windows 上可读取显示器。</value>
+  </data>
+  <data name="Core.Display.EdidBadHeader" xml:space="preserve">
+    <value>显示器标识（EDID）已损坏：未按标准 EDID 头部开头</value>
+  </data>
+  <data name="Core.Display.EdidBadChecksum" xml:space="preserve">
+    <value>显示器标识（EDID）校验和验证失败</value>
+  </data>
+  <data name="Core.GpuMem.ListFailed" xml:space="preserve">
+    <value>无法列出图形芯片：{0}</value>
+  </data>
+  <data name="Core.GpuMem.NotSupportedNonWin" xml:space="preserve">
+    <value>不支持：未找到带有可用驱动程序的图形芯片。请安装或更新显卡驱动程序后重试。</value>
+  </data>
+  <data name="Core.GpuMem.NotSupportedWin" xml:space="preserve">
+    <value>不支持：Windows 未向此应用提供可用图形芯片（仅限基本渲染驱动程序或远程桌面）</value>
+  </data>
+  <data name="Core.GpuMem.NoneTested" xml:space="preserve">
+    <value>无法测试任何图形芯片：{0}</value>
+  </data>
+  <data name="Core.GpuMem.PartialTested" xml:space="preserve">
+    <value>未发现错误，但仅能测试 {0}（共 {2} 中的 {1}）；请关闭其他应用和游戏后重新运行</value>
+  </data>
+  <data name="Core.GpuMem.DriverResetHeadline" xml:space="preserve">
+    <value>失败：测试期间显卡驱动程序停止响应（设备已移除）</value>
+  </data>
+  <data name="Core.GpuMem.HungHeadline" xml:space="preserve">
+    <value>失败：测试期间图形芯片停止响应</value>
+  </data>
+  <data name="Core.GpuMem.OverheatedHeadline" xml:space="preserve">
+    <value>提前停止：电脑过热（已完成 {0}，目前无错误）</value>
+  </data>
+  <data name="Core.GpuMem.DriverResetNote" xml:space="preserve">
+    <value>测试显存期间 Windows 重置了显卡驱动程序（{0}）。请更新显卡驱动程序后重试；如果持续发生，显卡硬件可能存在故障。“崩溃与意外重启”中会显示 Windows 记录的驱动程序重置。</value>
+  </data>
+  <data name="Core.GpuMem.HungNote" xml:space="preserve">
+    <value>某个测试步骤未能完成。请重启电脑、更新显卡驱动程序后重试。</value>
+  </data>
+  <data name="Core.GpuMem.OverheatedNote" xml:space="preserve">
+    <value>测试已停止以保护电脑。请检查风扇是否转动、通风口是否畅通，然后再试。</value>
+  </data>
+  <data name="Core.GpuMem.PassedEmpty" xml:space="preserve">
+    <value>每个回读的值均与写入的值完全一致。</value>
+  </data>
+  <data name="Core.GpuMem.IntegratedMeta" xml:space="preserve">
+    <value>集成显卡（共享电脑内存，最多测试 {0}）</value>
+  </data>
+  <data name="Core.Npu.Code3" xml:space="preserve">
+    <value>驱动程序可能已损坏（代码 3）</value>
+  </data>
+  <data name="Core.Npu.Code12" xml:space="preserve">
+    <value>可用资源不足（代码 12）</value>
+  </data>
+  <data name="Core.Npu.Code21" xml:space="preserve">
+    <value>Windows 正在删除此设备（代码 21）</value>
+  </data>
+  <data name="Core.Npu.Code24" xml:space="preserve">
+    <value>设备不存在或未安装所有驱动程序（代码 24）</value>
+  </data>
+  <data name="Core.Npu.Code28" xml:space="preserve">
+    <value>未安装驱动程序（代码 28）</value>
+  </data>
+  <data name="Core.Npu.Code31" xml:space="preserve">
+    <value>Windows 无法加载驱动程序（代码 31）</value>
+  </data>
+  <data name="Core.Npu.Code37" xml:space="preserve">
+    <value>驱动程序初始化失败（代码 37）</value>
+  </data>
+  <data name="Core.Npu.Code39" xml:space="preserve">
+    <value>驱动程序已损坏或缺失（代码 39）</value>
+  </data>
+  <data name="Core.Npu.Code43" xml:space="preserve">
+    <value>由于该设备报告了问题，Windows 已将其停止（代码 43）</value>
+  </data>
+  <data name="Core.Npu.Code48" xml:space="preserve">
+    <value>驱动程序被阻止启动（代码 48）</value>
+  </data>
+  <data name="Core.Npu.Code52" xml:space="preserve">
+    <value>无法验证驱动程序签名（代码 52）</value>
+  </data>
+  <data name="Core.Office.SettingsUnreadable" xml:space="preserve">
+    <value>无法读取此电脑上的 Office 设置。</value>
+  </data>
+  <data name="Core.Office.NoComAddins" xml:space="preserve">
+    <value>Office 中未安装任何 COM 加载项。</value>
+  </data>
+  <data name="Core.Office.OutlookLoadTimeExact" xml:space="preserve">
+    <value>Outlook 每次打开加载加载项需耗时 {0}</value>
+  </data>
+  <data name="Core.Office.OutlookLoadTimeApprox" xml:space="preserve">
+    <value>Outlook 每次打开加载加载项约耗时 {0}</value>
+  </data>
+  <data name="Core.Office.DisableAddinNote" xml:space="preserve">
+    <value>关闭加载项会从该应用中移除其按钮和功能，但所属程序仍会保留安装。</value>
+  </data>
+  <data name="Core.Office.AddinKeptOn" xml:space="preserve">
+    <value>有人选择了始终启用该加载项，因此即使它很慢，{0} 也不会自动将其关闭。</value>
+  </data>
+  <data name="Core.Office.FilesListFailed" xml:space="preserve">
+    <value>无法列出 Outlook 数据文件。</value>
+  </data>
+  <data name="Core.Office.FileNearLimit" xml:space="preserve">
+    <value>即将达到 Outlook 的 {0} 上限。达到上限后 Outlook 将停止向其中添加邮件。请归档或删除旧邮件。</value>
+  </data>
+  <data name="Core.Office.FileOnNetwork" xml:space="preserve">
+    <value>该文件位于网络文件夹中。Microsoft 不支持此用法：速度慢且可能损坏文件。请将其移至此电脑。</value>
+  </data>
+  <data name="Core.Office.ArchiveVeryLarge" xml:space="preserve">
+    <value>文件非常大，Outlook 在处理时可能会卡顿。请将其拆分，或在不需要时在 Outlook 中关闭它。</value>
+  </data>
+  <data name="Core.Office.MailboxVeryLarge" xml:space="preserve">
+    <value>文件非常大，Outlook 在处理时可能会卡顿。减少脱机保留的邮件月数可缩小其体积。</value>
+  </data>
+  <data name="Core.Office.ArchiveOnNetworkHeadline" xml:space="preserve">
+    <value>位于网络文件夹中的 Outlook 存档</value>
+  </data>
+  <data name="Core.Office.MailNotCached" xml:space="preserve">
+    <value>邮件未保存在此电脑上</value>
+  </data>
+  <data name="Core.Office.WholeMailboxDetail" xml:space="preserve">
+    <value>整个邮箱都已复制到此电脑。可在 Outlook 中调整：文件 &gt; 账户设置 &gt; 账户设置 &gt; 更改 &gt; 要脱机保留的邮件。</value>
+  </data>
+  <data name="Core.Office.SharedFoldersDetail" xml:space="preserve">
+    <value>此账户可打开的其他人邮箱也会一并复制到此电脑。可在 Outlook 中调整：文件 &gt; 账户设置 &gt; 账户设置 &gt; 更改 &gt; 其他设置 &gt; 高级。</value>
+  </data>
+  <data name="Core.Office.HeadersOnlyDetail" xml:space="preserve">
+    <value>Outlook 会在打开时才获取每封邮件，导致响应较慢，且搜索无法检索邮件正文。</value>
+  </data>
+  <data name="Core.Hw.SystemReadFailed" xml:space="preserve">
+    <value>无法读取此电脑的计算机详细信息。</value>
+  </data>
+  <data name="Core.Hw.SystemUnavailable" xml:space="preserve">
+    <value>此电脑上无法获取计算机详细信息。</value>
+  </data>
+  <data name="Core.Hw.CpuUnavailable" xml:space="preserve">
+    <value>此电脑上无法获取处理器详细信息。</value>
+  </data>
+  <data name="Core.Hw.CpuReadFailed" xml:space="preserve">
+    <value>无法读取此电脑的处理器详细信息。</value>
+  </data>
+  <data name="Core.Hw.MemoryReadFailed" xml:space="preserve">
+    <value>无法读取此电脑的内存详细信息。</value>
+  </data>
+  <data name="Core.Hw.MemoryUnavailable" xml:space="preserve">
+    <value>此电脑上无法获取内存详细信息。</value>
+  </data>
+  <data name="Core.Hw.LowMemoryNote" xml:space="preserve">
+    <value>已安装的内存不足 8 GB。升级到至少 8 GB（推荐 16 GB）可显著提升 Windows 和网页浏览的响应速度。</value>
+  </data>
+  <data name="Core.Hw.DualChannelNote" xml:space="preserve">
+    <value>添加一条同规格内存条即可启用双通道内存。</value>
+  </data>
+  <data name="Core.Hw.StorageReadFailed" xml:space="preserve">
+    <value>无法读取此电脑的存储详细信息。</value>
+  </data>
+  <data name="Core.Hw.StorageUnavailable" xml:space="preserve">
+    <value>此电脑上无法获取存储详细信息。</value>
+  </data>
+  <data name="Core.Hw.GraphicsReadFailed" xml:space="preserve">
+    <value>无法读取此电脑的显卡详细信息。</value>
+  </data>
+  <data name="Core.Hw.GraphicsUnavailable" xml:space="preserve">
+    <value>此电脑上无法获取显卡详细信息。</value>
+  </data>
+  <data name="Core.Hw.NetworkReadFailed" xml:space="preserve">
+    <value>无法读取此电脑的网络适配器详细信息。</value>
+  </data>
+  <data name="Core.Hw.NetworkUnavailable" xml:space="preserve">
+    <value>此电脑上无法获取网络适配器详细信息。</value>
+  </data>
+  <data name="Core.Hw.BiosReadFailed" xml:space="preserve">
+    <value>无法读取此电脑的 BIOS 详细信息。</value>
+  </data>
+  <data name="Core.Hw.BiosUnavailable" xml:space="preserve">
+    <value>此电脑上无法获取 BIOS 详细信息。</value>
+  </data>
+  <data name="Core.Startup.ImpactNote" xml:space="preserve">
+    <value>影响程度根据各程序当前占用的内存估算，并非启动时实测。</value>
+  </data>
+  <data name="Core.Startup.ReadFailed" xml:space="preserve">
+    <value>无法读取此电脑上随 Windows 启动的项目。</value>
+  </data>
+  <data name="Core.Startup.TasksMeta" xml:space="preserve">
+    <value>登录或 Windows 启动时运行的任务（Windows 自带任务除外）</value>
+  </data>
+  <data name="Core.Startup.TasksEmpty" xml:space="preserve">
+    <value>没有其他任务在登录或 Windows 启动时运行。</value>
+  </data>
+  <data name="Core.Startup.ServicesMeta" xml:space="preserve">
+    <value>自动启动的服务（Windows 和 Microsoft 自带服务除外）</value>
+  </data>
+  <data name="Core.Startup.ServicesEmpty" xml:space="preserve">
+    <value>此电脑未添加其他服务。</value>
+  </data>
+  <data name="Core.Startup.ServicesNote" xml:space="preserve">
+    <value>驱动程序和应用通常依赖其服务。“服务”检查会列出包括 Windows 自带服务在内的所有服务。</value>
+  </data>
+  <data name="Core.Startup.KnownExtrasNoneStart" xml:space="preserve">
+    <value>存在已知的预装附加软件，但没有随 Windows 启动的项目</value>
+  </data>
+  <data name="Core.Startup.FlaggedMeta" xml:space="preserve">
+    <value>通常预装的试用版、推广软件和电脑厂商附加程序</value>
+  </data>
+  <data name="Core.Startup.FlaggedEmpty" xml:space="preserve">
+    <value>没有已知的试用软件或厂商附加程序随此电脑启动。</value>
+  </data>
+  <data name="Core.Startup.DisableNote" xml:space="preserve">
+    <value>关闭某项仅阻止其自动启动。“撤销”可重新开启。 </value>
+  </data>
+  <data name="Core.Startup.UninstallNote" xml:space="preserve">
+    <value>卸载将移除该程序，且“撤销”无法恢复。 </value>
+  </data>
+  <data name="Core.Startup.SecurityNotDisabled" xml:space="preserve">
+    <value>此处不会将其关闭，因为半停止状态的防护可能使电脑失去保护。 </value>
+  </data>
+  <data name="Core.Startup.UninstallInSettings" xml:space="preserve">
+    <value>请改在“设置 &gt; 应用”中卸载：其卸载程序会弹出交互提示，需要有人在电脑前操作。</value>
+  </data>
+  <data name="Core.Startup.RunOnceDetail" xml:space="preserve">
+    <value>在下次登录时运行一次，随后由 Windows 自动移除。</value>
+  </data>
+  <data name="Core.Startup.UnsignedDetail" xml:space="preserve">
+    <value>此程序没有数字签名，因此无法确认其发布者。</value>
+  </data>
+  <data name="Core.Startup.BloatTrialPrefix" xml:space="preserve">
+    <value>通常作为试用版预装。</value>
+  </data>
+  <data name="Core.Startup.BloatWebAdvisor" xml:space="preserve">
+    <value>用于警告风险网站的浏览器插件，常随其他软件捆绑安装，并非杀毒软件。</value>
+  </data>
+  <data name="Core.Startup.BloatAntivirusTrial" xml:space="preserve">
+    <value>如果未付费订阅，建议卸载：随后将由 Windows 安全中心保护电脑。</value>
+  </data>
+  <data name="Core.Startup.BloatWildTangent" xml:space="preserve">
+    <value>预装的试用游戏商店。</value>
+  </data>
+  <data name="Core.Startup.BloatNoSub" xml:space="preserve">
+    <value>没有订阅时不起任何作用。</value>
+  </data>
+  <data name="Core.Startup.BloatAd" xml:space="preserve">
+    <value>电脑厂商预装的广告应用。</value>
+  </data>
+  <data name="Core.Startup.BloatPowerEngage" xml:space="preserve">
+    <value>显示打印机或电脑厂商的注册提醒和优惠信息。</value>
+  </data>
+  <data name="Core.Startup.BloatAppStore" xml:space="preserve">
+    <value>推荐应用的预装商店。</value>
+  </data>
+  <data name="Core.Startup.BloatLenovoNow" xml:space="preserve">
+    <value>显示 Lenovo 优惠和注册提醒。</value>
+  </data>
+  <data name="Core.Startup.BloatAsusGiftbox" xml:space="preserve">
+    <value>推荐 ASUS 的应用和优惠。</value>
+  </data>
+  <data name="Core.Startup.BloatHpJumpStart" xml:space="preserve">
+    <value>HP 欢迎应用：设置提示、优惠和产品注册。</value>
+  </data>
+  <data name="Core.Startup.BloatAcerJumpstart" xml:space="preserve">
+    <value>Acer 欢迎应用：推荐应用和优惠。</value>
+  </data>
+  <data name="Core.Startup.BloatHpSupportAssistant" xml:space="preserve">
+    <value>检查 HP 更新并显示支持消息。手动打开时仍可正常使用。</value>
+  </data>
+  <data name="Core.Startup.BloatLenovoVantage" xml:space="preserve">
+    <value>Lenovo 的更新和设置应用。手动打开时仍可正常使用。</value>
+  </data>
+  <data name="Core.Startup.BloatDellSupportAssist" xml:space="preserve">
+    <value>扫描电脑并推荐 Dell 更新和支持计划。手动打开时仍可正常使用。</value>
+  </data>
+  <data name="Core.Startup.BloatDellDataVault" xml:space="preserve">
+    <value>为 Dell SupportAssist 收集硬件数据。</value>
+  </data>
+  <data name="Core.Startup.BloatDellDigitalDelivery" xml:space="preserve">
+    <value>下载随电脑购买的软件。安装完成后不再需要。</value>
+  </data>
+  <data name="Core.Startup.BloatMyAsus" xml:space="preserve">
+    <value>ASUS 的支持和设置应用。手动打开时仍可正常使用。</value>
+  </data>
+  <data name="Core.Startup.BloatArmouryCrate" xml:space="preserve">
+    <value>ASUS 的灯效与游戏配置文件应用。在打开之前，灯效可能会恢复默认。</value>
+  </data>
+  <data name="Core.Startup.BloatAsusLiveUpdate" xml:space="preserve">
+    <value>旧版 ASUS 更新程序，已被 MyASUS 取代。</value>
+  </data>
+  <data name="Core.Startup.BloatAcerCareCenter" xml:space="preserve">
+    <value>Acer 的检测和更新应用。手动打开时仍可正常使用。</value>
+  </data>
+  <data name="Core.Startup.AnswerUnreadable" xml:space="preserve">
+    <value>无法读取启动项响应：{0}</value>
+  </data>
+  <data name="Core.Startup.WindowsOnly" xml:space="preserve">
+    <value>仅在 Windows 上可读取启动应用。</value>
+  </data>
+  <data name="Core.Startup.FoldersUnreadable" xml:space="preserve">
+    <value>无法读取启动文件夹：{0}</value>
+  </data>
+  <data name="Core.Startup.UninstallNotAllowed" xml:space="preserve">
+    <value>此应用无法卸载该程序。</value>
+  </data>
+  <data name="Core.Startup.UninstallReadFailed" xml:space="preserve">
+    <value>无法读取已安装的程序，因此未作任何更改。</value>
+  </data>
+  <data name="Core.Storage.NoSurfaceScanRun" xml:space="preserve">
+    <value>尚未对磁盘 {0} 运行表面扫描。</value>
+  </data>
+  <data name="Core.Storage.DiskStoppedAnswering" xml:space="preserve">
+    <value>磁盘停止响应（{0}，错误 {1}）。</value>
+  </data>
+  <data name="Core.Storage.SurfaceAgentTooOld" xml:space="preserve">
+    <value>此电脑上的 Agent 版本过旧，无法运行表面扫描。请更新 RPCD 后重试。</value>
+  </data>
+  <data name="Core.Storage.AgentTimeout" xml:space="preserve">
+    <value>Agent 未及时响应。</value>
+  </data>
+  <data name="Core.Storage.SurfaceAgentFailed" xml:space="preserve">
+    <value>Agent 扫描失败（退出代码 {0}）。</value>
+  </data>
+  <data name="Core.Storage.SurfaceAnswerInvalid" xml:space="preserve">
+    <value>Agent 的响应不是扫描状态。</value>
+  </data>
+  <data name="Core.Storage.NoDiskNumber" xml:space="preserve">
+    <value>Windows 未为此驱动器分配可读取的磁盘编号。</value>
+  </data>
+  <data name="Core.Storage.SomeDisksSlow" xml:space="preserve">
+    <value>部分磁盘存在读取缓慢或薄弱区域</value>
+  </data>
+  <data name="Core.Storage.StartingSurfaceScan" xml:space="preserve">
+    <value>正在启动磁盘 {0} 的表面扫描…</value>
+  </data>
+  <data name="Core.Storage.AgentStoppedAnsweringScan" xml:space="preserve">
+    <value>Agent 停止响应扫描状态。</value>
+  </data>
+  <data name="Core.Storage.ReadingDiskProgress" xml:space="preserve">
+    <value>正在读取磁盘 {0}：{1}/{2} 块 · {3} 个不可读 · {4} 个缓慢</value>
+  </data>
+  <data name="Core.Storage.SurfaceNeedsAdmin" xml:space="preserve">
+    <value>表面扫描需要直接读取原始磁盘，这需要管理员权限。 </value>
+  </data>
+  <data name="Core.Storage.SurfaceReadOnlyNote" xml:space="preserve">
+    <value>只读操作：扫描绝不会向磁盘写入数据，并绕过 Windows 缓存以防缓存掩盖错误。</value>
+  </data>
+  <data name="Core.Storage.SurfaceStoppedEarly" xml:space="preserve">
+    <value>扫描在完成前停止。</value>
+  </data>
+  <data name="Core.Storage.NoPreviousWindows" xml:space="preserve">
+    <value>此电脑上没有以前的 Windows 安装。</value>
+  </data>
+  <data name="Core.Storage.PrevWinNeedsAgent" xml:space="preserve">
+    <value>移除以前的 Windows 安装需要 Agent。 </value>
+  </data>
+  <data name="Core.Storage.PrevWinSetupFailed" xml:space="preserve">
+    <value>Agent 无法配置 Windows 清理：{0}</value>
+  </data>
+  <data name="Core.Storage.PrevWinCleanmgrFailed" xml:space="preserve">
+    <value>Agent 无法运行 Windows 磁盘清理。其版本可能过旧，请更新 RPCD 后重试。</value>
+  </data>
+  <data name="Core.Storage.PrevWinRemovedFreed" xml:space="preserve">
+    <value>Windows 已移除以前的 Windows 安装，并释放了 {0}。</value>
+  </data>
+  <data name="Core.Storage.PrevWinRemoved" xml:space="preserve">
+    <value>Windows 已移除以前的 Windows 安装。</value>
+  </data>
+  <data name="Core.Storage.PrevWinTimeout" xml:space="preserve">
+    <value>Windows 磁盘清理在运行 {0} 分钟{1}后仍在进行。请再次运行以完成删除 Windows.old。</value>
+  </data>
+  <data name="Core.Storage.PrevWinPartial" xml:space="preserve">
+    <value>Windows 磁盘清理已释放 {0}，但仍有部分 Windows.old 残留。请重启电脑后再次运行以清除剩余部分。</value>
+  </data>
+  <data name="Core.Storage.PrevWinNotRemoved" xml:space="preserve">
+    <value>Windows 磁盘清理未移除 Windows.old。请重启电脑后重试，或在“设置 &gt; 系统 &gt; 存储 &gt; 临时文件”中将其删除。</value>
+  </data>
+  <data name="Core.Storage.SelfTestDiskCantAsk" xml:space="preserve">
+    <value>无法向磁盘 {0} 请求自检。</value>
+  </data>
+  <data name="Core.Storage.SelfTestDiskAbortFailed" xml:space="preserve">
+    <value>磁盘 {0} 未中止其自检：{1}</value>
+  </data>
+  <data name="Core.Storage.SelfTestDiskUnsupported" xml:space="preserve">
+    <value>磁盘 {0} 无法运行自检：{1}</value>
+  </data>
+  <data name="Core.Storage.SelfTestDiskAlreadyRunning" xml:space="preserve">
+    <value>磁盘 {0} 正在运行自检（已完成 {1}%）。</value>
+  </data>
+  <data name="Core.Storage.SelfTestDiskStartFailed" xml:space="preserve">
+    <value>磁盘 {0} 未启动其 {1} 自检：{2}</value>
+  </data>
+  <data name="Core.Storage.SelfTestNeedsAgent" xml:space="preserve">
+    <value>需要 Agent：驱动器自检需要只有 Agent 具备的管理员权限。请安装 Agent（或开启管理员修复模式）后重新运行。</value>
+  </data>
+  <data name="Core.Storage.SelfTestNoDrives" xml:space="preserve">
+    <value>Windows 未报告可供测试的驱动器。</value>
+  </data>
+  <data name="Core.Storage.SelfTestNoneChosenSupported" xml:space="preserve">
+    <value>所选驱动器均不支持运行自检。</value>
+  </data>
+  <data name="Core.Storage.SelfTestNoLogEmpty" xml:space="preserve">
+    <value>该驱动器没有 Windows 可读取的自检日志。</value>
+  </data>
+  <data name="Core.Storage.SelfTestEarlierFailureHeadline" xml:space="preserve">
+    <value>本次未测试；其日志显示在 {1} 时曾有失败的 {0} 自检</value>
+  </data>
+  <data name="Core.Storage.SelfTestNeverRunEmpty" xml:space="preserve">
+    <value>此驱动器尚未运行过自检。</value>
+  </data>
+  <data name="Core.Storage.SelfTestStartErrorNote" xml:space="preserve">
+    <value>请重新运行测试；如果持续失败，可能是驱动器控制器未透传该命令。</value>
+  </data>
+  <data name="Core.Storage.SelfTestLostStopped" xml:space="preserve">
+    <value>{0} 在 {2} 后仅进行到 {1}%，已停止</value>
+  </data>
+  <data name="Core.Storage.SelfTestLostNoFinish" xml:space="preserve">
+    <value>{0} 未报告完成；请重新运行</value>
+  </data>
+  <data name="Core.Storage.SelfTestLostNote" xml:space="preserve">
+    <value>部分驱动器在忙碌时会中止自检。请在电脑空闲时重新运行。“驱动器健康”可查看驱动器是否报告过任何问题。</value>
+  </data>
+  <data name="Core.Storage.SelfTestNoResult" xml:space="preserve">
+    <value>{0} 结束但驱动器日志中无结果；请重新运行</value>
+  </data>
+  <data name="Core.Storage.SelfTestFaultNote" xml:space="preserve">
+    <value>驱动器检测到自身故障。请立即备份该驱动器并更换。“驱动器健康”可查看其 SMART 详情。</value>
+  </data>
+  <data name="Core.Storage.SelfTestInterruptedNote" xml:space="preserve">
+    <value>重启、睡眠或驱动器重置都会中止自检。请在运行期间保持电脑开机且处于唤醒状态。</value>
+  </data>
+  <data name="Core.Storage.SelfTestEarlierFailureNote" xml:space="preserve">
+    <value>此前的失败可能意味着故障间歇性出现。请备份驱动器并运行扩展测试。</value>
+  </data>
+  <data name="Core.Storage.SelfTestAgentExitCode" xml:space="preserve">
+    <value>Agent 返回退出代码 {0}。</value>
+  </data>
+  <data name="Core.Storage.SelfTestAgentAnswerInvalid" xml:space="preserve">
+    <value>无法读取 Agent 的响应。</value>
+  </data>
+  <data name="Core.Storage.SelfTestCantAsk" xml:space="preserve">
+    <value>无法向驱动器请求自检：{0}</value>
+  </data>
+  <data name="Core.Storage.SelfTestBusUsb" xml:space="preserve">
+    <value>该驱动器通过 USB 连接：USB 桥接芯片不会透传自检命令。请将其内部连接（SATA 或 M.2）后再测试。</value>
+  </data>
+  <data name="Core.Storage.SelfTestBusRaid" xml:space="preserve">
+    <value>该驱动器位于 RAID 控制器（或 RAID 模式下的 Intel RST）之后，无法透传自检命令。请使用 RAID 厂商工具。</value>
+  </data>
+  <data name="Core.Storage.SelfTestBusVirtual" xml:space="preserve">
+    <value>这是虚拟磁盘（VHD 或虚拟机磁盘），不支持自检。</value>
+  </data>
+  <data name="Core.Storage.SelfTestBusSpaces" xml:space="preserve">
+    <value>这是存储空间虚拟磁盘。请改为测试存储池中的物理驱动器。</value>
+  </data>
+  <data name="Core.Storage.SelfTestBusNetwork" xml:space="preserve">
+    <value>这是网络或 SAN 磁盘；请从存储系统端进行测试。</value>
+  </data>
+  <data name="Core.Storage.SelfTestBusUfs" xml:space="preserve">
+    <value>UFS 存储没有 Windows 可透传的 ATA 或 NVMe 自检。</value>
+  </data>
+  <data name="Core.Storage.SelfTestNoNvmeLog" xml:space="preserve">
+    <value>Windows 未返回驱动器的自检日志{0}。需要 Windows 10 1903 或更高版本。</value>
+  </data>
+  <data name="Core.Storage.SelfTestDescInterruptedReset" xml:space="preserve">
+    <value>因重置或重启而中断</value>
+  </data>
+  <data name="Core.Storage.SelfTestDescFailedUnknown" xml:space="preserve">
+    <value>失败（驱动器未指明具体部位）</value>
+  </data>
+  <data name="Core.Storage.SelfTestDescFailedSegment" xml:space="preserve">
+    <value>失败：一个或多个测试段</value>
+  </data>
+  <data name="Core.Storage.SelfTestPowerPlanUnreadable" xml:space="preserve">
+    <value>无法读取当前活动的电源计划。</value>
+  </data>
+  <data name="Core.Storage.SelfTestPowerSaveFailed" xml:space="preserve">
+    <value>无法先保存电源设置，因此未作更改。</value>
+  </data>
+  <data name="Core.Storage.SelfTestPowerHoldReason" xml:space="preserve">
+    <value>Remote PC Diagnostics：驱动器正在运行自检</value>
+  </data>
+  <data name="Core.Storage.SelfTestNvmeCmdFailed" xml:space="preserve">
+    <value>Windows 未将命令传递给驱动器（错误 {0}；需要 Windows 10 1903 或更高版本）</value>
+  </data>
+  <data name="Core.Storage.SelfTestSmartReadFailed" xml:space="preserve">
+    <value>SMART READ DATA 失败（BIOS 中可能关闭了 SMART）</value>
+  </data>
+  <data name="Core.Storage.CleanNuGetTitle" xml:space="preserve">
+    <value>NuGet 下载缓存与旧版包</value>
+  </data>
+  <data name="Core.Storage.CleanNpmDesc" xml:space="preserve">
+    <value>移除 npm 缓存中 30 天未使用的包下载。项目下次需要时 npm 会重新下载。</value>
+  </data>
+  <data name="Core.Storage.CleanGrokTitle" xml:space="preserve">
+    <value>旧版 Grok CLI 会话与下载（超过 30 天）</value>
+  </data>
+  <data name="Core.Storage.CleanGrokDesc" xml:space="preserve">
+    <value>移除 ~/.grok 中超过 30 天未更改的 Grok CLI 会话历史和下载文件。绝不会触及 ~/.grok/worktrees 中的项目工作树。</value>
+  </data>
+  <data name="Core.Storage.CleanCodexDesc" xml:space="preserve">
+    <value>移除 Codex 保留的旧版运行时备份（codex-primary-runtime.previous-*）。当前使用的运行时将被保留。</value>
+  </data>
+  <data name="Core.Storage.CleanCopilotDesc" xml:space="preserve">
+    <value>清除 Copilot 应用的网页缓存。登录状态和对话不受影响，应用会按需重新下载。</value>
+  </data>
+  <data name="Core.Storage.CleanPlaywrightTitle" xml:space="preserve">
+    <value>60 天未使用的 Playwright 测试浏览器</value>
+  </data>
+  <data name="Core.Storage.CleanVsCodeTitle" xml:space="preserve">
+    <value>旧版 VS Code、扩展安装包与崩溃报告</value>
+  </data>
+  <data name="Core.Storage.CleanVsCodeDesc" xml:space="preserve">
+    <value>移除更新残留的旧版 VS Code、已安装的扩展安装包（CachedExtensionVSIXs）以及旧崩溃报告（Crashpad）。不会触及当前版本、设置和扩展。</value>
+  </data>
+  <data name="Core.Storage.CleanVsCodeExtTitle" xml:space="preserve">
+    <value>旧版 VS Code 扩展与失败的安装</value>
+  </data>
+  <data name="Core.Storage.CleanVsCodeExtDesc" xml:space="preserve">
+    <value>移除已被新版本取代的旧版 VS Code 扩展，以及 7 天前安装失败遗留的文件夹，有助于略微加快 VS Code 启动速度。绝不会移除已列出的已安装扩展。</value>
+  </data>
+  <data name="Core.Storage.CleanOneDriveTitle" xml:space="preserve">
+    <value>OneDrive 诊断日志（超过 30 天）</value>
+  </data>
+  <data name="Core.Storage.CleanOneDriveDesc" xml:space="preserve">
+    <value>移除超过 30 天的 OneDrive 自身诊断日志文件。不会触及您的 OneDrive 文件和同步设置。</value>
+  </data>
+  <data name="Core.Storage.CleanNewOutlookTitle" xml:space="preserve">
+    <value>新版 Outlook 日志与网页缓存（超过 30 天）</value>
+  </data>
+  <data name="Core.Storage.CleanNewOutlookDesc" xml:space="preserve">
+    <value>移除超过 30 天的新版 Outlook 日志文件和网页缓存。不会触及邮件、日历、附件和设置。</value>
+  </data>
+  <data name="Core.Storage.CleanCrashDumpsDesc" xml:space="preserve">
+    <value>移除应用崩溃时 Windows 保存的内存转储文件。最近 7 天的转储会保留，以备排查近期崩溃。</value>
+  </data>
+  <data name="Core.Storage.CleanWebViewTitle" xml:space="preserve">
+    <value>商店应用网页缓存（超过 60 天）</value>
+  </data>
+  <data name="Core.Storage.CleanWebViewDesc" xml:space="preserve">
+    <value>移除商店应用内（内置 Edge WebView）超过 60 天的网页缓存。不会触及应用数据和登录信息。</value>
+  </data>
+  <data name="Core.Storage.CleanOutlookOstTitle" xml:space="preserve">
+    <value>未使用的经典版 Outlook 脱机邮箱副本（.ost）</value>
+  </data>
+  <data name="Core.Storage.CleanOfficeLocksDesc" xml:space="preserve">
+    <value>移除 Office 模板文件夹中残留的锁定文件（如 ~$Normal.dotm），这些文件可能导致 Word 提示 Normal.dotm 正在使用中。仅删除超过一天的微小锁定文件，不触及模板和恢复文档。</value>
+  </data>
+  <data name="Core.Storage.CleanOfficeAppLabel" xml:space="preserve">
+    <value>Word、Excel 或其他 Office 应用</value>
+  </data>
+  <data name="Core.Storage.CleanWindowsOldDesc" xml:space="preserve">
+    <value>通过 Agent 调用 Windows 磁盘清理（“以前的 Windows 安装”）清除升级残留文件。可释放大量磁盘空间，但之后无法回退到旧版 Windows。需手动勾选。</value>
+  </data>
+  <data name="Core.Storage.CleanWinUpdateTitle" xml:space="preserve">
+    <value>旧版 Windows 更新下载文件（超过 14 天）</value>
+  </data>
+  <data name="Core.Storage.CleanBrowserCacheTitle" xml:space="preserve">
+    <value>旧版 {0} 网站缓存（60 天未使用）</value>
+  </data>
+  <data name="Core.Storage.GrokWorktreesTitle" xml:space="preserve">
+    <value>Grok 代理工作树（不会自动删除）</value>
+  </data>
+  <data name="Core.Storage.GrokWorktreesDesc" xml:space="preserve">
+    <value>Grok 为其代理在 ~/.grok/worktrees 中创建的项目副本。可能包含未保存的工作，因此删除前需人工确认；此清理绝不会触及它们。</value>
+  </data>
+  <data name="Core.Storage.CleanSuggestionDetail" xml:space="preserve">
+    <value>约可释放 {0}。{1} 已删除的文件无法恢复。</value>
+  </data>
+  <data name="Core.Storage.CleanSkippedAppOpen" xml:space="preserve">
+    <value>已跳过：{0} 正在运行，因此未删除任何内容。请关闭它后重试。</value>
+  </data>
+  <data name="Core.Storage.ThrottleBattery" xml:space="preserve">
+    <value>当前电池供电（{0}%）：正在降速读取，直至接通电源。</value>
+  </data>
+  <data name="Core.Storage.ThrottleTemp" xml:space="preserve">
+    <value>驱动器温度为 {0} °C（警告阈值 {1} °C）：正在降速读取，直至冷却。</value>
+  </data>
+  <data name="Core.Stress.DiskNotEnoughSpace" xml:space="preserve">
+    <value>可用空间不足，无法测试</value>
+  </data>
+  <data name="Core.Stress.DiskPassedExplain" xml:space="preserve">
+    <value>驱动器以正常速度正确读取和写入了数据。</value>
+  </data>
+  <data name="Core.Stress.DiskSlowExplain" xml:space="preserve">
+    <value>驱动器可以工作，但速度低于预期。这对部分老旧机械硬盘属正常现象；否则可能是磨损严重或空间过满。</value>
+  </data>
+  <data name="Core.Stress.DiskDataErrorsExplain" xml:space="preserve">
+    <value>从驱动器回读的数据与写入的内容不一致。请立即备份文件并检查驱动器。</value>
+  </data>
+  <data name="Core.Stress.DiskFullExplain" xml:space="preserve">
+    <value>驱动器过满，无法安全测试。请释放一些空间后重试。</value>
+  </data>
+  <data name="Core.Stress.DiskErrorExplain" xml:space="preserve">
+    <value>测试驱动器时出错。请重试或选择其他驱动器。</value>
+  </data>
+  <data name="Core.Stress.GpuPassedExplain" xml:space="preserve">
+    <value>您的图形芯片在整个测试期间满载运行，所有计算结果均正确无误。</value>
+  </data>
+  <data name="Core.Stress.GpuErrorsExplain" xml:space="preserve">
+    <value>您的图形芯片在负载下返回了错误结果。这可能导致崩溃、花屏或死机。请尝试更新显卡驱动；若持续发生，可能是硬件故障。</value>
+  </data>
+  <data name="Core.Stress.GpuDriverResetExplain" xml:space="preserve">
+    <value>{0} 重启显卡驱动程序时屏幕可能闪烁。这可能由驱动过旧、过热或硬件故障引起。请尝试更新显卡驱动并重新运行测试。</value>
+  </data>
+  <data name="Core.Stress.GpuErrorExplain" xml:space="preserve">
+    <value>测试图形芯片时出错。请重试。</value>
+  </data>
+  <data name="Core.Stress.NetBlockedChecks" xml:space="preserve">
+    <value>您的电脑可以访问互联网，但此网络阻止了用于衡量连接稳定性的检查，因此仅测量了速度和适配器错误。</value>
+  </data>
+  <data name="Core.Stress.NetStable" xml:space="preserve">
+    <value>整个测试期间您的连接保持稳定。</value>
+  </data>
+  <data name="Core.Stress.NetSomeLoss" xml:space="preserve">
+    <value>有少量数据包未能送达。您可能会在视频通话或游戏中感觉到短暂卡顿。</value>
+  </data>
+  <data name="Core.Stress.NetUnstable" xml:space="preserve">
+    <value>测试期间您的连接中断或大幅变慢。请尝试靠近路由器、改用网线或重启路由器。</value>
+  </data>
+  <data name="Core.Stress.NetRouterOnly" xml:space="preserve">
+    <value>您的电脑可以连接到路由器，但无法访问互联网。请尝试重启路由器或联系您的网络服务提供商。</value>
+  </data>
+  <data name="Core.Stress.NetDisconnected" xml:space="preserve">
+    <value>您的电脑未连接到网络。请检查 Wi-Fi 或网线。</value>
+  </data>
+  <data name="Core.Stress.NetErrorExplain" xml:space="preserve">
+    <value>测试连接时出错。请重试。</value>
+  </data>
+  <data name="Core.Stress.MemStillScheduled" xml:space="preserve">
+    <value>Windows 仍为下次启动设置了内存测试：{0}</value>
+  </data>
+  <data name="Core.Stress.MemRequestSaveFailed" xml:space="preserve">
+    <value>无法保存内存测试请求：{0}</value>
+  </data>
+  <data name="Core.Stress.MemNoBootTest" xml:space="preserve">
+    <value>此版本的 Windows 没有启动内存测试。</value>
+  </data>
+  <data name="Core.Stress.MemNoBootManagerEntry" xml:space="preserve">
+    <value>此电脑的启动管理器中没有 Windows 内存测试：{0}</value>
+  </data>
+  <data name="Core.Stress.MemMixRefused" xml:space="preserve">
+    <value>Windows 未接受 {0} 测试：{1}</value>
+  </data>
+  <data name="Core.Stress.MemScheduleFailed" xml:space="preserve">
+    <value>Windows 未为下次启动设置内存测试：{0}</value>
+  </data>
+  <data name="Core.Stress.MemAgentFailed" xml:space="preserve">
+    <value>Agent 的内存测试请求失败（退出代码 {0}）。</value>
+  </data>
+  <data name="Core.Stress.MemBootNoErrors" xml:space="preserve">
+    <value>Windows 启动内存测试在启动前检查了此电脑的内存，未发现问题。</value>
+  </data>
+  <data name="Core.Stress.MemBootErrors" xml:space="preserve">
+    <value>Windows 启动内存测试检测到故障内存。故障内存会导致崩溃和工作丢失：请检查或更换内存。</value>
+  </data>
+  <data name="Core.Stress.MemFastStartupWarn" xml:space="preserve">
+    <value>快速启动已开启，关机后再开机将跳过测试。请使用“重启”。</value>
+  </data>
+  <data name="Core.Stress.MemExtendedWarn" xml:space="preserve">
+    <value>在内存较大的电脑上，扩展测试可能需要数小时。请保持接通电源。</value>
+  </data>
+  <data name="Core.Stress.MemCouldNotSet" xml:space="preserve">
+    <value>无法设置启动内存测试：{0}</value>
+  </data>
+  <data name="Core.Stress.MemScheduledNextRestart" xml:space="preserve">
+    <value>启动内存测试已设置为在下次重启 Windows 时运行。</value>
+  </data>
+  <data name="Core.Stress.MemRestarting60s" xml:space="preserve">
+    <value>电脑将在 60 秒后重启并在 Windows 启动前运行内存测试。测试完成后会自动再次重启，登录后此应用将显示结果。</value>
+  </data>
+  <data name="Core.Stress.MemRestartNotScheduled" xml:space="preserve">
+    <value>测试已设置为在下次重启时运行，但无法安排重启</value>
+  </data>
+  <data name="Core.Stress.MemCouldNotCancel" xml:space="preserve">
+    <value>无法取消启动内存测试：{0}</value>
+  </data>
+  <data name="Core.Stress.MemCancelled" xml:space="preserve">
+    <value>启动内存测试将不会运行。</value>
+  </data>
+  <data name="Core.Usb.SpeedHigh" xml:space="preserve">
+    <value>高速，USB 2（480 Mbps）</value>
+  </data>
+  <data name="Core.Usb.SpeedSuperPlusUsb4" xml:space="preserve">
+    <value>通过 USB4 的 SuperSpeed+（10 Gbps 或更高）</value>
+  </data>
+  <data name="Core.Usb.SpeedSuperPlus" xml:space="preserve">
+    <value>SuperSpeed+，USB 3（10 Gbps 或更高）</value>
+  </data>
+  <data name="Core.Usb.CheckFailed" xml:space="preserve">
+    <value>无法检查 USB 端口和设备：{0}</value>
+  </data>
+  <data name="Core.Usb.DevicesReadFailed" xml:space="preserve">
+    <value>无法读取 USB 设备：{0}</value>
+  </data>
+  <data name="Core.Usb.SlowLinkMeta" xml:space="preserve">
+    <value>USB 3 设备正运行在 USB 2 连接上：请尝试更换端口或线缆，或直接连接电脑而非通过集线器</value>
+  </data>
+  <data name="Core.Usb.SpeedOkMeta" xml:space="preserve">
+    <value>运行在 USB 3 连接上的 USB 3 设备</value>
+  </data>
+  <data name="Core.Usb.SpeedEmpty" xml:space="preserve">
+    <value>没有设备以低于其支持的速度运行。</value>
+  </data>
+  <data name="Core.Usb.HubsMeta" xml:space="preserve">
+    <value>“已用端口”统计连接了设备的集线器端口，包括每个 USB 3 端口中隐藏的 USB 2 部分</value>
+  </data>
+  <data name="Core.Usb.DocksMeta" xml:space="preserve">
+    <value>按所属扩展坞或集线器分组的设备。多个设备同时掉线通常指向扩展坞或其线缆问题</value>
+  </data>
+  <data name="Core.Usb.DropsMeta" xml:space="preserve">
+    <value>当同一扩展坞或集线器下的所有设备同时掉线时，请优先排查扩展坞、线缆或供电而非单个设备</value>
+  </data>
+  <data name="Core.Usb.EventsLogFailed" xml:space="preserve">
+    <value>Windows 未响应系统日志查询，因此未显示记录的 USB 错误。请重新运行检查。</value>
+  </data>
+  <data name="Core.Usb.NoEvents" xml:space="preserve">
+    <value>过去 {0} 天内没有 USB 错误</value>
+  </data>
+  <data name="Core.Usb.EventsMeta" xml:space="preserve">
+    <value>Windows 记录的集线器和 USB 控制器警告与错误</value>
+  </data>
+  <data name="Core.Usb.EventsEmpty" xml:space="preserve">
+    <value>Windows 未记录任何 USB 集线器或控制器错误。</value>
+  </data>
+  <data name="Core.Usb.BiosNoSwitches" xml:space="preserve">
+    <value>BIOS 中没有 USB 端口开关</value>
+  </data>
+  <data name="Core.Usb.BiosOffMeta" xml:space="preserve">
+    <value>在电脑固件设置中已关闭：需在该处重新开启后这些端口才能工作（只读）</value>
+  </data>
+  <data name="Core.Usb.BiosUnsupportedMaker" xml:space="preserve">
+    <value>{0} 电脑不支持读取 BIOS 设置（仅支持 HP、Lenovo 和 Dell）。</value>
+  </data>
+  <data name="Core.Usb.BiosMakerUnreadable" xml:space="preserve">
+    <value>无法读取电脑制造商。</value>
+  </data>
+  <data name="Core.Usb.BiosNeedsAgent" xml:space="preserve">
+    <value>需要 Agent：读取 BIOS 设置需要管理员权限。</value>
+  </data>
+  <data name="Core.Usb.PortCheckWaiting" xml:space="preserve">
+    <value>请依次将 U 盘或鼠标插入每个端口，然后按“完成”。</value>
+  </data>
+  <data name="Core.Usb.PortCheckAsk" xml:space="preserve">
+    <value>每个设备都正常工作了吗？请选择“是”或“否”。</value>
+  </data>
+  <data name="Core.Usb.PortCheckFailedUser" xml:space="preserve">
+    <value>失败：用户报告有端口或设备无法工作（已测试 {0}）。</value>
+  </data>
+  <data name="Core.Usb.PortCheckFailedBroken" xml:space="preserve">
+    <value>失败：{1} 中有 {0} 个端口的设备未能启动。</value>
+  </data>
+  <data name="Core.Usb.PortCheckPassed" xml:space="preserve">
+    <value>通过：已测试 {0}，所有设备均正常工作。</value>
+  </data>
+  <data name="Core.Usb.StatusFailedEnum" xml:space="preserve">
+    <value>Windows 无法识别该设备（枚举失败）</value>
+  </data>
+  <data name="Core.Usb.StatusGeneralFailure" xml:space="preserve">
+    <value>端口报告一般故障</value>
+  </data>
+  <data name="Core.Usb.StatusOvercurrent" xml:space="preserve">
+    <value>设备耗电过大（过流）</value>
+  </data>
+  <data name="Core.Usb.StatusNotEnoughPower" xml:space="preserve">
+    <value>此端口供电不足，无法支持该设备</value>
+  </data>
+  <data name="Core.Usb.StatusNotEnoughBandwidth" xml:space="preserve">
+    <value>此设备的 USB 带宽不足</value>
+  </data>
+  <data name="Core.Usb.StatusLegacyHub" xml:space="preserve">
+    <value>高速设备连接在较旧的集线器下</value>
+  </data>
+  <data name="Core.Usb.StatusEnumerating" xml:space="preserve">
+    <value>设备仍在设置中</value>
+  </data>
+  <data name="Core.Usb.AnswerUnreadable" xml:space="preserve">
+    <value>无法读取 USB 响应：{0}</value>
+  </data>
+  <data name="Core.Usb.UnavailableHere" xml:space="preserve">
+    <value>此处无法读取 USB 设备。</value>
+  </data>
+  <data name="Core.Usb.WindowsOnly" xml:space="preserve">
+    <value>仅在 Windows 上可读取 USB 设备。</value>
+  </data>
+  <data name="Core.Video.NoAv1Advice" xml:space="preserve">
+    <value>此图形芯片不支持解码 AV1{0}，而 YouTube 及许多网站默认发送 AV1，因此即使开启硬件加速浏览器也会改用 CPU 解码。可使用 enhanced-h264ify 等扩展屏蔽 AV1 并刷新视频。若仍无效：{1}</value>
+  </data>
+  <data name="Core.Video.AdviceGeneric" xml:space="preserve">
+    <value>请在此应用设置中开启硬件加速（或硬件解码），更新显卡驱动程序，然后重启应用。</value>
+  </data>
+  <data name="Core.Video.AdviceChromium" xml:space="preserve">
+    <value>请在“设置 &gt; 系统”中开启“使用图形加速功能（如果可用）”，重启浏览器并更新显卡驱动程序。</value>
+  </data>
+  <data name="Core.Video.AdviceEdge" xml:space="preserve">
+    <value>请在“设置 &gt; 系统和性能”中开启“使用图形加速功能（如果可用）”，重启 Edge 并更新显卡驱动程序。</value>
+  </data>
+  <data name="Core.Video.AdviceFirefox" xml:space="preserve">
+    <value>请在“设置 &gt; 常规 &gt; 性能”中取消勾选“使用推荐的性能设置”并勾选“自动启用硬件加速”，然后重启 Firefox。</value>
+  </data>
+  <data name="Core.Video.AdviceOpera" xml:space="preserve">
+    <value>请在“设置 &gt; 系统”中开启“在可用时使用硬件加速”，然后重启 Opera。</value>
+  </data>
+  <data name="Core.Video.AdviceVlc" xml:space="preserve">
+    <value>请在“工具 &gt; 偏好设置 &gt; 输入/编解码器”中将“硬件加速解码”设为自动（或 Direct3D11），然后重启 VLC。</value>
+  </data>
+  <data name="Core.Video.AdviceMediaPlayer" xml:space="preserve">
+    <value>当驱动程序允许时，媒体播放器会在图形芯片上解码：请更新显卡驱动，若视频使用 HEVC 或 AV1 编码，请从商店安装相应扩展。</value>
+  </data>
+  <data name="Core.Video.AdviceMoviesTv" xml:space="preserve">
+    <value>请更新显卡驱动程序；当驱动支持该视频格式时，“电影和电视”会在图形芯片上解码。</value>
+  </data>
+  <data name="Core.Video.AdviceMpcHc" xml:space="preserve">
+    <value>请在“查看 &gt; 选项 &gt; 内部滤镜 &gt; 视频解码器”中选择硬件解码器（D3D11 或 DXVA2 native）。</value>
+  </data>
+  <data name="Core.Video.AdviceMpcBe" xml:space="preserve">
+    <value>请在“查看 &gt; 选项 &gt; 内部滤镜 &gt; 视频解码器”中开启硬件加速（D3D11）。</value>
+  </data>
+  <data name="Core.Video.AdvicePotPlayer" xml:space="preserve">
+    <value>请在“选项 &gt; 滤镜 &gt; 视频解码器”中选择内置 DXVA（或 D3D11）视频解码器。</value>
+  </data>
+  <data name="Core.Video.AdviceKodi" xml:space="preserve">
+    <value>请在“设置 &gt; 播放器 &gt; 视频”中开启“允许硬件加速 - DXVA2”。</value>
+  </data>
+  <data name="Core.Video.AdvicePlex" xml:space="preserve">
+    <value>请在“设置 &gt; 高级（播放器）”中开启硬件解码，然后重启 Plex。</value>
+  </data>
+  <data name="Core.Video.AdviceSpotify" xml:space="preserve">
+    <value>请在“设置 &gt; 兼容性”中开启“启用硬件加速”，然后重启 Spotify。</value>
+  </data>
+  <data name="Core.Video.AdviceTeams" xml:space="preserve">
+    <value>请在“设置 &gt; 常规”中确保“禁用 GPU 硬件加速”处于关闭状态（如果显示），然后重启 Teams。</value>
+  </data>
+  <data name="Core.Video.AdviceTeamsClassic" xml:space="preserve">
+    <value>请在“设置 &gt; 常规”中取消勾选“禁用 GPU 硬件加速”，然后重启 Teams。</value>
+  </data>
+  <data name="Core.Video.AdviceZoom" xml:space="preserve">
+    <value>请在“设置 &gt; 视频 &gt; 高级”中开启接收视频的硬件加速。</value>
+  </data>
+  <data name="Core.Video.AdviceDiscord" xml:space="preserve">
+    <value>请在“设置 &gt; 高级”中开启硬件加速，并在“语音和视频”中开启硬件加速（H.264）。</value>
+  </data>
+  <data name="Core.Video.WatchingMediaFor" xml:space="preserve">
+    <value>正在监测播放媒体的应用（{0} 秒）…</value>
+  </data>
+  <data name="Core.Video.WatchingMedia" xml:space="preserve">
+    <value>正在监测播放媒体的应用…</value>
+  </data>
+  <data name="Core.Video.CancelledStopped" xml:space="preserve">
+    <value>视频播放测试已取消：所有视频流均已停止</value>
+  </data>
+  <data name="Core.Video.DecodeMixed" xml:space="preserve">
+    <value>混合（{0}% 图形芯片）</value>
+  </data>
+  <data name="Core.Video.NoteTooManyDropped" xml:space="preserve">
+    <value>至少有一个视频流丢帧超过 {0}%：电脑无法同时流畅播放 {1}。 </value>
+  </data>
+  <data name="Core.Video.NoteSwDecodePrefix" xml:space="preserve">
+    <value>视频由处理器解码，速度慢得多：请更新显卡驱动程序。 </value>
+  </data>
+  <data name="Core.Video.NoteTryFewerStreams" xml:space="preserve">
+    <value>请尝试减少视频流数量；如果即使一两个流也卡顿，请更新显卡驱动、检查温度并关闭其他应用。</value>
+  </data>
+  <data name="Core.Video.NoteDecoderCrashed" xml:space="preserve">
+    <value>播放期间视频解码器失败（{0}）。请更新显卡驱动程序后重试；若持续发生，其他应用中的视频也可能冻结或崩溃。</value>
+  </data>
+  <data name="Core.Video.NoteDriverReset" xml:space="preserve">
+    <value>播放期间 Windows 重置了显卡驱动程序（{0}），屏幕可能闪烁。请更新显卡驱动后重试；若持续发生，显卡硬件可能存在故障。“崩溃与意外重启”中会显示 Windows 记录的重置。</value>
+  </data>
+  <data name="Core.Video.NoteOverheated" xml:space="preserve">
+    <value>测试已提前停止以保护电脑。请检查风扇是否转动、通风口是否畅通，然后再试。</value>
+  </data>
+  <data name="Core.Video.HeadlineStutter" xml:space="preserve">
+    <value>带轻微卡顿通过：{0}，丢帧 {1}%，由图形芯片解码</value>
+  </data>
+  <data name="Core.Video.HeadlineSwDecode" xml:space="preserve">
+    <value>由处理器而非图形芯片解码：{0}，丢帧 {1}%</value>
+  </data>
+  <data name="Core.Video.HeadlineTooManyDropped" xml:space="preserve">
+    <value>失败：视频流 {0} 在 {3} 下丢帧 {1}%（超过 {2}%）</value>
+  </data>
+  <data name="Core.Video.HeadlineDecoderCrashed" xml:space="preserve">
+    <value>失败：播放期间视频解码器失败（{0}）</value>
+  </data>
+  <data name="Core.Video.HeadlineDriverReset" xml:space="preserve">
+    <value>失败：播放期间显卡驱动程序停止响应（设备已移除）</value>
+  </data>
+  <data name="Core.Video.HeadlineOverheated" xml:space="preserve">
+    <value>提前停止：电脑过热（{0}）</value>
+  </data>
+  <data name="Core.Video.MediaGpuDecoded" xml:space="preserve">
+    <value>视频由图形芯片解码：{0}</value>
+  </data>
+  <data name="Core.Video.MediaLightLoad" xml:space="preserve">
+    <value>正在播放，处理器负载较低：{0}</value>
+  </data>
+  <data name="Core.Video.MediaCpuDecodeNote" xml:space="preserve">
+    <value>使用处理器解码会消耗更多电量、导致风扇运转并更容易丢帧。 </value>
+  </data>
+  <data name="Core.Video.MediaNoSessionsMeta" xml:space="preserve">
+    <value>Windows 未列出任何媒体会话，因此仅将使用视频解码引擎的应用计为正在播放</value>
+  </data>
+  <data name="Core.Video.ClipMissing" xml:space="preserve">
+    <value>此安装缺少测试视频。请重新安装应用。</value>
+  </data>
+  <data name="Core.Video.StreamLimitReached" xml:space="preserve">
+    <value>同时最多只能打开 {0} 个视频流（{1}）。</value>
+  </data>
+  <data name="Core.Webcam.PrivacyBlocked" xml:space="preserve">
+    <value>摄像头访问被 Windows 隐私设置阻止（设置 &gt; 隐私和安全性 &gt; 摄像头，包括“允许桌面应用访问你的摄像头”）。</value>
+  </data>
+  <data name="Core.Webcam.Busy" xml:space="preserve">
+    <value>摄像头正被其他应用（如 Teams、Zoom 或相机应用）占用。请关闭该应用后重新运行测试。</value>
+  </data>
+  <data name="Core.Webcam.Pass" xml:space="preserve">
+    <value>通过：摄像头提供了实时画面。</value>
+  </data>
+  <data name="Core.Webcam.PassFps" xml:space="preserve">
+    <value>通过：摄像头提供了实时画面（每秒 {0} 帧）。</value>
+  </data>
+  <data name="Core.Webcam.LowFps" xml:space="preserve">
+    <value>摄像头可以工作，但帧率较低。电脑忙碌、光线不足或 USB 端口速度慢都可能导致此问题。</value>
+  </data>
+  <data name="Core.Webcam.LowFpsVal" xml:space="preserve">
+    <value>摄像头可以工作，但帧率较低（{0} fps）。电脑忙碌、光线不足或 USB 端口速度慢都可能导致此问题。</value>
+  </data>
+  <data name="Core.Webcam.Stalled" xml:space="preserve">
+    <value>摄像头可以工作，但测试期间画面停顿超过一秒（帧卡顿）。请检查 USB 线缆/端口或摄像头驱动程序。</value>
+  </data>
+  <data name="Core.Webcam.Dark" xml:space="preserve">
+    <value>摄像头可以工作，但画面非常暗。请检查光线或镜头是否被部分遮挡。</value>
+  </data>
+  <data name="Core.Webcam.Overexposed" xml:space="preserve">
+    <value>摄像头可以工作，但画面大面积过曝（过亮）。请检查是否有强光直射摄像头。</value>
+  </data>
+  <data name="Core.Webcam.AllBlack" xml:space="preserve">
+    <value>摄像头仅发送了全黑画面。镜头可能被遮挡或隐私遮挡盖已关闭（许多笔记本配有滑块或快捷键）。请打开后重试。</value>
+  </data>
+  <data name="Core.Webcam.Frozen" xml:space="preserve">
+    <value>摄像头重复发送同一帧画面（画面冻结）。请尝试重新插拔或更新摄像头驱动程序。</value>
+  </data>
+  <data name="Core.Webcam.NoFrames" xml:space="preserve">
+    <value>摄像头已打开但未发送任何画面。请检查摄像头驱动程序，或尝试更换 USB 端口。</value>
+  </data>
+  <data name="Core.Webcam.DeviceError" xml:space="preserve">
+    <value>无法打开摄像头。可能已被拔出，或驱动程序存在问题。</value>
+  </data>
+  <data name="Core.Webcam.NoDevice" xml:space="preserve">
+    <value>已跳过：此电脑上未找到摄像头。</value>
+  </data>
+  <data name="Core.Webcam.FewerFormats" xml:space="preserve">
+    <value>摄像头可以工作，但提供的分辨率低于其名称标称值。可能正在使用通用 Windows 驱动：请安装电脑厂商提供的摄像头驱动程序。</value>
+  </data>
+  <data name="Core.Webcam.ControlsUnreadable" xml:space="preserve">
+    <value>摄像头可以工作，但其驱动程序未报告部分控制项（对焦、曝光等）。若相关设置异常，请更新摄像头驱动程序。</value>
+  </data>
+  <data name="Core.Webcam.IrNotSupported" xml:space="preserve">
+    <value>不支持：Windows 不允许桌面应用读取此红外摄像头。Windows Hello 仍可使用它：请在“设置 &gt; 账户 &gt; 登录选项 &gt; 人脸识别”中进行测试。</value>
+  </data>
+  <data name="Core.Webcam.IrPass" xml:space="preserve">
+    <value>通过：红外摄像头提供了实时画面（每秒 {0} 帧）。</value>
+  </data>
+  <data name="Core.Webcam.IrLowFps" xml:space="preserve">
+    <value>红外摄像头可以工作，但帧率极低（{0} fps，即使对红外摄像头也低于 {1}）。如果 Windows Hello 人脸登录较慢，请更新摄像头驱动。</value>
+  </data>
+  <data name="Core.Webcam.IrAllBlack" xml:space="preserve">
+    <value>红外摄像头仅发送了全黑画面：其红外补光灯可能故障，或镜头被遮挡。</value>
+  </data>
+  <data name="Core.Webcam.FewerFormatsNamed" xml:space="preserve">
+    <value>摄像头可以工作，但其最佳格式仅为 {0}×{1}，尽管名称标称 {2}。可能正在使用通用 Windows 驱动：请安装电脑厂商提供的摄像头驱动。</value>
+  </data>
+  <data name="Core.Webcam.ControlsUnreadableNamed" xml:space="preserve">
+    <value>摄像头可以工作，但其驱动程序未报告 {0}。若相关设置异常，请更新摄像头驱动程序。</value>
+  </data>
+  <data name="Core.Webcam.PersonDidNotSee" xml:space="preserve">
+    <value>电脑前的用户表示在摄像头窗口中看不到自己。实测：{0}</value>
+  </data>
+  <data name="Core.Workflow.QaCleanBootStopped" xml:space="preserve">
+    <value>干净启动基准测试在完成前停止；其余 QA 检查未启动。</value>
+  </data>
+  <data name="Core.Workflow.QaCleanBootFinishedCert" xml:space="preserve">
+    <value>干净启动 QA 基准测试已完成 · 证书已保存至 {0}</value>
+  </data>
+  <data name="Core.Workflow.QaSchedulingCleanBoot" xml:space="preserve">
+    <value>正在为性能基准测试安排干净启动重启…</value>
+  </data>
+  <data name="Core.Workflow.QaCleanBootNeedsDrafts" xml:space="preserve">
+    <value>干净启动基准测试需要草稿存储；将不重启直接运行。</value>
+  </data>
+  <data name="Core.Workflow.QaRestartingCleanBoot" xml:space="preserve">
+    <value>正在重启电脑以进行干净启动性能基准测试；登录后将自动继续 QA 检查…</value>
+  </data>
+  <data name="Core.Workflow.QaCleanBootRestartBlocked" xml:space="preserve">
+    <value>无法安排干净启动重启（{0}）。</value>
+  </data>
+  <data name="Core.Workflow.QaKeyboardCheck" xml:space="preserve">
+    <value>物理键盘检查：验证按键开关与多键无冲…</value>
+  </data>
+  <data name="Core.Workflow.QaDisplayCheck" xml:space="preserve">
+    <value>物理显示屏检查：检测色彩均匀性、坏点及触控…</value>
+  </data>
+  <data name="Core.Workflow.QaSavingCert" xml:space="preserve">
+    <value>正在保存单页硬件 QA 认证书…</value>
+  </data>
+  <data name="Core.Workflow.QaFinishedCert" xml:space="preserve">
+    <value>QA 检查已完成 · 证书已保存至 {0}</value>
+  </data>
+  <data name="Core.Workflow.CertPostServiceCleanBoot" xml:space="preserve">
+    <value>已验证服务后性能 · 干净启动</value>
+  </data>
+  <data name="Core.Workflow.CertDiskSpeedSummary" xml:space="preserve">
+    <value>顺序读取 {0} MB/s · 顺序写入 {1} MB/s · {2} 个数据错误</value>
+  </data>
+  <data name="Core.Workflow.RelayReportTimeout" xml:space="preserve">
+    <value>向 {0} 上传报告超时。</value>
+  </data>
+  <data name="Core.Workflow.RelayBenchNeedsKey" xml:space="preserve">
+    <value>上传需要门店 API 密钥（rpd_live_...）或此电脑的 Agent 登录。</value>
+  </data>
+  <data name="Core.Workflow.RelayBenchTimeout" xml:space="preserve">
+    <value>向 {0} 上传基准测试结果超时。</value>
+  </data>
+  <data name="Core.Workflow.ReuseIntakeBaseline" xml:space="preserve">
+    <value>复用已保存的接修基准测试——直接应用所选修复，无需预先重启。</value>
+  </data>
+  <data name="Core.Workflow.RestartBeforeBenchmark" xml:space="preserve">
+    <value>正在重启，以便从全新启动状态开始修复前基准测试。</value>
+  </data>
+  <data name="Core.Workflow.RestartShutdownNotice" xml:space="preserve">
+    <value>Remote PC Diagnostics：正在重启以继续服务流程，请保存您的工作。</value>
+  </data>
+  <data name="Core.Workflow.ComputerRefusedRestart" xml:space="preserve">
+    <value>此计算机未接受重启请求。</value>
+  </data>
+  <data name="Core.Workflow.RescanAfterRestart" xml:space="preserve">
+    <value>重启后重新检查（{0}/{1}）：{2}。这可能需要几分钟…</value>
+  </data>
+  <data name="Core.Workflow.RescanAfterRestartProgress" xml:space="preserve">
+    <value>重启后重新检查（{0}/{1}）：{2}：{3}</value>
+  </data>
+  <data name="Core.Workflow.WaitUntilFinished" xml:space="preserve">
+    <value>请等待服务流程完成。</value>
+  </data>
+  <data name="Core.Workflow.FixNotPartOfService" xml:space="preserve">
+    <value>该修复项不属于本次服务。</value>
+  </data>
+  <data name="Core.Workflow.UndoNeedsAgent" xml:space="preserve">
+    <value>撤销列表由 Agent 保存。请开启管理员修复模式后重试。</value>
+  </data>
+  <data name="Core.Workflow.UndoBeforeRedo" xml:space="preserve">
+    <value>请先撤销此修复，然后才能重新应用。</value>
+  </data>
+  <data name="Core.Workflow.NothingNeededChanging" xml:space="preserve">
+    <value>无需更改：已处于目标状态。</value>
+  </data>
+  <data name="Core.Workflow.RemoveTaskFailed" xml:space="preserve">
+    <value>无法移除计划任务“{0}”。请在任务计划程序中手动删除。</value>
+  </data>
+  <data name="Core.Diag.StoppedStillRunning" xml:space="preserve">
+    <value>已停止，但测试未响应且仍在后台运行</value>
+  </data>
+  <data name="Core.Diag.HungSkipped" xml:space="preserve">
+    <value>测试停止响应并已跳过；可能仍在后台运行</value>
+  </data>
+  <data name="Core.Diag.DeviceDisconnected" xml:space="preserve">
+    <value>该设备已断开连接</value>
+  </data>
+  <data name="Core.Diag.SkippedUnavailable" xml:space="preserve">
+    <value>已跳过：此电脑不支持</value>
+  </data>
+  <data name="Core.Diag.StressStoppedOverheated" xml:space="preserve">
+    <value>压力测试已停止：电脑在 {0} 测试期间过热，其余测试未运行。</value>
+  </data>
 </root>

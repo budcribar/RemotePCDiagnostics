@@ -140,7 +140,7 @@ public static class AgentHpBatteryCharge
                         return new(1, "", $"\"{set.Value}\" isn't a value \"{set.Name}\" can take.");
                     if (current.CurrentValue == set.Value) return new(0, "", "");
                     if (bios.SetupPasswordSet())
-                        return new(1, "", "A BIOS setup password is set on this PC, so the setting can only be changed in BIOS setup (F10 at startup).");
+                        return new(1, "", Localization.CoreText.L("Core.Battery.HpBiosPasswordSet"));
                     var code = bios.Set(set.Name, set.Value);
                     return code == 0 ? new(0, "", "") : new(1, "", $"Couldn't change \"{set.Name}\": {HpBatteryCharge.DescribeReturn(code)}.");
                 default:
@@ -149,7 +149,7 @@ public static class AgentHpBatteryCharge
         }
         catch (Exception ex) when (ex is ManagementException or System.Runtime.InteropServices.COMException or UnauthorizedAccessException)
         {
-            return new(1, "", "HP's BIOS settings couldn't be read (HP's WMI provider didn't answer): " + ex.Message.Trim());
+            return new(1, "", Localization.CoreText.L("Core.Battery.HpBiosUnreadable", ex.Message.Trim()));
         }
     }
 }

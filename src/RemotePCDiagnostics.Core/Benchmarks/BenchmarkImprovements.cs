@@ -78,7 +78,7 @@ public static class BenchmarkImprovements
                 list.Add(new BenchmarkImprovement(
                     CreateDevDriveId,
                     BenchmarkGoals.Build,
-                    "Create persistent Dev Drive (50 GB ReFS)",
+                    Localization.CoreText.L("Core.Bench.ImproveCreateDevDrive"),
                     Localization.CoreText.L("Bench.Improve.DevDriveDetail"),
                     new AreaAction(RemediationKind.CreatePersistentDevDrive, "Create Dev Drive", "50", "Persistent Dev Drive")));
             }
@@ -93,8 +93,8 @@ public static class BenchmarkImprovements
                 list.Add(new BenchmarkImprovement(
                     $"devcache:{c.Spec.EnvVar}",
                     BenchmarkGoals.Build,
-                    $"Move {c.Spec.ToolName} package cache to Dev Drive",
-                    $"Sets user environment variable {c.Spec.EnvVar} to a folder on the Dev Drive so restores benefit from Dev Drive performance mode.",
+                    Localization.CoreText.L("Core.Bench.ImproveMoveCacheTitle", c.Spec.ToolName),
+                    Localization.CoreText.L("Core.Bench.ImproveMoveCacheDetail", c.Spec.EnvVar),
                     new AreaAction(RemediationKind.MovePackageCacheToDevDrive, $"Move {c.Spec.ToolName} cache", target, c.Spec.ToolName),
                     AlreadyApplied: c.OnDevDrive,
                     AlreadyAppliedNote: c.OnDevDrive ? $"Already on Dev Drive ({c.CurrentPath})" : null,
@@ -128,7 +128,7 @@ public static class BenchmarkImprovements
             list.Add(new BenchmarkImprovement(
                 "power:ac-max-cpu",
                 goal,
-                $"Raise AC maximum processor state from {ctx.AcMaxProcessorStatePercent}% to 100%",
+                Localization.CoreText.L("Core.Bench.ImproveRaiseAcCpu", ctx.AcMaxProcessorStatePercent),
                 Localization.CoreText.L("Bench.Improve.AcCapDetail"),
                 new AreaAction(RemediationKind.ResetMaxProcessorState, "Set AC max processor to 100%", "", "Maximum processor state")));
         }
@@ -138,8 +138,8 @@ public static class BenchmarkImprovements
             list.Add(new BenchmarkImprovement(
                 "power:balanced",
                 goal,
-                "Switch power plan from Power saver to Balanced",
-                "Prevents Power saver throttling during builds, browsing, and disk work.",
+                Localization.CoreText.L("Core.Bench.ImproveSwitchBalancedTitle"),
+                Localization.CoreText.L("Core.Bench.ImproveSwitchBalancedDetail"),
                 new AreaAction(RemediationKind.SetBalancedPowerPlan, "Switch to Balanced", "", "Power plan")));
         }
 
@@ -149,7 +149,7 @@ public static class BenchmarkImprovements
                 "disk:storage-sense",
                 goal,
                 "Turn on Windows Storage Sense",
-                "Automatically keeps temporary files trimmed so SSD headroom and disk response time stay healthy.",
+                Localization.CoreText.L("Core.Bench.ImproveStorageSenseDetail"),
                 new AreaAction(RemediationKind.EnableStorageSense, "Turn on Storage Sense", "", "Windows Storage Sense"),
                 AlreadyApplied: ctx.StorageSenseEnabled == true,
                 AlreadyAppliedNote: ctx.StorageSenseEnabled == true ? "Already turned on" : null));
@@ -158,7 +158,7 @@ public static class BenchmarkImprovements
                 "disk:clean-temp",
                 goal,
                 "Clean temporary files",
-                "Clears Windows and user temp folders to free disk headroom before measuring disk response time.",
+                Localization.CoreText.L("Core.Bench.ImproveCleanTempDetail"),
                 new AreaAction(RemediationKind.CleanTempFiles, "Clean temp files", "", "Temporary files")));
         }
 
@@ -167,8 +167,8 @@ public static class BenchmarkImprovements
             list.Add(new BenchmarkImprovement(
                 "net:public-dns",
                 goal,
-                "Switch to fast public DNS (Cloudflare / Google)",
-                "Can speed up website lookup time (DNS) and page loads when ISP DNS is slow.",
+                Localization.CoreText.L("Core.Bench.ImprovePublicDnsTitle"),
+                Localization.CoreText.L("Core.Bench.ImprovePublicDnsDetail"),
                 new AreaAction(RemediationKind.SetPublicDns, "Use public DNS", "", "DNS servers")));
         }
     }
