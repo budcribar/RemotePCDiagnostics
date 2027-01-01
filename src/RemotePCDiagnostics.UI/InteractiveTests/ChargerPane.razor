@@ -1,0 +1,27 @@
+@using RemotePCDiagnostics.Core.Areas
+@inherits InteractiveTestPane<ChargerInteractiveTest>
+<div class="phys-qa-pane" data-testid="interactive-charger-pane">
+    <InteractivePaneHeader Definition="Test" Description="@L("Interactive.Charger.Description", ChargerReplug.StepWindow.TotalSeconds.ToString("0"))" />
+    @if (Test.Running)
+    {
+        <p class="notice" data-testid="charger-step" aria-live="assertive" style="display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);flex-wrap:wrap">
+            <b>@Result.Message</b>
+            @if (Test.SecondsLeft() is { } left)
+            {
+                <span class="chip chip-na" data-testid="charger-seconds-left">@L("Pane.SecondsLeft", left)</span>
+            }
+        </p>
+    }
+    else
+    {
+        <p data-testid="charger-status" class="status-line"><span class="@(Test.CouldNotRun ? "dot dot-na" : StoreAwareComponent.DotClass(Result.Status))"></span><span>@(Result.Status == DiagnosticStatus.NotRun ? L("Interactive.Status.NotRunStart") : Result.Message)</span></p>
+    }
+    @if (!Test.Running && Test.Report is { } cr && !Test.CouldNotRun)
+    {
+        <ul class="meta" data-testid="charger-measured">
+            <li data-testid="charger-unplug-seen">@L("Interactive.Charger.UnpluggedLabel") @(cr.UnplugSeenAfter is { } u ? L("Interactive.Charger.SeenAfter", u.TotalSeconds.ToString("0.0")) : L("Interactive.Charger.NotSeen"))</li>
+            <li data-testid="charger-plug-seen">@L("Interactive.Charger.PluggedBackInLabel") @(cr.PlugSeenAfter is { } pl ? L("Interactive.Charger.SeenAfter", pl.TotalSeconds.ToString("0.0")) : L("Interactive.Charger.NotSeen"))</li>
+            <li data-testid="charger-charging">@L("Interactive.Charger.ChargingLabel") @(cr.StartedCharging == true ? L("Interactive.Charger.ChargingStarted") : cr.Outcome == ReplugOutcome.Passed && cr.Percent is >= ChargerReplug.FullPercent ? L("Interactive.Charger.BatteryFull", cr.Percent) : cr.PlugSeenAfter is null ? L("Interactive.Charger.NotChecked") : L("Interactive.Charger.DidntStart"))</li>
+        </ul>
+    }
+</div>

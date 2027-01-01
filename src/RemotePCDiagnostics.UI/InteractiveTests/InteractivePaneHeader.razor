@@ -1,0 +1,31 @@
+@* The header of a test's pane: name, state, and the Start / Run again or Cancel button, which hands control to the person at the PC. *@
+@inherits InteractiveTestPane<InteractiveTest>
+@{ var status = Test.Status; }
+<InteractiveTestHeader IconName="@Test.Icon"
+                       Title="@Test.Name"
+                       Description="@Description"
+                       StatusText="@(StatusText ?? status.Label)"
+                       StatusChip="@(StatusChip ?? status.Chip)"
+                       StatusTestId="@($"{Test.Id}-status-chip")"
+                       Running="@(Busy ?? Test.Running)"
+                       HasResult="@Test.HasResult"
+                       StartTestId="@(StartTestId ?? $"{Test.Id}-start-btn")"
+                       StartDisabled="@Test.StartDisabled"
+                       StartTitle="@StartTitle"
+                       OnStart="@(ShowStart ? EventCallback.Factory.Create(this, Test.StartAsync) : default)"
+                       StopTestId="@($"{Test.Id}-cancel-btn")"
+                       OnStop="Test.Cancel"
+                       ExtraActions="ExtraActions" />
+
+@code {
+    [Parameter] public string? Description { get; set; }
+    /// <summary>For a pane that shows a part of the test (one camera); null: the test's own state.</summary>
+    [Parameter] public string? StatusText { get; set; }
+    [Parameter] public string? StatusChip { get; set; }
+    /// <summary>Cancel shows; null: while the test runs.</summary>
+    [Parameter] public bool? Busy { get; set; }
+    /// <summary>False when the parts of the test have buttons of their own.</summary>
+    [Parameter] public bool ShowStart { get; set; } = true;
+    [Parameter] public string? StartTestId { get; set; }
+    [Parameter] public RenderFragment? ExtraActions { get; set; }
+}

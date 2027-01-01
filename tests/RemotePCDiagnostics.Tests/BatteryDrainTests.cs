@@ -514,17 +514,12 @@ public sealed class BatteryDrainTests : IDisposable
     }
 
     [Fact]
-    public void The_Interactive_tests_page_has_the_drain_row_and_pane_but_Run_selected_never_starts_it()
+    public void The_Checks_page_doesnt_have_the_drain_panel()
     {
+        // The drain's row and pane are on the Interactive tests page (BatteryDrainPanelTests), and Run selected never starts it (InteractiveTestSetTests).
         var root = new DirectoryInfo(AppContext.BaseDirectory);
         while (root is not null && !File.Exists(Path.Combine(root.FullName, "RemotePCDiagnostics.sln"))) root = root.Parent;
-        var page = File.ReadAllText(Path.Combine(root!.FullName, "src", "RemotePCDiagnostics.UI", "Pages", "InteractiveTestsPage.razor"));
-        Assert.Contains("data-testid=\"interactive-row-batterydrain\"", page);
-        Assert.Contains("<BatteryDrainPanel Module=\"drain\"", page);
-        Assert.Contains("StartTestId=\"batterydrain-start-btn\"", page);
-        var allIds = page[page.IndexOf("AllTestIds = [", StringComparison.Ordinal)..];
-        Assert.DoesNotContain("\"batterydrain\"", allIds[..allIds.IndexOf(']')]);
-        var checks = File.ReadAllText(Path.Combine(root.FullName, "src", "RemotePCDiagnostics.UI", "Pages", "ChecksPage.razor"));
+        var checks = File.ReadAllText(Path.Combine(root!.FullName, "src", "RemotePCDiagnostics.UI", "Pages", "ChecksPage.razor"));
         Assert.DoesNotContain("BatteryDrainPanel", checks);
     }
 }

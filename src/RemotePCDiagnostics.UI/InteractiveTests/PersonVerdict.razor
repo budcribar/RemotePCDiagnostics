@@ -1,0 +1,18 @@
+@* The person's note and their Pass and Fail buttons. *@
+@inherits InteractiveTestPane<InteractiveTest>
+<div class="phys-qa-note">
+    <input data-testid="@Test.Id-notes" aria-label="@NoteLabel" value="@Test.Note" @oninput="e => Test.Note = e.Value?.ToString() ?? string.Empty" maxlength="240" placeholder="@NoteLabel" />
+</div>
+<div class="phys-qa-actions">
+    @ChildContent
+    <button type="button" class="btn-small btn-primary" data-testid="@Test.Id-pass" @onclick="() => Test.EnterVerdict(DiagnosticStatus.Ok)">@(PassLabel ?? L("Interactive.Audio.Pass"))</button>
+    <button type="button" class="btn-small" data-testid="@Test.Id-fail" @onclick="() => Test.EnterVerdict(DiagnosticStatus.Error)">@(FailLabel ?? L("Interactive.Audio.Fail"))</button>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string NoteLabel { get; set; } = "";
+    [Parameter] public string? PassLabel { get; set; }
+    [Parameter] public string? FailLabel { get; set; }
+    /// <summary>Buttons before Pass and Fail.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

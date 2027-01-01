@@ -1,0 +1,12 @@
+@inherits InteractiveTestPane<BatteryDrainInteractiveTest>
+<div class="phys-qa-pane" data-testid="interactive-batterydrain-pane">
+    <InteractivePaneHeader Definition="Test" Description="@L("Interactive.BatteryDrain.Description")" />
+    @if (Test.Module is { } drain)
+    {
+        <BatteryDrainPanel Module="drain" Running="@Test.Running" Disabled="@(!Test.Running && StressRunning)" />
+    }
+    @if (!Test.Running)
+    {
+        <p data-testid="batterydrain-status" class="status-line"><span class="@StoreAwareComponent.DotClass(Result.Status)"></span><span>@(Result.Status == DiagnosticStatus.NotRun ? L("Interactive.BatteryDrain.StatusNotRun") : Result.Message)</span></p>
+    }
+</div>

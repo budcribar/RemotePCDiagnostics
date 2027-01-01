@@ -1,0 +1,73 @@
+@using RemotePCDiagnostics.Core.Areas
+@using RemotePCDiagnostics.Core.Usb
+@inherits InteractiveTestPane<UsbPortsInteractiveTest>
+@{
+    var report = Test.Report;
+}
+<div class="phys-qa-pane" data-testid="interactive-usbports-pane">
+    <InteractivePaneHeader Definition="Test">
+        <ExtraActions>
+            @if (Test.Running)
+            {
+                <button type="button" class="btn btn-primary" data-testid="usbports-finish-btn" @onclick="Test.Finish">@L("Common.Finish")</button>
+            }
+        </ExtraActions>
+    </InteractivePaneHeader>
+    <p class="meta" data-testid="usbports-instructions">
+        @L("Interactive.UsbPorts.Instructions")
+    </p>
+    <p data-testid="usbports-status" class="@(Test.Running ? "status-line is-running" : "status-line")">
+        <span class="@StoreAwareComponent.DotClass(Test.Running ? DiagnosticStatus.Running : Result.Status)"></span>
+        <span>@(Test.Running && report is not null ? UsbPortCheck.Outcome(report).Message : Result.Status == DiagnosticStatus.NotRun ? L("Interactive.Status.NotRunStart") : Result.Message)</span>
+        @if (Test.Running)
+        {
+            <span class="running-badge" data-testid="usbports-running-badge"><span class="running-badge-dot"></span>@L("Interactive.Status.Watching")</span>
+        }
+    </p>
+    @if (report?.Notice is { } notice) { <p class="notice" data-testid="usbports-notice">@notice</p> }
+    @if (report is { Drops.Count: > 0 })
+    {
+        <p class="notice" data-testid="usbports-drops">
+            @foreach (var d in report.Drops)
+            {
+                <span>@L("Interactive.UsbPorts.HubDrop", d.HubName, string.Join(", ", d.Devices))</span>
+            }
+        </p>
+    }
+    @if (report is { PortsTested.Count: > 0 })
+    {
+        <table class="detail usbports-table" data-testid="usbports-table">
+            <thead><tr><th>@L("Interactive.UsbPorts.ColDevice")</th><th>@L("Interactive.UsbPorts.ColPort")</th><th>@L("Interactive.UsbPorts.ColSpeed")</th><th>@L("Interactive.UsbPorts.ColStatus")</th></tr></thead>
+            <tbody>
+                @foreach (var a in report.PortsTested.OrderByDescending(x => x.LastActivityAt))
+                {
+                    var rowClass = !a.Works ? "usb-row-error"
+                        : !a.Connected ? "usb-row-disconnected"
+                        : a.Downgraded ? "usb-row-warn"
+                        : "usb-row-connected";
+                    <tr class="@rowClass" data-testid="usbports-port" data-works="@(a.Works ? "true" : "false")" data-slow="@(a.Downgraded ? "true" : "false")" data-connected="@(a.Connected ? "true" : "false")">
+                        <td>@a.Name</td>
+                        <td>@a.Where</td>
+                        <td>@UsbAnalysis.SpeedText(a.Speed, a.Usb4)</td>
+                        <td>
+                            <span class="usb-state-pill @(a.Connected ? "is-plugged" : "is-unplugged")">
+                                <span class="usb-state-dot"></span>@(a.Connected ? "Plugged in" : "Unplugged")
+                            </span>
+                            <span>@(a.ProblemCode != 0 ? new ProblemDevice(a.Name, "USB", a.DeviceId, a.ProblemCode, "").FriendlyError
+                              : a.PortStatus is { } ps && UsbPortStatus.IsFailure(ps) ? UsbPortStatus.Describe(ps)
+                              : a.Downgraded ? L("Interactive.UsbPorts.WorksUsb2") : L("Interactive.UsbPorts.Works"))</span>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+    @if (Test.Asking)
+    {
+        <div class="phys-qa-actions" data-testid="usbports-answers">
+            <span>@L("Interactive.UsbPorts.DidEveryDeviceWork")</span>
+            <button type="button" class="btn-small btn-primary" data-testid="usbports-answer-yes" @onclick="() => Test.Answer(true)">@L("Common.Yes")</button>
+            <button type="button" class="btn-small" data-testid="usbports-answer-no" @onclick="() => Test.Answer(false)">@L("Common.No")</button>
+        </div>
+    }
+</div>

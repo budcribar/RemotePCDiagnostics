@@ -1,0 +1,80 @@
+@using RemotePCDiagnostics.Core.Display
+@inherits InteractiveTestPane<DisplayOutputsInteractiveTest>
+@{
+    var report = Test.Report;
+}
+<div class="phys-qa-pane" data-testid="interactive-displayoutputs-pane">
+    <InteractivePaneHeader Definition="Test">
+        <ExtraActions>
+            @if (Test.Running)
+            {
+                <button type="button" class="btn btn-primary" data-testid="displayoutputs-finish-btn" @onclick="Test.Finish">@L("Common.Finish")</button>
+            }
+        </ExtraActions>
+    </InteractivePaneHeader>
+    <p class="meta" data-testid="displayoutputs-instructions">
+        @L("Interactive.DisplayOutputs.Instructions")
+    </p>
+    <p data-testid="displayoutputs-status" class="@(Test.Running ? "status-line is-running" : "status-line")">
+        <span class="@StoreAwareComponent.DotClass(Test.Running ? DiagnosticStatus.Running : Result.Status)"></span>
+        <span>@(Test.Running && report is not null ? DisplayOutputCheck.Outcome(report).Message : Result.Status == DiagnosticStatus.NotRun ? L("Interactive.Status.NotRunStart") : Result.Message)</span>
+        @if (Test.Running)
+        {
+            <span class="running-badge" data-testid="displayoutputs-running-badge"><span class="running-badge-dot"></span>@L("Interactive.Status.Watching")</span>
+        }
+    </p>
+    @if (report?.Notice is { } notice) { <p class="notice" data-testid="displayoutputs-notice">@notice</p> }
+    @if (report is { Arrivals.Count: > 0 })
+    {
+        <table class="detail" data-testid="displayoutputs-table">
+            <thead><tr><th>@L("Interactive.DisplayOutputs.ColMonitor")</th><th>@L("Interactive.DisplayOutputs.ColConnector")</th><th>@L("Interactive.DisplayOutputs.ColGraphics")</th><th>@L("Interactive.DisplayOutputs.ColMode")</th><th>@L("Interactive.DisplayOutputs.ColNotes")</th><th>@L("Interactive.DisplayOutputs.ColPictureAppeared")</th></tr></thead>
+            <tbody>
+                @foreach (var a in report.Arrivals)
+                {
+                    var notes = new List<string>();
+                    if (!a.Active) notes.Add(L("Interactive.DisplayOutputs.NoteNotActive"));
+                    if (a.EdidProblem is { } ep) notes.Add(ep);
+                    if (a.BelowNative) notes.Add(L("Interactive.DisplayOutputs.NoteBelowNative"));
+                    if (a.Flapping) notes.Add(L("Interactive.DisplayOutputs.NoteFlapping", a.Unplugged));
+                    <tr data-testid="displayoutputs-port" data-key="@a.Key" data-active="@(a.Active ? "true" : "false")"
+                        data-picture="@(a.PictureAppeared switch { true => "yes", false => "no", _ => "" })">
+                        <td>@a.Monitor</td>
+                        <td>@a.Connector</td>
+                        <td>@a.Adapter</td>
+                        <td>@(a.Active ? $"{a.Mode} {Displays.Hz(a.RefreshHz)}".Trim() : L("Interactive.DisplayOutputs.NotActive"))</td>
+                        <td>@(notes.Count > 0 ? string.Join(" · ", notes) : L("Interactive.DisplayOutputs.NotesOk"))</td>
+                        <td>
+                            @if (a.PictureAppeared is null)
+                            {
+                                <button type="button" class="btn-small btn-primary" data-testid="displayoutputs-answer-yes" @onclick="() => Test.Answer(a.Key, true)">@L("Common.Yes")</button>
+                                <button type="button" class="btn-small" data-testid="displayoutputs-answer-no" @onclick="() => Test.Answer(a.Key, false)">@L("Common.No")</button>
+                            }
+                            else
+                            {
+                                <span>@(a.PictureAppeared == true ? L("Common.Yes") : L("Common.No"))</span>
+                                <button type="button" class="btn-link" data-testid="displayoutputs-answer-change" @onclick="() => Test.Answer(a.Key, a.PictureAppeared != true)">@L("Interactive.DisplayOutputs.Change")</button>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+    @if (report is { NoSignal.Count: > 0 })
+    {
+        <p class="notice" data-testid="displayoutputs-nosignal">
+            @L("Interactive.DisplayOutputs.NoSignalSummary", string.Join(", ", report.NoSignal.Select(n => n.Port)))
+        </p>
+    }
+    @if (Test.Running || report is { Watching: false })
+    {
+        <div class="phys-qa-actions" data-testid="displayoutputs-nosignal-form">
+            <label>
+                @L("Interactive.DisplayOutputs.NoSignalPrompt")
+                <input data-testid="displayoutputs-nosignal-port" value="@Test.NoSignalPort" @oninput="e => Test.NoSignalPort = e.Value?.ToString() ?? string.Empty"
+                       maxlength="80" placeholder="@L("Interactive.DisplayOutputs.NoSignalPlaceholder")" />
+            </label>
+            <button type="button" class="btn-small" data-testid="displayoutputs-nosignal-btn" @onclick="Test.ReportNoSignal">@L("Interactive.DisplayOutputs.NoSignalButton")</button>
+        </div>
+    }
+</div>

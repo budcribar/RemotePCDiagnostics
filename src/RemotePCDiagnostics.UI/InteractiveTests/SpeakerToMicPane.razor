@@ -1,0 +1,42 @@
+@using RemotePCDiagnostics.Core.Audio
+@inherits InteractiveTestPane<SpeakerToMicInteractiveTest>
+@{
+    var report = Result.Payload as SpeakerToMicReport;
+}
+<div class="phys-qa-pane" data-testid="interactive-speakertomic-pane">
+    <InteractivePaneHeader Definition="Test" Description="@L("Interactive.SpeakerToMic.Description")" />
+
+    <AudioDevicePicker Definition="Test" />
+
+    <p data-testid="speakertomic-status" class="@(Test.Running ? "status-line is-running" : Result.Status == DiagnosticStatus.Error ? "status-line error-text" : "status-line")">
+        <span class="@StoreAwareComponent.DotClass(Result.Status)"></span>
+        <span>@(Test.Running ? L("Interactive.SpeakerToMic.StatusRunning") : Result.Status == DiagnosticStatus.NotRun ? L("Interactive.Status.NotRunStartTest") : Result.Message)</span>
+        @if (Test.Running)
+        {
+            <span class="running-badge" data-testid="speakertomic-running-badge"><span class="running-badge-dot"></span>@CoreText.L("Status.RunningWord")</span>
+        }
+    </p>
+    @if (Test.Running)
+    {
+        <div class="run-progress run-progress-indeterminate" data-testid="speakertomic-run-progress" aria-hidden="true"><div></div></div>
+    }
+
+    @if (!Test.Running && report is not null)
+    {
+        @if (report.Notice is { } notice)
+        {
+            <p class="notice" data-testid="speakertomic-notice">@notice</p>
+        }
+        <div class="kb-stats meta" style="margin: var(--space-2) 0">
+            <span>@L("Interactive.SpeakerToMic.ToneLabel") <strong>@(report.Mic.ToneDetected ? L("Interactive.SpeakerToMic.ToneDetected") : L("Interactive.SpeakerToMic.ToneNotDetected"))</strong> @L("Interactive.SpeakerToMic.SnrFormat", report.Mic.SnrDb.ToString("0.0"))</span>
+            <span> · @L("Interactive.SpeakerToMic.OutputLabel") <strong>@AudioText.Db(report.Loopback?.PeakDbfs ?? report.Mic.PeakDbfs)</strong></span>
+            <span> · @L("Interactive.SpeakerToMic.RawMicLabel") <strong>@(report.RawMic ? L("Common.Yes") : L("Common.No"))</strong></span>
+        </div>
+        @if (SoundCheck.SuggestFor(report.Verdict))
+        {
+            <p class="meta" data-testid="speakertomic-cant-hear-link">@L("Interactive.SpeakerToMic.NoSound") <button type="button" class="linklike" data-testid="speakertomic-open-cant-hear" @onclick="Page.Tests.SoundCheck.OpenCantHearAsync">@L("Interactive.SpeakerToMic.OpenCantHear")</button></p>
+        }
+    }
+
+    <PersonVerdict Definition="Test" NoteLabel="@L("Interactive.SpeakerToMic.NoteLabel")" />
+</div>

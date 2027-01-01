@@ -1,0 +1,58 @@
+@using RemotePCDiagnostics.Core.Areas
+@inherits InteractiveTestPane<EthernetInteractiveTest>
+<div class="phys-qa-pane" data-testid="interactive-ethernet-pane">
+    <InteractivePaneHeader Definition="Test" Description="@L("Interactive.Ethernet.Description", EthernetPort.LinkWindow.TotalMinutes.ToString("0"), EthernetPort.LoopbackFrames)" />
+    @if (Test.DropsSession)
+    {
+        <p class="notice" data-testid="ethernet-session-warning">@L("Interactive.Ethernet.SessionWarning")</p>
+    }
+    <div class="toolbar" style="flex-wrap: wrap; gap: var(--space-4)">
+        <select data-testid="ethernet-port-select" aria-label="@L("Interactive.Ethernet.PortSelectAria")" disabled="@Test.Running" @onchange="e => Test.Pick(e.Value?.ToString())">
+            @if (Test.Ports.Count == 0)
+            {
+                <option value="">@(Test.Loading ? L("Interactive.Ethernet.FindingPorts") : L("Interactive.Ethernet.NoPorts"))</option>
+            }
+            @foreach (var p in Test.Ports)
+            {
+                <option value="@p.Name" selected="@(p.Name == Test.Picked?.Name)">@($"{p.Name} · {p.Description}{(p.Connected == true ? L("Interactive.Ethernet.PortCableIn") : p.Connected == false ? L("Interactive.Ethernet.PortUnplugged") : "")}")</option>
+            }
+        </select>
+        <select data-testid="ethernet-mode-select" aria-label="@L("Interactive.Ethernet.ModeSelectAria")" disabled="@Test.Running" @onchange="PickMode">
+            <option value="network" selected="@(Test.Mode == EthernetPortMode.Network)">@L("Interactive.Ethernet.ModeNetwork")</option>
+            <option value="loopback" selected="@(Test.Mode == EthernetPortMode.Loopback)">@L("Interactive.Ethernet.ModeLoopback")</option>
+        </select>
+        <button type="button" class="btn-small" data-testid="ethernet-refresh-btn" disabled="@(Test.Running || Test.Loading)" @onclick="Test.LoadPortsAsync">@L("Interactive.Ethernet.RefreshPorts")</button>
+    </div>
+    @if (Test.Running)
+    {
+        <p class="notice" data-testid="ethernet-step" aria-live="polite"><b>@Result.Message</b></p>
+    }
+    else
+    {
+        <p data-testid="ethernet-status" class="status-line"><span class="@StoreAwareComponent.DotClass(Result.Status)"></span><span>@(Result.Status == DiagnosticStatus.NotRun ? L("Interactive.Ethernet.StatusNotRun") : Result.Message)</span></p>
+    }
+    @if (!Test.Running && Test.Report is { } er && !Test.CouldNotRun)
+    {
+        <ul class="meta" data-testid="ethernet-measured">
+            <li data-testid="ethernet-link">@L("Interactive.Ethernet.LinkLabel") @LinkText(er)</li>
+            @foreach (var p in er.Pings)
+            {
+                <li data-testid="ethernet-ping">@L("Interactive.Ethernet.PingReplies", p.Target, p.Replies, p.Sent)</li>
+            }
+            @if (er.FramesSent is { } fs)
+            {
+                <li data-testid="ethernet-frames">@L("Interactive.Ethernet.TestFrames", fs, er.FramesCountedOut, er.FramesCountedIn)</li>
+            }
+        </ul>
+    }
+</div>
+
+@code {
+    private void PickMode(ChangeEventArgs e) =>
+        Test.Mode = string.Equals(e.Value?.ToString(), "loopback", StringComparison.Ordinal) ? EthernetPortMode.Loopback : EthernetPortMode.Network;
+
+    private static string LinkText(EthernetPortReport r) =>
+        (r.SpeedBps is { } sp ? NetworkAdapter.FormatSpeed(sp) : L("Interactive.Ethernet.LinkUp"))
+        + (r.FullDuplex switch { true => L("Interactive.Ethernet.FullDuplex"), false => L("Interactive.Ethernet.HalfDuplex"), _ => "" })
+        + (r.LinkWaitSeconds is { } lw && lw > 1 ? L("Interactive.Ethernet.CameUpAfter", lw.ToString("0")) : "");
+}

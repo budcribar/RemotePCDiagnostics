@@ -1,0 +1,122 @@
+@using RemotePCDiagnostics.Core.Audio
+@using RemotePCDiagnostics.Core.Areas
+@inherits InteractiveTestPane<SoundCheckInteractiveTest>
+@{
+    var report = Test.Report;
+    var sound = Test.Sound;
+    var steps = Test.Steps;
+    var leftDone = Test.Running && (Result.Message ?? "").Contains("right", StringComparison.OrdinalIgnoreCase);
+}
+<div class="phys-qa-pane" data-testid="interactive-soundcheck-pane">
+    <InteractivePaneHeader Definition="Test" Description="@L("Interactive.SoundCheck.Description")" StartTestId="soundcheck-play-btn" />
+    <div class="toolbar">
+        <label class="meta">@L("Interactive.Audio.SpeakerLabel")
+            <select data-testid="soundcheck-output-select" disabled="@Test.Running" @onchange="Page.Tests.Audio.PickOutput">
+                @Page.Tests.Audio.Outputs
+            </select>
+        </label>
+    </div>
+    <div class="sc-lr" data-testid="soundcheck-sides">
+        <div class="sc-side @(Test.Running && !leftDone ? "on" : "")" data-testid="soundcheck-side-left">@L("Interactive.SoundCheck.Left")<b>@(Test.Running ? leftDone ? L("Interactive.SoundCheck.SidePlayed") : L("Interactive.SoundCheck.SidePlaying") : report?.Answer is SoundCheckAnswer.Both or SoundCheckAnswer.OnlyLeft ? L("Interactive.SoundCheck.SideHeard") : report?.Answer is not null ? L("Interactive.SoundCheck.SideNotHeard") : "")</b></div>
+        <div class="sc-side @(leftDone ? "on" : "")" data-testid="soundcheck-side-right">@L("Interactive.SoundCheck.Right")<b>@(leftDone ? L("Interactive.SoundCheck.SidePlaying") : report?.Answer is SoundCheckAnswer.Both or SoundCheckAnswer.OnlyRight ? L("Interactive.SoundCheck.SideHeard") : report?.Answer is not null ? L("Interactive.SoundCheck.SideNotHeard") : "")</b></div>
+    </div>
+    @if (!Test.Running && report?.Notice is { } notice) { <p class="notice" data-testid="soundcheck-notice">@notice</p> }
+    <p data-testid="soundcheck-status" class="status-line"><span class="@StoreAwareComponent.DotClass(Result.Status)"></span><span>@(Test.Running ? L("Interactive.SoundCheck.StatusPlaying") : Result.Status == DiagnosticStatus.NotRun ? L("Interactive.Status.NotRunStart") : Result.Message)</span></p>
+    @if (!Test.Running && report is not null)
+    {
+        <strong class="sc-q">@L("Interactive.SoundCheck.WhatDidYouHear")</strong>
+        <div class="phys-qa-actions" data-testid="soundcheck-answers">
+            @foreach (var (ans, key, id) in SoundCheckAnswers.Stereo)
+            {
+                <button type="button" class="btn-small @(report.Answer == ans ? "btn-primary" : "")" data-testid="soundcheck-answer-@id" data-answer="@id"
+                        aria-pressed="@(report.Answer == ans ? "true" : "false")" @onclick="() => Test.AnswerAsync(ans)">@L(key)</button>
+            }
+        </div>
+    }
+
+    @if (Test.Help is not null)
+    {
+        <div class="sc-help" data-testid="soundcheck-help" data-mode="@Test.Help">
+            <div class="card-head"><strong>@(Test.Help == "one-side" ? L("Interactive.SoundCheck.HelpOneSideTitle") : L("Interactive.SoundCheck.HelpCantHearTitle"))</strong>
+                @if (!Test.ReadingSound && sound is not null)
+                {
+                    <span class="chip chip-@(steps.Any(s => s.Row.Level >= AreaLevel.Warning) ? "warn" : "ok")" data-testid="soundcheck-help-chip">
+                        @(steps.Count(s => s.Row.Level >= AreaLevel.Warning || s.Row.Actions is { Count: > 0 }) is var n and > 0 ? (n == 1 ? L("Interactive.SoundCheck.HelpOneThingToTry") : L("Interactive.SoundCheck.HelpThingsToTry", n)) : L("Interactive.SoundCheck.HelpNothingFound"))
+                    </span>
+                }
+            </div>
+            @if (Test.ReadingSound)
+            {
+                <p class="status-line is-running" data-testid="soundcheck-help-reading"><span class="dot dot-running"></span><span>@L("Interactive.SoundCheck.HelpChecking")</span></p>
+            }
+            else if (sound is null)
+            {
+                <p class="meta" data-testid="soundcheck-help-unread">@(Test.SoundResult.Status == DiagnosticStatus.Error ? Test.SoundResult.Message : L("Interactive.SoundCheck.HelpUnread"))</p>
+            }
+            else
+            {
+                <p class="meta">@(Test.Help == "one-side" ? L("Interactive.SoundCheck.HelpOneSideIntro") : L("Interactive.SoundCheck.HelpCantHearIntro"))</p>
+                <ul class="sc-steps" data-testid="soundcheck-steps">
+                    @if (Test.Help == "cant-hear" && Test.ServicesOk)
+                    {
+                        <li class="done" data-testid="soundcheck-step-services-ok"><div class="sc-step-text"><b>@L("Interactive.SoundCheck.HelpServicesTitle")</b><div class="meta">@L("Interactive.SoundCheck.HelpServicesRunning")</div></div></li>
+                    }
+                    @foreach (var step in steps)
+                    {
+                        <li class="@(step.Row.Level <= AreaLevel.Ok ? "done" : "")" data-testid="soundcheck-step" data-card-id="@step.CardId" data-row-key="@step.Row.Key" data-level="@step.Row.Level.ToString().ToLowerInvariant()">
+                            <div class="sc-step-text">
+                                <b>@step.Title</b>
+                                @if (step.Text.Length > 0) { <div class="meta">@step.Text</div> }
+                                @if (App.Remediation is not null && FixAccess.Offerable(step.Row.Actions, App.AgentFixes) is { Count: > 0 } acts)
+                                {
+                                    <div class="phys-qa-actions">
+                                        @foreach (var a in acts)
+                                        {
+                                            <button type="button" class="btn-small btn-primary" data-testid="soundcheck-fix-@a.Kind" data-action="remediate" data-card-id="@step.CardId"
+                                                    data-row-key="@step.Row.Key" data-action-kind="@a.Kind" data-action-target="@a.Target" @onclick="() => _fixes?.Ask(a, step.CardId)">@a.ButtonText</button>
+                                        }
+                                    </div>
+                                }
+                            </div>
+                        </li>
+                    }
+                    @if (Test.Help == "one-side")
+                    {
+                        <li data-testid="soundcheck-step-hardware"><div class="sc-step-text"><b>@L("Interactive.SoundCheck.HelpStillOneSideTitle")</b><div class="meta">@L("Interactive.SoundCheck.HelpStillOneSideText")</div></div></li>
+                    }
+                    else if (steps.Count == 0)
+                    {
+                        <li data-testid="soundcheck-step-app"><div class="sc-step-text"><b>@L("Interactive.SoundCheck.HelpLooksFineTitle")</b><div class="meta">@L("Interactive.SoundCheck.HelpLooksFineText")</div></div></li>
+                    }
+                </ul>
+                <div class="phys-qa-actions">
+                    <button type="button" class="btn-small" data-testid="soundcheck-help-play" title="@StartTitle" disabled="@(Test.Running || StressRunning)" @onclick="Test.PlayAgainAsync">▶ @L("Interactive.SoundCheck.PlayTestSound")</button>
+                    @if (Test.Help == "cant-hear")
+                    {
+                        <button type="button" class="btn-small" data-testid="soundcheck-help-s2m" disabled="@(Page.Tests.SpeakerToMic.Running || StressRunning)" @onclick="Test.RunSpeakerToMicAsync">@L("Interactive.SoundCheck.RunSpeakerToMic")</button>
+                    }
+                    <button type="button" class="btn-small" data-testid="soundcheck-help-refresh" disabled="@Test.ReadingSound" @onclick="Test.ReadSoundAsync">@L("Interactive.SoundCheck.CheckAgain")</button>
+                </div>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="sc-help" data-testid="soundcheck-cant-hear-section">
+            <strong>@L("Interactive.SoundCheck.NoSoundAtAll")</strong>
+            <p class="meta" style="margin: var(--space-1) 0 var(--space-3)">@L("Interactive.SoundCheck.CantHearSummary")</p>
+            <button type="button" class="btn-small" data-testid="soundcheck-cant-hear-btn" @onclick="Test.OpenCantHearAsync">@L("Interactive.SoundCheck.HelpCantHearTitle")</button>
+        </div>
+    }
+    @if (App.Remediation is not null)
+    {
+        <RemediationActions @ref="_fixes" Actions="App.Remediation" Origin="@ModuleSlugs.Sound" OnStateChanged="Page.Redraw"
+                            OnCompleted="() => Page.Diagnostics.RefreshQuietlyAsync(ModuleSlugs.Sound)" />
+    }
+
+    <PersonVerdict Definition="Test" NoteLabel="@L("Interactive.SoundCheck.NoteLabel")" />
+</div>
+
+@code {
+    private RemediationActions? _fixes;
+}
