@@ -14,6 +14,22 @@ internal sealed class CopilotHandoff : ICopilotHandoff
 
     private const int SwRestore = 9;
 
+    private delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool EnumWindows(EnumWindowsProc lpEnumFunc, IntPtr lParam);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool IsWindowVisible(IntPtr hWnd);
+
+    [DllImport("user32.dll")]
+    private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern int GetWindowTextW(IntPtr hWnd, char[] lpString, int nMaxCount);
+
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool SetForegroundWindow(IntPtr hWnd);
@@ -41,10 +57,9 @@ internal sealed class CopilotHandoff : ICopilotHandoff
                 try
                 {
                     var name = proc.ProcessName;
-                    var title = proc.MainWindowHandle != IntPtr.Zero ? proc.MainWindowTitle : "";
                     foreach (var provider in AiAssistants.Detectable)
                     {
-                        if (MatchesProcess(provider, name) || MatchesWindowTitle(provider, title))
+                        if (MatchesProcess(provider, name))
                             runningIds.Add(provider.Id);
                     }
                 }
@@ -54,6 +69,7 @@ internal sealed class CopilotHandoff : ICopilotHandoff
         }
         catch { /* enumeration failed */ }
 
+        DetectRunningWindows(runningIds);
         DetectInstalledDesktopApps(installedIds);
 
         var result = new List<DetectedAiAssistant>();
@@ -147,6 +163,31 @@ internal sealed class CopilotHandoff : ICopilotHandoff
                 return true;
         }
         return false;
+    }
+
+    private static void DetectRunningWindows(HashSet<string> runningIds)
+    {
+        try
+        {
+            var selfPid = (uint)Environment.ProcessId;
+            var buf = new char[256];
+            EnumWindows((hWnd, _) =>
+            {
+                if (!IsWindowVisible(hWnd)) return true;
+                GetWindowThreadProcessId(hWnd, out var pid);
+                if (pid == 0 || pid == selfPid) return true;
+                var len = GetWindowTextW(hWnd, buf, buf.Length);
+                if (len <= 0) return true;
+                var title = new string(buf, 0, len);
+                foreach (var provider in AiAssistants.Detectable)
+                {
+                    if (!runningIds.Contains(provider.Id) && MatchesWindowTitle(provider, title))
+                        runningIds.Add(provider.Id);
+                }
+                return true;
+            }, IntPtr.Zero);
+        }
+        catch { /* best-effort window enumeration */ }
     }
 
     private static void DetectInstalledDesktopApps(HashSet<string> installedIds)
