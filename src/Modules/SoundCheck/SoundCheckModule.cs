@@ -17,7 +17,7 @@ public sealed class SoundCheckModule(IAudioIo io, ILogger? log = null, IAudioSta
     {
         var output = Pick(AudioFlow.Output, Settings.OutputId);
         if (output is null)
-            return new DiagnosticResult(Name, DiagnosticStatus.Error, "No speaker or headphones were found. Use Can't hear sound to find out why.", DateTimeOffset.Now);
+            return new DiagnosticResult(Name, DiagnosticStatus.Error, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.SoundCheck.NoSpeaker"), DateTimeOffset.Now);
         if (await PreCheckAsync(output, null, ct).ConfigureAwait(false) is { } blocked)
         {
             Log($"{Name}: pre-check stopped the test: {blocked}");

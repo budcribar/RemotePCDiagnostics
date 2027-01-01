@@ -21,14 +21,14 @@ public sealed class WindowsMemoryTestModule(
     public string Name => ModuleName;
     public Guid Id => ModuleIds.WindowsMemoryTest;
     public string DisplayName => global::RemotePCDiagnostics.Core.Localization.CoreText.ModuleName(Name, "Windows memory test");
-    public string? Description => "Schedules Windows Memory Diagnostic to test all RAM before Windows boots, then reports the result after restart.";
+    public string? Description => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.WinMemTest.Description");
 
     public event EventHandler<DiagnosticResult>? Updated;
 
     /// <summary>Known from the start (a file check), so a restart's result page can open right away.</summary>
     public bool IsPresent => present && agentReady?.Invoke() != false;
     public Task<bool> DetectPresenceAsync(CancellationToken ct = default) => Task.FromResult(IsPresent);
-    public string? NotPresentReason => !present ? "Windows on this PC doesn't include the boot memory test (Windows on Arm leaves it out)."
+    public string? NotPresentReason => !present ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.WinMemTest.NotIncludedArm")
         : IsPresent ? null : "it needs the Agent, which isn't running on this PC.";
 
     public OfflineMemoryDiagnostic? Offline => offline;
@@ -36,7 +36,7 @@ public sealed class WindowsMemoryTestModule(
     public Task<ModuleAvailability> CheckAvailabilityAsync(CancellationToken ct = default)
     {
         if (offline is null)
-            return Task.FromResult(ModuleAvailability.Unavailable("Windows Memory Diagnostic is only available on Windows."));
+            return Task.FromResult(ModuleAvailability.Unavailable(global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.WinMemTest.WindowsOnly")));
         return Task.FromResult(ModuleAvailability.Available);
     }
 
@@ -46,7 +46,7 @@ public sealed class WindowsMemoryTestModule(
         {
             var r = MakeResult(
                 DiagnosticStatus.Warning,
-                "Windows Memory Diagnostic is unavailable on this PC.");
+                global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.WinMemTest.Unavailable"));
             Updated?.Invoke(this, r);
             return r;
         }
@@ -80,14 +80,14 @@ public sealed class WindowsMemoryTestModule(
         return s.Phase switch
         {
             OfflineMemoryPhase.Scheduled or OfflineMemoryPhase.Restarting or OfflineMemoryPhase.WaitingForResult =>
-                MakeResult(DiagnosticStatus.Warning, s.Message ?? "Windows Memory Diagnostic is scheduled and waiting for results."),
+                MakeResult(DiagnosticStatus.Warning, s.Message ?? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.WinMemTest.ScheduledWaiting")),
             OfflineMemoryPhase.NotRun =>
-                MakeResult(DiagnosticStatus.Warning, "The scheduled Windows Memory Diagnostic did not produce a result."),
+                MakeResult(DiagnosticStatus.Warning, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.WinMemTest.NoResultProduced")),
             OfflineMemoryPhase.NeedsAgent =>
-                MakeResult(DiagnosticStatus.Warning, "Needs the Agent to schedule the boot memory test automatically."),
+                MakeResult(DiagnosticStatus.Warning, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.WinMemTest.NeedsAgent")),
             OfflineMemoryPhase.Unavailable =>
-                MakeResult(DiagnosticStatus.Warning, s.Error ?? "Windows Memory Diagnostic is unavailable on this PC."),
-            _ => MakeResult(DiagnosticStatus.Warning, "No Windows Memory Diagnostic result recorded yet. Schedule a boot test below."),
+                MakeResult(DiagnosticStatus.Warning, s.Error ?? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.WinMemTest.Unavailable")),
+            _ => MakeResult(DiagnosticStatus.Warning, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.WinMemTest.NoneRecordedYet")),
         };
     }
 

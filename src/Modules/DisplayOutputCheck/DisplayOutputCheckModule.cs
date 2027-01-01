@@ -61,7 +61,7 @@ public sealed class DisplayOutputCheckModule(IDisplaySource displays, ILogger? l
         {
             var before = await displays.ReadAsync(ct).ConfigureAwait(false);
             if (before.Error is { } err)
-                return new DiagnosticResult(Name, DiagnosticStatus.Error, "The displays couldn't be read, so the output check can't follow them: " + err, DateTimeOffset.Now);
+                return new DiagnosticResult(Name, DiagnosticStatus.Error, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.DisplayCheck.ReadFailed", err), DateTimeOffset.Now);
             progress?.Report(Check.WaitingMessage);
             Log($"{Name}: watching {before.Outputs.Count} outputs, {before.Monitors.Count} monitors");
             var until = DateTimeOffset.UtcNow + _max;

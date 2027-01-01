@@ -37,7 +37,7 @@ public sealed class DeveloperSetupModule(
         {
             return new AreaReport(
                 [new("toolchains", "Developer toolchains", AreaLevel.Neutral, "No developer toolchains installed",
-                    "Skipped automatically because no developer SDKs or compilers were detected on this PC.",
+                    global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.DevSetup.SkippedMeta"),
                     ["Toolchain", "Version"], [])],
                 global::RemotePCDiagnostics.Core.Localization.CoreText.L("Summary.DevSetupSkipped"),
                 DiagnosticStatus.Ok);
@@ -128,7 +128,7 @@ public sealed class DeveloperSetupModule(
         if (toolchains.Count == 0)
         {
             cards.Add(new("toolchains", "Developer toolchains", AreaLevel.Neutral, "No developer toolchains found",
-                "Installed compilers and SDKs appear here automatically; absent languages stay hidden.",
+                global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.DevSetup.ToolchainsEmptyMeta"),
                 ["Toolchain", "Version"],
                 []));
             summaryParts.Add("No toolchains found");
@@ -151,7 +151,7 @@ public sealed class DeveloperSetupModule(
                 ["Toolchain", "Version"],
                 rows));
             summaryParts.Add($"{toolchains.Count} toolchain{(toolchains.Count == 1 ? "" : "s")}");
-            if (csharpBlocked is not null) summaryParts.Add("C# SDK older than the clean-build benchmark needs");
+            if (csharpBlocked is not null) summaryParts.Add(global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.DevSetup.CSharpSdkOldSummary"));
         }
 
         // 2. Temp volume free space (10 GB floor: warns, never fails)
@@ -161,8 +161,8 @@ public sealed class DeveloperSetupModule(
             ? string.Create(CultureInfo.InvariantCulture, $"{free:0.0} GB free")
             : "Free space unknown";
         var diskMeta = lowDisk
-            ? string.Create(CultureInfo.InvariantCulture, $"Below the {DeveloperScoring.MinFreeDiskGb:0} GB floor for clean-build benchmarks (builds will report \"could not run\").")
-            : "Enough free space for clean-build benchmarks.";
+            ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.DevSetup.LowDiskMeta", DeveloperScoring.MinFreeDiskGb.ToString("0", CultureInfo.InvariantCulture))
+            : global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.DevSetup.EnoughDiskMeta");
         cards.Add(new("disk", "Build temp volume free space", diskLevel, diskHeadline, diskMeta,
             ["Detail", "Value"],
             [new(diskLevel, ["Free space", diskHeadline])]));
@@ -183,7 +183,9 @@ public sealed class DeveloperSetupModule(
         else if (!defender.ExclusionsReadable)
         {
             defLevel = AreaLevel.Neutral;
-            defHeadline = defender.Active ? "Real-time protection on (exclusions not readable)" : "Defender not active (exclusions not readable)";
+            defHeadline = defender.Active
+                ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.DevSetup.DefenderActiveUnreadable")
+                : global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.DevSetup.DefenderInactiveUnreadable");
             defMeta = ElevationService.AdminRepairHint;
             defRows.Add(new(AreaLevel.Neutral, ["Real-time protection", defender.Active ? "On" : "Off / passive"]));
             defRows.Add(new(AreaLevel.Neutral, ["Exclusions", "Needs the Agent"]));
@@ -192,11 +194,11 @@ public sealed class DeveloperSetupModule(
         {
             defLevel = AreaLevel.Ok;
             defHeadline = defender.Active
-                ? $"Real-time protection on ({defender.Paths.Count} path, {defender.Processes.Count} process exclusions)"
+                ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.DevSetup.DefenderActiveExclusions", defender.Paths.Count, defender.Processes.Count)
                 : "Defender real-time protection not active";
             defMeta = defender.Active
-                ? "Build on a Dev Drive: Defender's performance mode covers it without folder exclusions."
-                : "Another antivirus or passive mode is active.";
+                ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.DevSetup.DefenderDevDriveMeta")
+                : global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.DevSetup.DefenderOtherAvMeta");
             defRows.Add(new(AreaLevel.Ok, ["Real-time protection", defender.Active ? "On" : "Off / passive"]));
             defRows.Add(new(AreaLevel.Ok, ["Path exclusions", defender.Paths.Count.ToString(CultureInfo.InvariantCulture)]));
             defRows.Add(new(AreaLevel.Ok, ["Process exclusions", defender.Processes.Count.ToString(CultureInfo.InvariantCulture)]));
@@ -210,21 +212,21 @@ public sealed class DeveloperSetupModule(
         var normDevDrive = DevDrivePackageCaches.NormalizeDriveRoot(devDriveRoot);
         if (!devDrive.SupportedByOs)
         {
-            ddHeadline = "Dev Drive not available on this Windows version";
-            ddMeta = devDrive.RawSummary ?? "Windows 11 (build 22621.2338 or later) is required for Dev Drive.";
+            ddHeadline = global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.DevSetup.DevDriveUnsupportedHeadline");
+            ddMeta = devDrive.RawSummary ?? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.DevSetup.DevDriveUnsupportedMeta");
         }
         else if (devDrive.IsDevDrive)
         {
             ddLevel = AreaLevel.Ok;
             ddHeadline = normDevDrive.Length > 0 ? $"Dev Drive in use ({normDevDrive})" : "Dev Drive in use";
             ddMeta = devDrive.DefenderPerformanceModeActive == true
-                ? "Defender performance mode is active on this Dev Drive."
-                : "Volume is formatted as a Windows Dev Drive.";
+                ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.DevSetup.DevDrivePerfModeMeta")
+                : global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.DevSetup.DevDriveFormattedMeta");
         }
         else
         {
             ddHeadline = "Dev Drive not used";
-            ddMeta = "Dev Drive not used; the opt-in test can show how much it would help.";
+            ddMeta = global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.DevSetup.DevDriveNotUsedMeta");
         }
         cards.Add(new("devdrive", "Windows Dev Drive", ddLevel, ddHeadline, ddMeta,
             ["Detail", "Value"],
@@ -242,7 +244,7 @@ public sealed class DeveloperSetupModule(
                 var sizeText = FormatCacheSize(c.SizeBytes);
                 if (!c.Spec.PureCache)
                 {
-                    var statusText = c.OnDevDrive ? "On Dev Drive (move by hand)" : "Move by hand";
+                    var statusText = c.OnDevDrive ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.DevSetup.OnDevDriveMoveByHand") : "Move by hand";
                     cacheRows.Add(new(
                         c.OnDevDrive ? AreaLevel.Ok : AreaLevel.Neutral,
                         [c.Spec.ToolName, c.CurrentPath, sizeText, statusText],
@@ -274,11 +276,11 @@ public sealed class DeveloperSetupModule(
             var cacheHeadline = movableOffDevDrive > 0
                 ? $"{movableOffDevDrive} package cache{(movableOffDevDrive == 1 ? "" : "s")} can move to {normDevDrive}"
                 : packageCaches.All(c => c.OnDevDrive)
-                    ? "Detected package caches are on the Dev Drive"
+                    ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.DevSetup.CachesOnDevDriveHeadline")
                     : $"{packageCaches.Count} package cache{(packageCaches.Count == 1 ? "" : "s")} detected";
             var cacheMeta = normDevDrive.Length > 0
-                ? "Moving pure package caches to a Dev Drive avoids Defender overhead without adding antivirus exclusions. CARGO_HOME and GRADLE_USER_HOME stay info-only."
-                : "Package caches live on standard volumes until a Dev Drive is available.";
+                ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.DevSetup.CachesDevDriveMeta")
+                : global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.DevSetup.CachesStandardMeta");
 
             cards.Add(new("caches", "Package caches & Dev Drive", cacheLevel, cacheHeadline, cacheMeta,
                 ["Tool", "Location", "Size", "Status"],
@@ -295,7 +297,7 @@ public sealed class DeveloperSetupModule(
                 sysRows.Add(new(
                     lp ? AreaLevel.Ok : AreaLevel.Neutral,
                     ["Windows long paths (LongPathsEnabled)", lp ? "Enabled" : "Disabled"],
-                    Detail: lp ? null : "Enabling LongPathsEnabled avoids 260-character path errors in deep node_modules / C++ / NuGet trees."));
+                    Detail: lp ? null : global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.DevSetup.LongPathsDetail")));
             }
             if (wslInstalled)
             {
@@ -305,7 +307,7 @@ public sealed class DeveloperSetupModule(
 
             cards.Add(new("dev-system", "Developer system settings", AreaLevel.Neutral,
                 longPathsEnabled == true ? "Long paths enabled" : "Read-only system settings",
-                "Read-only check of Windows long paths and WSL 2 memory configuration.",
+                global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.DevSetup.SystemSettingsMeta"),
                 ["Setting", "Value"],
                 sysRows));
         }
@@ -317,10 +319,10 @@ public sealed class DeveloperSetupModule(
         var powerPlanName = string.IsNullOrWhiteSpace(conditions.PowerPlan) ? "Unknown" : conditions.PowerPlan;
         var powerSource = conditions.OnBattery switch { true => "On battery", false => "AC power (plugged in)", null => "Unknown" };
         var powerMeta = isPowerSaver
-            ? "Power saver throttles build speed. Switch to the Balanced power plan for comparable scores."
+            ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.DevSetup.PowerSaverMeta")
             : onBattery
-                ? "Running on battery. A comparable developer benchmark score wants the PC plugged in."
-                : "Ready for comparable developer benchmark runs.";
+                ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.DevSetup.OnBatteryMeta")
+                : global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.DevSetup.PowerReadyMeta");
         var powerActions = isPowerSaver
             ? new List<AreaAction> { new(RemediationKind.SetBalancedPowerPlan, "Switch to Balanced power plan", RemediationService.BalancedPlanGuid, "Balanced power plan") }
             : null;

@@ -41,7 +41,7 @@ public static class NetworkDiagnostics
         {
             return new("network-timeline", "Recent network events", AreaLevel.Neutral, "Event history unavailable",
                 "Last 7 days · Linux system journal", ["When", "Event", "Source"], [],
-                EmptyText: "The system journal couldn't be read (adding this user to the 'adm' group enables system logs).",
+                EmptyText: global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.Network.LinuxJournalUnreadable"),
                 PreserveRowOrder: true);
         }
 
@@ -68,8 +68,8 @@ public static class NetworkDiagnostics
         return new("network-timeline", "Recent network events", AreaLevel.Neutral,
             rows.Count == 0 ? "No network errors recorded" : $"{rows.Count} recent events shown",
             "Last 7 days · Linux system journal", ["When", "Event", "Source"], rows,
-            EmptyText: "No recent network warnings or errors were recorded in the system journal.",
-            Note: "Shows warnings and errors from NetworkManager, systemd-networkd, and wpa_supplicant over the last 7 days.",
+            EmptyText: global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.Network.LinuxJournalEmpty"),
+            Note: global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.Network.LinuxJournalNote"),
             PreserveRowOrder: true);
     }
 
@@ -83,9 +83,9 @@ public static class NetworkDiagnostics
                 [AreaSort.TimeKey(e.Time), null, null], Detail: e.Message)).ToList();
         return new("network-timeline", "Recent network events", AreaLevel.Neutral,
             available == 0 ? "Event history unavailable" : rows.Count == 0 ? "No matching events recorded" : $"{rows.Count} recent events shown",
-            $"Last 7 days · {available} of {results.Count} Windows logs readable", ["When", "Event", "Source"], rows,
-            EmptyText: available == 0 ? "Windows did not return network event history." : "The readable logs contained no matching events.",
-            Note: "The latest 50 events are shown. Profile disconnects can include wired or virtual networks. Event history depends on enabled logs and driver support.",
+            global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.Network.WinLogsReadableMeta", available, results.Count), ["When", "Event", "Source"], rows,
+            EmptyText: available == 0 ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.Network.WinLogsNoneReturned") : global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.Network.WinLogsNoMatch"),
+            Note: global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.Network.WinLogsNote"),
             PreserveRowOrder: true);
     }
 
@@ -142,7 +142,7 @@ public static class NetworkDiagnostics
 
         var level = brokenIpv6 ? AreaLevel.Warning : AreaLevel.Neutral;
         var headline = brokenIpv6
-            ? "Broken IPv6 fallback (IPv6 failed, IPv4 works)"
+            ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.Network.BrokenIpv6Headline")
             : gatewayReply == true && dnsReply == true && destinationReply == true
                 ? "All three probes responded"
                 : "See individual probe results";

@@ -4013,4 +4013,673 @@
   <data name="Wsl.ShutdownConfirm" xml:space="preserve">
     <value>この PC の Linux (WSL) をシャットダウンしますか? Docker を含め、実行中のものはすべて終了し、保存していない作業は失われます。Linux を使用している Claude や Codex のタスクは、再び起動するまで停止します。</value>
   </data>
+  <data name="Mod.AudioDevices.StateUnreadable" xml:space="preserve">
+    <value>接続されているデバイスのみ表示されています。状態を読み取れませんでした。</value>
+  </data>
+  <data name="Mod.AudioDevices.PlayingLeft" xml:space="preserve">
+    <value>{0} の左チャンネルで再生中…</value>
+  </data>
+  <data name="Mod.AudioDevices.PlayingRight" xml:space="preserve">
+    <value>{0} の右チャンネルで再生中…</value>
+  </data>
+  <data name="Mod.AudioDevices.OneChannelHint" xml:space="preserve">
+    <value>このデバイスはモノラル（1チャンネル）のため、2回とも同じように再生されました。</value>
+  </data>
+  <data name="Mod.AudioDevices.PlayFailedHint" xml:space="preserve">
+    <value>このデバイスでテスト音を再生できませんでした。</value>
+  </data>
+  <data name="Mod.AudioDevices.Recording" xml:space="preserve">
+    <value>{0} から録音中：少し話してみてください…</value>
+  </data>
+  <data name="Mod.AudioDevices.PlayingBack" xml:space="preserve">
+    <value>{0} の録音を再生中…</value>
+  </data>
+  <data name="Mod.Battery.PluggedInWearMeta" xml:space="preserve">
+    <value>電源に接続したままのPCは、100%充電の状態が続くとバッテリーの劣化が早まります</value>
+  </data>
+  <data name="Mod.Battery.HpChargeLimitNote" xml:space="preserve">
+    <value>HP の BIOS では約 80% で充電を停止でき、通常電源に接続して使用するバッテリーの寿命を延ばせます。再起動後に有効になります。</value>
+  </data>
+  <data name="Mod.Battery.AcMaxCpuConfigured" xml:space="preserve">
+    <value>電源接続時の最大プロセッサ状態は {0}% に設定されています</value>
+  </data>
+  <data name="Mod.Battery.HeldBackNote" xml:space="preserve">
+    <value>電源接続中にプロセッサの性能が制限されています（出力不足の充電器、ドック、または発熱が原因です）。</value>
+  </data>
+  <data name="Mod.Battery.GroupPolicyNote" xml:space="preserve">
+    <value>この設定はグループポリシーで管理されているため、ここでは変更できません。</value>
+  </data>
+  <data name="Mod.Battery.PowerSaverMeta" xml:space="preserve">
+    <value>省電力モードはバッテリーを節約するためにCPU速度を抑えます</value>
+  </data>
+  <data name="Mod.Battery.HeldBackMeta" xml:space="preserve">
+    <value>電源接続中にプロセッサが制限されています</value>
+  </data>
+  <data name="Mod.Battery.FirmwareChargeThresholdMeta" xml:space="preserve">
+    <value>ファームウェア／カーネルのバッテリー充電しきい値で設定されています</value>
+  </data>
+  <data name="Mod.Bios.ServiceUnavailable" xml:space="preserve">
+    <value>このセッションでは BIOS 更新サービスを利用できません。</value>
+  </data>
+  <data name="Mod.Bios.ManualInstallNote" xml:space="preserve">
+    <value>このメーカーでは自動インストールに対応していません。メーカーのサポートページから BIOS 更新をダウンロードしてインストールしてください。</value>
+  </data>
+  <data name="Mod.Bios.NoCatalogHeadline" xml:space="preserve">
+    <value>このモデルの自動カタログはありません</value>
+  </data>
+  <data name="Mod.Bios.NoCatalogMeta" xml:space="preserve">
+    <value>このハードウェアに対応する {0} の自動 BIOS カタログエントリがありません。</value>
+  </data>
+  <data name="Mod.Bios.NoCatalogSummary" xml:space="preserve">
+    <value>BIOS {0}（メーカー自動カタログなし）</value>
+  </data>
+  <data name="Mod.Bios.OfflineHeadline" xml:space="preserve">
+    <value>オフライン — 更新を確認できませんでした</value>
+  </data>
+  <data name="Mod.Bios.OfflineMeta" xml:space="preserve">
+    <value>メーカーカタログに接続するためのインターネット接続がありません。</value>
+  </data>
+  <data name="Mod.Bios.OfflineSummary" xml:space="preserve">
+    <value>BIOS {0}（オフライン — 更新を確認できませんでした）</value>
+  </data>
+  <data name="Mod.Bios.ProviderUnavailableMeta" xml:space="preserve">
+    <value>{0} の BIOS カタログに接続できませんでした。</value>
+  </data>
+  <data name="Mod.Bios.UnknownLatestMeta" xml:space="preserve">
+    <value>最新の BIOS バージョンを確認できませんでした。</value>
+  </data>
+  <data name="Mod.Bios.UpdateAvailableSummary" xml:space="preserve">
+    <value>BIOS 更新あり: {0} → {1}{2}</value>
+  </data>
+  <data name="Mod.Stress.StoppedBeforeFinished" xml:space="preserve">
+    <value>テストは完了前に停止されました。</value>
+  </data>
+  <data name="Mod.CpuStress.ExplainPassed" xml:space="preserve">
+    <value>プロセッサは高負荷下でもエラーや速度低下なく動作しました。</value>
+  </data>
+  <data name="Mod.CpuStress.ExplainOverheated" xml:space="preserve">
+    <value>PC を保護するためテストを早期終了しました。ファンが回転しているか、通気口がふさがっていないか確認してください。</value>
+  </data>
+  <data name="Mod.CpuStress.ExplainErrors" xml:space="preserve">
+    <value>負荷下でプロセッサが誤った計算結果を返しました。過熱、不安定なオーバークロック、またはハードウェア故障の可能性があります。</value>
+  </data>
+  <data name="Mod.CpuStress.ExplainThrottled" xml:space="preserve">
+    <value>テストの進行とともにプロセッサの処理速度が明らかに低下しました。通常、温度が高くなっていることが原因です。</value>
+  </data>
+  <data name="Mod.CpuStress.ExplainThrottledPct" xml:space="preserve">
+    <value>テストの進行とともにプロセッサの処理速度が明らかに低下しました（約 {0}% 低下）。通常、温度が高くなっていることが原因です。</value>
+  </data>
+  <data name="Mod.CpuStress.FaultyOneCore" xml:space="preserve">
+    <value>すべて {0} で発生しており、このコアに問題がある可能性があります。</value>
+  </data>
+  <data name="Mod.CpuStress.FaultyManyCores" xml:space="preserve">
+    <value>{0} 個の異なるコアで発生しており、単一コアの故障ではなく発熱・電源・オーバークロックが原因である可能性が高いです。</value>
+  </data>
+  <data name="Mod.DevSetup.SkippedMeta" xml:space="preserve">
+    <value>この PC に開発者向け SDK やコンパイラが検出されなかったため自動的にスキップされました。</value>
+  </data>
+  <data name="Mod.DevSetup.ToolchainsEmptyMeta" xml:space="preserve">
+    <value>インストール済みのコンパイラや SDK が自動的に表示されます。未導入の言語は表示されません。</value>
+  </data>
+  <data name="Mod.DevSetup.CSharpSdkOldSummary" xml:space="preserve">
+    <value>C# SDK がクリーンビルドベンチマークの要件より古いです</value>
+  </data>
+  <data name="Mod.DevSetup.LowDiskMeta" xml:space="preserve">
+    <value>クリーンビルドベンチマークの最低空き容量 {0} GB を下回っています（ビルドは「実行できませんでした」と報告されます）。</value>
+  </data>
+  <data name="Mod.DevSetup.EnoughDiskMeta" xml:space="preserve">
+    <value>クリーンビルドベンチマークに十分な空き容量があります。</value>
+  </data>
+  <data name="Mod.DevSetup.DefenderActiveUnreadable" xml:space="preserve">
+    <value>リアルタイム保護オン（除外設定は読み取り不可）</value>
+  </data>
+  <data name="Mod.DevSetup.DefenderInactiveUnreadable" xml:space="preserve">
+    <value>Defender 無効（除外設定は読み取り不可）</value>
+  </data>
+  <data name="Mod.DevSetup.DefenderActiveExclusions" xml:space="preserve">
+    <value>リアルタイム保護オン（パス除外 {0} 件、プロセス除外 {1} 件）</value>
+  </data>
+  <data name="Mod.DevSetup.DefenderDevDriveMeta" xml:space="preserve">
+    <value>Dev Drive でビルドしてください。Defender のパフォーマンスモードがフォルダ除外なしで保護します。</value>
+  </data>
+  <data name="Mod.DevSetup.DefenderOtherAvMeta" xml:space="preserve">
+    <value>別のウイルス対策ソフトまたはパッシブモードが有効です。</value>
+  </data>
+  <data name="Mod.DevSetup.DevDriveUnsupportedHeadline" xml:space="preserve">
+    <value>この Windows バージョンでは Dev Drive を利用できません</value>
+  </data>
+  <data name="Mod.DevSetup.DevDriveUnsupportedMeta" xml:space="preserve">
+    <value>Dev Drive には Windows 11（ビルド 22621.2338 以降）が必要です。</value>
+  </data>
+  <data name="Mod.DevSetup.DevDrivePerfModeMeta" xml:space="preserve">
+    <value>この Dev Drive では Defender パフォーマンスモードが有効です。</value>
+  </data>
+  <data name="Mod.DevSetup.DevDriveFormattedMeta" xml:space="preserve">
+    <value>ボリュームは Windows Dev Drive としてフォーマットされています。</value>
+  </data>
+  <data name="Mod.DevSetup.DevDriveNotUsedMeta" xml:space="preserve">
+    <value>Dev Drive は使用されていません。オプションのテストで効果を確認できます。</value>
+  </data>
+  <data name="Mod.DevSetup.OnDevDriveMoveByHand" xml:space="preserve">
+    <value>Dev Drive 上（手動で移動）</value>
+  </data>
+  <data name="Mod.DevSetup.CachesOnDevDriveHeadline" xml:space="preserve">
+    <value>検出されたパッケージキャッシュは Dev Drive 上にあります</value>
+  </data>
+  <data name="Mod.DevSetup.CachesDevDriveMeta" xml:space="preserve">
+    <value>純粋なパッケージキャッシュを Dev Drive に移すと、ウイルス対策の除外を追加せずに Defender の負荷を減らせます。CARGO_HOME と GRADLE_USER_HOME は情報表示のみです。</value>
+  </data>
+  <data name="Mod.DevSetup.CachesStandardMeta" xml:space="preserve">
+    <value>Dev Drive が利用可能になるまで、パッケージキャッシュは標準ボリュームに置かれます。</value>
+  </data>
+  <data name="Mod.DevSetup.LongPathsDetail" xml:space="preserve">
+    <value>LongPathsEnabled を有効にすると、深い node_modules / C++ / NuGet 階層での 260 文字パスエラーを回避できます。</value>
+  </data>
+  <data name="Mod.DevSetup.SystemSettingsMeta" xml:space="preserve">
+    <value>Windows の長いパスと WSL 2 メモリ設定の読み取り専用チェックです。</value>
+  </data>
+  <data name="Mod.DevSetup.PowerSaverMeta" xml:space="preserve">
+    <value>省電力モードはビルド速度を低下させます。比較可能なスコアを得るには「バランス」電源プランに切り替えてください。</value>
+  </data>
+  <data name="Mod.DevSetup.OnBatteryMeta" xml:space="preserve">
+    <value>バッテリー駆動中です。比較可能な開発者ベンチマークスコアを得るには電源に接続してください。</value>
+  </data>
+  <data name="Mod.DevSetup.PowerReadyMeta" xml:space="preserve">
+    <value>比較可能な開発者ベンチマークを実行できる状態です。</value>
+  </data>
+  <data name="Mod.DeviceDrivers.NoProblemsMeta" xml:space="preserve">
+    <value>デバイスマネージャーのエラーや不足しているドライバーはありません</value>
+  </data>
+  <data name="Mod.DeviceDrivers.NoProblemsEmpty" xml:space="preserve">
+    <value>Windows から問題のあるデバイスは報告されていません。</value>
+  </data>
+  <data name="Mod.DisplayCheck.ReadFailed" xml:space="preserve">
+    <value>ディスプレイ情報を読み取れなかったため、出力チェックを続行できません: {0}</value>
+  </data>
+  <data name="Mod.EthernetPort.PlugLoopback" xml:space="preserve">
+    <value>{0} にループバックプラグを接続してください…（残り {1} 秒）</value>
+  </data>
+  <data name="Mod.EthernetPort.PlugCable" xml:space="preserve">
+    <value>{0} にネットワークケーブルを接続してください…（残り {1} 秒）</value>
+  </data>
+  <data name="Mod.EthernetPort.LinkUpWaiting" xml:space="preserve">
+    <value>{0} で {1} のリンクが確立されました。アドレスを待機中…</value>
+  </data>
+  <data name="Mod.EthernetPort.SendingFrames" xml:space="preserve">
+    <value>ループバックプラグ経由でテストフレームを {0} 個送信中…</value>
+  </data>
+  <data name="Mod.EthernetPort.Pinging" xml:space="preserve">
+    <value>{0} でこの PC 自身のアドレスと DHCP サーバーに ping を送信中…</value>
+  </data>
+  <data name="Mod.EventLog.CriticalNote" xml:space="preserve">
+    <value>重大な問題は、停電やクラッシュなどで Windows が予期せずシャットダウンまたは再起動したことを示す場合が多くあります。</value>
+  </data>
+  <data name="Mod.EventLog.ErrorsNote" xml:space="preserve">
+    <value>ほとんどの PC では多少のエラーが記録されます。繰り返される場合や、実際の不具合と一致する場合のみ注意が必要です。同じエラーはまとめられます。行をクリックすると全文を表示できます。</value>
+  </data>
+  <data name="Mod.EventLog.BenignNote" xml:space="preserve">
+    <value>通常アプリや安定性に影響しない既知の Windows および .NET ログエントリです。「グループを確認済みにする」で一括クリアできます。</value>
+  </data>
+  <data name="Mod.EventLog.SourcesNote" xml:space="preserve">
+    <value>ソースをクリックすると報告内容を確認できます。</value>
+  </data>
+  <data name="Mod.EventLog.NoErrorsDays" xml:space="preserve">
+    <value>過去 {0} 日間にエラーはありません</value>
+  </data>
+  <data name="Mod.EventAdvice.Tpm1795" xml:space="preserve">
+    <value>PC のファームウェアが更新を拒否しました。Windows は次回の再起動時に再試行します。通常、PC メーカーの BIOS 更新で解決します。</value>
+  </data>
+  <data name="Mod.EventAdvice.Tpm1796" xml:space="preserve">
+    <value>更新中に予期しないエラーが発生しました。Windows は次回の再起動時に再試行します。失敗が続く場合は BIOS を更新してください。</value>
+  </data>
+  <data name="Mod.EventAdvice.Tpm1802" xml:space="preserve">
+    <value>この PC のファームウェアに既知の問題があるため、Windows が意図的に更新を保留しています。PC メーカーの対応済み BIOS を更新すれば、その後 Windows が自動的に証明書を適用します。</value>
+  </data>
+  <data name="Mod.EventAdvice.Tpm1803" xml:space="preserve">
+    <value>PC メーカーがこのモデルに必要な署名キーを提供していません。PC メーカーの BIOS 更新でのみ解決できます。</value>
+  </data>
+  <data name="Mod.EventAdvice.VolsnapLimit" xml:space="preserve">
+    <value>復元ポイント用に確保された容量が上限に達したため、Windows が復元ポイントを削除しました。</value>
+  </data>
+  <data name="Mod.EventAdvice.VolsnapGrow" xml:space="preserve">
+    <value>更新や大容量コピーなどの高負荷ディスク処理中に復元ポイント用ストレージを十分速く拡張できなかったため、Windows が復元ポイントを削除しました。上限を大きくすると発生しにくくなります。</value>
+  </data>
+  <data name="Mod.EventAdvice.VolsnapMeaning" xml:space="preserve">
+    <value>意味: {0} ファイルやアプリには影響ありませんが、システムの復元で戻せるポイントが少なくなります。</value>
+  </data>
+  <data name="Mod.GpuStress.CpuLimitLabel" xml:space="preserve">
+    <value>CPU／パッケージ上限 (100 °C)</value>
+  </data>
+  <data name="Mod.MemoryTest.LowMemHeadline" xml:space="preserve">
+    <value>実行できませんでした: 空きメモリ不足</value>
+  </data>
+  <data name="Mod.MemoryTest.ExplainPassed" xml:space="preserve">
+    <value>テストしたメモリに問題は見つかりませんでした。</value>
+  </data>
+  <data name="Mod.MemoryTest.ExplainOverheated" xml:space="preserve">
+    <value>PC を保護するためテストを早期終了しました。PC の通気が確保されているか確認してください。</value>
+  </data>
+  <data name="Mod.MemoryTest.ExplainLowMemory" xml:space="preserve">
+    <value>空きメモリが不足しているためメモリテストを実行できませんでした。いくつかのプログラムを閉じて再試行してください。メモリ故障の兆候ではありません。</value>
+  </data>
+  <data name="Mod.MemoryTest.ExplainCouldNotRun" xml:space="preserve">
+    <value>メモリテストを実行できませんでした。メモリ故障の兆候ではありません。</value>
+  </data>
+  <data name="Mod.MemoryTest.ExplainFailed" xml:space="preserve">
+    <value>メモリテストを最後まで完了できませんでした。いくつかのプログラムを閉じて再試行するか、クイックテストをご利用ください。メモリ故障の兆候ではありません。</value>
+  </data>
+  <data name="Mod.MicToSpeaker.FeedbackRetried" xml:space="preserve">
+    <value>ライブ再生中にハウリングが検出されたため停止し、半二重（録音してから再生）で再実行しました。</value>
+  </data>
+  <data name="Mod.MicToSpeaker.PlayingLive" xml:space="preserve">
+    <value>マイクの音声をスピーカーから再生中…</value>
+  </data>
+  <data name="Mod.MicToSpeaker.NoSound" xml:space="preserve">
+    <value>マイクが音を拾いませんでした。ミュートになっていないか、音量がゼロになっていないか確認してください。</value>
+  </data>
+  <data name="Mod.MicToSpeaker.Passed" xml:space="preserve">
+    <value>合格: マイクが音を拾い、スピーカーから聞こえました。</value>
+  </data>
+  <data name="Mod.MicToSpeaker.NotHeard" xml:space="preserve">
+    <value>マイクは音を拾いましたが、スピーカーから聞こえませんでした。スピーカー、音量、ミュートを確認してください。</value>
+  </data>
+  <data name="Mod.MicToSpeaker.AskHeard" xml:space="preserve">
+    <value>マイクが音を拾いました。スピーカーから聞こえましたか？「聞こえた」または「聞こえなかった」を選択してください。</value>
+  </data>
+  <data name="Mod.Network.LinuxJournalUnreadable" xml:space="preserve">
+    <value>システムジャーナルを読み取れませんでした（このユーザーを &apos;adm&apos; グループに追加するとシステムログが有効になります）。</value>
+  </data>
+  <data name="Mod.Network.LinuxJournalEmpty" xml:space="preserve">
+    <value>システムジャーナルに最近のネットワーク警告やエラーは記録されていません。</value>
+  </data>
+  <data name="Mod.Network.LinuxJournalNote" xml:space="preserve">
+    <value>過去 7 日間の NetworkManager、systemd-networkd、wpa_supplicant の警告とエラーを表示します。</value>
+  </data>
+  <data name="Mod.Network.WinLogsReadableMeta" xml:space="preserve">
+    <value>過去 7 日間 · {1} 件中 {0} 件の Windows ログを読み取り可能</value>
+  </data>
+  <data name="Mod.Network.WinLogsNoMatch" xml:space="preserve">
+    <value>読み取れたログに該当するイベントはありませんでした。</value>
+  </data>
+  <data name="Mod.Network.WinLogsNoneReturned" xml:space="preserve">
+    <value>Windows からネットワークイベント履歴が返されませんでした。</value>
+  </data>
+  <data name="Mod.Network.WinLogsNote" xml:space="preserve">
+    <value>最新 50 件のイベントを表示しています。プロファイル切断には有線や仮想ネットワークが含まれる場合があります。履歴は有効なログとドライバーの対応状況に依存します。</value>
+  </data>
+  <data name="Mod.Network.BrokenIpv6Headline" xml:space="preserve">
+    <value>IPv6 フォールバック異常（IPv6 失敗、IPv4 は正常）</value>
+  </data>
+  <data name="Mod.Network.NoErrorCountersMeta" xml:space="preserve">
+    <value>このアダプターではエラー数が報告されません</value>
+  </data>
+  <data name="Mod.Network.CountersNote" xml:space="preserve">
+    <value>カウントはアダプターの前回起動時からのものです。少数のパケットドロップは正常です。</value>
+  </data>
+  <data name="Mod.Npu.CouldNotFinish" xml:space="preserve">
+    <value>この PC で NPU テストを完了できませんでした。もう一度お試しください。</value>
+  </data>
+  <data name="Mod.Npu.DriverProblem" xml:space="preserve">
+    <value>ドライバーの問題: {0}。NPU ドライバーを再インストールまたは更新してください。</value>
+  </data>
+  <data name="Mod.Npu.TimedOut" xml:space="preserve">
+    <value>NPU が時間内に処理を完了しませんでした（ドライバーのハングの可能性があります）。待機を終了しました。</value>
+  </data>
+  <data name="Mod.Npu.WorkloadFailed" xml:space="preserve">
+    <value>NPU でのワークロード実行に失敗しました。</value>
+  </data>
+  <data name="Mod.Npu.WorkloadFailedDetail" xml:space="preserve">
+    <value>NPU でのワークロード実行に失敗しました: {0}</value>
+  </data>
+  <data name="Mod.Npu.Mismatch" xml:space="preserve">
+    <value>NPU が誤った結果を返しました（CPU との最大誤差 {0}、許容上限 {1}）。</value>
+  </data>
+  <data name="Mod.Npu.Slow" xml:space="preserve">
+    <value>NPU は動作していますが、CPU リファレンスより {0} 倍遅いです（{1} ms 対 {2} ms）。</value>
+  </data>
+  <data name="Mod.Osquery.ToolMissing" xml:space="preserve">
+    <value>ハードウェアツールが見つかりませんでした。アプリを再インストールしてください。</value>
+  </data>
+  <data name="Mod.Osquery.AllFailed" xml:space="preserve">
+    <value>この PC のハードウェア詳細を読み取れませんでした。</value>
+  </data>
+  <data name="Mod.Browser.SettingsUnreadable" xml:space="preserve">
+    <value>ブラウザーの設定を読み取れませんでした。</value>
+  </data>
+  <data name="Mod.Browser.CpuVideoMeta" xml:space="preserve">
+    <value>そこでは動画がプロセッサで再生されるため、バッテリー消費が増えたりカクついたりすることがあります</value>
+  </data>
+  <data name="Mod.Browser.AccelerationNote" xml:space="preserve">
+    <value>各ブラウザーの設定です。オンでも、グラフィックスドライバーに問題がある場合やチップが動画形式をデコードできない場合はプロセッサが使われます。ちらつきや黒画面のためオフにする方もいますが、グラフィックスドライバーの更新で改善することがよくあります。</value>
+  </data>
+  <data name="Mod.Browser.OffByPolicy" xml:space="preserve">
+    <value>オフ（この PC のポリシーで設定）</value>
+  </data>
+  <data name="Mod.Browser.OnVideoDecodeOff" xml:space="preserve">
+    <value>オン（ただし動画デコードはオフ）</value>
+  </data>
+  <data name="Mod.Browser.OnByPolicy" xml:space="preserve">
+    <value>オン（この PC のポリシーで設定）</value>
+  </data>
+  <data name="Mod.Browser.FirefoxDecodeAdvice" xml:space="preserve">
+    <value>Firefox で about:config を開き、media.hardware-video-decoding.enabled を true に設定して Firefox を再起動してください。</value>
+  </data>
+  <data name="Mod.Browser.FirefoxAddonsUnreadable" xml:space="preserve">
+    <value>Firefox のアドオン一覧を読み取れませんでした。</value>
+  </data>
+  <data name="Mod.Browser.FirefoxForeignAddon" xml:space="preserve">
+    <value>この PC 上の別のプログラムによって追加されました。Firefox 内からインストールされたものではありません。</value>
+  </data>
+  <data name="Mod.Browser.FirefoxNoAddons" xml:space="preserve">
+    <value>Firefox にアドオンはインストールされていません。</value>
+  </data>
+  <data name="Mod.Browser.FirefoxAddonsNote" xml:space="preserve">
+    <value>無効化または削除するには、Firefox メニューの「拡張機能とテーマ」を開いてください。</value>
+  </data>
+  <data name="Mod.Programs.RunWindowsUpdateMeta" xml:space="preserve">
+    <value>最新の修正を取得するには Windows Update を実行してください</value>
+  </data>
+  <data name="Mod.Programs.StaleUpdatesPrefix" xml:space="preserve">
+    <value>{0} 日以上更新がありません – Windows Update を実行してください · </value>
+  </data>
+  <data name="Mod.Programs.UpdatesNote" xml:space="preserve">
+    <value>ここには主要な Windows 更新のみ表示されます。一部の機能更新やドライバー更新は含まれません。</value>
+  </data>
+  <data name="Mod.Programs.NoneRecent30Days" xml:space="preserve">
+    <value>過去 30 日間にインストールされたものはありません</value>
+  </data>
+  <data name="Mod.ResourceHogs.CommitNearLimit" xml:space="preserve">
+    <value>Windows がメモリ上限に近づいています。アプリが開けなかったり「メモリ不足」で終了したりすることがあります。不要なアプリを閉じるか再起動してください。</value>
+  </data>
+  <data name="Mod.ResourceHogs.CommitOverRam" xml:space="preserve">
+    <value>アプリが搭載 RAM を超えるメモリを予約しているため、Windows が一部をディスク上のページファイルに置いています。処理が遅くなるため、RAM 増設やアプリを減らすのが効果的です。</value>
+  </data>
+  <data name="Mod.ResourceHogs.CommitFitsRam" xml:space="preserve">
+    <value>アプリが予約しているメモリは RAM 内に収まっています。</value>
+  </data>
+  <data name="Mod.ResourceHogs.BusiestNow" xml:space="preserve">
+    <value>現在最も負荷が高いアプリ: {0}（CPU {1}）· {2}</value>
+  </data>
+  <data name="Mod.ResourceHogs.SyncStuckMeta" xml:space="preserve">
+    <value>現在も、また 1 時間以上の平均でも高い負荷が続いています</value>
+  </data>
+  <data name="Mod.ResourceHogs.SyncStuckNote" xml:space="preserve">
+    <value>同期アプリを開き、エラーや同期できないファイルがないか確認してください。初回の大容量同期でも同様に見えることがあります。残りファイル数が減っているなら完了まで待ち、そうでなければ同期を一時停止して再開するか、アプリを再起動してください。</value>
+  </data>
+  <data name="Mod.ResourceHogs.SyncNormalNote" xml:space="preserve">
+    <value>しばらく同期が続くのは正常です。現在も負荷が高く、かつ 1 時間以上の平均でも高負荷な場合のみ停止疑いとして報告されます。負荷が続く場合は後でもう一度確認してください。</value>
+  </data>
+  <data name="Mod.ResourceHogs.DefenderScanNote" xml:space="preserve">
+    <value>スキャンが完了するまで PC が遅くなることがあるため、速度テストは完了後に実行してください。Windows はスキャンの進捗を表示しません。</value>
+  </data>
+  <data name="Mod.ResourceHogs.MemoryAlmostFull" xml:space="preserve">
+    <value>メモリがほぼいっぱいのため、Windows ははるかに遅いページファイルを使用しています。不要なアプリを閉じると改善します（下の提案を参照）。</value>
+  </data>
+  <data name="Mod.ResourceHogs.FastStartupOffMeta" xml:space="preserve">
+    <value>高速スタートアップはオフです（完全シャットダウン）</value>
+  </data>
+  <data name="Mod.ResourceHogs.LongUptimeRecommend" xml:space="preserve">
+    <value>この PC は {0} 日間再起動されていません。再起動すると停滞したバックグラウンドプロセスが解消され、保留中の更新が適用されます。</value>
+  </data>
+  <data name="Mod.ResourceHogs.CleanRestartRecommend" xml:space="preserve">
+    <value>クリーン再起動により蓄積したバックグラウンドプロセス{0}が解消され、サインイン後にこのセッションが自動再開されます。</value>
+  </data>
+  <data name="Mod.ResourceHogs.MemoryGroupedNote" xml:space="preserve">
+    <value>複数のバックグラウンドプロセスを持つアプリ（ブラウザーなど）はまとめて表示されます。</value>
+  </data>
+  <data name="Mod.ResourceHogs.CpuDiskNote" xml:space="preserve">
+    <value>各アプリの起動後からの累計 CPU 時間とディスク読み書き量です。</value>
+  </data>
+  <data name="Mod.SecurityAudit.NoAutoFixLinux" xml:space="preserve">
+    <value>自動修正なし: このコンピューター上で変更してから再確認してください</value>
+  </data>
+  <data name="Mod.SleepWake.WakeByUsb" xml:space="preserve">
+    <value>キーボードやマウスなどの USB デバイス（{0} 経由）</value>
+  </data>
+  <data name="Mod.SleepWake.WakeUnknown" xml:space="preserve">
+    <value>不明（Windows が原因を記録していません）</value>
+  </data>
+  <data name="Mod.SleepWake.StatesReadFailed" xml:space="preserve">
+    <value>この PC で利用可能なスリープ状態を読み取れませんでした。</value>
+  </data>
+  <data name="Mod.SleepWake.ModernStandby" xml:space="preserve">
+    <value>モダンスタンバイ（S0 低電力アイドル）</value>
+  </data>
+  <data name="Mod.SleepWake.NoSleepNote" xml:space="preserve">
+    <value>この PC はスリープできません。通常はディスプレイ ドライバーの不足・標準ドライバーの使用、またはファームウェア設定が原因です。PC メーカーのグラフィックスおよびチップセット ドライバーをインストールしてください。</value>
+  </data>
+  <data name="Mod.SleepWake.NoBatterySleepEmpty" xml:space="preserve">
+    <value>過去 1 週間にバッテリー駆動でのスリープがなかったため測定できません。電源を外して 1 時間以上スリープさせてから再実行してください。</value>
+  </data>
+  <data name="Mod.SleepWake.DrainOvernightMeta" xml:space="preserve">
+    <value>8 時間の夜間あたり約 {0} · バッテリーでのスリープ {1}（過去 {2} 日間）</value>
+  </data>
+  <data name="Mod.SleepWake.DrainHighNote" xml:space="preserve">
+    <value>スリープ中の PC の消費は 1 時間あたり {0} を大きく下回るのが正常です。下のデバイス、スリープ解除タイマー、スリープを妨げている項目を確認してください。</value>
+  </data>
+  <data name="Mod.SleepWake.DrainHighNoteWithStudy" xml:space="preserve">
+    <value>スリープ中の PC の消費は 1 時間あたり {0} を大きく下回るのが正常です。下のデバイスやタイマー、スリープ阻害要因を確認してください。「スリープ中にアクティブ」に Sleep Study が検出した項目が表示されます。</value>
+  </data>
+  <data name="Mod.SleepWake.SleepStudyMeta" xml:space="preserve">
+    <value>Sleep Study（過去 {0} 日間のバッテリー駆動スリープ）</value>
+  </data>
+  <data name="Mod.SleepWake.SleepStudyNote" xml:space="preserve">
+    <value>これらがモダンスタンバイ中に PC の一部を稼働させ続けていました。アプリの更新・削除、ドライバー更新、またはデバイスによるスリープ解除の無効化を行ってください。</value>
+  </data>
+  <data name="Mod.SleepWake.SleepStudyEmpty" xml:space="preserve">
+    <value>Sleep Study では、バッテリー駆動のスリープ中に PC を起こし続けた項目は検出されませんでした。</value>
+  </data>
+  <data name="Mod.SleepWake.WakesReadFailed" xml:space="preserve">
+    <value>スリープおよびスリープ解除イベントを読み取れませんでした。</value>
+  </data>
+  <data name="Mod.SleepWake.FailedResumeRow" xml:space="preserve">
+    <value>復帰失敗: スリープ中または復帰中に PC が再起動しました</value>
+  </data>
+  <data name="Mod.SleepWake.NoWakesEmpty" xml:space="preserve">
+    <value>過去 {0} 日間にスリープからの復帰はありませんでした。</value>
+  </data>
+  <data name="Mod.SleepWake.FailedResumeNote" xml:space="preserve">
+    <value>スリープ中または復帰中に電源が落ちたか強制終了されました。BIOS・チップセット・グラフィックスドライバーを更新し、「クラッシュと予期しない再起動」で同時刻のブルースクリーンを確認してください。</value>
+  </data>
+  <data name="Mod.SleepWake.UnexpectedWakeNote" xml:space="preserve">
+    <value>スリープ解除タイマー（Windows Update やスケジュールされたタスク）またはネットワークアダプターが、誰も使っていないのに PC を起こしました。バッグの中で一晩経つと熱くなったりバッテリーが空になったりする主な原因です。</value>
+  </data>
+  <data name="Mod.SleepWake.DevicesReadFailed" xml:space="preserve">
+    <value>PC をスリープ解除できるデバイスを読み取れませんでした。</value>
+  </data>
+  <data name="Mod.SleepWake.OnlyPowerButtonHeadline" xml:space="preserve">
+    <value>電源ボタンのみで PC をスリープ解除します</value>
+  </data>
+  <data name="Mod.SleepWake.NoWakeDevicesEmpty" xml:space="preserve">
+    <value>この PC のスリープ解除を許可されているデバイスはありません。</value>
+  </data>
+  <data name="Mod.SleepWake.WakeDevicesNote" xml:space="preserve">
+    <value>バッグの中で動いたマウスやネットワークアダプターがスリープ中の PC を起こすことがあります。デバイスのスリープ解除無効化は元に戻せ、電源ボタンは引き続き機能します。</value>
+  </data>
+  <data name="Mod.SleepWake.TimersBatteryNote" xml:space="preserve">
+    <value>バッテリー駆動時のタイマーによるスリープ解除を止めるには：コントロールパネル &gt; 電源オプション &gt; プラン設定の変更 &gt; 詳細な電源設定の変更 &gt; スリープ &gt; スリープ解除タイマーの許可 &gt; バッテリ駆動: 無効。</value>
+  </data>
+  <data name="Mod.SleepWake.TimersTaskNote" xml:space="preserve">
+    <value>スケジュールされたタスクによるスリープ解除を停止しても、PC 起動中はタスクが有効なままになり、設定は元に戻せます。</value>
+  </data>
+  <data name="Mod.SleepWake.TimersMeta" xml:space="preserve">
+    <value>スケジュールされたタスクやアプリが PC を起こすタイマーを設定できます</value>
+  </data>
+  <data name="Mod.SleepWake.TimersEmpty" xml:space="preserve">
+    <value>PC のスリープ解除を Windows に要求しているものはありません。</value>
+  </data>
+  <data name="Mod.SleepWake.BlockersReadFailed" xml:space="preserve">
+    <value>PC のスリープを妨げている項目を読み取れませんでした。{0}</value>
+  </data>
+  <data name="Mod.SleepWake.NothingBlockingHeadline" xml:space="preserve">
+    <value>PC のスリープを妨げているものはありません</value>
+  </data>
+  <data name="Mod.SleepWake.NothingBlockingEmpty" xml:space="preserve">
+    <value>Windows にスリープしないよう要求しているアプリ、ドライバー、サービスはありません。</value>
+  </data>
+  <data name="Mod.SleepWake.BlockersNote" xml:space="preserve">
+    <value>メディア再生、ダウンロード、リモートセッション、またはオーディオストリームを開いたままのドライバーにより自動スリープが妨げられます。アプリを閉じるかタスクを終了して再確認してください。</value>
+  </data>
+  <data name="Mod.SleepWake.WhyDisplay" xml:space="preserve">
+    <value>画面をオンのままにするよう Windows に要求しました</value>
+  </data>
+  <data name="Mod.SleepWake.WhyAwayMode" xml:space="preserve">
+    <value>スリープせず画面オフのまま動作し続けるよう Windows に要求しました</value>
+  </data>
+  <data name="Mod.SleepWake.WhyExecution" xml:space="preserve">
+    <value>バックグラウンドで動作し続けるよう要求しました</value>
+  </data>
+  <data name="Mod.SleepWake.WhyLockScreen" xml:space="preserve">
+    <value>ロック画面を表示し続けるよう Windows に要求しました</value>
+  </data>
+  <data name="Mod.Sound.OutputReadFailed" xml:space="preserve">
+    <value>この PC のサウンドデバイスを読み取れませんでした。</value>
+  </data>
+  <data name="Mod.Sound.InputReadFailed" xml:space="preserve">
+    <value>この PC のマイクを読み取れませんでした。</value>
+  </data>
+  <data name="Mod.Sound.MicPromptText" xml:space="preserve">
+    <value>このアプリがマイクを使用できるか確認するプロンプトが表示されている可能性があります。応答してから再実行してください。</value>
+  </data>
+  <data name="Mod.Sound.LaptopSpeakersMissing" xml:space="preserve">
+    <value>ノート PC には内蔵スピーカーがあります。無効になっているか、ドライバーが不足している可能性があります。</value>
+  </data>
+  <data name="Mod.Sound.NoDefaultDevice" xml:space="preserve">
+    <value>Windows に既定の{0}が設定されていないため、アプリが音を出力できない可能性があります。</value>
+  </data>
+  <data name="Mod.Sound.LowOutputVolume" xml:space="preserve">
+    <value>この音量では非常に小さいか無音です。</value>
+  </data>
+  <data name="Mod.Sound.BalanceOff" xml:space="preserve">
+    <value>片側がもう片側より大幅に小さく、スピーカーが故障しているように聞こえることがあります。</value>
+  </data>
+  <data name="Mod.Sound.ExclusiveControl" xml:space="preserve">
+    <value>別のアプリがこのデバイスを排他的に制御しています</value>
+  </data>
+  <data name="Mod.Sound.ExclusiveControlDetail" xml:space="preserve">
+    <value>デバイスを占有している可能性のある音楽・録音・ゲームアプリを閉じてください。</value>
+  </data>
+  <data name="Mod.Sound.DriverProblemDetail" xml:space="preserve">
+    <value>ドライバーに問題がある可能性があります。デバイスを再起動するかドライバーを更新してください。</value>
+  </data>
+  <data name="Mod.Sound.EnhancementsDetail" xml:space="preserve">
+    <value>メーカー独自のオーディオ拡張機能がデバイスの開始を妨げることがあります。オフにして試してください。</value>
+  </data>
+  <data name="Mod.Sound.MutedAppsDetail" xml:space="preserve">
+    <value>音量ミキサーでミュートを解除するまで、これらのアプリから音は出ません。</value>
+  </data>
+  <data name="Mod.Sound.BluetoothCallMode" xml:space="preserve">
+    <value>音声がヘッドセットの通話モードに出力されています</value>
+  </data>
+  <data name="Mod.Sound.BluetoothCallModeDetail" xml:space="preserve">
+    <value>通話モードはモノラルで音質が低下します。音楽や動画にはヘッドセットのステレオ出力を選択してください。</value>
+  </data>
+  <data name="Mod.Sound.DisplayAudioDetail" xml:space="preserve">
+    <value>モニターやテレビにスピーカーがある場合のみ音が出ます。聞こえない場合は別の出力を選択してください。</value>
+  </data>
+  <data name="Mod.Sound.MonoAudioDetail" xml:space="preserve">
+    <value>左右のチャンネルが合成されています（アクセシビリティ設定）。</value>
+  </data>
+  <data name="Mod.Sound.TurnedOffChoice" xml:space="preserve">
+    <value>オフになっています。先にオンにしてください。</value>
+  </data>
+  <data name="Mod.Sound.NoSpeakersListed" xml:space="preserve">
+    <value>Windows にスピーカーやヘッドホンが一覧表示されていません。</value>
+  </data>
+  <data name="Mod.Sound.NoAppIdentified" xml:space="preserve">
+    <value>アプリを特定できませんでした。デバイスを占有しているアプリがここに表示されない場合があります。音楽・録音・ゲームアプリを閉じてください。</value>
+  </data>
+  <data name="Mod.Sound.PrivacyConsent" xml:space="preserve">
+    <value>私はこの PC の使用者（または同意を得た者）であり、{0}へのアクセスを有効にすることを希望します。</value>
+  </data>
+  <data name="Mod.Sound.ServiceDisabled" xml:space="preserve">
+    <value>オフになっているため、音を再生できません。</value>
+  </data>
+  <data name="Mod.Sound.ServiceHung" xml:space="preserve">
+    <value>実行中ですが、サウンドデバイスを開いたときに応答しませんでした。</value>
+  </data>
+  <data name="Mod.SoundCheck.NoSpeaker" xml:space="preserve">
+    <value>スピーカーまたはヘッドホンが見つかりませんでした。「音が出ない」を使って原因を確認してください。</value>
+  </data>
+  <data name="Mod.Audio.NoSpeakerAndMic" xml:space="preserve">
+    <value>スピーカーもマイクも見つかりませんでした。</value>
+  </data>
+  <data name="Mod.Audio.TimedOut" xml:space="preserve">
+    <value>オーディオテストが時間内に完了しませんでした。もう一度お試しください。</value>
+  </data>
+  <data name="Mod.SpeakerToMic.PlayingTone" xml:space="preserve">
+    <value>テスト音を再生して聴取中…</value>
+  </data>
+  <data name="Mod.SpeakerToMic.RawMicUnsupported" xml:space="preserve">
+    <value>このドライバーは生マイクモードに対応していないため、Windows のサウンド効果（エコーキャンセルなど）によってテスト音が弱まった可能性があります。</value>
+  </data>
+  <data name="Mod.UsbPortCheck.ReadFailed" xml:space="preserve">
+    <value>USB デバイスを読み取れなかったため、ポートチェックを続行できません: {0}</value>
+  </data>
+  <data name="Mod.Webcam.TimedOut" xml:space="preserve">
+    <value>ウェブカメラテストが時間内に完了しませんでした。もう一度お試しください。</value>
+  </data>
+  <data name="Mod.WifiConnect.ConnectedWaiting" xml:space="preserve">
+    <value>{0} に接続しました。アドレスを待機中…</value>
+  </data>
+  <data name="Mod.WifiConnect.Pinging" xml:space="preserve">
+    <value>ルーターとインターネットに ping を送信中… 残り {0} 秒</value>
+  </data>
+  <data name="Mod.WinMaint.HostsDefaultOnly" xml:space="preserve">
+    <value>既定の localhost エントリ（またはコメント）のみが見つかりました。</value>
+  </data>
+  <data name="Mod.WinMaint.RestoreNeedsAgent" xml:space="preserve">
+    <value>復元ポイントの読み取りにはエージェントが必要です</value>
+  </data>
+  <data name="Mod.WinMaint.RestoreTightWithLast" xml:space="preserve">
+    <value>復元ポイントの保存容量上限が小さいです · 最新: {0}</value>
+  </data>
+  <data name="Mod.WinMaint.RestoreTightNone" xml:space="preserve">
+    <value>復元ポイントがありません · 保存容量上限が小さいです</value>
+  </data>
+  <data name="Mod.WinMaint.LastRestorePoint" xml:space="preserve">
+    <value>最新の復元ポイント {0}</value>
+  </data>
+  <data name="Mod.WinMaint.DoptDirect" xml:space="preserve">
+    <value>他の PC と共有せず、Microsoft から直接 Windows Update をダウンロードします</value>
+  </data>
+  <data name="Mod.WinMaint.DoptLanAndInternet" xml:space="preserve">
+    <value>Windows Update のダウンロードをネットワーク上およびインターネット上の PC と共有します</value>
+  </data>
+  <data name="Mod.WinMaint.DoptLanDefault" xml:space="preserve">
+    <value>Windows Update のダウンロードを他の PC と共有します（既定ではローカルネットワークのみ）</value>
+  </data>
+  <data name="Mod.WinMaint.DoptMode2" xml:space="preserve">
+    <value>ローカルネットワーク／プライベートグループ上の PC</value>
+  </data>
+  <data name="Mod.WinMaint.DoptMode3" xml:space="preserve">
+    <value>ローカルネットワーク上の PC とインターネット上の PC</value>
+  </data>
+  <data name="Mod.WinMaint.RestoreRequiresAgentNote" xml:space="preserve">
+    <value>復元ポイント履歴の読み取りにはエージェントが必要です。</value>
+  </data>
+  <data name="Mod.WinMemTest.Description" xml:space="preserve">
+    <value>Windows の起動前に全 RAM をテストする Windows メモリ診断をスケジュールし、再起動後に結果を報告します。</value>
+  </data>
+  <data name="Mod.WinMemTest.NotIncludedArm" xml:space="preserve">
+    <value>この PC の Windows には起動時メモリテストが含まれていません（Arm 版 Windows には含まれません）。</value>
+  </data>
+  <data name="Mod.WinMemTest.WindowsOnly" xml:space="preserve">
+    <value>Windows メモリ診断は Windows でのみ利用できます。</value>
+  </data>
+  <data name="Mod.WinMemTest.Unavailable" xml:space="preserve">
+    <value>この PC では Windows メモリ診断を利用できません。</value>
+  </data>
+  <data name="Mod.WinMemTest.ScheduledWaiting" xml:space="preserve">
+    <value>Windows メモリ診断がスケジュールされており、結果を待機中です。</value>
+  </data>
+  <data name="Mod.WinMemTest.NoResultProduced" xml:space="preserve">
+    <value>スケジュールされた Windows メモリ診断で結果が生成されませんでした。</value>
+  </data>
+  <data name="Mod.WinMemTest.NeedsAgent" xml:space="preserve">
+    <value>起動時メモリテストを自動でスケジュールするにはエージェントが必要です。</value>
+  </data>
+  <data name="Mod.WinMemTest.NoneRecordedYet" xml:space="preserve">
+    <value>Windows メモリ診断の結果はまだ記録されていません。下から起動テストをスケジュールしてください。</value>
+  </data>
 </root>

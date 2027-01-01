@@ -4013,4 +4013,673 @@ Para deshacer se necesita la aprobación de un administrador. Ejecute --undo-all
   <data name="Wsl.ShutdownConfirm" xml:space="preserve">
     <value>¿Apagar Linux en este PC (WSL)? Esto cierra todo lo que se ejecuta en él, incluido Docker, y se pierde el trabajo no guardado. Las tareas de Claude o Codex que lo usan se detienen hasta que vuelva a iniciarse.</value>
   </data>
+  <data name="Mod.AudioDevices.StateUnreadable" xml:space="preserve">
+    <value>Solo se muestran los dispositivos conectados: no se pudo leer su estado.</value>
+  </data>
+  <data name="Mod.AudioDevices.PlayingLeft" xml:space="preserve">
+    <value>Reproduciendo en el canal izquierdo de {0}…</value>
+  </data>
+  <data name="Mod.AudioDevices.PlayingRight" xml:space="preserve">
+    <value>Reproduciendo en el canal derecho de {0}…</value>
+  </data>
+  <data name="Mod.AudioDevices.OneChannelHint" xml:space="preserve">
+    <value>Este dispositivo tiene un solo canal, por lo que el sonido se reprodujo igual ambas veces.</value>
+  </data>
+  <data name="Mod.AudioDevices.PlayFailedHint" xml:space="preserve">
+    <value>No se pudo reproducir el sonido de prueba en este dispositivo.</value>
+  </data>
+  <data name="Mod.AudioDevices.Recording" xml:space="preserve">
+    <value>Grabando desde {0}: diga algunas palabras…</value>
+  </data>
+  <data name="Mod.AudioDevices.PlayingBack" xml:space="preserve">
+    <value>Reproduciendo la grabación de {0}…</value>
+  </data>
+  <data name="Mod.Battery.PluggedInWearMeta" xml:space="preserve">
+    <value>Un PC que permanece conectado desgasta su batería más rápido al 100 %</value>
+  </data>
+  <data name="Mod.Battery.HpChargeLimitNote" xml:space="preserve">
+    <value>El BIOS de HP puede detener la carga alrededor del 80 %, lo que mantiene en buen estado por más tiempo una batería que suele estar conectada. Surte efecto tras reiniciar.</value>
+  </data>
+  <data name="Mod.Battery.AcMaxCpuConfigured" xml:space="preserve">
+    <value>El estado máximo configurado del procesador con corriente alterna es {0} %</value>
+  </data>
+  <data name="Mod.Battery.HeldBackNote" xml:space="preserve">
+    <value>El procesador está siendo limitado mientras está conectado (cargador insuficiente, base o calor).</value>
+  </data>
+  <data name="Mod.Battery.GroupPolicyNote" xml:space="preserve">
+    <value>Esta configuración está controlada por Directiva de grupo y no se puede editar aquí.</value>
+  </data>
+  <data name="Mod.Battery.PowerSaverMeta" xml:space="preserve">
+    <value>El economizador de energía reduce la velocidad de la CPU para ahorrar batería</value>
+  </data>
+  <data name="Mod.Battery.HeldBackMeta" xml:space="preserve">
+    <value>Procesador limitado mientras está conectado</value>
+  </data>
+  <data name="Mod.Battery.FirmwareChargeThresholdMeta" xml:space="preserve">
+    <value>Establecido por el umbral de carga de batería del firmware / kernel</value>
+  </data>
+  <data name="Mod.Bios.ServiceUnavailable" xml:space="preserve">
+    <value>El servicio de actualización de BIOS no está disponible en esta sesión.</value>
+  </data>
+  <data name="Mod.Bios.ManualInstallNote" xml:space="preserve">
+    <value>No se admite la instalación automática para este fabricante; descargue e instale la actualización de BIOS desde la página de soporte del fabricante.</value>
+  </data>
+  <data name="Mod.Bios.NoCatalogHeadline" xml:space="preserve">
+    <value>Sin catálogo automático para este modelo</value>
+  </data>
+  <data name="Mod.Bios.NoCatalogMeta" xml:space="preserve">
+    <value>No hay ninguna entrada automática en el catálogo de BIOS de {0} para este hardware.</value>
+  </data>
+  <data name="Mod.Bios.NoCatalogSummary" xml:space="preserve">
+    <value>BIOS {0} (sin catálogo automático del fabricante)</value>
+  </data>
+  <data name="Mod.Bios.OfflineHeadline" xml:space="preserve">
+    <value>Sin conexión — no se pudo comprobar si hay actualizaciones</value>
+  </data>
+  <data name="Mod.Bios.OfflineMeta" xml:space="preserve">
+    <value>No hay conexión a internet para acceder al catálogo del fabricante.</value>
+  </data>
+  <data name="Mod.Bios.OfflineSummary" xml:space="preserve">
+    <value>BIOS {0} (sin conexión — no se pudo comprobar si hay actualizaciones)</value>
+  </data>
+  <data name="Mod.Bios.ProviderUnavailableMeta" xml:space="preserve">
+    <value>No se pudo conectar con el catálogo de BIOS de {0}.</value>
+  </data>
+  <data name="Mod.Bios.UnknownLatestMeta" xml:space="preserve">
+    <value>No se pudo determinar la última versión de BIOS.</value>
+  </data>
+  <data name="Mod.Bios.UpdateAvailableSummary" xml:space="preserve">
+    <value>Actualización de BIOS disponible: {0} → {1}{2}</value>
+  </data>
+  <data name="Mod.Stress.StoppedBeforeFinished" xml:space="preserve">
+    <value>La prueba se detuvo antes de finalizar.</value>
+  </data>
+  <data name="Mod.CpuStress.ExplainPassed" xml:space="preserve">
+    <value>Su procesador funcionó a plena carga sin errores ni ralentizaciones.</value>
+  </data>
+  <data name="Mod.CpuStress.ExplainOverheated" xml:space="preserve">
+    <value>La prueba se detuvo antes de tiempo para proteger su PC. Compruebe que los ventiladores giren y que las rejillas no estén obstruidas.</value>
+  </data>
+  <data name="Mod.CpuStress.ExplainErrors" xml:space="preserve">
+    <value>Su procesador devolvió resultados incorrectos bajo carga. Esto puede indicar sobrecalentamiento, overclocking inestable o un fallo de hardware.</value>
+  </data>
+  <data name="Mod.CpuStress.ExplainThrottled" xml:space="preserve">
+    <value>Su procesador se volvió notablemente más lento durante la prueba. Esto suele indicar que se está calentando demasiado.</value>
+  </data>
+  <data name="Mod.CpuStress.ExplainThrottledPct" xml:space="preserve">
+    <value>Su procesador se volvió notablemente más lento durante la prueba (alrededor de un {0} % más lento). Esto suele indicar que se está calentando demasiado.</value>
+  </data>
+  <data name="Mod.CpuStress.FaultyOneCore" xml:space="preserve">
+    <value>Todos procedieron de {0}, lo que apunta a ese núcleo.</value>
+  </data>
+  <data name="Mod.CpuStress.FaultyManyCores" xml:space="preserve">
+    <value>Procedieron de {0} núcleos distintos, lo que apunta a calor, alimentación u overclocking en lugar de un único núcleo defectuoso.</value>
+  </data>
+  <data name="Mod.DevSetup.SkippedMeta" xml:space="preserve">
+    <value>Omitido automáticamente porque no se detectaron SDK ni compiladores de desarrollo en este PC.</value>
+  </data>
+  <data name="Mod.DevSetup.ToolchainsEmptyMeta" xml:space="preserve">
+    <value>Los compiladores y SDK instalados aparecen aquí automáticamente; los lenguajes ausentes permanecen ocultos.</value>
+  </data>
+  <data name="Mod.DevSetup.CSharpSdkOldSummary" xml:space="preserve">
+    <value>El SDK de C# es anterior al que necesita la prueba de compilación limpia</value>
+  </data>
+  <data name="Mod.DevSetup.LowDiskMeta" xml:space="preserve">
+    <value>Por debajo del mínimo de {0} GB para pruebas de compilación limpia (las compilaciones indicarán «no se pudo ejecutar»).</value>
+  </data>
+  <data name="Mod.DevSetup.EnoughDiskMeta" xml:space="preserve">
+    <value>Espacio libre suficiente para pruebas de compilación limpia.</value>
+  </data>
+  <data name="Mod.DevSetup.DefenderActiveUnreadable" xml:space="preserve">
+    <value>Protección en tiempo real activada (exclusiones no legibles)</value>
+  </data>
+  <data name="Mod.DevSetup.DefenderInactiveUnreadable" xml:space="preserve">
+    <value>Defender no está activo (exclusiones no legibles)</value>
+  </data>
+  <data name="Mod.DevSetup.DefenderActiveExclusions" xml:space="preserve">
+    <value>Protección en tiempo real activada ({0} exclusiones de ruta, {1} de proceso)</value>
+  </data>
+  <data name="Mod.DevSetup.DefenderDevDriveMeta" xml:space="preserve">
+    <value>Compile en una Dev Drive: el modo de rendimiento de Defender la cubre sin exclusiones de carpetas.</value>
+  </data>
+  <data name="Mod.DevSetup.DefenderOtherAvMeta" xml:space="preserve">
+    <value>Hay otro antivirus activo o el modo pasivo está activado.</value>
+  </data>
+  <data name="Mod.DevSetup.DevDriveUnsupportedHeadline" xml:space="preserve">
+    <value>Dev Drive no está disponible en esta versión de Windows</value>
+  </data>
+  <data name="Mod.DevSetup.DevDriveUnsupportedMeta" xml:space="preserve">
+    <value>Se requiere Windows 11 (compilación 22621.2338 o posterior) para Dev Drive.</value>
+  </data>
+  <data name="Mod.DevSetup.DevDrivePerfModeMeta" xml:space="preserve">
+    <value>El modo de rendimiento de Defender está activo en esta Dev Drive.</value>
+  </data>
+  <data name="Mod.DevSetup.DevDriveFormattedMeta" xml:space="preserve">
+    <value>El volumen está formateado como una Windows Dev Drive.</value>
+  </data>
+  <data name="Mod.DevSetup.DevDriveNotUsedMeta" xml:space="preserve">
+    <value>No se utiliza Dev Drive; la prueba opcional puede mostrar cuánto ayudaría.</value>
+  </data>
+  <data name="Mod.DevSetup.OnDevDriveMoveByHand" xml:space="preserve">
+    <value>En Dev Drive (mover manualmente)</value>
+  </data>
+  <data name="Mod.DevSetup.CachesOnDevDriveHeadline" xml:space="preserve">
+    <value>Las cachés de paquetes detectadas están en la Dev Drive</value>
+  </data>
+  <data name="Mod.DevSetup.CachesDevDriveMeta" xml:space="preserve">
+    <value>Mover las cachés de paquetes puras a una Dev Drive evita la sobrecarga de Defender sin añadir exclusiones antivirus. CARGO_HOME y GRADLE_USER_HOME son solo informativos.</value>
+  </data>
+  <data name="Mod.DevSetup.CachesStandardMeta" xml:space="preserve">
+    <value>Las cachés de paquetes residen en volúmenes estándar hasta que haya una Dev Drive disponible.</value>
+  </data>
+  <data name="Mod.DevSetup.LongPathsDetail" xml:space="preserve">
+    <value>Activar LongPathsEnabled evita errores de rutas de 260 caracteres en árboles profundos de node_modules / C++ / NuGet.</value>
+  </data>
+  <data name="Mod.DevSetup.SystemSettingsMeta" xml:space="preserve">
+    <value>Comprobación de solo lectura de rutas largas de Windows y configuración de memoria de WSL 2.</value>
+  </data>
+  <data name="Mod.DevSetup.PowerSaverMeta" xml:space="preserve">
+    <value>El economizador de energía reduce la velocidad de compilación. Cambie al plan de energía Equilibrado para obtener puntuaciones comparables.</value>
+  </data>
+  <data name="Mod.DevSetup.OnBatteryMeta" xml:space="preserve">
+    <value>Funcionando con batería. Para una puntuación comparable del benchmark de desarrollo, el PC debe estar conectado.</value>
+  </data>
+  <data name="Mod.DevSetup.PowerReadyMeta" xml:space="preserve">
+    <value>Listo para ejecuciones comparables del benchmark de desarrollo.</value>
+  </data>
+  <data name="Mod.DeviceDrivers.NoProblemsMeta" xml:space="preserve">
+    <value>No hay errores del Administrador de dispositivos ni controladores faltantes</value>
+  </data>
+  <data name="Mod.DeviceDrivers.NoProblemsEmpty" xml:space="preserve">
+    <value>Windows no informó de ningún dispositivo con problemas.</value>
+  </data>
+  <data name="Mod.DisplayCheck.ReadFailed" xml:space="preserve">
+    <value>No se pudieron leer las pantallas, por lo que la comprobación de salida no puede seguirlas: {0}</value>
+  </data>
+  <data name="Mod.EthernetPort.PlugLoopback" xml:space="preserve">
+    <value>Conecte el conector de bucle invertido en {0}… (quedan {1} s)</value>
+  </data>
+  <data name="Mod.EthernetPort.PlugCable" xml:space="preserve">
+    <value>Conecte un cable de red en {0}… (quedan {1} s)</value>
+  </data>
+  <data name="Mod.EthernetPort.LinkUpWaiting" xml:space="preserve">
+    <value>Enlace activo en {0} a {1}. Esperando una dirección…</value>
+  </data>
+  <data name="Mod.EthernetPort.SendingFrames" xml:space="preserve">
+    <value>Enviando {0} tramas de prueba a través del conector de bucle invertido…</value>
+  </data>
+  <data name="Mod.EthernetPort.Pinging" xml:space="preserve">
+    <value>Haciendo ping a la dirección propia de este PC y al servidor DHCP en {0}…</value>
+  </data>
+  <data name="Mod.EventLog.CriticalNote" xml:space="preserve">
+    <value>Los problemas críticos suelen significar que Windows se apagó o reinició inesperadamente (por ejemplo, por un corte de energía o un fallo).</value>
+  </data>
+  <data name="Mod.EventLog.ErrorsNote" xml:space="preserve">
+    <value>La mayoría de los PC registran algunos errores; solo importan si se repiten o coinciden con un problema que está observando. Los errores idénticos se agrupan; haga clic en una fila para ver el mensaje completo.</value>
+  </data>
+  <data name="Mod.EventLog.BenignNote" xml:space="preserve">
+    <value>Entradas conocidas de Windows y .NET que normalmente no afectan a las aplicaciones ni a la estabilidad. Use «Marcar grupo como revisado» para limpiarlas todas a la vez.</value>
+  </data>
+  <data name="Mod.EventLog.SourcesNote" xml:space="preserve">
+    <value>Haga clic en un origen para ver qué informó.</value>
+  </data>
+  <data name="Mod.EventLog.NoErrorsDays" xml:space="preserve">
+    <value>Sin errores en los últimos {0} días</value>
+  </data>
+  <data name="Mod.EventAdvice.Tpm1795" xml:space="preserve">
+    <value>El firmware del PC rechazó la actualización. Windows volverá a intentarlo en el próximo reinicio; una actualización de BIOS del fabricante suele solucionarlo.</value>
+  </data>
+  <data name="Mod.EventAdvice.Tpm1796" xml:space="preserve">
+    <value>La actualización encontró un error inesperado. Windows volverá a intentarlo en el próximo reinicio; si sigue fallando, actualice el BIOS.</value>
+  </data>
+  <data name="Mod.EventAdvice.Tpm1802" xml:space="preserve">
+    <value>Windows retuvo la actualización a propósito porque el firmware de este PC tiene un problema conocido con ella. La solución es una actualización de BIOS del fabricante que lo corrija; después Windows aplicará los certificados por sí solo.</value>
+  </data>
+  <data name="Mod.EventAdvice.Tpm1803" xml:space="preserve">
+    <value>El fabricante del PC no ha proporcionado la clave firmada que Windows necesita para este modelo. Solo una actualización de BIOS del fabricante puede solucionarlo.</value>
+  </data>
+  <data name="Mod.EventAdvice.VolsnapLimit" xml:space="preserve">
+    <value>Windows eliminó puntos de restauración porque el espacio reservado para ellos alcanzó su límite.</value>
+  </data>
+  <data name="Mod.EventAdvice.VolsnapGrow" xml:space="preserve">
+    <value>Windows eliminó puntos de restauración porque su almacenamiento no pudo crecer lo bastante rápido, normalmente durante un uso intenso del disco (una actualización o una copia grande). Un límite mayor lo hace menos probable.</value>
+  </data>
+  <data name="Mod.EventAdvice.VolsnapMeaning" xml:space="preserve">
+    <value>Qué significa: {0} Los archivos y aplicaciones no se ven afectados, pero Restaurar sistema tiene menos puntos a los que volver.</value>
+  </data>
+  <data name="Mod.GpuStress.CpuLimitLabel" xml:space="preserve">
+    <value>Límite de CPU / paquete (100 °C)</value>
+  </data>
+  <data name="Mod.MemoryTest.LowMemHeadline" xml:space="preserve">
+    <value>No se pudo ejecutar: no hay suficiente memoria libre</value>
+  </data>
+  <data name="Mod.MemoryTest.ExplainPassed" xml:space="preserve">
+    <value>No se encontraron problemas en la memoria probada.</value>
+  </data>
+  <data name="Mod.MemoryTest.ExplainOverheated" xml:space="preserve">
+    <value>La prueba se detuvo antes de tiempo para proteger su PC. Asegúrese de que el PC tenga buena ventilación.</value>
+  </data>
+  <data name="Mod.MemoryTest.ExplainLowMemory" xml:space="preserve">
+    <value>La prueba de memoria no pudo ejecutarse: no hay suficiente memoria libre. Cierre algunos programas e inténtelo de nuevo. Esto no indica que la memoria esté dañada.</value>
+  </data>
+  <data name="Mod.MemoryTest.ExplainCouldNotRun" xml:space="preserve">
+    <value>La prueba de memoria no pudo ejecutarse. Esto no indica que la memoria esté dañada.</value>
+  </data>
+  <data name="Mod.MemoryTest.ExplainFailed" xml:space="preserve">
+    <value>La prueba de memoria no pudo completarse. Cierre algunos programas e inténtelo de nuevo, o use la prueba rápida. Esto no indica que la memoria esté dañada.</value>
+  </data>
+  <data name="Mod.MicToSpeaker.FeedbackRetried" xml:space="preserve">
+    <value>Se detectó retroalimentación (acoplamiento) durante la reproducción en directo, por lo que se detuvo y se volvió a ejecutar en semidúplex (grabar y luego reproducir).</value>
+  </data>
+  <data name="Mod.MicToSpeaker.PlayingLive" xml:space="preserve">
+    <value>Reproduciendo el micrófono a través de los altavoces…</value>
+  </data>
+  <data name="Mod.MicToSpeaker.NoSound" xml:space="preserve">
+    <value>El micrófono no captó ningún sonido. Compruebe que no esté silenciado y que su nivel no esté en cero.</value>
+  </data>
+  <data name="Mod.MicToSpeaker.Passed" xml:space="preserve">
+    <value>Superada: el micrófono captó sonido y se escuchó a través de los altavoces.</value>
+  </data>
+  <data name="Mod.MicToSpeaker.NotHeard" xml:space="preserve">
+    <value>El micrófono captó sonido, pero no se escuchó a través de los altavoces. Compruebe el altavoz, el volumen y el silencio.</value>
+  </data>
+  <data name="Mod.MicToSpeaker.AskHeard" xml:space="preserve">
+    <value>El micrófono captó sonido. ¿Lo escuchó a través de los altavoces? Elija «Lo escuché» o «No lo escuché».</value>
+  </data>
+  <data name="Mod.Network.LinuxJournalUnreadable" xml:space="preserve">
+    <value>No se pudo leer el diario del sistema (agregar este usuario al grupo &apos;adm&apos; habilita los registros del sistema).</value>
+  </data>
+  <data name="Mod.Network.LinuxJournalEmpty" xml:space="preserve">
+    <value>No se registraron advertencias ni errores de red recientes en el diario del sistema.</value>
+  </data>
+  <data name="Mod.Network.LinuxJournalNote" xml:space="preserve">
+    <value>Muestra advertencias y errores de NetworkManager, systemd-networkd y wpa_supplicant de los últimos 7 días.</value>
+  </data>
+  <data name="Mod.Network.WinLogsReadableMeta" xml:space="preserve">
+    <value>Últimos 7 días · {0} de {1} registros de Windows legibles</value>
+  </data>
+  <data name="Mod.Network.WinLogsNoMatch" xml:space="preserve">
+    <value>Los registros legibles no contenían eventos coincidentes.</value>
+  </data>
+  <data name="Mod.Network.WinLogsNoneReturned" xml:space="preserve">
+    <value>Windows no devolvió el historial de eventos de red.</value>
+  </data>
+  <data name="Mod.Network.WinLogsNote" xml:space="preserve">
+    <value>Se muestran los últimos 50 eventos. Las desconexiones de perfil pueden incluir redes cableadas o virtuales. El historial depende de los registros habilitados y la compatibilidad del controlador.</value>
+  </data>
+  <data name="Mod.Network.BrokenIpv6Headline" xml:space="preserve">
+    <value>Fallo de reserva IPv6 (IPv6 falló, IPv4 funciona)</value>
+  </data>
+  <data name="Mod.Network.NoErrorCountersMeta" xml:space="preserve">
+    <value>No se informan los contadores de errores para este adaptador</value>
+  </data>
+  <data name="Mod.Network.CountersNote" xml:space="preserve">
+    <value>Los contadores corresponden al tiempo transcurrido desde el último inicio del adaptador. Algunos paquetes descartados son normales.</value>
+  </data>
+  <data name="Mod.Npu.CouldNotFinish" xml:space="preserve">
+    <value>La prueba de NPU no pudo finalizar en este PC. Inténtelo de nuevo.</value>
+  </data>
+  <data name="Mod.Npu.DriverProblem" xml:space="preserve">
+    <value>Problema de controlador: {0}. Reinstale o actualice el controlador de la NPU.</value>
+  </data>
+  <data name="Mod.Npu.TimedOut" xml:space="preserve">
+    <value>La NPU no terminó su carga de trabajo a tiempo (¿bloqueo del controlador?). La prueba dejó de esperar.</value>
+  </data>
+  <data name="Mod.Npu.WorkloadFailed" xml:space="preserve">
+    <value>La carga de trabajo falló en la NPU.</value>
+  </data>
+  <data name="Mod.Npu.WorkloadFailedDetail" xml:space="preserve">
+    <value>La carga de trabajo falló en la NPU: {0}</value>
+  </data>
+  <data name="Mod.Npu.Mismatch" xml:space="preserve">
+    <value>La NPU devolvió resultados incorrectos (error máx. {0} frente a la CPU, límite {1}).</value>
+  </data>
+  <data name="Mod.Npu.Slow" xml:space="preserve">
+    <value>La NPU funciona, pero es {0}× más lenta que la referencia de CPU ({1} ms frente a {2} ms).</value>
+  </data>
+  <data name="Mod.Osquery.ToolMissing" xml:space="preserve">
+    <value>No se encontró la herramienta de hardware. Vuelva a instalar la aplicación.</value>
+  </data>
+  <data name="Mod.Osquery.AllFailed" xml:space="preserve">
+    <value>No se pudieron leer los detalles de hardware de este PC.</value>
+  </data>
+  <data name="Mod.Browser.SettingsUnreadable" xml:space="preserve">
+    <value>No se pudieron leer los ajustes de los navegadores.</value>
+  </data>
+  <data name="Mod.Browser.CpuVideoMeta" xml:space="preserve">
+    <value>El vídeo se reproduce allí en el procesador, lo que consume más batería y puede ir a tirones</value>
+  </data>
+  <data name="Mod.Browser.AccelerationNote" xml:space="preserve">
+    <value>Esta es la configuración de cada navegador. Aunque esté activada, el navegador puede usar el procesador si el controlador gráfico tiene un problema o el chip no puede decodificar un formato de vídeo. Algunas personas la desactivan por parpadeos o pantalla negra; actualizar el controlador gráfico suele solucionarlo.</value>
+  </data>
+  <data name="Mod.Browser.OffByPolicy" xml:space="preserve">
+    <value>Desactivada (establecida por una directiva en este PC)</value>
+  </data>
+  <data name="Mod.Browser.OnVideoDecodeOff" xml:space="preserve">
+    <value>Activada, pero la decodificación de vídeo está desactivada</value>
+  </data>
+  <data name="Mod.Browser.OnByPolicy" xml:space="preserve">
+    <value>Activada (establecida por una directiva en este PC)</value>
+  </data>
+  <data name="Mod.Browser.FirefoxDecodeAdvice" xml:space="preserve">
+    <value>En Firefox, abra about:config, busque media.hardware-video-decoding.enabled, cámbielo a true y reinicie Firefox.</value>
+  </data>
+  <data name="Mod.Browser.FirefoxAddonsUnreadable" xml:space="preserve">
+    <value>No se pudo leer la lista de complementos de Firefox.</value>
+  </data>
+  <data name="Mod.Browser.FirefoxForeignAddon" xml:space="preserve">
+    <value>Otro programa de este PC añadió esto; no se instaló desde dentro de Firefox.</value>
+  </data>
+  <data name="Mod.Browser.FirefoxNoAddons" xml:space="preserve">
+    <value>No hay complementos instalados en Firefox.</value>
+  </data>
+  <data name="Mod.Browser.FirefoxAddonsNote" xml:space="preserve">
+    <value>Para desactivar o quitar uno, abra Complementos y temas en el menú de Firefox.</value>
+  </data>
+  <data name="Mod.Programs.RunWindowsUpdateMeta" xml:space="preserve">
+    <value>Ejecute Windows Update para obtener las últimas correcciones</value>
+  </data>
+  <data name="Mod.Programs.StaleUpdatesPrefix" xml:space="preserve">
+    <value>Sin actualizaciones desde hace más de {0} días – ejecute Windows Update · </value>
+  </data>
+  <data name="Mod.Programs.UpdatesNote" xml:space="preserve">
+    <value>Windows enumera aquí las actualizaciones principales; algunas actualizaciones de características y controladores no se incluyen.</value>
+  </data>
+  <data name="Mod.Programs.NoneRecent30Days" xml:space="preserve">
+    <value>Ninguno instalado en los últimos 30 días</value>
+  </data>
+  <data name="Mod.ResourceHogs.CommitNearLimit" xml:space="preserve">
+    <value>Windows está cerca de su límite de memoria. Es posible que las aplicaciones no se abran o se cierren por «memoria insuficiente». Cierre las aplicaciones que no necesite o reinicie.</value>
+  </data>
+  <data name="Mod.ResourceHogs.CommitOverRam" xml:space="preserve">
+    <value>Las aplicaciones han reservado más memoria que la RAM del PC, por lo que Windows guarda parte en el archivo de paginación en disco. Eso es más lento; más RAM o menos aplicaciones abiertas ayudan.</value>
+  </data>
+  <data name="Mod.ResourceHogs.CommitFitsRam" xml:space="preserve">
+    <value>La memoria reservada por las aplicaciones cabe en la RAM.</value>
+  </data>
+  <data name="Mod.ResourceHogs.BusiestNow" xml:space="preserve">
+    <value>Más activa ahora: {0} ({1} CPU) · {2}</value>
+  </data>
+  <data name="Mod.ResourceHogs.SyncStuckMeta" xml:space="preserve">
+    <value>Ocupada ahora y en promedio durante una hora o más</value>
+  </data>
+  <data name="Mod.ResourceHogs.SyncStuckNote" xml:space="preserve">
+    <value>Abra la aplicación de sincronización y busque un error o un archivo que no pueda sincronizar. Una primera sincronización muy grande también puede verse así: si baja el número de archivos restantes, déjela terminar. Si no, pause y reanude la sincronización, o cierre y vuelva a abrir la aplicación.</value>
+  </data>
+  <data name="Mod.ResourceHogs.SyncNormalNote" xml:space="preserve">
+    <value>Sincronizar durante un rato es normal. Una aplicación solo se marca como bloqueada si está ocupada ahora y lo ha estado en promedio durante una hora o más. Vuelva a ejecutar esta comprobación más tarde si sigue ocupada.</value>
+  </data>
+  <data name="Mod.ResourceHogs.DefenderScanNote" xml:space="preserve">
+    <value>El PC puede ir más lento hasta que termine el análisis, así que ejecute las pruebas de velocidad después. Windows no indica cuánto falta del análisis.</value>
+  </data>
+  <data name="Mod.ResourceHogs.MemoryAlmostFull" xml:space="preserve">
+    <value>La memoria está casi llena, por lo que Windows usa el archivo de paginación, mucho más lento. Cerrar aplicaciones que no necesite ayuda (vea las sugerencias abajo).</value>
+  </data>
+  <data name="Mod.ResourceHogs.FastStartupOffMeta" xml:space="preserve">
+    <value>El inicio rápido está desactivado (apagados limpios)</value>
+  </data>
+  <data name="Mod.ResourceHogs.LongUptimeRecommend" xml:space="preserve">
+    <value>Este PC no se ha reiniciado en {0} días. Reiniciar limpia los procesos en segundo plano bloqueados y aplica las actualizaciones pendientes.</value>
+  </data>
+  <data name="Mod.ResourceHogs.CleanRestartRecommend" xml:space="preserve">
+    <value>Un reinicio limpio limpiará los procesos en segundo plano acumulados{0} y reanudará esta sesión automáticamente tras iniciar sesión.</value>
+  </data>
+  <data name="Mod.ResourceHogs.MemoryGroupedNote" xml:space="preserve">
+    <value>Las aplicaciones con varios procesos en segundo plano (como los navegadores) se agrupan juntas.</value>
+  </data>
+  <data name="Mod.ResourceHogs.CpuDiskNote" xml:space="preserve">
+    <value>Tiempo acumulado de CPU y lectura/escritura de disco desde que se inició cada aplicación.</value>
+  </data>
+  <data name="Mod.SecurityAudit.NoAutoFixLinux" xml:space="preserve">
+    <value>Sin corrección automática: cámbielo en este equipo y vuelva a comprobar</value>
+  </data>
+  <data name="Mod.SleepWake.WakeByUsb" xml:space="preserve">
+    <value>Un dispositivo USB como el teclado o el ratón (a través de {0})</value>
+  </data>
+  <data name="Mod.SleepWake.WakeUnknown" xml:space="preserve">
+    <value>Desconocido (Windows no registró el origen)</value>
+  </data>
+  <data name="Mod.SleepWake.StatesReadFailed" xml:space="preserve">
+    <value>No se pudieron leer los estados de suspensión de este PC.</value>
+  </data>
+  <data name="Mod.SleepWake.ModernStandby" xml:space="preserve">
+    <value>Espera moderna (S0 inactivo de bajo consumo)</value>
+  </data>
+  <data name="Mod.SleepWake.NoSleepNote" xml:space="preserve">
+    <value>Este PC no puede suspenderse. Suele deberse a un controlador de pantalla ausente o básico, o a un ajuste del firmware; instale los controladores de gráficos y chipset del fabricante del PC.</value>
+  </data>
+  <data name="Mod.SleepWake.NoBatterySleepEmpty" xml:space="preserve">
+    <value>El PC no estuvo en suspensión con batería la última semana, así que no hay nada que medir. Desconéctelo, déjelo en suspensión una hora o más y vuelva a ejecutar esta comprobación.</value>
+  </data>
+  <data name="Mod.SleepWake.DrainOvernightMeta" xml:space="preserve">
+    <value>Aproximadamente {0} en una noche de 8 horas · {1} con batería, últimos {2} días</value>
+  </data>
+  <data name="Mod.SleepWake.DrainHighNote" xml:space="preserve">
+    <value>Un PC en suspensión debería perder bastante menos de {0} por hora. Revise los dispositivos y temporizadores de activación abajo, así como lo que mantiene despierto al PC.</value>
+  </data>
+  <data name="Mod.SleepWake.DrainHighNoteWithStudy" xml:space="preserve">
+    <value>Un PC en suspensión debería perder bastante menos de {0} por hora. Revise los dispositivos y temporizadores de activación abajo y lo que mantiene despierto al PC; «Activo durante la suspensión» indica lo que Sleep Study detectó en ejecución.</value>
+  </data>
+  <data name="Mod.SleepWake.SleepStudyMeta" xml:space="preserve">
+    <value>Sleep Study, suspensiones con batería en los últimos {0} días</value>
+  </data>
+  <data name="Mod.SleepWake.SleepStudyNote" xml:space="preserve">
+    <value>Estos mantuvieron parte del PC despierto durante la espera moderna. Actualice o desinstale la aplicación, actualice el controlador del dispositivo o impida que despierte el PC.</value>
+  </data>
+  <data name="Mod.SleepWake.SleepStudyEmpty" xml:space="preserve">
+    <value>Sleep Study no detectó nada que mantuviera el PC despierto mientras dormía con batería.</value>
+  </data>
+  <data name="Mod.SleepWake.WakesReadFailed" xml:space="preserve">
+    <value>No se pudieron leer los eventos de suspensión y activación.</value>
+  </data>
+  <data name="Mod.SleepWake.FailedResumeRow" xml:space="preserve">
+    <value>No se reanudó: el PC se reinició mientras dormía o al despertar</value>
+  </data>
+  <data name="Mod.SleepWake.NoWakesEmpty" xml:space="preserve">
+    <value>El PC no se despertó de la suspensión en los últimos {0} días.</value>
+  </data>
+  <data name="Mod.SleepWake.FailedResumeNote" xml:space="preserve">
+    <value>El PC perdió alimentación o se apagó forzosamente al dormir o despertar. Actualice el BIOS y los controladores de chipset y gráficos; revise «Bloqueos y reinicios inesperados» para ver si hubo un pantallazo azul a la misma hora.</value>
+  </data>
+  <data name="Mod.SleepWake.UnexpectedWakeNote" xml:space="preserve">
+    <value>Un temporizador de activación (a menudo Windows Update o una tarea programada) o un adaptador de red despertó el PC sin que nadie lo usara. Es la causa habitual de un portátil caliente o sin batería tras una noche en la mochila.</value>
+  </data>
+  <data name="Mod.SleepWake.DevicesReadFailed" xml:space="preserve">
+    <value>No se pudo leer qué dispositivos pueden despertar el PC.</value>
+  </data>
+  <data name="Mod.SleepWake.OnlyPowerButtonHeadline" xml:space="preserve">
+    <value>Solo el botón de encendido despierta el PC</value>
+  </data>
+  <data name="Mod.SleepWake.NoWakeDevicesEmpty" xml:space="preserve">
+    <value>Ningún dispositivo tiene permiso para despertar este PC.</value>
+  </data>
+  <data name="Mod.SleepWake.WakeDevicesNote" xml:space="preserve">
+    <value>Un ratón que se mueve en una mochila o un adaptador de red puede despertar un PC en suspensión. Impedir que un dispositivo lo despierte es reversible; el botón de encendido seguirá despertando el PC.</value>
+  </data>
+  <data name="Mod.SleepWake.TimersBatteryNote" xml:space="preserve">
+    <value>Para impedir que los temporizadores despierten el PC con batería: Panel de control &gt; Opciones de energía &gt; Cambiar la configuración del plan &gt; Cambiar la configuración avanzada de energía &gt; Suspender &gt; Permitir temporizadores de reactivación &gt; Con batería: Deshabilitar.</value>
+  </data>
+  <data name="Mod.SleepWake.TimersTaskNote" xml:space="preserve">
+    <value>Impedir que una tarea programada despierte el PC mantiene la tarea habilitada mientras el PC está despierto y es reversible.</value>
+  </data>
+  <data name="Mod.SleepWake.TimersMeta" xml:space="preserve">
+    <value>Las tareas programadas y las aplicaciones pueden establecer temporizadores que despiertan el PC</value>
+  </data>
+  <data name="Mod.SleepWake.TimersEmpty" xml:space="preserve">
+    <value>Nada ha pedido a Windows que despierte el PC.</value>
+  </data>
+  <data name="Mod.SleepWake.BlockersReadFailed" xml:space="preserve">
+    <value>No se pudo leer qué mantiene despierto al PC. {0}</value>
+  </data>
+  <data name="Mod.SleepWake.NothingBlockingHeadline" xml:space="preserve">
+    <value>Nada impide que el PC entre en suspensión</value>
+  </data>
+  <data name="Mod.SleepWake.NothingBlockingEmpty" xml:space="preserve">
+    <value>Ninguna aplicación, controlador o servicio está pidiendo a Windows que permanezca despierto.</value>
+  </data>
+  <data name="Mod.SleepWake.BlockersNote" xml:space="preserve">
+    <value>La reproducción multimedia, una descarga, una sesión remota o un controlador con un flujo de audio abierto impiden que el PC se suspenda. Cierre la aplicación o finalice su tarea y compruebe de nuevo.</value>
+  </data>
+  <data name="Mod.SleepWake.WhyDisplay" xml:space="preserve">
+    <value>Pidió a Windows mantener la pantalla encendida</value>
+  </data>
+  <data name="Mod.SleepWake.WhyAwayMode" xml:space="preserve">
+    <value>Pidió a Windows seguir funcionando con la pantalla apagada en lugar de suspenderse</value>
+  </data>
+  <data name="Mod.SleepWake.WhyExecution" xml:space="preserve">
+    <value>Pidió seguir ejecutándose en segundo plano</value>
+  </data>
+  <data name="Mod.SleepWake.WhyLockScreen" xml:space="preserve">
+    <value>Pidió a Windows mantener visible la pantalla de bloqueo</value>
+  </data>
+  <data name="Mod.Sound.OutputReadFailed" xml:space="preserve">
+    <value>No se pudieron leer los dispositivos de sonido de este PC.</value>
+  </data>
+  <data name="Mod.Sound.InputReadFailed" xml:space="preserve">
+    <value>No se pudieron leer los micrófonos de este PC.</value>
+  </data>
+  <data name="Mod.Sound.MicPromptText" xml:space="preserve">
+    <value>Es posible que esté preguntando si esta aplicación puede usar su micrófono. Responda a ese aviso y vuelva a ejecutar la comprobación.</value>
+  </data>
+  <data name="Mod.Sound.LaptopSpeakersMissing" xml:space="preserve">
+    <value>Un portátil tiene altavoces integrados: pueden estar deshabilitados o faltar su controlador.</value>
+  </data>
+  <data name="Mod.Sound.NoDefaultDevice" xml:space="preserve">
+    <value>Windows no tiene un {0} predeterminado, por lo que las aplicaciones pueden no tener adónde enviar el sonido.</value>
+  </data>
+  <data name="Mod.Sound.LowOutputVolume" xml:space="preserve">
+    <value>Muy bajo o silencioso con este volumen.</value>
+  </data>
+  <data name="Mod.Sound.BalanceOff" xml:space="preserve">
+    <value>Un lado suena mucho más bajo que el otro, por lo que puede parecer que un altavoz no funciona.</value>
+  </data>
+  <data name="Mod.Sound.ExclusiveControl" xml:space="preserve">
+    <value>Otra aplicación tiene el control exclusivo de este dispositivo</value>
+  </data>
+  <data name="Mod.Sound.ExclusiveControlDetail" xml:space="preserve">
+    <value>Cierre las aplicaciones de música, grabación o juegos que puedan estar usándolo.</value>
+  </data>
+  <data name="Mod.Sound.DriverProblemDetail" xml:space="preserve">
+    <value>El controlador puede tener un problema: reinicie el dispositivo o actualice su controlador.</value>
+  </data>
+  <data name="Mod.Sound.EnhancementsDetail" xml:space="preserve">
+    <value>Las mejoras de audio del fabricante pueden impedir que un dispositivo se abra: pruebe a desactivarlas.</value>
+  </data>
+  <data name="Mod.Sound.MutedAppsDetail" xml:space="preserve">
+    <value>Estas aplicaciones no emitirán sonido hasta que se reactive su audio en el mezclador de volumen.</value>
+  </data>
+  <data name="Mod.Sound.BluetoothCallMode" xml:space="preserve">
+    <value>El sonido va al modo de llamada de los auriculares</value>
+  </data>
+  <data name="Mod.Sound.BluetoothCallModeDetail" xml:space="preserve">
+    <value>El modo de llamada es mono y suena peor. Elija la salida Estéreo de los auriculares para música y vídeo.</value>
+  </data>
+  <data name="Mod.Sound.DisplayAudioDetail" xml:space="preserve">
+    <value>El sonido solo se reproduce si el monitor o televisor tiene altavoces. Elija otra salida si no escucha nada.</value>
+  </data>
+  <data name="Mod.Sound.MonoAudioDetail" xml:space="preserve">
+    <value>Los canales izquierdo y derecho se mezclan (ajuste de accesibilidad).</value>
+  </data>
+  <data name="Mod.Sound.TurnedOffChoice" xml:space="preserve">
+    <value>Desactivado: actívelo primero.</value>
+  </data>
+  <data name="Mod.Sound.NoSpeakersListed" xml:space="preserve">
+    <value>Windows no muestra ningún altavoz ni auricular.</value>
+  </data>
+  <data name="Mod.Sound.NoAppIdentified" xml:space="preserve">
+    <value>No se pudo identificar ninguna aplicación. Es posible que la aplicación que retiene el dispositivo no aparezca aquí: cierre aplicaciones de música, grabación o juegos.</value>
+  </data>
+  <data name="Mod.Sound.PrivacyConsent" xml:space="preserve">
+    <value>Soy la persona que usa este PC (o ha dado su consentimiento) y quiero activar el acceso a {0}.</value>
+  </data>
+  <data name="Mod.Sound.ServiceDisabled" xml:space="preserve">
+    <value>Está desactivado, por lo que no se puede reproducir sonido.</value>
+  </data>
+  <data name="Mod.Sound.ServiceHung" xml:space="preserve">
+    <value>Está en ejecución, pero no respondió al abrir un dispositivo de sonido.</value>
+  </data>
+  <data name="Mod.SoundCheck.NoSpeaker" xml:space="preserve">
+    <value>No se encontraron altavoces ni auriculares. Use «No se escucha sonido» para averiguar por qué.</value>
+  </data>
+  <data name="Mod.Audio.NoSpeakerAndMic" xml:space="preserve">
+    <value>No se encontraron altavoces ni micrófono.</value>
+  </data>
+  <data name="Mod.Audio.TimedOut" xml:space="preserve">
+    <value>La prueba de audio no terminó a tiempo. Inténtelo de nuevo.</value>
+  </data>
+  <data name="Mod.SpeakerToMic.PlayingTone" xml:space="preserve">
+    <value>Reproduciendo el tono de prueba y escuchando…</value>
+  </data>
+  <data name="Mod.SpeakerToMic.RawMicUnsupported" xml:space="preserve">
+    <value>Este controlador no admite el modo de micrófono sin procesar, por lo que los efectos de sonido de Windows (como la cancelación de eco) pueden haber atenuado el tono.</value>
+  </data>
+  <data name="Mod.UsbPortCheck.ReadFailed" xml:space="preserve">
+    <value>No se pudieron leer los dispositivos USB, por lo que la comprobación de puertos no puede seguirlos: {0}</value>
+  </data>
+  <data name="Mod.Webcam.TimedOut" xml:space="preserve">
+    <value>La prueba de la cámara web no terminó a tiempo. Inténtelo de nuevo.</value>
+  </data>
+  <data name="Mod.WifiConnect.ConnectedWaiting" xml:space="preserve">
+    <value>Conectado a {0}. Esperando una dirección…</value>
+  </data>
+  <data name="Mod.WifiConnect.Pinging" xml:space="preserve">
+    <value>Haciendo ping al router y a internet… quedan {0} s</value>
+  </data>
+  <data name="Mod.WinMaint.HostsDefaultOnly" xml:space="preserve">
+    <value>Solo se encontraron entradas localhost predeterminadas (o comentarios).</value>
+  </data>
+  <data name="Mod.WinMaint.RestoreNeedsAgent" xml:space="preserve">
+    <value>Necesita el Agente para leer los puntos de restauración</value>
+  </data>
+  <data name="Mod.WinMaint.RestoreTightWithLast" xml:space="preserve">
+    <value>El límite de almacenamiento de puntos de restauración es pequeño · último: {0}</value>
+  </data>
+  <data name="Mod.WinMaint.RestoreTightNone" xml:space="preserve">
+    <value>No se encontraron puntos de restauración · límite de almacenamiento pequeño</value>
+  </data>
+  <data name="Mod.WinMaint.LastRestorePoint" xml:space="preserve">
+    <value>Último punto de restauración {0}</value>
+  </data>
+  <data name="Mod.WinMaint.DoptDirect" xml:space="preserve">
+    <value>Descarga las actualizaciones de Windows directamente de Microsoft sin compartirlas con otros PC</value>
+  </data>
+  <data name="Mod.WinMaint.DoptLanAndInternet" xml:space="preserve">
+    <value>Comparte las descargas de Windows Update con PC de su red e internet</value>
+  </data>
+  <data name="Mod.WinMaint.DoptLanDefault" xml:space="preserve">
+    <value>Comparte las descargas de Windows Update con otros PC (solo en la red local de forma predeterminada)</value>
+  </data>
+  <data name="Mod.WinMaint.DoptMode2" xml:space="preserve">
+    <value>PC de mi red local / grupo privado</value>
+  </data>
+  <data name="Mod.WinMaint.DoptMode3" xml:space="preserve">
+    <value>PC de mi red local y PC en internet</value>
+  </data>
+  <data name="Mod.WinMaint.RestoreRequiresAgentNote" xml:space="preserve">
+    <value>Leer el historial de puntos de restauración requiere el Agente.</value>
+  </data>
+  <data name="Mod.WinMemTest.Description" xml:space="preserve">
+    <value>Programa el Diagnóstico de memoria de Windows para probar toda la RAM antes de iniciar Windows y luego informa del resultado tras reiniciar.</value>
+  </data>
+  <data name="Mod.WinMemTest.NotIncludedArm" xml:space="preserve">
+    <value>Windows en este PC no incluye la prueba de memoria al inicio (Windows en Arm la omite).</value>
+  </data>
+  <data name="Mod.WinMemTest.WindowsOnly" xml:space="preserve">
+    <value>El Diagnóstico de memoria de Windows solo está disponible en Windows.</value>
+  </data>
+  <data name="Mod.WinMemTest.Unavailable" xml:space="preserve">
+    <value>El Diagnóstico de memoria de Windows no está disponible en este PC.</value>
+  </data>
+  <data name="Mod.WinMemTest.ScheduledWaiting" xml:space="preserve">
+    <value>El Diagnóstico de memoria de Windows está programado y esperando resultados.</value>
+  </data>
+  <data name="Mod.WinMemTest.NoResultProduced" xml:space="preserve">
+    <value>El Diagnóstico de memoria de Windows programado no produjo ningún resultado.</value>
+  </data>
+  <data name="Mod.WinMemTest.NeedsAgent" xml:space="preserve">
+    <value>Necesita el Agente para programar automáticamente la prueba de memoria al inicio.</value>
+  </data>
+  <data name="Mod.WinMemTest.NoneRecordedYet" xml:space="preserve">
+    <value>Aún no se ha registrado ningún resultado del Diagnóstico de memoria de Windows. Programe una prueba de inicio abajo.</value>
+  </data>
 </root>

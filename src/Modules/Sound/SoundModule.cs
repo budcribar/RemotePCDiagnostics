@@ -138,12 +138,12 @@ public sealed class SoundModule(IAudioStateSource audio, IServiceSource services
         }
         else
         {
-            cards.Add(AreaCard.Failed("audio-output", "Speakers & headphones", "Couldn't read the sound devices on this PC."));
-            cards.Add(AreaCard.Failed("audio-input", "Microphones", "Couldn't read the microphones on this PC."));
+            cards.Add(AreaCard.Failed("audio-output", "Speakers & headphones", CoreText.L("Mod.Sound.OutputReadFailed")));
+            cards.Add(AreaCard.Failed("audio-input", "Microphones", CoreText.L("Mod.Sound.InputReadFailed")));
         }
         cards.Add(ServicesCard(facts, serviceHung, state.Available));
         if (facts.Drivers is { } drivers && cards.Any(c => c.Level != AreaLevel.Error)) cards.Add(DriversCard(drivers));
-        if (cards.All(c => c.Level == AreaLevel.Error)) return AreaReport.Failed("Couldn't check sound on this PC.");
+        if (cards.All(c => c.Level == AreaLevel.Error)) return AreaReport.Failed(CoreText.L("Failure.Sound"));
 
         var problems = cards.SelectMany(c => c.Rows).Where(r => r.Level >= AreaLevel.Warning).ToList();
         // A card that couldn't be read is a warning, as in the other checks: "No sound problems found" would claim devices nobody read.
@@ -164,7 +164,7 @@ public sealed class SoundModule(IAudioStateSource audio, IServiceSource services
 
     private static string Percent(double v) => $"{Math.Round(v * 100):0}%";
 
-    public const string MicPromptText = "It may be asking whether this app can use your microphone. Answer that prompt, then run the check again.";
+    public static string MicPromptText => CoreText.L("Mod.Sound.MicPromptText");
 
     private static AreaCard FlowCard(AudioState state, SoundFacts facts, AudioFlow flow, IReadOnlyList<(AudioDriver Driver, string Vendor)> generic)
     {
@@ -186,10 +186,10 @@ public sealed class SoundModule(IAudioStateSource audio, IServiceSource services
         {
             var missingLevel = output ? facts.HasBattery == true ? AreaLevel.Warning : AreaLevel.Neutral : AreaLevel.Neutral;
             rows.Add(Row(missingLevel, "Default device", output ? "No speakers or headphones found" : "No microphone found",
-                output && facts.HasBattery == true ? "A laptop has built-in speakers: they may be disabled or their driver may be missing." : ""));
+                output && facts.HasBattery == true ? CoreText.L("Mod.Sound.LaptopSpeakersMissing") : ""));
         }
         else if (def is null)
-            rows.Add(Row(AreaLevel.Warning, "Default device", "No default device", $"Windows has no default {thing}, so apps may have nowhere to send sound.", "default", Pick()));
+            rows.Add(Row(AreaLevel.Warning, "Default device", "No default device", CoreText.L("Mod.Sound.NoDefaultDevice", thing), "default", Pick()));
         else
         {
             var calls = active.FirstOrDefault(e => e.IsDefaultForCalls);
@@ -227,13 +227,13 @@ public sealed class SoundModule(IAudioStateSource audio, IServiceSource services
             if (def.Volume is { } v)
                 rows.Add(v < low
                     ? Row(AreaLevel.Warning, output ? "Low volume" : "Low microphone level", $"{Percent(v)}",
-                        output ? "Very quiet or silent at this volume." : "Others may not hear you at this level.", "volume",
+                        output ? CoreText.L("Mod.Sound.LowOutputVolume") : "Others may not hear you at this level.", "volume",
                         [new AreaAction(RemediationKind.RaiseAudioVolume, output ? "Raise volume to 50%" : "Raise level to 80%", def.Id, def.Name)])
                     : Row(AreaLevel.Ok, output ? "Low volume" : "Low microphone level", NoIssues, Percent(v)));
             if (output && def.Balance is { } bal)
                 rows.Add(def.BalanceOff
                     ? Row(AreaLevel.Warning, "Balance", $"Left {Percent(bal.Left)}, right {Percent(bal.Right)}",
-                        "One side is much quieter than the other, so it may sound like a speaker is dead.", "balance",
+                        CoreText.L("Mod.Sound.BalanceOff"), "balance",
                         [new AreaAction(RemediationKind.EvenAudioBalance, "Even out balance", def.Id, def.Name)])
                     : Row(AreaLevel.Ok, "Balance", NoIssues, $"Left {Percent(bal.Left)}, right {Percent(bal.Right)}"));
         }
@@ -243,12 +243,12 @@ public sealed class SoundModule(IAudioStateSource audio, IServiceSource services
             rows.Add(def.Probe switch
             {
                 AudioProbeOutcome.Ok => Row(AreaLevel.Ok, "Device responds", NoIssues),
-                AudioProbeOutcome.DeviceInUse => Row(AreaLevel.Warning, "Device responds", "Another app has exclusive control of this device",
-                    "Close music, recording or game apps that may have taken it over.", "busy", [Busy(state, def)]),
+                AudioProbeOutcome.DeviceInUse => Row(AreaLevel.Warning, "Device responds", CoreText.L("Mod.Sound.ExclusiveControl"),
+                    CoreText.L("Mod.Sound.ExclusiveControlDetail"), "busy", [Busy(state, def)]),
                 AudioProbeOutcome.TimedOut when AudioFixService.MicPromptLikely(state, def) => Row(AreaLevel.Warning, "Device responds", "Windows didn't answer", MicPromptText),
                 AudioProbeOutcome.TimedOut or AudioProbeOutcome.ServiceNotRunning => Row(AreaLevel.Warning, "Device responds", "Windows Audio isn't answering",
                     "See Windows Audio services below."),
-                _ => Row(AreaLevel.Warning, "Device responds", "Windows couldn't open this device", "The driver may have a problem: restart the device or update its driver."),
+                _ => Row(AreaLevel.Warning, "Device responds", "Windows couldn't open this device", CoreText.L("Mod.Sound.DriverProblemDetail")),
             });
 
         // Format and enhancements
@@ -270,7 +270,7 @@ public sealed class SoundModule(IAudioStateSource audio, IServiceSource services
                 : probeFailed ? [new AreaAction(RemediationKind.ToggleAudioEnhancements, "Turn enhancements off", $"{def.Id}|{AudioTargets.Off}", def.Name)]
                 : null;
             rows.Add(Row(!fxOff && probeFailed ? AreaLevel.Warning : AreaLevel.Neutral, "Audio enhancements", fxOff ? "Off" : "On",
-                !fxOff && probeFailed ? "Sound makers' enhancements can stop a device from opening: try turning them off." : "", "sysfx", fx));
+                !fxOff && probeFailed ? CoreText.L("Mod.Sound.EnhancementsDetail") : "", "sysfx", fx));
         }
 
         // Device Manager problems on sound hardware
@@ -303,18 +303,18 @@ public sealed class SoundModule(IAudioStateSource audio, IServiceSource services
             var muted = outputs.Where(x => x.Muted).GroupBy(x => x.ProcessName, StringComparer.OrdinalIgnoreCase).Select(g => g.First()).ToList();
             rows.Add(muted.Count > 0
                 ? Row(AreaLevel.Neutral, "App muted in Volume mixer", string.Join(", ", muted.Select(x => x.ProcessName)),
-                    "These apps won't make sound until they're unmuted in the Volume mixer.", "apps-muted",
+                    CoreText.L("Mod.Sound.MutedAppsDetail"), "apps-muted",
                     muted.Where(x => x.EndpointId.Length > 0 && Core.Session.AgentScripts.IsProcessName(x.ProcessName))
                         .Select(x => new AreaAction(RemediationKind.UnmuteAudioSession, $"Unmute {x.ProcessName}", $"{x.EndpointId}|{x.ProcessName}", x.ProcessName)).ToList() is { Count: > 0 } un ? un : null)
                 : Row(AreaLevel.Ok, "App muted in Volume mixer", NoIssues));
             if (def is not null && def.IsBluetoothHandsFree)
-                rows.Add(Row(AreaLevel.Neutral, "Bluetooth call mode", "Sound is going to the headset's call mode",
-                    "Call mode is mono and sounds worse. Pick the headset's Stereo output for music and video.", "bluetooth-call", Pick()));
+                rows.Add(Row(AreaLevel.Neutral, "Bluetooth call mode", CoreText.L("Mod.Sound.BluetoothCallMode"),
+                    CoreText.L("Mod.Sound.BluetoothCallModeDetail"), "bluetooth-call", Pick()));
             if (def is not null && def.IsDisplayAudio && active.Any(e => !e.IsDisplayAudio))
                 rows.Add(Row(AreaLevel.Neutral, "Sound goes to a monitor", def.Name,
-                    "Sound only plays if the monitor or TV has speakers. Pick another output if you hear nothing.", "display-audio", Pick()));
+                    CoreText.L("Mod.Sound.DisplayAudioDetail"), "display-audio", Pick()));
             if (facts.MonoAudio == true)
-                rows.Add(Row(AreaLevel.Neutral, "Mono audio", "On", "Left and right are mixed together (accessibility setting).", "mono",
+                rows.Add(Row(AreaLevel.Neutral, "Mono audio", "On", CoreText.L("Mod.Sound.MonoAudioDetail"), "mono",
                     [new AreaAction(RemediationKind.OpenSettings, "Open Audio accessibility", "ms-settings:easeofaccess-audio", "Settings (Audio)")]));
         }
         else if (facts.MicPrivacy is { } priv)
@@ -356,7 +356,7 @@ public sealed class SoundModule(IAudioStateSource audio, IServiceSource services
             .ThenBy(e => e.Name, StringComparer.CurrentCultureIgnoreCase)
             .Select(e => new AreaChoice(e.Id, e.Name, ChoiceDetail(e), e.State switch
             {
-                AudioEndpointState.Disabled => "Turned off: turn it on first.",
+                AudioEndpointState.Disabled => CoreText.L("Mod.Sound.TurnedOffChoice"),
                 AudioEndpointState.Unplugged => $"{e.FriendlyState}: {e.Reconnect}",
                 _ => null,
             })).ToList();
@@ -365,7 +365,7 @@ public sealed class SoundModule(IAudioStateSource audio, IServiceSource services
         {
             Choices = list,
             Option = new AreaChoiceOption("Also use for calls", AudioTargets.CallsSuffix),
-            EmptyChoicesText = output ? "Windows doesn't list any speakers or headphones." : "Windows doesn't list any microphones.",
+            EmptyChoicesText = output ? CoreText.L("Mod.Sound.NoSpeakersListed") : "Windows doesn't list any microphones.",
         };
     }
 
@@ -399,7 +399,7 @@ public sealed class SoundModule(IAudioStateSource audio, IServiceSource services
         return new AreaAction(RemediationKind.CloseAudioHolder, "Close the app", device.Id, device.Name)
         {
             Choices = apps,
-            EmptyChoicesText = "No app could be identified. The app holding the device may not show up here: close music, recording or game apps.",
+            EmptyChoicesText = CoreText.L("Mod.Sound.NoAppIdentified"),
         };
     }
 
@@ -410,7 +410,7 @@ public sealed class SoundModule(IAudioStateSource audio, IServiceSource services
         return new AreaAction(RemediationKind.AllowCapturePrivacy, $"Turn on {thing} access", capability, $"{CapturePrivacy.Thing(capability)} access",
             string.Join(", ", CapturePrivacy.OffNames(off, CapturePrivacy.Thing(capability))))
         {
-            Consent = $"I'm the person using this PC (or they agreed) and I want {thing} access turned on.",
+            Consent = CoreText.L("Mod.Sound.PrivacyConsent", thing),
         };
     }
 
@@ -484,7 +484,7 @@ public sealed class SoundModule(IAudioStateSource audio, IServiceSource services
             var now = later ?? s;
             AreaRow row;
             if (now.IsDisabled)
-                row = new(AreaLevel.Warning, [label, "Disabled", "It's turned off, so no sound can play."], Key: name,
+                row = new(AreaLevel.Warning, [label, "Disabled", CoreText.L("Mod.Sound.ServiceDisabled")], Key: name,
                     Actions: Fix(RemediationKind.SetAudioServicesAutomatic, "Turn Windows Audio back on"));
             else if (stuck)
                 row = new(AreaLevel.Warning, [label, "Not responding", $"Stuck {now.FriendlyStatus.ToLowerInvariant()}."], Key: name,
@@ -493,7 +493,7 @@ public sealed class SoundModule(IAudioStateSource audio, IServiceSource services
                 row = new(AreaLevel.Warning, [label, "Not running", name == AudioSrv ? "No sound can play until it's started." : "Windows Audio needs it to run."], Key: name,
                     Actions: anyDisabled ? null : Fix(RemediationKind.StartAudioServices, "Start Windows Audio"));
             else if (serviceHung && now.IsRunning)
-                row = new(AreaLevel.Warning, [label, "Not responding", "It's running but didn't answer when a sound device was opened."], Key: name,
+                row = new(AreaLevel.Warning, [label, "Not responding", CoreText.L("Mod.Sound.ServiceHung")], Key: name,
                     // One restart button: Windows Audio's row (the restart goes on to the Endpoint Builder only if that doesn't help).
                     Actions: anyDisabled || name != AudioSrv ? null : Fix(RemediationKind.RestartAudioServices, "Restart Windows Audio"));
             else

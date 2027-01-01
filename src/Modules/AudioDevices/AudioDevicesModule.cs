@@ -36,7 +36,7 @@ public sealed class AudioDevicesModule(IAudioIo io, ILogger? log = null, IAudioS
         else
         {
             var plain = Io.ListDevices();
-            report = AudioDevicesTest.FromDevices(plain, plain.Count == 0 ? s?.Error : "Only the connected devices are listed: their state couldn't be read.");
+            report = AudioDevicesTest.FromDevices(plain, plain.Count == 0 ? s?.Error : global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.AudioDevices.StateUnreadable"));
         }
         _report = report;
         Log($"{Name}: {report.Outputs.Count()} outputs, {report.Inputs.Count()} inputs, {report.Untested} to test");
@@ -83,18 +83,20 @@ public sealed class AudioDevicesModule(IAudioIo io, ILogger? log = null, IAudioS
                     var channels = 0;
                     foreach (var side in new[] { AudioChannel.Left, AudioChannel.Right })
                     {
-                        Running(side == AudioChannel.Left ? $"Playing on the left of {row.Name}…" : $"Playing on the right of {row.Name}…");
+                        Running(side == AudioChannel.Left
+                            ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.AudioDevices.PlayingLeft", row.Name)
+                            : global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.AudioDevices.PlayingRight", row.Name));
                         channels = await Io.PlayOnChannelAsync(new PlayChannelRequest(outputId, chime, SampleRate, side), ct).ConfigureAwait(false);
                         if (side == AudioChannel.Left) await Task.Delay(SoundCheck.Gap, ct).ConfigureAwait(false);
                     }
                     Log($"{Name}: played left and right on '{row.Name}' ({channels} channels)");
                     return Publish(row with { Channels = channels, Heard = null, Outcome = AudioDeviceOutcome.NotTested, Result = "Waiting for answer",
-                        Hint = channels == 1 ? "This device has one channel, so the sound played the same both times." : null });
+                        Hint = channels == 1 ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.AudioDevices.OneChannelHint") : null });
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException)
                 {
                     LogWarn($"{Name}: playing on '{row.Name}' failed: {ex.Message}");
-                    return Publish(row with { Outcome = AudioDeviceOutcome.Failed, Result = "Couldn't play", Hint = ex is AudioDeviceException ? $"Couldn't use it: {ex.Message}." : "Couldn't play the test sound on it." });
+                    return Publish(row with { Outcome = AudioDeviceOutcome.Failed, Result = "Couldn't play", Hint = ex is AudioDeviceException ? $"Couldn't use it: {ex.Message}." : global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.AudioDevices.PlayFailedHint") });
                 }
             }, cancellationToken).ConfigureAwait(false);
         }
@@ -128,7 +130,7 @@ public sealed class AudioDevicesModule(IAudioIo io, ILogger? log = null, IAudioS
                 try { privacy = Io.IsMicrophoneBlockedByPrivacy(); } catch { }
                 try
                 {
-                    Running($"Recording from {row.Name}: say a few words…");
+                    Running(global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.AudioDevices.Recording", row.Name));
                     var rec = await Io.RecordAsync(new RecordRequest(inputId, AudioDevicesTest.RecordLength, db => { LiveLevelDbfs = db; LevelChanged?.Invoke(); }), ct).ConfigureAwait(false);
                     lock (_recordings) _recordings[inputId] = rec;
                     var level = AudioDevicesTest.Measure(rec.Samples, rec.SampleRate);
@@ -163,7 +165,7 @@ public sealed class AudioDevicesModule(IAudioIo io, ILogger? log = null, IAudioS
             {
                 try
                 {
-                    Running($"Playing back the recording from {row.Name}…");
+                    Running(global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.AudioDevices.PlayingBack", row.Name));
                     await Io.PlaySamplesAsync(new PlaySamplesRequest(outputId, rec.Samples, rec.SampleRate), ct).ConfigureAwait(false);
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException) { LogWarn($"{Name}: play back failed: {ex.Message}"); }

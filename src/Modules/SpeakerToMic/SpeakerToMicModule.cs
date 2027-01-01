@@ -24,7 +24,7 @@ public sealed class SpeakerToMicModule(IAudioIo io, ILogger? log = null, IAudioS
         {
             Log($"{Name}: skipped, output={(output is null ? "none" : output.Name)} input={(input is null ? "none" : input.Name)}");
             var none = new SpeakerToMicReport(AudioVerdict.NoDevice, output?.Name ?? "None found", input?.Name ?? "None found", ToneMeasurement.Empty, null, FrequencyHz, Settings.HalfDuplex, false,
-                output is null && input is null ? "No speaker and no microphone were found." : output is null ? "No speaker / audio output was found." : "No microphone was found.");
+                output is null && input is null ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.Audio.NoSpeakerAndMic") : output is null ? "No speaker / audio output was found." : "No microphone was found.");
             return Result(none);
         }
         if (await PreCheckAsync(output, input, ct).ConfigureAwait(false) is { } blocked)
@@ -36,7 +36,7 @@ public sealed class SpeakerToMicModule(IAudioIo io, ILogger? log = null, IAudioS
         var privacy = SafePrivacy();
         var tone = AudioMath.GenerateTone(FrequencyHz, SampleRate, ToneDuration, AudioMath.MaxToneDbfs, Fade);
         var req = new PlayCaptureRequest(output.Id, input.Id, tone, SampleRate, Settings.HalfDuplex, true, TimeSpan.FromMilliseconds(300), TimeSpan.FromMilliseconds(500));
-        progress?.Report("Playing the test tone and listening…");
+        progress?.Report(global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.SpeakerToMic.PlayingTone"));
         Log($"{Name}: start out='{output.Name}' in='{input.Name}' halfDuplex={Settings.HalfDuplex} privacyDeny={privacy}");
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
         timeout.CancelAfter(Timeout);
@@ -46,7 +46,7 @@ public sealed class SpeakerToMicModule(IAudioIo io, ILogger? log = null, IAudioS
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {
             LogWarn($"{Name}: timed out after {sw.ElapsedMilliseconds} ms");
-            return new DiagnosticResult(Name, DiagnosticStatus.Error, "The audio test didn't finish in time. Please try again.", DateTimeOffset.Now);
+            return new DiagnosticResult(Name, DiagnosticStatus.Error, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.Audio.TimedOut"), DateTimeOffset.Now);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -67,7 +67,7 @@ public sealed class SpeakerToMicModule(IAudioIo io, ILogger? log = null, IAudioS
         // A privacy block on desktop apps can show up as pure digital silence rather than an error.
         var denied = privacyDeny && mic.DigitalSilence;
         var verdict = AudioVerdicts.Decide(loop?.ToneDetected, mic.ToneDetected, mic.Clipped, denied);
-        var notice = cap.RawMicApplied ? null : "Raw microphone mode isn't supported by this driver, so Windows sound effects (such as echo cancellation) may have softened the tone.";
+        var notice = cap.RawMicApplied ? null : global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.SpeakerToMic.RawMicUnsupported");
         if (cap.Note is { Length: > 0 } n) notice = notice is null ? n : notice + " " + n;
         return new SpeakerToMicReport(verdict, output, input, mic, loop, FrequencyHz, halfDuplex, cap.RawMicApplied, notice);
     }

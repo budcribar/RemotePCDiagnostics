@@ -47,8 +47,8 @@ public sealed class EthernetPortModule(INicHardwareSource hardware, IEthernetPor
             if (waited >= _linkWindow) break;
             var left = _linkWindow - waited;
             progress?.Report(mode == EthernetPortMode.Loopback
-                ? $"Plug the loopback plug into {port.Name}… ({left.TotalSeconds:0} s left)"
-                : $"Plug a network cable into {port.Name}… ({left.TotalSeconds:0} s left)");
+                ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.EthernetPort.PlugLoopback", port.Name, $"{left.TotalSeconds:0}")
+                : global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.EthernetPort.PlugCable", port.Name, $"{left.TotalSeconds:0}"));
             await _delay(Poll, ct).ConfigureAwait(false);
         }
         var linkWait = Math.Round(Stopwatch.GetElapsedTime(started).TotalSeconds, 1);
@@ -57,7 +57,7 @@ public sealed class EthernetPortModule(INicHardwareSource hardware, IEthernetPor
             Log($"{Name}: no link on '{port.Description}' after {linkWait} s (mode {mode})");
             return ToResult(Empty(EthernetPortOutcome.NoCable, mode, port.Name, port.Description) with { LinkWaitSeconds = linkWait });
         }
-        progress?.Report($"Link up on {port.Name} at {NetworkAdapter.FormatSpeed(link.SpeedBps)}. Waiting for an address…");
+        progress?.Report(global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.EthernetPort.LinkUpWaiting", port.Name, NetworkAdapter.FormatSpeed(link.SpeedBps)));
 
         // 2. An address: a DHCP lease from the network, or the 169.254 one Windows picks on a plug when no DHCP server answers.
         var addressWindow = mode == EthernetPortMode.Loopback && io.LoopbackAddressWait is { } wait ? wait : AddressWindow;
@@ -84,7 +84,7 @@ public sealed class EthernetPortModule(INicHardwareSource hardware, IEthernetPor
             var withAddress = link.Ipv4 is not null && link.Mask is not null;
             if (!withAddress && link.Ipv4 is not null)
                 return ToResult(report with { Outcome = EthernetPortOutcome.Failed, FramesSent = 0, FramesCountedOut = 0, FramesCountedIn = 0 });
-            progress?.Report($"Sending {LoopbackFrames} test frames through the loopback plug…");
+            progress?.Report(global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.EthernetPort.SendingFrames", LoopbackFrames));
             var before = io.Read(port.Name) ?? link;
             // No address (Linux on a plug): the frames go out from the port's IPv6 link-local address instead.
             var sent = withAddress ? io.SendBroadcasts(link.Ipv4!, link.Mask!, LoopbackFrames) : io.SendLinkLocal(port.Name, LoopbackFrames);
@@ -98,7 +98,7 @@ public sealed class EthernetPortModule(INicHardwareSource hardware, IEthernetPor
             return ToResult(report with { Outcome = JudgeLoopback(sent, outCount, inCount), FramesSent = sent, FramesCountedOut = outCount, FramesCountedIn = inCount });
         }
 
-        progress?.Report($"Pinging this PC's own address and the DHCP server on {port.Name}…");
+        progress?.Report(global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.EthernetPort.Pinging", port.Name));
         var pings = await probe.ProbeAsync(port.Name, ct).ConfigureAwait(false);
         Log($"{Name}: pings {string.Join(", ", pings.Select(p => $"{p.Target} {p.Replies}/{p.Sent}"))}");
         var own = pings.FirstOrDefault(p => p.Target == "Own address");

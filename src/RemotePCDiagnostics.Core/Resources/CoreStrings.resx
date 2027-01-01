@@ -4013,4 +4013,673 @@ Undoing needs administrator approval. Run --undo-all again and choose Yes when W
   <data name="Wsl.ShutdownConfirm" xml:space="preserve">
     <value>Shut down Linux on this PC (WSL)? This closes everything running in it, including Docker, and unsaved work is lost. Claude or Codex tasks that use it stop until it starts again.</value>
   </data>
+  <data name="Mod.AudioDevices.StateUnreadable" xml:space="preserve">
+    <value>Only the connected devices are listed: their state couldn&apos;t be read.</value>
+  </data>
+  <data name="Mod.AudioDevices.PlayingLeft" xml:space="preserve">
+    <value>Playing on the left of {0}…</value>
+  </data>
+  <data name="Mod.AudioDevices.PlayingRight" xml:space="preserve">
+    <value>Playing on the right of {0}…</value>
+  </data>
+  <data name="Mod.AudioDevices.OneChannelHint" xml:space="preserve">
+    <value>This device has one channel, so the sound played the same both times.</value>
+  </data>
+  <data name="Mod.AudioDevices.PlayFailedHint" xml:space="preserve">
+    <value>Couldn&apos;t play the test sound on it.</value>
+  </data>
+  <data name="Mod.AudioDevices.Recording" xml:space="preserve">
+    <value>Recording from {0}: say a few words…</value>
+  </data>
+  <data name="Mod.AudioDevices.PlayingBack" xml:space="preserve">
+    <value>Playing back the recording from {0}…</value>
+  </data>
+  <data name="Mod.Battery.PluggedInWearMeta" xml:space="preserve">
+    <value>A PC that stays plugged in wears its battery out faster at 100%</value>
+  </data>
+  <data name="Mod.Battery.HpChargeLimitNote" xml:space="preserve">
+    <value>HP&apos;s BIOS can stop charging at about 80%, which keeps a battery that&apos;s usually plugged in healthy for longer. It takes effect after a restart.</value>
+  </data>
+  <data name="Mod.Battery.AcMaxCpuConfigured" xml:space="preserve">
+    <value>Configured maximum processor state on AC is {0}%</value>
+  </data>
+  <data name="Mod.Battery.HeldBackNote" xml:space="preserve">
+    <value>The processor is being held back while plugged in (weak charger, dock or heat).</value>
+  </data>
+  <data name="Mod.Battery.GroupPolicyNote" xml:space="preserve">
+    <value>This setting is controlled by Group Policy and cannot be edited here.</value>
+  </data>
+  <data name="Mod.Battery.PowerSaverMeta" xml:space="preserve">
+    <value>Power saver reduces CPU speed to save battery</value>
+  </data>
+  <data name="Mod.Battery.HeldBackMeta" xml:space="preserve">
+    <value>Processor held back while plugged in</value>
+  </data>
+  <data name="Mod.Battery.FirmwareChargeThresholdMeta" xml:space="preserve">
+    <value>Set by firmware / kernel battery charge threshold</value>
+  </data>
+  <data name="Mod.Bios.ServiceUnavailable" xml:space="preserve">
+    <value>BIOS update service is not available in this session.</value>
+  </data>
+  <data name="Mod.Bios.ManualInstallNote" xml:space="preserve">
+    <value>Automated installation is not supported for this vendor; download and install the BIOS update from the manufacturer&apos;s support page.</value>
+  </data>
+  <data name="Mod.Bios.NoCatalogHeadline" xml:space="preserve">
+    <value>No automated catalog for this model</value>
+  </data>
+  <data name="Mod.Bios.NoCatalogMeta" xml:space="preserve">
+    <value>No automated {0} BIOS catalog entry for this hardware.</value>
+  </data>
+  <data name="Mod.Bios.NoCatalogSummary" xml:space="preserve">
+    <value>BIOS {0} (no automated vendor catalog)</value>
+  </data>
+  <data name="Mod.Bios.OfflineHeadline" xml:space="preserve">
+    <value>Offline — couldn&apos;t check for updates</value>
+  </data>
+  <data name="Mod.Bios.OfflineMeta" xml:space="preserve">
+    <value>No internet connection to reach the vendor catalog.</value>
+  </data>
+  <data name="Mod.Bios.OfflineSummary" xml:space="preserve">
+    <value>BIOS {0} (offline — couldn&apos;t check for updates)</value>
+  </data>
+  <data name="Mod.Bios.ProviderUnavailableMeta" xml:space="preserve">
+    <value>Could not reach the {0} BIOS catalog.</value>
+  </data>
+  <data name="Mod.Bios.UnknownLatestMeta" xml:space="preserve">
+    <value>Could not determine the latest BIOS version.</value>
+  </data>
+  <data name="Mod.Bios.UpdateAvailableSummary" xml:space="preserve">
+    <value>BIOS update available: {0} → {1}{2}</value>
+  </data>
+  <data name="Mod.Stress.StoppedBeforeFinished" xml:space="preserve">
+    <value>The test was stopped before it finished.</value>
+  </data>
+  <data name="Mod.CpuStress.ExplainPassed" xml:space="preserve">
+    <value>Your processor ran at full load without mistakes or slowing down.</value>
+  </data>
+  <data name="Mod.CpuStress.ExplainOverheated" xml:space="preserve">
+    <value>The test stopped early to protect your PC. Check that the fans are spinning and the vents aren&apos;t blocked.</value>
+  </data>
+  <data name="Mod.CpuStress.ExplainErrors" xml:space="preserve">
+    <value>Your processor gave wrong answers under load. This can mean overheating, unstable overclocking or a hardware fault.</value>
+  </data>
+  <data name="Mod.CpuStress.ExplainThrottled" xml:space="preserve">
+    <value>Your processor got noticeably slower as the test went on. This usually means it&apos;s running hot.</value>
+  </data>
+  <data name="Mod.CpuStress.ExplainThrottledPct" xml:space="preserve">
+    <value>Your processor got noticeably slower as the test went on (about {0}% slower). This usually means it&apos;s running hot.</value>
+  </data>
+  <data name="Mod.CpuStress.FaultyOneCore" xml:space="preserve">
+    <value>All of them came from {0}, which points to that core.</value>
+  </data>
+  <data name="Mod.CpuStress.FaultyManyCores" xml:space="preserve">
+    <value>They came from {0} different cores, which points to heat, power or overclocking rather than one bad core.</value>
+  </data>
+  <data name="Mod.DevSetup.SkippedMeta" xml:space="preserve">
+    <value>Skipped automatically because no developer SDKs or compilers were detected on this PC.</value>
+  </data>
+  <data name="Mod.DevSetup.ToolchainsEmptyMeta" xml:space="preserve">
+    <value>Installed compilers and SDKs appear here automatically; absent languages stay hidden.</value>
+  </data>
+  <data name="Mod.DevSetup.CSharpSdkOldSummary" xml:space="preserve">
+    <value>C# SDK older than the clean-build benchmark needs</value>
+  </data>
+  <data name="Mod.DevSetup.LowDiskMeta" xml:space="preserve">
+    <value>Below the {0} GB floor for clean-build benchmarks (builds will report &quot;could not run&quot;).</value>
+  </data>
+  <data name="Mod.DevSetup.EnoughDiskMeta" xml:space="preserve">
+    <value>Enough free space for clean-build benchmarks.</value>
+  </data>
+  <data name="Mod.DevSetup.DefenderActiveUnreadable" xml:space="preserve">
+    <value>Real-time protection on (exclusions not readable)</value>
+  </data>
+  <data name="Mod.DevSetup.DefenderInactiveUnreadable" xml:space="preserve">
+    <value>Defender not active (exclusions not readable)</value>
+  </data>
+  <data name="Mod.DevSetup.DefenderActiveExclusions" xml:space="preserve">
+    <value>Real-time protection on ({0} path, {1} process exclusions)</value>
+  </data>
+  <data name="Mod.DevSetup.DefenderDevDriveMeta" xml:space="preserve">
+    <value>Build on a Dev Drive: Defender&apos;s performance mode covers it without folder exclusions.</value>
+  </data>
+  <data name="Mod.DevSetup.DefenderOtherAvMeta" xml:space="preserve">
+    <value>Another antivirus or passive mode is active.</value>
+  </data>
+  <data name="Mod.DevSetup.DevDriveUnsupportedHeadline" xml:space="preserve">
+    <value>Dev Drive not available on this Windows version</value>
+  </data>
+  <data name="Mod.DevSetup.DevDriveUnsupportedMeta" xml:space="preserve">
+    <value>Windows 11 (build 22621.2338 or later) is required for Dev Drive.</value>
+  </data>
+  <data name="Mod.DevSetup.DevDrivePerfModeMeta" xml:space="preserve">
+    <value>Defender performance mode is active on this Dev Drive.</value>
+  </data>
+  <data name="Mod.DevSetup.DevDriveFormattedMeta" xml:space="preserve">
+    <value>Volume is formatted as a Windows Dev Drive.</value>
+  </data>
+  <data name="Mod.DevSetup.DevDriveNotUsedMeta" xml:space="preserve">
+    <value>Dev Drive not used; the opt-in test can show how much it would help.</value>
+  </data>
+  <data name="Mod.DevSetup.OnDevDriveMoveByHand" xml:space="preserve">
+    <value>On Dev Drive (move by hand)</value>
+  </data>
+  <data name="Mod.DevSetup.CachesOnDevDriveHeadline" xml:space="preserve">
+    <value>Detected package caches are on the Dev Drive</value>
+  </data>
+  <data name="Mod.DevSetup.CachesDevDriveMeta" xml:space="preserve">
+    <value>Moving pure package caches to a Dev Drive avoids Defender overhead without adding antivirus exclusions. CARGO_HOME and GRADLE_USER_HOME stay info-only.</value>
+  </data>
+  <data name="Mod.DevSetup.CachesStandardMeta" xml:space="preserve">
+    <value>Package caches live on standard volumes until a Dev Drive is available.</value>
+  </data>
+  <data name="Mod.DevSetup.LongPathsDetail" xml:space="preserve">
+    <value>Enabling LongPathsEnabled avoids 260-character path errors in deep node_modules / C++ / NuGet trees.</value>
+  </data>
+  <data name="Mod.DevSetup.SystemSettingsMeta" xml:space="preserve">
+    <value>Read-only check of Windows long paths and WSL 2 memory configuration.</value>
+  </data>
+  <data name="Mod.DevSetup.PowerSaverMeta" xml:space="preserve">
+    <value>Power saver throttles build speed. Switch to the Balanced power plan for comparable scores.</value>
+  </data>
+  <data name="Mod.DevSetup.OnBatteryMeta" xml:space="preserve">
+    <value>Running on battery. A comparable developer benchmark score wants the PC plugged in.</value>
+  </data>
+  <data name="Mod.DevSetup.PowerReadyMeta" xml:space="preserve">
+    <value>Ready for comparable developer benchmark runs.</value>
+  </data>
+  <data name="Mod.DeviceDrivers.NoProblemsMeta" xml:space="preserve">
+    <value>No Device Manager errors or missing drivers</value>
+  </data>
+  <data name="Mod.DeviceDrivers.NoProblemsEmpty" xml:space="preserve">
+    <value>No devices with problems were reported by Windows.</value>
+  </data>
+  <data name="Mod.DisplayCheck.ReadFailed" xml:space="preserve">
+    <value>The displays couldn&apos;t be read, so the output check can&apos;t follow them: {0}</value>
+  </data>
+  <data name="Mod.EthernetPort.PlugLoopback" xml:space="preserve">
+    <value>Plug the loopback plug into {0}… ({1} s left)</value>
+  </data>
+  <data name="Mod.EthernetPort.PlugCable" xml:space="preserve">
+    <value>Plug a network cable into {0}… ({1} s left)</value>
+  </data>
+  <data name="Mod.EthernetPort.LinkUpWaiting" xml:space="preserve">
+    <value>Link up on {0} at {1}. Waiting for an address…</value>
+  </data>
+  <data name="Mod.EthernetPort.SendingFrames" xml:space="preserve">
+    <value>Sending {0} test frames through the loopback plug…</value>
+  </data>
+  <data name="Mod.EthernetPort.Pinging" xml:space="preserve">
+    <value>Pinging this PC&apos;s own address and the DHCP server on {0}…</value>
+  </data>
+  <data name="Mod.EventLog.CriticalNote" xml:space="preserve">
+    <value>Critical problems often mean Windows shut down or restarted unexpectedly (for example a power loss or a crash).</value>
+  </data>
+  <data name="Mod.EventLog.ErrorsNote" xml:space="preserve">
+    <value>Most PCs log some errors; they only matter if they repeat or match a problem you&apos;re seeing. Identical errors are grouped; click a row for the full message.</value>
+  </data>
+  <data name="Mod.EventLog.BenignNote" xml:space="preserve">
+    <value>Known Windows and .NET log entries that usually don&apos;t affect apps or stability. Use &quot;Mark group as reviewed&quot; to clear them all at once.</value>
+  </data>
+  <data name="Mod.EventLog.SourcesNote" xml:space="preserve">
+    <value>Click a source to see what it reported.</value>
+  </data>
+  <data name="Mod.EventLog.NoErrorsDays" xml:space="preserve">
+    <value>No errors in the last {0} days</value>
+  </data>
+  <data name="Mod.EventAdvice.Tpm1795" xml:space="preserve">
+    <value>The PC&apos;s firmware refused the update. Windows tries again at the next restart; a BIOS update from the PC maker usually fixes it.</value>
+  </data>
+  <data name="Mod.EventAdvice.Tpm1796" xml:space="preserve">
+    <value>The update hit an unexpected error. Windows tries again at the next restart; if it keeps failing, update the BIOS.</value>
+  </data>
+  <data name="Mod.EventAdvice.Tpm1802" xml:space="preserve">
+    <value>Windows held the update back on purpose because this PC&apos;s firmware has a known problem with it. The fix is a BIOS update from the PC maker that addresses it; Windows applies the certificates by itself after that.</value>
+  </data>
+  <data name="Mod.EventAdvice.Tpm1803" xml:space="preserve">
+    <value>The PC maker hasn&apos;t supplied the signed key Windows needs for this model. Only a BIOS update from the PC maker can fix it.</value>
+  </data>
+  <data name="Mod.EventAdvice.VolsnapLimit" xml:space="preserve">
+    <value>Windows threw away restore points because the space set aside for them hit its limit.</value>
+  </data>
+  <data name="Mod.EventAdvice.VolsnapGrow" xml:space="preserve">
+    <value>Windows threw away restore points because their storage couldn&apos;t grow fast enough, usually during heavy disk use (an update or a large copy). A bigger limit makes this less likely.</value>
+  </data>
+  <data name="Mod.EventAdvice.VolsnapMeaning" xml:space="preserve">
+    <value>What it means: {0} Files and apps are not affected, but System Restore has fewer points to go back to.</value>
+  </data>
+  <data name="Mod.GpuStress.CpuLimitLabel" xml:space="preserve">
+    <value>CPU / package limit (100 °C)</value>
+  </data>
+  <data name="Mod.MemoryTest.LowMemHeadline" xml:space="preserve">
+    <value>Couldn&apos;t run: not enough free memory</value>
+  </data>
+  <data name="Mod.MemoryTest.ExplainPassed" xml:space="preserve">
+    <value>No problems were found in the memory that was tested.</value>
+  </data>
+  <data name="Mod.MemoryTest.ExplainOverheated" xml:space="preserve">
+    <value>The test stopped early to protect your PC. Make sure the PC has good airflow.</value>
+  </data>
+  <data name="Mod.MemoryTest.ExplainLowMemory" xml:space="preserve">
+    <value>The memory test couldn&apos;t run: not enough free memory. Close some programs and try again. This is not a sign of faulty memory.</value>
+  </data>
+  <data name="Mod.MemoryTest.ExplainCouldNotRun" xml:space="preserve">
+    <value>The memory test couldn&apos;t run. This is not a sign of faulty memory.</value>
+  </data>
+  <data name="Mod.MemoryTest.ExplainFailed" xml:space="preserve">
+    <value>The memory test couldn&apos;t run to the end. Close some programs and try again, or use the Quick test. This is not a sign of faulty memory.</value>
+  </data>
+  <data name="Mod.MicToSpeaker.FeedbackRetried" xml:space="preserve">
+    <value>Feedback (howling) was detected while playing live, so it was stopped and run again as half-duplex (record, then play back).</value>
+  </data>
+  <data name="Mod.MicToSpeaker.PlayingLive" xml:space="preserve">
+    <value>Playing the microphone through the speakers…</value>
+  </data>
+  <data name="Mod.MicToSpeaker.NoSound" xml:space="preserve">
+    <value>The microphone picked up no sound. Check that it isn&apos;t muted and its level isn&apos;t at zero.</value>
+  </data>
+  <data name="Mod.MicToSpeaker.Passed" xml:space="preserve">
+    <value>Passed: the microphone picked up sound and it was heard through the speakers.</value>
+  </data>
+  <data name="Mod.MicToSpeaker.NotHeard" xml:space="preserve">
+    <value>The microphone picked up sound, but it wasn&apos;t heard through the speakers. Check the speaker, volume and mute.</value>
+  </data>
+  <data name="Mod.MicToSpeaker.AskHeard" xml:space="preserve">
+    <value>The microphone picked up sound. Did you hear it through the speakers? Choose I heard it or I didn&apos;t hear it.</value>
+  </data>
+  <data name="Mod.Network.LinuxJournalUnreadable" xml:space="preserve">
+    <value>The system journal couldn&apos;t be read (adding this user to the &apos;adm&apos; group enables system logs).</value>
+  </data>
+  <data name="Mod.Network.LinuxJournalEmpty" xml:space="preserve">
+    <value>No recent network warnings or errors were recorded in the system journal.</value>
+  </data>
+  <data name="Mod.Network.LinuxJournalNote" xml:space="preserve">
+    <value>Shows warnings and errors from NetworkManager, systemd-networkd, and wpa_supplicant over the last 7 days.</value>
+  </data>
+  <data name="Mod.Network.WinLogsReadableMeta" xml:space="preserve">
+    <value>Last 7 days · {0} of {1} Windows logs readable</value>
+  </data>
+  <data name="Mod.Network.WinLogsNoMatch" xml:space="preserve">
+    <value>The readable logs contained no matching events.</value>
+  </data>
+  <data name="Mod.Network.WinLogsNoneReturned" xml:space="preserve">
+    <value>Windows did not return network event history.</value>
+  </data>
+  <data name="Mod.Network.WinLogsNote" xml:space="preserve">
+    <value>The latest 50 events are shown. Profile disconnects can include wired or virtual networks. Event history depends on enabled logs and driver support.</value>
+  </data>
+  <data name="Mod.Network.BrokenIpv6Headline" xml:space="preserve">
+    <value>Broken IPv6 fallback (IPv6 failed, IPv4 works)</value>
+  </data>
+  <data name="Mod.Network.NoErrorCountersMeta" xml:space="preserve">
+    <value>Error counts aren&apos;t reported for this adapter</value>
+  </data>
+  <data name="Mod.Network.CountersNote" xml:space="preserve">
+    <value>Counts are since the adapter was last started. A few dropped packets are normal.</value>
+  </data>
+  <data name="Mod.Npu.CouldNotFinish" xml:space="preserve">
+    <value>The NPU test couldn&apos;t finish on this PC. Please try again.</value>
+  </data>
+  <data name="Mod.Npu.DriverProblem" xml:space="preserve">
+    <value>Driver problem: {0}. Reinstall or update the NPU driver.</value>
+  </data>
+  <data name="Mod.Npu.TimedOut" xml:space="preserve">
+    <value>The NPU didn&apos;t finish its workload in time (driver hang?). The test stopped waiting.</value>
+  </data>
+  <data name="Mod.Npu.WorkloadFailed" xml:space="preserve">
+    <value>The workload failed on the NPU.</value>
+  </data>
+  <data name="Mod.Npu.WorkloadFailedDetail" xml:space="preserve">
+    <value>The workload failed on the NPU: {0}</value>
+  </data>
+  <data name="Mod.Npu.Mismatch" xml:space="preserve">
+    <value>The NPU returned wrong results (max error {0} vs CPU, limit {1}).</value>
+  </data>
+  <data name="Mod.Npu.Slow" xml:space="preserve">
+    <value>The NPU works but is {0}× slower than the CPU reference ({1} ms vs {2} ms).</value>
+  </data>
+  <data name="Mod.Osquery.ToolMissing" xml:space="preserve">
+    <value>The hardware tool wasn&apos;t found. Please reinstall the app.</value>
+  </data>
+  <data name="Mod.Osquery.AllFailed" xml:space="preserve">
+    <value>Couldn&apos;t read hardware details on this PC.</value>
+  </data>
+  <data name="Mod.Browser.SettingsUnreadable" xml:space="preserve">
+    <value>The browsers&apos; settings couldn&apos;t be read.</value>
+  </data>
+  <data name="Mod.Browser.CpuVideoMeta" xml:space="preserve">
+    <value>Video plays on the processor there, which uses more battery and can stutter</value>
+  </data>
+  <data name="Mod.Browser.AccelerationNote" xml:space="preserve">
+    <value>This is each browser&apos;s setting. When it&apos;s on, a browser can still use the processor if the graphics driver has a problem or the chip can&apos;t decode a video&apos;s format. Some people turn it off because of flicker or a black screen; updating the graphics driver often fixes that.</value>
+  </data>
+  <data name="Mod.Browser.OffByPolicy" xml:space="preserve">
+    <value>Off (set by a policy on this PC)</value>
+  </data>
+  <data name="Mod.Browser.OnVideoDecodeOff" xml:space="preserve">
+    <value>On, but video decoding is off</value>
+  </data>
+  <data name="Mod.Browser.OnByPolicy" xml:space="preserve">
+    <value>On (set by a policy on this PC)</value>
+  </data>
+  <data name="Mod.Browser.FirefoxDecodeAdvice" xml:space="preserve">
+    <value>In Firefox, open about:config, find media.hardware-video-decoding.enabled, set it to true, then restart Firefox.</value>
+  </data>
+  <data name="Mod.Browser.FirefoxAddonsUnreadable" xml:space="preserve">
+    <value>Firefox&apos;s list of add-ons couldn&apos;t be read.</value>
+  </data>
+  <data name="Mod.Browser.FirefoxForeignAddon" xml:space="preserve">
+    <value>Another program on this PC added this; it wasn&apos;t installed from inside Firefox.</value>
+  </data>
+  <data name="Mod.Browser.FirefoxNoAddons" xml:space="preserve">
+    <value>No add-ons are installed in Firefox.</value>
+  </data>
+  <data name="Mod.Browser.FirefoxAddonsNote" xml:space="preserve">
+    <value>To turn one off or remove it, open Add-ons and themes in Firefox&apos;s menu.</value>
+  </data>
+  <data name="Mod.Programs.RunWindowsUpdateMeta" xml:space="preserve">
+    <value>Run Windows Update to get the latest fixes</value>
+  </data>
+  <data name="Mod.Programs.StaleUpdatesPrefix" xml:space="preserve">
+    <value>No updates for over {0} days – run Windows Update · </value>
+  </data>
+  <data name="Mod.Programs.UpdatesNote" xml:space="preserve">
+    <value>Windows lists the main updates here; some feature and driver updates aren&apos;t included.</value>
+  </data>
+  <data name="Mod.Programs.NoneRecent30Days" xml:space="preserve">
+    <value>None installed in the last 30 days</value>
+  </data>
+  <data name="Mod.ResourceHogs.CommitNearLimit" xml:space="preserve">
+    <value>Windows is close to its memory limit. Apps may fail to open or crash with &quot;out of memory&quot;. Close apps you don&apos;t need, or restart.</value>
+  </data>
+  <data name="Mod.ResourceHogs.CommitOverRam" xml:space="preserve">
+    <value>Apps have reserved more memory than the PC has RAM, so Windows keeps some of it in the page file on disk. That&apos;s slower; more RAM or fewer open apps helps.</value>
+  </data>
+  <data name="Mod.ResourceHogs.CommitFitsRam" xml:space="preserve">
+    <value>Apps&apos; reserved memory fits in RAM.</value>
+  </data>
+  <data name="Mod.ResourceHogs.BusiestNow" xml:space="preserve">
+    <value>Busiest now: {0} ({1} CPU) · {2}</value>
+  </data>
+  <data name="Mod.ResourceHogs.SyncStuckMeta" xml:space="preserve">
+    <value>Busy now, and on average for an hour or more</value>
+  </data>
+  <data name="Mod.ResourceHogs.SyncStuckNote" xml:space="preserve">
+    <value>Open the sync app and look for an error or a file it can&apos;t sync. A very large first sync can also look like this: if the number of files left is going down, let it finish. Otherwise pause syncing and resume it, or end the app and start it again.</value>
+  </data>
+  <data name="Mod.ResourceHogs.SyncNormalNote" xml:space="preserve">
+    <value>Syncing for a while is normal. An app is reported as stuck only when it is busy now and has been on average for an hour or more. Run this check again later if an app stays busy.</value>
+  </data>
+  <data name="Mod.ResourceHogs.DefenderScanNote" xml:space="preserve">
+    <value>The PC can be slower until the scan is done, so run speed tests afterwards. Windows doesn&apos;t say how far the scan is.</value>
+  </data>
+  <data name="Mod.ResourceHogs.MemoryAlmostFull" xml:space="preserve">
+    <value>Memory is almost full, so Windows is using the much slower page file. Closing apps you don&apos;t need helps (see the suggestions below).</value>
+  </data>
+  <data name="Mod.ResourceHogs.FastStartupOffMeta" xml:space="preserve">
+    <value>Fast Startup is off (clean shutdowns)</value>
+  </data>
+  <data name="Mod.ResourceHogs.LongUptimeRecommend" xml:space="preserve">
+    <value>This PC hasn&apos;t been restarted in {0} days. Restarting clears stuck background processes and applies pending updates.</value>
+  </data>
+  <data name="Mod.ResourceHogs.CleanRestartRecommend" xml:space="preserve">
+    <value>A clean restart will clear accumulated background processes{0} and automatically resume this session after sign-in.</value>
+  </data>
+  <data name="Mod.ResourceHogs.MemoryGroupedNote" xml:space="preserve">
+    <value>Apps with multiple background processes (like browsers) are grouped together.</value>
+  </data>
+  <data name="Mod.ResourceHogs.CpuDiskNote" xml:space="preserve">
+    <value>Cumulative CPU time and disk read/write since each app started.</value>
+  </data>
+  <data name="Mod.SecurityAudit.NoAutoFixLinux" xml:space="preserve">
+    <value>No automatic fix: change it on this computer, then check again</value>
+  </data>
+  <data name="Mod.SleepWake.WakeByUsb" xml:space="preserve">
+    <value>A USB device such as the keyboard or mouse (through the {0})</value>
+  </data>
+  <data name="Mod.SleepWake.WakeUnknown" xml:space="preserve">
+    <value>Unknown (Windows didn&apos;t record the source)</value>
+  </data>
+  <data name="Mod.SleepWake.StatesReadFailed" xml:space="preserve">
+    <value>Couldn&apos;t read which sleep states this PC has.</value>
+  </data>
+  <data name="Mod.SleepWake.ModernStandby" xml:space="preserve">
+    <value>Modern Standby (S0 Low Power Idle)</value>
+  </data>
+  <data name="Mod.SleepWake.NoSleepNote" xml:space="preserve">
+    <value>This PC can&apos;t sleep. That is usually a missing or basic display driver, or a firmware setting; install the PC maker&apos;s graphics and chipset drivers.</value>
+  </data>
+  <data name="Mod.SleepWake.NoBatterySleepEmpty" xml:space="preserve">
+    <value>The PC didn&apos;t sleep on battery in the last week, so there&apos;s nothing to measure. Unplug it, let it sleep for an hour or more, then run this check again.</value>
+  </data>
+  <data name="Mod.SleepWake.DrainOvernightMeta" xml:space="preserve">
+    <value>About {0} over an 8-hour night · {1} on battery, last {2} days</value>
+  </data>
+  <data name="Mod.SleepWake.DrainHighNote" xml:space="preserve">
+    <value>A sleeping PC should lose well under {0} an hour. Look at the devices and wake timers below, and at what keeps the PC awake.</value>
+  </data>
+  <data name="Mod.SleepWake.DrainHighNoteWithStudy" xml:space="preserve">
+    <value>A sleeping PC should lose well under {0} an hour. Look at the devices and wake timers below, and at what keeps the PC awake; &quot;Active while asleep&quot; names what Sleep Study saw running.</value>
+  </data>
+  <data name="Mod.SleepWake.SleepStudyMeta" xml:space="preserve">
+    <value>Sleep Study, sleeps on battery in the last {0} days</value>
+  </data>
+  <data name="Mod.SleepWake.SleepStudyNote" xml:space="preserve">
+    <value>These kept part of the PC awake during Modern Standby. Update or remove the app, update the device&apos;s driver, or stop the device from waking the PC.</value>
+  </data>
+  <data name="Mod.SleepWake.SleepStudyEmpty" xml:space="preserve">
+    <value>Sleep Study saw nothing keeping the PC awake while it slept on battery.</value>
+  </data>
+  <data name="Mod.SleepWake.WakesReadFailed" xml:space="preserve">
+    <value>Couldn&apos;t read the sleep and wake events.</value>
+  </data>
+  <data name="Mod.SleepWake.FailedResumeRow" xml:space="preserve">
+    <value>Didn&apos;t resume: the PC restarted while sleeping or waking up</value>
+  </data>
+  <data name="Mod.SleepWake.NoWakesEmpty" xml:space="preserve">
+    <value>The PC didn&apos;t wake from sleep in the last {0} days.</value>
+  </data>
+  <data name="Mod.SleepWake.FailedResumeNote" xml:space="preserve">
+    <value>The PC lost power or was forced off while sleeping or waking. Update the BIOS, chipset and graphics drivers; check Crashes &amp; unexpected restarts for a blue screen at the same time.</value>
+  </data>
+  <data name="Mod.SleepWake.UnexpectedWakeNote" xml:space="preserve">
+    <value>A wake timer (often Windows Update or a scheduled task) or a network adapter woke the PC with nobody using it. That is the usual cause of a laptop that is hot or flat after a night in a bag.</value>
+  </data>
+  <data name="Mod.SleepWake.DevicesReadFailed" xml:space="preserve">
+    <value>Couldn&apos;t read which devices can wake the PC.</value>
+  </data>
+  <data name="Mod.SleepWake.OnlyPowerButtonHeadline" xml:space="preserve">
+    <value>Only the power button wakes the PC</value>
+  </data>
+  <data name="Mod.SleepWake.NoWakeDevicesEmpty" xml:space="preserve">
+    <value>No device is allowed to wake this PC.</value>
+  </data>
+  <data name="Mod.SleepWake.WakeDevicesNote" xml:space="preserve">
+    <value>A mouse moved in a bag or a network adapter can wake a sleeping PC. Stopping a device from waking it is undoable; the power button still wakes the PC.</value>
+  </data>
+  <data name="Mod.SleepWake.TimersBatteryNote" xml:space="preserve">
+    <value>To stop timers waking the PC on battery: Control Panel &gt; Power Options &gt; Change plan settings &gt; Change advanced power settings &gt; Sleep &gt; Allow wake timers &gt; On battery: Disable.</value>
+  </data>
+  <data name="Mod.SleepWake.TimersTaskNote" xml:space="preserve">
+    <value>Stopping a scheduled task from waking the PC leaves the task enabled while the PC is awake, and is undoable.</value>
+  </data>
+  <data name="Mod.SleepWake.TimersMeta" xml:space="preserve">
+    <value>Scheduled tasks and apps can set timers that wake the PC</value>
+  </data>
+  <data name="Mod.SleepWake.TimersEmpty" xml:space="preserve">
+    <value>Nothing has asked Windows to wake the PC.</value>
+  </data>
+  <data name="Mod.SleepWake.BlockersReadFailed" xml:space="preserve">
+    <value>Couldn&apos;t read what keeps the PC awake. {0}</value>
+  </data>
+  <data name="Mod.SleepWake.NothingBlockingHeadline" xml:space="preserve">
+    <value>Nothing is stopping the PC from sleeping</value>
+  </data>
+  <data name="Mod.SleepWake.NothingBlockingEmpty" xml:space="preserve">
+    <value>No app, driver or service is asking Windows to stay awake.</value>
+  </data>
+  <data name="Mod.SleepWake.BlockersNote" xml:space="preserve">
+    <value>Media playing, a download, a remote session or a driver holding an audio stream open stops the PC from sleeping on its timer. Close the app or end its task, then check again.</value>
+  </data>
+  <data name="Mod.SleepWake.WhyDisplay" xml:space="preserve">
+    <value>Asked Windows to keep the screen on</value>
+  </data>
+  <data name="Mod.SleepWake.WhyAwayMode" xml:space="preserve">
+    <value>Asked Windows to keep running with the screen off instead of sleeping</value>
+  </data>
+  <data name="Mod.SleepWake.WhyExecution" xml:space="preserve">
+    <value>Asked to keep running in the background</value>
+  </data>
+  <data name="Mod.SleepWake.WhyLockScreen" xml:space="preserve">
+    <value>Asked Windows to keep the lock screen showing</value>
+  </data>
+  <data name="Mod.Sound.OutputReadFailed" xml:space="preserve">
+    <value>Couldn&apos;t read the sound devices on this PC.</value>
+  </data>
+  <data name="Mod.Sound.InputReadFailed" xml:space="preserve">
+    <value>Couldn&apos;t read the microphones on this PC.</value>
+  </data>
+  <data name="Mod.Sound.MicPromptText" xml:space="preserve">
+    <value>It may be asking whether this app can use your microphone. Answer that prompt, then run the check again.</value>
+  </data>
+  <data name="Mod.Sound.LaptopSpeakersMissing" xml:space="preserve">
+    <value>A laptop has built-in speakers: they may be disabled or their driver may be missing.</value>
+  </data>
+  <data name="Mod.Sound.NoDefaultDevice" xml:space="preserve">
+    <value>Windows has no default {0}, so apps may have nowhere to send sound.</value>
+  </data>
+  <data name="Mod.Sound.LowOutputVolume" xml:space="preserve">
+    <value>Very quiet or silent at this volume.</value>
+  </data>
+  <data name="Mod.Sound.BalanceOff" xml:space="preserve">
+    <value>One side is much quieter than the other, so it may sound like a speaker is dead.</value>
+  </data>
+  <data name="Mod.Sound.ExclusiveControl" xml:space="preserve">
+    <value>Another app has exclusive control of this device</value>
+  </data>
+  <data name="Mod.Sound.ExclusiveControlDetail" xml:space="preserve">
+    <value>Close music, recording or game apps that may have taken it over.</value>
+  </data>
+  <data name="Mod.Sound.DriverProblemDetail" xml:space="preserve">
+    <value>The driver may have a problem: restart the device or update its driver.</value>
+  </data>
+  <data name="Mod.Sound.EnhancementsDetail" xml:space="preserve">
+    <value>Sound makers&apos; enhancements can stop a device from opening: try turning them off.</value>
+  </data>
+  <data name="Mod.Sound.MutedAppsDetail" xml:space="preserve">
+    <value>These apps won&apos;t make sound until they&apos;re unmuted in the Volume mixer.</value>
+  </data>
+  <data name="Mod.Sound.BluetoothCallMode" xml:space="preserve">
+    <value>Sound is going to the headset&apos;s call mode</value>
+  </data>
+  <data name="Mod.Sound.BluetoothCallModeDetail" xml:space="preserve">
+    <value>Call mode is mono and sounds worse. Pick the headset&apos;s Stereo output for music and video.</value>
+  </data>
+  <data name="Mod.Sound.DisplayAudioDetail" xml:space="preserve">
+    <value>Sound only plays if the monitor or TV has speakers. Pick another output if you hear nothing.</value>
+  </data>
+  <data name="Mod.Sound.MonoAudioDetail" xml:space="preserve">
+    <value>Left and right are mixed together (accessibility setting).</value>
+  </data>
+  <data name="Mod.Sound.TurnedOffChoice" xml:space="preserve">
+    <value>Turned off: turn it on first.</value>
+  </data>
+  <data name="Mod.Sound.NoSpeakersListed" xml:space="preserve">
+    <value>Windows doesn&apos;t list any speakers or headphones.</value>
+  </data>
+  <data name="Mod.Sound.NoAppIdentified" xml:space="preserve">
+    <value>No app could be identified. The app holding the device may not show up here: close music, recording or game apps.</value>
+  </data>
+  <data name="Mod.Sound.PrivacyConsent" xml:space="preserve">
+    <value>I&apos;m the person using this PC (or they agreed) and I want {0} access turned on.</value>
+  </data>
+  <data name="Mod.Sound.ServiceDisabled" xml:space="preserve">
+    <value>It&apos;s turned off, so no sound can play.</value>
+  </data>
+  <data name="Mod.Sound.ServiceHung" xml:space="preserve">
+    <value>It&apos;s running but didn&apos;t answer when a sound device was opened.</value>
+  </data>
+  <data name="Mod.SoundCheck.NoSpeaker" xml:space="preserve">
+    <value>No speaker or headphones were found. Use Can&apos;t hear sound to find out why.</value>
+  </data>
+  <data name="Mod.Audio.NoSpeakerAndMic" xml:space="preserve">
+    <value>No speaker and no microphone were found.</value>
+  </data>
+  <data name="Mod.Audio.TimedOut" xml:space="preserve">
+    <value>The audio test didn&apos;t finish in time. Please try again.</value>
+  </data>
+  <data name="Mod.SpeakerToMic.PlayingTone" xml:space="preserve">
+    <value>Playing the test tone and listening…</value>
+  </data>
+  <data name="Mod.SpeakerToMic.RawMicUnsupported" xml:space="preserve">
+    <value>Raw microphone mode isn&apos;t supported by this driver, so Windows sound effects (such as echo cancellation) may have softened the tone.</value>
+  </data>
+  <data name="Mod.UsbPortCheck.ReadFailed" xml:space="preserve">
+    <value>The USB devices couldn&apos;t be read, so the port check can&apos;t follow them: {0}</value>
+  </data>
+  <data name="Mod.Webcam.TimedOut" xml:space="preserve">
+    <value>The webcam test didn&apos;t finish in time. Please try again.</value>
+  </data>
+  <data name="Mod.WifiConnect.ConnectedWaiting" xml:space="preserve">
+    <value>Connected to {0}. Waiting for an address…</value>
+  </data>
+  <data name="Mod.WifiConnect.Pinging" xml:space="preserve">
+    <value>Pinging the router and the internet… {0} s left</value>
+  </data>
+  <data name="Mod.WinMaint.HostsDefaultOnly" xml:space="preserve">
+    <value>Only default localhost entries (or comments) were found.</value>
+  </data>
+  <data name="Mod.WinMaint.RestoreNeedsAgent" xml:space="preserve">
+    <value>Needs the Agent to read restore points</value>
+  </data>
+  <data name="Mod.WinMaint.RestoreTightWithLast" xml:space="preserve">
+    <value>Restore point storage limit is small · last: {0}</value>
+  </data>
+  <data name="Mod.WinMaint.RestoreTightNone" xml:space="preserve">
+    <value>No restore points found · storage limit is small</value>
+  </data>
+  <data name="Mod.WinMaint.LastRestorePoint" xml:space="preserve">
+    <value>Last restore point {0}</value>
+  </data>
+  <data name="Mod.WinMaint.DoptDirect" xml:space="preserve">
+    <value>Downloads Windows Updates directly from Microsoft without sharing to other PCs</value>
+  </data>
+  <data name="Mod.WinMaint.DoptLanAndInternet" xml:space="preserve">
+    <value>Shares Windows Update downloads with PCs on your network and the internet</value>
+  </data>
+  <data name="Mod.WinMaint.DoptLanDefault" xml:space="preserve">
+    <value>Shares Windows Update downloads with other PCs (local network only by default)</value>
+  </data>
+  <data name="Mod.WinMaint.DoptMode2" xml:space="preserve">
+    <value>PCs on my local network / private group</value>
+  </data>
+  <data name="Mod.WinMaint.DoptMode3" xml:space="preserve">
+    <value>PCs on my local network and PCs on the internet</value>
+  </data>
+  <data name="Mod.WinMaint.RestoreRequiresAgentNote" xml:space="preserve">
+    <value>Reading restore point history requires the Agent.</value>
+  </data>
+  <data name="Mod.WinMemTest.Description" xml:space="preserve">
+    <value>Schedules Windows Memory Diagnostic to test all RAM before Windows boots, then reports the result after restart.</value>
+  </data>
+  <data name="Mod.WinMemTest.NotIncludedArm" xml:space="preserve">
+    <value>Windows on this PC doesn&apos;t include the boot memory test (Windows on Arm leaves it out).</value>
+  </data>
+  <data name="Mod.WinMemTest.WindowsOnly" xml:space="preserve">
+    <value>Windows Memory Diagnostic is only available on Windows.</value>
+  </data>
+  <data name="Mod.WinMemTest.Unavailable" xml:space="preserve">
+    <value>Windows Memory Diagnostic is unavailable on this PC.</value>
+  </data>
+  <data name="Mod.WinMemTest.ScheduledWaiting" xml:space="preserve">
+    <value>Windows Memory Diagnostic is scheduled and waiting for results.</value>
+  </data>
+  <data name="Mod.WinMemTest.NoResultProduced" xml:space="preserve">
+    <value>The scheduled Windows Memory Diagnostic did not produce a result.</value>
+  </data>
+  <data name="Mod.WinMemTest.NeedsAgent" xml:space="preserve">
+    <value>Needs the Agent to schedule the boot memory test automatically.</value>
+  </data>
+  <data name="Mod.WinMemTest.NoneRecordedYet" xml:space="preserve">
+    <value>No Windows Memory Diagnostic result recorded yet. Schedule a boot test below.</value>
+  </data>
 </root>

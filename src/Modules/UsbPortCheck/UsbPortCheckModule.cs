@@ -36,7 +36,7 @@ public sealed class UsbPortCheckModule(IUsbTreeSource usb, ILogger? log = null, 
         {
             var before = await usb.ReadAsync(ct).ConfigureAwait(false);
             if (before.Error is { } err)
-                return new DiagnosticResult(Name, DiagnosticStatus.Error, "The USB devices couldn't be read, so the port check can't follow them: " + err, DateTimeOffset.Now);
+                return new DiagnosticResult(Name, DiagnosticStatus.Error, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.UsbPortCheck.ReadFailed", err), DateTimeOffset.Now);
             progress?.Report(Check.WaitingMessage);
             Log($"{Name}: watching {before.Nodes.Count} USB nodes");
             var until = DateTimeOffset.UtcNow + _max;

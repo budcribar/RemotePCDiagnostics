@@ -22,8 +22,8 @@ public sealed record WakeEvent(DateTimeOffset SleepTime, DateTimeOffset WakeTime
     public bool ByUsb => SleepWakeModule.IsUsbController(Source);
 
     public string Because => ByTimer ? $"Wake timer: {TimerOwner}"
-        : ByUsb ? $"A USB device such as the keyboard or mouse (through the {Source})"
-        : Source.Length > 0 ? Source : "Unknown (Windows didn't record the source)";
+        : ByUsb ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.SleepWake.WakeByUsb", Source)
+        : Source.Length > 0 ? Source : global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.SleepWake.WakeUnknown");
 }
 
 /// <summary>What the sleep check read. Null fields couldn't be read (a tool failed or needs administrator rights).</summary>
@@ -164,8 +164,8 @@ public sealed class SleepWakeModule(SystemCommandRunner commands, Plugins.IHostQ
 
     private static AreaCard StatesCard(SleepStates? s, List<string> parts)
     {
-        if (s is null) return AreaCard.Failed("states", "Sleep states", "Couldn't read which sleep states this PC has.");
-        var kind = s.ModernStandby ? "Modern Standby (S0 Low Power Idle)" : s.S3 ? "Sleep (S3)" : s.AnyStandby ? s.Available.First(a => a.StartsWith("Standby", StringComparison.OrdinalIgnoreCase)) : "No sleep available";
+        if (s is null) return AreaCard.Failed("states", "Sleep states", global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.SleepWake.StatesReadFailed"));
+        var kind = s.ModernStandby ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.SleepWake.ModernStandby") : s.S3 ? "Sleep (S3)" : s.AnyStandby ? s.Available.First(a => a.StartsWith("Standby", StringComparison.OrdinalIgnoreCase)) : "No sleep available";
         var level = s.AnyStandby ? AreaLevel.Ok : AreaLevel.Warning;
         var rows = s.Available.Select(a => new AreaRow(AreaLevel.Ok, [a, "Available"]))
             .Concat(s.Unavailable.Select(u => new AreaRow(AreaLevel.Neutral, [u.State, u.Reason.Length > 0 ? $"Not available: {u.Reason}" : "Not available"])))
@@ -174,7 +174,7 @@ public sealed class SleepWakeModule(SystemCommandRunner commands, Plugins.IHostQ
         return new("states", "Sleep states", level, kind,
             s.Hibernate ? "Hibernate available" : "Hibernate not available", ["Sleep state", "Status"], rows,
             Note: !s.AnyStandby
-                ? "This PC can't sleep. That is usually a missing or basic display driver, or a firmware setting; install the PC maker's graphics and chipset drivers."
+                ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.SleepWake.NoSleepNote")
                 : s.ModernStandby
                     ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Sleep.ModernStandbyNote")
                     : null,
@@ -201,16 +201,17 @@ public sealed class SleepWakeModule(SystemCommandRunner commands, Plugins.IHostQ
         if (avg is null)
             return new("drain", Title, AreaLevel.Neutral, f.Standby.Count == 0 ? "No sleep on battery this week" : "Sleeps too short to rate",
                 $"Last {StandbyDrain.ReportDays} days", cols, rows,
-                EmptyText: "The PC didn't sleep on battery in the last week, so there's nothing to measure. Unplug it, let it sleep for an hour or more, then run this check again.");
+                EmptyText: global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.SleepWake.NoBatterySleepEmpty"));
 
         var level = StandbyDrain.LevelOf(avg.Value);
         var overnight = Math.Min(100, avg.Value * 8);
         parts.Add($"{Pct(avg.Value)}/h asleep");
         return new("drain", Title, level, $"{Pct(avg.Value)} of the battery per hour asleep",
-            $"About {Pct(overnight)} over an 8-hour night · {AreaModuleBase.Plural(StandbyDrain.Rated(f.Standby).Count, "sleep")} on battery, last {StandbyDrain.ReportDays} days", cols, rows,
+            global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.SleepWake.DrainOvernightMeta", Pct(overnight), AreaModuleBase.Plural(StandbyDrain.Rated(f.Standby).Count, "sleep"), StandbyDrain.ReportDays), cols, rows,
             Note: level == AreaLevel.Ok ? null
-                : $"A sleeping PC should lose well under {Pct(StandbyDrain.WarnPercentPerHour)} an hour. Look at the devices and wake timers below, and at what keeps the PC awake"
-                  + (f.ActiveWhileAsleep is { Count: > 0 } ? "; \"Active while asleep\" names what Sleep Study saw running." : "."));
+                : f.ActiveWhileAsleep is { Count: > 0 }
+                    ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.SleepWake.DrainHighNoteWithStudy", Pct(StandbyDrain.WarnPercentPerHour))
+                    : global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.SleepWake.DrainHighNote", Pct(StandbyDrain.WarnPercentPerHour)));
     }
 
     /// <summary>What Sleep Study (run by the Agent) saw active while the Modern Standby PC slept on battery.</summary>
@@ -223,17 +224,17 @@ public sealed class SleepWakeModule(SystemCommandRunner commands, Plugins.IHostQ
         var high = active.Count(o => o.HighActivity);
         return new("asleep", Title, high > 0 ? AreaLevel.Warning : AreaLevel.Ok,
             active.Count == 0 ? "Nothing stood out" : high > 0 ? $"{AreaModuleBase.Plural(high, "app or device", "apps or devices")} very active" : $"{AreaModuleBase.Plural(active.Count, "app or device", "apps or devices")} active",
-            $"Sleep Study, sleeps on battery in the last {SleepStudy.ReportDays} days", cols, rows,
+            global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.SleepWake.SleepStudyMeta", SleepStudy.ReportDays), cols, rows,
             Note: active.Count == 0 ? null
-                : "These kept part of the PC awake during Modern Standby. Update or remove the app, update the device's driver, or stop the device from waking the PC.",
-            EmptyText: "Sleep Study saw nothing keeping the PC awake while it slept on battery.");
+                : global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.SleepWake.SleepStudyNote"),
+            EmptyText: global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.SleepWake.SleepStudyEmpty"));
     }
 
     private static AreaCard WakesCard(SleepWakeFacts f, IReadOnlyList<WakeEvent> wakes, DateTimeOffset now, List<string> parts)
     {
         const string Title = "Recent wakes";
         string[] cols = ["Woke at", "Asleep for", "Woke because"];
-        if (f.Events is null && f.LastWake is null) return AreaCard.Failed("wakes", Title, "Couldn't read the sleep and wake events.");
+        if (f.Events is null && f.LastWake is null) return AreaCard.Failed("wakes", Title, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.SleepWake.WakesReadFailed"));
 
         // Kernel-Power 41 with SleepInProgress set: the PC went down while going to sleep or resuming (it "didn't wake up").
         var failedResumes = (f.Events ?? []).Where(e => e.EventId == 41 && e.Provider.EndsWith("Kernel-Power", StringComparison.OrdinalIgnoreCase)
@@ -241,7 +242,7 @@ public sealed class SleepWakeModule(SystemCommandRunner commands, Plugins.IHostQ
 
         var rows = new List<AreaRow>();
         foreach (var e in failedResumes)
-            rows.Add(new(AreaLevel.Error, [WindowsEventLog.FormatTime(e.Time, now), "", "Didn't resume: the PC restarted while sleeping or waking up"],
+            rows.Add(new(AreaLevel.Error, [WindowsEventLog.FormatTime(e.Time, now), "", global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.SleepWake.FailedResumeRow")],
                 SortKeys: [e.Time.ToString("O", CultureInfo.InvariantCulture), null, null]));
         foreach (var w in wakes)
             rows.Add(new(w.Unexpected ? AreaLevel.Warning : AreaLevel.Neutral, [WindowsEventLog.FormatTime(w.WakeTime, now), SleepWakeParsers.Duration(w.Slept), w.Because],
@@ -258,10 +259,10 @@ public sealed class SleepWakeModule(SystemCommandRunner commands, Plugins.IHostQ
         if (failedResumes.Count > 0) parts.Add(AreaModuleBase.Plural(failedResumes.Count, "failed resume"));
         else if (unexpected > 0) parts.Add(AreaModuleBase.Plural(unexpected, "unexpected wake"));
         return new("wakes", Title, level, headline, last, cols, rows,
-            EmptyText: $"The PC didn't wake from sleep in the last {EventDays} days.",
+            EmptyText: global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.SleepWake.NoWakesEmpty", EventDays),
             Note: failedResumes.Count > 0
-                ? "The PC lost power or was forced off while sleeping or waking. Update the BIOS, chipset and graphics drivers; check Crashes & unexpected restarts for a blue screen at the same time."
-                : unexpected > 0 ? "A wake timer (often Windows Update or a scheduled task) or a network adapter woke the PC with nobody using it. That is the usual cause of a laptop that is hot or flat after a night in a bag." : null)
+                ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.SleepWake.FailedResumeNote")
+                : unexpected > 0 ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.SleepWake.UnexpectedWakeNote") : null)
         {
             EventCount = wakes.Count + failedResumes.Count, WindowDays = EventDays,
         };
@@ -270,7 +271,7 @@ public sealed class SleepWakeModule(SystemCommandRunner commands, Plugins.IHostQ
     private static AreaCard DevicesCard(SleepWakeFacts f, IReadOnlyList<WakeEvent> wakes, List<string> parts)
     {
         const string Title = "Devices that can wake the PC";
-        if (f.WakeArmed is null) return AreaCard.Failed("devices", Title, "Couldn't read which devices can wake the PC.");
+        if (f.WakeArmed is null) return AreaCard.Failed("devices", Title, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.SleepWake.DevicesReadFailed"));
         var recent = wakes.Select(w => w.Source).Concat((f.LastWake ?? []).Select(s => s.Name)).Where(s => s.Length > 0).ToList();
         // Wakes through a USB controller can't be pinned on one device: Windows names only the controller.
         var viaUsb = wakes.Count(w => w.ByUsb);
@@ -293,11 +294,11 @@ public sealed class SleepWakeModule(SystemCommandRunner commands, Plugins.IHostQ
         var level = rows.Any(r => r.Level == AreaLevel.Warning) ? AreaLevel.Warning : AreaLevel.Ok;
         if (f.WakeArmed.Count > 0) parts.Add(f.WakeArmed.Count == 1 ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Summary.WakeDeviceOne") : global::RemotePCDiagnostics.Core.Localization.CoreText.L("Summary.WakeDeviceMany", f.WakeArmed.Count));
         return new("devices", Title, level,
-            f.WakeArmed.Count == 0 ? "Only the power button wakes the PC" : AreaModuleBase.Plural(f.WakeArmed.Count, "device") + " can wake the PC",
+            f.WakeArmed.Count == 0 ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.SleepWake.OnlyPowerButtonHeadline") : AreaModuleBase.Plural(f.WakeArmed.Count, "device") + " can wake the PC",
             networkArmed > 0 ? $"{AreaModuleBase.Plural(networkArmed, "network adapter")} among them" : "Keyboard, mouse and other devices",
             ["Device", "Kind", "Recent wakes"], rows,
-            EmptyText: "No device is allowed to wake this PC.",
-            Note: f.WakeArmed.Count > 0 ? "A mouse moved in a bag or a network adapter can wake a sleeping PC. Stopping a device from waking it is undoable; the power button still wakes the PC." : null);
+            EmptyText: global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.SleepWake.NoWakeDevicesEmpty"),
+            Note: f.WakeArmed.Count > 0 ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.SleepWake.WakeDevicesNote") : null);
     }
 
     private static AreaCard TimersCard(IReadOnlyList<WakeTimer>? timers, IReadOnlyList<WakeEvent> wakes)
@@ -317,14 +318,14 @@ public sealed class SleepWakeModule(SystemCommandRunner commands, Plugins.IHostQ
         }).ToList();
         var hasAction = rows.Any(r => r.Actions is { Count: > 0 });
         var note = byTimer > 0
-            ? "To stop timers waking the PC on battery: Control Panel > Power Options > Change plan settings > Change advanced power settings > Sleep > Allow wake timers > On battery: Disable."
-            : hasAction ? "Stopping a scheduled task from waking the PC leaves the task enabled while the PC is awake, and is undoable."
+            ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.SleepWake.TimersBatteryNote")
+            : hasAction ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.SleepWake.TimersTaskNote")
             : null;
         return new("timers", Title, level,
             timers.Count == 0 ? "No wake timers set" : AreaModuleBase.Plural(timers.Count, "wake timer") + " set",
-            byTimer > 0 ? $"Timers woke the PC {AreaModuleBase.Plural(byTimer, "time")} in {EventDays} days" : "Scheduled tasks and apps can set timers that wake the PC",
+            byTimer > 0 ? $"Timers woke the PC {AreaModuleBase.Plural(byTimer, "time")} in {EventDays} days" : global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.SleepWake.TimersMeta"),
             cols, rows,
-            EmptyText: "Nothing has asked Windows to wake the PC.",
+            EmptyText: global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.SleepWake.TimersEmpty"),
             Note: note);
     }
 
@@ -332,16 +333,16 @@ public sealed class SleepWakeModule(SystemCommandRunner commands, Plugins.IHostQ
     {
         const string Title = "What keeps the PC awake";
         string[] cols = ["Keeps awake", "Requested by", "Why"];
-        if (requests is null) return AreaCard.Failed("blockers", Title, "Couldn't read what keeps the PC awake. " + RemotePCDiagnostics.Core.Session.ElevationService.AdminRepairHint);
+        if (requests is null) return AreaCard.Failed("blockers", Title, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.SleepWake.BlockersReadFailed", RemotePCDiagnostics.Core.Session.ElevationService.AdminRepairHint));
         var blocking = requests.Count(r => r.BlocksSleep && !IsOwnProcess(r));
         var rows = requests.Select(r => new AreaRow(r.BlocksSleep && !IsOwnProcess(r) ? AreaLevel.Warning : AreaLevel.Neutral,
             [What(r.Category), $"{SleepWakeParsers.ShortRequester(r.Requester)} ({r.RequesterType.ToLowerInvariant()})", Why(r)])).ToList();
         if (blocking > 0) parts.Add(blocking == 1 ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Summary.SleepBlockerOne") : global::RemotePCDiagnostics.Core.Localization.CoreText.L("Summary.SleepBlockerMany", blocking));
         return new("blockers", Title, blocking > 0 ? AreaLevel.Warning : AreaLevel.Ok,
-            blocking > 0 ? $"{AreaModuleBase.Plural(blocking, "app or driver", "apps or drivers")} keeping the PC or screen awake" : "Nothing is stopping the PC from sleeping",
+            blocking > 0 ? $"{AreaModuleBase.Plural(blocking, "app or driver", "apps or drivers")} keeping the PC or screen awake" : global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.SleepWake.NothingBlockingHeadline"),
             "Right now", cols, rows,
-            EmptyText: "No app, driver or service is asking Windows to stay awake.",
-            Note: blocking > 0 ? "Media playing, a download, a remote session or a driver holding an audio stream open stops the PC from sleeping on its timer. Close the app or end its task, then check again." : null);
+            EmptyText: global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.SleepWake.NothingBlockingEmpty"),
+            Note: blocking > 0 ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.SleepWake.BlockersNote") : null);
     }
 
     /// <summary>True when a power request belongs to Remote PC Diagnostics itself (e.g. an unattended session or active diagnostic run),
@@ -370,12 +371,12 @@ public sealed class SleepWakeModule(SystemCommandRunner commands, Plugins.IHostQ
         if (detail.Contains(' ')) return detail;
         var what = r.Category switch
         {
-            "DISPLAY" => "Asked Windows to keep the screen on",
+            "DISPLAY" => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.SleepWake.WhyDisplay"),
             "SYSTEM" => "Asked Windows not to sleep",
-            "AWAYMODE" => "Asked Windows to keep running with the screen off instead of sleeping",
-            "EXECUTION" => "Asked to keep running in the background",
+            "AWAYMODE" => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.SleepWake.WhyAwayMode"),
+            "EXECUTION" => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.SleepWake.WhyExecution"),
             "PERFBOOST" => "Asked for a performance boost",
-            "ACTIVELOCKSCREEN" => "Asked Windows to keep the lock screen showing",
+            "ACTIVELOCKSCREEN" => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.SleepWake.WhyLockScreen"),
             _ => "Asked Windows to stay awake",
         };
         return detail.Length > 0 ? $"{what} (reason given: {detail})" : what;

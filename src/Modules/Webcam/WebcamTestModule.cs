@@ -84,7 +84,7 @@ public sealed class WebcamTestModule(IWebcamIo io, ILogger? log = null, IRegistr
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {
             LogWarn($"{Name}: timed out after {sw.ElapsedMilliseconds} ms");
-            return new DiagnosticResult(Name, DiagnosticStatus.Error, "The webcam test didn't finish in time. Please try again.", DateTimeOffset.Now);
+            return new DiagnosticResult(Name, DiagnosticStatus.Error, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.Webcam.TimedOut"), DateTimeOffset.Now);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

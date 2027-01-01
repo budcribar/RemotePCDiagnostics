@@ -37,7 +37,7 @@ public static class BrowserCards
     {
         const string title = "Browser graphics acceleration";
         if (s.Error is not null)
-            return new(AccelerationId, title, AreaLevel.Neutral, "Not checked", "", ["Browser", "Setting"], [], EmptyText: "The browsers' settings couldn't be read.");
+            return new(AccelerationId, title, AreaLevel.Neutral, "Not checked", "", ["Browser", "Setting"], [], EmptyText: global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.Browser.SettingsUnreadable"));
         if (s.Browsers.Count == 0) return null;
         var rows = s.Browsers.Select(b =>
         {
@@ -50,25 +50,24 @@ public static class BrowserCards
         var level = s.Browsers.Any(TurnedOff) ? AreaLevel.Warning : unknown.Length > 0 || off.Length > 0 ? AreaLevel.Neutral : AreaLevel.Ok;
         return new(AccelerationId, title, level,
             off.Length > 0 ? $"Off in {off}" : unknown.Length > 0 ? $"Not known for {unknown}" : "On",
-            off.Length > 0 ? "Video plays on the processor there, which uses more battery and can stutter" : Names(s.Browsers),
+            off.Length > 0 ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.Browser.CpuVideoMeta") : Names(s.Browsers),
             ["Browser", "Setting"], rows,
-            Note: "This is each browser's setting. When it's on, a browser can still use the processor if the graphics driver has a problem or the chip can't decode a video's format. "
-                + "Some people turn it off because of flicker or a black screen; updating the graphics driver often fixes that.");
+            Note: global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.Browser.AccelerationNote"));
     }
 
     private static string Setting(BrowserState b) => b switch
     {
-        { AccelerationPolicy: false } => "Off (set by a policy on this PC)",
+        { AccelerationPolicy: false } => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.Browser.OffByPolicy"),
         { AccelerationOn: null } => "Couldn't be read",
         { AccelerationOn: false } => "Off",
-        { VideoDecoding: false } => "On, but video decoding is off",
-        { AccelerationPolicy: true } => "On (set by a policy on this PC)",
+        { VideoDecoding: false } => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.Browser.OnVideoDecodeOff"),
+        { AccelerationPolicy: true } => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.Browser.OnByPolicy"),
         _ => "On",
     };
 
     private static string Advice(BrowserState b) => b.AccelerationOn == false
         ? MediaAppCatalog.Find(b.ExeName)?.Advice ?? MediaAppCatalog.GenericAdvice
-        : "In Firefox, open about:config, find media.hardware-video-decoding.enabled, set it to true, then restart Firefox.";
+        : global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.Browser.FirefoxDecodeAdvice");
 
     public static AreaCard? AddOns(BrowserSnapshot s)
     {
@@ -79,19 +78,19 @@ public static class BrowserCards
         string[] columns = byProfile ? ["Add-on", "Version", "Status", "Installed", "Profile"] : ["Add-on", "Version", "Status", "Installed"];
         // Firefox writes the list the first time it runs, so a profile without one couldn't be read (or was never opened).
         if (firefox.All(b => b.AddOns is null))
-            return new(AddOnsId, title, AreaLevel.Neutral, "Not checked", "", columns, [], EmptyText: "Firefox's list of add-ons couldn't be read.");
+            return new(AddOnsId, title, AreaLevel.Neutral, "Not checked", "", columns, [], EmptyText: global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.Browser.FirefoxAddonsUnreadable"));
         var all = firefox.SelectMany(b => (b.AddOns ?? []).Select(a => (b.Profile, AddOn: a))).ToList();
         var rows = all.Select(x => new AreaRow(AreaLevel.Neutral,
             byProfile ? [x.AddOn.Name, x.AddOn.Version, Status(x.AddOn), OsqueryDates.Format(x.AddOn.InstalledOn), x.Profile ?? ""]
                 : [x.AddOn.Name, x.AddOn.Version, Status(x.AddOn), OsqueryDates.Format(x.AddOn.InstalledOn)],
             byProfile ? [null, null, null, OsqueryDates.SortKey(x.AddOn.InstalledOn), null] : [null, null, null, OsqueryDates.SortKey(x.AddOn.InstalledOn)],
-            Detail: x.AddOn.FromAnotherProgram ? "Another program on this PC added this; it wasn't installed from inside Firefox." : null)).ToList();
+            Detail: x.AddOn.FromAnotherProgram ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.Browser.FirefoxForeignAddon") : null)).ToList();
         var off = all.Count(x => !x.AddOn.Active);
         var foreign = all.Count(x => x.AddOn.FromAnotherProgram);
         var meta = string.Join(" · ", new[] { off > 0 ? $"{off} turned off" : null, foreign > 0 ? $"{foreign} added by another program" : null }.Where(t => t is not null));
         return new(AddOnsId, title, AreaLevel.Ok, all.Count == 0 ? "None" : AreaModuleBase.Plural(all.Count, "add-on"), meta, columns, rows,
-            EmptyText: all.Count == 0 ? "No add-ons are installed in Firefox." : null,
-            Note: "To turn one off or remove it, open Add-ons and themes in Firefox's menu.");
+            EmptyText: all.Count == 0 ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.Browser.FirefoxNoAddons") : null,
+            Note: global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.Browser.FirefoxAddonsNote"));
     }
 
     private static string Status(BrowserAddOn a) =>
