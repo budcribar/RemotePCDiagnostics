@@ -283,4 +283,6 @@ public interface IAudioDevicesTestModule : IAudioTestModule
     Task<DiagnosticResult> RecordAsync(string inputId, CancellationToken cancellationToken = default);
     Task<DiagnosticResult> PlayBackAsync(string inputId, string? outputId = null, CancellationToken cancellationToken = default);
     DiagnosticResult Reset();
+    /// <summary>Seeds the module's in-memory device list from a result restored into <see cref="ResultStore"/> across restarts.</summary>
+    void Restore(AudioDevicesReport report) { }
 }

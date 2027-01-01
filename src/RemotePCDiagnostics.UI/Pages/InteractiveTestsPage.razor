@@ -2667,12 +2667,27 @@
 
     private IAudioDevicesTestModule? GetAudioDevicesModule() => GetAudioModule(ModuleSlugs.AudioDevices) as IAudioDevicesTestModule;
 
+    private void HydrateAudioDevicesModule(IAudioDevicesTestModule m)
+    {
+        if (m.Report.Devices.Count == 0
+            && Store.Get(ModuleSlugs.AudioDevices).Payload is AudioDevicesReport saved
+            && saved.Devices.Count > 0)
+        {
+            m.Restore(saved);
+        }
+    }
+
     private async Task ReadAudioDevicesIfNeededAsync()
     {
         try
         {
-            if (!_disposed && Store.Get(ModuleSlugs.AudioDevices).Status == DiagnosticStatus.NotRun)
+            if (_disposed) return;
+            if (GetAudioDevicesModule() is { } m) HydrateAudioDevicesModule(m);
+            if (Store.Get(ModuleSlugs.AudioDevices).Status == DiagnosticStatus.NotRun
+                || GetAudioDevicesModule() is { Report.Devices.Count: 0 })
+            {
                 await Diagnostics.RunAsync(ModuleSlugs.AudioDevices);
+            }
         }
         catch (Exception) { }
     }
@@ -2683,6 +2698,7 @@
     private async Task DeviceStepAsync(Func<IAudioDevicesTestModule, Task<DiagnosticResult>> step)
     {
         if (_disposed || Diagnostics.IsStressSuiteRunning || GetAudioDevicesModule() is not { BusyId: null } m) return;
+        HydrateAudioDevicesModule(m);
         _personResults.Remove(ModuleSlugs.AudioDevices);
         var r = await step(m);
         if (r.Cancelled) Store.Set(AudioDevicesTest.ToResult(m.Report));
@@ -2696,7 +2712,11 @@
     private void AnswerDevice(string id, SoundCheckAnswer answer)
     {
         _personResults.Remove(ModuleSlugs.AudioDevices);
-        GetAudioDevicesModule()?.Answer(id, answer);
+        if (GetAudioDevicesModule() is { } m)
+        {
+            HydrateAudioDevicesModule(m);
+            m.Answer(id, answer);
+        }
     }
 
     /// <summary>Check again starts the test over (there is no Reset button): the answers and the note are cleared and the devices read again.</summary>
