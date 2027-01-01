@@ -8,6 +8,7 @@ using RemotePCDiagnostics.Core.Areas;
 
 namespace RemotePCDiagnostics.Host;
 
+[RemotePCDiagnostics.Core.Simulation.HardwareAccess]
 internal sealed class CopilotHandoff : ICopilotHandoff
 {
     private static readonly ILogger Logger = HostServices.For<CopilotHandoff>(App.Loggers);
