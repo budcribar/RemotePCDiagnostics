@@ -6058,7 +6058,7 @@
     <value>Noch nicht geprüft</value>
   </data>
   <data name="Dashboard.HealthMonitorNotChecked" xml:space="preserve">
-    <value>Auf diesem PC wurden noch keine Prüfungen ausgeführt.</value>
+    <value>Die Prüfungen dafür wurden auf diesem PC noch nicht ausgeführt.</value>
   </data>
   <data name="RestrictedDialog.Title" xml:space="preserve">
     <value>Eingeschränkter Modus</value>

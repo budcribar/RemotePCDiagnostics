@@ -394,7 +394,7 @@ else
                         {
                             <button type="button" class="btn btn-primary" data-testid="qa-save-html" aria-label="@($"{L("Service.SaveToPc")}: {L("Service.CertificateTitle")}")" disabled="@_saving" @onclick="() => SaveAsync(certificate, Read(certificate))">@L("Service.SaveToPc")</button>
                             <button type="button" class="btn btn-outline" data-testid="service-certificate-view" aria-label="@($"{L("Common.View")}: {L("Service.CertificateTitle")}")" aria-expanded="@(_showCertificate ? "true" : "false")" @onclick="() => { _showCertificate = !_showCertificate; _showReport = false; }">@L("Common.View")</button>
-                            @if (CanPublish) { <button type="button" class="btn btn-outline" data-testid="publish-hosted-cert" disabled="@_publishing" @onclick="PublishCertificateAsync">@L("Service.PublishToPortal")</button> }
+                            @if (CanPublish) { <button type="button" class="btn btn-outline" data-testid="publish-hosted-cert" disabled="@_publishing" @onclick="() => PublishCertificateAsync(certificate)">@L("Service.PublishToPortal")</button> }
                         }
                         </div>
                         @if (_certPublishedUrl is { } certUrl) { @PublishedLink(certUrl, "published-cert-url") }
@@ -588,7 +588,7 @@ else
         var result = await elevation.PublishReportAsync(payloadJson);
         if (result is null)
         {
-            _message = L("Service.PublishNeedsShop");
+            _message = PublishUnavailableReason ?? L("Service.PublishNeedsShop"); // the Agent may have gone away meanwhile
             return null;
         }
         _message = result switch
@@ -610,6 +610,12 @@ else
         _publishing = true;
         try
         {
+            // The report that View and Save show, not one built again from the results as they are now.
+            if (HardwareQaCertificate.ReadSaved(s.Service?.FirstReportPath) is { } saved)
+            {
+                if (await PublishUploadAsync(ShopRelayClient.CreateIntakeReportRequest(saved)) is { } savedUrl) _intakePublishedUrl = savedUrl;
+                return;
+            }
             var generated = DateTimeOffset.Now;
             var checks = Flow.CheckItems.Count > 0
                 ? Flow.CheckItems
@@ -637,16 +643,19 @@ else
 
     private sealed record PublishResult(bool Ok, int Status, string? Id, string? Url, string? ShortHash, string? Error);
 
-    private async Task PublishCertificateAsync()
+    private async Task PublishCertificateAsync(string path)
     {
         if (_publishing || !CanPublish) return;
         _publishing = true;
         try
         {
-            Flow.BuildHardwareQaCertificate(out var snapshot, out _, physicalQa: App.PhysicalQa?.Current, stage: HardwareQaStage.Final);
+            // The saved certificate: its QR code carries its own id, which must be the published one. Built again only when the file is gone.
+            var saved = HardwareQaCertificate.ReadSaved(path);
+            HardwareQaSnapshot? rebuilt = null;
+            if (saved is null) Flow.BuildHardwareQaCertificate(out rebuilt, out _, physicalQa: App.PhysicalQa?.Current, stage: HardwareQaStage.Final);
             if (_isRemoteDisplay)
             {
-                var r = await JS.InvokeAsync<PublishResult>("rpdSession.publishQaCertificate", HardwareQaCertificate.ToSnapshotJson(snapshot));
+                var r = await JS.InvokeAsync<PublishResult>("rpdSession.publishQaCertificate", saved?.SnapshotJson ?? HardwareQaCertificate.ToSnapshotJson(rebuilt!));
                 if (r.Ok && !string.IsNullOrWhiteSpace(r.Url))
                 {
                     _certPublishedUrl = r.Url;
@@ -663,8 +672,9 @@ else
             }
             else
             {
-                var html = HardwareQaCertificate.BuildHtml(snapshot);
-                var upload = ShopRelayClient.CreateQaCertificateRequest(snapshot, html);
+                var upload = saved is not null
+                    ? ShopRelayClient.CreateQaCertificateRequest(saved)
+                    : ShopRelayClient.CreateQaCertificateRequest(rebuilt!, HardwareQaCertificate.BuildHtml(rebuilt!));
                 if (await PublishUploadAsync(upload) is { } url) _certPublishedUrl = url;
             }
         }

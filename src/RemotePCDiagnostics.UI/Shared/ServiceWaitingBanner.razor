@@ -19,17 +19,13 @@
 {
     var testName = TestNames.ForCertItem(waitingFor, Services.GetService<DiagnosticsService>()?.Catalog);
     var target = BenchQaRunner.InteractivePageFor(waitingFor) ?? "workflow";
-    var onInteractive = relative.StartsWith("interactive", StringComparison.OrdinalIgnoreCase);
     <section class="banner banner-warn service-waiting-banner" role="status" aria-live="polite" data-testid="service-waiting-banner" data-state="waiting" data-step="@waitingFor">
         <span class="banner-icon"><Icon Name="play" Size="18" /></span>
         <div class="banner-text">
             <div class="banner-title">@L("Service.WaitingForBanner", testName)</div>
         </div>
         <div class="banner-actions">
-            @if (!onInteractive)
-            {
-                <a class="btn btn-primary" href="@target" data-testid="service-waiting-open">@L("Service.GoToWaitingTest")</a>
-            }
+            <a class="btn btn-primary" href="@target" data-testid="service-waiting-open">@L("Service.GoToWaitingTest")</a>
             <a class="btn btn-outline" href="workflow" data-testid="service-waiting-back">@L("Service.BackToService")</a>
         </div>
     </section>
@@ -66,11 +62,12 @@ else if (fromService)
         Nav.LocationChanged += OnLocationChanged;
     }
 
+    /// <summary>Something is still going on. At Review the service waits for the person and at Done it has finished: nothing "continues".</summary>
     private bool IsServiceActive()
     {
         if (App.BenchQa is { IsRunning: true }) return true;
         if (_workflow is null) return false;
-        return _workflow.Busy || _workflow.State.Stage is not (WorkflowStage.Idle or WorkflowStage.Cancelled or WorkflowStage.Failed);
+        return _workflow.Busy || WorkflowState.IsActiveStage(_workflow.State.Stage);
     }
 
     private static bool HasFromServiceQuery(string uri)

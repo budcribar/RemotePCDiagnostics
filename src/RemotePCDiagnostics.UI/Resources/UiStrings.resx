@@ -6079,7 +6079,7 @@
     <value>Not checked yet</value>
   </data>
   <data name="Dashboard.HealthMonitorNotChecked" xml:space="preserve">
-    <value>No checks have run on this PC yet.</value>
+    <value>Its checks haven't run on this PC yet.</value>
   </data>
   <data name="RestrictedDialog.Title" xml:space="preserve">
     <value>Restricted Mode</value>

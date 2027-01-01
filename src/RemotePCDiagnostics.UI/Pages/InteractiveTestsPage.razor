@@ -1793,12 +1793,23 @@
             _selectedTestId = t;
             if (FocusQuery == "1") _openedFocused = _listTucked = true;
         }
+        Nav.LocationChanged += OnLinkFollowed;
         if (_selectedTestId == "ethernet") _ = LoadEthernetPortsAsync();
         if (_selectedTestId == "soundcheck" && HelpQuery == "cant-hear") _ = OpenCantHearAsync();
         if (_selectedTestId == "wifi") _ = ScanWifiAsync();
         _levelSource = GetAudioDevicesModule();
         if (_levelSource is not null) _levelSource.LevelChanged += OnMicLevel;
         if (_selectedTestId == "audiodevices") _ = ReadAudioDevicesIfNeededAsync();
+    }
+
+    /// <summary>A link to a test followed while this page is open already ("Go to test" in the service's banner) opens that test.</summary>
+    private void OnLinkFollowed(object? sender, LocationChangedEventArgs e)
+    {
+        if (_disposed || !Uri.TryCreate(e.Location, UriKind.Absolute, out var uri)
+            || !string.Equals(Nav.ToBaseRelativePath(e.Location).Split('?', '#')[0], "interactive", StringComparison.OrdinalIgnoreCase)) return;
+        var test = TestIdForQuery(System.Web.HttpUtility.ParseQueryString(uri.Query)["test"]);
+        if (test is null || test == _selectedTestId) return;
+        _ = InvokeAsync(() => { if (!_disposed) { SelectTest(test); StateHasChanged(); } });
     }
 
     /// <summary>Redraws the meter while a microphone records, at most 10 times a second.</summary>
@@ -1909,6 +1920,7 @@
 
     public override void Dispose()
     {
+        Nav.LocationChanged -= OnLinkFollowed;
         // Leaving the page ends any test started with a hand-off: control goes back to the technician.
         if (_handOffTechId is { } handOffTech)
         {

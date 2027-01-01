@@ -246,4 +246,20 @@ public class WebcamPaneTests : BunitContext
         Assert.False(rep.AsksPerson);
         Assert.Empty(page.FindAll("[data-testid='webcam-question']"));
     }
+
+    [Fact]
+    public void A_link_to_another_test_opens_it_while_the_page_is_open_already()
+    {
+        var (_, page) = Render(new Io(Vga));
+        string? Pressed(string id) => page.Find($"[data-testid='interactive-row-{id}']").GetAttribute("aria-pressed");
+        Assert.Equal("true", Pressed("webcam"));
+        var nav = Services.GetRequiredService<NavigationManager>();
+        nav.NavigateTo("interactive?test=keyboard");
+        page.WaitForAssertion(() => Assert.Equal(("true", "false"), (Pressed("keyboard"), Pressed("webcam"))));
+
+        page.Press("[data-testid='interactive-row-webcam']"); // picked by hand, then the same link again
+        Assert.Equal("true", Pressed("webcam"));
+        nav.NavigateTo("interactive?test=keyboard");
+        page.WaitForAssertion(() => Assert.Equal("true", Pressed("keyboard")));
+    }
 }

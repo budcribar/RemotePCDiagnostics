@@ -974,6 +974,10 @@ table.detail tr.row-detail td { white-space: normal; padding: var(--space-5) var
   .rail { padding: var(--space-6) var(--space-4); }
   .rail a { justify-content: center; padding: 0; gap: 0; }
   .rail a .nav-text, .rail a .dot, .rail-section { display: none; }
+  /* The Service badge is words, too wide for this sidebar: a dot on the icon's corner (the words stay as its tooltip and for screen readers). */
+  .rail a[href="workflow"] { position: relative; }
+  .rail a[href="workflow"] .nav-badges { position: absolute; top: 5px; right: 8px; margin: 0; }
+  .rail a[href="workflow"] .nav-badge { width: 10px; min-width: 0; height: 10px; padding: 0; font-size: 0; overflow: hidden; color: transparent; }
 }
 @media (max-width: 600px) {
   .table-scroll { overflow-x: auto; }
