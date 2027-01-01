@@ -796,10 +796,10 @@
     private static string FormatLastRun(DateTimeOffset timeUtc)
     {
         var age = DateTimeOffset.UtcNow - timeUtc;
-        if (age < TimeSpan.FromMinutes(1)) return "just now";
-        if (age < TimeSpan.FromHours(1)) return $"{(int)age.TotalMinutes}m ago";
-        if (age < TimeSpan.FromDays(1)) return $"{(int)age.TotalHours}h ago";
-        if (age < TimeSpan.FromDays(14)) return $"{(int)age.TotalDays}d ago";
+        if (age < TimeSpan.FromMinutes(1)) return L("Dashboard.JustNow");
+        if (age < TimeSpan.FromHours(1)) return L("Dashboard.MinutesAgo", (int)age.TotalMinutes);
+        if (age < TimeSpan.FromDays(1)) return L("Dashboard.HoursAgo", (int)age.TotalHours);
+        if (age < TimeSpan.FromDays(14)) return L("Dashboard.DaysAgo", (int)age.TotalDays);
         return timeUtc.ToLocalTime().ToString("MMM d", System.Globalization.CultureInfo.CurrentCulture);
     }
 
@@ -836,7 +836,7 @@
                         x.Module.Name))
                     .ToList();
                 var latestUtc = saved.Max(x => x.Entry.TimeUtc);
-                var savedSubtitle = $"{L("Dashboard.PassedOfRan", savedPassed, saved.Count)} · Last run {FormatLastRun(latestUtc)}";
+                var savedSubtitle = $"{L("Dashboard.PassedOfRan", savedPassed, saved.Count)} · {L("Dashboard.LastRun", FormatLastRun(latestUtc))}";
                 return new SummaryCardData(
                     Id: id,
                     Title: title,
@@ -864,7 +864,7 @@
                     ? $"{runProgress.Current}…"
                     : $"{CoreText.L("Status.RunningWord")}…";
             subtitle = runProgress is { Total: > 0 }
-                ? $"{runProgress.Index} of {runProgress.Total} · {activeLabel}"
+                ? $"{L("Dashboard.IndexOfTotal", runProgress.Index, runProgress.Total)} · {activeLabel}"
                 : activeLabel;
         }
         else

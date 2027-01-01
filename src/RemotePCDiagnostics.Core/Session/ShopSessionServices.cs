@@ -150,6 +150,8 @@ public interface ISessionRelauncher
     bool CanRelaunchDesktopProcess { get; }
     SessionRelaunchOutcome RequestRemoteSession(Uri relayServerUri, string groupSlug);
     bool RequestExit() => false;
+    /// <summary>Closes the app and starts it again, for a setting that applies at start-up. Local sessions only. False when it can't.</summary>
+    bool RequestRestart() => false;
 }
 
 /// <summary>
@@ -169,6 +171,23 @@ public sealed class DesktopSessionRelauncher(ISessionContext session, ILogger? l
         if (_closeCurrentWindow is not { } closeWindow)
             return false;
         log.Info("[remote-exit] Closing desktop app by remote request.");
+        closeWindow();
+        return true;
+    }
+
+    public bool RequestRestart()
+    {
+        if (session.Mode != SessionMode.Local || _closeCurrentWindow is not { } closeWindow
+            || Environment.ProcessPath is not { Length: > 0 } exePath || !File.Exists(exePath))
+            return false;
+        var psi = new ProcessStartInfo(exePath)
+        {
+            UseShellExecute = false,
+            WorkingDirectory = Path.GetDirectoryName(exePath) ?? Environment.CurrentDirectory,
+        };
+        psi.ArgumentList.Add(SessionLaunchOptions.RestartedArg); // waits for this copy to close
+        Process.Start(psi);
+        log.Info("[app-restart] Started a new copy to apply settings; this one closes.");
         closeWindow();
         return true;
     }

@@ -509,6 +509,9 @@ public sealed class ServicePageTests : BunitContext
         _ran.Clear();
         var cut = Page(flow);
         Assert.Empty(cut.FindAll("[data-testid='qa-save-html']"));
+        // It says first what the certificate will hold: only this service's test.
+        Assert.Contains("Tests it will show: 1.", cut.Find("[data-testid='service-certificate-contents']").TextContent);
+        Assert.Equal((1, 0), flow.CertificateContents());
         Dump("7-no-certificate", cut.Markup);
 
         await cut.PressAsync("[data-testid='service-make-certificate']");
@@ -534,6 +537,39 @@ public sealed class ServicePageTests : BunitContext
     private static void Dump(string name, string markup)
     {
         if (Environment.GetEnvironmentVariable("RPCD_DUMP_PAGES") is { Length: > 0 } folder) File.WriteAllText(Path.Combine(folder, name + ".html"), markup);
+    }
+
+    [Fact]
+    public async Task Certificate_contents_count_a_chosen_test_that_did_not_run()
+    {
+        var flow = Make();
+        await flow.StartServiceAsync(Plan("Osquery", "BatteryPower") with { MakeCertificate = false });
+        Assert.Null(flow.CertificateContents()); // not before the service is finished
+        Assert.Null(await flow.StartAsync());
+        await Until(() => flow.State.Stage == WorkflowStage.Done && !flow.Busy);
+        Assert.Equal((2, 0), flow.CertificateContents());
+        _results.Set(DiagnosticResult.NotRun(ModuleSlugs.BatteryPower));
+        Assert.Equal((1, 1), flow.CertificateContents());
+        Assert.Null(flow.State.Service!.CertificatePath); // only looked at, nothing made
+    }
+
+    [Fact]
+    public async Task Fixed_problems_can_be_undone_from_a_button_on_the_report_step()
+    {
+        _finds[ModuleSlugs.BatteryPower] = Area(ModuleSlugs.BatteryPower, DiagnosticStatus.Warning, PowerPlan);
+        var flow = Make();
+        await flow.StartServiceAsync(Plan("Osquery", "BatteryPower"));
+        Assert.Null(await flow.StartAsync());
+        await Until(() => flow.State.Stage == WorkflowStage.RestartAfter && !flow.Busy);
+        _sys.Uptime = TimeSpan.Zero;
+        var after = Make();
+        await after.ResumeAsync();
+        var cut = Page(after);
+
+        cut.Press("[data-testid='service-review-fixes']");
+
+        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("[data-testid='wf-report-box']")));
+        Assert.Empty(cut.FindAll("[data-testid='service-review-fixes']"));
     }
 
     [Fact]
@@ -574,6 +610,7 @@ public sealed class ServicePageTests : BunitContext
         Assert.Single(cut.FindAll("[data-testid='wf-fix']"));
         Assert.NotNull(cut.Find("[data-testid='service-person-Webcam']"));
         Assert.Contains("Fix 1 problem and check again", cut.Find("[data-testid='wf-go']").TextContent);
+        Assert.Contains("still need you: 1", cut.Find("[data-testid='service-person-left']").TextContent);
         cut.Press("[data-testid='service-intake-view']");
         cut.WaitForAssertion(() => Assert.NotNull(cut.Find("[data-testid='service-frame']")));
         cut.Press("[data-testid='service-intake-view']");

@@ -70,7 +70,7 @@ else
                 <span>@L("Service.AgentNeededStep1")</span>
                 @if (App.Elevation.AgentStopped)
                 {
-                    <button type="button" class="btn btn-outline" data-testid="wf-start-agent-step1" disabled="@_adminBusy" @onclick="StartStoppedAgentFromStep1">@L("Dashboard.StartAgent")</button>
+                    <button type="button" class="btn btn-outline" data-testid="wf-start-agent-step1" disabled="@_adminBusy" @onclick="StartStoppedAgent">@L("Dashboard.StartAgent")</button>
                 }
                 else if (!App.NoAgent && App.Elevation.CanStartHelper)
                 {
@@ -198,11 +198,18 @@ else
         <section class="sp-section" data-testid="service-problems">
             <h2 data-testid="service-problem-count">@(total == 0 ? L(Flow.CurrentResults.Count == 0 ? "Service.Done" : "Service.NoProblems") : total == 1 ? L("Service.ProblemSingular") : L("Service.ProblemPlural", total))</h2>
             <p class="sp-lead">@string.Join(" ", new[] { passed > 0 ? L("Service.OthersPassed", passed) : null, s.Fixes.Count > 0 ? L("Service.UntickHint") : null }.OfType<string>())</p>
-            @if (App.Elevation is { HasAdminCapabilities: false } && !App.NoAgent)
+            @if (App.Elevation is { HasAdminCapabilities: false })
             {
                 <div class="notice sp-row" data-testid="wf-admin-callout">
                     <span>@L("Service.AgentNeeded")</span>
-                    <button type="button" class="btn btn-outline" data-testid="wf-enable-admin-btn" disabled="@_adminBusy" @onclick="EnableAdmin">@L("Workflow.EnableAdminRepairMode")</button>
+                    @if (App.Elevation.AgentStopped)
+                    {
+                        <button type="button" class="btn btn-outline" data-testid="wf-start-agent-btn" disabled="@_adminBusy" @onclick="StartStoppedAgent">@L("Dashboard.StartAgent")</button>
+                    }
+                    else if (!App.NoAgent && App.Elevation.CanStartHelper)
+                    {
+                        <button type="button" class="btn btn-outline" data-testid="wf-enable-admin-btn" disabled="@_adminBusy" @onclick="EnableAdmin">@L("Workflow.EnableAdminRepairMode")</button>
+                    }
                 </div>
             }
             @if (s.Service?.FirstReportPath is { } intake)
@@ -299,6 +306,8 @@ else
                     <span class="meta">@L(measures ? "Service.RestartsTwice" : "Service.RestartsOnce") @(_signIn is { AlreadyAutomatic: true, SignInNotice: false } ? L("Service.CarriesOn") : L("Service.SignInAfterRestart"))</span>
                 }
             </div>
+            @* A note, not a block: the reports can be made while something is still open. *@
+            @if (person.Count > 0) { <p class="meta" data-testid="service-person-left">@L("Service.PersonItemsLeft", person.Count)</p> }
             @if (s.Service?.FirstReportPath is null && _intakePublishedUrl is { } fallbackIntakeUrl) { @PublishedLink(fallbackIntakeUrl, "published-intake-url") }
             @* Here, not at the top: the list above is long, so the button is usually the only thing in view. *@
             @if (_startError is { } startError) { <p class="notice notice-error" role="alert" data-testid="wf-start-error">@startError</p> }
@@ -378,6 +387,8 @@ else
                         <button type="button" class="btn btn-primary" data-testid="service-report-save" aria-label="@($"{L("Service.SaveToPc")}: {L("Service.ReportTitle")}")" disabled="@_saving" @onclick="() => SaveAsync(s.ReportPath, ReportHtml(s))">@L("Service.SaveToPc")</button>
                         <button type="button" class="btn btn-outline" data-testid="service-report-view" aria-label="@($"{L("Common.View")}: {L("Service.ReportTitle")}")" aria-expanded="@(_showReport ? "true" : "false")" @onclick="() => { _showReport = !_showReport; _showCertificate = false; }">@L("Common.View")</button>
                         @if (CanPublish) { <button type="button" class="btn btn-outline" data-testid="publish-hosted-report" disabled="@_publishing" @onclick="() => PublishReportAsync(s)">@L("Service.PublishToPortal")</button> }
+                        @* Opens the same report box as View: its Undo and Redo buttons are easy to miss behind that name. *@
+                        @if (!_showReport && s.Outcomes.Any(o => o.Success && !o.Skipped) && App.Has(RemotePCDiagnostics.Core.Plans.PlanFeature.Undo)) { <button type="button" class="btn btn-outline" data-testid="service-review-fixes" @onclick="() => { _showReport = true; _showCertificate = false; }">@L("Service.ReviewFixes")</button> }
                     </div>
                     @if (_servicePublishedUrl is { } serviceUrl) { @PublishedLink(serviceUrl, "published-report-url") }
                 </div>
@@ -385,6 +396,10 @@ else
                 {
                     <div class="card" data-testid="service-certificate">
                         <h3>@L("Service.CertificateTitle")</h3><p class="meta">@L("Service.CertificateSub")</p>
+                        @if (certificate is null && CertificateContents() is { } contents)
+                        {
+                            <p class="meta" data-testid="service-certificate-contents">@L("Service.CertificateShows", contents.Shown) @(contents.LeftOut > 0 ? L("Service.CertificateLeavesOut", contents.LeftOut) : "") @L("Service.CertificateMoreTests")</p>
+                        }
                         <div class="sp-actions">
                         @if (certificate is null)
                         {
@@ -487,7 +502,7 @@ else
         finally { _adminBusy = false; }
     }
 
-    private async Task StartStoppedAgentFromStep1()
+    private async Task StartStoppedAgent()
     {
         if (App.Elevation is not { } elevation || _adminBusy) return;
         _adminBusy = true;
@@ -699,8 +714,17 @@ else
         catch { /* older host page */ }
     }
 
+    private (WorkflowState State, (int Shown, int LeftOut)? Value)? _contents;
+    /// <summary>Worked out again only when something changed, not on every redraw.</summary>
+    private (int Shown, int LeftOut)? CertificateContents()
+    {
+        if (_contents is not { } c || !ReferenceEquals(c.State, Flow.State)) _contents = c = (Flow.State, Flow.CertificateContents());
+        return c.Value;
+    }
+
     private void OnChanged()
     {
+        _contents = null;
         if (_disposed || Interlocked.Exchange(ref _renderQueued, 1) != 0) return;
         try { _ = InvokeAsync(() => { Interlocked.Exchange(ref _renderQueued, 0); if (!_disposed) StateHasChanged(); }); }
         catch { Interlocked.Exchange(ref _renderQueued, 0); }

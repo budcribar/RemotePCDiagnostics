@@ -68,7 +68,7 @@
     if (stressRunning && Screen.Progress is null)
         banner = Diagnostics.IsStressSuiteRunning && Diagnostics.LastStressSuiteProgress is { Finished: false, Index: > 0 } sp
             ? ("run", L("Checks.StressProgress", sp.Index, sp.Total, sp.CurrentDisplayName))
-            : ("run", "Running " + string.Join(", ", pageModules.Where(m => Store.Get(m.Name).Status == DiagnosticStatus.Running).Select(m => m.DisplayName).DefaultIfEmpty("a stress test")));
+            : ("run", L("Checks.RunningTests", string.Join(", ", pageModules.Where(m => Store.Get(m.Name).Status == DiagnosticStatus.Running).Select(m => CoreText.ModuleName(m.Name, m.DisplayName)).DefaultIfEmpty(L("Checks.AStressTest")))));
     if (heldByOwner) banner = ("run", ownerRun!);
     var ownerNote = (stressRunning || heldByOwner) && Screen.RunningGroup != CheckGroup.Stress ? OwnerRunName() : null;
 }
@@ -91,7 +91,7 @@
                     @onclick="ToggleChecksPanel">
                 @if (App.TestSettings is { } ts)
                 {
-                    <span class="ct-preset-name" data-testid="checks-preset-name">@ts.Settings.DisplayName@(ts.Settings.IsChanged ? " (changed)" : "")</span>
+                    <span class="ct-preset-name" data-testid="checks-preset-name">@(ts.Settings.IsChanged ? L("Checks.PresetChanged", ts.Settings.DisplayName) : ts.Settings.DisplayName)</span>
                 }
                 <span>@(_group == CheckGroup.Checks ? $"{pageModules.Count(m => App.TestSettings?.IsEnabled(m.Name) ?? true)}/{pageModules.Count}" : $"{curCount}/{pageModules.Count}")</span>
                 <span class="chevron-icon @(_checksOpen ? "is-open" : "")" aria-hidden="true">▾</span>
@@ -150,7 +150,7 @@
         <div class="banner-text">
             <div class="banner-title" data-testid="checks-banner-title">@banner.Title</div>
             @if (Screen.Progress is null && Screen.LastRunNote is { } runNote) { <div class="banner-note" data-testid="checks-run-note">@runNote</div> }
-            @if (ownerNote is not null) { <div class="banner-sub" data-testid="checks-run-owner">@L("Checks.StartedBy", ownerNote)</div> }
+            @if (ownerNote is not null) { <div class="banner-sub" data-testid="checks-run-owner"><a href="workflow" data-testid="checks-run-owner-link">@L("Checks.StartedBy", ownerNote)</a></div> }
             else if (Screen.Progress is null && !stressRunning && _group == CheckGroup.Stress && summary.StressNotRunNote is { } note) { <div class="banner-note">@note</div> }
             else if (Screen.Progress is null && !stressRunning) { <div class="banner-sub">@L("Checks.ClickTestHint")</div> }
         </div>
@@ -167,6 +167,19 @@
     else if (Screen.LastRunNote is { } lastRunNote)
     {
         <p class="meta" data-testid="checks-run-note">@lastRunNote</p>
+    }
+    @{
+        // One next step after a run on this page found something. Not while a service is open: it has its own list of problems.
+        if (groupRunHere) _ranHere = _group;
+        var problems = _ranHere == _group && !groupRunHere && _busyReason is null && !ServiceOpen
+            ? pageModules.Count(m => Store.Get(m.Name).Status is DiagnosticStatus.Warning or DiagnosticStatus.Error) : 0;
+    }
+    @if (problems > 0)
+    {
+        <div class="notice sp-row" role="status" data-testid="checks-next-step">
+            <span>@L("Checks.NextStep", problems)</span>
+            <a class="btn btn-outline" href="workflow" data-testid="checks-next-step-service">@L("Dashboard.StartService")</a>
+        </div>
     }
 
     @if (_group == CheckGroup.Stress)
@@ -413,6 +426,10 @@
     private string? OwnerRunStatus() =>
         App.BenchQa is { IsRunning: true } qa ? (string.IsNullOrWhiteSpace(qa.Status) ? L("Checks.QaCheckRunning") : qa.Status)
         : App.Workflow is { } wf && (wf.Busy || wf.State.IsRunning) ? L("Checks.WorkflowRunning") : null;
+    private CheckGroup? _ranHere;
+    private bool ServiceOpen => App.Workflow?.State.Stage is { } stage
+        && stage is not (RemotePCDiagnostics.Core.Workflow.WorkflowStage.Idle or RemotePCDiagnostics.Core.Workflow.WorkflowStage.Done
+            or RemotePCDiagnostics.Core.Workflow.WorkflowStage.Cancelled or RemotePCDiagnostics.Core.Workflow.WorkflowStage.Failed);
     private string? OwnerRunName() =>
         App.BenchQa is { IsRunning: true } ? L("Checks.OwnerQaCheck") : App.Workflow is { } wf && (wf.Busy || wf.State.IsRunning) ? L("Checks.OwnerWorkflow") : null;
 

@@ -93,6 +93,43 @@ public class AboutPageTests : BunitContext
         Assert.DoesNotContain("CI builds include a build number", cut.Markup, StringComparison.Ordinal);
     }
 
+    private sealed class Relauncher : ISessionRelauncher
+    {
+        public int Restarts;
+        public bool CanRelaunchDesktopProcess => true;
+        public SessionRelaunchOutcome RequestRemoteSession(Uri relayServerUri, string groupSlug) => throw new NotSupportedException();
+        public bool RequestRestart() { Restarts++; return true; }
+    }
+
+    [Theory]
+    [InlineData(SessionMode.Local)]
+    [InlineData(SessionMode.Remote)]
+    public void Settings_page_shows_the_shop_and_restarts_the_app_after_a_module_change(SessionMode mode)
+    {
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        var session = new SessionContext(mode);
+        var prefs = new PreferencesService(new MemoryPreferencesStore());
+        var registrar = new RemotePCDiagnostics.Core.Plugins.PluginRegistrar(session, new Version(1, 0));
+        registrar.RecordDisabled(new RemotePCDiagnostics.Core.Plugins.PluginRecord("sample.plugin", ModuleSource.Plugin, RemotePCDiagnostics.Core.Plugins.PluginState.Disabled, "unsigned") { DisplayName = "Sample", Version = "1.0" });
+        var relauncher = new Relauncher();
+        Services.AddSingleton<ISessionContext>(session);
+        Services.AddSingleton(new AppServices(Plugins: registrar, Preferences: prefs, Relauncher: relauncher));
+
+        var cut = Render<SettingsPage>();
+        Assert.Empty(cut.FindAll("[data-testid='settings-shop']")); // no shop on this PC
+        prefs.Update(p => p with { Branding = new RemotePCDiagnostics.Core.Workflow.ShopBranding { ShopName = "Main Street PC" } });
+        cut.Render();
+        Assert.Equal("Main Street PC", cut.Find("[data-testid='settings-shop-name']").TextContent);
+        Assert.Equal("https://remotepcdiagnostics.com/shop", cut.Find("[data-testid='settings-shop-portal']").GetAttribute("href"));
+
+        Assert.Empty(cut.FindAll("[data-testid='settings-restart-notice']"));
+        cut.Find("[data-testid='about-plugins'] input[type='checkbox']").Change(true);
+        Assert.NotNull(cut.Find("[data-testid='settings-restart-notice']"));
+        if (mode == SessionMode.Remote) { Assert.Empty(cut.FindAll("[data-testid='settings-restart-app']")); return; } // the session bar restarts a remote one
+        cut.Find("[data-testid='settings-restart-app']").Click();
+        Assert.Equal(1, relauncher.Restarts);
+    }
+
     [Fact]
     public void Settings_page_module_lists_expand_sort_show_pro_pill_and_toggle_disabled()
     {

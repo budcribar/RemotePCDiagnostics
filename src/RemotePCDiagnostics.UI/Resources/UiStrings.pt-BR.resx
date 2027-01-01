@@ -6903,4 +6903,70 @@
   <data name="AreaRow.CommitLimit" xml:space="preserve">
     <value>Máximo de memória que o Windows pode usar (RAM mais arquivo de paginação)</value>
   </data>
+  <data name="Service.PersonItemsLeft" xml:space="preserve">
+    <value>Itens que ainda precisam de você: {0}</value>
+  </data>
+  <data name="Service.ReviewFixes" xml:space="preserve">
+    <value>Revisar ou desfazer correções</value>
+  </data>
+  <data name="Service.CertificateShows" xml:space="preserve">
+    <value>Testes que ele mostrará: {0}.</value>
+  </data>
+  <data name="Service.CertificateLeavesOut" xml:space="preserve">
+    <value>Testes escolhidos omitidos por não terem resultado: {0}.</value>
+  </data>
+  <data name="Service.CertificateMoreTests" xml:space="preserve">
+    <value>Para outros testes, inicie um novo serviço.</value>
+  </data>
+  <data name="Checks.RunningTests" xml:space="preserve">
+    <value>Executando {0}</value>
+  </data>
+  <data name="Checks.AStressTest" xml:space="preserve">
+    <value>um teste de estresse</value>
+  </data>
+  <data name="Checks.PresetChanged" xml:space="preserve">
+    <value>{0} (alterado)</value>
+  </data>
+  <data name="Checks.NextStep" xml:space="preserve">
+    <value>Testes com problemas: {0}. Um serviço verifica o PC e oferece as correções disponíveis.</value>
+  </data>
+  <data name="Dashboard.LastRun" xml:space="preserve">
+    <value>Última execução: {0}</value>
+  </data>
+  <data name="Dashboard.JustNow" xml:space="preserve">
+    <value>agora mesmo</value>
+  </data>
+  <data name="Dashboard.MinutesAgo" xml:space="preserve">
+    <value>há {0} min</value>
+  </data>
+  <data name="Dashboard.HoursAgo" xml:space="preserve">
+    <value>há {0} h</value>
+  </data>
+  <data name="Dashboard.DaysAgo" xml:space="preserve">
+    <value>há {0} d</value>
+  </data>
+  <data name="Dashboard.IndexOfTotal" xml:space="preserve">
+    <value>{0} de {1}</value>
+  </data>
+  <data name="Bench.CancelPendingRestart" xml:space="preserve">
+    <value>Cancelar a reinicialização pendente</value>
+  </data>
+  <data name="History.OpenCheck" xml:space="preserve">
+    <value>Abrir este teste</value>
+  </data>
+  <data name="Settings.Shop" xml:space="preserve">
+    <value>Sua assistência técnica</value>
+  </data>
+  <data name="Settings.ShopConnected" xml:space="preserve">
+    <value>Conectado ao portal</value>
+  </data>
+  <data name="Settings.ShopNotConnected" xml:space="preserve">
+    <value>Sem conexão no momento</value>
+  </data>
+  <data name="Settings.ShopDesc" xml:space="preserve">
+    <value>O nome, o logotipo e os dados de contato dos seus relatórios são editados no portal.</value>
+  </data>
+  <data name="Settings.ShopOpenPortal" xml:space="preserve">
+    <value>Abrir o portal</value>
+  </data>
 </root>

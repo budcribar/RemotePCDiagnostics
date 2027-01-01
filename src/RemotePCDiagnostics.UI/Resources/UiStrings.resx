@@ -6903,4 +6903,70 @@
   <data name="AreaRow.CommitLimit" xml:space="preserve">
     <value>Most memory Windows can use (RAM plus page file)</value>
   </data>
+  <data name="Service.PersonItemsLeft" xml:space="preserve">
+    <value>Items that still need you: {0}</value>
+  </data>
+  <data name="Service.ReviewFixes" xml:space="preserve">
+    <value>Review or undo fixes</value>
+  </data>
+  <data name="Service.CertificateShows" xml:space="preserve">
+    <value>Tests it will show: {0}.</value>
+  </data>
+  <data name="Service.CertificateLeavesOut" xml:space="preserve">
+    <value>Chosen tests left out because they have no result: {0}.</value>
+  </data>
+  <data name="Service.CertificateMoreTests" xml:space="preserve">
+    <value>For other tests, start a new service.</value>
+  </data>
+  <data name="Checks.RunningTests" xml:space="preserve">
+    <value>Running {0}</value>
+  </data>
+  <data name="Checks.AStressTest" xml:space="preserve">
+    <value>a stress test</value>
+  </data>
+  <data name="Checks.PresetChanged" xml:space="preserve">
+    <value>{0} (changed)</value>
+  </data>
+  <data name="Checks.NextStep" xml:space="preserve">
+    <value>Tests with problems: {0}. A service checks the PC and offers the fixes it has.</value>
+  </data>
+  <data name="Dashboard.LastRun" xml:space="preserve">
+    <value>Last run {0}</value>
+  </data>
+  <data name="Dashboard.JustNow" xml:space="preserve">
+    <value>just now</value>
+  </data>
+  <data name="Dashboard.MinutesAgo" xml:space="preserve">
+    <value>{0}m ago</value>
+  </data>
+  <data name="Dashboard.HoursAgo" xml:space="preserve">
+    <value>{0}h ago</value>
+  </data>
+  <data name="Dashboard.DaysAgo" xml:space="preserve">
+    <value>{0}d ago</value>
+  </data>
+  <data name="Dashboard.IndexOfTotal" xml:space="preserve">
+    <value>{0} of {1}</value>
+  </data>
+  <data name="Bench.CancelPendingRestart" xml:space="preserve">
+    <value>Cancel pending restart</value>
+  </data>
+  <data name="History.OpenCheck" xml:space="preserve">
+    <value>Open this test</value>
+  </data>
+  <data name="Settings.Shop" xml:space="preserve">
+    <value>Your shop</value>
+  </data>
+  <data name="Settings.ShopConnected" xml:space="preserve">
+    <value>Connected to the portal</value>
+  </data>
+  <data name="Settings.ShopNotConnected" xml:space="preserve">
+    <value>Not connected right now</value>
+  </data>
+  <data name="Settings.ShopDesc" xml:space="preserve">
+    <value>The name, logo and contact details on your reports are edited on the portal.</value>
+  </data>
+  <data name="Settings.ShopOpenPortal" xml:space="preserve">
+    <value>Open the portal</value>
+  </data>
 </root>

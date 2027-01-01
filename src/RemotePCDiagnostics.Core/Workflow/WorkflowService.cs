@@ -1263,6 +1263,21 @@ public sealed partial class WorkflowService(
         bool forService = true)
     {
         var when = DateTimeOffset.Now;
+        snapshot = CaptureHardwareQa(when, overrideBranding, physicalQa, stage, draft, forService);
+        _qaDrafts?.SaveFromSnapshot(snapshot);
+        try { defaultPath = sys.CertificateFile(when, snapshot.CertificateId); }
+        catch (Exception ex)
+        {
+            LogWarn("qa certificate path failed: " + ex.Message);
+            defaultPath = null;
+        }
+        return HardwareQaCertificate.BuildHtml(snapshot);
+    }
+
+    /// <summary>What the certificate would hold now, without saving anything.</summary>
+    private HardwareQaSnapshot CaptureHardwareQa(DateTimeOffset when, ShopBranding? overrideBranding, PhysicalBenchQaSnapshot? physicalQa,
+        HardwareQaStage? stage, QaDraft? draft, bool forService)
+    {
         var branding = ResolveBranding(overrideBranding);
         var machine = !string.IsNullOrWhiteSpace(session?.MachineName) ? session.MachineName : State.Machine;
         var activeDraft = draft ?? _qaDrafts?.Load();
@@ -1270,7 +1285,7 @@ public sealed partial class WorkflowService(
         var service = forService ? State.Service : null;
         var measured = service is null || MeasuredFor(service);
         var effectiveStage = stage ?? activeDraft?.Stage ?? HardwareQaStage.Final;
-        snapshot = HardwareQaCertificate.Capture(
+        return HardwareQaCertificate.Capture(
             results,
             machine,
             when,
@@ -1284,14 +1299,6 @@ public sealed partial class WorkflowService(
             certificateItems: service is null ? null : TestsOf(service).Select(TestPlan.TestCatalog.EffectiveCertItemId).ToList(),
             catalog: diag.Catalog,
             changes: service is null ? null : AppliedFixes(State));
-        _qaDrafts?.SaveFromSnapshot(snapshot);
-        try { defaultPath = sys.CertificateFile(when, snapshot.CertificateId); }
-        catch (Exception ex)
-        {
-            LogWarn("qa certificate path failed: " + ex.Message);
-            defaultPath = null;
-        }
-        return HardwareQaCertificate.BuildHtml(snapshot);
     }
 
     /// <summary>Writes a built certificate to <paramref name="path"/> (the default one or one the person picked); false when it can't.</summary>

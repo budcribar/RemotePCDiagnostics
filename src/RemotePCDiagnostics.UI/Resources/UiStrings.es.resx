@@ -6903,4 +6903,70 @@
   <data name="AreaRow.CommitLimit" xml:space="preserve">
     <value>Memoria máxima que Windows puede usar (RAM más archivo de paginación)</value>
   </data>
+  <data name="Service.PersonItemsLeft" xml:space="preserve">
+    <value>Elementos que aún requieren su atención: {0}</value>
+  </data>
+  <data name="Service.ReviewFixes" xml:space="preserve">
+    <value>Revisar o deshacer correcciones</value>
+  </data>
+  <data name="Service.CertificateShows" xml:space="preserve">
+    <value>Pruebas que mostrará: {0}.</value>
+  </data>
+  <data name="Service.CertificateLeavesOut" xml:space="preserve">
+    <value>Pruebas elegidas que se omiten por no tener resultado: {0}.</value>
+  </data>
+  <data name="Service.CertificateMoreTests" xml:space="preserve">
+    <value>Para otras pruebas, inicie un nuevo servicio.</value>
+  </data>
+  <data name="Checks.RunningTests" xml:space="preserve">
+    <value>Ejecutando {0}</value>
+  </data>
+  <data name="Checks.AStressTest" xml:space="preserve">
+    <value>una prueba de estrés</value>
+  </data>
+  <data name="Checks.PresetChanged" xml:space="preserve">
+    <value>{0} (modificado)</value>
+  </data>
+  <data name="Checks.NextStep" xml:space="preserve">
+    <value>Pruebas con problemas: {0}. Un servicio comprueba el PC y ofrece las correcciones disponibles.</value>
+  </data>
+  <data name="Dashboard.LastRun" xml:space="preserve">
+    <value>Última ejecución: {0}</value>
+  </data>
+  <data name="Dashboard.JustNow" xml:space="preserve">
+    <value>ahora mismo</value>
+  </data>
+  <data name="Dashboard.MinutesAgo" xml:space="preserve">
+    <value>hace {0} min</value>
+  </data>
+  <data name="Dashboard.HoursAgo" xml:space="preserve">
+    <value>hace {0} h</value>
+  </data>
+  <data name="Dashboard.DaysAgo" xml:space="preserve">
+    <value>hace {0} d</value>
+  </data>
+  <data name="Dashboard.IndexOfTotal" xml:space="preserve">
+    <value>{0} de {1}</value>
+  </data>
+  <data name="Bench.CancelPendingRestart" xml:space="preserve">
+    <value>Cancelar el reinicio pendiente</value>
+  </data>
+  <data name="History.OpenCheck" xml:space="preserve">
+    <value>Abrir esta prueba</value>
+  </data>
+  <data name="Settings.Shop" xml:space="preserve">
+    <value>Su taller</value>
+  </data>
+  <data name="Settings.ShopConnected" xml:space="preserve">
+    <value>Conectado al portal</value>
+  </data>
+  <data name="Settings.ShopNotConnected" xml:space="preserve">
+    <value>Sin conexión en este momento</value>
+  </data>
+  <data name="Settings.ShopDesc" xml:space="preserve">
+    <value>El nombre, el logotipo y los datos de contacto de sus informes se editan en el portal.</value>
+  </data>
+  <data name="Settings.ShopOpenPortal" xml:space="preserve">
+    <value>Abrir el portal</value>
+  </data>
 </root>

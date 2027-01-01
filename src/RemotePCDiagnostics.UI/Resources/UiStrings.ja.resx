@@ -6903,4 +6903,70 @@
   <data name="AreaRow.CommitLimit" xml:space="preserve">
     <value>Windows が使用できる最大メモリ（RAM とページファイルの合計）</value>
   </data>
+  <data name="Service.PersonItemsLeft" xml:space="preserve">
+    <value>対応が必要な項目の残り: {0}</value>
+  </data>
+  <data name="Service.ReviewFixes" xml:space="preserve">
+    <value>修正の確認・取り消し</value>
+  </data>
+  <data name="Service.CertificateShows" xml:space="preserve">
+    <value>記載されるテスト: {0} 件。</value>
+  </data>
+  <data name="Service.CertificateLeavesOut" xml:space="preserve">
+    <value>結果がないため省かれる選択済みテスト: {0} 件。</value>
+  </data>
+  <data name="Service.CertificateMoreTests" xml:space="preserve">
+    <value>ほかのテストを含めるには、新しいサービスを開始してください。</value>
+  </data>
+  <data name="Checks.RunningTests" xml:space="preserve">
+    <value>{0} を実行中</value>
+  </data>
+  <data name="Checks.AStressTest" xml:space="preserve">
+    <value>負荷テスト</value>
+  </data>
+  <data name="Checks.PresetChanged" xml:space="preserve">
+    <value>{0} (変更あり)</value>
+  </data>
+  <data name="Checks.NextStep" xml:space="preserve">
+    <value>問題のあるテスト: {0} 件。サービスで PC をチェックし、利用できる修正を提案します。</value>
+  </data>
+  <data name="Dashboard.LastRun" xml:space="preserve">
+    <value>前回の実行: {0}</value>
+  </data>
+  <data name="Dashboard.JustNow" xml:space="preserve">
+    <value>たった今</value>
+  </data>
+  <data name="Dashboard.MinutesAgo" xml:space="preserve">
+    <value>{0} 分前</value>
+  </data>
+  <data name="Dashboard.HoursAgo" xml:space="preserve">
+    <value>{0} 時間前</value>
+  </data>
+  <data name="Dashboard.DaysAgo" xml:space="preserve">
+    <value>{0} 日前</value>
+  </data>
+  <data name="Dashboard.IndexOfTotal" xml:space="preserve">
+    <value>{0}/{1}</value>
+  </data>
+  <data name="Bench.CancelPendingRestart" xml:space="preserve">
+    <value>保留中の再起動を取り消す</value>
+  </data>
+  <data name="History.OpenCheck" xml:space="preserve">
+    <value>このテストを開く</value>
+  </data>
+  <data name="Settings.Shop" xml:space="preserve">
+    <value>ショップ</value>
+  </data>
+  <data name="Settings.ShopConnected" xml:space="preserve">
+    <value>ポータルに接続済み</value>
+  </data>
+  <data name="Settings.ShopNotConnected" xml:space="preserve">
+    <value>現在接続されていません</value>
+  </data>
+  <data name="Settings.ShopDesc" xml:space="preserve">
+    <value>レポートに表示される名前、ロゴ、連絡先はポータルで編集します。</value>
+  </data>
+  <data name="Settings.ShopOpenPortal" xml:space="preserve">
+    <value>ポータルを開く</value>
+  </data>
 </root>
