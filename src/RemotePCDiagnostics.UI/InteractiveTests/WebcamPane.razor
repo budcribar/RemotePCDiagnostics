@@ -1,0 +1,79 @@
+@using RemotePCDiagnostics.Core.Webcam
+@inherits InteractiveTestPane<WebcamInteractiveTest>
+@{
+    var shown = Test.Shown;
+    var report = shown.Payload as WebcamReport;
+}
+<div class="phys-qa-pane" data-testid="interactive-webcam-pane">
+    <InteractivePaneHeader Definition="Test" Description="@L("Interactive.Webcam.Description")"
+                           StatusText="@ResultBadge.TextFor(shown.Status)" StatusChip="@ResultBadge.ChipFor(shown.Status)" />
+
+    <div class="toolbar" style="margin-bottom: var(--space-2); flex-wrap: wrap">
+        <label class="meta">@L("Interactive.Webcam.CameraLabel")
+            <select data-testid="webcam-device-select" disabled="@Test.Running" @onchange="Test.PickCamera">
+                @if (Test.Cameras.Count == 0)
+                {
+                    <option value="">@L("Interactive.Device.NoneFound")</option>
+                }
+                else
+                {
+                    foreach (var d in Test.Cameras)
+                    {
+                        <option value="@d.Id" selected="@(d.Id == Test.CameraId)">@d.Label</option>
+                    }
+                }
+            </select>
+        </label>
+        <label class="meta">@L("Interactive.Webcam.LengthLabel")
+            <select data-testid="webcam-duration-select" disabled="@Test.Running" @onchange="Test.PickDuration">
+                @foreach (var d in WebcamInteractiveTest.DurationChoices)
+                {
+                    <option value="@((int)d.TotalSeconds)" selected="@(d == Test.Duration)">@L("Interactive.Units.Seconds", (int)d.TotalSeconds)</option>
+                }
+            </select>
+        </label>
+        <button type="button" class="btn-small" data-testid="webcam-refresh-btn" disabled="@Test.Running" @onclick="Test.RefreshCamerasAsync">@L("Interactive.Actions.RefreshDevices")</button>
+    </div>
+
+    <p data-testid="webcam-status" class="@(Test.Running ? "status-line is-running" : shown.Status == DiagnosticStatus.Error && report is null ? "status-line error-text" : "status-line")">
+        <span class="@StoreAwareComponent.DotClass(shown.Status)"></span>
+        <span>@(Test.Running ? L("Interactive.Webcam.StatusRunning") : shown.Status == DiagnosticStatus.NotRun ? L("Interactive.Status.NotRunStartTest") : shown.Message)</span>
+        @if (Test.Running)
+        {
+            <span class="running-badge" data-testid="webcam-running-badge"><span class="running-badge-dot"></span>@CoreText.L("Status.RunningWord")</span>
+        }
+    </p>
+    @if (Test.Running)
+    {
+        <div class="run-progress run-progress-indeterminate" data-testid="webcam-run-progress" aria-hidden="true"><div></div></div>
+    }
+
+    @if (!Test.Running && Test.OthersWithProblems is { Length: > 0 } others)
+    {
+        <p class="notice" data-testid="webcam-others">@L("Interactive.Webcam.OthersNeedAttention", others)</p>
+    }
+
+    @if (!Test.Running && report?.Notice is { } notice)
+    {
+        <p class="notice" data-testid="webcam-notice">@notice</p>
+    }
+
+    @if (!Test.Running && report is not null && report.Stats.Frames > 0)
+    {
+        <table class="detail" data-testid="webcam-table">
+            <tr><th>@L("Interactive.Webcam.CameraLabel")</th><td>@report.Device@(report.Bus switch { WebcamBus.BuiltIn => L("Interactive.Webcam.BusBuiltIn"), WebcamBus.Usb => L("Interactive.Webcam.BusUsb"), _ => "" })</td></tr>
+            <tr><th>@L("Interactive.Webcam.Resolution")</th><td>@report.Width × @report.Height@(report.Format is { } f ? $" ({f})" : "")@(report.RequestedFps > 0 ? L("Interactive.Webcam.RequestedFps", report.RequestedFps.ToString("0.#")) : "")</td></tr>
+            <tr><th>@L("Interactive.Webcam.Frames")</th><td>@L("Interactive.Webcam.FramesValue", report.Stats.Frames, report.Duration.TotalSeconds.ToString("0"), report.Stats.Fps.ToString("0.#"))</td></tr>
+            <tr><th>@L("Interactive.Webcam.StallsDropped")</th><td>@L("Interactive.Webcam.StallsDroppedValue", report.Stats.Stalls, report.Stats.EstimatedDropped)</td></tr>
+            <tr><th>@L("Interactive.Webcam.BrightnessContrast")</th><td>@L("Interactive.Webcam.BrightnessContrastValue", report.Stats.MeanBrightness.ToString("0"), report.Stats.MeanContrast.ToString("0.0"))</td></tr>
+            <tr><th>@L("Interactive.Webcam.Sharpness")</th><td>@report.Stats.Sharpness.ToString("0.0")</td></tr>
+        </table>
+    }
+    @if (!Test.Running && report is not null)
+    {
+        <WebcamReportDetails Report="report" Prefix="webcam" Fixes="App.Remediation" AgentFixes="App.AgentFixes" IsRemote="Page.Control.IsRemoteDisplay"
+                             OnAnswer="seen => Test.Answer(seen)" OnHolderClosed="Test.StartAsync" />
+    }
+
+    <PersonVerdict Definition="Test" NoteLabel="@L("Interactive.Webcam.NotePlaceholder")" PassLabel="@L("Interactive.Webcam.Pass")" FailLabel="@L("Interactive.Webcam.Fail")" />
+</div>

@@ -1,0 +1,21 @@
+@* The speaker and microphone for the tests that use both. *@
+@using RemotePCDiagnostics.Core.Audio
+@inherits InteractiveTestPane<InteractiveTest>
+@{ var audio = Page.Tests.Audio; }
+<div class="toolbar" style="margin-bottom: var(--space-2); flex-wrap: wrap">
+    <label class="meta">@L("Interactive.Audio.SpeakerLabel")
+        <select data-testid="@Test.Id-output-select" disabled="@Test.Running" @onchange="audio.PickOutput">
+            @audio.Outputs
+        </select>
+    </label>
+    <label class="meta">@L("Interactive.Audio.MicrophoneLabel")
+        <select data-testid="@Test.Id-input-select" disabled="@Test.Running" @onchange="audio.PickInput">
+            @audio.Inputs
+        </select>
+    </label>
+    <label class="meta" title="@L("Interactive.Audio.HalfDuplexTitle")">
+        <input type="checkbox" data-testid="@Test.Id-halfduplex" checked="@audio.HalfDuplex" disabled="@Test.Running"
+               @onchange="e => audio.HalfDuplex = e.Value is true" /> @L("Interactive.Audio.HalfDuplex")
+    </label>
+    <button type="button" class="btn-small" data-testid="@Test.Id-refresh-btn" disabled="@Test.Running" @onclick="audio.RefreshAsync">@L("Interactive.Actions.RefreshDevices")</button>
+</div>

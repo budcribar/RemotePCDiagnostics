@@ -1,0 +1,59 @@
+@using RemotePCDiagnostics.Core.Audio
+@inherits InteractiveTestPane<MicToSpeakerInteractiveTest>
+@{
+    var report = Result.Payload as MicToSpeakerReport;
+}
+<div class="phys-qa-pane" data-testid="interactive-mictospeaker-pane">
+    <InteractivePaneHeader Definition="Test" Description="@L("Interactive.MicToSpeaker.Description")" />
+
+    <AudioDevicePicker Definition="Test" />
+
+    <p data-testid="mictospeaker-status" class="@(Test.Running ? "status-line is-running" : Result.Status == DiagnosticStatus.Error ? "status-line error-text" : "status-line")">
+        <span class="@StoreAwareComponent.DotClass(Result.Status)"></span>
+        <span>@(Test.Running ? (Page.Tests.Audio.HalfDuplex ? L("Interactive.MicToSpeaker.StatusRunningHalfDuplex") : L("Interactive.MicToSpeaker.StatusRunningLive")) : Result.Status == DiagnosticStatus.NotRun ? L("Interactive.MicToSpeaker.StatusNotRun") : Result.Message)</span>
+        @if (Test.Running)
+        {
+            <span class="running-badge" data-testid="mictospeaker-running-badge"><span class="running-badge-dot"></span>@CoreText.L("Status.RunningWord")</span>
+        }
+    </p>
+    @if (Test.Running)
+    {
+        <div class="run-progress run-progress-indeterminate" data-testid="mictospeaker-run-progress" aria-hidden="true"><div></div></div>
+    }
+
+    @if (!Test.Running && report is not null)
+    {
+        @if (report.Notice is { } notice)
+        {
+            <p class="notice" data-testid="mictospeaker-notice">@notice</p>
+        }
+        <div class="kb-stats meta" style="margin: var(--space-2) 0">
+            <span>@L("Interactive.MicToSpeaker.PeakLabel") <strong>@AudioText.Db(report.MicPeakDbfs)</strong></span>
+            <span> · @L("Interactive.MicToSpeaker.RmsLabel") <strong>@AudioText.Db(report.MicRmsDbfs)</strong></span>
+            @if (report.FeedbackDetected)
+            {
+                <span> · <strong class="error-text">@L("Interactive.MicToSpeaker.FeedbackDetected")</strong></span>
+            }
+        </div>
+        @if (report.MicHeardSomething && !report.FeedbackDetected)
+        {
+            <div class="toolbar" style="margin-top: var(--space-2); align-items: center">
+                <span class="meta">@L("Interactive.MicToSpeaker.HeardQuestion", report.Output)</span>
+                <button type="button"
+                        class="btn-small @(report.HeardByListener == true ? "btn-primary" : "")"
+                        data-testid="audio-heard"
+                        @onclick="() => Test.Answer(true)">
+                    @L("Interactive.MicToSpeaker.HeardYes")
+                </button>
+                <button type="button"
+                        class="btn-small @(report.HeardByListener == false ? "btn-primary" : "")"
+                        data-testid="audio-not-heard"
+                        @onclick="() => Test.Answer(false)">
+                    @L("Interactive.MicToSpeaker.HeardNo")
+                </button>
+            </div>
+        }
+    }
+
+    <PersonVerdict Definition="Test" NoteLabel="@L("Interactive.MicToSpeaker.NoteLabel")" />
+</div>

@@ -88,12 +88,9 @@ public class InteractiveTestsTests
         Assert.True(File.Exists(pagePath));
         var content = File.ReadAllText(pagePath);
 
-        // The technician in control can press Start: the tests hand control to the person at the PC (HandToPersonAsync) and give it back.
+        // The technician in control can press Start: the tests hand control to the person at the PC and give it back (InteractiveTestSetTests).
         Assert.DoesNotContain("RemoteDisabledTitle", content);
-        Assert.Contains("disabled=\"@(selectedVisibleIds.Count == 0 || anyRunning)\"", content);
-        Assert.Contains("title=\"@(_isRemoteDisplay ? HandOffTitle : null)\"", content);
-        Assert.Contains("HandToPersonAsync(\"batch\")", content);
-        Assert.Contains("ReturnControlAsync(\"batch\")", content);
+        Assert.Contains("disabled=\"@(selected.Count == 0 || anyRunning)\"", content);
         Assert.Contains("Interactive.Remote.TechnicianHasControl", content);
         Assert.Contains("Pressing Start on a test hands control to the person at the PC", RemotePCDiagnostics.UI.Localization.UiText.L("Interactive.Remote.TechnicianHasControl"));
         Assert.Contains("Interactive.Remote.LocalHasControl", content);
@@ -144,21 +141,6 @@ public class InteractiveTestsTests
         svc.Update(s => s with { DisplayOutcome = PhysicalCheckOutcome.Passed, SolidColorsInspected = 6 });
         Assert.Equal(PhysicalCheckOutcome.Passed, svc.Current.DisplayOutcome);
         Assert.Equal(6, svc.Current.SolidColorsInspected);
-    }
-
-    [Fact]
-    public void InteractiveTestsPage_MarkupContainsAllTestIds_AndRunsInCorrectSequence()
-    {
-        var pagePath = Path.Combine(FindRepoRoot(), "src", "RemotePCDiagnostics.UI", "Pages", "InteractiveTestsPage.razor");
-        Assert.True(File.Exists(pagePath));
-        var content = File.ReadAllText(pagePath);
-
-        // A hidden/unavailable interactive test must not be counted or run from a stale selection.
-        Assert.Contains("VisibleTestIds.Where(_selected.Contains)", content);
-        Assert.Contains("foreach (var id in SelectedVisibleTestIds)", content);
-        Assert.Contains("Diagnostics.RunAsync(ModuleSlugs.KeyboardTest, ct: ct)", content);
-        Assert.Contains("Diagnostics.RunAsync(ModuleSlugs.DisplayTest, ct: ct)", content);
-        Assert.Contains("AutoLaunchDisplay=\"_isBatchRunning\"", content);
     }
 
     [Fact]

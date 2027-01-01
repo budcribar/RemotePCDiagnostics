@@ -1,0 +1,67 @@
+@using RemotePCDiagnostics.Core.Areas
+@inherits InteractiveTestPane<WifiInteractiveTest>
+<div class="phys-qa-pane" data-testid="interactive-wifi-pane">
+    <InteractivePaneHeader Definition="Test" Description="@L("Interactive.Wifi.Description", WifiConnect.PingTime.TotalSeconds.ToString("0"))" />
+    @if (Test.DropsSession)
+    {
+        <p class="notice" data-testid="wifi-session-warning">@L("Interactive.Wifi.SessionWarning")</p>
+    }
+    <div class="toolbar" style="flex-wrap: wrap; gap: var(--space-4)">
+        <select data-testid="wifi-network-select" aria-label="@L("Interactive.Wifi.NetworkSelectAria")" disabled="@(Test.Running || Test.Scanning)"
+                @onchange="e => Test.Pick(e.Value?.ToString())">
+            @if (Test.Networks.Count == 0)
+            {
+                <option value="">@(Test.Scanning ? L("Interactive.Wifi.Scanning") : L("Interactive.Wifi.NoNetworks"))</option>
+            }
+            @foreach (var n in Test.Networks)
+            {
+                <option value="@n.Ssid" selected="@(n.Ssid == Test.Picked?.Ssid)">@OptionText(n)</option>
+            }
+        </select>
+        <button type="button" class="btn-small" data-testid="wifi-scan-btn" disabled="@(Test.Running || Test.Scanning)" @onclick="Test.ScanAsync">@(Test.Scanning ? L("Interactive.Wifi.Scanning") : L("Interactive.Wifi.FindNetworks"))</button>
+    </div>
+    @if (Test.NeedsPassword)
+    {
+        <label class="phys-qa-note">
+            <span class="meta">@L("Interactive.Wifi.PasswordLabel", Test.Picked!.Ssid)</span>
+            <input type="password" autocomplete="off" data-testid="wifi-password" maxlength="64" value="@Test.Password"
+                   @oninput="e => Test.Password = e.Value?.ToString() ?? string.Empty" disabled="@Test.Running" />
+        </label>
+    }
+    @if (Test.NeedsProfile)
+    {
+        <p class="meta" data-testid="wifi-needs-profile">@L("Interactive.Wifi.NeedsProfile", Test.Picked!.Security)</p>
+    }
+    @if (Test.Running)
+    {
+        <p class="notice" data-testid="wifi-step" aria-live="polite"><b>@Result.Message</b></p>
+    }
+    else
+    {
+        <p data-testid="wifi-status" class="status-line"><span class="@StoreAwareComponent.DotClass(Result.Status)"></span><span>@(Result.Status == DiagnosticStatus.NotRun ? L("Interactive.Wifi.StatusNotRun") : Result.Message)</span></p>
+    }
+    @if (!Test.Running && Test.Report is { } wr && !Test.CouldNotRun)
+    {
+        <ul class="meta" data-testid="wifi-measured">
+            <li data-testid="wifi-connect-time">@L("Interactive.Wifi.ConnectedLabel") @(wr.ConnectSeconds is { } cs ? L("Interactive.Wifi.ConnectedAfter", cs.ToString("0.#"), wr.Mode) : L("Interactive.Wifi.ConnectedNo"))</li>
+            @if (wr.GatewayPings is { } gp)
+            {
+                <li data-testid="wifi-router-pings">@(gp.AverageMs is { } ga ? L("Interactive.Wifi.RouterPingsWithLatency", gp.Received, gp.Sent, gp.LossPercent.ToString("0.#"), ga.ToString("0"), gp.MaxMs?.ToString("0") ?? "") : L("Interactive.Wifi.RouterPings", gp.Received, gp.Sent, gp.LossPercent.ToString("0.#")))</li>
+            }
+            @if (wr.InternetPings is { } ip)
+            {
+                <li data-testid="wifi-internet-pings">@(ip.AverageMs is { } ia ? L("Interactive.Wifi.InternetPingsWithLatency", ip.Received, ip.Sent, ip.LossPercent.ToString("0.#"), ia.ToString("0")) : L("Interactive.Wifi.InternetPings", ip.Received, ip.Sent, ip.LossPercent.ToString("0.#")))</li>
+            }
+            @if (wr.RssiMin is { } lo)
+            {
+                <li data-testid="wifi-rssi">@L("Interactive.Wifi.Signal", lo, wr.RssiMax, wr.RssiAverage?.ToString("0") ?? "")</li>
+            }
+            <li data-testid="wifi-restore">@L("Interactive.Wifi.AfterwardsLabel") @(wr.Restore switch { WifiRestoreOutcome.Restored => L("Interactive.Wifi.RestoreBackOn", wr.OriginalSsid ?? wr.Ssid), WifiRestoreOutcome.Disconnected => L("Interactive.Wifi.RestoreDisconnected"), WifiRestoreOutcome.Failed => L("Interactive.Wifi.RestoreFailed"), _ => L("Interactive.Wifi.RestoreUnchanged") })</li>
+        </ul>
+    }
+</div>
+
+@code {
+    private static string OptionText(WifiNetworkSeen n) =>
+        $"{(n.Ssid.Length > 0 ? n.Ssid : L("Interactive.Wifi.HiddenNetwork"))} · {n.Security} · {WifiRadio.FormatRssi(n.Rssi)}{(n.Connected ? L("Interactive.Wifi.OptionConnected") : n.HasProfile ? L("Interactive.Wifi.OptionSaved") : "")}";
+}

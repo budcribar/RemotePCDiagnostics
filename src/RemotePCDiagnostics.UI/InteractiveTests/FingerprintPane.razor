@@ -1,0 +1,54 @@
+@using RemotePCDiagnostics.Core.Areas
+@inject NavigationManager Nav
+@inject IServiceProvider Services
+@inherits InteractiveTestPane<FingerprintInteractiveTest>
+<div class="phys-qa-pane" data-testid="interactive-fingerprint-pane">
+    <InteractivePaneHeader Definition="Test" Description="@L("Interactive.Fingerprint.Description", FingerprintReader.TouchWindow.TotalSeconds.ToString("0"))" />
+    @if (Test.Running)
+    {
+        <p class="notice" data-testid="fingerprint-step" aria-live="assertive">
+            <b>@Result.Message</b>
+        </p>
+    }
+    else
+    {
+        <p data-testid="fingerprint-status" class="status-line"><span class="@(Test.CouldNotRun ? "dot dot-na" : StoreAwareComponent.DotClass(Result.Status))"></span><span>@(Result.Status == DiagnosticStatus.NotRun ? L("Interactive.Status.NotRunStart") : Result.Message)</span></p>
+    }
+    @if (!Test.Running && Test.Report is { } fp)
+    {
+        <ul class="meta" data-testid="fingerprint-measured">
+            @if (fp.PrimarySensor is { } sensor)
+            {
+                <li data-testid="fingerprint-sensor-name">@L("Interactive.Fingerprint.SensorLabel") @sensor.DisplayName</li>
+                @if (!string.IsNullOrWhiteSpace(sensor.Manufacturer))
+                {
+                    <li data-testid="fingerprint-sensor-maker">@L("Interactive.Fingerprint.MakerLabel") @sensor.Manufacturer</li>
+                }
+                @if (sensor.ProblemDescription is { } problem)
+                {
+                    <li data-testid="fingerprint-sensor-problem">@L("Interactive.Fingerprint.ProblemLabel") @problem</li>
+                }
+            }
+            <li data-testid="fingerprint-service-state">@L("Interactive.Fingerprint.ServiceLabel") @fp.Service.Summary</li>
+            @if (fp.TouchSeenAfter is { } seenAfter)
+            {
+                <li data-testid="fingerprint-touch-time">@L("Interactive.Fingerprint.TouchLabel") @L("Interactive.Charger.SeenAfter", seenAfter.TotalSeconds.ToString("0.0"))</li>
+            }
+        </ul>
+        @if (fp.DeviceDriversLink is { } link)
+        {
+            <p style="margin-top: var(--space-3)">
+                <button type="button" class="btn-small" data-testid="fingerprint-device-drivers-link" @onclick="() => OpenCheck(link.CheckId)">@link.ButtonText</button>
+            </p>
+        }
+    }
+</div>
+
+@code {
+    /// <summary>Opens a check on the Checks page with its details showing and the list tucked, as the Dashboard's links do.</summary>
+    private void OpenCheck(string checkId)
+    {
+        (Services.GetService(typeof(ChecksScreenState)) as ChecksScreenState)?.OpenFocused(checkId);
+        Nav.NavigateTo("checks");
+    }
+}

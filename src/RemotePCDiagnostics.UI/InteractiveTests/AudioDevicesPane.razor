@@ -1,0 +1,115 @@
+@using RemotePCDiagnostics.Core.Areas
+@using RemotePCDiagnostics.Core.Audio
+@inherits InteractiveTestPane<AudioDevicesInteractiveTest>
+@{
+    var report = Test.Report;
+    var module = Test.Module;
+    var busyId = Test.BusyId;
+}
+<div class="phys-qa-pane" data-testid="interactive-audiodevices-pane">
+    <InteractivePaneHeader Definition="Test" Description="@L("Interactive.AudioDevices.Description")" Busy="@(busyId is not null)" ShowStart="false" />
+    @if (report?.Notice is { } notice) { <p class="notice" data-testid="audiodevices-notice">@notice</p> }
+    <p data-testid="audiodevices-status" class="status-line"><span class="@StoreAwareComponent.DotClass(Test.Running ? DiagnosticStatus.Running : Result.Status)"></span><span>@(Result.Status == DiagnosticStatus.NotRun ? L("Interactive.AudioDevices.StatusReading") : Result.Message)</span></p>
+    @if (report is not null)
+    {
+        foreach (var (flow, title, empty) in new[] { (AudioFlow.Output, L("Interactive.AudioDevices.SpeakersTitle"), L("Interactive.AudioDevices.NoSpeakers")), (AudioFlow.Input, L("Interactive.AudioDevices.MicrophonesTitle"), L("Interactive.AudioDevices.NoMicrophones")) })
+        {
+            var list = report.Devices.Where(d => d.Flow == flow).ToList();
+            <div class="ad-group" data-testid="audiodevices-group-@(flow == AudioFlow.Output ? "output" : "input")">
+                <strong class="sc-q">@title</strong>
+                @if (list.Count == 0) { <p class="meta">@empty</p> }
+                <ul class="ad-list">
+                    @foreach (var d in list)
+                    {
+                        var busy = busyId == d.Id;
+                        <li class="ad-dev @(busy ? "on" : "")" data-testid="audiodevices-device" data-device-id="@d.Id" data-flow="@(flow == AudioFlow.Output ? "output" : "input")"
+                            data-result="@d.Outcome.ToString().ToLowerInvariant()">
+                            <div class="ad-dev-head">
+                                <span class="@StoreAwareComponent.DotClass(ToStatus(d.Outcome))"></span>
+                                <div class="ad-dev-name">
+                                    <b>@d.Name</b>
+                                    <div class="meta">@d.Kind@(d.IsDefault ? $" · {L("Interactive.Device.WindowsDefault")}" : "") · @StateText(d)</div>
+                                </div>
+                                <span class="chip chip-@(d.WaitingForAnswer ? "run" : ResultBadge.ChipFor(ToStatus(d.Outcome)))" data-testid="audiodevices-device-result">@d.Result</span>
+                            </div>
+                            @if (busy && flow == AudioFlow.Input && module is not null)
+                            {
+                                <div class="ad-meter" data-testid="audiodevices-meter" role="meter" aria-label="@L("Interactive.AudioDevices.MicLevelAria")" aria-valuemin="0" aria-valuemax="100" aria-valuenow="@MeterPercent(module.LiveLevelDbfs)">
+                                    <span style="width: @(MeterPercent(module.LiveLevelDbfs))%"></span>
+                                </div>
+                            }
+                            @if (d.Flow == AudioFlow.Input && d.LevelDbfs is { } lvl && !busy)
+                            {
+                                <div class="meta" data-testid="audiodevices-level">@L("Interactive.AudioDevices.LevelSummary", AudioText.Db(lvl), AudioText.Db(d.PeakDbfs ?? AudioMath.SilenceDbfs))</div>
+                            }
+                            @if (d.Hint is { } hint) { <div class="meta" data-testid="audiodevices-hint">@hint</div> }
+                            <div class="phys-qa-actions">
+                                @if (d.Testable && flow == AudioFlow.Output)
+                                {
+                                    <button type="button" class="btn-small @(d.Channels is null ? "btn-primary" : "")" data-testid="audiodevices-play" title="@StartTitle" disabled="@(busyId is not null || StressRunning)"
+                                            @onclick="() => Test.PlayAsync(d.Id)">▶ @(d.Channels is null ? L("Interactive.AudioDevices.Play") : L("Interactive.AudioDevices.PlayAgain"))</button>
+                                    @if (d.Channels is not null && !busy)
+                                    {
+                                        @foreach (var (ans, key, id) in d.Channels == 1 ? SoundCheckAnswers.Mono : SoundCheckAnswers.Stereo)
+                                        {
+                                            <button type="button" class="btn-small @(d.Heard == ans ? "btn-primary" : "")" data-testid="audiodevices-answer-@id" data-answer="@id"
+                                                    aria-pressed="@(d.Heard == ans ? "true" : "false")" @onclick="() => Test.Answer(d.Id, ans)">@L(key)</button>
+                                        }
+                                    }
+                                }
+                                else if (d.Testable)
+                                {
+                                    <button type="button" class="btn-small @(d.LevelDbfs is null ? "btn-primary" : "")" data-testid="audiodevices-record" title="@StartTitle" disabled="@(busyId is not null || StressRunning)"
+                                            @onclick="() => Test.RecordAsync(d.Id)">● @(busy ? L("Interactive.AudioDevices.Recording") : d.LevelDbfs is null ? L("Interactive.AudioDevices.Record3s") : L("Interactive.AudioDevices.RecordAgain"))</button>
+                                    @if (module?.HasRecording(d.Id) == true)
+                                    {
+                                        <button type="button" class="btn-small" data-testid="audiodevices-playback" disabled="@(busyId is not null)" @onclick="() => Test.PlayBackAsync(d.Id)">@L("Interactive.AudioDevices.PlayBack")</button>
+                                    }
+                                }
+                                @if (App.Remediation is not null && FixAccess.Offerable(d.Actions, App.AgentFixes) is { Count: > 0 } fixes)
+                                {
+                                    @foreach (var a in fixes)
+                                    {
+                                        <button type="button" class="btn-small" data-testid="audiodevices-fix-@a.Kind" data-action="remediate"
+                                                data-action-kind="@a.Kind" data-action-target="@a.Target" disabled="@(busyId is not null)" @onclick="() => _fixes?.Ask(a)">@a.ButtonText</button>
+                                    }
+                                }
+                            </div>
+                        </li>
+                    }
+                </ul>
+            </div>
+        }
+    }
+    @if (App.Remediation is not null)
+    {
+        <RemediationActions @ref="_fixes" Actions="App.Remediation" Origin="@ModuleSlugs.AudioDevices" OnStateChanged="Page.Redraw"
+                            OnCompleted="() => Page.Diagnostics.RunAsync(ModuleSlugs.AudioDevices)" />
+    }
+    <PersonVerdict Definition="Test" NoteLabel="@L("Interactive.AudioDevices.NoteLabel")">
+        <button type="button" class="btn-small" data-testid="audiodevices-refresh" title="@StartTitle" disabled="@(busyId is not null)" @onclick="Test.CheckAgainAsync">@L("Interactive.AudioDevices.CheckAgain")</button>
+    </PersonVerdict>
+</div>
+
+@code {
+    private RemediationActions? _fixes;
+
+    private static DiagnosticStatus ToStatus(AudioDeviceOutcome o) => o switch
+    {
+        AudioDeviceOutcome.Passed => DiagnosticStatus.Ok,
+        AudioDeviceOutcome.Warning => DiagnosticStatus.Warning,
+        AudioDeviceOutcome.Failed => DiagnosticStatus.Error,
+        _ => DiagnosticStatus.NotRun,
+    };
+
+    private static string StateText(AudioDeviceRow d)
+    {
+        if (!d.IsActive) return d.State == AudioEndpointState.Disabled ? L("Interactive.AudioDevices.StateDisabled") : L("Interactive.AudioDevices.StateNotConnected");
+        var parts = new List<string> { d.Muted == true ? L("Interactive.AudioDevices.StateMuted") : L("Interactive.AudioDevices.StateReady") };
+        if (d.Volume is { } v) parts.Add(d.Flow == AudioFlow.Output ? L("Interactive.AudioDevices.VolumePercent", Math.Round(v * 100).ToString("0")) : L("Interactive.AudioDevices.LevelPercent", Math.Round(v * 100).ToString("0")));
+        return string.Join(" · ", parts);
+    }
+
+    /// <summary>The meter's fill: -60 dBFS (empty) to 0 dBFS (full).</summary>
+    private static int MeterPercent(double dbfs) => !double.IsFinite(dbfs) ? 0 : (int)Math.Clamp(Math.Round((dbfs + 60) / 60 * 100), 0, 100);
+}

@@ -1,0 +1,39 @@
+@* One test in the list on the Interactive tests page: tick, state, name, summary. *@
+<div class="ct-row @(Selected ? "selected" : "") @(Status.Running ? "is-running" : "")" role="button" tabindex="0" aria-pressed="@(Selected ? "true" : "false")"
+     data-testid="interactive-row-@Test.Id" @onclick="Open" @onkeydown='e => e.Key is "Enter" or " " ? Open() : Task.CompletedTask'>
+    @if (Test.RunsInBackground)
+    {
+        <button type="button" class="ct-check" role="checkbox" aria-checked="false" disabled
+                aria-label="@L("Interactive.BatteryDrain.ExcludeAria")" title="@L("Interactive.BatteryDrain.ExcludeTitle")"
+                data-testid="interactive-check-@Test.Id" @onclick:stopPropagation="true"></button>
+    }
+    else
+    {
+        <button type="button" class="ct-check" role="checkbox" aria-checked="@(Ticked ? "true" : "false")"
+                aria-label="@L("Interactive.IncludeAria", Test.Name)"
+                data-testid="interactive-check-@Test.Id"
+                @onclick="() => OnTick.InvokeAsync(Test)" @onclick:stopPropagation="true" @onkeydown:stopPropagation="true">
+            @(Ticked ? "✓" : "")
+        </button>
+    }
+    <span class="dot dot-@Status.Dot"></span>
+    <div class="ct-row-text">
+        <div class="ct-row-name">@Test.Name</div>
+        <div class="ct-row-summary meta" title="@Status.Summary">@Status.Summary</div>
+    </div>
+    <div class="ct-row-side">
+        <span class="chip chip-@Status.Chip" data-testid="interactive-status-@Test.Id">@Status.Label</span>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public InteractiveTest Test { get; set; } = default!;
+    [Parameter] public InteractiveTestStatus Status { get; set; }
+    [Parameter] public bool Selected { get; set; }
+    /// <summary>Part of Run selected.</summary>
+    [Parameter] public bool Ticked { get; set; }
+    [Parameter] public EventCallback<InteractiveTest> OnOpen { get; set; }
+    [Parameter] public EventCallback<InteractiveTest> OnTick { get; set; }
+
+    private Task Open() => OnOpen.InvokeAsync(Test);
+}
