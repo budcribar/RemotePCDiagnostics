@@ -20,33 +20,30 @@ public static class LinuxSshFixes
     public const string PersistenceFile = "/etc/ssh/sshd_config.d/00-rpcd-hardening.conf";
     public const string AptAutoUpgradesFile = "/etc/apt/apt.conf.d/20auto-upgrades";
 
-    public static readonly IReadOnlyList<LinuxSshFix> All =
+    public static IReadOnlyList<LinuxSshFix> All =>
     [
         new("LNX-4002", "PermitRootLogin", "prohibit-password", "Restrict root SSH login",
             "SSH PermitRootLogin",
-            "Stops password-based root logins over SSH while still allowing key-based administration if configured.",
-            $"Writes 'PermitRootLogin prohibit-password' to {PersistenceFile} and reloads the SSH service if running.",
-            "Restricted SSH root login (PermitRootLogin prohibit-password)."),
+            Localization.CoreText.L("Sec.LinuxSsh.PermitRootLogin.Why"),
+            Localization.CoreText.L("Sec.LinuxSsh.PermitRootLogin.How", PersistenceFile),
+            Localization.CoreText.L("Sec.LinuxSsh.PermitRootLogin.Done")),
         new("LNX-4003", "PermitEmptyPasswords", "no", "Disable empty SSH passwords",
             "SSH PermitEmptyPasswords",
-            "Blocks SSH login to accounts that have no password set.",
-            $"Writes 'PermitEmptyPasswords no' to {PersistenceFile} and reloads the SSH service if running.",
-            "Disabled empty SSH passwords (PermitEmptyPasswords no)."),
+            Localization.CoreText.L("Sec.LinuxSsh.PermitEmptyPasswords.Why"),
+            Localization.CoreText.L("Sec.LinuxSsh.PermitEmptyPasswords.How", PersistenceFile),
+            Localization.CoreText.L("Sec.LinuxSsh.PermitEmptyPasswords.Done")),
         new("LNX-4004", "X11Forwarding", "no", "Disable SSH X11 forwarding",
             "SSH X11Forwarding",
-            "Turns off X11 display forwarding over SSH to reduce attack surface on remote sessions.",
-            $"Writes 'X11Forwarding no' to {PersistenceFile} and reloads the SSH service if running.",
-            "Disabled SSH X11 forwarding (X11Forwarding no)."),
+            Localization.CoreText.L("Sec.LinuxSsh.X11Forwarding.Why"),
+            Localization.CoreText.L("Sec.LinuxSsh.X11Forwarding.How", PersistenceFile),
+            Localization.CoreText.L("Sec.LinuxSsh.X11Forwarding.Done")),
     ];
 
-    private static readonly Dictionary<string, LinuxSshFix> ByKey = All.ToDictionary(f => f.Key, StringComparer.OrdinalIgnoreCase);
-    private static readonly Dictionary<string, LinuxSshFix> ByFindingId = All.ToDictionary(f => f.FindingId, StringComparer.OrdinalIgnoreCase);
-
     public static LinuxSshFix? Find(string? key) =>
-        string.IsNullOrWhiteSpace(key) ? null : ByKey.GetValueOrDefault(key.Trim());
+        string.IsNullOrWhiteSpace(key) ? null : All.FirstOrDefault(f => string.Equals(f.Key, key.Trim(), StringComparison.OrdinalIgnoreCase));
 
     public static LinuxSshFix? FindByFindingId(string? findingId) =>
-        string.IsNullOrWhiteSpace(findingId) ? null : ByFindingId.GetValueOrDefault(findingId.Trim());
+        string.IsNullOrWhiteSpace(findingId) ? null : All.FirstOrDefault(f => string.Equals(f.FindingId, findingId.Trim(), StringComparison.OrdinalIgnoreCase));
 
     /// <summary>Updates or appends <c>Key Value</c> in <see cref="PersistenceFile"/> atomically.</summary>
     public static (bool Ok, string? Error) Apply(LinuxSshFix fix, string? root = null)

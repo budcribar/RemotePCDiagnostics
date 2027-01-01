@@ -26,11 +26,11 @@ public sealed record AuditFinding(
 
     public string Explanation => Outcome switch
     {
-        AuditOutcome.Passed => "This setting matches the recommended value.",
-        AuditOutcome.Warning => "This setting differs from the recommendation. The risk is low, but consider changing it.",
-        AuditOutcome.Failed => "This setting differs from the recommendation and weakens this PC's security. Consider changing it.",
-        _ when NeedsAdmin => "Checking this setting needs administrator rights, which the audit didn't have.",
-        _ => "This setting couldn't be checked on this PC.",
+        AuditOutcome.Passed => Localization.CoreText.L("Sec.Audit.ExplainPassed"),
+        AuditOutcome.Warning => Localization.CoreText.L("Sec.Audit.ExplainWarning"),
+        AuditOutcome.Failed => Localization.CoreText.L("Sec.Audit.ExplainFailed"),
+        _ when NeedsAdmin => Localization.CoreText.L("Sec.Audit.ExplainNeedsAdmin"),
+        _ => Localization.CoreText.L("Sec.Audit.ExplainNotChecked"),
     };
 }
 
@@ -93,7 +93,7 @@ public sealed record SecurityAuditReport(IReadOnlyList<AuditFinding> Findings, s
     }
 
     public string Summary => Findings.Count == 0
-        ? "The audit finished but returned no results."
+        ? Localization.CoreText.L("Sec.Audit.NoResults")
         : (Warnings == 1
             ? Localization.CoreText.L("Summary.SecurityAuditOneWarning", Failed, Passed)
             : Localization.CoreText.L("Summary.SecurityAudit", Failed, Warnings, Passed))
@@ -247,8 +247,9 @@ public static class SkippedForAdmin
         var list = more > 0 ? string.Join(", ", names) + $" and {more} more"
             : names.Count == 1 ? names[0] : string.Join(", ", names.Take(names.Count - 1)) + " and " + names[^1];
         var what = shown.Count == 1 ? "1 check needs administrator rights and wasn't run" : $"{shown.Count} checks need administrator rights and weren't run";
-        var how = "To include them, update the Agent on this PC and start the audit again.";
-        if (shown.Count == 1) how = how.Replace("include them", "include it");
+        var how = shown.Count == 1
+            ? Localization.CoreText.L("Sec.Audit.SkippedHowOne")
+            : Localization.CoreText.L("Sec.Audit.SkippedHowMany");
         return $"{what}: {list}. {how}";
     }
 }

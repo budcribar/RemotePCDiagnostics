@@ -303,7 +303,7 @@ public sealed class WmiSecurityEssentialsSource(
     /// <summary>The facts for a clock Windows calls "not synchronized", once it was compared with an HTTPS server's time.</summary>
     public static ClockSyncFacts WithMeasuredOffset(ClockSyncFacts clock, double seconds, bool overLimit) => overLimit
         ? clock with { PhaseOffsetSeconds = seconds }
-        : clock with { PhaseOffsetSeconds = seconds, RightWithoutSync = true, Detail = "Windows hasn't synced the clock since it last started, but the time is right." };
+        : clock with { PhaseOffsetSeconds = seconds, RightWithoutSync = true, Detail = Localization.CoreText.L("Sec.Clock.RightWithoutSync") };
 
     public static ClockSyncFacts? ParseW32tmStatus(string? output)
     {
@@ -344,14 +344,14 @@ public sealed class WmiSecurityEssentialsSource(
                 || source.Contains("Freilaufende Systemuhr", StringComparison.OrdinalIgnoreCase)));
 
         if (notSynced)
-            return new ClockSyncFacts(false, offsetSeconds, source, "Windows reports that the clock is not synchronized.");
+            return new ClockSyncFacts(false, offsetSeconds, source, Localization.CoreText.L("Sec.Clock.NotSynchronized"));
 
         if (offsetSeconds is { } off)
         {
             var inSync = Math.Abs(off) < 60.0;
             var detail = inSync
-                ? $"Last reported phase offset: {off:+0.000;-0.000;0.000} s"
-                : $"Clock offset is {Math.Abs(off):0.#} seconds (more than 60 s can break HTTPS, 2FA, and sign-in).";
+                ? Localization.CoreText.L("Sec.Clock.LastPhaseOffset", off)
+                : Localization.CoreText.L("Sec.Clock.OffsetTooLarge", Math.Abs(off));
             return new ClockSyncFacts(inSync, off, source, detail);
         }
 

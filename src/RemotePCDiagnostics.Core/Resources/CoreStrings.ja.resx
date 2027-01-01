@@ -5387,4 +5387,445 @@
   <data name="Fix.Outcome.VendorInstalledNoReboot" xml:space="preserve">
     <value>{2} の {0}（終了コード {1}）をインストールし、ハードウェアを再スキャンしました。</value>
   </data>
+  <data name="Sec.Essentials.FirmwareHint" xml:space="preserve">
+    <value>再起動してメーカーのロゴ表示時に通常は F2、F10、F12、または Del キーでファームウェア（BIOS/UEFI）設定を開き、Security または Boot タブで Secure Boot を Enabled に設定してください。</value>
+  </data>
+  <data name="Sec.Essentials.EncryptNoTpm" xml:space="preserve">
+    <value>この PC には動作するセキュリティ チップ（TPM）がありません。ファームウェア設定でファームウェア TPM（AMD fTPM または Intel PTT）を有効にしてください。</value>
+  </data>
+  <data name="Sec.Essentials.EncryptLegacyBiosHome" xml:space="preserve">
+    <value>この PC はレガシ BIOS モードで起動しているため、デバイスの暗号化を使用できません。</value>
+  </data>
+  <data name="Sec.Essentials.EncryptSecureBootOff" xml:space="preserve">
+    <value>セキュア ブートが無効なため、Windows は暗号化をセキュリティ チップに紐付けられません。{0}</value>
+  </data>
+  <data name="Sec.Essentials.EncryptAutoBlocked" xml:space="preserve">
+    <value>この PC では Windows がデバイスの暗号化を有効にしません。{0}</value>
+  </data>
+  <data name="Sec.Essentials.ClockOffBy" xml:space="preserve">
+    <value>PC の時計が {0:0.#} 秒ずれています</value>
+  </data>
+  <data name="Sec.Essentials.ClockWhy" xml:space="preserve">
+    <value>時計が不正確だと、HTTPS 証明書、Windows Update、2FA コード、サインインが正常に動作しなくなります。</value>
+  </data>
+  <data name="Sec.Essentials.SecureBootOnWhy" xml:space="preserve">
+    <value>Windows の起動前に読み込めるのは、信頼された署名済みの起動ソフトウェアのみです。</value>
+  </data>
+  <data name="Sec.Essentials.SecureBootLegacyWhy" xml:space="preserve">
+    <value>この PC はレガシ BIOS モードで起動しているため、セキュア ブートは利用できません。</value>
+  </data>
+  <data name="Sec.Essentials.SecureBootUnknownWhy" xml:space="preserve">
+    <value>この PC では Windows からセキュア ブートの状態が報告されませんでした。</value>
+  </data>
+  <data name="Sec.Essentials.SecureBoot2023Updated" xml:space="preserve">
+    <value>更新済み（2023 CA とブート マネージャー）</value>
+  </data>
+  <data name="Sec.Essentials.TpmWhy" xml:space="preserve">
+    <value>TPM は、誰かがドライブを取り外しても暗号化キーと Windows Hello のサインインを安全に守ります。</value>
+  </data>
+  <data name="Sec.Essentials.TpmMissingNote" xml:space="preserve">
+    <value>Windows 11 とデバイスの暗号化には TPM 2.0 が必要です。2016 年以降の多くの PC にはプロセッサに内蔵されています。ファームウェア設定で AMD fTPM または Intel PTT を有効にしてください。</value>
+  </data>
+  <data name="Sec.Essentials.Tpm12Note" xml:space="preserve">
+    <value>これは古い TPM 1.2 です。Windows 11 とデバイスの暗号化には TPM 2.0 が必要です。</value>
+  </data>
+  <data name="Sec.Essentials.EncryptOffWhy" xml:space="preserve">
+    <value>この PC を紛失または盗難された場合、ドライブを取り外した人は誰でもファイルを読むことができます。</value>
+  </data>
+  <data name="Sec.Essentials.EncryptOnWhy" xml:space="preserve">
+    <value>このドライブを PC から取り外しても、ドライブ上のファイルは読み取れません。</value>
+  </data>
+  <data name="Sec.Essentials.EncryptTurnOnHome" xml:space="preserve">
+    <value>「設定」&gt;「プライバシーとセキュリティ」&gt;「デバイスの暗号化」でデバイスの暗号化をオンにしてください。回復キーは Microsoft アカウントに保存されます。</value>
+  </data>
+  <data name="Sec.Essentials.EncryptTurnOnBitLocker" xml:space="preserve">
+    <value>BitLocker を開き、「BitLocker を有効にする」を選択してください。PC の前にいる方が管理者プロンプトを承認すると、Windows が回復キーの保存先（Microsoft アカウント、ファイル、または印刷）を尋ねます。PC とは別の安全な場所に保管してください。</value>
+  </data>
+  <data name="Sec.Essentials.EncryptBitLockerAutoNote" xml:space="preserve">
+    <value>Windows はこの PC を自動的には暗号化しませんが、BitLocker は利用できます。自動で暗号化されない理由: {0} {1}</value>
+  </data>
+  <data name="Sec.Essentials.AvMultipleNote" xml:space="preserve">
+    <value>複数のリアルタイム ウイルス対策ソフトを同時に実行すると、ディスクやブラウザーの動作が遅くなり、競合の原因になります。1 つだけ有効にし、余分なソフトはアンインストールまたは無効にしてください。</value>
+  </data>
+  <data name="Sec.Essentials.AvDefenderProtecting" xml:space="preserve">
+    <value>Microsoft Defender がこの PC を保護しています</value>
+  </data>
+  <data name="Sec.Essentials.AvTurnOnRtp" xml:space="preserve">
+    <value>「Windows セキュリティ」&gt;「ウイルスと脅威の防止」&gt;「設定の管理」でリアルタイム保護をオンにしてください。</value>
+  </data>
+  <data name="Sec.Essentials.WindowsSecurityThreatSettings" xml:space="preserve">
+    <value>Windows セキュリティ（ウイルスと脅威の防止の設定）</value>
+  </data>
+  <data name="Sec.Essentials.AvTamperOffNote" xml:space="preserve">
+    <value>Windows はアプリやリモート ツールによる改ざん防止の変更をブロックします。マルウェアが Defender を無効にできないよう、PC の前にいる方に「Windows セキュリティ」&gt;「ウイルスと脅威の防止」&gt;「設定の管理」を開いて改ざん防止をオンにするよう依頼してください。</value>
+  </data>
+  <data name="Sec.Essentials.AvUpdateDefinitions" xml:space="preserve">
+    <value>{0} を開いてウイルス定義を更新し、最新の脅威を検出できるようにしてください。</value>
+  </data>
+  <data name="Sec.Essentials.AvDisabledNote" xml:space="preserve">
+    <value>「Windows セキュリティ」&gt;「ウイルスと脅威の防止」を開いて Microsoft Defender を再びオンにするか、お使いのウイルス対策ソフトを更新または有効にしてください。</value>
+  </data>
+  <data name="Sec.Essentials.WindowsSecurityThreat" xml:space="preserve">
+    <value>Windows セキュリティ（ウイルスと脅威の防止）</value>
+  </data>
+  <data name="Sec.Essentials.AvSnoozedNote" xml:space="preserve">
+    <value>{0} のリアルタイム保護が一時停止されています。準備ができたら再開してください。</value>
+  </data>
+  <data name="Sec.Essentials.AvStateUnconfirmed" xml:space="preserve">
+    <value>ウイルス対策ソフトの状態を確認できませんでした</value>
+  </data>
+  <data name="Sec.Essentials.AvDefenderSettingsUnreadable" xml:space="preserve">
+    <value>Windows セキュリティでは Microsoft Defender が有効と報告されていますが、この PC では設定を読み取れませんでした。</value>
+  </data>
+  <data name="Sec.Essentials.AvNoneNote" xml:space="preserve">
+    <value>「Windows セキュリティ」&gt;「ウイルスと脅威の防止」を開いて Microsoft Defender を再びオンにするか、別のウイルス対策ソフトをインストールしてください。</value>
+  </data>
+  <data name="Sec.Essentials.AvInventoryIncomplete" xml:space="preserve">
+    <value>不完全（一部の登録を読み取れませんでした）</value>
+  </data>
+  <data name="Sec.Essentials.AvWhy" xml:space="preserve">
+    <value>リアルタイム保護を備えたウイルス対策ソフトは、マルウェアが実行される前に到達時点でブロックします。</value>
+  </data>
+  <data name="Sec.Essentials.FirewallWhy" xml:space="preserve">
+    <value>ファイアウォールは、ネットワーク上の他のデバイスがこの PC 上のプログラムに接続するのを防ぎます。</value>
+  </data>
+  <data name="Sec.Essentials.FirewallOffNote" xml:space="preserve">
+    <value>他のセキュリティ製品がファイアウォールを管理していない限り、「Windows セキュリティ」&gt;「ファイアウォールとネットワーク保護」で再びオンにしてください。</value>
+  </data>
+  <data name="Sec.Essentials.WindowsSecurityFirewall" xml:space="preserve">
+    <value>Windows セキュリティ（ファイアウォールとネットワーク保護）</value>
+  </data>
+  <data name="Sec.Encrypt.FeatureNotAvailable" xml:space="preserve">
+    <value>この Windows では自動デバイス暗号化を利用できません。</value>
+  </data>
+  <data name="Sec.Encrypt.WindowsToGo" xml:space="preserve">
+    <value>Windows はリムーバブル ドライブ（Windows To Go）から実行されているため、デバイスの暗号化に対応していません。</value>
+  </data>
+  <data name="Sec.Encrypt.TpmNotUsable" xml:space="preserve">
+    <value>セキュリティ チップ（TPM）が Windows で使用できる状態ではありません。ファームウェア設定の Security タブで有効にするかクリアしてから再起動してください。</value>
+  </data>
+  <data name="Sec.Encrypt.WinReNotConfigured" xml:space="preserve">
+    <value>Windows 回復環境が無効になっています。ショップで再び有効にできます。</value>
+  </data>
+  <data name="Sec.LinuxSsh.PermitRootLogin.Why" xml:space="preserve">
+    <value>SSH 経由のパスワードによる root ログインを禁止しつつ、設定済みの場合は鍵認証による管理を引き続き許可します。</value>
+  </data>
+  <data name="Sec.LinuxSsh.PermitRootLogin.How" xml:space="preserve">
+    <value>{0} に &apos;PermitRootLogin prohibit-password&apos; を書き込み、SSH サービスが実行中であれば再読み込みします。</value>
+  </data>
+  <data name="Sec.LinuxSsh.PermitRootLogin.Done" xml:space="preserve">
+    <value>SSH の root ログインを制限しました（PermitRootLogin prohibit-password）。</value>
+  </data>
+  <data name="Sec.LinuxSsh.PermitEmptyPasswords.Why" xml:space="preserve">
+    <value>パスワードが設定されていないアカウントへの SSH ログインをブロックします。</value>
+  </data>
+  <data name="Sec.LinuxSsh.PermitEmptyPasswords.How" xml:space="preserve">
+    <value>{0} に &apos;PermitEmptyPasswords no&apos; を書き込み、SSH サービスが実行中であれば再読み込みします。</value>
+  </data>
+  <data name="Sec.LinuxSsh.PermitEmptyPasswords.Done" xml:space="preserve">
+    <value>SSH の空パスワードを無効にしました（PermitEmptyPasswords no）。</value>
+  </data>
+  <data name="Sec.LinuxSsh.X11Forwarding.Why" xml:space="preserve">
+    <value>リモート セッションの攻撃対象領域を減らすため、SSH 経由の X11 ディスプレイ転送を無効にします。</value>
+  </data>
+  <data name="Sec.LinuxSsh.X11Forwarding.How" xml:space="preserve">
+    <value>{0} に &apos;X11Forwarding no&apos; を書き込み、SSH サービスが実行中であれば再読み込みします。</value>
+  </data>
+  <data name="Sec.LinuxSsh.X11Forwarding.Done" xml:space="preserve">
+    <value>SSH の X11 転送を無効にしました（X11Forwarding no）。</value>
+  </data>
+  <data name="Sec.LinuxSysctl.Aslr.Why" xml:space="preserve">
+    <value>プログラムやライブラリのメモリ配置をランダム化し、メモリ破壊を悪用する攻撃を極めて困難にします。</value>
+  </data>
+  <data name="Sec.LinuxSysctl.Aslr.How" xml:space="preserve">
+    <value>kernel.randomize_va_space = 2 を直ちに適用し、/etc/sysctl.d/99-rpcd-hardening.conf に保存します。</value>
+  </data>
+  <data name="Sec.LinuxSysctl.Aslr.Done" xml:space="preserve">
+    <value>完全な ASLR を有効にしました（kernel.randomize_va_space = 2）。</value>
+  </data>
+  <data name="Sec.LinuxSysctl.KptrRestrict.Why" xml:space="preserve">
+    <value>特権のないプログラムが /proc からカーネル メモリ アドレスを読み取るのを防ぎます。</value>
+  </data>
+  <data name="Sec.LinuxSysctl.KptrRestrict.How" xml:space="preserve">
+    <value>kernel.kptr_restrict = 1 を直ちに適用し、/etc/sysctl.d/99-rpcd-hardening.conf に保存します。</value>
+  </data>
+  <data name="Sec.LinuxSysctl.KptrRestrict.Done" xml:space="preserve">
+    <value>カーネル ポインターの公開を制限しました（kernel.kptr_restrict = 1）。</value>
+  </data>
+  <data name="Sec.LinuxSysctl.DmesgRestrict.Why" xml:space="preserve">
+    <value>カーネル リング バッファー（dmesg）の読み取りを特権アカウントのみに制限します。</value>
+  </data>
+  <data name="Sec.LinuxSysctl.DmesgRestrict.How" xml:space="preserve">
+    <value>kernel.dmesg_restrict = 1 を直ちに適用し、/etc/sysctl.d/99-rpcd-hardening.conf に保存します。</value>
+  </data>
+  <data name="Sec.LinuxSysctl.DmesgRestrict.Done" xml:space="preserve">
+    <value>カーネル ログへのアクセスを制限しました（kernel.dmesg_restrict = 1）。</value>
+  </data>
+  <data name="Sec.LinuxSysctl.PtraceScope.Why" xml:space="preserve">
+    <value>任意のプロセスが他のユーザー プロセスにアタッチしてメモリを検査するのを防ぎます。</value>
+  </data>
+  <data name="Sec.LinuxSysctl.PtraceScope.How" xml:space="preserve">
+    <value>kernel.yama.ptrace_scope = 1 を直ちに適用し、/etc/sysctl.d/99-rpcd-hardening.conf に保存します。</value>
+  </data>
+  <data name="Sec.LinuxSysctl.PtraceScope.Done" xml:space="preserve">
+    <value>プロセス トレースを制限しました（kernel.yama.ptrace_scope = 1）。</value>
+  </data>
+  <data name="Sec.LinuxSysctl.ProtectedHardlinks.Why" xml:space="preserve">
+    <value>所有していないファイルや読み書き権限のないファイルへのハードリンク作成をブロックします。</value>
+  </data>
+  <data name="Sec.LinuxSysctl.ProtectedHardlinks.How" xml:space="preserve">
+    <value>fs.protected_hardlinks = 1 を直ちに適用し、/etc/sysctl.d/99-rpcd-hardening.conf に保存します。</value>
+  </data>
+  <data name="Sec.LinuxSysctl.ProtectedHardlinks.Done" xml:space="preserve">
+    <value>ハードリンク保護を有効にしました（fs.protected_hardlinks = 1）。</value>
+  </data>
+  <data name="Sec.LinuxSysctl.ProtectedSymlinks.Why" xml:space="preserve">
+    <value>/tmp のような誰でも書き込み可能なスティッキー ディレクトリ内で、信頼できないシンボリック リンクをたどるのをブロックします。</value>
+  </data>
+  <data name="Sec.LinuxSysctl.ProtectedSymlinks.How" xml:space="preserve">
+    <value>fs.protected_symlinks = 1 を直ちに適用し、/etc/sysctl.d/99-rpcd-hardening.conf に保存します。</value>
+  </data>
+  <data name="Sec.LinuxSysctl.ProtectedSymlinks.Done" xml:space="preserve">
+    <value>シンボリック リンク保護を有効にしました（fs.protected_symlinks = 1）。</value>
+  </data>
+  <data name="Sec.LinuxSysctl.SuidDumpable.Why" xml:space="preserve">
+    <value>特権（setuid）プログラムが機密メモリをディスクに漏えいしかねないコア ダンプを書き出すのを防ぎます。</value>
+  </data>
+  <data name="Sec.LinuxSysctl.SuidDumpable.How" xml:space="preserve">
+    <value>fs.suid_dumpable = 0 を直ちに適用し、/etc/sysctl.d/99-rpcd-hardening.conf に保存します。</value>
+  </data>
+  <data name="Sec.LinuxSysctl.SuidDumpable.Done" xml:space="preserve">
+    <value>SUID コア ダンプを無効にしました（fs.suid_dumpable = 0）。</value>
+  </data>
+  <data name="Sec.LinuxSysctl.TcpSyncookies.Why" xml:space="preserve">
+    <value>TCP スタックを SYN フラッド型サービス拒否攻撃から保護します。</value>
+  </data>
+  <data name="Sec.LinuxSysctl.TcpSyncookies.How" xml:space="preserve">
+    <value>net.ipv4.tcp_syncookies = 1 を直ちに適用し、/etc/sysctl.d/99-rpcd-hardening.conf に保存します。</value>
+  </data>
+  <data name="Sec.LinuxSysctl.TcpSyncookies.Done" xml:space="preserve">
+    <value>TCP SYN フラッド保護を有効にしました（net.ipv4.tcp_syncookies = 1）。</value>
+  </data>
+  <data name="Sec.LinuxSysctl.RpFilter.Why" xml:space="preserve">
+    <value>ルーティング テーブルと一致しない偽装送信元 IP アドレスの受信パケットを破棄します。</value>
+  </data>
+  <data name="Sec.LinuxSysctl.RpFilter.How" xml:space="preserve">
+    <value>net.ipv4.conf.all.rp_filter = 1 および net.ipv4.conf.default.rp_filter = 1 を直ちに適用し、/etc/sysctl.d/99-rpcd-hardening.conf に保存します。</value>
+  </data>
+  <data name="Sec.LinuxSysctl.RpFilter.Done" xml:space="preserve">
+    <value>リバース パス フィルタリングを有効にしました（rp_filter = 1）。</value>
+  </data>
+  <data name="Sec.LinuxSysctl.Ipv4AcceptRedirects.Why" xml:space="preserve">
+    <value>ローカル ネットワーク上の信頼できないデバイスが ICMP リダイレクトによってこのコンピューターの IPv4 ルーティング テーブルを変更するのを防ぎます。</value>
+  </data>
+  <data name="Sec.LinuxSysctl.Ipv4AcceptRedirects.How" xml:space="preserve">
+    <value>net.ipv4.conf.all.accept_redirects = 0 および net.ipv4.conf.default.accept_redirects = 0 を直ちに適用し、/etc/sysctl.d/99-rpcd-hardening.conf に保存します。</value>
+  </data>
+  <data name="Sec.LinuxSysctl.Ipv4SendRedirects.Why" xml:space="preserve">
+    <value>このワークステーションが IPv4 ICMP ルーティング リダイレクトを送信しないようにします（専用ルーターでのみ必要です）。</value>
+  </data>
+  <data name="Sec.LinuxSysctl.Ipv4SendRedirects.How" xml:space="preserve">
+    <value>net.ipv4.conf.all.send_redirects = 0 および net.ipv4.conf.default.send_redirects = 0 を直ちに適用し、/etc/sysctl.d/99-rpcd-hardening.conf に保存します。</value>
+  </data>
+  <data name="Sec.LinuxSysctl.Ipv4Forward.Why" xml:space="preserve">
+    <value>このワークステーションがネットワーク インターフェイス間で IPv4 トラフィックを転送するのを防ぎます。</value>
+  </data>
+  <data name="Sec.LinuxSysctl.Ipv4Forward.How" xml:space="preserve">
+    <value>net.ipv4.ip_forward = 0 を直ちに適用し、/etc/sysctl.d/99-rpcd-hardening.conf に保存します。</value>
+  </data>
+  <data name="Sec.LinuxSysctl.Ipv4Forward.Done" xml:space="preserve">
+    <value>IPv4 パケット転送を無効にしました（net.ipv4.ip_forward = 0）。</value>
+  </data>
+  <data name="Sec.LinuxSysctl.Ipv6AcceptRedirects.Why" xml:space="preserve">
+    <value>ローカル ネットワーク上の信頼できないデバイスが ICMP リダイレクトによってこのコンピューターの IPv6 ルーティング テーブルを変更するのを防ぎます。</value>
+  </data>
+  <data name="Sec.LinuxSysctl.Ipv6AcceptRedirects.How" xml:space="preserve">
+    <value>net.ipv6.conf.all.accept_redirects = 0 および net.ipv6.conf.default.accept_redirects = 0 を直ちに適用し、/etc/sysctl.d/99-rpcd-hardening.conf に保存します。</value>
+  </data>
+  <data name="Sec.LinuxSysctl.Ipv4SourceRoute.Why" xml:space="preserve">
+    <value>ネットワーク ルーティング制御を迂回するおそれのある古いソース ルーティング IPv4 パケットをブロックします。</value>
+  </data>
+  <data name="Sec.LinuxSysctl.Ipv4SourceRoute.How" xml:space="preserve">
+    <value>net.ipv4.conf.all.accept_source_route = 0 および net.ipv4.conf.default.accept_source_route = 0 を直ちに適用し、/etc/sysctl.d/99-rpcd-hardening.conf に保存します。</value>
+  </data>
+  <data name="Sec.LinuxSysctl.ErrNotAvailable" xml:space="preserve">
+    <value>カーネル設定 &apos;{0}&apos; はこのコンピューターでは利用できません（{1} が存在しません）。</value>
+  </data>
+  <data name="Sec.LinuxSysctl.ErrReadBackMismatch" xml:space="preserve">
+    <value>カーネルは &apos;{0}&apos; を &apos;{2}&apos; ではなく &apos;{1}&apos; のまま保持しました。</value>
+  </data>
+  <data name="Sec.Audit.ExplainPassed" xml:space="preserve">
+    <value>この設定は推奨値と一致しています。</value>
+  </data>
+  <data name="Sec.Audit.ExplainWarning" xml:space="preserve">
+    <value>この設定は推奨値と異なります。リスクは低いですが、変更をご検討ください。</value>
+  </data>
+  <data name="Sec.Audit.ExplainFailed" xml:space="preserve">
+    <value>この設定は推奨値と異なり、この PC のセキュリティを弱めます。変更をご検討ください。</value>
+  </data>
+  <data name="Sec.Audit.ExplainNeedsAdmin" xml:space="preserve">
+    <value>この設定の確認には管理者権限が必要ですが、監査にはその権限がありませんでした。</value>
+  </data>
+  <data name="Sec.Audit.ExplainNotChecked" xml:space="preserve">
+    <value>この PC ではこの設定を確認できませんでした。</value>
+  </data>
+  <data name="Sec.Audit.NoResults" xml:space="preserve">
+    <value>監査は完了しましたが、結果が返されませんでした。</value>
+  </data>
+  <data name="Sec.Audit.SkippedHowOne" xml:space="preserve">
+    <value>これを含めるには、この PC の Agent を更新して監査をもう一度開始してください。</value>
+  </data>
+  <data name="Sec.Audit.SkippedHowMany" xml:space="preserve">
+    <value>これらを含めるには、この PC の Agent を更新して監査をもう一度開始してください。</value>
+  </data>
+  <data name="Sec.Audit.ToolMissing" xml:space="preserve">
+    <value>セキュリティ監査ツールが見つかりませんでした。アプリを再インストールしてください。</value>
+  </data>
+  <data name="Sec.Audit.PowerShellMissing" xml:space="preserve">
+    <value>この PC では Windows PowerShell が利用できないため、セキュリティ監査を実行できません。</value>
+  </data>
+  <data name="Sec.Audit.TimedOut" xml:space="preserve">
+    <value>セキュリティ監査が {0} を超えたため停止されました。しばらくしてからもう一度お試しください。</value>
+  </data>
+  <data name="Sec.Audit.ProgressAdmin" xml:space="preserve">
+    <value>管理者権限でセキュリティ設定を監査しています…</value>
+  </data>
+  <data name="Sec.Clock.RightWithoutSync" xml:space="preserve">
+    <value>Windows は前回の起動以降まだ時計を同期していませんが、時刻は正確です。</value>
+  </data>
+  <data name="Sec.Clock.NotSynchronized" xml:space="preserve">
+    <value>Windows は時計が同期されていないと報告しています。</value>
+  </data>
+  <data name="Sec.Clock.LastPhaseOffset" xml:space="preserve">
+    <value>最後に報告された位相オフセット: {0:+0.000;-0.000;0.000} 秒</value>
+  </data>
+  <data name="Sec.Clock.OffsetTooLarge" xml:space="preserve">
+    <value>時計のずれは {0:0.#} 秒です（60 秒を超えると HTTPS、2FA、サインインに支障が出る場合があります）。</value>
+  </data>
+  <data name="Sec.Asr.Drivers" xml:space="preserve">
+    <value>脆弱な署名済みドライバーの悪用をブロックする</value>
+  </data>
+  <data name="Sec.Asr.ObfuscatedScripts" xml:space="preserve">
+    <value>動作を隠す（難読化された）スクリプトをブロックする</value>
+  </data>
+  <data name="Sec.Asr.OfficeChildProcess" xml:space="preserve">
+    <value>Office アプリが他のプログラムを起動するのをブロックする</value>
+  </data>
+  <data name="Sec.Asr.EmailWebmail" xml:space="preserve">
+    <value>メールの添付ファイルや Web メール内のプログラムをブロックする</value>
+  </data>
+  <data name="Sec.Pua.Why" xml:space="preserve">
+    <value>Microsoft Defender は、無料ダウンロードに同梱されるアドウェア、ブラウザー ハイジャッカー、不要なソフトをブロックできます。</value>
+  </data>
+  <data name="Sec.Pua.Note" xml:space="preserve">
+    <value>一部のダウンロード補助ツールやツールバーがブロックされる場合があります。必要な場合は「Windows セキュリティ」&gt;「保護の履歴」で許可できます。</value>
+  </data>
+  <data name="Sec.NetworkProtection.Why" xml:space="preserve">
+    <value>ネットワーク保護は Edge だけでなくすべてのアプリが既知のフィッシング サイトやマルウェア サイトに接続するのを防ぎます。</value>
+  </data>
+  <data name="Sec.NetworkProtection.How" xml:space="preserve">
+    <value>Microsoft Defender のネットワーク保護をオンにします。</value>
+  </data>
+  <data name="Sec.NetworkProtection.Note" xml:space="preserve">
+    <value>Microsoft が危険と判定したサイトは、すべてのブラウザーとアプリでブロックされます。</value>
+  </data>
+  <data name="Sec.CloudProtection.How" xml:space="preserve">
+    <value>Microsoft Defender のクラウド提供の保護（高度な MAPS レポート）をオンにします。</value>
+  </data>
+  <data name="Sec.CloudProtection.Note" xml:space="preserve">
+    <value>改ざん防止がすでにオンの場合、「Windows セキュリティ」&gt;「ウイルスと脅威の防止」&gt;「設定の管理」でローカルからオンにする必要がある場合があります。</value>
+  </data>
+  <data name="Sec.AsrRules.Why" xml:space="preserve">
+    <value>攻撃表面の減少ルールは、プログラムを起動する Office マクロ、偽装スクリプト、メール添付ファイル、パスワード窃取など、マルウェアの最も一般的な侵入経路をブロックします。Windows はこれらを自動的には有効にしません。</value>
+  </data>
+  <data name="Sec.AsrRules.Note" xml:space="preserve">
+    <value>まれに Office アドインや古いスクリプト ツールがブロックされることがありますが、その場合は Windows セキュリティに通知が表示されます。</value>
+  </data>
+  <data name="Sec.Llmnr.Why" xml:space="preserve">
+    <value>LLMNR はローカル ネットワーク上で名前によって PC を探す古い方式です。公衆 Wi-Fi では、攻撃者がこの問い合わせに応答してサインイン情報を盗み取るおそれがあります。</value>
+  </data>
+  <data name="Sec.AutoRun.Why" xml:space="preserve">
+    <value>USB メモリやディスクを挿入すると Windows が自動的にプログラムを起動する場合があり、マルウェアの感染経路になります。</value>
+  </data>
+  <data name="Sec.GuestLogons.Why" xml:space="preserve">
+    <value>ゲスト ログオンにより、この PC はパスワードなしで共有フォルダーを開けます。同じネットワーク上の攻撃者がその共有フォルダーになりすまし、有害なファイルを送り込むおそれがあります。</value>
+  </data>
+  <data name="Sec.GuestLogons.Note" xml:space="preserve">
+    <value>ゲスト アクセスのみを許可する古いネットワーク ドライブ（NAS）は、パスワードを設定するまで開けなくなります。そのため既定ではチェックされていません。</value>
+  </data>
+  <data name="Sec.NoLmHash.Why" xml:space="preserve">
+    <value>古い LAN Manager（LM）パスワード ハッシュは脆弱であり、盗まれると短時間で解読されるおそれがあります。</value>
+  </data>
+  <data name="Sec.SmbPlaintext.Why" xml:space="preserve">
+    <value>サードパーティのファイル サーバーに暗号化されていないパスワードを送信すると、ネットワーク上の誰でもサインイン パスワードを読み取れてしまいます。</value>
+  </data>
+  <data name="Sec.SmbPlaintext.How" xml:space="preserve">
+    <value>Lanman Workstation クライアントで EnablePlainTextPassword = 0 を設定します。</value>
+  </data>
+  <data name="Sec.PrintNightmareInstall.Why" xml:space="preserve">
+    <value>管理者以外のユーザーがネットワーク プリント サーバーからプリンター ドライバーを無言でインストールできるようにすると、PC が PrintNightmare（CVE-2021-34527）にさらされます。</value>
+  </data>
+  <data name="Sec.PrintNightmareInstall.How" xml:space="preserve">
+    <value>新しいネットワーク プリンター ドライバーのインストール時にセキュリティ プロンプトが表示されるよう、PointAndPrint NoWarningNoElevationOnInstall = 0 を設定します。</value>
+  </data>
+  <data name="Sec.PrintNightmareUpdate.Why" xml:space="preserve">
+    <value>プロンプトなしでプリンター ドライバーを無言更新できるようにすると、PC が PrintNightmare（CVE-2021-34527）にさらされます。</value>
+  </data>
+  <data name="Sec.PrintNightmareUpdate.How" xml:space="preserve">
+    <value>ネットワーク プリンター ドライバーの更新時にセキュリティ プロンプトが表示されるよう、PointAndPrint UpdatePromptSettings = 0 を設定します。</value>
+  </data>
+  <data name="Sec.FirewallDomain.Why" xml:space="preserve">
+    <value>ドメイン ネットワークに接続しているとき、Windows ファイアウォールが不要なネットワーク トラフィックをブロックします。</value>
+  </data>
+  <data name="Sec.FirewallDomain.How" xml:space="preserve">
+    <value>ドメイン プロファイルの Windows ファイアウォールをオンにします（EnableFirewall = 1）。</value>
+  </data>
+  <data name="Sec.FirewallDomainInbound.Why" xml:space="preserve">
+    <value>不要な受信接続をブロックすることで、ドメイン ネットワーク上の他のデバイスがこの PC 上のサービスにアクセスするのを防ぎます。</value>
+  </data>
+  <data name="Sec.FirewallPrivate.Why" xml:space="preserve">
+    <value>Windows ファイアウォールは、家庭やプライベート ネットワーク上の不要な接続からこの PC を保護します。</value>
+  </data>
+  <data name="Sec.FirewallPrivate.How" xml:space="preserve">
+    <value>プライベート プロファイルの Windows ファイアウォールをオンにします（EnableFirewall = 1）。</value>
+  </data>
+  <data name="Sec.FirewallPrivateInbound.Why" xml:space="preserve">
+    <value>不要な受信接続をブロックすることで、許可されていない限りホーム ネットワーク上の他のデバイスがこの PC のサービスにアクセスするのを防ぎます。</value>
+  </data>
+  <data name="Sec.FirewallPublic.Why" xml:space="preserve">
+    <value>公衆 Wi-Fi や信頼できないネットワークでは、Windows ファイアウォールが不可欠です。</value>
+  </data>
+  <data name="Sec.FirewallPublic.How" xml:space="preserve">
+    <value>パブリック プロファイルの Windows ファイアウォールをオンにします（EnableFirewall = 1）。</value>
+  </data>
+  <data name="Sec.FirewallPublicInbound.Why" xml:space="preserve">
+    <value>不要な受信接続をブロックすることで、公衆 Wi-Fi 上の第三者がこの PC に接続するのを防ぎます。</value>
+  </data>
+  <data name="Sec.Vbs.Why" xml:space="preserve">
+    <value>仮想化ベースのセキュリティは、Windows の重要なセキュリティ機能をハードウェアで保護されたメモリ領域に隔離します。</value>
+  </data>
+  <data name="Sec.Vbs.How" xml:space="preserve">
+    <value>DeviceGuard EnableVirtualizationBasedSecurity = 1 を設定します。PC の再起動後に有効になります。</value>
+  </data>
+  <data name="Sec.Hvci.Note" xml:space="preserve">
+    <value>PC の再起動が必要です。古い未署名ドライバーや非互換ドライバーがインストールされている場合、そのドライバーが更新されるまで Windows はメモリ整合性をオフのままにすることがあります。</value>
+  </data>
+  <data name="Sec.AccountLockout.Why" xml:space="preserve">
+    <value>パスワードを何度も間違えた後にアカウントを一時ロックすることで、総当たりによるサインイン試行を防ぎます。</value>
+  </data>
+  <data name="Sec.AccountLockout.How" xml:space="preserve">
+    <value>Windows のアカウント ロックアウトのしきい値を無効なサインイン試行 10 回に設定します（net accounts /lockoutthreshold:10）。</value>
+  </data>
+  <data name="Sec.AccountLockout.Note" xml:space="preserve">
+    <value>パスワードを 10 回連続で間違えると、再び試せるようになるまでアカウントが一時的にロックされます。</value>
+  </data>
+  <data name="Sec.ReversibleEncryption.Why" xml:space="preserve">
+    <value>元に戻せる暗号化でパスワードを保存することは、平文で保存するのとほぼ同じくらい危険です。</value>
+  </data>
+  <data name="Sec.SmbV1.Why" xml:space="preserve">
+    <value>SMBv1 は WannaCry などのランサムウェアに悪用された 30 年前のファイル共有プロトコルです。</value>
+  </data>
+  <data name="Sec.SmbV1.Note" xml:space="preserve">
+    <value>SMBv1 の削除を完了するには PC の再起動が必要です。SMBv1 のみに対応する非常に古い NAS やプリンターは接続できなくなります。</value>
+  </data>
 </root>

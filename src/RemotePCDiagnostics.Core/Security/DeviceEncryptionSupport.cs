@@ -90,13 +90,13 @@ public sealed record DeviceEncryptionSupport(
     /// <summary>The reason in plain words, with what can be done about it.</summary>
     public static string Explain(AutoEncryptionReason reason) => reason switch
     {
-        AutoEncryptionReason.FeatureNotAvailable => "This copy of Windows doesn't offer automatic Device encryption.",
-        AutoEncryptionReason.WindowsToGo => "Windows is running from a removable drive (Windows To Go), which Device encryption doesn't support.",
-        AutoEncryptionReason.TpmNotUsable => "The security chip (TPM) isn't ready for Windows to use. Turn it on, or clear it, in the firmware setup's Security tab, then restart.",
+        AutoEncryptionReason.FeatureNotAvailable => Localization.CoreText.L("Sec.Encrypt.FeatureNotAvailable"),
+        AutoEncryptionReason.WindowsToGo => Localization.CoreText.L("Sec.Encrypt.WindowsToGo"),
+        AutoEncryptionReason.TpmNotUsable => Localization.CoreText.L("Sec.Encrypt.TpmNotUsable"),
         AutoEncryptionReason.Pcr7NotSupported => Localization.CoreText.L("Encrypt.Reason.SecureBootLink"),
         AutoEncryptionReason.HstiOrModernStandby => Localization.CoreText.L("Encrypt.Reason.HardwareRules"),
         AutoEncryptionReason.UnallowedDma => Localization.CoreText.L("Encrypt.Reason.DirectMemory"),
-        AutoEncryptionReason.WinReNotConfigured => "Windows Recovery Environment is turned off. The shop can turn it back on.",
+        AutoEncryptionReason.WinReNotConfigured => Localization.CoreText.L("Sec.Encrypt.WinReNotConfigured"),
         AutoEncryptionReason.DisabledByPolicy => Localization.CoreText.L("Encrypt.Reason.Policy"),
         _ => WindowsText(reason),
     };
