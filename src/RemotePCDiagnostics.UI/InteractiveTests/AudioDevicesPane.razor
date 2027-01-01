@@ -1,6 +1,7 @@
 @using RemotePCDiagnostics.Core.Areas
 @using RemotePCDiagnostics.Core.Audio
 @inherits InteractiveTestPane<AudioDevicesInteractiveTest>
+@implements IDisposable
 @{
     var report = Test.Report;
     var module = Test.Module;
@@ -112,4 +113,6 @@
 
     /// <summary>The meter's fill: -60 dBFS (empty) to 0 dBFS (full).</summary>
     private static int MeterPercent(double dbfs) => !double.IsFinite(dbfs) ? 0 : (int)Math.Clamp(Math.Round((dbfs + 60) / 60 * 100), 0, 100);
+
+    public void Dispose() => Test.StopWatching();
 }

@@ -25,6 +25,8 @@ public sealed record AudioDeviceRow(
     public bool IsActive => State == AudioEndpointState.Active;
     /// <summary>The device can be tested now (active). Disabled and unplugged devices are Skipped with the reason.</summary>
     public bool Testable => IsActive;
+    /// <summary>The test judged it. The result stands after the device is unplugged.</summary>
+    public bool IsTested => Outcome is AudioDeviceOutcome.Passed or AudioDeviceOutcome.Warning or AudioDeviceOutcome.Failed;
     /// <summary>An output that was played and is waiting for the person's answer.</summary>
     public bool WaitingForAnswer => Flow == AudioFlow.Output && Channels is not null && Heard is null && Outcome == AudioDeviceOutcome.NotTested;
 }
@@ -35,7 +37,7 @@ public sealed record AudioDevicesReport(IReadOnlyList<AudioDeviceRow> Devices, s
 {
     public IEnumerable<AudioDeviceRow> Outputs => Devices.Where(d => d.Flow == AudioFlow.Output);
     public IEnumerable<AudioDeviceRow> Inputs => Devices.Where(d => d.Flow == AudioFlow.Input);
-    public int Tested => Devices.Count(d => d.Outcome is AudioDeviceOutcome.Passed or AudioDeviceOutcome.Warning or AudioDeviceOutcome.Failed);
+    public int Tested => Devices.Count(d => d.IsTested);
     public int Untested => Devices.Count(d => d.Testable && d.Outcome == AudioDeviceOutcome.NotTested);
 }
 
@@ -78,7 +80,9 @@ public static class AudioDevicesTest
 
     /// <summary>Every endpoint the Sound check's reader lists, as rows: active ones Not tested, the rest Skipped with the reason.</summary>
     /// <param name="previous">The last report: a device still present and active keeps its result (a fix in between doesn't wipe it).</param>
-    public static AudioDevicesReport Build(AudioState state, AudioDevicesReport? previous = null)
+    /// <param name="keepDisconnected">A tested device that is unplugged or gone keeps its row and result too, so unplugging a failed device never
+    /// turns the test into a pass. False for a report from an earlier app session: its devices may be long gone.</param>
+    public static AudioDevicesReport Build(AudioState state, AudioDevicesReport? previous = null, bool keepDisconnected = false)
     {
         if (!state.Available) return new([], state.Error);
         var policy = state.CanChangeSettings != false;
@@ -90,11 +94,16 @@ public static class AudioDevicesTest
                          .OrderByDescending(e => e.IsActive).ThenByDescending(e => e.IsDefault).ThenBy(e => e.Name, StringComparer.OrdinalIgnoreCase))
             {
                 var row = Row(e, policy);
-                if (row.IsActive && previous?.Devices.FirstOrDefault(p => p.Id == e.Id && p.IsActive) is { } old)
+                if (previous?.Devices.FirstOrDefault(p => p.Id == e.Id) is { } old
+                    && (row.IsActive ? old.IsActive || old.IsTested : keepDisconnected && old.IsTested))
                     row = row with { Outcome = old.Outcome, Result = old.Result, Heard = old.Heard, Channels = old.Channels, LevelDbfs = old.LevelDbfs,
-                        PeakDbfs = old.PeakDbfs, Hint = KeepHint(old, row) };
+                        PeakDbfs = old.PeakDbfs, Hint = row.IsActive ? KeepHint(old, row) : old.Hint };
                 rows.Add(row);
             }
+            // A USB device or Bluetooth headset that is off has no row of its own any more.
+            if (keepDisconnected && previous is not null)
+                rows.AddRange(previous.Devices.Where(p => p.Flow == flow && p.IsTested && rows.All(r => r.Id != p.Id))
+                    .Select(p => p with { State = AudioEndpointState.NotPresent, IsDefault = false, Muted = null, Volume = null, Actions = null }));
         }
         return new(rows);
     }
@@ -240,7 +249,7 @@ public static class AudioDevicesTest
     {
         var testable = r.Devices.Count(d => d.Testable);
         if (r.Devices.Count == 0) return (DiagnosticStatus.Error, r.Notice ?? Localization.CoreText.L("Core.Audio.NoDevicesFound"));
-        if (testable == 0) return (DiagnosticStatus.Error, Localization.CoreText.L("Core.Audio.NoActiveDevice"));
+        if (testable == 0 && r.Tested == 0) return (DiagnosticStatus.Error, Localization.CoreText.L("Core.Audio.NoActiveDevice"));
         var failed = r.Devices.Where(d => d.Outcome == AudioDeviceOutcome.Failed).ToList();
         var warned = r.Devices.Where(d => d.Outcome == AudioDeviceOutcome.Warning).ToList();
         var left = r.Untested;
@@ -250,7 +259,7 @@ public static class AudioDevicesTest
         if (left > 0)
             return (DiagnosticStatus.Warning, r.Tested == 0
                 ? $"{AreaModuleBase.Plural(testable, "device")} to test. Play each speaker and record each microphone."
-                : $"{r.Tested} of {testable} devices tested. {AreaModuleBase.Plural(left, "device")} left.");
+                : $"{r.Tested} of {r.Tested + left} devices tested. {AreaModuleBase.Plural(left, "device")} left.");
         return (DiagnosticStatus.Ok, $"Passed: all {AreaModuleBase.Plural(r.Tested, "speaker and microphone", "speakers and microphones")} worked.");
     }
 
@@ -285,4 +294,12 @@ public interface IAudioDevicesTestModule : IAudioTestModule
     DiagnosticResult Reset();
     /// <summary>Seeds the module's in-memory device list from a result restored into <see cref="ResultStore"/> across restarts.</summary>
     void Restore(AudioDevicesReport report) { }
+    /// <summary>Watches for audio devices being plugged in, unplugged, enabled, or disabled. Dispose to stop.</summary>
+    IDisposable WatchDevices(Action onChanged) => AudioNoOpWatch.Instance;
+    /// <summary>
+    /// Re-reads the device list in place (keeping existing results) without entering a Running state. Call it on the page's thread: after the
+    /// read it continues there, asks <paramref name="stillWanted"/> and stores the list in one go, so nothing the person pressed meanwhile is
+    /// overwritten. A read that fails changes nothing.
+    /// </summary>
+    Task RefreshDevicesAsync(Func<bool> stillWanted, CancellationToken cancellationToken = default) => Task.CompletedTask;
 }
