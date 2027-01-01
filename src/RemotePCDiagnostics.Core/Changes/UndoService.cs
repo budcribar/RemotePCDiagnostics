@@ -141,7 +141,7 @@ public sealed class UndoService(IChangeJournal journal, SystemCommandRunner comm
         // An RPCD update waits while this runs (see UpdateBusyLock), and an update about to install refuses it.
         using var busy = UpdateLock.TryEnter();
         if (busy is null)
-            return new UndoAllResult(records.Select(c => new UndoItemResult(c, false, RemotePCDiagnostics.Agent.Core.UpdateBusyHold.UpdateStartingMessage)).ToList());
+            return new UndoAllResult(records.Select(c => new UndoItemResult(c, false, Localization.CoreText.L("Agent.UpdateStarting"))).ToList());
         var results = new List<UndoItemResult>();
         foreach (var c in records)
         {
@@ -180,7 +180,7 @@ public sealed class UndoService(IChangeJournal journal, SystemCommandRunner comm
         if (journal.All.FirstOrDefault(x => x.Id == id) is not { } c) return null;
         using var busy = UpdateLock.TryEnter();
         if (busy is null)
-            return new UndoItemResult(c, false, RemotePCDiagnostics.Agent.Core.UpdateBusyHold.UpdateStartingMessage);
+            return new UndoItemResult(c, false, Localization.CoreText.L("Agent.UpdateStarting"));
         UndoItemResult r;
         try { r = await UndoOneAsync(c, ct).ConfigureAwait(false); }
         catch (Exception ex) when (ex is not OperationCanceledException)

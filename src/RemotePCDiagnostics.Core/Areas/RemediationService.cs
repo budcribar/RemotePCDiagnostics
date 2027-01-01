@@ -1435,7 +1435,7 @@ public sealed class RemediationService(
         // Holds the update lock for the whole fix, and refuses when an RPCD update already holds it: Setup would close the app mid-fix.
         using var updateLock = UpdateLock.TryEnter();
         if (updateLock is null)
-            return new(false, RemotePCDiagnostics.Agent.Core.UpdateBusyHold.UpdateStartingMessage);
+            return new(false, Localization.CoreText.L("Agent.UpdateStarting"));
         using var cts = new CancellationTokenSource();
         lock (_gate)
         {

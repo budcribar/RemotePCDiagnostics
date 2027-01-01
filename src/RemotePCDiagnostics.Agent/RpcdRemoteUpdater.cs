@@ -160,7 +160,7 @@ internal sealed class RpcdRemoteUpdater : IRpcdHubUpdater, IDisposable
         var waitForLock = false;
         if (busyLock is null && string.IsNullOrWhiteSpace(request.BusyReason))
         {
-            request = request with { BusyReason = UpdateBusyLock.BusyMessage };
+            request = request with { BusyReason = RemotePCDiagnostics.Core.Localization.CoreText.L("Agent.Busy") };
             waitForLock = waitIfBusy;
         }
 
@@ -172,14 +172,15 @@ internal sealed class RpcdRemoteUpdater : IRpcdHubUpdater, IDisposable
             if (crossProcess is null)
             {
                 busyLock?.Dispose();
+                var checking = RemotePCDiagnostics.Core.Localization.CoreText.L("Agent.Update.AnotherRequestChecking");
                 return new RpcdUpdateStatus
                 {
                     RequestId = Guid.NewGuid().ToString("N"),
                     Stage = RpcdUpdateStages.Refused,
                     Channel = RpcdGitHubRelease.NormalizeChannel(request.Channel),
                     Terminal = true,
-                    Error = "Another RPCD update request is being checked. Try again in a moment.",
-                    Detail = "Another RPCD update request is being checked. Try again in a moment.",
+                    Error = checking,
+                    Detail = checking,
                     UpdatedUtc = now,
                 };
             }
@@ -470,7 +471,7 @@ internal sealed class RpcdRemoteUpdater : IRpcdHubUpdater, IDisposable
                 {
                     var (proc, error) = Win32Session.StartInActiveUserSession(hostExe, commandLine, workDir, preferElevatedToken: false, createNoWindow: false);
                     proc?.Dispose();
-                    return proc is null ? error ?? "Failed to start Remote PC Diagnostics." : null;
+                    return proc is null ? error ?? RemotePCDiagnostics.Core.Localization.CoreText.L("Agent.Launch.FailedToStart") : null;
                 }
                 // The elevated helper: start the app with the signed-in user's shell token, never this process's elevated one.
                 var args = SplitRestartCommandLine(commandLine, hostExe);
@@ -563,7 +564,7 @@ internal sealed class RpcdRemoteUpdater : IRpcdHubUpdater, IDisposable
                 && status.Stage is not (RpcdUpdateStages.Installing or RpcdUpdateStages.Relaunching)
                 && !IsOtherProcessAlive(status.OwnerPid))
             {
-                var error = "The update stopped before the installer ran. Remote PC Diagnostics was not changed.";
+                var error = RemotePCDiagnostics.Core.Localization.CoreText.L("Agent.Update.StoppedBeforeInstaller");
                 status = status with
                 {
                     Stage = RpcdUpdateStages.Failed,

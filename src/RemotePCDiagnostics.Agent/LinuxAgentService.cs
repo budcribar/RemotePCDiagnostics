@@ -75,7 +75,9 @@ internal static class LinuxAgentService
         if (code != 0)
             return new RpcdRemoteUninstaller.UninstallExecutionResult(false, Error: $"Couldn't start apt to remove {PackageName} (systemd-run {code}): {output.Trim()}");
         return new RpcdRemoteUninstaller.UninstallExecutionResult(true,
-            Detail: targets.RemoveSavedState ? "Removing Remote PC Diagnostics and its Agent data (apt purge)." : "Removing Remote PC Diagnostics (apt remove).",
+            Detail: targets.RemoveSavedState
+                ? RemotePCDiagnostics.Core.Localization.CoreText.L("Agent.Uninstall.LinuxPurging")
+                : RemotePCDiagnostics.Core.Localization.CoreText.L("Agent.Uninstall.LinuxRemoving"),
             AgentWillDisconnect: true);
     }
 
@@ -84,7 +86,7 @@ internal static class LinuxAgentService
         targets.RemoveAgent
             ? null
             : new RpcdRemoteUninstaller.UninstallExecutionResult(false, Error:
-                "On Linux the app and the Agent are one package (remotepcdiagnostics), so the app can't be removed while the Agent stays. Uninstall the Agent too.");
+                RemotePCDiagnostics.Core.Localization.CoreText.L("Agent.Uninstall.LinuxOnePackage"));
 
     internal static IReadOnlyList<string> RemoveArguments(bool purge) =>
     [

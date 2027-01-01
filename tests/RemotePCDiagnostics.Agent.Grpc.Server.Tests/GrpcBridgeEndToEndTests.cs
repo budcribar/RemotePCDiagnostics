@@ -4,6 +4,7 @@ using RemotePCDiagnostics.Agent.Grpc.Operations;
 using RemotePCDiagnostics.Agent.Grpc.Security;
 using RemotePCDiagnostics.Agent.Grpc.Transport;
 using RemotePCDiagnostics.Agent.Grpc.V1;
+using RemotePCDiagnostics.Core.Localization;
 using CoreChangeKind = RemotePCDiagnostics.Core.Changes.ChangeKind;
 using CoreChangeRecord = RemotePCDiagnostics.Core.Changes.ChangeRecord;
 
@@ -230,6 +231,51 @@ public sealed class GrpcBridgeEndToEndTests
                 ],
                 streamedLines);
             Assert.Contains("No component store corruption detected.", result.StdOut);
+        }
+        finally
+        {
+            await host.StopAsync();
+        }
+    }
+
+    [Fact]
+    public async Task BridgeToServer_PropagatesActiveLanguageHeader_PerRequest()
+    {
+        var endPoint = CreateUniqueEndPoint();
+        var handlers = new AgentControlHandlers
+        {
+            ContractVersion = 1,
+            ReadStateAsync = (_, _) =>
+                Task.FromResult<string?>($"{SupportedLanguages.CurrentCode}|{CoreText.L("Report.Title")}"),
+        };
+
+        await using var host = new AgentControlGrpcHost(
+            endPoint,
+            handlers,
+            interceptor: AllowElevatedForTest(),
+            callerIdentityResolver: ElevatedCallerForTest);
+        await host.StartAsync();
+
+        try
+        {
+            using var bridge = GrpcElevatedCommandBridge.Create(endPoint.Address);
+
+            string? germanResult;
+            using (SupportedLanguages.WithRequestCulture("de"))
+                germanResult = (await bridge.ReadStateFileAsync("lang-probe")).Json;
+
+            string? japaneseResult;
+            using (SupportedLanguages.WithRequestCulture("ja"))
+                japaneseResult = (await bridge.ReadStateFileAsync("lang-probe")).Json;
+
+            // A raw client without the language header keeps the server's process/OS default culture.
+            using var rawChannel = IpcChannelFactory.Create(endPoint.Address);
+            var rawClient = new AgentControl.AgentControlClient(rawChannel);
+            var rawResponse = await rawClient.ReadStateAsync(new ReadStateRequest { Name = "lang-probe" });
+
+            Assert.Equal("de|PC-Servicebericht", germanResult);
+            Assert.Equal("ja|PC サービスレポート", japaneseResult);
+            Assert.StartsWith($"{SupportedLanguages.CurrentCode}|", rawResponse.Contents);
         }
         finally
         {

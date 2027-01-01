@@ -11480,4 +11480,214 @@
   <data name="Host.ModuleHost.NotPerDevice" xml:space="preserve">
     <value>此模块不按设备运行</value>
   </data>
+  <data name="Agent.Busy" xml:space="preserve">
+    <value>Remote PC Diagnostics 正忙：正在运行检查、修复、撤销、服务工作流、压力测试或基准测试。请等待其完成后再重试。</value>
+  </data>
+  <data name="Agent.UpdateStarting" xml:space="preserve">
+    <value>此电脑正在更新 Remote PC Diagnostics，因此现在无法启动此操作。更新完成后应用会关闭并重新打开，届时请再重试。</value>
+  </data>
+  <data name="Agent.Schedule.OutsideHours" xml:space="preserve">
+    <value>当前时间不在此电脑允许的时段（{0}）内。</value>
+  </data>
+  <data name="Agent.Schedule.OnBattery" xml:space="preserve">
+    <value>此电脑正在使用电池供电。</value>
+  </data>
+  <data name="Agent.Schedule.PowerUnknown" xml:space="preserve">
+    <value>无法确定此电脑是否已接通电源。</value>
+  </data>
+  <data name="Agent.Schedule.IdleUnknown" xml:space="preserve">
+    <value>无法确定是否有人正在使用此电脑。</value>
+  </data>
+  <data name="Agent.Schedule.RecentlyUsed" xml:space="preserve">
+    <value>有人在 {0} 使用过此电脑（需要空闲 {1} 分钟）。</value>
+  </data>
+  <data name="Agent.Schedule.JustNow" xml:space="preserve">
+    <value>刚刚</value>
+  </data>
+  <data name="Agent.Schedule.MinutesAgo" xml:space="preserve">
+    <value>{0} 分钟前</value>
+  </data>
+  <data name="Agent.Launch.AlreadyOpen" xml:space="preserve">
+    <value>Remote PC Diagnostics 已在此电脑上打开</value>
+  </data>
+  <data name="Agent.Launch.NeedsAdmin" xml:space="preserve">
+    <value>Remote PC Diagnostics 需要管理员权限，但当前登录的用户不是管理员</value>
+  </data>
+  <data name="Agent.Launch.ClosedAfterStarting" xml:space="preserve">
+    <value>Remote PC Diagnostics 在启动后立即关闭（退出代码 {0}）</value>
+  </data>
+  <data name="Agent.Launch.FailedToStart" xml:space="preserve">
+    <value>无法启动 Remote PC Diagnostics。</value>
+  </data>
+  <data name="Agent.Launch.RunningAgain" xml:space="preserve">
+    <value>Remote PC Diagnostics 已重新运行</value>
+  </data>
+  <data name="Agent.Launch.SessionAlreadyRunning" xml:space="preserve">
+    <value>此电脑上已有一个正在运行的 Remote PC Diagnostics 会话。</value>
+  </data>
+  <data name="Agent.Launch.NobodySignedIn" xml:space="preserve">
+    <value>此电脑上无人登录</value>
+  </data>
+  <data name="Agent.Launch.WaitingForConsent" xml:space="preserve">
+    <value>正在等待 {0} 允许此会话...</value>
+  </data>
+  <data name="Agent.Launch.ConsentDeclined" xml:space="preserve">
+    <value>电脑前的用户拒绝了此会话</value>
+  </data>
+  <data name="Agent.Launch.ConsentTimedOut" xml:space="preserve">
+    <value>在同意时限内未收到回复</value>
+  </data>
+  <data name="Agent.Launch.ConsentPromptFailed" xml:space="preserve">
+    <value>无法在用户桌面上显示同意提示</value>
+  </data>
+  <data name="Agent.Launch.StartingNoWindow" xml:space="preserve">
+    <value>正在以无窗口模式启动 Remote PC Diagnostics...</value>
+  </data>
+  <data name="Agent.Launch.StartedUnconfirmed" xml:space="preserve">
+    <value>Remote PC Diagnostics 已启动（中继状态未确认）</value>
+  </data>
+  <data name="Agent.Launch.ExitedImmediately" xml:space="preserve">
+    <value>Remote PC Diagnostics 在启动后立即退出。</value>
+  </data>
+  <data name="Agent.Launch.LinuxNotInstalled" xml:space="preserve">
+    <value>Remote PC Diagnostics 未安装在 {0}。请重新安装 remotepcdiagnostics 软件包。</value>
+  </data>
+  <data name="Agent.Launch.LinuxNobodySignedIn" xml:space="preserve">
+    <value>此电脑上无人登录桌面环境。</value>
+  </data>
+  <data name="Agent.Update.NotSupported" xml:space="preserve">
+    <value>此代理无法安装 RPCD 更新。</value>
+  </data>
+  <data name="Agent.Update.NoneRequested" xml:space="preserve">
+    <value>尚未请求任何 RPCD 更新。</value>
+  </data>
+  <data name="Agent.Uninstall.NotSupported" xml:space="preserve">
+    <value>此代理无法远程卸载 RPCD。</value>
+  </data>
+  <data name="Agent.Uninstall.NoneRequested" xml:space="preserve">
+    <value>尚未请求任何 RPCD 卸载。</value>
+  </data>
+  <data name="Agent.Update.DownloadingPercent" xml:space="preserve">
+    <value>正在下载 Remote PC Diagnostics {0}（{1}%）...</value>
+  </data>
+  <data name="Agent.Update.WindowsOnly" xml:space="preserve">
+    <value>Remote PC Diagnostics 仅可在 Windows 上安装。</value>
+  </data>
+  <data name="Agent.Update.CheckReleaseFailed" xml:space="preserve">
+    <value>无法检查最新的 RPCD 版本：{0}</value>
+  </data>
+  <data name="Agent.Update.InstallerExitCode" xml:space="preserve">
+    <value>Remote PC Diagnostics 安装程序已退出，代码为 {0}（{1}）。</value>
+  </data>
+  <data name="Agent.Update.HostNotFoundAfterInstall" xml:space="preserve">
+    <value>Remote PC Diagnostics 安装程序已完成，但未找到 RemotePCDiagnostics.Host.exe。</value>
+  </data>
+  <data name="Agent.Update.InstallFailed" xml:space="preserve">
+    <value>无法安装 Remote PC Diagnostics：{0}</value>
+  </data>
+  <data name="Agent.Update.NoInstallerInFeed" xml:space="preserve">
+    <value>在发布源中未找到 RPCD 安装程序。</value>
+  </data>
+  <data name="Agent.Update.AlreadyUpToDate" xml:space="preserve">
+    <value>RPCD {0} 已是最新版本。</value>
+  </data>
+  <data name="Agent.Update.InstallerLaunchFailed" xml:space="preserve">
+    <value>无法启动 RPCD 安装程序。</value>
+  </data>
+  <data name="Agent.Update.InstallingSilently" xml:space="preserve">
+    <value>正在静默安装 RPCD {0}。会话很快将重新连接。</value>
+  </data>
+  <data name="Agent.Update.NoLinuxPackage" xml:space="preserve">
+    <value>在该版本中未找到 Linux 版 RPCD 软件包。</value>
+  </data>
+  <data name="Agent.Update.NotOfficialLinuxPackage" xml:space="preserve">
+    <value>下载的软件包不是官方的 RemotePCDiagnostics Linux 软件包。</value>
+  </data>
+  <data name="Agent.Update.LinuxRequiresRoot" xml:space="preserve">
+    <value>自动更新需要以 root 运行的 Agent 服务。</value>
+  </data>
+  <data name="Agent.Update.LinuxSystemdRunFailed" xml:space="preserve">
+    <value>无法启动 systemd-run 以安装更新。</value>
+  </data>
+  <data name="Agent.Update.AnotherRequestChecking" xml:space="preserve">
+    <value>正在检查另一项 RPCD 更新请求。请稍后再试。</value>
+  </data>
+  <data name="Agent.Update.StoppedBeforeInstaller" xml:space="preserve">
+    <value>更新在安装程序运行前已停止。Remote PC Diagnostics 未被更改。</value>
+  </data>
+  <data name="Agent.Uninstall.CancelledWaiting" xml:space="preserve">
+    <value>在等待电脑空闲期间已取消卸载。</value>
+  </data>
+  <data name="Agent.Uninstall.WaitingAppOpen" xml:space="preserve">
+    <value>此电脑上当前打开了 Remote PC Diagnostics。关闭后将自动执行卸载。</value>
+  </data>
+  <data name="Agent.Uninstall.WaitingBusy" xml:space="preserve">
+    <value>此电脑正在运行诊断检查、修复或更新。完成后将自动执行卸载。</value>
+  </data>
+  <data name="Agent.Uninstall.ConnectionLostBeforeStart" xml:space="preserve">
+    <value>卸载开始前连接已断开，因此未移除任何内容。请重新请求。</value>
+  </data>
+  <data name="Agent.Uninstall.ConnectionLostStarting" xml:space="preserve">
+    <value>开始卸载时连接已断开。请检查此电脑，如有需要请重新请求。</value>
+  </data>
+  <data name="Agent.Uninstall.WindowsOnly" xml:space="preserve">
+    <value>远程卸载仅支持 Windows。</value>
+  </data>
+  <data name="Agent.Uninstall.LinuxRemoving" xml:space="preserve">
+    <value>正在移除 Remote PC Diagnostics（apt remove）。</value>
+  </data>
+  <data name="Agent.Uninstall.LinuxPurging" xml:space="preserve">
+    <value>正在移除 Remote PC Diagnostics 及其 Agent 数据（apt purge）。</value>
+  </data>
+  <data name="Agent.Uninstall.LinuxOnePackage" xml:space="preserve">
+    <value>在 Linux 上，应用和 Agent 属于同一个软件包（remotepcdiagnostics），因此无法在保留 Agent 的情况下单独移除应用。请一并卸载 Agent。</value>
+  </data>
+  <data name="Agent.Action.ChangeFailedExitCode" xml:space="preserve">
+    <value>更改失败（退出代码 {0}）。</value>
+  </data>
+  <data name="Agent.Contract.InvalidZero" xml:space="preserve">
+    <value>Agent 报告了无效的 contract_version（0）。请更新 Agent。</value>
+  </data>
+  <data name="Agent.Contract.TooOld" xml:space="preserve">
+    <value>请更新 Agent：契约版本 {0} 低于所需版本 {1}。</value>
+  </data>
+  <data name="Agent.Contract.Compatible" xml:space="preserve">
+    <value>Agent 契约版本 {0} 兼容。</value>
+  </data>
+  <data name="Agent.Contract.Newer" xml:space="preserve">
+    <value>Agent 契约版本 {0} 高于所需版本 {1}。</value>
+  </data>
+  <data name="Agent.Linux.UpdatesNeedRestart" xml:space="preserve">
+    <value>更新需要重启才能完成。</value>
+  </data>
+  <data name="Agent.Linux.UpdatesNeedRestartPackages" xml:space="preserve">
+    <value>更新需要重启才能完成（{0}）。</value>
+  </data>
+  <data name="Agent.Linux.NoTempSensors" xml:space="preserve">
+    <value>未报告温度传感器（/sys/class/hwmon 为空）。</value>
+  </data>
+  <data name="Agent.Linux.MemoryAndUptime" xml:space="preserve">
+    <value>内存已使用 {0}% · 已运行 {1} 天</value>
+  </data>
+  <data name="Agent.Bios.Busy" xml:space="preserve">
+    <value>此电脑上仍在运行另一项 BIOS 更新。请保持电脑开机并接通电源，待该更新完成后再重试。</value>
+  </data>
+  <data name="Agent.DevDrive.NotSupported" xml:space="preserve">
+    <value>此 Agent 不支持 Dev Drive 操作。</value>
+  </data>
+  <data name="Agent.DevDrive.PersistentNotSupported" xml:space="preserve">
+    <value>此 Agent 不支持持久 Dev Drive 操作。</value>
+  </data>
+  <data name="Agent.DevDrive.CreateTempFailed" xml:space="preserve">
+    <value>Agent 无法创建临时 Dev Drive。</value>
+  </data>
+  <data name="Agent.DevDrive.UnreadableResponse" xml:space="preserve">
+    <value>Agent 返回了无法读取的 Dev Drive 响应。</value>
+  </data>
+  <data name="Agent.DevDrive.CreatePersistentFailed" xml:space="preserve">
+    <value>Agent 无法创建持久 Dev Drive。</value>
+  </data>
+  <data name="Agent.Action.DidNotMakeChange" xml:space="preserve">
+    <value>Agent 未执行此更改。</value>
+  </data>
 </root>

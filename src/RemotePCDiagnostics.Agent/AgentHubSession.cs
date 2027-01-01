@@ -1474,7 +1474,7 @@ public sealed class AgentHubWorker(
             RequestId = requestId,
             SessionId = sessionId,
             Stage = LaunchStage.StageReady,
-            Detail = "Remote PC Diagnostics is running again",
+            Detail = RemotePCDiagnostics.Core.Localization.CoreText.L("Agent.Launch.RunningAgain"),
             Percent = 100,
         };
     }
@@ -1499,7 +1499,7 @@ public sealed class AgentHubWorker(
                     launch.RequestId,
                     launch.SessionId,
                     LaunchStage.StageFailed,
-                    "A Remote PC Diagnostics session is already running on this computer.",
+                    RemotePCDiagnostics.Core.Localization.CoreText.L("Agent.Launch.SessionAlreadyRunning"),
                     0,
                     streamCts.Token);
             }
@@ -1511,7 +1511,7 @@ public sealed class AgentHubWorker(
                     launch.RequestId,
                     launch.SessionId,
                     LaunchStage.StageFailed,
-                    LaunchRules.AlreadyOpenText,
+                    RemotePCDiagnostics.Core.Localization.CoreText.L("Agent.Launch.AlreadyOpen"),
                     0,
                     streamCts.Token);
             }
@@ -1626,7 +1626,7 @@ public sealed class AgentHubWorker(
         var signedInUser = platform.GetActiveSignedInUser();
         if (string.IsNullOrWhiteSpace(signedInUser))
         {
-            await ReportProgressSafeAsync(writeAsync, launch.RequestId, sessionIdStr, LaunchStage.StageFailed, "Nobody is signed in at this computer", 0, streamCts.Token).ConfigureAwait(false);
+            await ReportProgressSafeAsync(writeAsync, launch.RequestId, sessionIdStr, LaunchStage.StageFailed, RemotePCDiagnostics.Core.Localization.CoreText.L("Agent.Launch.NobodySignedIn"), 0, streamCts.Token).ConfigureAwait(false);
             return;
         }
 
@@ -1639,10 +1639,11 @@ public sealed class AgentHubWorker(
                 var idle = LaunchConditionRules.NeedsIdle(conditions.MinIdleMinutes, locked)
                     ? await platform.GetUserIdleSecondsAsync(launchCt).ConfigureAwait(false)
                     : null;
-                var notMet = LaunchConditionRules.Check(conditions.RequireAcPower, conditions.MinIdleMinutes, conditions.WindowStartMinute,
+                var failure = LaunchConditionRules.Evaluate(conditions.RequireAcPower, conditions.MinIdleMinutes, conditions.WindowStartMinute,
                     conditions.WindowEndMinute, platform.GetLocalNow(), platform.GetPowerSource(), locked, idle);
-                if (notMet is not null)
+                if (failure is not null)
                 {
+                    var notMet = FormatLaunchConditionFailure(failure);
                     Log($"Launch {launch.RequestId} not started: {notMet}");
                     await ReportProgressSafeAsync(writeAsync, launch.RequestId, sessionIdStr, LaunchStage.StageConditionsNotMet, notMet, 0, streamCts.Token).ConfigureAwait(false);
                     return;
@@ -1656,7 +1657,7 @@ public sealed class AgentHubWorker(
                     launch.RequestId,
                     sessionIdStr,
                     LaunchStage.StageWaitingForConsent,
-                    $"Waiting for {signedInUser} to allow the session...",
+                    RemotePCDiagnostics.Core.Localization.CoreText.L("Agent.Launch.WaitingForConsent", signedInUser),
                     0,
                     launchCt).ConfigureAwait(false);
 
@@ -1666,13 +1667,13 @@ public sealed class AgentHubWorker(
                     case ConsentOutcome.Allowed:
                         break;
                     case ConsentOutcome.Declined:
-                        await ReportProgressSafeAsync(writeAsync, launch.RequestId, sessionIdStr, LaunchStage.StageDeclined, "The person at the computer declined the session", 0, streamCts.Token).ConfigureAwait(false);
+                        await ReportProgressSafeAsync(writeAsync, launch.RequestId, sessionIdStr, LaunchStage.StageDeclined, RemotePCDiagnostics.Core.Localization.CoreText.L("Agent.Launch.ConsentDeclined"), 0, streamCts.Token).ConfigureAwait(false);
                         return;
                     case ConsentOutcome.TimedOut:
-                        await ReportProgressSafeAsync(writeAsync, launch.RequestId, sessionIdStr, LaunchStage.StageConsentTimedOut, "No answer within the consent time limit", 0, streamCts.Token).ConfigureAwait(false);
+                        await ReportProgressSafeAsync(writeAsync, launch.RequestId, sessionIdStr, LaunchStage.StageConsentTimedOut, RemotePCDiagnostics.Core.Localization.CoreText.L("Agent.Launch.ConsentTimedOut"), 0, streamCts.Token).ConfigureAwait(false);
                         return;
                     default:
-                        await ReportProgressSafeAsync(writeAsync, launch.RequestId, sessionIdStr, LaunchStage.StageFailed, "Could not display the consent prompt on the user's desktop", 0, streamCts.Token).ConfigureAwait(false);
+                        await ReportProgressSafeAsync(writeAsync, launch.RequestId, sessionIdStr, LaunchStage.StageFailed, RemotePCDiagnostics.Core.Localization.CoreText.L("Agent.Launch.ConsentPromptFailed"), 0, streamCts.Token).ConfigureAwait(false);
                         return;
                 }
             }
@@ -1695,7 +1696,7 @@ public sealed class AgentHubWorker(
             }
 
             var appCmdLine = LaunchRules.AppCommandLine(hostExePath, serverUrl, sessionGuid, launch.Group, launch.Hidden, launch.Requester, platform.ExtraHostArguments);
-            await ReportProgressSafeAsync(writeAsync, launch.RequestId, sessionIdStr, LaunchStage.StageStarting, launch.Hidden ? "Starting Remote PC Diagnostics with no window..." : "Starting Remote PC Diagnostics...", 0, launchCt).ConfigureAwait(false);
+            await ReportProgressSafeAsync(writeAsync, launch.RequestId, sessionIdStr, LaunchStage.StageStarting, launch.Hidden ? RemotePCDiagnostics.Core.Localization.CoreText.L("Agent.Launch.StartingNoWindow") : "Starting Remote PC Diagnostics...", 0, launchCt).ConfigureAwait(false);
 
             var (proc, startError) = platform.StartHostProcess(hostExePath, appCmdLine);
             if (proc is null || startError is not null)
@@ -1705,7 +1706,7 @@ public sealed class AgentHubWorker(
                     launch.RequestId,
                     sessionIdStr,
                     LaunchStage.StageFailed,
-                    startError ?? "Failed to start Remote PC Diagnostics.",
+                    startError ?? RemotePCDiagnostics.Core.Localization.CoreText.L("Agent.Launch.FailedToStart"),
                     0,
                     streamCts.Token).ConfigureAwait(false);
                 return;
@@ -1741,7 +1742,7 @@ public sealed class AgentHubWorker(
                                     launch.RequestId,
                                     sessionIdStr,
                                     LaunchStage.StageFailed,
-                                    LaunchRules.EarlyExitText(proc.ExitCode),
+                                    LocalizedEarlyExitText(proc.ExitCode),
                                     0,
                                     streamCts.Token).ConfigureAwait(false);
                                 return;
@@ -1755,7 +1756,7 @@ public sealed class AgentHubWorker(
                                 }
                                 var readyDetail = decision == Readiness.Ready
                                     ? "Remote PC Diagnostics is ready"
-                                    : "Remote PC Diagnostics started (relay status unconfirmed)";
+                                    : RemotePCDiagnostics.Core.Localization.CoreText.L("Agent.Launch.StartedUnconfirmed");
                                 await ReportProgressSafeAsync(
                                     writeAsync,
                                     launch.RequestId,
@@ -1859,6 +1860,7 @@ public sealed class AgentHubWorker(
         {
             if (_options.UpdateRpcd is null)
             {
+                var notSupported = RemotePCDiagnostics.Core.Localization.CoreText.L("Agent.Update.NotSupported");
                 await writeAsync(new AgentMessage
                 {
                     UpdateRpcd = new UpdateRpcdProgress
@@ -1866,8 +1868,8 @@ public sealed class AgentHubWorker(
                         RequestId = command.RequestId ?? "",
                         Stage = "failed",
                         Terminal = true,
-                        Error = "This agent cannot install RPCD updates.",
-                        Detail = "This agent cannot install RPCD updates.",
+                        Error = notSupported,
+                        Detail = notSupported,
                         Channel = command.Channel ?? "",
                     },
                 }, ct).ConfigureAwait(false);
@@ -1900,7 +1902,7 @@ public sealed class AgentHubWorker(
                 {
                     RequestId = command.RequestId ?? "",
                     Stage = "idle",
-                    Detail = "No RPCD update has been requested.",
+                    Detail = RemotePCDiagnostics.Core.Localization.CoreText.L("Agent.Update.NoneRequested"),
                 };
             await writeAsync(new AgentMessage { UpdateRpcd = progress }, ct).ConfigureAwait(false);
         }
@@ -1944,6 +1946,7 @@ public sealed class AgentHubWorker(
         {
             if (_options.UninstallRpcd is null)
             {
+                var notSupported = RemotePCDiagnostics.Core.Localization.CoreText.L("Agent.Uninstall.NotSupported");
                 await writeAsync(new AgentMessage
                 {
                     UninstallRpcd = new UninstallRpcdProgress
@@ -1951,8 +1954,8 @@ public sealed class AgentHubWorker(
                         RequestId = command.RequestId ?? "",
                         Stage = "failed",
                         Terminal = true,
-                        Error = "This agent cannot uninstall RPCD remotely.",
-                        Detail = "This agent cannot uninstall RPCD remotely.",
+                        Error = notSupported,
+                        Detail = notSupported,
                         RemoveApp = command.RemoveApp,
                         RemoveAgent = command.RemoveAgent,
                         RemoveSavedState = command.RemoveSavedState,
@@ -1987,7 +1990,7 @@ public sealed class AgentHubWorker(
                 {
                     RequestId = command.RequestId ?? "",
                     Stage = "idle",
-                    Detail = "No RPCD uninstall has been requested.",
+                    Detail = RemotePCDiagnostics.Core.Localization.CoreText.L("Agent.Uninstall.NoneRequested"),
                 };
             await writeAsync(new AgentMessage { UninstallRpcd = progress }, ct).ConfigureAwait(false);
         }
@@ -2196,6 +2199,28 @@ public sealed class AgentHubWorker(
             catch (Exception ex) { Log($"Hardware sync skipped: {ex.Message}"); }
         }, CancellationToken.None);
     }
+
+    private static string FormatLaunchConditionFailure(LaunchConditionFailure failure) => failure.Kind switch
+    {
+        LaunchConditionFailureKind.OutsideHours => RemotePCDiagnostics.Core.Localization.CoreText.L("Agent.Schedule.OutsideHours", failure.Window ?? ""),
+        LaunchConditionFailureKind.OnBattery => RemotePCDiagnostics.Core.Localization.CoreText.L("Agent.Schedule.OnBattery"),
+        LaunchConditionFailureKind.PowerUnknown => RemotePCDiagnostics.Core.Localization.CoreText.L("Agent.Schedule.PowerUnknown"),
+        LaunchConditionFailureKind.IdleUnknown => RemotePCDiagnostics.Core.Localization.CoreText.L("Agent.Schedule.IdleUnknown"),
+        LaunchConditionFailureKind.RecentlyUsed => RemotePCDiagnostics.Core.Localization.CoreText.L(
+            "Agent.Schedule.RecentlyUsed",
+            failure.IdleSeconds is < 90
+                ? RemotePCDiagnostics.Core.Localization.CoreText.L("Agent.Schedule.JustNow")
+                : RemotePCDiagnostics.Core.Localization.CoreText.L("Agent.Schedule.MinutesAgo", (failure.IdleSeconds ?? 0) / 60),
+            failure.MinIdleMinutes ?? 0),
+        _ => "",
+    };
+
+    private static string LocalizedEarlyExitText(uint exitCode) => exitCode switch
+    {
+        2 => RemotePCDiagnostics.Core.Localization.CoreText.L("Agent.Launch.AlreadyOpen"),
+        5 => RemotePCDiagnostics.Core.Localization.CoreText.L("Agent.Launch.NeedsAdmin"),
+        _ => RemotePCDiagnostics.Core.Localization.CoreText.L("Agent.Launch.ClosedAfterStarting", exitCode),
+    };
 
     private void Log(string message) =>
         _options.Log?.Invoke($"{DateTimeOffset.Now:O} [agent] {message}");

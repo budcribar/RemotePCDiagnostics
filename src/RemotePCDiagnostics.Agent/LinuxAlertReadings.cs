@@ -197,7 +197,9 @@ public sealed class LinuxAlertReadings : IAlertReadings
         {
             if (!File.Exists(flag)) return [];
             var packages = Read(flag + ".pkgs")?.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Distinct().ToList() ?? [];
-            return [packages.Count == 0 ? "Updates need a restart to finish." : $"Updates need a restart to finish ({string.Join(", ", packages.Take(5))})."];
+            return [packages.Count == 0
+                ? RemotePCDiagnostics.Core.Localization.CoreText.L("Agent.Linux.UpdatesNeedRestart")
+                : RemotePCDiagnostics.Core.Localization.CoreText.L("Agent.Linux.UpdatesNeedRestartPackages", string.Join(", ", packages.Take(5)))];
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

@@ -290,8 +290,7 @@ public interface IAgentBiosOperations
 /// <summary>Lets one BIOS install run at a time. The Agent shares one instance between everything it serves.</summary>
 public sealed class BiosInstallGate
 {
-    internal const string Busy =
-        "Another BIOS update is still running on this computer. Keep it on and plugged in, and try again when that update has finished.";
+    internal static string Busy => Localization.CoreText.L("Agent.Bios.Busy");
 
     private int _held;
 

@@ -104,11 +104,11 @@ internal sealed class LinuxRpcdUpdater : IRpcdHubUpdater, IDisposable
 
         var release = await RpcdGitHubRelease.FetchAsync(_http, channelName, null, ct, RpcdGitHubRelease.AppDebPrefix).ConfigureAwait(false);
         if (release.Error is not null || release.Choice is null)
-            return new AppUpdateResult(false, Error: release.Error ?? "No Linux RPCD package was found in the release.");
+            return new AppUpdateResult(false, Error: release.Error ?? RemotePCDiagnostics.Core.Localization.CoreText.L("Agent.Update.NoLinuxPackage"));
 
         var target = release.Choice.Version;
         if (!string.IsNullOrWhiteSpace(installed) && AppVersionComparer.IsNewer(target, installed) == false)
-            return new AppUpdateResult(false, Error: $"RPCD {installed} is already up to date.");
+            return new AppUpdateResult(false, Error: RemotePCDiagnostics.Core.Localization.CoreText.L("Agent.Update.AlreadyUpToDate", installed));
 
         try { PrepareStaging(); }
         catch (Exception ex)
@@ -136,7 +136,7 @@ internal sealed class LinuxRpcdUpdater : IRpcdHubUpdater, IDisposable
         }
 
         if (RpcdGitHubRelease.AppDebVersion(Path.GetFileName(debPath)) is null)
-            return new AppUpdateResult(false, Error: "The downloaded package is not an official RemotePCDiagnostics Linux package.");
+            return new AppUpdateResult(false, Error: RemotePCDiagnostics.Core.Localization.CoreText.L("Agent.Update.NotOfficialLinuxPackage"));
 
         var savedRelaunch = false;
         if (relaunchArguments is { Count: > 0 })
@@ -197,7 +197,7 @@ internal sealed class LinuxRpcdUpdater : IRpcdHubUpdater, IDisposable
     public UpdateRpcdProgress ToProgress(string? requestId) =>
         Current(requestId) is { } status
             ? RpcdRemoteUpdater.ToProto(status)
-            : new UpdateRpcdProgress { RequestId = requestId ?? "", Stage = RpcdUpdateStages.Idle, Detail = "No RPCD update has been requested.", Terminal = false };
+            : new UpdateRpcdProgress { RequestId = requestId ?? "", Stage = RpcdUpdateStages.Idle, Detail = RemotePCDiagnostics.Core.Localization.CoreText.L("Agent.Update.NoneRequested"), Terminal = false };
 
     public UpdateRpcdProgress? Cancel(string? requestId) =>
         _session.CancelWaiting(string.IsNullOrWhiteSpace(requestId) ? null : requestId, DateTimeOffset.UtcNow) is { } status
@@ -220,7 +220,7 @@ internal sealed class LinuxRpcdUpdater : IRpcdHubUpdater, IDisposable
     private async Task<string?> StartSelfUpdateUnitAsync(string debPath, CancellationToken ct)
     {
         if (!Environment.IsPrivilegedProcess)
-            return "Self-update requires the root Agent service.";
+            return RemotePCDiagnostics.Core.Localization.CoreText.L("Agent.Update.LinuxRequiresRoot");
         TryDelete(_exitPath);
         var start = new ProcessStartInfo("systemd-run") { UseShellExecute = false, RedirectStandardError = true, RedirectStandardOutput = true };
         foreach (var arg in SystemdRunArguments(debPath, _exitPath, delaySeconds: 1))
@@ -228,7 +228,7 @@ internal sealed class LinuxRpcdUpdater : IRpcdHubUpdater, IDisposable
         _log?.Invoke($"[rpcd-update] Queuing self-update install of {debPath} with apt in {UnitName}.");
         using var run = Process.Start(start);
         if (run is null)
-            return "Could not start systemd-run to install the update.";
+            return RemotePCDiagnostics.Core.Localization.CoreText.L("Agent.Update.LinuxSystemdRunFailed");
         var output = await run.StandardError.ReadToEndAsync(ct).ConfigureAwait(false);
         await run.WaitForExitAsync(ct).ConfigureAwait(false);
         if (run.ExitCode != 0)

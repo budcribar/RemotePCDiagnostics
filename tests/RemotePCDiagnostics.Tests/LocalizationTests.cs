@@ -714,6 +714,94 @@ public sealed partial class LocalizationTests
         finally { CultureInfo.CurrentUICulture = previous; }
     }
 
+    [Fact]
+    public async Task WithRequestCulture_isolates_concurrent_async_tasks_and_restores_process_culture()
+    {
+        var previous = CultureInfo.CurrentUICulture;
+        var previousDefault = CultureInfo.DefaultThreadCurrentUICulture;
+        try
+        {
+            SupportedLanguages.Apply("en-US");
+            var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+            var germanTask = Task.Run(async () =>
+            {
+                using (SupportedLanguages.WithRequestCulture("de"))
+                {
+                    await gate.Task;
+                    return (SupportedLanguages.CurrentCode, CoreText.L("Report.Title"));
+                }
+            });
+
+            var japaneseTask = Task.Run(async () =>
+            {
+                using (SupportedLanguages.WithRequestCulture("ja"))
+                {
+                    await gate.Task;
+                    return (SupportedLanguages.CurrentCode, CoreText.L("Report.Title"));
+                }
+            });
+
+            var backgroundTask = Task.Run(async () =>
+            {
+                await gate.Task;
+                return (SupportedLanguages.CurrentCode, CoreText.L("Report.Title"));
+            });
+
+            gate.SetResult();
+            var german = await germanTask;
+            var japanese = await japaneseTask;
+            var background = await backgroundTask;
+
+            Assert.Equal(("de", "PC-Servicebericht"), german);
+            Assert.Equal(("ja", "PC サービスレポート"), japanese);
+            Assert.Equal(("en-US", "PC service report"), background);
+            Assert.Equal("en-US", SupportedLanguages.CurrentCode);
+
+            // Null or unrecognized language codes are no-ops and preserve the active culture.
+            using (SupportedLanguages.WithRequestCulture(null))
+                Assert.Equal("en-US", SupportedLanguages.CurrentCode);
+            using (SupportedLanguages.WithRequestCulture("ko-KR"))
+                Assert.Equal("en-US", SupportedLanguages.CurrentCode);
+        }
+        finally
+        {
+            SupportedLanguages.ResetActiveCultureForTests();
+            CultureInfo.DefaultThreadCurrentUICulture = previousDefault;
+            CultureInfo.CurrentUICulture = previous;
+        }
+    }
+
+    [Fact]
+    public void CoreText_Says_matches_all_seven_supported_languages()
+    {
+        var previous = CultureInfo.CurrentUICulture;
+        var previousDefault = CultureInfo.DefaultThreadCurrentUICulture;
+        try
+        {
+            SupportedLanguages.Apply("fr");
+            foreach (var lang in SupportedLanguages.All)
+            {
+                using (SupportedLanguages.WithRequestCulture(lang.Code))
+                {
+                    var localized = CoreText.L("Report.Title");
+                    using (SupportedLanguages.WithRequestCulture("en-US"))
+                        Assert.True(CoreText.Says($"Prefix: {localized} (suffix)", "Report.Title"),
+                            $"CoreText.Says should match '{lang.Code}' text '{localized}'.");
+                }
+            }
+
+            Assert.False(CoreText.Says("Completely unrelated text", "Report.Title"));
+            Assert.False(CoreText.Says(null, "Report.Title"));
+        }
+        finally
+        {
+            SupportedLanguages.ResetActiveCultureForTests();
+            CultureInfo.DefaultThreadCurrentUICulture = previousDefault;
+            CultureInfo.CurrentUICulture = previous;
+        }
+    }
+
     private static string FindRepoRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);

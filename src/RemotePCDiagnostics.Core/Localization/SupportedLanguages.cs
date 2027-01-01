@@ -64,14 +64,49 @@ public static class SupportedLanguages
     }
 
     private static readonly CultureInfo StartupSystemUiCulture = CultureInfo.CurrentUICulture;
+    private static readonly AsyncLocal<CultureInfo?> RequestCulture = new();
     private static volatile CultureInfo? _activeCulture;
 
     /// <summary>
-    /// The active UI culture applied via <see cref="Apply"/> (process-wide, so Blazor Dispatcher / ThreadPool
-    /// execution contexts that captured the startup culture still render in the user's chosen language).
-    /// Falls back to <see cref="CultureInfo.CurrentUICulture"/> if <see cref="Apply"/> has not been called.
+    /// The active UI culture: a per-request <see cref="WithRequestCulture"/> override when set on the current async flow,
+    /// otherwise the process-wide culture applied via <see cref="Apply"/> (so Blazor Dispatcher / ThreadPool
+    /// execution contexts that captured the startup culture still render in the user's chosen language),
+    /// falling back to <see cref="CultureInfo.CurrentUICulture"/>.
     /// </summary>
-    public static CultureInfo ActiveCulture => _activeCulture ?? CultureInfo.CurrentUICulture;
+    public static CultureInfo ActiveCulture => RequestCulture.Value ?? _activeCulture ?? CultureInfo.CurrentUICulture;
+
+    /// <summary>
+    /// Scopes <see cref="ActiveCulture"/> for the current async execution flow (for example, an incoming Agent gRPC request)
+    /// without altering the process-wide culture used by background work or concurrent requests.
+    /// When <paramref name="languageCode"/> is null, empty, or unrecognized, returns a no-op scope so the process/OS culture stays active.
+    /// </summary>
+    public static IDisposable WithRequestCulture(string? languageCode)
+    {
+        var normalized = Normalize(languageCode);
+        if (normalized is null)
+            return NoopDisposable.Instance;
+        var previous = RequestCulture.Value;
+        RequestCulture.Value = CultureInfo.GetCultureInfo(normalized);
+        return new RequestCultureScope(previous);
+    }
+
+    private sealed class RequestCultureScope(CultureInfo? previous) : IDisposable
+    {
+        private bool _disposed;
+
+        public void Dispose()
+        {
+            if (_disposed) return;
+            _disposed = true;
+            RequestCulture.Value = previous;
+        }
+    }
+
+    private sealed class NoopDisposable : IDisposable
+    {
+        public static readonly NoopDisposable Instance = new();
+        public void Dispose() { }
+    }
 
     /// <summary>Resolves the effective Tier 1 language code from an explicit preference (if any) or the OS UI culture.</summary>
     public static string ResolveEffectiveCode(string? preference, CultureInfo? systemUiCulture = null) =>
@@ -94,8 +129,12 @@ public static class SupportedLanguages
         return culture;
     }
 
-    /// <summary>Clears the process-wide override (intended for unit tests restoring thread-local culture).</summary>
-    internal static void ResetActiveCultureForTests() => _activeCulture = null;
+    /// <summary>Clears the process-wide and request-scoped overrides (intended for unit tests restoring thread-local culture).</summary>
+    internal static void ResetActiveCultureForTests()
+    {
+        RequestCulture.Value = null;
+        _activeCulture = null;
+    }
 
     /// <summary>Appends <c>?lang=&lt;code&gt;</c> (or <c>&amp;lang=&lt;code&gt;</c>) to an external Relay URL when the UI is non-English.</summary>
     public static string AppendLangQuery(string url, string? effectiveCode = null)

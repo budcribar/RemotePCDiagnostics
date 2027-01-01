@@ -3,6 +3,23 @@ namespace RemotePCDiagnostics.Agent.Core;
 /// <summary>Where the PC gets its power, as the agent read it.</summary>
 public enum PowerReading { Unknown, Ac, Battery }
 
+/// <summary>Which launch condition failed when a scheduled check could not start.</summary>
+public enum LaunchConditionFailureKind
+{
+    OutsideHours,
+    OnBattery,
+    PowerUnknown,
+    IdleUnknown,
+    RecentlyUsed,
+}
+
+/// <summary>Structured launch condition failure so callers with localization can format the reason.</summary>
+public sealed record LaunchConditionFailure(
+    LaunchConditionFailureKind Kind,
+    string? Window = null,
+    int? IdleSeconds = null,
+    int? MinIdleMinutes = null);
+
 /// <summary>
 /// The conditions a hidden launch for scheduled checks carries: plugged in, nobody using the PC for a while, and inside the allowed
 /// hours in the PC's local time. The agent checks them right before it starts the app; any that fails means nothing starts.
@@ -25,28 +42,42 @@ public static class LaunchConditionRules
     private static string Clock(int minute) =>
         new DateTime(2000, 1, 1).AddMinutes(Math.Clamp(minute, 0, 1439)).ToString("h:mm tt", System.Globalization.CultureInfo.InvariantCulture);
 
+    /// <summary>Evaluates launch conditions and returns the first failing condition, or null when every condition holds.</summary>
+    public static LaunchConditionFailure? Evaluate(bool requireAcPower, int minIdleMinutes, int windowStartMinute, int windowEndMinute,
+        DateTimeOffset localNow, PowerReading power, bool sessionLocked, int? idleSeconds)
+    {
+        var minute = localNow.Hour * 60 + localNow.Minute;
+        if (!InWindow(windowStartMinute, windowEndMinute, minute))
+            return new LaunchConditionFailure(LaunchConditionFailureKind.OutsideHours, Window: WindowText(windowStartMinute, windowEndMinute));
+        if (requireAcPower && power != PowerReading.Ac)
+            return new LaunchConditionFailure(power == PowerReading.Battery ? LaunchConditionFailureKind.OnBattery : LaunchConditionFailureKind.PowerUnknown);
+        if (minIdleMinutes > 0 && !sessionLocked)
+        {
+            if (idleSeconds is null)
+                return new LaunchConditionFailure(LaunchConditionFailureKind.IdleUnknown);
+            if (idleSeconds.Value < minIdleMinutes * 60)
+                return new LaunchConditionFailure(LaunchConditionFailureKind.RecentlyUsed, IdleSeconds: idleSeconds.Value, MinIdleMinutes: minIdleMinutes);
+        }
+        return null;
+    }
+
     /// <summary>
     /// Why the launch must not start, in plain words, or null when every condition holds. <paramref name="idleSeconds"/> is null when it
     /// couldn't be read (or wasn't read: see <see cref="NeedsIdle"/>): an idle rule then fails, as nothing proves the PC is free. A locked session counts as idle.
     /// </summary>
     public static string? Check(bool requireAcPower, int minIdleMinutes, int windowStartMinute, int windowEndMinute,
-        DateTimeOffset localNow, PowerReading power, bool sessionLocked, int? idleSeconds)
-    {
-        var minute = localNow.Hour * 60 + localNow.Minute;
-        if (!InWindow(windowStartMinute, windowEndMinute, minute))
-            return $"It's outside the allowed hours ({WindowText(windowStartMinute, windowEndMinute)}) on this computer.";
-        if (requireAcPower && power != PowerReading.Ac)
-            return power == PowerReading.Battery ? "This computer is on battery." : "Couldn't tell whether this computer is plugged in.";
-        if (minIdleMinutes > 0 && !sessionLocked)
+        DateTimeOffset localNow, PowerReading power, bool sessionLocked, int? idleSeconds) =>
+        Evaluate(requireAcPower, minIdleMinutes, windowStartMinute, windowEndMinute, localNow, power, sessionLocked, idleSeconds) switch
         {
-            var idle = idleSeconds;
-            if (idle is null)
-                return "Couldn't tell whether someone is using this computer.";
-            if (idle.Value < minIdleMinutes * 60)
-                return $"Someone used this computer {Ago(idle.Value)} (it needs {minIdleMinutes} minutes without use).";
-        }
-        return null;
-    }
+            null => null,
+            { Kind: LaunchConditionFailureKind.OutsideHours, Window: var window } => $"It's outside the allowed hours ({window}) on this computer.",
+            { Kind: LaunchConditionFailureKind.OnBattery } => "This computer is on battery.",
+            { Kind: LaunchConditionFailureKind.PowerUnknown } => "Couldn't tell whether this computer is plugged in.",
+            { Kind: LaunchConditionFailureKind.IdleUnknown } => "Couldn't tell whether someone is using this computer.",
+            { Kind: LaunchConditionFailureKind.RecentlyUsed, IdleSeconds: var idle, MinIdleMinutes: var min } =>
+                $"Someone used this computer {Ago(idle!.Value)} (it needs {min} minutes without use).",
+            _ => null,
+        };
 
     /// <summary>Whether <see cref="Check"/> needs the idle time: only with an idle rule on an unlocked session.</summary>
     public static bool NeedsIdle(int minIdleMinutes, bool sessionLocked) => minIdleMinutes > 0 && !sessionLocked;

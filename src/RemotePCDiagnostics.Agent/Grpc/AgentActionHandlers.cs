@@ -360,7 +360,7 @@ internal sealed class AgentActionHandlers(AgentControlHandlerDependencies deps, 
                 Error = ok ? string.Empty
                     : pr.TimedOut ? "The change timed out."
                     : stdErr.Trim() is { Length: > 0 } why ? why
-                    : $"The change failed (exit code {pr.ExitCode}).",
+                    : RemotePCDiagnostics.Core.Localization.CoreText.L("Agent.Action.ChangeFailedExitCode", pr.ExitCode),
             },
         };
     }
