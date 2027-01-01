@@ -290,6 +290,39 @@ public sealed class GrpcElevatedCommandBridge : IElevatedCommandBridge, IAgentDo
         }
     }
 
+    public async Task<RemotePCDiagnostics.Core.Workflow.ShopReportPublishResult?> PublishReportAsync(string payloadJson, CancellationToken ct = default)
+    {
+        try
+        {
+            var resp = await _client.PublishReportAsync(
+                new PublishReportRequest { PayloadJson = payloadJson },
+                cancellationToken: ct).ConfigureAwait(false);
+            return resp.Outcome switch
+            {
+                "published" => new RemotePCDiagnostics.Core.Workflow.ShopReportPublishResult.Published(
+                    resp.HasId ? resp.Id : "",
+                    resp.HasUrl ? resp.Url : "",
+                    resp.HasShortHash ? resp.ShortHash : ""),
+                "unauthorized" => new RemotePCDiagnostics.Core.Workflow.ShopReportPublishResult.Unauthorized(resp.HasError ? resp.Error : "unauthorized"),
+                "payment_required" => new RemotePCDiagnostics.Core.Workflow.ShopReportPublishResult.PaymentRequired(resp.HasError ? resp.Error : "payment_required"),
+                "invalid_request" => new RemotePCDiagnostics.Core.Workflow.ShopReportPublishResult.InvalidRequest(resp.HasError ? resp.Error : "invalid_request"),
+                "network_error" => new RemotePCDiagnostics.Core.Workflow.ShopReportPublishResult.NetworkError(resp.HasError ? resp.Error : "network_error"),
+                "not_enrolled" => null,
+                _ => new RemotePCDiagnostics.Core.Workflow.ShopReportPublishResult.NetworkError(resp.HasError ? resp.Error : resp.Outcome),
+            };
+        }
+        catch (RpcException ex) when (ex.StatusCode == StatusCode.Unimplemented)
+        {
+            return null;
+        }
+        catch (RpcException ex)
+        {
+            NoteRpcException(ex);
+            SetLastError(OperationOutcomeMapper.FromRpcException(ex).Error);
+            return null;
+        }
+    }
+
     public async Task<CoreDeviceEncryptionSupport?> ReadDeviceEncryptionSupportAsync(CancellationToken ct = default)
     {
         try

@@ -6045,6 +6045,30 @@
   <data name="Service.Publish" xml:space="preserve">
     <value>ポータルに公開</value>
   </data>
+  <data name="Service.SaveToPc" xml:space="preserve">
+    <value>この PC に保存</value>
+  </data>
+  <data name="Service.PublishToPortal" xml:space="preserve">
+    <value>ポータルに公開</value>
+  </data>
+  <data name="Service.CopyLink" xml:space="preserve">
+    <value>リンクをコピー</value>
+  </data>
+  <data name="Service.Copied" xml:space="preserve">
+    <value>コピーしました</value>
+  </data>
+  <data name="Service.PublishNeedsAgent" xml:space="preserve">
+    <value>レポートをポータルに公開するには Agent を接続してください。</value>
+  </data>
+  <data name="Service.PublishNeedsAgentInstall" xml:space="preserve">
+    <value>レポートを公開するには RPCD Agent をインストールしてショップ ポータルに接続してください。</value>
+  </data>
+  <data name="Service.PublishNeedsShop" xml:space="preserve">
+    <value>この PC はショップ ポータルに接続されていません。</value>
+  </data>
+  <data name="Service.PublishPlanRequired" xml:space="preserve">
+    <value>ブランド付き QR 証明書には Shop プラン以上が必要です。</value>
+  </data>
   <data name="Service.ReportingTitle" xml:space="preserve">
     <value>レポートを作成しています</value>
   </data>

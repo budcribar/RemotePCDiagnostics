@@ -37,6 +37,7 @@ public static class DomainSnapshotReaders
             GetEnrollmentAsync = handlers.GetEnrollmentAsync,
             GetUpdateStatusAsync = handlers.GetUpdateStatusAsync,
             UploadBenchmarkAsync = handlers.UploadBenchmarkAsync,
+            PublishReportAsync = handlers.PublishReportAsync,
 
             ReadHardwareInventoryAsync = handlers.ReadHardwareInventoryAsync ?? ReadHardwareInventoryAsync,
             ReadDeviceDriversAsync = handlers.ReadDeviceDriversAsync ?? (ct => ReadDeviceDriversAsync(log, ct)),

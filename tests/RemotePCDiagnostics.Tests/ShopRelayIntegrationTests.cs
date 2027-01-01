@@ -337,13 +337,11 @@ public class ShopRelayIntegrationTests
             {
                 RelayServerUrl = "https://relay.example",
                 ShopGroupSlug = "acme-pc",
-                ShopApiKey = "rpd_live_persisted_key",
             });
 
             var reloaded = new FilePreferencesStore(tempFile).Load();
             Assert.Equal("https://relay.example", reloaded.RelayServerUrl);
             Assert.Equal("acme-pc", reloaded.ShopGroupSlug);
-            Assert.Equal("rpd_live_persisted_key", reloaded.ShopApiKey);
         }
         finally
         {

@@ -77,7 +77,7 @@ else
 @code {
     private ServiceSetup? _setup;
     private bool _showFirst, _starting, _adminBusy, _showReport, _showCertificate, _showFirstReport, _isRemoteDisplay, _saving, _publishing, _making;
-    private string? _message, _startError, _changeMessage, _published;
+    private string? _message, _startError, _changeMessage, _intakePublishedUrl, _servicePublishedUrl, _certPublishedUrl, _copiedUrl;
     private RestartSignInStatus? _signIn;
     private System.Threading.Timer? _tick;
     private int _renderQueued;
@@ -198,9 +198,15 @@ else
                     <span><strong>@title</strong><span class="meta">@s.Service.FirstFinishedUtc?.ToLocalTime().ToString("g")</span></span>
                     <span class="sp-actions">
                         <button type="button" class="btn btn-outline" data-testid="service-intake-view" aria-label="@($"{L("Common.View")}: {title}")" aria-expanded="@(_showFirstReport ? "true" : "false")" @onclick="() => _showFirstReport = !_showFirstReport">@L("Common.View")</button>
-                        <button type="button" class="btn btn-outline" data-testid="service-intake-save" aria-label="@($"{L("Common.Save")}: {title}")" disabled="@_saving" @onclick="() => SaveAsync(intake, Read(intake))">@L("Common.Save")</button>
+                        <button type="button" class="btn btn-outline" data-testid="service-intake-save" aria-label="@($"{L("Service.SaveToPc")}: {title}")" disabled="@_saving" @onclick="() => SaveAsync(intake, Read(intake))">@L("Service.SaveToPc")</button>
+                        @if (CanPublish)
+                        {
+                            <button type="button" class="btn btn-outline" data-testid="publish-intake-report" disabled="@_publishing" @onclick="() => PublishIntakeReportAsync(s)">@L("Service.PublishToPortal")</button>
+                        }
                     </span>
                 </div>
+                @if (_intakePublishedUrl is { } intakeUrl) { @PublishedLink(intakeUrl, "published-intake-url") }
+                @if (!CanPublish && PublishUnavailableReason is { } intakeWhy) { <p class="meta" data-testid="publish-unavailable-reason">@intakeWhy</p> }
                 @if (_showFirstReport) { @Frame(Read(intake), title) }
             }
             @if (s.Fixes.Count > 0)
@@ -270,16 +276,16 @@ else
             <div class="sp-go">
                 <button type="button" class="btn btn-primary sp-big" data-testid="wf-go" data-busy-reason="@BusyReason" title="@BusyReason" disabled="@(_starting || Flow.Busy || BusyReason is not null)" @onclick="Start">
                     @(approved == 0 && s.Service is not null ? L("Service.MakeReports") : approved == 1 ? L("Service.FixSingular", approved) : L("Service.FixPlural", approved))</button>
-                @if (CanPublish)
+                @if (s.Service?.FirstReportPath is null && CanPublish)
                 {
-                    <button type="button" class="btn btn-outline" data-testid="publish-intake-report" disabled="@_publishing" @onclick="() => PublishIntakeReportAsync(s)">@L("Service.Publish")</button>
+                    <button type="button" class="btn btn-outline" data-testid="publish-intake-report" disabled="@_publishing" @onclick="() => PublishIntakeReportAsync(s)">@L("Service.PublishToPortal")</button>
                 }
                 @if (approved > 0 || s.Service is null)
                 {
                     <span class="meta">@L(measures ? "Service.RestartsTwice" : "Service.RestartsOnce") @(_signIn is { AlreadyAutomatic: true, SignInNotice: false } ? L("Service.CarriesOn") : L("Service.SignInAfterRestart"))</span>
                 }
             </div>
-            @if (_published is { } intakeUrl) { <p class="notice" data-testid="published-intake-url"><a href="@intakeUrl" target="_blank" rel="noopener">@intakeUrl</a></p> }
+            @if (s.Service?.FirstReportPath is null && _intakePublishedUrl is { } fallbackIntakeUrl) { @PublishedLink(fallbackIntakeUrl, "published-intake-url") }
             @* Here, not at the top: the list above is long, so the button is usually the only thing in view. *@
             @if (_startError is { } startError) { <p class="notice notice-error" role="alert" data-testid="wf-start-error">@startError</p> }
             <button type="button" class="linklike sp-link" data-testid="wf-start-over" disabled="@Flow.Busy" @onclick="NewService">@L("Service.New")</button>
@@ -314,7 +320,7 @@ else
                 @if (plan.FirstReportPath is { } path)
                 {
                     <button type="button" class="btn btn-outline" data-testid="service-first-view" @onclick="() => _showFirstReport = !_showFirstReport">@L("Service.ViewFirst")</button>
-                    <button type="button" class="btn btn-outline" data-testid="service-first-save" disabled="@_saving" @onclick="() => SaveAsync(path, Read(path))">@L("Common.Save")</button>
+                    <button type="button" class="btn btn-outline" data-testid="service-first-save" disabled="@_saving" @onclick="() => SaveAsync(path, Read(path))">@L("Service.SaveToPc")</button>
                 }
             </div>
             @if (_showFirstReport && plan.FirstReportPath is { } file) { @Frame(Read(file), L("Service.FirstTitle")) }
@@ -349,10 +355,11 @@ else
                 <div class="card">
                     <h3>@L("Service.ReportTitle")</h3><p class="meta">@L("Service.ReportSub")</p>
                     <div class="sp-actions">
-                        <button type="button" class="btn btn-primary" data-testid="service-report-save" aria-label="@($"{L("Common.Save")}: {L("Service.ReportTitle")}")" disabled="@_saving" @onclick="() => SaveAsync(s.ReportPath, ReportHtml(s))">@L("Common.Save")</button>
+                        <button type="button" class="btn btn-primary" data-testid="service-report-save" aria-label="@($"{L("Service.SaveToPc")}: {L("Service.ReportTitle")}")" disabled="@_saving" @onclick="() => SaveAsync(s.ReportPath, ReportHtml(s))">@L("Service.SaveToPc")</button>
                         <button type="button" class="btn btn-outline" data-testid="service-report-view" aria-label="@($"{L("Common.View")}: {L("Service.ReportTitle")}")" aria-expanded="@(_showReport ? "true" : "false")" @onclick="() => { _showReport = !_showReport; _showCertificate = false; }">@L("Common.View")</button>
-                        @if (CanPublish) { <button type="button" class="btn btn-outline" data-testid="publish-hosted-report" disabled="@_publishing" @onclick="() => PublishReportAsync(s)">@L("Service.Publish")</button> }
+                        @if (CanPublish) { <button type="button" class="btn btn-outline" data-testid="publish-hosted-report" disabled="@_publishing" @onclick="() => PublishReportAsync(s)">@L("Service.PublishToPortal")</button> }
                     </div>
+                    @if (_servicePublishedUrl is { } serviceUrl) { @PublishedLink(serviceUrl, "published-report-url") }
                 </div>
                 @if (plan is not null)
                 {
@@ -365,15 +372,16 @@ else
                         }
                         else
                         {
-                            <button type="button" class="btn btn-primary" data-testid="qa-save-html" aria-label="@($"{L("Common.Save")}: {L("Service.CertificateTitle")}")" disabled="@_saving" @onclick="() => SaveAsync(certificate, Read(certificate))">@L("Common.Save")</button>
+                            <button type="button" class="btn btn-primary" data-testid="qa-save-html" aria-label="@($"{L("Service.SaveToPc")}: {L("Service.CertificateTitle")}")" disabled="@_saving" @onclick="() => SaveAsync(certificate, Read(certificate))">@L("Service.SaveToPc")</button>
                             <button type="button" class="btn btn-outline" data-testid="service-certificate-view" aria-label="@($"{L("Common.View")}: {L("Service.CertificateTitle")}")" aria-expanded="@(_showCertificate ? "true" : "false")" @onclick="() => { _showCertificate = !_showCertificate; _showReport = false; }">@L("Common.View")</button>
-                            @if (_isRemoteDisplay) { <button type="button" class="btn btn-outline" data-testid="publish-hosted-cert" disabled="@_publishing" @onclick="PublishCertificateAsync">@L("Service.Publish")</button> }
+                            @if (CanPublish) { <button type="button" class="btn btn-outline" data-testid="publish-hosted-cert" disabled="@_publishing" @onclick="PublishCertificateAsync">@L("Service.PublishToPortal")</button> }
                         }
                         </div>
+                        @if (_certPublishedUrl is { } certUrl) { @PublishedLink(certUrl, "published-cert-url") }
                     </div>
                 }
             </div>
-            @if (_published is { } url) { <p class="notice" data-testid="published-report-url"><a href="@url" target="_blank" rel="noopener noreferrer">@url</a></p> }
+            @if (!CanPublish && PublishUnavailableReason is { } reportWhy) { <p class="meta" data-testid="publish-unavailable-reason">@reportWhy</p> }
             @if (_showCertificate && certificate is not null) { @Frame(Read(certificate), L("Service.CertificateTitle")) }
             @if (_showReport) { <WorkflowReportBox Html="@ReportHtml(s)" MessageChanged="c => _changeMessage = c" /> }
             @if (s.Outcomes.Where(o => !o.Success && !o.Skipped).ToList() is { Count: > 0 } failed)
@@ -438,7 +446,7 @@ else
     private void StartCheck() { Forget(); if (_setup is { Empty: false } setup) _ = Flow.StartServiceAsync(setup.Build()); }
     private void RunAgain(ServicePlan plan) { Forget(); Flow.Reset(); _ = Flow.StartServiceAsync(plan); }
     private void NewService() { Forget(); Flow.Reset(); }
-    private void Forget() { _message = _startError = null; _published = null; _showFirst = _showFirstReport = _showReport = _showCertificate = false; }
+    private void Forget() { _message = _startError = null; _intakePublishedUrl = _servicePublishedUrl = _certPublishedUrl = _copiedUrl = null; _showFirst = _showFirstReport = _showReport = _showCertificate = false; }
     private async Task RestartNow() => _message = await Flow.RestartNowAsync();
     private Task Cancel() => Flow.CancelAsync();
 
@@ -488,14 +496,89 @@ else
         finally { _saving = false; }
     }
 
-    private string? RelayUrl => App.Preferences?.Current.RelayServerUrl is { Length: > 0 } url ? url : Session.ServerUri?.ToString();
-    private bool CanPublish => App.Preferences?.Current.ShopApiKey?.Trim().StartsWith(ShopRelayClient.ApiKeyPrefix, StringComparison.Ordinal) == true && ShopRelayClient.TryParseRelayUri(RelayUrl, out _);
+    private bool CanPublish => _isRemoteDisplay || App.Elevation is { IsAdminHelperConnected: true };
+
+    private string? PublishUnavailableReason => CanPublish
+        ? null
+        : App.NoAgent ? L("Service.PublishNeedsAgentInstall") : L("Service.PublishNeedsAgent");
+
+    private RenderFragment PublishedLink(string url, string testId) => @<p class="notice sp-row" data-testid="@testId">
+        <a href="@url" target="_blank" rel="noopener noreferrer">@url</a>
+        <button type="button" class="btn btn-outline" data-testid="@($"{testId}-copy")" @onclick="() => CopyPublishedUrlAsync(url)">@(_copiedUrl == url ? L("Service.Copied") : L("Service.CopyLink"))</button>
+    </p>;
+
+    private async Task CopyPublishedUrlAsync(string url)
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("navigator.clipboard.writeText", url);
+            _copiedUrl = url;
+        }
+        catch { /* no clipboard permission: user can still copy the link directly */ }
+    }
+
+    private static readonly System.Text.Json.JsonSerializerOptions ReportUploadJson = new(System.Text.Json.JsonSerializerDefaults.Web)
+    {
+        DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull,
+    };
+
+    private async Task<string?> PublishUploadAsync(ShopReportUploadRequest upload)
+    {
+        var payloadJson = System.Text.Json.JsonSerializer.Serialize(upload, ReportUploadJson);
+        if (_isRemoteDisplay)
+        {
+            PublishResult r;
+            try
+            {
+                r = await JS.InvokeAsync<PublishResult>("rpdSession.publishReport", payloadJson);
+            }
+            catch (Exception ex)
+            {
+                _message = L("Qa.PublishErrorFailed", ex.Message);
+                return null;
+            }
+            if (r.Ok && !string.IsNullOrWhiteSpace(r.Url))
+            {
+                _message = null;
+                return r.Url;
+            }
+            _message = r.Status == 401
+                ? L("Workflow.PublishUnauthorized")
+                : r.Status == 402
+                    ? (string.Equals(r.Error, "plan_required", StringComparison.OrdinalIgnoreCase) ? L("Service.PublishPlanRequired") : L("Workflow.PublishPaymentRequired"))
+                    : L("Qa.PublishErrorFailed", r.Error ?? $"HTTP {r.Status}");
+            return null;
+        }
+
+        if (App.Elevation is not { IsAdminHelperConnected: true } elevation)
+        {
+            _message = PublishUnavailableReason;
+            return null;
+        }
+
+        var result = await elevation.PublishReportAsync(payloadJson);
+        if (result is null)
+        {
+            _message = L("Service.PublishNeedsShop");
+            return null;
+        }
+        _message = result switch
+        {
+            ShopReportPublishResult.Published => null,
+            ShopReportPublishResult.Unauthorized => L("Workflow.PublishUnauthorized"),
+            ShopReportPublishResult.PaymentRequired pay when string.Equals(pay.Error, "plan_required", StringComparison.OrdinalIgnoreCase) => L("Service.PublishPlanRequired"),
+            ShopReportPublishResult.PaymentRequired => L("Workflow.PublishPaymentRequired"),
+            ShopReportPublishResult.InvalidRequest bad => L("Workflow.PublishInvalidRequest", bad.Error),
+            ShopReportPublishResult.NetworkError net => L("Workflow.PublishNetworkError", net.Message),
+            _ => L("Qa.PublishErrorFailed", ""),
+        };
+        return (result as ShopReportPublishResult.Published)?.Url;
+    }
 
     private async Task PublishIntakeReportAsync(WorkflowState s)
     {
-        if (_publishing || !ShopRelayClient.TryParseRelayUri(RelayUrl, out var relay) || relay is null) return;
+        if (_publishing || !CanPublish) return;
         _publishing = true;
-        _published = null;
         try
         {
             var generated = DateTimeOffset.Now;
@@ -504,41 +587,22 @@ else
                 : Flow.CurrentResults.Select(t => new WorkflowCheckItem(t.Id, t.Title, t.Status, t.Message)).ToList();
             var html = ClientReport.BuildIntake(s, checks, generated, s.Branding ?? App.Preferences?.Current.Branding, App.SimulatedPc, Flow.ReviewBenchmark);
             var upload = ShopRelayClient.CreateIntakeReportRequest(Session.MachineName, html, ClientReport.IntakeVerdict(checks), generated.ToUniversalTime());
-            var result = await (App.ShopRelay ?? new ShopRelayClient()).PublishReportAsync(relay, App.Preferences!.Current.ShopApiKey!.Trim(), upload);
-            _message = result switch
-            {
-                ShopReportPublishResult.Published => null,
-                ShopReportPublishResult.Unauthorized => L("Workflow.PublishUnauthorized"),
-                ShopReportPublishResult.PaymentRequired => L("Workflow.PublishPaymentRequired"),
-                ShopReportPublishResult.InvalidRequest bad => L("Workflow.PublishInvalidRequest", bad.Error),
-                ShopReportPublishResult.NetworkError net => L("Workflow.PublishNetworkError", net.Message),
-                _ => L("Qa.PublishErrorFailed", ""),
-            };
-            _published = (result as ShopReportPublishResult.Published)?.Url;
+            if (await PublishUploadAsync(upload) is { } url) _intakePublishedUrl = url;
         }
+        catch (Exception ex) { _message = L("Qa.PublishErrorFailed", ex.Message); }
         finally { _publishing = false; }
     }
 
     private async Task PublishReportAsync(WorkflowState s)
     {
-        if (_publishing || !ShopRelayClient.TryParseRelayUri(RelayUrl, out var relay) || relay is null) return;
+        if (_publishing || !CanPublish) return;
         _publishing = true;
-        _published = null;
         try
         {
             var upload = ShopRelayClient.CreateServiceReportRequest(Session.MachineName, ReportHtml(s), s.FinishedUtc ?? DateTimeOffset.UtcNow);
-            var result = await (App.ShopRelay ?? new ShopRelayClient()).PublishReportAsync(relay, App.Preferences!.Current.ShopApiKey!.Trim(), upload);
-            _message = result switch
-            {
-                ShopReportPublishResult.Published => null,
-                ShopReportPublishResult.Unauthorized => L("Workflow.PublishUnauthorized"),
-                ShopReportPublishResult.PaymentRequired => L("Workflow.PublishPaymentRequired"),
-                ShopReportPublishResult.InvalidRequest bad => L("Workflow.PublishInvalidRequest", bad.Error),
-                ShopReportPublishResult.NetworkError net => L("Workflow.PublishNetworkError", net.Message),
-                _ => L("Qa.PublishErrorFailed", ""),
-            };
-            _published = (result as ShopReportPublishResult.Published)?.Url;
+            if (await PublishUploadAsync(upload) is { } url) _servicePublishedUrl = url;
         }
+        catch (Exception ex) { _message = L("Qa.PublishErrorFailed", ex.Message); }
         finally { _publishing = false; }
     }
 
@@ -546,15 +610,34 @@ else
 
     private async Task PublishCertificateAsync()
     {
-        if (_publishing) return;
+        if (_publishing || !CanPublish) return;
         _publishing = true;
-        _published = null;
         try
         {
             Flow.BuildHardwareQaCertificate(out var snapshot, out _, physicalQa: App.PhysicalQa?.Current, stage: HardwareQaStage.Final);
-            var r = await JS.InvokeAsync<PublishResult>("rpdSession.publishQaCertificate", HardwareQaCertificate.ToSnapshotJson(snapshot));
-            _published = r.Ok ? r.Url : null;
-            _message = r.Ok ? null : r.Status == 401 ? L("Qa.PublishErrorUnauthorized") : r.Status == 402 ? L("Qa.PublishErrorSubscriptionInactive") : L("Qa.PublishErrorFailed", r.Error ?? $"HTTP {r.Status}");
+            if (_isRemoteDisplay)
+            {
+                var r = await JS.InvokeAsync<PublishResult>("rpdSession.publishQaCertificate", HardwareQaCertificate.ToSnapshotJson(snapshot));
+                if (r.Ok && !string.IsNullOrWhiteSpace(r.Url))
+                {
+                    _certPublishedUrl = r.Url;
+                    _message = null;
+                }
+                else
+                {
+                    _message = r.Status == 401
+                        ? L("Qa.PublishErrorUnauthorized")
+                        : r.Status == 402
+                            ? (string.Equals(r.Error, "plan_required", StringComparison.OrdinalIgnoreCase) ? L("Service.PublishPlanRequired") : L("Qa.PublishErrorSubscriptionInactive"))
+                            : L("Qa.PublishErrorFailed", r.Error ?? $"HTTP {r.Status}");
+                }
+            }
+            else
+            {
+                var html = HardwareQaCertificate.BuildHtml(snapshot);
+                var upload = ShopRelayClient.CreateQaCertificateRequest(snapshot, html);
+                if (await PublishUploadAsync(upload) is { } url) _certPublishedUrl = url;
+            }
         }
         catch (Exception ex) { _message = L("Qa.PublishErrorFailed", ex.Message); }
         finally { _publishing = false; }

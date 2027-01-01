@@ -6045,6 +6045,30 @@
   <data name="Service.Publish" xml:space="preserve">
     <value>Publicar no portal</value>
   </data>
+  <data name="Service.SaveToPc" xml:space="preserve">
+    <value>Salvar neste PC</value>
+  </data>
+  <data name="Service.PublishToPortal" xml:space="preserve">
+    <value>Publicar no portal</value>
+  </data>
+  <data name="Service.CopyLink" xml:space="preserve">
+    <value>Copiar link</value>
+  </data>
+  <data name="Service.Copied" xml:space="preserve">
+    <value>Copiado</value>
+  </data>
+  <data name="Service.PublishNeedsAgent" xml:space="preserve">
+    <value>Conecte o Agent para publicar relatórios no portal.</value>
+  </data>
+  <data name="Service.PublishNeedsAgentInstall" xml:space="preserve">
+    <value>Instale o RPCD Agent e conecte-o ao portal da assistência para publicar relatórios.</value>
+  </data>
+  <data name="Service.PublishNeedsShop" xml:space="preserve">
+    <value>Este PC não está conectado a um portal de assistência.</value>
+  </data>
+  <data name="Service.PublishPlanRequired" xml:space="preserve">
+    <value>Certificados QR com marca exigem o plano Shop ou superior.</value>
+  </data>
   <data name="Service.ReportingTitle" xml:space="preserve">
     <value>Criando os relatórios</value>
   </data>

@@ -41,9 +41,6 @@ public sealed record UserPreferences
     /// <summary>Normalized shop tenant slug (e.g. <c>acme-pc</c>) for remote technician sessions and branding lookup.</summary>
     public string? ShopGroupSlug { get; init; }
 
-    /// <summary>Shop API key (<c>rpd_live_...</c>) used exclusively as a Bearer header when publishing hosted reports/certificates; never embedded in HTML.</summary>
-    public string? ShopApiKey { get; init; }
-
     /// <summary>Preferred AI assistant id ("auto", "copilot", "chatgpt", "claude", "gemini", "perplexity", "grok", "copy", "custom"). Null = auto-detect.</summary>
     public string? AiAssistant { get; init; }
 

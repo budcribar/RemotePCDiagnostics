@@ -6066,6 +6066,30 @@
   <data name="Service.Publish" xml:space="preserve">
     <value>Publish to the portal</value>
   </data>
+  <data name="Service.SaveToPc" xml:space="preserve">
+    <value>Save to this PC</value>
+  </data>
+  <data name="Service.PublishToPortal" xml:space="preserve">
+    <value>Publish to portal</value>
+  </data>
+  <data name="Service.CopyLink" xml:space="preserve">
+    <value>Copy link</value>
+  </data>
+  <data name="Service.Copied" xml:space="preserve">
+    <value>Copied</value>
+  </data>
+  <data name="Service.PublishNeedsAgent" xml:space="preserve">
+    <value>Connect the Agent to publish reports to the portal.</value>
+  </data>
+  <data name="Service.PublishNeedsAgentInstall" xml:space="preserve">
+    <value>Install the RPCD Agent and connect to a shop portal to publish reports.</value>
+  </data>
+  <data name="Service.PublishNeedsShop" xml:space="preserve">
+    <value>This PC isn't connected to a shop portal.</value>
+  </data>
+  <data name="Service.PublishPlanRequired" xml:space="preserve">
+    <value>Branded QR certificates require the Shop plan or higher.</value>
+  </data>
   <data name="Service.ReportingTitle" xml:space="preserve">
     <value>Making the reports</value>
   </data>
