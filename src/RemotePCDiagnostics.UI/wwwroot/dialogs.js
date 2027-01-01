@@ -728,6 +728,41 @@
         return { url: path, credentials: 'same-origin' };
     }
 
+    async function publishReport(payloadJson) {
+        try {
+            const target = resolveShopApiTarget('/api/shop/reports');
+            const res = await fetch(target.url, {
+                method: 'POST',
+                credentials: target.credentials,
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-Requested-With': 'RemotePCDiagnostics'
+                },
+                body: payloadJson
+            });
+            const text = await res.text();
+            let data = null;
+            try { data = JSON.parse(text); } catch { }
+            return {
+                ok: res.ok,
+                status: res.status,
+                id: data?.id || null,
+                url: data?.url || null,
+                shortHash: data?.shortHash || null,
+                error: data?.error || (res.ok ? null : `HTTP ${res.status}`)
+            };
+        } catch (e) {
+            return {
+                ok: false,
+                status: 0,
+                id: null,
+                url: null,
+                shortHash: null,
+                error: String(e?.message || e || 'Network error')
+            };
+        }
+    }
+
     async function publishQaCertificate(snapshotJson) {
         try {
             const target = resolveShopApiTarget('/api/shop/qa-certificates');
@@ -829,6 +864,7 @@
         isRemoteDisplay,
         saveAsFile,
         openHtml,
+        publishReport,
         publishQaCertificate,
         uploadBenchmark,
         getControlInfo,

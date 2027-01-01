@@ -23,7 +23,6 @@ public class AboutPageTests : BunitContext
         var store = new MemoryPreferencesStore();
         store.Save(new UserPreferences
         {
-            ShopApiKey = Secret,
             ShopGroupSlug = "TestShop",
             RelayServerUrl = "https://relay.example/secret",
             Branding = new ShopBranding

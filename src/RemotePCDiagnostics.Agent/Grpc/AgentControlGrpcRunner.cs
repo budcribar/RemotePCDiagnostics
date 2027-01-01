@@ -124,6 +124,60 @@ public static class AgentControlGrpcRunner
         }
     }
 
+    /// <summary>
+    /// Publishes a serialized <see cref="RemotePCDiagnostics.Core.Workflow.ShopReportUploadRequest"/> to the enrolled shop portal
+    /// using the Agent's own relay URL and credential (shop key or agent token), without exposing any credential to the UI process.
+    /// </summary>
+    public static async Task<RemotePCDiagnostics.Agent.Grpc.V1.PublishReportResponse> TryPublishReportAsync(
+        string payloadJson, CancellationToken ct = default)
+    {
+        var cfg = AgentPaths.TryLoadConfig(out _);
+        if (cfg is null
+            || RemotePCDiagnostics.Core.Workflow.ShopRelayClient.UploadCredential(cfg.Key, cfg.AgentToken) is not { } credential
+            || !RemotePCDiagnostics.Core.Workflow.ShopRelayClient.TryParseRelayUri(cfg.Server, out var relayUri)
+            || relayUri is null)
+        {
+            return new RemotePCDiagnostics.Agent.Grpc.V1.PublishReportResponse { Outcome = "not_enrolled" };
+        }
+
+        RemotePCDiagnostics.Core.Workflow.ShopReportUploadRequest? request;
+        try
+        {
+            request = System.Text.Json.JsonSerializer.Deserialize<RemotePCDiagnostics.Core.Workflow.ShopReportUploadRequest>(
+                payloadJson,
+                new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web));
+        }
+        catch (System.Text.Json.JsonException ex)
+        {
+            return new RemotePCDiagnostics.Agent.Grpc.V1.PublishReportResponse { Outcome = "invalid_request", Error = ex.Message };
+        }
+
+        if (request is null)
+            return new RemotePCDiagnostics.Agent.Grpc.V1.PublishReportResponse { Outcome = "invalid_request", Error = "empty_payload" };
+
+        var client = new RemotePCDiagnostics.Core.Workflow.ShopRelayClient();
+        var result = await client.PublishReportAsync(relayUri, credential, request, cfg.MachineId, ct).ConfigureAwait(false);
+        return result switch
+        {
+            RemotePCDiagnostics.Core.Workflow.ShopReportPublishResult.Published pub => BuildPublishedResponse(pub),
+            RemotePCDiagnostics.Core.Workflow.ShopReportPublishResult.Unauthorized unauth => new() { Outcome = "unauthorized", Error = unauth.Error },
+            RemotePCDiagnostics.Core.Workflow.ShopReportPublishResult.PaymentRequired pay => new() { Outcome = "payment_required", Error = pay.Error },
+            RemotePCDiagnostics.Core.Workflow.ShopReportPublishResult.InvalidRequest bad => new() { Outcome = "invalid_request", Error = bad.Error },
+            RemotePCDiagnostics.Core.Workflow.ShopReportPublishResult.NetworkError net => new() { Outcome = "network_error", Error = net.Message },
+            _ => new() { Outcome = "network_error", Error = "unknown_outcome" },
+        };
+
+        static RemotePCDiagnostics.Agent.Grpc.V1.PublishReportResponse BuildPublishedResponse(
+            RemotePCDiagnostics.Core.Workflow.ShopReportPublishResult.Published pub)
+        {
+            var resp = new RemotePCDiagnostics.Agent.Grpc.V1.PublishReportResponse { Outcome = "published" };
+            if (!string.IsNullOrWhiteSpace(pub.Id)) resp.Id = pub.Id;
+            if (!string.IsNullOrWhiteSpace(pub.Url)) resp.Url = pub.Url;
+            if (!string.IsNullOrWhiteSpace(pub.ShortHash)) resp.ShortHash = pub.ShortHash;
+            return resp;
+        }
+    }
+
     internal static Func<RemotePCDiagnostics.Agent.Grpc.V1.UpdateRpcdRequest, Action<int?, string?, RemotePCDiagnostics.Agent.Grpc.V1.RpcdUpdateStatus?>, CancellationToken, Task<RemotePCDiagnostics.Agent.Grpc.V1.OperationOutcome>> CreateRpcdUpdater(
         RpcdRemoteUpdater updater)
     {

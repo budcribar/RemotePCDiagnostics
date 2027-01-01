@@ -45,23 +45,13 @@ public sealed class BenchmarkUploader
     public DateTimeOffset? LastAt { get; private set; }
     public bool LastAutomatic { get; private set; }
 
-    private string? RelayServerUrl =>
-        !string.IsNullOrWhiteSpace(_app.Preferences?.Current.RelayServerUrl) ? _app.Preferences!.Current.RelayServerUrl : _session.ServerUri?.ToString();
-
-    private string ApiKey => _app.Preferences?.Current.ShopApiKey?.Trim() ?? "";
-
-    private bool HasDirectCredentials =>
-        ApiKey.StartsWith(ShopRelayClient.ApiKeyPrefix, StringComparison.Ordinal) && ApiKey.Length > ShopRelayClient.ApiKeyPrefix.Length
-        && ShopRelayClient.TryParseRelayUri(RelayServerUrl, out _);
-
     private bool CanUploadViaAgent => _bridge is { IsConnected: true };
 
-    public bool CanUpload => HasDirectCredentials || CanUploadViaAgent;
+    public bool CanUpload => CanUploadViaAgent;
 
     public async Task UploadAsync(bool automatic = false)
     {
-        var direct = HasDirectCredentials && ShopRelayClient.TryParseRelayUri(RelayServerUrl, out var relayUri) && relayUri is not null;
-        if (!direct && !CanUploadViaAgent) return;
+        if (!CanUploadViaAgent) return;
         if (Interlocked.CompareExchange(ref _uploading, 1, 0) != 0) return;
         Failed = false;
         NotEnrolled = false;
@@ -78,28 +68,19 @@ public sealed class BenchmarkUploader
             }
             Message = Localization.UiText.L("BenchUpload.Uploading");
             Raise();
-            ShopBenchmarkUploadResult? result;
-            if (direct)
+            var payloadJson = System.Text.Json.JsonSerializer.Serialize(request, BrowserUploadJson);
+            var result = await _bridge!.UploadBenchmarkAsync(payloadJson);
+            if (result is null)
             {
-                ShopRelayClient.TryParseRelayUri(RelayServerUrl, out var directUri);
-                result = await (_app.ShopRelay ?? _fallbackRelay).UploadBenchmarkAsync(directUri!, ApiKey, request);
-            }
-            else
-            {
-                var payloadJson = System.Text.Json.JsonSerializer.Serialize(request, BrowserUploadJson);
-                result = await _bridge!.UploadBenchmarkAsync(payloadJson);
-                if (result is null)
+                NotEnrolled = true;
+                if (automatic)
                 {
-                    NotEnrolled = true;
-                    if (automatic)
-                    {
-                        // Agent is connected locally but not enrolled in a shop (or predates UploadBenchmark): stay quiet on auto-upload.
-                        Message = null;
-                        return;
-                    }
-                    Fail(Localization.UiText.L("BenchUpload.NotEnrolled"));
+                    // Agent is connected locally but not enrolled in a shop (or predates UploadBenchmark): stay quiet on auto-upload.
+                    Message = null;
                     return;
                 }
+                Fail(Localization.UiText.L("BenchUpload.NotEnrolled"));
+                return;
             }
             switch (result)
             {

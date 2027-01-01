@@ -256,19 +256,28 @@ public sealed partial class ShopRelayClient(HttpClient? httpClient = null, ILogg
         }
     }
 
-    /// <summary>Uploads a self-contained HTML certificate or service report to <c>POST {relayBase}/api/reports</c> using <c>Bearer rpd_live_...</c>.</summary>
+    /// <summary>Uploads a self-contained HTML certificate or service report to <c>POST {relayBase}/api/reports</c> using <c>Bearer rpd_live_...</c> or an Agent token (<c>Bearer rpd_agt_...</c>).</summary>
+    public Task<ShopReportPublishResult> PublishReportAsync(
+        Uri relayServerUri,
+        string apiKey,
+        ShopReportUploadRequest request,
+        CancellationToken ct = default) =>
+        PublishReportAsync(relayServerUri, apiKey, request, machineId: null, ct);
+
+    /// <summary>Uploads a self-contained HTML certificate or service report to <c>POST {relayBase}/api/reports</c> using a shop API key or this PC's Agent token.</summary>
     public async Task<ShopReportPublishResult> PublishReportAsync(
         Uri relayServerUri,
         string apiKey,
         ShopReportUploadRequest request,
+        string? machineId,
         CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(relayServerUri);
         ArgumentNullException.ThrowIfNull(request);
 
         var trimmedKey = apiKey?.Trim() ?? "";
-        if (!trimmedKey.StartsWith(ApiKeyPrefix, StringComparison.Ordinal) || trimmedKey.Length <= ApiKeyPrefix.Length)
-            return new ShopReportPublishResult.InvalidRequest("Shop API key must start with 'rpd_live_'.");
+        if (!IsUploadCredential(trimmedKey))
+            return new ShopReportPublishResult.InvalidRequest("A shop API key (rpd_live_...) or this PC's Agent sign-in is needed to publish.");
 
         if (string.IsNullOrWhiteSpace(request.Id) || !ReportIdRegex().IsMatch(request.Id))
             return new ShopReportPublishResult.InvalidRequest("invalid_id");
@@ -293,7 +302,7 @@ public sealed partial class ShopRelayClient(HttpClient? httpClient = null, ILogg
             {
                 Content = new StringContent(payload, Encoding.UTF8, "application/json"),
             };
-            req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", trimmedKey);
+            AddUploadCredential(req, trimmedKey, machineId ?? request.MachineName ?? "");
             req.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
 
             using var resp = await _http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);

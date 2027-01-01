@@ -51,6 +51,10 @@ public interface IElevationContext
     /// <summary>Starts the stopped Agent service and connects to it. Never shows a permission prompt, in any edition.</summary>
     Task<ElevationResult> StartAgentAsync(CancellationToken ct = default) => Task.FromResult(new ElevationResult(false, false, "The Agent can't be started from here."));
 
+    /// <summary>Publishes a serialized report payload through the connected Agent. Null when disconnected or not enrolled.</summary>
+    Task<ShopReportPublishResult?> PublishReportAsync(string payloadJson, CancellationToken ct = default) =>
+        Task.FromResult<ShopReportPublishResult?>(null);
+
     event Action? Changed;
 
     Task<ElevationResult> EnableAdminModeAsync(CancellationToken ct = default);
@@ -476,6 +480,14 @@ public sealed class ElevationService : IElevationContext, IElevatedCommandBridge
         if (client is null)
             return null;
         return await client.UploadBenchmarkAsync(payloadJson, ct).ConfigureAwait(false);
+    }
+
+    public async Task<ShopReportPublishResult?> PublishReportAsync(string payloadJson, CancellationToken ct = default)
+    {
+        var client = ConnectedOrNull();
+        if (client is null)
+            return null;
+        return await client.PublishReportAsync(payloadJson, ct).ConfigureAwait(false);
     }
 
     public async Task<Security.DeviceEncryptionSupport?> ReadDeviceEncryptionSupportAsync(CancellationToken ct = default)

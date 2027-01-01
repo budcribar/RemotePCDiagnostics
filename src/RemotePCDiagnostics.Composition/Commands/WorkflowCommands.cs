@@ -208,17 +208,15 @@ public sealed class WorkflowCommands(
         return Reply(WorkflowOutcomes.ChangeStarted);
     }
 
-    /// <summary>Publish Hosted Service Report (Done) or Hosted Intake Report (Review), uploaded with the shop API key.</summary>
+    /// <summary>Publish Hosted Service Report (Done) or Hosted Intake Report (Review) through the Agent.</summary>
     private async Task<WorkflowActReply> PublishAsync(CancellationToken cancellationToken)
     {
         var s = flow.State;
         if (s.Stage is not (WorkflowStage.Done or WorkflowStage.Review))
             return Reply(WorkflowOutcomes.NotDone, "Run intake checks (Review) or finish a service run (Done) before publishing a report.");
-        var prefs = app.Preferences?.Current;
-        var apiKey = prefs?.ShopApiKey?.Trim() ?? "";
-        var relayUrl = !string.IsNullOrWhiteSpace(prefs?.RelayServerUrl) ? prefs!.RelayServerUrl : session.ServerUri?.ToString();
-        if (!apiKey.StartsWith(ShopRelayClient.ApiKeyPrefix, StringComparison.Ordinal) || !ShopRelayClient.TryParseRelayUri(relayUrl, out var relayUri) || relayUri is null)
+        if (app.Elevation is not { IsAdminHelperConnected: true } elevation)
             return Reply(WorkflowOutcomes.PublishNotSetUp, "Publishing needs this PC to be connected to a shop portal.");
+        var prefs = app.Preferences?.Current;
         var (model, serial) = ExtractHardwareIdentity();
         ShopReportUploadRequest upload;
         if (s.Stage == WorkflowStage.Review)
@@ -234,11 +232,14 @@ public sealed class WorkflowCommands(
                 s.FinishedUtc?.ToLocalTime() ?? DateTimeOffset.Now, s.Branding ?? prefs?.Branding, app.SimulatedPc);
             upload = ShopRelayClient.CreateServiceReportRequest(session.MachineName, html, s.FinishedUtc ?? DateTimeOffset.UtcNow, model, serial);
         }
-        var relay = app.ShopRelay ?? new ShopRelayClient();
-        return await relay.PublishReportAsync(relayUri, apiKey, upload, cancellationToken).ConfigureAwait(false) switch
+        var payloadJson = JsonSerializer.Serialize(upload, new JsonSerializerOptions(JsonSerializerDefaults.Web) { DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull });
+        return await elevation.PublishReportAsync(payloadJson, cancellationToken).ConfigureAwait(false) switch
         {
+            null => Reply(WorkflowOutcomes.PublishNotSetUp, "Publishing needs this PC to be connected to a shop portal."),
             ShopReportPublishResult.Published p => Reply(WorkflowOutcomes.Published, p.Url),
             ShopReportPublishResult.Unauthorized => Reply(WorkflowOutcomes.PublishFailed, L("Workflow.PublishUnauthorized")),
+            ShopReportPublishResult.PaymentRequired pay when string.Equals(pay.Error, "plan_required", StringComparison.OrdinalIgnoreCase)
+                => Reply(WorkflowOutcomes.PublishFailed, L("Service.PublishPlanRequired")),
             ShopReportPublishResult.PaymentRequired => Reply(WorkflowOutcomes.PublishFailed, L("Workflow.PublishPaymentRequired")),
             ShopReportPublishResult.InvalidRequest inv => Reply(WorkflowOutcomes.PublishFailed, L("Workflow.PublishInvalidRequest", inv.Error)),
             ShopReportPublishResult.NetworkError net => Reply(WorkflowOutcomes.PublishFailed, L("Workflow.PublishNetworkError", net.Message)),
@@ -248,19 +249,20 @@ public sealed class WorkflowCommands(
 
     private async Task<WorkflowActReply> PublishQaAsync(CancellationToken cancellationToken)
     {
-        var prefs = app.Preferences?.Current;
-        var apiKey = prefs?.ShopApiKey?.Trim() ?? "";
-        var relayUrl = !string.IsNullOrWhiteSpace(prefs?.RelayServerUrl) ? prefs!.RelayServerUrl : session.ServerUri?.ToString();
-        if (!apiKey.StartsWith(ShopRelayClient.ApiKeyPrefix, StringComparison.Ordinal) || !ShopRelayClient.TryParseRelayUri(relayUrl, out var relayUri) || relayUri is null)
+        if (app.Elevation is not { IsAdminHelperConnected: true } elevation)
             return Reply(WorkflowOutcomes.PublishNotSetUp, "Publishing needs this PC to be connected to a shop portal.");
+        var prefs = app.Preferences?.Current;
         var snapshot = QaSnapshot(prefs?.Branding);
         var html = HardwareQaCertificate.BuildHtml(snapshot);
         var upload = ShopRelayClient.CreateQaCertificateRequest(snapshot, html);
-        var relay = app.ShopRelay ?? new ShopRelayClient();
-        return await relay.PublishReportAsync(relayUri, apiKey, upload, cancellationToken).ConfigureAwait(false) switch
+        var payloadJson = JsonSerializer.Serialize(upload, new JsonSerializerOptions(JsonSerializerDefaults.Web) { DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull });
+        return await elevation.PublishReportAsync(payloadJson, cancellationToken).ConfigureAwait(false) switch
         {
+            null => Reply(WorkflowOutcomes.PublishNotSetUp, "Publishing needs this PC to be connected to a shop portal."),
             ShopReportPublishResult.Published p => Reply(WorkflowOutcomes.Published, p.Url),
             ShopReportPublishResult.Unauthorized => Reply(WorkflowOutcomes.PublishFailed, L("Workflow.PublishUnauthorized")),
+            ShopReportPublishResult.PaymentRequired pay when string.Equals(pay.Error, "plan_required", StringComparison.OrdinalIgnoreCase)
+                => Reply(WorkflowOutcomes.PublishFailed, L("Service.PublishPlanRequired")),
             ShopReportPublishResult.PaymentRequired => Reply(WorkflowOutcomes.PublishFailed, L("Workflow.PublishPaymentRequired")),
             ShopReportPublishResult.InvalidRequest inv => Reply(WorkflowOutcomes.PublishFailed, L("Workflow.PublishInvalidRequest", inv.Error)),
             ShopReportPublishResult.NetworkError net => Reply(WorkflowOutcomes.PublishFailed, L("Workflow.PublishNetworkError", net.Message)),

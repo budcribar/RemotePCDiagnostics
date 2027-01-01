@@ -72,6 +72,16 @@ public sealed partial class AgentControlGrpcService : AgentControl.AgentControlB
             context.CancellationToken);
     }
 
+    public override Task<PublishReportResponse> PublishReport(PublishReportRequest request, ServerCallContext context)
+    {
+        if (string.IsNullOrWhiteSpace(request.PayloadJson))
+            throw new RpcException(new Status(StatusCode.InvalidArgument, "payload_json is required."));
+
+        return InvokeReadAsync<PublishReportResponse>("PublishReport",
+            _handlers.PublishReportAsync is null ? null : ct => _handlers.PublishReportAsync(request, ct),
+            context.CancellationToken);
+    }
+
     // ------------------------------------------------------------------------
     // OS-neutral domain reads
     // ------------------------------------------------------------------------

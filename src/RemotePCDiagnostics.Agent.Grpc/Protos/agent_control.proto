@@ -82,6 +82,7 @@ service AgentControl {
   rpc GetEnrollment(GetEnrollmentRequest) returns (EnrollmentFacts);
   rpc GetUpdateStatus(UpdateStatusRequest) returns (RpcdUpdateStatus);
   rpc UploadBenchmark(UploadBenchmarkRequest) returns (UploadBenchmarkResponse);
+  rpc PublishReport(PublishReportRequest) returns (PublishReportResponse);
 
   rpc ReadHardwareInventory(ReadHardwareInventoryRequest) returns (HardwareInventorySnapshot);
   rpc ReadDeviceDrivers(ReadDeviceDriversRequest) returns (DeviceDriversSnapshot);
@@ -359,6 +360,18 @@ message UploadBenchmarkResponse {
   optional string compare_url = 2;
   optional int32 computers = 3;
   optional string error = 4;
+}
+
+message PublishReportRequest {
+  string payload_json = 1;
+}
+
+message PublishReportResponse {
+  string outcome = 1; // "published", "unauthorized", "payment_required", "invalid_request", "network_error", "not_enrolled"
+  optional string id = 2;
+  optional string url = 3;
+  optional string short_hash = 4;
+  optional string error = 5;
 }
 
 message UpdateStatusRequest {

@@ -6045,6 +6045,30 @@
   <data name="Service.Publish" xml:space="preserve">
     <value>发布到门户</value>
   </data>
+  <data name="Service.SaveToPc" xml:space="preserve">
+    <value>保存到此电脑</value>
+  </data>
+  <data name="Service.PublishToPortal" xml:space="preserve">
+    <value>发布到门户</value>
+  </data>
+  <data name="Service.CopyLink" xml:space="preserve">
+    <value>复制链接</value>
+  </data>
+  <data name="Service.Copied" xml:space="preserve">
+    <value>已复制</value>
+  </data>
+  <data name="Service.PublishNeedsAgent" xml:space="preserve">
+    <value>请连接 Agent 以将报告发布到门户。</value>
+  </data>
+  <data name="Service.PublishNeedsAgentInstall" xml:space="preserve">
+    <value>请安装 RPCD Agent 并连接到门店门户以发布报告。</value>
+  </data>
+  <data name="Service.PublishNeedsShop" xml:space="preserve">
+    <value>此电脑未连接到门店门户。</value>
+  </data>
+  <data name="Service.PublishPlanRequired" xml:space="preserve">
+    <value>带品牌的 QR 证书需要 Shop 或更高套餐。</value>
+  </data>
   <data name="Service.ReportingTitle" xml:space="preserve">
     <value>正在生成报告</value>
   </data>

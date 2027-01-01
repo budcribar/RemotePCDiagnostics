@@ -43,6 +43,7 @@ public sealed class AgentControlHandlerDependencies
     public Func<CancellationToken, Task<RemotePCDiagnostics.Core.Security.DeviceEncryptionSupport?>>? EncryptionSupportReader { get; init; }
     public Func<(string? MachineId, string? Group)>? EnrollmentReader { get; init; }
     public Func<string, CancellationToken, Task<UploadBenchmarkResponse>>? BenchmarkUploader { get; init; }
+    public Func<string, CancellationToken, Task<PublishReportResponse>>? ReportPublisher { get; init; }
     public string? AppFolder { get; init; }
     public IAgentNativeOps? NativeOps { get; init; }
     public IReadOnlyList<string>? UninstallerRoots { get; init; }
@@ -128,6 +129,9 @@ public static class AgentControlHandlerFactory
 
             UploadBenchmarkAsync = (req, ct) =>
                 (deps.BenchmarkUploader ?? AgentControlGrpcRunner.TryUploadBenchmarkAsync)(req.PayloadJson, ct),
+
+            PublishReportAsync = (req, ct) =>
+                (deps.ReportPublisher ?? AgentControlGrpcRunner.TryPublishReportAsync)(req.PayloadJson, ct),
 
             ReadSensorsAsync = deps.SensorReader is null
                 ? null

@@ -930,36 +930,31 @@ public sealed class PendingUpdatesAndBenchmarkUploadTests
     // BenchmarkUploader — CanUpload, UploadAsync, concurrency, UploadViaBrowserAsync
     // =========================================================================
 
+    private sealed class StubUploadBridge(bool connected, Func<string, CancellationToken, Task<ShopBenchmarkUploadResult?>>? onUpload = null) : IElevatedCommandBridge
+    {
+        public bool IsConnected => connected;
+        public Task<ProcessResult?> RunElevatedAsync(string fileName, IReadOnlyList<string> arguments, TimeSpan timeout, CancellationToken ct, Action<string>? outputLine = null) => Task.FromResult<ProcessResult?>(null);
+        public Task<RemotePCDiagnostics.Core.Sensors.SensorSnapshot?> ReadSensorsAsync(CancellationToken ct = default) => Task.FromResult<RemotePCDiagnostics.Core.Sensors.SensorSnapshot?>(null);
+        public Task<IReadOnlyList<DriveHealth>?> ReadDrivesAsync(CancellationToken ct = default) => Task.FromResult<IReadOnlyList<DriveHealth>?>(null);
+        public Task<ShopBenchmarkUploadResult?> UploadBenchmarkAsync(string payloadJson, CancellationToken ct = default) =>
+            onUpload is null ? Task.FromResult<ShopBenchmarkUploadResult?>(null) : onUpload(payloadJson, ct);
+    }
+
     [Fact]
-    public void BenchmarkUploader_CanUpload_checks_key_prefix_length_and_relay_url()
+    public void BenchmarkUploader_CanUpload_checks_agent_connection()
     {
         var bench = CreateBenchmarkService();
         var prefs = new PreferencesService(new MemoryPreferencesStore());
         var localSession = new SessionContext(SessionMode.Local);
 
-        var uploader = new BenchmarkUploader(bench, new AppServices(Preferences: prefs), localSession);
-        Assert.False(uploader.CanUpload); // missing key and URL
+        var noBridge = new BenchmarkUploader(bench, new AppServices(Preferences: prefs), localSession);
+        Assert.False(noBridge.CanUpload);
 
-        prefs.Update(p => p with { ShopApiKey = "bad_prefix_123", RelayServerUrl = "https://relay.example.com" });
-        Assert.False(uploader.CanUpload); // wrong prefix
+        var disconnected = new BenchmarkUploader(bench, new AppServices(Preferences: prefs), localSession, new StubUploadBridge(connected: false));
+        Assert.False(disconnected.CanUpload);
 
-        prefs.Update(p => p with { ShopApiKey = ShopRelayClient.ApiKeyPrefix, RelayServerUrl = "https://relay.example.com" });
-        Assert.False(uploader.CanUpload); // prefix only
-
-        prefs.Update(p => p with { ShopApiKey = "rpd_live_secret", RelayServerUrl = "" });
-        Assert.False(uploader.CanUpload); // missing URL
-
-        prefs.Update(p => p with { ShopApiKey = "rpd_live_secret", RelayServerUrl = "not a valid url" });
-        Assert.False(uploader.CanUpload); // invalid URL
-
-        prefs.Update(p => p with { ShopApiKey = "rpd_live_secret", RelayServerUrl = "https://relay.example.com" });
-        Assert.True(uploader.CanUpload); // valid prefs URL
-
-        // Fallback to Session.ServerUri when prefs RelayServerUrl is blank
-        prefs.Update(p => p with { ShopApiKey = "rpd_live_secret", RelayServerUrl = null });
-        var remoteSession = new SessionContext(SessionMode.Remote, new Uri("https://relay.peakswc.com:34544"));
-        var remoteUploader = new BenchmarkUploader(bench, new AppServices(Preferences: prefs), remoteSession);
-        Assert.True(remoteUploader.CanUpload);
+        var connected = new BenchmarkUploader(bench, new AppServices(Preferences: prefs), localSession, new StubUploadBridge(connected: true));
+        Assert.True(connected.CanUpload);
     }
 
     [Fact]
@@ -973,11 +968,8 @@ public sealed class PendingUpdatesAndBenchmarkUploadTests
         Assert.Equal(0, noConfigUploader.Seq);
         Assert.Null(noConfigUploader.Message);
 
-        // Configure valid key + relay
-        prefs.Update(p => p with { ShopApiKey = "rpd_live_test", RelayServerUrl = "https://relay.peakswc.com:34544" });
-
         // 2) No measured results -> Failed
-        var emptyUploader = new BenchmarkUploader(CreateBenchmarkService(), new AppServices(Preferences: prefs), session);
+        var emptyUploader = new BenchmarkUploader(CreateBenchmarkService(), new AppServices(Preferences: prefs), session, new StubUploadBridge(connected: true));
         await emptyUploader.UploadAsync();
         Assert.True(emptyUploader.Failed);
         Assert.Equal("There are no measured results to upload yet.", emptyUploader.Message);
@@ -993,11 +985,11 @@ public sealed class PendingUpdatesAndBenchmarkUploadTests
         var commands = new SystemCommandRunner(new ScriptedLauncher((_, _) => ScriptedLauncher.Ok("""{"Manufacturer":"Dell","Model":"XPS"}""")));
 
         // 3) Uploaded (1 computer, manual) -> singular message
-        var oneCompClient = CreateRelayClient((_, _, _) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.Created)
-        {
-            Content = new StringContent("""{"compareUrl":"https://mcp.peakswc.com/benchmarks","computers":1}""", Encoding.UTF8, "application/json"),
-        }));
-        var u1 = new BenchmarkUploader(CreateBenchmarkService(run), new AppServices(Preferences: prefs, ShopRelay: oneCompClient, Commands: commands), session);
+        var u1 = new BenchmarkUploader(
+            CreateBenchmarkService(run),
+            new AppServices(Preferences: prefs, Commands: commands),
+            session,
+            new StubUploadBridge(true, (_, _) => Task.FromResult<ShopBenchmarkUploadResult?>(new ShopBenchmarkUploadResult.Uploaded("https://mcp.peakswc.com/benchmarks", 1))));
         await u1.UploadAsync(automatic: false);
         Assert.False(u1.Failed);
         Assert.Equal("https://mcp.peakswc.com/benchmarks", u1.CompareUrl);
@@ -1005,11 +997,11 @@ public sealed class PendingUpdatesAndBenchmarkUploadTests
         Assert.False(u1.LastAutomatic);
 
         // 4) Uploaded (3 computers, automatic) -> automatic prefix + plural computers
-        var multiCompClient = CreateRelayClient((_, _, _) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.Created)
-        {
-            Content = new StringContent("""{"compareUrl":"https://mcp.peakswc.com/benchmarks","computers":3}""", Encoding.UTF8, "application/json"),
-        }));
-        var u2 = new BenchmarkUploader(CreateBenchmarkService(run), new AppServices(Preferences: prefs, ShopRelay: multiCompClient), session);
+        var u2 = new BenchmarkUploader(
+            CreateBenchmarkService(run),
+            new AppServices(Preferences: prefs),
+            session,
+            new StubUploadBridge(true, (_, _) => Task.FromResult<ShopBenchmarkUploadResult?>(new ShopBenchmarkUploadResult.Uploaded("https://mcp.peakswc.com/benchmarks", 3))));
         await u2.UploadAsync(automatic: true);
         Assert.False(u2.Failed);
         Assert.StartsWith("Uploaded by itself after the pass:", u2.Message ?? "");
@@ -1017,42 +1009,61 @@ public sealed class PendingUpdatesAndBenchmarkUploadTests
         Assert.True(u2.LastAutomatic);
 
         // 5) Unauthorized, PaymentRequired, InvalidRequest, NetworkError
-        var unauth = new BenchmarkUploader(CreateBenchmarkService(run), new AppServices(Preferences: prefs, ShopRelay: CreateRelayClient((_, _, _) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.Unauthorized)))), session);
+        var unauth = new BenchmarkUploader(
+            CreateBenchmarkService(run),
+            new AppServices(Preferences: prefs),
+            session,
+            new StubUploadBridge(true, (_, _) => Task.FromResult<ShopBenchmarkUploadResult?>(new ShopBenchmarkUploadResult.Unauthorized())));
         await unauth.UploadAsync();
         Assert.True(unauth.Failed);
         Assert.Contains("didn't accept the shop's API key", unauth.Message ?? "");
 
-        var pay = new BenchmarkUploader(CreateBenchmarkService(run), new AppServices(Preferences: prefs, ShopRelay: CreateRelayClient((_, _, _) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.PaymentRequired)))), session);
+        var pay = new BenchmarkUploader(
+            CreateBenchmarkService(run),
+            new AppServices(Preferences: prefs),
+            session,
+            new StubUploadBridge(true, (_, _) => Task.FromResult<ShopBenchmarkUploadResult?>(new ShopBenchmarkUploadResult.PaymentRequired())));
         await pay.UploadAsync();
         Assert.True(pay.Failed);
         Assert.Contains("subscription", pay.Message ?? "");
 
-        var badReq = new BenchmarkUploader(CreateBenchmarkService(run), new AppServices(Preferences: prefs, ShopRelay: CreateRelayClient((_, _, _) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.BadRequest) { Content = new StringContent("""{"error":"bad_payload"}""") }))), session);
+        var badReq = new BenchmarkUploader(
+            CreateBenchmarkService(run),
+            new AppServices(Preferences: prefs),
+            session,
+            new StubUploadBridge(true, (_, _) => Task.FromResult<ShopBenchmarkUploadResult?>(new ShopBenchmarkUploadResult.InvalidRequest("bad_payload"))));
         await badReq.UploadAsync();
         Assert.True(badReq.Failed);
         Assert.Contains("bad_payload", badReq.Message ?? "");
 
-        var netErr = new BenchmarkUploader(CreateBenchmarkService(run), new AppServices(Preferences: prefs, ShopRelay: CreateRelayClient((_, _, _) => throw new HttpRequestException("offline"))), session);
+        var netErr = new BenchmarkUploader(
+            CreateBenchmarkService(run),
+            new AppServices(Preferences: prefs),
+            session,
+            new StubUploadBridge(true, (_, _) => Task.FromResult<ShopBenchmarkUploadResult?>(new ShopBenchmarkUploadResult.NetworkError("offline"))));
         await netErr.UploadAsync();
         Assert.True(netErr.Failed);
         Assert.Contains("offline", netErr.Message ?? "");
 
         // 6) Concurrency guard: second call while first is in-flight returns immediately
-        var tcs = new TaskCompletionSource<HttpResponseMessage>();
-        var httpCalls = 0;
-        var slowClient = CreateRelayClient((_, _, _) =>
-        {
-            Interlocked.Increment(ref httpCalls);
-            return tcs.Task;
-        });
-        var concurrent = new BenchmarkUploader(CreateBenchmarkService(run), new AppServices(Preferences: prefs, ShopRelay: slowClient), session);
+        var tcs = new TaskCompletionSource<ShopBenchmarkUploadResult?>();
+        var calls = 0;
+        var concurrent = new BenchmarkUploader(
+            CreateBenchmarkService(run),
+            new AppServices(Preferences: prefs),
+            session,
+            new StubUploadBridge(true, (_, _) =>
+            {
+                Interlocked.Increment(ref calls);
+                return tcs.Task;
+            }));
         var firstTask = concurrent.UploadAsync();
         Assert.True(concurrent.Uploading);
         await concurrent.UploadAsync(); // ignored while first is in-flight
-        tcs.SetResult(new HttpResponseMessage(HttpStatusCode.OK));
+        tcs.SetResult(new ShopBenchmarkUploadResult.Uploaded("https://mcp.peakswc.com/benchmarks", 1));
         await firstTask;
         Assert.False(concurrent.Uploading);
-        Assert.Equal(1, httpCalls);
+        Assert.Equal(1, calls);
         Assert.Equal(1, concurrent.Seq);
     }
 

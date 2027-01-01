@@ -134,25 +134,15 @@ public sealed class BenchmarkAndSecurityAuditPageTests : BunitContext
         var remediation = withRemediation ? new RemediationService(commands, session, journal: journal) : null;
         var undo = new UndoService(journal, commands);
 
-        PreferencesService? prefs = null;
-        if (canUpload)
-        {
-            var prefStore = new MemoryPreferencesStore();
-            prefStore.Save(new UserPreferences
-            {
-                ShopApiKey = "rpd_live_test_key_12345",
-                RelayServerUrl = "https://relay.example.com",
-            });
-            prefs = new PreferencesService(prefStore);
-        }
+        IElevatedCommandBridge? uploadBridge = canUpload ? new StubUploadBridge() : null;
 
         var runner = new BenchmarkRunner(probes ?? new StubProbes(), resolve: (_, _) => Task.CompletedTask, delay: (_, _) => Task.CompletedTask);
         var bench = new BenchmarkService(runner, store, remediation, session, delay: (_, _) => Task.CompletedTask, devEnv: devEnv)
         {
             HasAgent = hasAgent,
         };
-        var app = new AppServices(Remediation: remediation, Preferences: prefs);
-        var uploader = new BenchmarkUploader(bench, app, session);
+        var app = new AppServices(Remediation: remediation);
+        var uploader = new BenchmarkUploader(bench, app, session, uploadBridge);
 
         Services.AddSingleton(bench);
         Services.AddSingleton(app);
@@ -949,5 +939,15 @@ public sealed class BenchmarkAndSecurityAuditPageTests : BunitContext
         var descriptor = diag.Catalog.Get(ModuleIds.SecurityAudit);
         Assert.NotNull(descriptor);
         Assert.Equal(typeof(SecurityAuditPage), descriptor!.DetailsComponent);
+    }
+
+    private sealed class StubUploadBridge : IElevatedCommandBridge
+    {
+        public bool IsConnected => true;
+        public Task<ProcessResult?> RunElevatedAsync(string fileName, IReadOnlyList<string> arguments, TimeSpan timeout, CancellationToken ct, Action<string>? outputLine = null) => Task.FromResult<ProcessResult?>(null);
+        public Task<RemotePCDiagnostics.Core.Sensors.SensorSnapshot?> ReadSensorsAsync(CancellationToken ct = default) => Task.FromResult<RemotePCDiagnostics.Core.Sensors.SensorSnapshot?>(null);
+        public Task<IReadOnlyList<DriveHealth>?> ReadDrivesAsync(CancellationToken ct = default) => Task.FromResult<IReadOnlyList<DriveHealth>?>(null);
+        public Task<RemotePCDiagnostics.Core.Workflow.ShopBenchmarkUploadResult?> UploadBenchmarkAsync(string payloadJson, CancellationToken ct = default) =>
+            Task.FromResult<RemotePCDiagnostics.Core.Workflow.ShopBenchmarkUploadResult?>(new RemotePCDiagnostics.Core.Workflow.ShopBenchmarkUploadResult.Uploaded("https://mcp.peakswc.com/benchmarks", 1));
     }
 }
