@@ -33,6 +33,17 @@
     <AiAssistantPicker ShowDetectedSummary="true" />
 </section>
 
+@if (App.Preferences?.Current is { } prefs && (prefs.Branding?.ShopName ?? ShopCode(prefs)) is { Length: > 0 } shopName)
+{
+    @* To look at only: shop details are edited on the portal and copied here. *@
+    var shopConnected = AgentShopPillState.IsConnected(Session.Mode, App.AgentLink?.Current.Kind ?? RemotePCDiagnostics.Agent.Core.AgentModeKind.LocalOnly);
+    <section class="card about-card" data-testid="settings-shop">
+        <h2>@L("Settings.Shop")</h2>
+        <p><strong data-testid="settings-shop-name">@shopName</strong> <span class="chip @(shopConnected ? "chip-ok" : "chip-na")" data-testid="settings-shop-status">@L(shopConnected ? "Settings.ShopConnected" : "Settings.ShopNotConnected")</span></p>
+        <p class="meta">@L("Settings.ShopDesc") <a href="@($"{RemotePCDiagnostics.Agent.Core.RpcdDomains.DefaultPortalOrigin}/shop")" target="_blank" rel="noopener noreferrer" data-testid="settings-shop-portal">@L("Settings.ShopOpenPortal")</a></p>
+    </section>
+}
+
 @{
     var plugins = GetPlugins();
     var builtInDlls = GetBuiltInDlls();
@@ -40,8 +51,13 @@
 
 @if (_restartNotice)
 {
-    <div class="notice" role="status" data-testid="settings-restart-notice" style="margin-bottom:var(--space-5)">
-        @L("Settings.RestartNotice")
+    var restartBlocked = RestartBlocked();
+    <div class="notice sp-row" role="status" data-testid="settings-restart-notice" style="margin-bottom:var(--space-5)">
+        <span>@L("Settings.RestartNotice")@(restartBlocked is null ? "" : " " + restartBlocked)</span>
+        @if (Session.Mode == SessionMode.Local && App.Relauncher?.CanRelaunchDesktopProcess == true)
+        {
+            <button type="button" class="btn btn-outline" data-testid="settings-restart-app" disabled="@(restartBlocked is not null)" title="@L("Control.RestartAppTitle")" @onclick="RestartApp">@L("Control.RestartApp")</button>
+        }
     </div>
 }
 
@@ -307,6 +323,23 @@
     private string? _benignNotice;
     private bool _benignError;
     private bool _restartNotice;
+
+    private string? ShopCode(RemotePCDiagnostics.Core.Preferences.UserPreferences prefs) => !string.IsNullOrWhiteSpace(Session.Group) ? Session.Group : prefs.ShopGroupSlug;
+
+    /// <summary>A run in progress would be cut off by a restart: says what to wait for.</summary>
+    private string? RestartBlocked()
+    {
+        if (Services.GetService(typeof(DiagnosticsService)) is not DiagnosticsService diag) return null;
+        var screen = Services.GetService(typeof(ChecksScreenState)) as ChecksScreenState;
+        // Any kind but its own, so ask as two different ones.
+        return RemotePCDiagnostics.Core.Workflow.RunGate.BusyReason(RemotePCDiagnostics.Core.Workflow.RunKind.Checks, screen, diag, App.BenchQa, App.Workflow, App.Benchmarks)
+            ?? RemotePCDiagnostics.Core.Workflow.RunGate.BusyReason(RemotePCDiagnostics.Core.Workflow.RunKind.Stress, screen, diag, App.BenchQa, App.Workflow, App.Benchmarks);
+    }
+
+    private void RestartApp()
+    {
+        if (RestartBlocked() is null) App.Relauncher?.RequestRestart();
+    }
 
     private void ToggleBenignPanel()
     {

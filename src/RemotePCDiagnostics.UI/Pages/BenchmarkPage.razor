@@ -253,7 +253,7 @@ else if (!running && Bench.Message is { } msg)
                     @if ((Bench.BeforePendingRestart || Bench.AfterPendingRestart) && Bench.PendingRestart is null && Bench.Running is null && Bench.Settling is null)
                     {
                         <button type="button" class="btn btn-outline" data-testid="bench-clear-pending-restart" @onclick="() => Bench.CancelPendingRestartAsync()">
-                            Cancel pending restart
+                            @L("Bench.CancelPendingRestart")
                         </button>
                     }
                     @StartButton(BenchmarkPhase.Before, includesBoot, true, includesBoot ? L("Bench.RestartAndRunBaseline") : L("Bench.RunBaseline"))
@@ -519,7 +519,7 @@ else if (stage == "modify" && before is not null)
                     @if ((Bench.BeforePendingRestart || Bench.AfterPendingRestart) && Bench.PendingRestart is null && Bench.Running is null && Bench.Settling is null)
                     {
                         <button type="button" class="btn btn-outline" data-testid="bench-clear-pending-restart" @onclick="() => Bench.CancelPendingRestartAsync()">
-                            Cancel pending restart
+                            @L("Bench.CancelPendingRestart")
                         </button>
                     }
                     @StartButton(BenchmarkPhase.After, s.IsEnabled(BenchmarkKind.BootTime), true, s.IsEnabled(BenchmarkKind.BootTime) ? L("Bench.RestartAndRunComparison") : L("Bench.RunComparison"))

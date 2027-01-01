@@ -325,6 +325,10 @@ else
                                 <ul data-testid="history-details-lines">@foreach (var line in det) { <li>@line</li> }</ul>
                             }
                             @if (HistoryPresentation.Measurements(entry).Count == 0 && HistoryPresentation.Details(entry).Count == 0) { <div class="meta">@L("History.NoMeasurements")</div> }
+                            @if (PageOf(entry.Module) is { } page)
+                            {
+                                <button type="button" class="btn-small" data-testid="history-open-check" @onclick="() => OpenCheck(entry.Module, page)">@L("History.OpenCheck")</button>
+                            }
                         </td></tr>
                     }
                 }
@@ -341,6 +345,24 @@ else
 
 @code {
     [Inject] private ResultStore Store { get; set; } = default!;
+    [Inject] private NavigationManager Nav { get; set; } = default!;
+    [Inject] private IServiceProvider Services { get; set; } = default!;
+
+    private ChecksScreenState? Screen => Services.GetService(typeof(ChecksScreenState)) as ChecksScreenState;
+
+    /// <summary>The page a test is on now, or null when this PC no longer has it.</summary>
+    private string? PageOf(string module) =>
+        string.Equals(module, ModuleSlugs.Benchmark, StringComparison.OrdinalIgnoreCase) ? "benchmark"
+        : Diagnostics.Modules.FirstOrDefault(m => string.Equals(m.Name, module, StringComparison.OrdinalIgnoreCase)) is not { } m ? null
+        : string.Equals(Diagnostics.Catalog.Find(m.Name)?.Page, ChecksScreenState.InteractiveRoute, StringComparison.OrdinalIgnoreCase) ? $"interactive?test={Uri.EscapeDataString(m.Name)}&focus=1"
+        : Screen?.GroupOf(m.Name) switch { CheckGroup.Checks => "checks", CheckGroup.Stress => "stress", _ => null };
+
+    // Like a Dashboard link: the test opens with the page's list tucked away.
+    private void OpenCheck(string module, string page)
+    {
+        if (page is "checks" or "stress") Screen?.OpenFocused(module);
+        Nav.NavigateTo(page);
+    }
     [Inject] private DiagnosticsService Diagnostics { get; set; } = default!;
     [SupplyParameterFromQuery(Name = "module")] public string? LinkedModule { get; set; }
     [SupplyParameterFromQuery(Name = "run")] public long? LinkedRun { get; set; }

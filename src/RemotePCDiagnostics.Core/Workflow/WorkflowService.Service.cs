@@ -189,6 +189,19 @@ public sealed partial class WorkflowService
         Save(s => s with { Service = plan with { Last = Results(plan), CertificatePath = path } });
     }
 
+    /// <summary>
+    /// What <see cref="MakeCertificate"/> would put on the certificate now: how many tests have a result on it, and how many of the
+    /// service's tests would be left out because they have none. Null without a finished service.
+    /// </summary>
+    public (int Shown, int LeftOut)? CertificateContents()
+    {
+        if (State is not { Stage: WorkflowStage.Done, Service: { } plan }) return null;
+        var shown = CaptureHardwareQa(DateTimeOffset.Now, null, PhysicalQa?.Current, HardwareQaStage.Final, null, forService: true).Items
+            .Where(HardwareQaSnapshot.ShouldShowOnReport).Select(i => i.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var chosen = plan.Tests.Select(TestCatalog.Find).OfType<TestInfo>().Select(TestCatalog.EffectiveCertItemId).Distinct(StringComparer.OrdinalIgnoreCase);
+        return (shown.Count, chosen.Count(id => !shown.Contains(id)));
+    }
+
     /// <summary>Makes the QA certificate of a finished service from the results it has; nothing runs again. False when it couldn't be saved.</summary>
     public bool MakeCertificate()
     {

@@ -6903,4 +6903,70 @@
   <data name="AreaRow.CommitLimit" xml:space="preserve">
     <value>Windows 可用的最大内存（RAM 加页面文件）</value>
   </data>
+  <data name="Service.PersonItemsLeft" xml:space="preserve">
+    <value>仍需您处理的项目：{0}</value>
+  </data>
+  <data name="Service.ReviewFixes" xml:space="preserve">
+    <value>查看或撤销修复</value>
+  </data>
+  <data name="Service.CertificateShows" xml:space="preserve">
+    <value>将显示的测试：{0}。</value>
+  </data>
+  <data name="Service.CertificateLeavesOut" xml:space="preserve">
+    <value>因没有结果而省略的所选测试：{0}。</value>
+  </data>
+  <data name="Service.CertificateMoreTests" xml:space="preserve">
+    <value>如需其他测试，请开始新的服务。</value>
+  </data>
+  <data name="Checks.RunningTests" xml:space="preserve">
+    <value>正在运行 {0}</value>
+  </data>
+  <data name="Checks.AStressTest" xml:space="preserve">
+    <value>压力测试</value>
+  </data>
+  <data name="Checks.PresetChanged" xml:space="preserve">
+    <value>{0}（已更改）</value>
+  </data>
+  <data name="Checks.NextStep" xml:space="preserve">
+    <value>有问题的测试：{0}。服务会检查电脑并提供可用的修复。</value>
+  </data>
+  <data name="Dashboard.LastRun" xml:space="preserve">
+    <value>上次运行：{0}</value>
+  </data>
+  <data name="Dashboard.JustNow" xml:space="preserve">
+    <value>刚刚</value>
+  </data>
+  <data name="Dashboard.MinutesAgo" xml:space="preserve">
+    <value>{0} 分钟前</value>
+  </data>
+  <data name="Dashboard.HoursAgo" xml:space="preserve">
+    <value>{0} 小时前</value>
+  </data>
+  <data name="Dashboard.DaysAgo" xml:space="preserve">
+    <value>{0} 天前</value>
+  </data>
+  <data name="Dashboard.IndexOfTotal" xml:space="preserve">
+    <value>第 {0} 项，共 {1} 项</value>
+  </data>
+  <data name="Bench.CancelPendingRestart" xml:space="preserve">
+    <value>取消待处理的重启</value>
+  </data>
+  <data name="History.OpenCheck" xml:space="preserve">
+    <value>打开此测试</value>
+  </data>
+  <data name="Settings.Shop" xml:space="preserve">
+    <value>您的门店</value>
+  </data>
+  <data name="Settings.ShopConnected" xml:space="preserve">
+    <value>已连接到门户</value>
+  </data>
+  <data name="Settings.ShopNotConnected" xml:space="preserve">
+    <value>当前未连接</value>
+  </data>
+  <data name="Settings.ShopDesc" xml:space="preserve">
+    <value>报告上的名称、徽标和联系方式在门户中编辑。</value>
+  </data>
+  <data name="Settings.ShopOpenPortal" xml:space="preserve">
+    <value>打开门户</value>
+  </data>
 </root>

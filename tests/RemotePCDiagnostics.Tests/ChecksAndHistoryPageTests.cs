@@ -768,6 +768,53 @@ public class ChecksAndHistoryPageTests : BunitContext
     }
 
     [Fact]
+    public async Task HistoryPage_OpenThisTest_goes_to_the_page_the_test_is_on_with_its_list_tucked()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var battery = new FakeModule(ModuleSlugs.BatteryPower, _ => Task.FromResult(FakeModule.Ok(ModuleSlugs.BatteryPower)));
+        var (store, diagnostics, _) = RegisterHistoryServices(new FakeHistoryStore(_ => new HistoryReadResult(
+        [
+            MakeEntry(now, ModuleSlugs.BatteryPower, "Battery", "OK", "fine"),
+            MakeEntry(now.AddSeconds(-1), "GoneTest", "An old test", "OK", "fine"),
+        ], true)), modules: battery);
+        var screen = new ChecksScreenState(diagnostics, store);
+        Services.AddSingleton(screen);
+        var cut = Render<HistoryPage>();
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll("[data-testid='history-row']").Count));
+
+        // A test this PC no longer has: nothing to open.
+        await cut.InvokeAsync(() => cut.Find("[data-check-id='GoneTest']").Click());
+        Assert.NotNull(cut.Find("[data-testid='history-details']"));
+        Assert.Empty(cut.FindAll("[data-testid='history-open-check']"));
+
+        await cut.InvokeAsync(() => cut.Find($"[data-check-id='{ModuleSlugs.BatteryPower}']").Click());
+        await cut.InvokeAsync(() => cut.Find("[data-testid='history-open-check']").Click());
+
+        Assert.EndsWith("/checks", Services.GetRequiredService<NavigationManager>().Uri);
+        Assert.Equal(ModuleSlugs.BatteryPower, screen.SelectedModule);
+        Assert.True(screen.TakeOpenFocused(CheckGroup.Checks));
+    }
+
+    [Fact]
+    public async Task ChecksPage_offers_one_next_step_after_a_run_here_found_problems()
+    {
+        var finds = DiagnosticStatus.Warning;
+        var module = new FakeModule(ModuleSlugs.BatteryPower, _ => Task.FromResult(new DiagnosticResult(ModuleSlugs.BatteryPower, finds, "worn", DateTimeOffset.UtcNow)));
+        var (store, _, screen) = RegisterChecksServices([module]);
+        store.Set(new DiagnosticResult(ModuleSlugs.BatteryPower, finds, "worn", DateTimeOffset.UtcNow));
+        Services.GetRequiredService<NavigationManager>().NavigateTo("http://localhost/checks");
+        var cut = Render<ChecksPage>();
+        Assert.Empty(cut.FindAll("[data-testid='checks-next-step']")); // an earlier result, no run here yet
+
+        await cut.InvokeAsync(() => screen.RunGroupAsync(CheckGroup.Checks));
+        cut.WaitForAssertion(() => Assert.Equal("workflow", cut.Find("[data-testid='checks-next-step-service']").GetAttribute("href")));
+
+        finds = DiagnosticStatus.Ok;
+        await cut.InvokeAsync(() => screen.RunGroupAsync(CheckGroup.Checks));
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("[data-testid='checks-next-step']")));
+    }
+
+    [Fact]
     public void HistoryPage_PartialUnavailableWithEntries_ShowsPartialNoticeAndTable()
     {
         var now = DateTimeOffset.UtcNow;

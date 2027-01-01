@@ -6903,4 +6903,70 @@
   <data name="AreaRow.CommitLimit" xml:space="preserve">
     <value>Maximal nutzbarer Speicher für Windows (RAM plus Auslagerungsdatei)</value>
   </data>
+  <data name="Service.PersonItemsLeft" xml:space="preserve">
+    <value>Punkte, die Sie noch erledigen müssen: {0}</value>
+  </data>
+  <data name="Service.ReviewFixes" xml:space="preserve">
+    <value>Korrekturen prüfen oder rückgängig machen</value>
+  </data>
+  <data name="Service.CertificateShows" xml:space="preserve">
+    <value>Angezeigte Tests: {0}.</value>
+  </data>
+  <data name="Service.CertificateLeavesOut" xml:space="preserve">
+    <value>Ausgewählte Tests, die ohne Ergebnis fehlen: {0}.</value>
+  </data>
+  <data name="Service.CertificateMoreTests" xml:space="preserve">
+    <value>Für weitere Tests starten Sie einen neuen Service.</value>
+  </data>
+  <data name="Checks.RunningTests" xml:space="preserve">
+    <value>{0} läuft</value>
+  </data>
+  <data name="Checks.AStressTest" xml:space="preserve">
+    <value>ein Stresstest</value>
+  </data>
+  <data name="Checks.PresetChanged" xml:space="preserve">
+    <value>{0} (geändert)</value>
+  </data>
+  <data name="Checks.NextStep" xml:space="preserve">
+    <value>Tests mit Problemen: {0}. Ein Service prüft den PC und bietet verfügbare Korrekturen an.</value>
+  </data>
+  <data name="Dashboard.LastRun" xml:space="preserve">
+    <value>Letzte Ausführung: {0}</value>
+  </data>
+  <data name="Dashboard.JustNow" xml:space="preserve">
+    <value>gerade eben</value>
+  </data>
+  <data name="Dashboard.MinutesAgo" xml:space="preserve">
+    <value>vor {0} Min.</value>
+  </data>
+  <data name="Dashboard.HoursAgo" xml:space="preserve">
+    <value>vor {0} Std.</value>
+  </data>
+  <data name="Dashboard.DaysAgo" xml:space="preserve">
+    <value>vor {0} Tg.</value>
+  </data>
+  <data name="Dashboard.IndexOfTotal" xml:space="preserve">
+    <value>{0} von {1}</value>
+  </data>
+  <data name="Bench.CancelPendingRestart" xml:space="preserve">
+    <value>Ausstehenden Neustart abbrechen</value>
+  </data>
+  <data name="History.OpenCheck" xml:space="preserve">
+    <value>Diesen Test öffnen</value>
+  </data>
+  <data name="Settings.Shop" xml:space="preserve">
+    <value>Ihre Werkstatt</value>
+  </data>
+  <data name="Settings.ShopConnected" xml:space="preserve">
+    <value>Mit dem Portal verbunden</value>
+  </data>
+  <data name="Settings.ShopNotConnected" xml:space="preserve">
+    <value>Derzeit nicht verbunden</value>
+  </data>
+  <data name="Settings.ShopDesc" xml:space="preserve">
+    <value>Name, Logo und Kontaktdaten auf Ihren Berichten werden im Portal bearbeitet.</value>
+  </data>
+  <data name="Settings.ShopOpenPortal" xml:space="preserve">
+    <value>Portal öffnen</value>
+  </data>
 </root>
