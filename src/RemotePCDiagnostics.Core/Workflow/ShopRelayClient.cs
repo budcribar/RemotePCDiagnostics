@@ -514,33 +514,61 @@ public sealed partial class ShopRelayClient(HttpClient? httpClient = null, ILogg
             VerificationHash: hash);
     }
 
+    /// <summary>The intake report exactly as it was saved, under the id and code printed on it.</summary>
+    public static ShopReportUploadRequest CreateIntakeReportRequest(SavedQaCertificate saved)
+    {
+        ArgumentNullException.ThrowIfNull(saved);
+        return CreateIntakeReportRequest(saved.MachineName, saved.Html, saved.Verdict switch
+        {
+            HardwareQaVerdict.CertifiedPass => "PASS",
+            HardwareQaVerdict.PassedWithNotes => "WARN",
+            HardwareQaVerdict.AttentionRequired => "ATTENTION",
+            _ => "INTAKE",
+        }, manufacturerModel: Reported(saved.ManufacturerModel), serialNumber: Reported(saved.SerialNumber)) with
+        {
+            Id = saved.CertificateId,
+            VerificationHash = saved.VerificationHash,
+        };
+    }
+
+    /// <summary>The certificate exactly as it was saved, under the id and code printed on it.</summary>
+    public static ShopReportUploadRequest CreateQaCertificateRequest(SavedQaCertificate saved)
+    {
+        ArgumentNullException.ThrowIfNull(saved);
+        return QaCertificateRequest(saved.CertificateId, saved.VerificationHash, saved.MachineName, saved.ManufacturerModel, saved.SerialNumber, saved.Verdict, saved.Html);
+    }
+
     public static ShopReportUploadRequest CreateQaCertificateRequest(HardwareQaSnapshot snapshot, string html)
     {
         ArgumentNullException.ThrowIfNull(snapshot);
-        var model = !string.Equals(snapshot.ManufacturerModel, "Not reported", StringComparison.OrdinalIgnoreCase)
-            ? snapshot.ManufacturerModel
-            : null;
-        var serial = !string.Equals(snapshot.SerialNumber, "Not reported", StringComparison.OrdinalIgnoreCase)
-            ? snapshot.SerialNumber
-            : null;
-        var verdict = snapshot.Verdict switch
+        return QaCertificateRequest(snapshot.CertificateId, snapshot.VerificationHash, snapshot.MachineName, snapshot.ManufacturerModel, snapshot.SerialNumber, snapshot.Verdict, html);
+    }
+
+    private static string? Reported(string value) =>
+        string.IsNullOrWhiteSpace(value) || string.Equals(value, "Not reported", StringComparison.OrdinalIgnoreCase) ? null : value;
+
+    private static ShopReportUploadRequest QaCertificateRequest(
+        string id, string hash, string machineName, string manufacturerModel, string serialNumber, HardwareQaVerdict qaVerdict, string html)
+    {
+        var model = Reported(manufacturerModel);
+        var verdict = qaVerdict switch
         {
             HardwareQaVerdict.CertifiedPass => "PASS",
             HardwareQaVerdict.PassedWithNotes => "PASS_NOTES",
             HardwareQaVerdict.AttentionRequired => "ATTENTION",
             _ => "INTAKE",
         };
-        var subject = model ?? snapshot.MachineName;
+        var subject = model ?? machineName;
         return new ShopReportUploadRequest(
-            Id: snapshot.CertificateId,
+            Id: id,
             Kind: KindQaCertificate,
             Title: $"Hardware QA Certificate — {subject}",
             Html: html,
-            MachineName: snapshot.MachineName,
+            MachineName: machineName,
             ManufacturerModel: model,
-            SerialNumber: serial,
+            SerialNumber: Reported(serialNumber),
             Verdict: verdict,
-            VerificationHash: snapshot.VerificationHash);
+            VerificationHash: hash);
     }
 
     public static ShopReportUploadRequest CreateServiceReportRequest(

@@ -311,15 +311,13 @@ public sealed class GrpcElevatedCommandBridge : IElevatedCommandBridge, IAgentDo
                 _ => new RemotePCDiagnostics.Core.Workflow.ShopReportPublishResult.NetworkError(resp.HasError ? resp.Error : resp.Outcome),
             };
         }
-        catch (RpcException ex) when (ex.StatusCode == StatusCode.Unimplemented)
-        {
-            return null;
-        }
         catch (RpcException ex)
         {
-            NoteRpcException(ex);
-            SetLastError(OperationOutcomeMapper.FromRpcException(ex).Error);
-            return null;
+            // Not null: that means "this PC isn't connected to a shop portal", which a refused or failed call says nothing about.
+            if (ex.StatusCode != StatusCode.Unimplemented) NoteRpcException(ex);
+            var error = OperationOutcomeMapper.FromRpcException(ex).Error;
+            SetLastError(error);
+            return new RemotePCDiagnostics.Core.Workflow.ShopReportPublishResult.NetworkError(error is { Length: > 0 } ? error : ex.StatusCode.ToString());
         }
     }
 

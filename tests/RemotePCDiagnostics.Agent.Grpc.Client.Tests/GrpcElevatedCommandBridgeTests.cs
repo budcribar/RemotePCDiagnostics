@@ -34,6 +34,24 @@ public sealed class GrpcElevatedCommandBridgeTests
     }
 
     [Fact]
+    public async Task PublishReportAsync_says_not_connected_only_when_the_Agent_says_so()
+    {
+        const string method = "/rpcd.agent.v1.AgentControl/PublishReport";
+        var invoker = new FakeCallInvoker();
+        using var bridge = new GrpcElevatedCommandBridge(new AgentControl.AgentControlClient(invoker));
+
+        invoker.OnUnary<PublishReportRequest, PublishReportResponse>(method, _ => new PublishReportResponse { Outcome = "not_enrolled" });
+        Assert.Null(await bridge.PublishReportAsync("{}"));
+
+        foreach (var code in new[] { StatusCode.PermissionDenied, StatusCode.Unavailable, StatusCode.Unimplemented })
+        {
+            invoker.OnUnary<PublishReportRequest, PublishReportResponse>(method, _ => throw new RpcException(new Status(code, "the reason")));
+            var failed = Assert.IsType<RemotePCDiagnostics.Core.Workflow.ShopReportPublishResult.NetworkError>(await bridge.PublishReportAsync("{}"));
+            Assert.Equal("the reason", failed.Message);
+        }
+    }
+
+    [Fact]
     public async Task ReadAndWriteStateFileAsync_SupportsReadWriteDeleteAndError()
     {
         var store = new Dictionary<string, string>(StringComparer.Ordinal);

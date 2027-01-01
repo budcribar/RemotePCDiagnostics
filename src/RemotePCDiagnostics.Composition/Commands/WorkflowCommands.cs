@@ -251,10 +251,7 @@ public sealed class WorkflowCommands(
     {
         if (app.Elevation is not { IsAdminHelperConnected: true } elevation)
             return Reply(WorkflowOutcomes.PublishNotSetUp, "Publishing needs this PC to be connected to a shop portal.");
-        var prefs = app.Preferences?.Current;
-        var snapshot = QaSnapshot(prefs?.Branding);
-        var html = HardwareQaCertificate.BuildHtml(snapshot);
-        var upload = ShopRelayClient.CreateQaCertificateRequest(snapshot, html);
+        var upload = QaUpload(app.Preferences?.Current.Branding);
         var payloadJson = JsonSerializer.Serialize(upload, new JsonSerializerOptions(JsonSerializerDefaults.Web) { DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull });
         return await elevation.PublishReportAsync(payloadJson, cancellationToken).ConfigureAwait(false) switch
         {
@@ -294,6 +291,20 @@ public sealed class WorkflowCommands(
         return Reply("report_built", JsonSerializer.Serialize(upload));
     }
 
+    /// <summary>A finished service's saved certificate as it is, so the QR code on the saved copy finds the published one; otherwise built now.</summary>
+    private ShopReportUploadRequest QaUpload(ShopBranding? branding)
+    {
+        if (OwnCertificate(flow.State) && flow.State is { Stage: WorkflowStage.Done, Service.CertificatePath: { } path }
+            && HardwareQaCertificate.ReadSaved(path) is { } saved)
+            return ShopRelayClient.CreateQaCertificateRequest(saved);
+        var snapshot = QaSnapshot(branding);
+        return ShopRelayClient.CreateQaCertificateRequest(snapshot, HardwareQaCertificate.BuildHtml(snapshot));
+    }
+
+    /// <summary>True while the open service's certificate is the one to publish: no QA run of its own is newer.</summary>
+    private bool OwnCertificate(WorkflowState s) =>
+        s is { Service: not null, Stage: WorkflowStage.Done or WorkflowStage.Review } && !(app.BenchQa?.LastSavedCertificateUtc > (s.FinishedUtc ?? s.ReviewedUtc));
+
     /// <summary>
     /// The certificate to publish: the open service's own (only its tests), or everything the QA run and the PC have when there is no
     /// service or the QA run is newer.
@@ -301,7 +312,7 @@ public sealed class WorkflowCommands(
     private HardwareQaSnapshot QaSnapshot(ShopBranding? branding)
     {
         var s = flow.State;
-        if (s is { Service: not null, Stage: WorkflowStage.Done or WorkflowStage.Review } && !(app.BenchQa?.LastSavedCertificateUtc > (s.FinishedUtc ?? s.ReviewedUtc)))
+        if (OwnCertificate(s))
         {
             flow.BuildHardwareQaCertificate(out var own, out _, branding, app.PhysicalQa?.Current, s.Stage == WorkflowStage.Done ? HardwareQaStage.Final : HardwareQaStage.Intake);
             return own;
@@ -314,10 +325,7 @@ public sealed class WorkflowCommands(
 
     private WorkflowActReply BuildQaReply()
     {
-        var prefs = app.Preferences?.Current;
-        var snapshot = QaSnapshot(prefs?.Branding);
-        var html = HardwareQaCertificate.BuildHtml(snapshot);
-        var upload = ShopRelayClient.CreateQaCertificateRequest(snapshot, html);
+        var upload = QaUpload(app.Preferences?.Current.Branding);
         return Reply("report_built", JsonSerializer.Serialize(upload));
     }
 

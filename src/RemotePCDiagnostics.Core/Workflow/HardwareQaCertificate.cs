@@ -195,6 +195,18 @@ public sealed record HardwareQaSnapshot(
     public static bool ShouldShowOnReport(HardwareQaItem i) => i.Status != DiagnosticStatus.NotRun;
 }
 
+/// <summary>A certificate or intake report read back from the file it was saved to (<see cref="HardwareQaCertificate.ReadSaved"/>).</summary>
+/// <param name="SnapshotJson">The snapshot embedded in the file, as <see cref="HardwareQaCertificate.ToSnapshotJson"/> wrote it.</param>
+public sealed record SavedQaCertificate(
+    string Html,
+    string SnapshotJson,
+    string CertificateId,
+    string VerificationHash,
+    string MachineName,
+    string ManufacturerModel,
+    string SerialNumber,
+    HardwareQaVerdict Verdict);
+
 /// <summary>
 /// Builds a self-contained, printable Buyer Hardware QA Certificate (page 1, then the speed measurements and the stress charts when there are any) with an inline ISO/IEC 18004 vector QR badge and tamper-evident
 /// SHA-256 digest for laptop refurbishers (eBay, Swappa, BackMarket) and repair shop bench QA — with zero hardware audio/USB dongles.
@@ -653,6 +665,37 @@ public static class HardwareQaCertificate
             s.Changes,
         };
         return JsonSerializer.Serialize(payload, SnapshotJsonOptions);
+    }
+
+    /// <summary>
+    /// Reads back a certificate or intake report this app saved, so publishing sends that very document: building it again gives another
+    /// id (it covers the time), and the saved copy's QR code would lead nowhere. Null when the file is gone or isn't one of ours.
+    /// </summary>
+    public static SavedQaCertificate? ReadSaved(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path)) return null;
+        try
+        {
+            var html = File.ReadAllText(path);
+            var marker = $"<meta name=\"{EmbeddedSnapshotMetaName}\" content=\"";
+            var start = html.IndexOf(marker, StringComparison.Ordinal);
+            if (start < 0) return null;
+            start += marker.Length;
+            var end = html.IndexOf('"', start);
+            if (end < 0) return null;
+            var json = Encoding.UTF8.GetString(Convert.FromBase64String(html[start..end]));
+            using var doc = JsonDocument.Parse(json);
+            var root = doc.RootElement;
+            string Text(string name) => root.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() ?? "" : "";
+            var id = Text("certificateId");
+            var hash = Text("verificationHash");
+            if (id.Length == 0 || hash.Length == 0 || !Enum.TryParse<HardwareQaVerdict>(Text("verdict"), out var verdict)) return null;
+            return new SavedQaCertificate(html, json, id, hash, Text("machineName"), Text("manufacturerModel"), Text("serialNumber"), verdict);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or FormatException or JsonException or InvalidOperationException or ArgumentException or NotSupportedException)
+        {
+            return null;
+        }
     }
 
     public static string BuildHtml(HardwareQaSnapshot s)

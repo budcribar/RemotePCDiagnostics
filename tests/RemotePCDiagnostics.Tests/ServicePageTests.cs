@@ -521,14 +521,19 @@ public sealed class ServicePageTests : BunitContext
 
     private ChecksScreenState _screen = null!;
 
-    private IRenderedComponent<ServicePage> Page(WorkflowService flow, IFileSaveDialog? dialog = null)
+    private IRenderedComponent<ServicePage> Page(WorkflowService flow, IFileSaveDialog? dialog = null, IElevationContext? agent = null)
+    {
+        Register(flow, dialog, agent);
+        return Render<ServicePage>();
+    }
+
+    private void Register(WorkflowService flow, IFileSaveDialog? dialog = null, IElevationContext? agent = null)
     {
         JSInterop.Mode = JSRuntimeMode.Loose;
         Services.AddSingleton(_results); Services.AddSingleton(_diag); Services.AddSingleton(_bench); Services.AddSingleton(flow);
         Services.AddSingleton(_screen = new ChecksScreenState(_diag, _results));
         Services.AddSingleton<ISessionContext>(new SessionContext(SessionMode.Remote));
-        Services.AddSingleton(new AppServices(Workflow: flow, BenchQa: _qa, Benchmarks: _bench, TestSettings: _tests, SaveDialog: dialog));
-        return Render<ServicePage>();
+        Services.AddSingleton(new AppServices(Workflow: flow, BenchQa: _qa, Benchmarks: _bench, TestSettings: _tests, SaveDialog: dialog, Elevation: agent));
     }
 
     private static void Dump(string name, string markup)
@@ -720,5 +725,134 @@ public sealed class ServicePageTests : BunitContext
         cut.WaitForAssertion(() => Assert.Contains("continue after the restart", cut.Find("[data-testid='wf-start-error']").TextContent));
         Assert.True(cut.Markup.IndexOf("wf-start-error", StringComparison.Ordinal) > cut.Markup.IndexOf("\"wf-go\"", StringComparison.Ordinal));
         Assert.Empty(cut.FindAll("[data-testid='wf-message']"));
+    }
+
+    /// <summary>An Agent that keeps what it is asked to publish.</summary>
+    private sealed class PublishingAgent : IElevationContext
+    {
+        public readonly ConcurrentQueue<ShopReportUploadRequest> Sent = new();
+        public bool IsProcessElevated => false;
+        public bool IsAdminHelperConnected => true;
+        public event Action? Changed { add { } remove { } }
+        public Task<ElevationResult> EnableAdminModeAsync(CancellationToken ct = default) => Task.FromResult(new ElevationResult(true, false, ""));
+        public Task<ShopReportPublishResult?> PublishReportAsync(string json, CancellationToken ct = default)
+        {
+            var upload = System.Text.Json.JsonSerializer.Deserialize<ShopReportUploadRequest>(json, new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web))!;
+            Sent.Enqueue(upload);
+            return Task.FromResult<ShopReportPublishResult?>(new ShopReportPublishResult.Published(upload.Id, "https://portal.example/r/" + upload.Id, ""));
+        }
+    }
+
+    [Fact]
+    public async Task Publishing_the_intake_report_sends_the_saved_one_that_View_shows()
+    {
+        _sys.Folder = Directory.CreateTempSubdirectory("rpcd-service").FullName;
+        _finds[ModuleSlugs.BatteryPower] = Area(ModuleSlugs.BatteryPower, DiagnosticStatus.Warning, PowerPlan);
+        var flow = Make();
+        await flow.StartServiceAsync(Plan("Osquery", "BatteryPower"));
+        var agent = new PublishingAgent();
+        var cut = Page(flow, agent: agent);
+        _finds[ModuleSlugs.BatteryPower] = Area(ModuleSlugs.BatteryPower, DiagnosticStatus.Ok);
+        await flow.RetestAsync("BatteryPower"); // the results moved on; the report didn't
+
+        await cut.PressAsync("[data-testid='publish-intake-report']");
+
+        var sent = Assert.Single(agent.Sent);
+        var path = flow.State.Service!.FirstReportPath!;
+        Assert.Equal(_sys.Saved[path], sent.Html);
+        Assert.Equal(ShopRelayClient.KindIntakeReport, sent.Kind);
+        Assert.Equal("WARN", sent.Verdict);
+        Assert.Contains($"data-testid=\"qa-cert-id\">{sent.Id}<", sent.Html); // the id its QR code carries
+        cut.WaitForAssertion(() => Assert.Contains(sent.Id, cut.Find("[data-testid='published-intake-url']").TextContent));
+
+        File.Delete(path); // gone: built from the results instead
+        await cut.PressAsync("[data-testid='publish-intake-report']");
+        Assert.StartsWith("IR-", agent.Sent.Last().Id);
+        Directory.Delete(_sys.Folder, true);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Publishing_the_certificate_sends_the_saved_one_with_the_id_in_its_QR_code(bool remote)
+    {
+        _sys.Folder = Directory.CreateTempSubdirectory("rpcd-service").FullName;
+        var flow = Make();
+        await flow.StartServiceAsync(Plan("Osquery"));
+        Assert.Null(await flow.StartAsync());
+        await Until(() => flow.State.Stage == WorkflowStage.Done && !flow.Busy);
+        var path = flow.State.Service!.CertificatePath!;
+        var saved = HardwareQaCertificate.ReadSaved(path)!;
+        Assert.Equal(_sys.Saved[path], saved.Html);
+        flow.BuildHardwareQaCertificate(out var again, out _, stage: HardwareQaStage.Final);
+        Assert.NotEqual(saved.CertificateId, again.CertificateId); // why it must not be built again
+
+        JSInterop.Setup<bool>("rpdSession.isRemoteDisplay").SetResult(remote);
+        var agent = new PublishingAgent();
+        var cut = Page(flow, agent: agent);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid='publish-hosted-cert']")));
+        if (remote)
+        {
+            _ = cut.PressAsync("[data-testid='publish-hosted-cert']");
+            cut.WaitForAssertion(() => Assert.Equal(saved.SnapshotJson, Assert.Single(JSInterop.Invocations["rpdSession.publishQaCertificate"]).Arguments[0]));
+            Assert.Empty(agent.Sent);
+        }
+        else
+        {
+            await cut.PressAsync("[data-testid='publish-hosted-cert']");
+            var sent = Assert.Single(agent.Sent);
+            Assert.Equal((saved.Html, saved.CertificateId, saved.VerificationHash, "qa_certificate"), (sent.Html, sent.Id, sent.VerificationHash, sent.Kind));
+        }
+
+        // The portal's AI gets the same one.
+        var built = (await Portal(flow).ActAsync(new("build_qa"), Xunit.TestContext.Current.CancellationToken)).Message!;
+        Assert.Equal(saved.CertificateId, System.Text.Json.JsonSerializer.Deserialize<ShopReportUploadRequest>(built)!.Id);
+        Directory.Delete(_sys.Folder, true);
+    }
+
+    [Fact]
+    public void A_file_that_is_not_a_saved_certificate_is_not_read_as_one()
+    {
+        var file = Path.GetTempFileName();
+        try
+        {
+            foreach (var text in new[] { "", "<html></html>", "<meta name=\"rpcd-qa-snapshot\" content=\"", "<meta name=\"rpcd-qa-snapshot\" content=\"?\">", "<meta name=\"rpcd-qa-snapshot\" content=\"W10=\">", "<meta name=\"rpcd-qa-snapshot\" content=\"e30=\">" })
+            {
+                File.WriteAllText(file, text);
+                Assert.Null(HardwareQaCertificate.ReadSaved(file));
+            }
+        }
+        finally { File.Delete(file); }
+        Assert.Null(HardwareQaCertificate.ReadSaved(file));
+        Assert.Null(HardwareQaCertificate.ReadSaved(null));
+    }
+
+    [Fact]
+    public async Task The_waiting_banner_links_to_the_test_from_every_page_and_goes_away_once_nothing_continues()
+    {
+        var flow = Make();
+        Register(flow);
+        var nav = Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>();
+        nav.NavigateTo("interactive?test=webcam");
+        var cut = Render<RemotePCDiagnostics.UI.Shared.ServiceWaitingBanner>();
+        var run = flow.StartServiceAsync(Plan("Osquery", "UsbPortCheck"));
+        await Until(() => _qa.WaitingFor is not null);
+        cut.WaitForAssertion(() => Assert.Equal("interactive?test=usbports", cut.Find("[data-testid='service-waiting-open']").GetAttribute("href")));
+        nav.NavigateTo("dashboard");
+        _qa.SkipWaiting();
+        await run;
+        Assert.Equal(WorkflowStage.Review, flow.State.Stage);
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("[data-testid='service-waiting-banner']")));
+        Assert.Null(await flow.StartAsync());
+        await Until(() => flow.State.Stage == WorkflowStage.Done && !flow.Busy);
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("[data-testid='service-waiting-banner']")));
+    }
+
+    [Fact]
+    public void Health_monitor_does_not_say_no_checks_ran_when_others_did()
+    {
+        Register(Make());
+        _results.Set(Area(ModuleSlugs.BatteryPower, DiagnosticStatus.Ok));
+        Assert.Contains("Its checks haven't run on this PC yet.", System.Net.WebUtility.HtmlDecode(Render<Dashboard>().Find("[data-testid='dashboard-summary-health-monitor']").TextContent));
     }
 }

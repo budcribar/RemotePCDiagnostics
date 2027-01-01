@@ -6058,7 +6058,7 @@
     <value>尚未检查</value>
   </data>
   <data name="Dashboard.HealthMonitorNotChecked" xml:space="preserve">
-    <value>此电脑尚未运行任何检查。</value>
+    <value>此电脑尚未运行此项的检查。</value>
   </data>
   <data name="RestrictedDialog.Title" xml:space="preserve">
     <value>受限模式</value>
