@@ -325,7 +325,7 @@ button:disabled { opacity: 1; color: var(--text-muted); background: var(--surfac
 .btn-small { min-height: 30px; padding: var(--space-2) var(--space-6); font-size: var(--fs-sm); border-radius: var(--radius-md); background: var(--surface); color: var(--accent); border: 1px solid var(--border-strong); }
 a.btn-small { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-3); font-weight: 600; text-decoration: none; cursor: pointer; transition: background-color .15s, border-color .15s, box-shadow .15s, color .15s; }
 a.btn-small:hover { border-color: var(--accent); color: var(--accent); }
-[data-theme="light"] .btn-small:not(.btn-primary) { color: var(--brand-blue); }
+[data-theme="light"] .btn-small:not(.btn-primary):not(.btn-stop) { color: var(--brand-blue); }
 .btn-primary.btn-small, a.btn-primary.btn-small, a.btn-primary.btn-small:hover { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
 /* The message after the dot takes the rest of the row and wraps inside it, so a long message never
    pushes itself onto a line of its own below the dot (flex-wrap only moves badges and buttons). */

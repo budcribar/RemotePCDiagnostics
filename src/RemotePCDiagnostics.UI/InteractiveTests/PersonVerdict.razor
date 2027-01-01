@@ -1,13 +1,22 @@
 @* The person's note and their Pass and Fail buttons. *@
 @inherits InteractiveTestPane<InteractiveTest>
-<div class="phys-qa-note">
-    <input data-testid="@Test.Id-notes" aria-label="@NoteLabel" value="@Test.Note" @oninput="e => Test.Note = e.Value?.ToString() ?? string.Empty" maxlength="240" placeholder="@NoteLabel" />
-</div>
-<div class="phys-qa-actions">
+@{
+    var entered = Page.PersonResults.TryGetValue(Test.Slug, out var r) ? r.Status : (DiagnosticStatus?)null;
+    var failed = (entered ?? Result.Status) == DiagnosticStatus.Error;
+    var passed = entered is DiagnosticStatus.Ok or DiagnosticStatus.Warning || (entered is null && Result.Status == DiagnosticStatus.Ok);
+}
+<VerdictControls TestIdPrefix="@Test.Id"
+                 NoteLabel="@NoteLabel"
+                 Note="@Test.Note"
+                 NoteChanged="v => Test.Note = v"
+                 Passed="@passed"
+                 Failed="@failed"
+                 PassLabel="@(PassLabel ?? L("Interactive.Audio.Pass"))"
+                 FailLabel="@(FailLabel ?? L("Interactive.Audio.Fail"))"
+                 OnPass="() => Test.EnterVerdict(DiagnosticStatus.Ok)"
+                 OnFail="() => Test.EnterVerdict(DiagnosticStatus.Error)">
     @ChildContent
-    <button type="button" class="btn-small btn-primary" data-testid="@Test.Id-pass" @onclick="() => Test.EnterVerdict(DiagnosticStatus.Ok)">@(PassLabel ?? L("Interactive.Audio.Pass"))</button>
-    <button type="button" class="btn-small" data-testid="@Test.Id-fail" @onclick="() => Test.EnterVerdict(DiagnosticStatus.Error)">@(FailLabel ?? L("Interactive.Audio.Fail"))</button>
-</div>
+</VerdictControls>
 
 @code {
     [Parameter, EditorRequired] public string NoteLabel { get; set; } = "";

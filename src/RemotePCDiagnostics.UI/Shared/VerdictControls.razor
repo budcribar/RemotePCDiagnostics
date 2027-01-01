@@ -1,0 +1,42 @@
+@* Shared verdict footer: optional note/reason input plus Pass and Fail buttons.
+   Used by PersonVerdict (InteractiveTests) and PhysicalBenchQaCard (Display/Keyboard, including Guided QA)
+   so verdict button states and note behavior stay identical everywhere. *@
+<div class="phys-qa-note">
+    <input data-testid="@TestIdPrefix-notes"
+           aria-label="@NoteLabel"
+           value="@Note"
+           @oninput="OnNoteChanged"
+           maxlength="240"
+           placeholder="@NoteLabel" />
+</div>
+<div class="phys-qa-actions">
+    @ChildContent
+    <button type="button"
+            class="btn-small @(Passed ? "btn-primary" : "")"
+            data-testid="@TestIdPrefix-pass"
+            aria-pressed="@(Passed ? "true" : "false")"
+            @onclick="OnPass">@PassLabel</button>
+    <button type="button"
+            class="btn-small @(Failed ? "btn-stop" : "")"
+            data-testid="@TestIdPrefix-fail"
+            aria-pressed="@(Failed ? "true" : "false")"
+            @onclick="OnFail">@FailLabel</button>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string TestIdPrefix { get; set; } = "";
+    [Parameter, EditorRequired] public string NoteLabel { get; set; } = "";
+    [Parameter] public string Note { get; set; } = "";
+    [Parameter] public EventCallback<string> NoteChanged { get; set; }
+    [Parameter] public bool Passed { get; set; }
+    [Parameter] public bool Failed { get; set; }
+    [Parameter, EditorRequired] public string PassLabel { get; set; } = "";
+    [Parameter, EditorRequired] public string FailLabel { get; set; } = "";
+    [Parameter] public EventCallback OnPass { get; set; }
+    [Parameter] public EventCallback OnFail { get; set; }
+    /// <summary>Optional extra buttons rendered before Pass and Fail.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private Task OnNoteChanged(ChangeEventArgs e) =>
+        NoteChanged.InvokeAsync(e.Value?.ToString() ?? string.Empty);
+}

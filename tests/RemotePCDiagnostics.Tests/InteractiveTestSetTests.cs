@@ -324,4 +324,35 @@ public class InteractiveTestSetTests
         Assert.True(await control.ToPersonAsync("webcam"));
         Assert.Equal(2, script.Calls.Count(c => c == "rpdSession.handControlToLocal"));
     }
+
+    [Theory]
+    [InlineData("display")]
+    [InlineData("keyboard")]
+    [InlineData("webcam")]
+    public void Verdict_buttons_only_highlight_the_selected_outcome(string testId)
+    {
+        using var s = new Session(testId, technician: false);
+
+        void AssertButtons(bool passLit, bool failLit)
+        {
+            var pass = s.Page.Find($"[data-testid='{testId}-pass']");
+            var fail = s.Page.Find($"[data-testid='{testId}-fail']");
+            Assert.Equal(passLit, pass.ClassList.Contains("btn-primary"));
+            Assert.Equal(passLit ? "true" : "false", pass.GetAttribute("aria-pressed"));
+            Assert.Equal(failLit, fail.ClassList.Contains("btn-stop"));
+            Assert.Equal(failLit ? "true" : "false", fail.GetAttribute("aria-pressed"));
+        }
+
+        // Neither Pass nor Fail is highlighted before the person chooses an outcome.
+        AssertButtons(passLit: false, failLit: false);
+
+        s.Page.Press($"[data-testid='{testId}-fail']");
+        // Clicking Fail may advance to the next test; re-open this test to inspect its buttons.
+        s.Page.Press($"[data-testid='interactive-row-{testId}']");
+        AssertButtons(passLit: false, failLit: true);
+
+        s.Page.Press($"[data-testid='{testId}-pass']");
+        s.Page.Press($"[data-testid='interactive-row-{testId}']");
+        AssertButtons(passLit: true, failLit: false);
+    }
 }
