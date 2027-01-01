@@ -4013,4 +4013,1378 @@ Zum Rückgängigmachen ist die Zustimmung eines Administrators nötig. Führen S
   <data name="Wsl.ShutdownConfirm" xml:space="preserve">
     <value>Linux auf diesem PC (WSL) beenden? Dadurch wird alles geschlossen, was darin läuft, auch Docker, und nicht gespeicherte Arbeit geht verloren. Claude- oder Codex-Aufgaben, die es verwenden, stoppen, bis es wieder startet.</value>
   </data>
+  <data name="Fix.Note.AdminRequired" xml:space="preserve">
+    <value>Erfordert Administratorrechte.</value>
+  </data>
+  <data name="Fix.Note.AdminRequiredWith" xml:space="preserve">
+    <value>Erfordert Administratorrechte. {0}</value>
+  </data>
+  <data name="Fix.Why.CheckDriverUpdates" xml:space="preserve">
+    <value>Sucht über Windows Update nach ausstehenden Hardware-Treiberupdates für diesen PC.</value>
+  </data>
+  <data name="Fix.How.CheckDriverUpdates" xml:space="preserve">
+    <value>Wenn Treiberupdates verfügbar sind, lädt Windows sie herunter und installiert sie (oder öffnet die optionalen Treiberupdates, falls eine Bestätigung erforderlich ist).</value>
+  </data>
+  <data name="Fix.Warn.DriverDisplayNetwork" xml:space="preserve">
+    <value>Beim Installieren von Grafik- oder Netzwerktreibern kann der Bildschirm kurz flackern oder die Netzwerkverbindung kurz getrennt werden.</value>
+  </data>
+  <data name="Fix.Title.DownloadInstall" xml:space="preserve">
+    <value>{0} herunterladen und installieren?</value>
+  </data>
+  <data name="Fix.Title.DownloadUpdate" xml:space="preserve">
+    <value>{0} herunterladen und aktualisieren?</value>
+  </data>
+  <data name="Fix.Title.DownloadReinstall" xml:space="preserve">
+    <value>{0} herunterladen und neu installieren?</value>
+  </data>
+  <data name="Fix.Title.ReinstallVendorDriver" xml:space="preserve">
+    <value>Herstellertreiber neu installieren?</value>
+  </data>
+  <data name="Fix.Why.ReinstallVendorDriverInstall" xml:space="preserve">
+    <value>Lädt das offizielle Treiberpaket {0} von {1} herunter, prüft die digitale Signatur im erhöhten Agent, führt eine unbeaufsichtigte Installation aus und sucht erneut nach Hardware.</value>
+  </data>
+  <data name="Fix.Why.ReinstallVendorDriverUpdate" xml:space="preserve">
+    <value>Lädt das offizielle Treiberpaket {0} von {1} herunter, prüft die digitale Signatur im erhöhten Agent, führt ein unbeaufsichtigtes Update aus und sucht erneut nach Hardware.</value>
+  </data>
+  <data name="Fix.Why.ReinstallVendorDriverReinstall" xml:space="preserve">
+    <value>Lädt das offizielle Treiberpaket {0} von {1} herunter, prüft die digitale Signatur im erhöhten Agent, führt eine unbeaufsichtigte Neuinstallation aus und sucht erneut nach Hardware.</value>
+  </data>
+  <data name="Fix.How.ReinstallVendorDriver" xml:space="preserve">
+    <value>Ersetzt fehlende, veraltete oder unvollständig installierte Treiberdateien durch eine saubere Kopie des PC-Herstellers. Startet den PC niemals automatisch neu.</value>
+  </data>
+  <data name="Fix.Warn.VendorDriver" xml:space="preserve">
+    <value>Beim Installieren von Grafik-, Netzwerk- oder Eingabetreibern kann es kurz flackern oder zu einer kurzen Unterbrechung kommen. Zum Abschließen ist möglicherweise ein Neustart erforderlich.</value>
+  </data>
+  <data name="Fix.Err.UnsupportedVendorDriver" xml:space="preserve">
+    <value>Nicht unterstütztes Herstellertreiberpaket.</value>
+  </data>
+  <data name="Fix.Title.InstallVendorDriverBatchOne" xml:space="preserve">
+    <value>1 Treiberupdate von {0} installieren?</value>
+  </data>
+  <data name="Fix.Title.InstallVendorDriverBatchMany" xml:space="preserve">
+    <value>Alle {0} Treiberupdates von {1} installieren?</value>
+  </data>
+  <data name="Fix.Title.InstallVendorDrivers" xml:space="preserve">
+    <value>Herstellertreiber installieren?</value>
+  </data>
+  <data name="Fix.Why.InstallVendorDriverBatchOne" xml:space="preserve">
+    <value>Lädt 1 {0}-Treiberpaket herunter, prüft es und installiert es unbeaufsichtigt: {1}.</value>
+  </data>
+  <data name="Fix.Why.InstallVendorDriverBatchMany" xml:space="preserve">
+    <value>Lädt {0} {1}-Treiberpakete nacheinander herunter, prüft sie und installiert sie unbeaufsichtigt: {2}.</value>
+  </data>
+  <data name="Fix.Err.UnsupportedVendorDriverBatch" xml:space="preserve">
+    <value>Nicht unterstütztes Herstellertreiber-Stapelziel.</value>
+  </data>
+  <data name="Fix.Why.CloseAndRetryWindowsUpdates" xml:space="preserve">
+    <value>Schließt {0}, bevor nach Windows-Updates gesucht und diese installiert werden.</value>
+  </data>
+  <data name="Fix.How.CloseAndRetryWindowsUpdates" xml:space="preserve">
+    <value>Beendet die laufenden Apps, die das fehlgeschlagene Update möglicherweise blockieren, und führt dann Windows Update aus.</value>
+  </data>
+  <data name="Fix.Warn.CloseAndRetryWindowsUpdates" xml:space="preserve">
+    <value>Speichern Sie offene Arbeiten in diesen Apps, bevor Sie fortfahren. Einige Updates erfordern möglicherweise trotzdem einen Neustart.</value>
+  </data>
+  <data name="Fix.Why.CheckWindowsUpdates" xml:space="preserve">
+    <value>Sucht über Windows Update nach ausstehenden Sicherheits- und Qualitätsupdates.</value>
+  </data>
+  <data name="Fix.How.CheckWindowsUpdates" xml:space="preserve">
+    <value>Windows sucht nach ausstehenden Updates und beginnt mit dem Herunterladen und Installieren.</value>
+  </data>
+  <data name="Fix.Warn.WindowsUpdatesRestart" xml:space="preserve">
+    <value>Einige Updates erfordern nach Abschluss der Installation möglicherweise einen Neustart.</value>
+  </data>
+  <data name="Fix.Why.RestartDevice" xml:space="preserve">
+    <value>Setzt das Hardwaregerät &apos;{0}&apos; im Geräte-Manager über pnputil zurück.</value>
+  </data>
+  <data name="Fix.How.RestartDevice" xml:space="preserve">
+    <value>Windows beendet und startet den Gerätetreiber neu, ohne den PC neu zu starten.</value>
+  </data>
+  <data name="Fix.Warn.RestartDevice" xml:space="preserve">
+    <value>Wenn es sich um ein Netzwerk- oder Anzeigegerät handelt, kann es kurz getrennt werden oder flackern.</value>
+  </data>
+  <data name="Fix.Why.EnableDevice" xml:space="preserve">
+    <value>Aktiviert das deaktivierte Gerät &apos;{0}&apos; im Geräte-Manager über pnputil wieder.</value>
+  </data>
+  <data name="Fix.How.EnableDevice" xml:space="preserve">
+    <value>Windows aktiviert das Gerät und lädt seinen Treiber.</value>
+  </data>
+  <data name="Fix.Why.ScanHardwareChanges" xml:space="preserve">
+    <value>Löst eine systemweite Plug-and-Play-Gerätesuche aus.</value>
+  </data>
+  <data name="Fix.How.ScanHardwareChanges" xml:space="preserve">
+    <value>Windows prüft alle Busse auf neu angeschlossene oder zurückgesetzte Hardwaregeräte.</value>
+  </data>
+  <data name="Fix.Why.SetBalancedPowerPlan" xml:space="preserve">
+    <value>Der PC verwendet derzeit einen Energiesparplan, der die CPU-Taktrate begrenzt.</value>
+  </data>
+  <data name="Fix.How.SetBalancedPowerPlan" xml:space="preserve">
+    <value>Windows aktiviert sofort den Standard-Energiesparplan Ausbalanciert, damit der Prozessor bei Bedarf auf volle Leistung hochtakten kann.</value>
+  </data>
+  <data name="Fix.Why.LimitBatteryCharge" xml:space="preserve">
+    <value>Dieser PC bleibt ständig bei 100 % Ladung angeschlossen, was den Akku schneller verschleißt. Das HP-BIOS kann das Laden bei etwa 80 % stoppen.</value>
+  </data>
+  <data name="Fix.How.LimitBatteryCharge" xml:space="preserve">
+    <value>Setzt die HP-BIOS-Einstellung „{0}“ auf „{1}“. Wird nach dem nächsten Neustart wirksam; Rückgängig stellt den alten Wert wieder her.</value>
+  </data>
+  <data name="Fix.Warn.LimitBatteryCharge" xml:space="preserve">
+    <value>Nicht möglich, wenn ein BIOS-Setup-Passwort gesetzt ist: Ändern Sie es stattdessen im BIOS-Setup (F10 beim Start).</value>
+  </data>
+  <data name="Fix.Err.NotHpBatterySetting" xml:space="preserve">
+    <value>Dies ist keine HP-Akkueinstellung, die diese App ändert.</value>
+  </data>
+  <data name="Fix.Title.CancelScheduledRestart" xml:space="preserve">
+    <value>Geplanten Neustart abbrechen?</value>
+  </data>
+  <data name="Fix.Why.CancelScheduledRestart" xml:space="preserve">
+    <value>Bricht ein ausstehendes zeitgesteuertes Herunterfahren oder einen Neustart von Windows ab und entfernt den Eintrag zum automatischen Fortsetzen nach dem Neustart.</value>
+  </data>
+  <data name="Fix.How.CancelScheduledRestart" xml:space="preserve">
+    <value>Führt &apos;shutdown /a&apos; aus und entfernt die ausstehende Anmeldeaufgabe, damit der PC eingeschaltet bleibt.</value>
+  </data>
+  <data name="Fix.Why.DisableWakeTimer" xml:space="preserve">
+    <value>Für die geplante Aufgabe &apos;{0}&apos; ist ein Zeitgeber zum Aktivieren gesetzt, sodass sie diesen PC aus dem Energiesparmodus wecken kann.</value>
+  </data>
+  <data name="Fix.Err.NotWakeTimerTask" xml:space="preserve">
+    <value>Dies ist kein Pfad einer geplanten Aufgabe, den diese App ändern kann.</value>
+  </data>
+  <data name="Fix.Warn.DisableSystemProxy" xml:space="preserve">
+    <value>Wenn sich dieser PC in einem Firmennetzwerk befindet, das einen Proxyserver erfordert, kann das Deaktivieren den Webzugriff blockieren.</value>
+  </data>
+  <data name="Fix.How.FlushDnsAndRenewIp" xml:space="preserve">
+    <value>Führt &apos;ipconfig /flushdns&apos; und &apos;ipconfig /renew&apos; aus.</value>
+  </data>
+  <data name="Fix.Warn.FlushDnsRemote" xml:space="preserve">
+    <value>Im Remote-Modus: Das Erneuern der IP-Lease kann diese Remote-Sitzung für einige Sekunden kurz unterbrechen.</value>
+  </data>
+  <data name="Fix.How.SetPublicDns" xml:space="preserve">
+    <value>Aktualisiert die IPv4-DNS-Serveradressen dieses Adapters.</value>
+  </data>
+  <data name="Fix.Why.ResetDhcpDnsCurrent" xml:space="preserve">
+    <value>Aktuelle DNS-Server auf {0} bei der letzten Prüfung: {1}. </value>
+  </data>
+  <data name="Fix.Why.ResetDhcpDns" xml:space="preserve">
+    <value>Stellt die automatischen DNS-Einstellungen auf dem Adapter &apos;{0}&apos; wieder her.</value>
+  </data>
+  <data name="Fix.Title.ScheduleCleanRestartRemote" xml:space="preserve">
+    <value>Sauberen PC-Neustart in 60 Sekunden planen (und diese Remote-Sitzung automatisch fortsetzen)?</value>
+  </data>
+  <data name="Fix.Title.ScheduleCleanRestart" xml:space="preserve">
+    <value>Sauberen PC-Neustart in 60 Sekunden planen?</value>
+  </data>
+  <data name="Fix.How.ScheduleCleanRestartRemote" xml:space="preserve">
+    <value>Nach dem Neustart und der erneuten Anmeldung verbindet sich Remote PC Diagnostics automatisch wieder mit genau diesem Remote-Sitzungslink, misst die laufenden Ressourcen erneut und protokolliert die RAM-/Prozessreduzierung im Verlauf.</value>
+  </data>
+  <data name="Fix.How.ScheduleCleanRestartLocal" xml:space="preserve">
+    <value>Nach dem Neustart und der erneuten Anmeldung startet Remote PC Diagnostics automatisch neu, misst die laufenden Ressourcen erneut und protokolliert die RAM-/Prozessreduzierung im Verlauf.</value>
+  </data>
+  <data name="Fix.Warn.ScheduleCleanRestartRemote" xml:space="preserve">
+    <value>Remote-Modus: Die Verbindung wird während des Windows-Neustarts unterbrochen und automatisch fortgesetzt, sobald sich der Benutzer wieder anmeldet. Speichern Sie alle ungespeicherten Dokumente.</value>
+  </data>
+  <data name="Fix.Warn.ScheduleCleanRestartLocal" xml:space="preserve">
+    <value>Speichern Sie alle ungespeicherten Dokumente, bevor Sie neu starten.</value>
+  </data>
+  <data name="Fix.Why.DisableDeviceWake" xml:space="preserve">
+    <value>&apos;{0}&apos; darf diesen PC aus dem Energiesparmodus wecken. Eine Maus in einer Tasche oder ein Netzwerkadapter weckt einen PC oft ungewollt auf und entlädt den Akku.</value>
+  </data>
+  <data name="Fix.Err.NotWakeDevice" xml:space="preserve">
+    <value>Dies ist kein Gerätename, den diese App ändern kann.</value>
+  </data>
+  <data name="Fix.Why.CleanTempLinux" xml:space="preserve">
+    <value>Entfernt nicht gesperrte temporäre Dateien in /tmp und /var/tmp (älter als 24 Stunden) und leert den Papierkorb (~/.local/share/Trash).</value>
+  </data>
+  <data name="Fix.Why.CleanTempWindows" xml:space="preserve">
+    <value>Entfernt nicht gesperrte temporäre Dateien in %TEMP% und C:\Windows\Temp (älter als 24 Stunden) und leert den Papierkorb.</value>
+  </data>
+  <data name="Fix.How.CleanTemp" xml:space="preserve">
+    <value>Gibt Speicherplatz frei, ohne persönliche Dokumente, Downloads oder aktive App-Dateien anzutasten.</value>
+  </data>
+  <data name="Fix.Why.RepairComponentStoreNeedsSource" xml:space="preserve">
+    <value> DISM hat gemeldet, dass der Speicher nicht aus lokalen Dateien repariert werden kann: Dazu ist Windows Update (Internet) oder eine passende Installationsquelle erforderlich.</value>
+  </data>
+  <data name="Fix.Why.RepairSystemFiles" xml:space="preserve">
+    <value>Ersetzt beschädigte oder veränderte geschützte Windows-Dateien durch intakte Kopien aus dem Komponentenspeicher.</value>
+  </data>
+  <data name="Fix.Title.RestartLinuxService" xml:space="preserve">
+    <value>{0} neu starten?</value>
+  </data>
+  <data name="Fix.Why.RestartLinuxService" xml:space="preserve">
+    <value>Startet einen fehlgeschlagenen Dienst erneut. Schlägt er sofort wieder fehl, zeigt das Journal den Grund (journalctl -u {0} -b).</value>
+  </data>
+  <data name="Fix.How.RestartLinuxService" xml:space="preserve">
+    <value>Der Agent führt &apos;systemctl restart -- {0}&apos; aus. Nichts rückgängig zu machen.</value>
+  </data>
+  <data name="Fix.Title.ResetFailedLinuxService" xml:space="preserve">
+    <value>Fehlerstatus von {0} zurücksetzen?</value>
+  </data>
+  <data name="Fix.Why.ResetFailedLinuxService" xml:space="preserve">
+    <value>Setzt den Fehlerstatus von systemd für diesen Dienst zurück, ohne ihn neu zu starten. Nützlich für Oneshot- oder Absturzbericht-Dienste, deren letzter Lauf fehlschlug.</value>
+  </data>
+  <data name="Fix.How.ResetFailedLinuxService" xml:space="preserve">
+    <value>Der Agent führt &apos;systemctl reset-failed -- {0}&apos; aus. Nichts rückgängig zu machen.</value>
+  </data>
+  <data name="Fix.Title.EnableLinuxFirewall" xml:space="preserve">
+    <value>Firewall (ufw) einschalten?</value>
+  </data>
+  <data name="Fix.Why.EnableLinuxFirewall" xml:space="preserve">
+    <value>Blockiert unerwünschte Verbindungen von anderen Computern. Programme auf diesem PC erreichen weiterhin das Internet.</value>
+  </data>
+  <data name="Fix.How.EnableLinuxFirewall" xml:space="preserve">
+    <value>Der Agent führt &apos;ufw --force enable&apos; aus. Für eine SSH-Verbindung zu diesem PC ist &apos;sudo ufw allow ssh&apos; erforderlich. Hier nicht rückgängig machbar: &apos;sudo ufw disable&apos; schaltet sie wieder aus.</value>
+  </data>
+  <data name="Fix.Title.SyncSystemClock" xml:space="preserve">
+    <value>PC-Uhr jetzt synchronisieren?</value>
+  </data>
+  <data name="Fix.Why.SyncSystemClock" xml:space="preserve">
+    <value>Synchronisiert die Systemuhr erneut mit dem Zeitserver des Betriebssystems, damit HTTPS-Websites, 2FA-Codes, Windows Update und die Anmeldung zuverlässig funktionieren.</value>
+  </data>
+  <data name="Fix.How.SyncSystemClockLinux" xml:space="preserve">
+    <value>Der Agent führt &apos;timedatectl set-ntp true&apos; aus. Nichts rückgängig zu machen.</value>
+  </data>
+  <data name="Fix.How.SyncSystemClockWindows" xml:space="preserve">
+    <value>Der Agent führt &apos;w32tm.exe /resync /force&apos; aus. Nichts rückgängig zu machen.</value>
+  </data>
+  <data name="Fix.Title.InstallLinuxDrivers" xml:space="preserve">
+    <value>Empfohlene Linux-Treiber und Firmware installieren?</value>
+  </data>
+  <data name="Fix.Why.InstallLinuxDrivers" xml:space="preserve">
+    <value>Installiert empfohlene Hardwaretreiber über ubuntu-drivers (sofern verfügbar) und aktualisiert das Paket linux-firmware, damit fehlende Treiber und Firmware geladen werden können.</value>
+  </data>
+  <data name="Fix.How.InstallLinuxDrivers" xml:space="preserve">
+    <value>Der Agent führt &apos;ubuntu-drivers install&apos; (falls installiert) sowie &apos;apt-get update&apos; + &apos;apt-get install -y linux-firmware&apos; aus. Nicht rückgängig machbar. Für neu installierte Kerneltreiber ist meist ein Neustart erforderlich.</value>
+  </data>
+  <data name="Fix.Warn.RestartMayBeNeeded" xml:space="preserve">
+    <value>Danach ist möglicherweise ein Neustart erforderlich.</value>
+  </data>
+  <data name="Fix.Title.InstallItem" xml:space="preserve">
+    <value>{0} installieren?</value>
+  </data>
+  <data name="Fix.Why.InstallLinuxTool" xml:space="preserve">
+    <value>Installiert das Diagnosepaket &apos;{0}&apos;, damit diese Linux-Prüfung Hardware-Telemetriedaten auslesen kann.</value>
+  </data>
+  <data name="Fix.How.InstallLinuxTool" xml:space="preserve">
+    <value>Der Root-Agent installiert &apos;{0}&apos; über die Paketverwaltung des Systems (apt-get, dnf, pacman oder zypper). Hier nicht rückgängig machbar.</value>
+  </data>
+  <data name="Fix.Err.NotAllowedLinuxTool" xml:space="preserve">
+    <value>Dieses Paket steht nicht auf der Liste zulässiger Diagnosetools.</value>
+  </data>
+  <data name="Fix.Title.InstallLinuxFirmware" xml:space="preserve">
+    <value>Ausstehende Firmware-Updates installieren (fwupd)?</value>
+  </data>
+  <data name="Fix.Why.InstallLinuxFirmware" xml:space="preserve">
+    <value>Installiert verfügbare UEFI-/BIOS- und Gerätefirmware-Updates vom Linux Vendor Firmware Service (LVFS) über fwupdmgr.</value>
+  </data>
+  <data name="Fix.How.InstallLinuxFirmware" xml:space="preserve">
+    <value>Der Agent führt &apos;fwupdmgr update --assume-yes --no-reboot-check&apos; aus. Firmware-Updates können nicht rückgängig gemacht werden.</value>
+  </data>
+  <data name="Fix.Warn.InstallLinuxFirmware" xml:space="preserve">
+    <value>Lassen Sie den Computer am Netzteil angeschlossen, bis das Update abgeschlossen ist. Manche Firmware-Updates erfordern zum Abschließen einen Neustart.</value>
+  </data>
+  <data name="Fix.Title.InstallLinuxUpdates" xml:space="preserve">
+    <value>Ausstehende Linux-Systemupdates installieren?</value>
+  </data>
+  <data name="Fix.Why.InstallLinuxUpdates" xml:space="preserve">
+    <value>Installiert ausstehende Paket- und Sicherheitsupdates über die Paketverwaltung des Systems (apt-get oder dnf).</value>
+  </data>
+  <data name="Fix.How.InstallLinuxUpdates" xml:space="preserve">
+    <value>Der Root-Agent führt &apos;apt-get update&apos; + nicht-interaktives &apos;apt-get upgrade&apos; (behält vorhandene Konfigurationsdateien) oder &apos;dnf -y upgrade&apos; aus. Nicht rückgängig machbar. Danach ist möglicherweise ein Neustart nötig.</value>
+  </data>
+  <data name="Fix.Err.NotAllowedSetting" xml:space="preserve">
+    <value>Diese Einstellung wird von dieser App nicht geändert.</value>
+  </data>
+  <data name="Fix.Title.RebootToUefiSetup" xml:space="preserve">
+    <value>Jetzt in das UEFI-/BIOS-Setup neu starten?</value>
+  </data>
+  <data name="Fix.Why.RebootToUefiSetup" xml:space="preserve">
+    <value>Startet diesen Computer direkt in das Firmware-Setup neu, damit Sie UEFI Secure Boot aktivieren können.</value>
+  </data>
+  <data name="Fix.How.RebootToUefiSetup" xml:space="preserve">
+    <value>Der Root-Agent führt &apos;systemctl reboot --firmware-setup&apos; aus. Der Computer startet sofort neu und Ihre Remote-Sitzung wird getrennt, bis er wieder in Linux startet.</value>
+  </data>
+  <data name="Fix.Warn.RebootToUefiSetup" xml:space="preserve">
+    <value>Speichern Sie offene Arbeiten, bevor Sie fortfahren. Aktivieren Sie Secure Boot im Firmware-Menü Security/Boot, speichern Sie und beenden Sie das Setup.</value>
+  </data>
+  <data name="Fix.Title.EnableLinuxAutoUpdates" xml:space="preserve">
+    <value>Automatische Sicherheitsupdates aktivieren?</value>
+  </data>
+  <data name="Fix.Why.EnableLinuxAutoUpdates" xml:space="preserve">
+    <value>Installiert und aktiviert automatische Sicherheitsupdates im Hintergrund (unattended-upgrades unter Ubuntu/Debian oder dnf-automatic unter Fedora/RHEL).</value>
+  </data>
+  <data name="Fix.How.EnableLinuxAutoUpdates" xml:space="preserve">
+    <value>Der Root-Agent installiert bei Bedarf das Paket für automatische Updates und aktiviert tägliche Sicherheitsupdates.</value>
+  </data>
+  <data name="Fix.Err.NotAllowedSshSetting" xml:space="preserve">
+    <value>Diese SSH-Einstellung wird von dieser App nicht geändert.</value>
+  </data>
+  <data name="Fix.Why.RepairWindowsSystemFiles" xml:space="preserve">
+    <value>Repariert zuerst den Windows-Komponentenspeicher und prüft und ersetzt dann beschädigte oder veränderte geschützte Windows-Systemdateien.</value>
+  </data>
+  <data name="Fix.Warn.MayNeedRestart" xml:space="preserve">
+    <value>Zum Abschließen ist möglicherweise ein Neustart erforderlich.</value>
+  </data>
+  <data name="Fix.Title.AnalyzeComponentStore" xml:space="preserve">
+    <value>Windows-Komponentenspeicher analysieren?</value>
+  </data>
+  <data name="Fix.Why.AnalyzeComponentStore" xml:space="preserve">
+    <value>Misst den Komponentenspeicher (WinSxS) und meldet, ob eine Bereinigung empfohlen wird.</value>
+  </data>
+  <data name="Fix.How.AnalyzeComponentStore" xml:space="preserve">
+    <value>Führt &apos;dism.exe /English /Online /Cleanup-Image /AnalyzeComponentStore&apos; aus (einige Minuten). Ändert nichts am PC.</value>
+  </data>
+  <data name="Fix.Why.CleanUpComponentStore" xml:space="preserve">
+    <value>Entfernt ältere Versionen von Windows-Komponenten, die durch neuere Updates ersetzt wurden.</value>
+  </data>
+  <data name="Fix.Warn.CleanUpComponentStore" xml:space="preserve">
+    <value>Starten Sie den PC danach neu, bevor Sie den Speicher erneut reparieren.</value>
+  </data>
+  <data name="Fix.Title.RepairComponentStoreFromImage" xml:space="preserve">
+    <value>Windows-Komponentenspeicher aus einem Windows-Image reparieren?</value>
+  </data>
+  <data name="Fix.Why.RepairComponentStoreFromImage" xml:space="preserve">
+    <value>Repariert den Komponentenspeicher aus &apos;{0}&apos; statt über Windows Update, wenn Windows Update die Dateien nicht bereitstellen kann.</value>
+  </data>
+  <data name="Fix.Warn.RepairComponentStoreFromImage" xml:space="preserve">
+    <value>Das Image muss dieselbe Windows-Version und -Edition wie dieser PC haben; eine andere Version schlägt meist fehl.</value>
+  </data>
+  <data name="Fix.Err.NotWindowsImage" xml:space="preserve">
+    <value>Dies ist keine Windows-Imagedatei (.wim oder .esd), die diese App verwenden kann.</value>
+  </data>
+  <data name="Fix.Why.InstallUpdate" xml:space="preserve">
+    <value>Installiert nur dieses eine Update über Windows Update und lässt die übrigen ausstehenden Updates unberührt.</value>
+  </data>
+  <data name="Fix.How.InstallUpdate" xml:space="preserve">
+    <value>Windows lädt das Update bei Bedarf herunter und installiert es. Hier nicht rückgängig machbar.</value>
+  </data>
+  <data name="Fix.Warn.InstallUpdate" xml:space="preserve">
+    <value>Das Update erfordert zum Abschließen möglicherweise einen Neustart. Ein Grafik- oder Netzwerktreiber kann kurz flackern oder das Netzwerk neu verbinden.</value>
+  </data>
+  <data name="Fix.Err.NoUpdateId" xml:space="preserve">
+    <value>Dieses Update hat keine Windows-Update-ID.</value>
+  </data>
+  <data name="Fix.Why.OptimizeSsd" xml:space="preserve">
+    <value>Sendet TRIM-/ReTrim-Optimierungsbefehle an die SSD, damit sie hohe Schreibgeschwindigkeiten beibehalten kann.</value>
+  </data>
+  <data name="Fix.How.OptimizeSsd" xml:space="preserve">
+    <value>Führt &apos;Optimize-Volume -DriveLetter {0} -ReTrim&apos; aus.</value>
+  </data>
+  <data name="Fix.How.NothingWillRun" xml:space="preserve">
+    <value>Es wird nichts ausgeführt.</value>
+  </data>
+  <data name="Fix.Err.NoDriveLetterToOptimize" xml:space="preserve">
+    <value>Dieses Laufwerk hat keinen Laufwerksbuchstaben zum Optimieren.</value>
+  </data>
+  <data name="Fix.Why.EnableStorageSense" xml:space="preserve">
+    <value>Die Windows-Speicheroptimierung bereinigt automatisch temporäre Dateien und alte Papierkorbelemente, damit das Systemlaufwerk nicht unbemerkt vollläuft.</value>
+  </data>
+  <data name="Fix.How.EnableStorageSenseTarget" xml:space="preserve">
+    <value>Setzt HKCU StoragePolicy\01 = 1. {0}</value>
+  </data>
+  <data name="Fix.Warn.EnableStorageSense" xml:space="preserve">
+    <value>Rückgängig stellt die Einstellung für die Speicheroptimierung wieder her, kann aber bereits von Windows gelöschte Dateien nicht wiederherstellen.</value>
+  </data>
+  <data name="Fix.Why.DisableOfficeAddin" xml:space="preserve">
+    <value>{0} lädt dieses Add-In bei jedem Start, und das Laden dauert lange.</value>
+  </data>
+  <data name="Fix.How.DisableOfficeAddin" xml:space="preserve">
+    <value>{0} lädt es für dieses Windows-Konto ab dem nächsten Öffnen von {0} nicht mehr. Seine Schaltflächen und Funktionen verschwinden aus {0}, bis Sie dies rückgängig machen. Das zugehörige Programm bleibt installiert.</value>
+  </data>
+  <data name="Fix.Warn.DisableOfficeAddin" xml:space="preserve">
+    <value>Prüfen Sie zuerst, ob die Person an diesem PC es nicht benötigt.</value>
+  </data>
+  <data name="Fix.Err.NotOfficeAddin" xml:space="preserve">
+    <value>Das ist kein Office-Add-In, das diese App deaktivieren kann.</value>
+  </data>
+  <data name="Fix.Why.ResetMaxProcessorState" xml:space="preserve">
+    <value>Der aktive Energiesparplan begrenzt derzeit den maximalen Leistungszustand des Prozessors im Netzbetrieb auf unter 100 %.</value>
+  </data>
+  <data name="Fix.Title.MovePackageCache" xml:space="preserve">
+    <value>Dev Drive für den {0}-Cache verwenden?</value>
+  </data>
+  <data name="Fix.Why.MovePackageCache" xml:space="preserve">
+    <value>Leitet {0} auf Ihr Dev Drive ({1}) um, damit Paketwiederherstellungen vom Dev-Drive-Leistungsmodus profitieren.</value>
+  </data>
+  <data name="Fix.How.MovePackageCache" xml:space="preserve">
+    <value>Setzt Ihre Benutzerumgebungsvariable {0} auf {1} und erstellt den Ordner. Der vorhandene Cache bleibt auf C: (bei Bedarf über die Speicherbereinigung freigeben). Starten Sie geöffnete Terminals und IDEs neu, damit der neue Pfad wirksam wird. Rückgängig stellt die Umgebungsvariable wieder her oder entfernt sie.</value>
+  </data>
+  <data name="Fix.Err.CacheNotAllowed" xml:space="preserve">
+    <value>Dieses Cache-Ziel steht nicht auf der Zulassungsliste.</value>
+  </data>
+  <data name="Fix.Title.CreateDevDrive" xml:space="preserve">
+    <value>Dauerhaftes Dev Drive erstellen (50 GB ReFS)?</value>
+  </data>
+  <data name="Fix.Why.CreateDevDrive" xml:space="preserve">
+    <value>Erstellt eine dynamisch wachsende 50-GB-ReFS-Dev-Drive-VHDX mit Defender-Leistungsmodus, damit Builds und Paket-Caches schneller laufen.</value>
+  </data>
+  <data name="Fix.How.CreateDevDrive" xml:space="preserve">
+    <value>Bindet über den erhöhten Agent ein dauerhaftes Dev Drive ein und erteilt Ihrem Konto Änderungsrechte. Rückgängig trennt und entfernt die VHDX.</value>
+  </data>
+  <data name="Fix.Warn.CreateDevDrive" xml:space="preserve">
+    <value>Erfordert Windows 11 mit Dev-Drive-Unterstützung und mindestens 50 GB freien Speicherplatz auf dem Systemlaufwerk.</value>
+  </data>
+  <data name="Fix.Title.InstallDotNetSdk" xml:space="preserve">
+    <value>{0} parallel installieren?</value>
+  </data>
+  <data name="Fix.Why.InstallDotNetSdk" xml:space="preserve">
+    <value>Installiert {0} zusätzlich zu Ihren vorhandenen SDKs über winget ({1}).</value>
+  </data>
+  <data name="Fix.How.InstallDotNetSdk" xml:space="preserve">
+    <value>Führt winget install unbeaufsichtigt für das offizielle Microsoft-Paket aus. Vorhandene SDKs bleiben installiert und Repos mit global.json bleiben bei ihrer festgelegten Version.</value>
+  </data>
+  <data name="Fix.Warn.InstallDotNetSdk" xml:space="preserve">
+    <value>Erfordert Internetzugang und winget (App-Installer). Kann später über die installierten Windows-Apps deinstalliert werden.</value>
+  </data>
+  <data name="Fix.Err.DotNetSdkNotAllowed" xml:space="preserve">
+    <value>Dieses .NET-SDK-Paket steht nicht auf der Zulassungsliste.</value>
+  </data>
+  <data name="Fix.Why.EnableSystemProtection" xml:space="preserve">
+    <value>Mit dem Windows-Computerschutz kann Windows vor größeren Updates, Treiberinstallationen oder Reparaturen Wiederherstellungspunkte speichern, damit Sie bei Problemen zurückkehren können.</value>
+  </data>
+  <data name="Fix.Warn.EnableSystemProtection" xml:space="preserve">
+    <value>Windows reserviert automatisch einen kleinen Prozentsatz des Speicherplatzes für Wiederherstellungspunkte.</value>
+  </data>
+  <data name="Fix.Err.InvalidDriveLetter" xml:space="preserve">
+    <value>Das ist kein gültiger Laufwerksbuchstabe.</value>
+  </data>
+  <data name="Fix.Why.EnlargeRestorePointStorage" xml:space="preserve">
+    <value>Windows hat Wiederherstellungspunkte auf {0}: gelöscht oder übersprungen, weil der dafür vorgesehene Speicherplatz voll war. Mehr Platz verhindert, dass sie verworfen werden.</value>
+  </data>
+  <data name="Fix.Warn.FilesUntouched" xml:space="preserve">
+    <value>Dateien und Apps bleiben unberührt.</value>
+  </data>
+  <data name="Fix.Why.CreateRestorePoint" xml:space="preserve">
+    <value>Erstellt vor Änderungen einen Windows-Systemwiederherstellungspunkt („Remote PC Diagnostics“) von Systemdateien und Einstellungen.</value>
+  </data>
+  <data name="Fix.Warn.CreateRestorePoint" xml:space="preserve">
+    <value>Windows überspringt das Erstellen eines weiteren Wiederherstellungspunkts, wenn innerhalb der letzten 24 Stunden bereits einer erstellt wurde.</value>
+  </data>
+  <data name="Fix.Title.UpdateBiosLatest" xml:space="preserve">
+    <value>BIOS auf die neueste Version aktualisieren?</value>
+  </data>
+  <data name="Fix.Title.UpdateBiosVersion" xml:space="preserve">
+    <value>BIOS auf {0} aktualisieren?</value>
+  </data>
+  <data name="Fix.Err.BiosUnavailable" xml:space="preserve">
+    <value>Der BIOS-Update-Dienst ist in dieser Sitzung nicht verfügbar.</value>
+  </data>
+  <data name="Fix.Warn.InstallBiosUpdate" xml:space="preserve">
+    <value>Erfordert Netzstrom. Speichern Sie zuerst offene Arbeiten: Der PC startet selbstständig neu, um die Firmware zu flashen. Schalten Sie den PC während des BIOS-Updates nicht aus und ziehen Sie nicht das Netzteil ab.</value>
+  </data>
+  <data name="Fix.Err.SettingsUnavailable" xml:space="preserve">
+    <value>Das Öffnen der Windows-Einstellungen ist in dieser Sitzung nicht verfügbar.</value>
+  </data>
+  <data name="Fix.Err.SettingsLinkNotAllowed" xml:space="preserve">
+    <value>Dieser Einstellungslink ist nicht zulässig.</value>
+  </data>
+  <data name="Fix.Warn.OpenSettingsRemote" xml:space="preserve">
+    <value>Wird auf dem Bildschirm des Remote-PCs geöffnet (nicht in diesem Browser) und erfordert jemanden am PC zum Abschließen.</value>
+  </data>
+  <data name="Fix.Title.OpenSettingsRemote" xml:space="preserve">
+    <value>{0} auf dem Bildschirm des PCs öffnen?</value>
+  </data>
+  <data name="Fix.Title.OpenSettingsLocal" xml:space="preserve">
+    <value>{0} öffnen?</value>
+  </data>
+  <data name="Fix.Why.OpenSettings" xml:space="preserve">
+    <value>Windows erfordert, dass diese Einstellung direkt im eigenen Einstellungsfenster geändert wird.</value>
+  </data>
+  <data name="Fix.How.OpenSettingsRemote" xml:space="preserve">
+    <value>Öffnet {0} auf dem Desktop des Remote-PCs, damit jemand am PC die Änderung vornehmen (und eine Administratorabfrage bestätigen) kann; führen Sie danach diese Prüfung zur Bestätigung erneut aus.</value>
+  </data>
+  <data name="Fix.How.OpenSettingsLocal" xml:space="preserve">
+    <value>Öffnet {0} auf diesem PC. Nehmen Sie dort die Änderung vor und führen Sie danach diese Prüfung zur Bestätigung erneut aus.</value>
+  </data>
+  <data name="Fix.Err.AudioUnavailable" xml:space="preserve">
+    <value>Audiogeräte können in dieser Sitzung nicht geändert werden.</value>
+  </data>
+  <data name="Fix.Err.AudioPolicyUnavailable" xml:space="preserve">
+    <value>Windows erlaubt dieser App nicht, diese Soundeinstellung auf diesem PC zu ändern. Verwenden Sie stattdessen die Soundeinstellungen.</value>
+  </data>
+  <data name="Fix.Err.NotAudioDevice" xml:space="preserve">
+    <value>Dies ist kein Audiogerät, das diese App ändern kann.</value>
+  </data>
+  <data name="Fix.Title.UnmuteAudio" xml:space="preserve">
+    <value>Stummschaltung von {0} aufheben?</value>
+  </data>
+  <data name="Fix.Why.UnmuteAudioInput" xml:space="preserve">
+    <value>{0} ist stummgeschaltet, daher ist nichts zu hören, was Sie sagen.</value>
+  </data>
+  <data name="Fix.Why.UnmuteAudioOutput" xml:space="preserve">
+    <value>{0} ist stummgeschaltet, daher wird nichts wiedergegeben.</value>
+  </data>
+  <data name="Fix.How.UnmuteAudio" xml:space="preserve">
+    <value>Hebt die Stummschaltung für dieses Gerät auf, genau wie das Lautsprechersymbol in der Taskleiste. Rückgängig schaltet es wieder stumm.</value>
+  </data>
+  <data name="Fix.Title.EvenAudioBalance" xml:space="preserve">
+    <value>Balance von {0} ausgleichen?</value>
+  </data>
+  <data name="Fix.Why.EvenAudioBalance" xml:space="preserve">
+    <value>Eine Seite von {0} ist viel leiser als die andere, sodass es klingen kann, als wäre ein Lautsprecher defekt.</value>
+  </data>
+  <data name="Fix.How.EvenAudioBalance" xml:space="preserve">
+    <value>Stellt den linken und rechten Pegel auf den lauteren der beiden Werte ein, wie die Balance-Regler in den Soundeinstellungen. Rückgängig stellt die alten Pegel wieder her.</value>
+  </data>
+  <data name="Fix.Title.EnableAudio" xml:space="preserve">
+    <value>{0} aktivieren?</value>
+  </data>
+  <data name="Fix.Why.EnableAudio" xml:space="preserve">
+    <value>{0} ist in den Windows-Soundeinstellungen deaktiviert, sodass Apps es nicht verwenden können.</value>
+  </data>
+  <data name="Fix.How.EnableAudio" xml:space="preserve">
+    <value>Aktiviert das Gerät wieder, wie „Aktivieren“ in der Sound-Systemsteuerung. Rückgängig deaktiviert es wieder.</value>
+  </data>
+  <data name="Fix.Title.ResetAudioFormat" xml:space="preserve">
+    <value>Soundformat von {0} zurücksetzen?</value>
+  </data>
+  <data name="Fix.Why.ResetAudioFormat" xml:space="preserve">
+    <value>Das Format von {0} wurde gegenüber dem Treiberstandard geändert, was die Wiedergabe oder Aufnahme verhindern kann.</value>
+  </data>
+  <data name="Fix.How.ResetAudioFormat" xml:space="preserve">
+    <value>Stellt das Standardformat des Treibers wieder her (Registerkarte „Erweitert“ der Sound-Systemsteuerung). Rückgängig stellt das alte Format wieder her.</value>
+  </data>
+  <data name="Fix.Title.RaiseMicLevel" xml:space="preserve">
+    <value>Mikrofonpegel von {0} anheben?</value>
+  </data>
+  <data name="Fix.Title.RaiseVolume" xml:space="preserve">
+    <value>Lautstärke von {0} erhöhen?</value>
+  </data>
+  <data name="Fix.Why.RaiseMicLevel" xml:space="preserve">
+    <value>{0} ist so leise eingestellt, dass andere Sie möglicherweise nicht hören.</value>
+  </data>
+  <data name="Fix.Why.RaiseVolume" xml:space="preserve">
+    <value>{0} ist so leise, dass es stumm wirken kann.</value>
+  </data>
+  <data name="Fix.How.RaiseAudioLevel" xml:space="preserve">
+    <value>Stellt den Pegel auf {0} % ein. Rückgängig stellt den alten Pegel wieder her.</value>
+  </data>
+  <data name="Fix.Title.ChooseMic" xml:space="preserve">
+    <value>Mikrofon auswählen</value>
+  </data>
+  <data name="Fix.Title.ChooseOutput" xml:space="preserve">
+    <value>Ausgabegerät für Ton auswählen</value>
+  </data>
+  <data name="Fix.Why.ChooseMic" xml:space="preserve">
+    <value>Wählen Sie das Mikrofon aus, das Apps verwenden sollen.</value>
+  </data>
+  <data name="Fix.Why.ChooseOutput" xml:space="preserve">
+    <value>Wählen Sie die Lautsprecher oder Kopfhörer aus, über die Apps Ton wiedergeben sollen.</value>
+  </data>
+  <data name="Fix.How.ChooseDefaultAudio" xml:space="preserve">
+    <value>Legt das gewählte Gerät als Windows-Standard fest. Rückgängig macht das vorherige Gerät wieder zum Standard.</value>
+  </data>
+  <data name="Fix.Title.MakeDefaultAudio" xml:space="preserve">
+    <value>{0} als Standard festlegen?</value>
+  </data>
+  <data name="Fix.Why.MakeDefaultInput" xml:space="preserve">
+    <value>Apps nehmen über {0} auf.</value>
+  </data>
+  <data name="Fix.Why.MakeDefaultInputCalls" xml:space="preserve">
+    <value>Apps nehmen über {0} auf, einschließlich Anrufen.</value>
+  </data>
+  <data name="Fix.Why.MakeDefaultOutput" xml:space="preserve">
+    <value>Apps geben Ton über {0} wieder.</value>
+  </data>
+  <data name="Fix.Why.MakeDefaultOutputCalls" xml:space="preserve">
+    <value>Apps geben Ton über {0} wieder, einschließlich Anrufen.</value>
+  </data>
+  <data name="Fix.How.MakeDefaultAudio" xml:space="preserve">
+    <value>Ändert das Windows-Standardgerät. Rückgängig macht das vorherige Gerät wieder zum Standard.</value>
+  </data>
+  <data name="Fix.Title.AudioEnhancementsOff" xml:space="preserve">
+    <value>Audioverbesserungen für {0} ausschalten?</value>
+  </data>
+  <data name="Fix.Title.AudioEnhancementsOn" xml:space="preserve">
+    <value>Audioverbesserungen für {0} einschalten?</value>
+  </data>
+  <data name="Fix.Why.AudioEnhancementsOff" xml:space="preserve">
+    <value>Verbesserungen von Audioherstellern (Equalizer, virtueller Raumklang) können verhindern, dass {0} funktioniert.</value>
+  </data>
+  <data name="Fix.Why.AudioEnhancementsOn" xml:space="preserve">
+    <value>Audioverbesserungen sind für {0} ausgeschaltet.</value>
+  </data>
+  <data name="Fix.How.AudioEnhancementsOff" xml:space="preserve">
+    <value>Schaltet den Schalter „Audioverbesserungen“ des Geräts aus. Rückgängig setzt ihn zurück.</value>
+  </data>
+  <data name="Fix.How.AudioEnhancementsOn" xml:space="preserve">
+    <value>Schaltet den Schalter „Audioverbesserungen“ des Geräts ein. Rückgängig setzt ihn zurück.</value>
+  </data>
+  <data name="Fix.Warn.AudioEnhancements" xml:space="preserve">
+    <value>Manche Geräte klingen ohne Verbesserungen anders.</value>
+  </data>
+  <data name="Fix.Title.UnmuteAudioSession" xml:space="preserve">
+    <value>Stummschaltung von {0} im Lautstärkemixer aufheben?</value>
+  </data>
+  <data name="Fix.Why.UnmuteAudioSession" xml:space="preserve">
+    <value>{0} ist im Lautstärkemixer stummgeschaltet und gibt daher keinen Ton aus.</value>
+  </data>
+  <data name="Fix.How.UnmuteAudioSession" xml:space="preserve">
+    <value>Hebt die Stummschaltung nur für diese App auf. Rückgängig schaltet sie wieder stumm, solange sie läuft.</value>
+  </data>
+  <data name="Fix.Title.StartAudioServices" xml:space="preserve">
+    <value>Windows-Audio starten?</value>
+  </data>
+  <data name="Fix.Why.StartAudioServices" xml:space="preserve">
+    <value>Windows-Audio läuft nicht, daher kann kein Ton wiedergegeben oder aufgenommen werden.</value>
+  </data>
+  <data name="Fix.Title.RestartAudioServices" xml:space="preserve">
+    <value>Windows-Audio neu starten?</value>
+  </data>
+  <data name="Fix.Why.RestartAudioServices" xml:space="preserve">
+    <value>Windows-Audio reagiert nicht, daher können keine Audiogeräte geöffnet werden.</value>
+  </data>
+  <data name="Fix.Warn.RestartAudioServices" xml:space="preserve">
+    <value>Der Ton fällt für einige Sekunden aus, und Apps mit Audiowiedergabe (Anrufe, Musik) müssen möglicherweise neu gestartet werden.</value>
+  </data>
+  <data name="Fix.Title.SetAudioServicesAutomatic" xml:space="preserve">
+    <value>Windows-Audio wieder einschalten?</value>
+  </data>
+  <data name="Fix.Why.SetAudioServicesAutomatic" xml:space="preserve">
+    <value>Ein Windows-Audio-Dienst ist deaktiviert, daher kann kein Ton wiedergegeben werden.</value>
+  </data>
+  <data name="Fix.How.SetAudioServicesAutomatic" xml:space="preserve">
+    <value>Setzt die deaktivierten Windows-Audio-Dienste über den Agent auf Automatisch und startet sie. Rückgängig stellt den vorherigen Starttyp wieder her.</value>
+  </data>
+  <data name="Fix.Title.AllowMicAccess" xml:space="preserve">
+    <value>Mikrofonzugriff einschalten?</value>
+  </data>
+  <data name="Fix.Title.AllowCameraAccess" xml:space="preserve">
+    <value>Kamerazugriff einschalten?</value>
+  </data>
+  <data name="Fix.Why.AllowMicAccess" xml:space="preserve">
+    <value>Windows-Datenschutzeinstellungen hindern Apps daran, das Mikrofon zu verwenden.</value>
+  </data>
+  <data name="Fix.Why.AllowCameraAccess" xml:space="preserve">
+    <value>Windows-Datenschutzeinstellungen hindern Apps daran, die Kamera zu verwenden.</value>
+  </data>
+  <data name="Fix.How.AllowMicAccess" xml:space="preserve">
+    <value>Schaltet die deaktivierten Mikrofonschalter ein: die kontospezifischen hier, den geräteweiten über den Agent. Rückgängig schaltet sie wieder aus.</value>
+  </data>
+  <data name="Fix.How.AllowCameraAccess" xml:space="preserve">
+    <value>Schaltet die deaktivierten Kameraschalter ein: die kontospezifischen hier, den geräteweiten über den Agent. Rückgängig schaltet sie wieder aus.</value>
+  </data>
+  <data name="Fix.Warn.AllowCapturePrivacy" xml:space="preserve">
+    <value>Bereits geöffnete Apps müssen möglicherweise neu gestartet werden.</value>
+  </data>
+  <data name="Fix.Title.CloseAudioHolderPick" xml:space="preserve">
+    <value>App schließen, die das Gerät belegt?</value>
+  </data>
+  <data name="Fix.Why.CloseAudioHolderPick" xml:space="preserve">
+    <value>Eine App hat {0} übernommen, sodass andere Apps es nicht verwenden können.</value>
+  </data>
+  <data name="Fix.How.CloseAudioHolderPick" xml:space="preserve">
+    <value>Wählen Sie die zu schließende App aus. Sie wird sofort beendet, wie bei „Task beenden“.</value>
+  </data>
+  <data name="Fix.Warn.CloseAudioHolderPick" xml:space="preserve">
+    <value>Nicht gespeicherte Arbeiten in dieser App können verloren gehen.</value>
+  </data>
+  <data name="Fix.Title.CloseApp" xml:space="preserve">
+    <value>{0} schließen?</value>
+  </data>
+  <data name="Fix.How.AppCannotBeClosed" xml:space="preserve">
+    <value>Diese App kann von hier aus nicht geschlossen werden.</value>
+  </data>
+  <data name="Fix.Warn.AppProtected" xml:space="preserve">
+    <value>{0} ist geschützt oder keine App, die diese App schließen kann.</value>
+  </data>
+  <data name="Fix.Why.CloseAudioHolder" xml:space="preserve">
+    <value>{0} verwendet {1}, sodass andere Apps es nicht nutzen können.</value>
+  </data>
+  <data name="Fix.How.CloseAudioHolder" xml:space="preserve">
+    <value>{0} Nicht rückgängig machbar.</value>
+  </data>
+  <data name="Fix.Warn.UnsavedWorkLost" xml:space="preserve">
+    <value>Alle nicht gespeicherten Arbeiten in dieser App gehen verloren.</value>
+  </data>
+  <data name="Fix.Title.EndProcess" xml:space="preserve">
+    <value>{0} beenden?</value>
+  </data>
+  <data name="Fix.Why.ProtectedProcess" xml:space="preserve">
+    <value>{0} ist ein wichtiger Windows- oder Diagnoseprozess.</value>
+  </data>
+  <data name="Fix.How.ProtectedProcess" xml:space="preserve">
+    <value>Dieser Prozess kann von hier aus nicht beendet werden.</value>
+  </data>
+  <data name="Fix.Warn.ProtectedProcess" xml:space="preserve">
+    <value>{0} ist durch Windows geschützt und kann nicht beendet werden.</value>
+  </data>
+  <data name="Fix.Why.EndProcess" xml:space="preserve">
+    <value>Schließt alle laufenden Instanzen von &apos;{0}&apos;.</value>
+  </data>
+  <data name="Fix.How.EndProcess" xml:space="preserve">
+    <value>Windows beendet den Prozess sofort, um dessen Arbeitsspeicher- und CPU-Auslastung freizugeben.</value>
+  </data>
+  <data name="Fix.Title.DeleteDuplicates" xml:space="preserve">
+    <value>Doppelte Dateien löschen?</value>
+  </data>
+  <data name="Fix.Err.NoValidDuplicateSet" xml:space="preserve">
+    <value>Es wurde kein gültiger Satz doppelter Dateien angegeben.</value>
+  </data>
+  <data name="Fix.How.NothingWillBeDeleted" xml:space="preserve">
+    <value>Es wird nichts gelöscht.</value>
+  </data>
+  <data name="Fix.Warn.RescanDuplicates" xml:space="preserve">
+    <value>Scannen Sie doppelte Dateien erneut und versuchen Sie es noch einmal.</value>
+  </data>
+  <data name="Fix.Title.RecycleDuplicateOne" xml:space="preserve">
+    <value>1 doppelte Datei in den Papierkorb verschieben?</value>
+  </data>
+  <data name="Fix.Title.RecycleDuplicateMany" xml:space="preserve">
+    <value>{0} doppelte Dateien in den Papierkorb verschieben?</value>
+  </data>
+  <data name="Fix.Why.RecycleDuplicateOneSet" xml:space="preserve">
+    <value>Behalten: {0}. In den Papierkorb: {1}.</value>
+  </data>
+  <data name="Fix.Why.RecycleDuplicateManySets" xml:space="preserve">
+    <value>Verschiebt {0} zusätzliche Kopien aus {1} Duplikatgruppen in den Papierkorb und behält jeweils 1 Originalkopie.</value>
+  </data>
+  <data name="Fix.Warn.RecycleBinNote" xml:space="preserve">
+    <value>Dateien werden in den Papierkorb verschoben, sofern das Laufwerk dies unterstützt; Laufwerke oder Ordner ohne Papierkorb löschen sie möglicherweise dauerhaft.</value>
+  </data>
+  <data name="Fix.Title.DeleteFileGeneric" xml:space="preserve">
+    <value>Datei löschen?</value>
+  </data>
+  <data name="Fix.Title.DeleteFile" xml:space="preserve">
+    <value>{0} löschen?</value>
+  </data>
+  <data name="Fix.Err.NoValidFilePath" xml:space="preserve">
+    <value>Es wurde kein gültiger Dateipfad angegeben.</value>
+  </data>
+  <data name="Fix.Why.RefusedSystemFile" xml:space="preserve">
+    <value>Abgelehnt: {0} ist eine geschützte System- oder virtuelle Datenträgerdatei.</value>
+  </data>
+  <data name="Fix.Warn.FileCannotBeDeleted" xml:space="preserve">
+    <value>Diese Datei kann von hier aus nicht gelöscht werden.</value>
+  </data>
+  <data name="Fix.Why.RefusedProgramFile" xml:space="preserve">
+    <value>Abgelehnt: {0} gehört zu einem installierten Programm.</value>
+  </data>
+  <data name="Fix.Warn.UninstallProgramInstead" xml:space="preserve">
+    <value>Deinstallieren Sie stattdessen das Programm.</value>
+  </data>
+  <data name="Fix.Why.FileNoLongerExists" xml:space="preserve">
+    <value>{0} ist nicht mehr vorhanden.</value>
+  </data>
+  <data name="Fix.Why.RecycleLargeFile" xml:space="preserve">
+    <value>Verschiebt {0}{1} in den Papierkorb.</value>
+  </data>
+  <data name="Fix.How.RecycleLargeFile" xml:space="preserve">
+    <value>Gibt sofort Speicherplatz frei. Bei Bedarf können Sie die Datei aus dem Papierkorb wiederherstellen.</value>
+  </data>
+  <data name="Fix.Err.ActionNotAllowed" xml:space="preserve">
+    <value>Diese Aktion ist nicht zulässig.</value>
+  </data>
+  <data name="Fix.Outcome.Cancelled" xml:space="preserve">
+    <value>Abgebrochen. Windows führt den Vorgang möglicherweise im Hintergrund noch zu Ende.</value>
+  </data>
+  <data name="Fix.Fail.CouldNotCompleteWithHint" xml:space="preserve">
+    <value>&apos;{0}&apos; konnte nicht abgeschlossen werden. {1}</value>
+  </data>
+  <data name="Fix.Fail.CouldNotComplete" xml:space="preserve">
+    <value>&apos;{0}&apos; konnte nicht abgeschlossen werden.</value>
+  </data>
+  <data name="Fix.Err.StillRunning" xml:space="preserve">
+    <value>{0} läuft noch. Warten Sie, bis es abgeschlossen ist, oder brechen Sie es ab.</value>
+  </data>
+  <data name="Fix.Err.UnsupportedAction" xml:space="preserve">
+    <value>Nicht unterstützte Aktion.</value>
+  </data>
+  <data name="Fix.Outcome.RestartedDevice" xml:space="preserve">
+    <value>{0} neu gestartet</value>
+  </data>
+  <data name="Fix.Fail.RestartDevice" xml:space="preserve">
+    <value>{0} konnte nicht neu gestartet werden.</value>
+  </data>
+  <data name="Fix.Fail.RestartDeviceAdmin" xml:space="preserve">
+    <value>{0} konnte nicht neu gestartet werden (Administratorrechte erforderlich).</value>
+  </data>
+  <data name="Fix.Outcome.EnabledDevice" xml:space="preserve">
+    <value>{0} aktiviert</value>
+  </data>
+  <data name="Fix.Fail.EnableDevice" xml:space="preserve">
+    <value>{0} konnte nicht aktiviert werden.</value>
+  </data>
+  <data name="Fix.Fail.EnableDeviceAdmin" xml:space="preserve">
+    <value>{0} konnte nicht aktiviert werden (Administratorrechte erforderlich).</value>
+  </data>
+  <data name="Fix.Fail.ScanHardwareChanges" xml:space="preserve">
+    <value>Suche nach geänderter Hardware fehlgeschlagen.</value>
+  </data>
+  <data name="Fix.Fail.PowerPlan" xml:space="preserve">
+    <value>Der Energiesparplan konnte nicht gewechselt werden.</value>
+  </data>
+  <data name="Fix.Outcome.PowerProfileBalanced" xml:space="preserve">
+    <value>Aktives Energieprofil auf Ausbalanciert umgestellt.</value>
+  </data>
+  <data name="Fix.Fail.PowerProfile" xml:space="preserve">
+    <value>Das Energieprofil konnte nicht gewechselt werden (power-profiles-daemon ist möglicherweise nicht installiert).</value>
+  </data>
+  <data name="Fix.Fail.DisableFastStartup" xml:space="preserve">
+    <value>Schnellstart konnte nicht ausgeschaltet werden (Administratorrechte erforderlich).</value>
+  </data>
+  <data name="Fix.Fail.RestoreFastStartup" xml:space="preserve">
+    <value>Schnellstart konnte nicht wiederhergestellt werden (Administratorrechte erforderlich).</value>
+  </data>
+  <data name="Fix.Outcome.HpBatteryLimited" xml:space="preserve">
+    <value>Akkuladung begrenzt („{0}“ auf „{1}“ gesetzt). Starten Sie den PC neu, damit die Änderung wirksam wird.</value>
+  </data>
+  <data name="Fix.Fail.HpBattery" xml:space="preserve">
+    <value>Die HP-Akkueinstellung konnte nicht geändert werden.</value>
+  </data>
+  <data name="Fix.Fail.DisableSystemProxy" xml:space="preserve">
+    <value>Der Systemproxy konnte nicht deaktiviert werden.</value>
+  </data>
+  <data name="Fix.Fail.SetPublicDns" xml:space="preserve">
+    <value>DNS konnte auf {0} nicht festgelegt werden (Administratorrechte erforderlich).</value>
+  </data>
+  <data name="Fix.Fail.ResetDhcpDns" xml:space="preserve">
+    <value>DNS konnte auf {0} nicht zurückgesetzt werden (Administratorrechte erforderlich).</value>
+  </data>
+  <data name="Fix.Err.NotServiceName" xml:space="preserve">
+    <value>Das ist kein Dienstname.</value>
+  </data>
+  <data name="Fix.Outcome.ClearedFailedService" xml:space="preserve">
+    <value>Fehlerstatus für {0} zurückgesetzt.</value>
+  </data>
+  <data name="Fix.Fail.ClearFailedService" xml:space="preserve">
+    <value>Fehlerstatus für {0} konnte nicht zurückgesetzt werden.</value>
+  </data>
+  <data name="Fix.Outcome.FirewallEnabled" xml:space="preserve">
+    <value>Firewall wurde eingeschaltet.</value>
+  </data>
+  <data name="Fix.Fail.FirewallEnable" xml:space="preserve">
+    <value>Die Firewall (ufw) ließ sich nicht einschalten.</value>
+  </data>
+  <data name="Fix.Outcome.ClockSyncLinux" xml:space="preserve">
+    <value>NTP-Zeitsynchronisierung aktiviert.</value>
+  </data>
+  <data name="Fix.Fail.ClockSyncLinux" xml:space="preserve">
+    <value>NTP-Zeitsynchronisierung konnte nicht aktiviert werden.</value>
+  </data>
+  <data name="Fix.Outcome.ClockSyncWindows" xml:space="preserve">
+    <value>Windows-Uhr synchronisiert.</value>
+  </data>
+  <data name="Fix.Fail.ClockSyncWindows" xml:space="preserve">
+    <value>Die Windows-Uhr konnte nicht synchronisiert werden.</value>
+  </data>
+  <data name="Fix.Fail.LinuxSysctl" xml:space="preserve">
+    <value>{0} konnte nicht angewendet werden (Root-Agent erforderlich).</value>
+  </data>
+  <data name="Fix.Err.NotLinuxSysctl" xml:space="preserve">
+    <value>Das ist keine Linux-sysctl-Einstellung, die diese App ändert.</value>
+  </data>
+  <data name="Fix.Fail.WakeTimer" xml:space="preserve">
+    <value>Geplante Aufgabe &apos;{0}&apos; konnte nicht aktualisiert werden (Administratorrechte erforderlich).</value>
+  </data>
+  <data name="Fix.Fail.OptimizeSsd" xml:space="preserve">
+    <value>{0} konnte nicht optimiert werden (Administratorrechte erforderlich).</value>
+  </data>
+  <data name="Fix.Fail.EnableSystemProtection" xml:space="preserve">
+    <value>Computerschutz konnte auf {0}: nicht eingeschaltet werden (Administratorrechte erforderlich).</value>
+  </data>
+  <data name="Fix.Fail.CreateRestorePoint" xml:space="preserve">
+    <value>Auf {0}: konnte kein Wiederherstellungspunkt erstellt werden (Administratorrechte erforderlich).</value>
+  </data>
+  <data name="Fix.Outcome.RestorePointSkipped" xml:space="preserve">
+    <value>Windows hat das Erstellen eines neuen Wiederherstellungspunkts übersprungen (innerhalb der letzten 24 Stunden wurde möglicherweise bereits einer erstellt oder das Speicherlimit ist voll).</value>
+  </data>
+  <data name="Fix.Outcome.RestorePointCreated" xml:space="preserve">
+    <value>Systemwiederherstellungspunkt auf {0}: erstellt („Remote PC Diagnostics“).</value>
+  </data>
+  <data name="Fix.Fail.EnlargeRestorePointStorage" xml:space="preserve">
+    <value>Für Wiederherstellungspunkte auf {0}: konnte nicht mehr Speicherplatz bereitgestellt werden (Administratorrechte erforderlich).</value>
+  </data>
+  <data name="Fix.Outcome.RestorePointStorageGrown" xml:space="preserve">
+    <value>Wiederherstellungspunkte auf {0}: können jetzt bis zu {1} nutzen (zuvor {2}).</value>
+  </data>
+  <data name="Fix.Outcome.RestorePointStorageAlreadyLarge" xml:space="preserve">
+    <value>Wiederherstellungspunkte auf {0}: können bereits {1} nutzen, daher wurde nichts geändert. Wenn Windows sie weiterhin löscht, war das Laufwerk zu stark ausgelastet oder ist fast voll.</value>
+  </data>
+  <data name="Fix.Outcome.RestorePointStorageGrownSimple" xml:space="preserve">
+    <value>Wiederherstellungspunkten auf {0}: mehr Speicherplatz zugewiesen.</value>
+  </data>
+  <data name="Change.RestorePointStorageGrown" xml:space="preserve">
+    <value>Wiederherstellungspunkte auf {0}: können bis zu {1} % des Laufwerks nutzen (zuvor {2})</value>
+  </data>
+  <data name="Fix.Err.PickAppToCloseFirst" xml:space="preserve">
+    <value>Wählen Sie zuerst die zu schließende App aus.</value>
+  </data>
+  <data name="Fix.Err.ProcessProtectedCannotClose" xml:space="preserve">
+    <value>{0} ist geschützt und kann nicht geschlossen werden.</value>
+  </data>
+  <data name="Fix.Err.ProcessNotUsingAudio" xml:space="preserve">
+    <value>{0} verwendet das Audiogerät nicht mehr und blieb daher geöffnet. Führen Sie die Sound-Prüfung erneut aus.</value>
+  </data>
+  <data name="Fix.Err.DotNetSdkOnly10And11" xml:space="preserve">
+    <value>Nur Microsoft.DotNet.SDK.10 und Microsoft.DotNet.SDK.11 sind zulässig.</value>
+  </data>
+  <data name="Fix.Outcome.DotNetSdkInstalled" xml:space="preserve">
+    <value>{0} unbeaufsichtigt parallel installiert ({1}).</value>
+  </data>
+  <data name="Fix.Fail.DotNetSdkInstall" xml:space="preserve">
+    <value>{0} konnte über den Agent nicht unbeaufsichtigt installiert werden.</value>
+  </data>
+  <data name="Fix.Err.DevDriveAdminRequired" xml:space="preserve">
+    <value>Zum Erstellen eines dauerhaften Dev Drive ist der Administrator-Agent erforderlich.</value>
+  </data>
+  <data name="Fix.Fail.DevDriveCreate" xml:space="preserve">
+    <value>Dauerhaftes Dev Drive konnte nicht erstellt werden.</value>
+  </data>
+  <data name="Change.CreatedDevDrive" xml:space="preserve">
+    <value>Dauerhaftes Dev Drive erstellt ({0})</value>
+  </data>
+  <data name="Fix.Outcome.DevDriveCreated" xml:space="preserve">
+    <value>Dauerhaftes Dev Drive auf {0} erstellt und eingebunden ({1} GB dynamisches ReFS).</value>
+  </data>
+  <data name="Fix.Err.RegistryUnavailable" xml:space="preserve">
+    <value>Registrierungseinstellungen sind in dieser Sitzung nicht verfügbar.</value>
+  </data>
+  <data name="Fix.Fail.StorageSenseVerify" xml:space="preserve">
+    <value>Die Einstellung für die Windows-Speicheroptimierung konnte nach dem Schreiben nicht bestätigt werden.</value>
+  </data>
+  <data name="Change.StorageSenseOn" xml:space="preserve">
+    <value>Windows-Speicheroptimierung eingeschaltet</value>
+  </data>
+  <data name="Fix.Outcome.StorageSenseOn" xml:space="preserve">
+    <value>Die Windows-Speicheroptimierung ist jetzt eingeschaltet (vorhandener Zeitplan und Bereinigungsoptionen wurden beibehalten).</value>
+  </data>
+  <data name="Fix.Fail.StorageSenseEnable" xml:space="preserve">
+    <value>Speicheroptimierung konnte nicht eingeschaltet werden: {0}</value>
+  </data>
+  <data name="Fix.Outcome.OfficeAddinAlreadyOff" xml:space="preserve">
+    <value>{0} ist bereits ausgeschaltet.</value>
+  </data>
+  <data name="Fix.Fail.OfficeAddinNotKept" xml:space="preserve">
+    <value>Windows hat die Einstellung nicht übernommen, sodass {0} weiterhin aktiv ist (Ihre Organisation verwaltet möglicherweise Office-Add-Ins).</value>
+  </data>
+  <data name="Change.OfficeAddinOff" xml:space="preserve">
+    <value>{0} für dieses Konto ausgeschaltet</value>
+  </data>
+  <data name="Fix.Outcome.OfficeAddinOff" xml:space="preserve">
+    <value>{0} ist für dieses Konto ausgeschaltet. Schließen und öffnen Sie {1} erneut, um den Unterschied zu sehen. Rückgängig schaltet es wieder ein.</value>
+  </data>
+  <data name="Fix.Fail.OfficeAddinOff" xml:space="preserve">
+    <value>{0} konnte nicht ausgeschaltet werden: {1}</value>
+  </data>
+  <data name="Fix.Err.MaxProcessorLocked" xml:space="preserve">
+    <value>Der maximale Leistungszustand des Prozessors ist durch Gruppenrichtlinien gesperrt und kann nicht geändert werden.</value>
+  </data>
+  <data name="Fix.Err.ActivePowerSchemeUnknown" xml:space="preserve">
+    <value>Der aktive Windows-Energiesparplan konnte nicht ermittelt werden.</value>
+  </data>
+  <data name="Change.MaxProcessorStateReset" xml:space="preserve">
+    <value>Maximalen Prozessorzustand im Netzbetrieb auf 100 % gesetzt (zuvor {0} %)</value>
+  </data>
+  <data name="Change.MaxProcessorStatePartial" xml:space="preserve">
+    <value>Teilweise Änderung des maximalen Prozessorzustands im Netzbetrieb (zuvor {0} %, gemessen {1} %)</value>
+  </data>
+  <data name="Fix.Err.PackageCacheNotAllowed" xml:space="preserve">
+    <value>Dieses Paket-Cache-Ziel steht nicht auf der Zulassungsliste.</value>
+  </data>
+  <data name="Fix.Fail.EnvVarVerify" xml:space="preserve">
+    <value>{0} konnte nach dem Schreiben nicht überprüft werden.</value>
+  </data>
+  <data name="Change.EnvVarSet" xml:space="preserve">
+    <value>{0} auf {1} gesetzt</value>
+  </data>
+  <data name="Fix.Outcome.PackageCacheMoved" xml:space="preserve">
+    <value>{0} auf {1} gesetzt. Starten Sie geöffnete Terminals und IDEs neu, damit der neue Cache-Pfad wirksam wird.</value>
+  </data>
+  <data name="Fix.Fail.EnvVarUpdate" xml:space="preserve">
+    <value>{0} konnte nicht aktualisiert werden: {1}</value>
+  </data>
+  <data name="Fix.Outcome.OpenedSettingsRemote" xml:space="preserve">
+    <value>{0} wurde auf dem Bildschirm des Remote-PCs geöffnet. Lassen Sie jemanden am PC die Änderung vornehmen und führen Sie danach diese Prüfung erneut aus.</value>
+  </data>
+  <data name="Fix.Outcome.OpenedSettingsLocal" xml:space="preserve">
+    <value>{0} wurde auf diesem PC geöffnet. Nehmen Sie dort die Änderung vor und führen Sie danach diese Prüfung erneut aus.</value>
+  </data>
+  <data name="Fix.Progress.CheckingBios" xml:space="preserve">
+    <value>Aktuelle BIOS-Version und Herstellerkatalog werden geprüft…</value>
+  </data>
+  <data name="Fix.Outcome.BiosUpToDate" xml:space="preserve">
+    <value>Das BIOS ist bereits auf dem neuesten Stand.</value>
+  </data>
+  <data name="Fix.Err.NoBiosUpdate" xml:space="preserve">
+    <value>Es ist kein installierbares BIOS-Update verfügbar.</value>
+  </data>
+  <data name="Fix.Err.BiosVersionChanged" xml:space="preserve">
+    <value>Das angebotene BIOS-Update hat sich seit der Prüfung von {0} auf {1} geändert. Es wurde nichts installiert. Führen Sie BIOS &amp; Firmware erneut aus und bestätigen Sie die neue Version.</value>
+  </data>
+  <data name="Fix.Outcome.BiosStaged" xml:space="preserve">
+    <value>BIOS-Update auf {0} vorbereitet.</value>
+  </data>
+  <data name="Fix.Fail.BiosFailed" xml:space="preserve">
+    <value>BIOS-Update fehlgeschlagen.</value>
+  </data>
+  <data name="Fix.Progress.BiosStagedSchedulingRestart" xml:space="preserve">
+    <value>BIOS-Update vorbereitet. Der Neustart zum Anwenden wird geplant…</value>
+  </data>
+  <data name="Fix.Title.RestartForBios" xml:space="preserve">
+    <value>Neustart zum Abschließen des BIOS-Updates</value>
+  </data>
+  <data name="Fix.Outcome.BiosRestartScheduleFailed" xml:space="preserve">
+    <value>{0} Der Neustart konnte nicht geplant werden ({1}). Starten Sie den PC neu, um das BIOS-Update abzuschließen.</value>
+  </data>
+  <data name="Fix.Outcome.BiosRemoteReconnect" xml:space="preserve">
+    <value>Diese Remote-Sitzung verbindet sich selbstständig neu, sobald sich Windows wieder anmeldet.</value>
+  </data>
+  <data name="Fix.Outcome.BiosLocalReopen" xml:space="preserve">
+    <value>Remote PC Diagnostics öffnet sich nach der Anmeldung erneut.</value>
+  </data>
+  <data name="Fix.Outcome.BiosRestartScheduled" xml:space="preserve">
+    <value>{0} Der PC startet in 60 Sekunden neu, um es anzuwenden. Schalten Sie ihn nicht aus und trennen Sie ihn nicht vom Strom. {1}</value>
+  </data>
+  <data name="Fix.Err.WakeHubNotAllowed" xml:space="preserve">
+    <value>Das Deaktivieren der Aufweckfunktion für einen USB-Hub, Controller oder ein Verbundgerät ist nicht zulässig.</value>
+  </data>
+  <data name="Fix.Fail.ReadWakeDevices" xml:space="preserve">
+    <value>Es konnte nicht ermittelt werden, welche Geräte diesen PC wecken können.</value>
+  </data>
+  <data name="Fix.Outcome.DeviceAlreadyCantWake" xml:space="preserve">
+    <value>{0} kann den PC bereits nicht mehr wecken.</value>
+  </data>
+  <data name="Fix.Outcome.DeviceWakeDisabled" xml:space="preserve">
+    <value>{0} weckt den PC nicht mehr aus dem Energiesparmodus.</value>
+  </data>
+  <data name="Fix.Fail.DisableDeviceWake" xml:space="preserve">
+    <value>{0} konnte nicht daran gehindert werden, den PC zu wecken (Administratorrechte erforderlich).</value>
+  </data>
+  <data name="Fix.Fail.SecurityFix" xml:space="preserve">
+    <value>{0} konnte nicht geändert werden (Windows hat die Änderung abgelehnt; Manipulationsschutz oder eine Organisationsrichtlinie blockiert sie möglicherweise).</value>
+  </data>
+  <data name="Fix.Outcome.RestartedLinuxService" xml:space="preserve">
+    <value>{0} neu gestartet.</value>
+  </data>
+  <data name="Fix.Fail.RestartLinuxService" xml:space="preserve">
+    <value>{0} wurde nicht gestartet. Ursache prüfen: journalctl -u {0} -b</value>
+  </data>
+  <data name="Fix.Outcome.CleanRestartComment" xml:space="preserve">
+    <value>Remote PC Diagnostics: Sauberer Neustart in 60 Sekunden geplant. Die Sitzung wird nach der Anmeldung automatisch fortgesetzt.</value>
+  </data>
+  <data name="Fix.Fail.ToolDidNotRun" xml:space="preserve">
+    <value>{0} wurde nicht ausgeführt.</value>
+  </data>
+  <data name="Fix.Fail.ToolExitCode" xml:space="preserve">
+    <value>{0} wurde mit Code {1} beendet.</value>
+  </data>
+  <data name="Fix.Outcome.CleanRestartBaseline" xml:space="preserve">
+    <value> Ausgangswert vor dem Neustart erfasst ({0} bei {1} Prozessen); Remote PC Diagnostics startet nach der Anmeldung automatisch neu und protokolliert die Ressourcenreduzierung im Verlauf.</value>
+  </data>
+  <data name="Fix.Outcome.CleanRestartRelaunch" xml:space="preserve">
+    <value> Remote PC Diagnostics startet nach der Anmeldung automatisch wieder in derselben Sitzung und protokolliert die Ressourcenreduzierung im Verlauf.</value>
+  </data>
+  <data name="Fix.Outcome.CleanRestartScheduled" xml:space="preserve">
+    <value>Sauberer Neustart in 60 Sekunden geplant.</value>
+  </data>
+  <data name="Fix.Outcome.CancelRestartOk" xml:space="preserve">
+    <value>Der geplante Neustart wurde abgebrochen und der Eintrag zum automatischen Fortsetzen nach dem Neustart entfernt.</value>
+  </data>
+  <data name="Fix.Fail.CancelRestartNone" xml:space="preserve">
+    <value>Es war kein geplanter Neustart zum Abbrechen aktiv.</value>
+  </data>
+  <data name="Fix.Outcome.PnpUtilReboot" xml:space="preserve">
+    <value>{0} Starten Sie den PC zum Abschließen neu.</value>
+  </data>
+  <data name="Fix.Fail.PnpUtilExit" xml:space="preserve">
+    <value>{0} (pnputil-Exitcode {1}).</value>
+  </data>
+  <data name="Fix.Fail.EndProcess" xml:space="preserve">
+    <value>{0} konnte nicht geschlossen werden (es wurde möglicherweise bereits beendet oder läuft mit Administratorrechten und der Agent ist nicht verbunden).</value>
+  </data>
+  <data name="Fix.Outcome.ClosedProcessFreed" xml:space="preserve">
+    <value>{0} geschlossen ({1} RAM freigegeben).</value>
+  </data>
+  <data name="Fix.Outcome.ClosedProcess" xml:space="preserve">
+    <value>{0} geschlossen.</value>
+  </data>
+  <data name="Fix.Fail.FlushDns" xml:space="preserve">
+    <value>Der DNS-Cache konnte nicht geleert oder die IP-Konfiguration nicht erneuert werden.</value>
+  </data>
+  <data name="Fix.Outcome.ClosedProcessesPrefix" xml:space="preserve">
+    <value>{0} geschlossen. </value>
+  </data>
+  <data name="Fix.Fail.WindowsUpdateRead" xml:space="preserve">
+    <value>Windows-Update-Ergebnisse für {0}-Updates konnten nicht gelesen werden.</value>
+  </data>
+  <data name="Fix.Fail.WindowsUpdateCheckWithWhy" xml:space="preserve">
+    <value>Windows Update konnte nicht auf {0}-Updates geprüft werden: {1}</value>
+  </data>
+  <data name="Fix.Fail.WindowsUpdateCheck" xml:space="preserve">
+    <value>Windows Update konnte nicht auf {0}-Updates geprüft werden.</value>
+  </data>
+  <data name="Fix.Fail.WindowsUpdateFoundFailed" xml:space="preserve">
+    <value>{0} {1}-Update(s) gefunden ({2}), aber Windows konnte sie nicht installieren{3}. Versuchen Sie es erneut unter Einstellungen &gt; Windows Update.</value>
+  </data>
+  <data name="Fix.Outcome.WindowsUpdateTriggered" xml:space="preserve">
+    <value>{0} verfügbare(s) {1}-Update(s) gefunden ({2}) und Windows-Update-Suche/-Download gestartet.</value>
+  </data>
+  <data name="Fix.Fail.InstallUpdateAsk" xml:space="preserve">
+    <value>Windows Update konnte nicht angewiesen werden, {0} zu installieren.</value>
+  </data>
+  <data name="Fix.Fail.InstallUpdateRead" xml:space="preserve">
+    <value>Die Antwort von Windows Update für {0} konnte nicht gelesen werden.</value>
+  </data>
+  <data name="Fix.Fail.InstallUpdateError" xml:space="preserve">
+    <value>Windows Update konnte {0} nicht installieren: {1}</value>
+  </data>
+  <data name="Fix.Fail.InstallUpdateGone" xml:space="preserve">
+    <value>Windows Update bietet {0} nicht mehr an. Es ist möglicherweise bereits installiert oder wurde durch ein neueres Update ersetzt. Führen Sie die Prüfung erneut aus.</value>
+  </data>
+  <data name="Fix.Outcome.InstalledSingleUpdate" xml:space="preserve">
+    <value>{0} installiert.</value>
+  </data>
+  <data name="Fix.Fail.InstallUpdateFailed" xml:space="preserve">
+    <value>Windows konnte {0} nicht installieren{1} Versuchen Sie es erneut unter Einstellungen &gt; Windows Update.</value>
+  </data>
+  <data name="Fix.Fail.InstallUpdateDownload" xml:space="preserve">
+    <value>Windows konnte {0} nicht herunterladen. Prüfen Sie die Internetverbindung und versuchen Sie es erneut.</value>
+  </data>
+  <data name="Fix.Err.LinuxDriversOnlyLinux" xml:space="preserve">
+    <value>Die Installation von Linux-Treibern ist nur unter Linux verfügbar.</value>
+  </data>
+  <data name="Fix.Fail.LinuxDriversNoTool" xml:space="preserve">
+    <value>Auf diesem Computer wurden weder ubuntu-drivers noch apt-get gefunden.</value>
+  </data>
+  <data name="Fix.Outcome.LinuxDriversNomodeset" xml:space="preserve">
+    <value> Hinweis: Dieser PC wurde mit &apos;nomodeset&apos; gestartet, was das Laden des Intel-/AMD-/NVIDIA-Grafiktreibers verhindert, bis es aus GRUB (/etc/default/grub) entfernt wird.</value>
+  </data>
+  <data name="Fix.Outcome.LinuxDriversRestart" xml:space="preserve">
+    <value> Starten Sie den PC neu, damit neu installierte Treiber oder Firmware geladen werden können.</value>
+  </data>
+  <data name="Fix.Err.LinuxToolOnlyLinux" xml:space="preserve">
+    <value>Die Installation von Linux-Tools ist nur unter Linux verfügbar.</value>
+  </data>
+  <data name="Fix.Err.LinuxToolNotAllowed" xml:space="preserve">
+    <value>Das Paket &apos;{0}&apos; steht nicht auf der Liste zulässiger Diagnosetools.</value>
+  </data>
+  <data name="Fix.Outcome.LinuxToolInstalled" xml:space="preserve">
+    <value>{0} installiert. Führen Sie die Prüfung erneut aus, um Laufwerks-Selbsttests auszulesen.</value>
+  </data>
+  <data name="Fix.Fail.LinuxToolInstallVia" xml:space="preserve">
+    <value>{0} konnte nicht über {1} installiert werden</value>
+  </data>
+  <data name="Fix.Fail.LinuxNoPackageManager" xml:space="preserve">
+    <value>Es wurde keine unterstützte Linux-Paketverwaltung (apt-get, dnf, pacman, zypper) zum Installieren von {0} gefunden.</value>
+  </data>
+  <data name="Fix.Err.LinuxFirmwareOnlyLinux" xml:space="preserve">
+    <value>Linux-Firmware-Updates (fwupd) sind nur unter Linux verfügbar.</value>
+  </data>
+  <data name="Fix.Err.FwupdmgrNotInstalled" xml:space="preserve">
+    <value>fwupdmgr ist auf diesem Computer nicht installiert.</value>
+  </data>
+  <data name="Fix.Fail.AgentNotConnected" xml:space="preserve">
+    <value>Der Agent ist nicht verbunden. {0}</value>
+  </data>
+  <data name="Fix.Fail.FirmwareTimedOut" xml:space="preserve">
+    <value>Zeitüberschreitung beim Firmware-Update oder es konnte nicht gestartet werden.</value>
+  </data>
+  <data name="Fix.Outcome.FirmwareUpToDate" xml:space="preserve">
+    <value>Die Firmware ist bereits auf dem neuesten Stand.</value>
+  </data>
+  <data name="Fix.Fail.FirmwareFailed" xml:space="preserve">
+    <value>Firmware-Update fehlgeschlagen ({0}).</value>
+  </data>
+  <data name="Fix.Fail.FirmwareDidNotCompleteWithDetail" xml:space="preserve">
+    <value>Firmware-Update wurde nicht abgeschlossen: {0}</value>
+  </data>
+  <data name="Fix.Fail.FirmwareDidNotComplete" xml:space="preserve">
+    <value>Firmware-Update wurde nicht abgeschlossen (fwupdmgr hat einen Fehler gemeldet).</value>
+  </data>
+  <data name="Fix.Outcome.FirmwareStaged" xml:space="preserve">
+    <value>Firmware-Update über fwupd vorbereitet. Starten Sie den Computer am Netzteil angeschlossen neu, um die Installation abzuschließen.</value>
+  </data>
+  <data name="Fix.Outcome.FirmwareInstalled" xml:space="preserve">
+    <value>Firmware-Update über fwupd installiert.</value>
+  </data>
+  <data name="Fix.Fail.FirmwareNotApplied" xml:space="preserve">
+    <value>Firmware-Update wurde von fwupdmgr nicht angewendet: {0}</value>
+  </data>
+  <data name="Fix.Fail.FirmwareNoConfirmation" xml:space="preserve">
+    <value>fwupdmgr wurde beendet, ohne die Installation eines Firmware-Updates zu bestätigen.</value>
+  </data>
+  <data name="Fix.Err.LinuxUpdatesOnlyLinux" xml:space="preserve">
+    <value>Linux-Systemupdates sind nur unter Linux verfügbar.</value>
+  </data>
+  <data name="Fix.Outcome.LinuxUpdatesRestartKernel" xml:space="preserve">
+    <value> Starten Sie den PC neu, um Kernel-/Systemupdates fertigzustellen.</value>
+  </data>
+  <data name="Fix.Fail.AptRefresh" xml:space="preserve">
+    <value>Die Paketlisten konnten nicht aktualisiert werden (apt-get update)</value>
+  </data>
+  <data name="Fix.Fail.AptUpgrade" xml:space="preserve">
+    <value>Ausstehende Updates konnten nicht über apt-get installiert werden</value>
+  </data>
+  <data name="Fix.Outcome.DnfUpgraded" xml:space="preserve">
+    <value>Ausstehende dnf-Updates installiert.</value>
+  </data>
+  <data name="Fix.Outcome.LinuxUpdatesRestart" xml:space="preserve">
+    <value> Starten Sie den PC neu, um das Anwenden der Updates abzuschließen.</value>
+  </data>
+  <data name="Fix.Fail.DnfUpgrade" xml:space="preserve">
+    <value>Ausstehende Updates konnten nicht über dnf installiert werden</value>
+  </data>
+  <data name="Fix.Fail.NoAptOrDnf" xml:space="preserve">
+    <value>Auf diesem Computer wurden weder apt-get noch dnf gefunden.</value>
+  </data>
+  <data name="Fix.Err.UefiRebootOnlyLinux" xml:space="preserve">
+    <value>Der Neustart in das UEFI-Setup über systemctl ist nur unter Linux verfügbar.</value>
+  </data>
+  <data name="Fix.Outcome.UefiRebooting" xml:space="preserve">
+    <value>Neustart in das UEFI-/BIOS-Firmware-Setup. Aktivieren Sie Secure Boot, speichern Sie und beenden Sie das Setup.</value>
+  </data>
+  <data name="Fix.Fail.UefiReboot" xml:space="preserve">
+    <value>Neustart in das UEFI-Setup nicht möglich (die Firmware unterstützt möglicherweise kein OsIndications)</value>
+  </data>
+  <data name="Fix.Err.LinuxAutoUpdatesOnlyLinux" xml:space="preserve">
+    <value>Automatische Linux-Sicherheitsupdates sind nur unter Linux verfügbar.</value>
+  </data>
+  <data name="Fix.Fail.InstallUnattendedUpgrades" xml:space="preserve">
+    <value>unattended-upgrades konnte nicht über apt-get installiert werden</value>
+  </data>
+  <data name="Fix.Outcome.EnabledUnattendedUpgrades" xml:space="preserve">
+    <value>Automatische Sicherheitsupdates aktiviert (unattended-upgrades).</value>
+  </data>
+  <data name="Fix.Fail.EnableAutoUpdates" xml:space="preserve">
+    <value>Automatische Sicherheitsupdates konnten nicht aktiviert werden (Root-Agent erforderlich).</value>
+  </data>
+  <data name="Fix.Fail.InstallDnfAutomatic" xml:space="preserve">
+    <value>dnf-automatic konnte nicht über dnf installiert werden</value>
+  </data>
+  <data name="Fix.Outcome.EnabledDnfAutomatic" xml:space="preserve">
+    <value>Automatische Sicherheitsupdates aktiviert (dnf-automatic).</value>
+  </data>
+  <data name="Fix.Fail.EnableDnfTimer" xml:space="preserve">
+    <value>dnf-automatic.timer konnte nicht aktiviert werden</value>
+  </data>
+  <data name="Fix.Err.LinuxSshOnlyLinux" xml:space="preserve">
+    <value>Linux-SSH-Härtung ist nur unter Linux verfügbar.</value>
+  </data>
+  <data name="Fix.Err.NotLinuxSshSetting" xml:space="preserve">
+    <value>Das ist keine SSH-Einstellung, die diese App ändert.</value>
+  </data>
+  <data name="Fix.Fail.LinuxSshApply" xml:space="preserve">
+    <value>{0} konnte nicht angewendet werden (Root-Agent erforderlich).</value>
+  </data>
+  <data name="Fix.Outcome.SshSavedForStart" xml:space="preserve">
+    <value>{0} Die Einstellung wurde gespeichert und wird wirksam, sobald der SSH-Dienst startet.</value>
+  </data>
+  <data name="Fix.Fail.SshReload" xml:space="preserve">
+    <value>{0} SSH-Einstellungen wurden geschrieben, aber sshd konnte nicht neu geladen werden: {1}</value>
+  </data>
+  <data name="Fix.Outcome.AptUpgradedGeneric" xml:space="preserve">
+    <value>Ausstehende apt-Updates installiert.</value>
+  </data>
+  <data name="Fix.Outcome.EverythingUpToDate" xml:space="preserve">
+    <value>Alles ist bereits auf dem neuesten Stand.</value>
+  </data>
+  <data name="Fix.Outcome.NoUpdatesInstalledYet" xml:space="preserve">
+    <value>Es konnten noch keine Updates installiert werden.</value>
+  </data>
+  <data name="Fix.Outcome.AptRetrySkipped" xml:space="preserve">
+    <value> Einige Pakete waren auf dem Updateserver noch nicht verfügbar und wurden übersprungen – versuchen Sie es später erneut.</value>
+  </data>
+  <data name="Fix.Fail.CleanTemp" xml:space="preserve">
+    <value>Temporäre Dateien konnten nicht bereinigt werden.</value>
+  </data>
+  <data name="Fix.Err.NoValidDuplicates" xml:space="preserve">
+    <value>Es wurden keine gültigen doppelten Dateien angegeben.</value>
+  </data>
+  <data name="Fix.Err.ProtectedSystemFile" xml:space="preserve">
+    <value>Geschützte System- und virtuelle Datenträgerdateien (.vhdx) können von hier aus nicht gelöscht werden.</value>
+  </data>
+  <data name="Fix.Err.InstalledProgramFile" xml:space="preserve">
+    <value>Diese Datei gehört zu einem installierten Programm. Deinstallieren Sie stattdessen das Programm.</value>
+  </data>
+  <data name="Fix.Err.FileNoLongerExists" xml:space="preserve">
+    <value>Datei ist nicht mehr vorhanden: {0}</value>
+  </data>
+  <data name="Fix.Fail.DeleteLargeFile" xml:space="preserve">
+    <value>{0} konnte nicht gelöscht werden.</value>
+  </data>
+  <data name="Fix.Fail.DeleteLargeFileWithErr" xml:space="preserve">
+    <value>{0} konnte nicht gelöscht werden: {1}</value>
+  </data>
+  <data name="Fix.Outcome.RecycledLargeFile" xml:space="preserve">
+    <value>{0} in den Papierkorb verschoben ({1} freigegeben).</value>
+  </data>
+  <data name="Fix.Err.VendorUrlNotAllowed" xml:space="preserve">
+    <value>Diese URL für das Herstellertreiberpaket stammt nicht von einem zugelassenen Hersteller.</value>
+  </data>
+  <data name="Fix.Fail.VendorCatalogVerify" xml:space="preserve">
+    <value>Der Treiberkatalog von {0} konnte auf diesem PC nicht überprüft werden; es wurde nichts installiert.</value>
+  </data>
+  <data name="Fix.Progress.VendorCatalogCheckingBatch" xml:space="preserve">
+    <value>Treiberkatalog von {0} wird vor der Installation von {1} Paket(en) geprüft…</value>
+  </data>
+  <data name="Fix.Fail.VendorCatalogVerifyBeforeWithWhy" xml:space="preserve">
+    <value>Der Treiberkatalog von {0} konnte vor der Installation nicht überprüft werden ({1}); es wurde nichts installiert.</value>
+  </data>
+  <data name="Fix.Fail.VendorCatalogReadBefore" xml:space="preserve">
+    <value>Der Treiberkatalog von {0} konnte vor der Installation nicht gelesen werden; es wurde nichts installiert.</value>
+  </data>
+  <data name="Fix.Fail.VendorCatalogWrongVendor" xml:space="preserve">
+    <value>Der Treiberkatalog dieses PCs gilt für {0}, nicht für {1}; es wurde nichts installiert.</value>
+  </data>
+  <data name="Fix.Progress.VendorCatalogCheckingPkg" xml:space="preserve">
+    <value>{0}Katalog von {1} wird nach {2} durchsucht…</value>
+  </data>
+  <data name="Fix.Fail.VendorCatalogVerifyPkgWithWhy" xml:space="preserve">
+    <value>{0} konnte im Katalog von {1} nicht überprüft werden ({2}); es wurde nichts installiert.</value>
+  </data>
+  <data name="Fix.Fail.VendorCatalogVerifyPkg" xml:space="preserve">
+    <value>{0} konnte im Katalog von {1} nicht überprüft werden; es wurde nichts installiert.</value>
+  </data>
+  <data name="Fix.Fail.VendorCatalogWrongVendorPkg" xml:space="preserve">
+    <value>Der Katalog dieses PCs gilt für {0}, nicht für {1}; es wurde nichts installiert.</value>
+  </data>
+  <data name="Fix.Outcome.VendorSkippedNoHw" xml:space="preserve">
+    <value>{0} übersprungen: Hardware für {1} ist auf diesem PC nicht vorhanden; es wurde nichts installiert.</value>
+  </data>
+  <data name="Fix.Outcome.VendorAlreadyUpToDate" xml:space="preserve">
+    <value>{0} von {1} ist bereits auf dem neuesten Stand (installiert: {2}); es wurde nichts installiert.</value>
+  </data>
+  <data name="Fix.Fail.VendorNoLongerOffered" xml:space="preserve">
+    <value>Paket {0} wird im Katalog von {1} für dieses Modell nicht mehr als neueres Update angeboten; es wurde nichts installiert.</value>
+  </data>
+  <data name="Fix.Outcome.VendorSkippedFirmware" xml:space="preserve">
+    <value>{0} übersprungen: Firmware- und BIOS-Pakete müssen über das BIOS-Update installiert werden.</value>
+  </data>
+  <data name="Fix.Progress.VendorDownloading" xml:space="preserve">
+    <value>{0}{1} von {2} wird heruntergeladen und geprüft…</value>
+  </data>
+  <data name="Fix.Fail.VendorDownload" xml:space="preserve">
+    <value>{0} von {1} konnte nicht heruntergeladen oder überprüft werden.</value>
+  </data>
+  <data name="Fix.Fail.VendorStagingRead" xml:space="preserve">
+    <value>Das Ergebnis der Bereitstellungsprüfung für {0} konnte nicht gelesen werden.</value>
+  </data>
+  <data name="Fix.Progress.VendorVerifiedInstalling" xml:space="preserve">
+    <value>{0}{1}-Signatur bestätigt{2}. Unbeaufsichtigtes Installationsprogramm wird ausgeführt…</value>
+  </data>
+  <data name="Fix.Fail.VendorInstallerExit" xml:space="preserve">
+    <value>{0}-Treiberinstallationsprogramm für {1} fehlgeschlagen (Exitcode {2}).</value>
+  </data>
+  <data name="Fix.Outcome.VendorAlreadyInstalled" xml:space="preserve">
+    <value>{0} von {1} ist bereits installiert; Windows hat den aktuellen Treiber beibehalten.</value>
+  </data>
+  <data name="Fix.Progress.VendorRescanning" xml:space="preserve">
+    <value>{0}Suche nach geänderter Hardware…</value>
+  </data>
+  <data name="Fix.Progress.VendorVerifyingVersion" xml:space="preserve">
+    <value>{0}Installierte Treiberversion für {1} wird geprüft…</value>
+  </data>
+  <data name="Fix.Fail.VendorVersionUnchanged" xml:space="preserve">
+    <value>Das Installationsprogramm für {0} wurde mit {1} beendet, aber die installierte Version blieb {2} (erwartet: {3}).</value>
+  </data>
+  <data name="Fix.Outcome.VendorInstalledVerReboot" xml:space="preserve">
+    <value>{0} ({1}, Exitcode {2}) von {3} installiert. Starten Sie Windows neu, um den Treiber fertig anzuwenden.</value>
+  </data>
+  <data name="Fix.Outcome.VendorInstalledVerNoReboot" xml:space="preserve">
+    <value>{0} ({1}, Exitcode {2}) von {3} installiert und Hardware neu gescannt (kein Neustart erforderlich).</value>
+  </data>
+  <data name="Fix.Outcome.VendorInstalledReboot" xml:space="preserve">
+    <value>{0} (Exitcode {1}) von {2} installiert. Starten Sie Windows neu, um den Treiber fertig anzuwenden.</value>
+  </data>
+  <data name="Fix.Outcome.VendorInstalledNoReboot" xml:space="preserve">
+    <value>{0} (Exitcode {1}) von {2} installiert und Hardware neu gescannt.</value>
+  </data>
 </root>

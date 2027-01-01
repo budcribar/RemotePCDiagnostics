@@ -4013,4 +4013,1378 @@
   <data name="Wsl.ShutdownConfirm" xml:space="preserve">
     <value>要关闭此电脑上的 Linux (WSL) 吗？这会关闭其中运行的所有内容（包括 Docker），未保存的工作将丢失。使用它的 Claude 或 Codex 任务会停止，直到它再次启动。</value>
   </data>
+  <data name="Fix.Note.AdminRequired" xml:space="preserve">
+    <value>需要管理员权限。</value>
+  </data>
+  <data name="Fix.Note.AdminRequiredWith" xml:space="preserve">
+    <value>需要管理员权限。{0}</value>
+  </data>
+  <data name="Fix.Why.CheckDriverUpdates" xml:space="preserve">
+    <value>在 Windows 更新中搜索此电脑待安装的硬件驱动程序更新。</value>
+  </data>
+  <data name="Fix.How.CheckDriverUpdates" xml:space="preserve">
+    <value>如果有可用的驱动程序更新，Windows 将下载并安装它们（如果需要确认，则打开“可选驱动程序更新”）。</value>
+  </data>
+  <data name="Fix.Warn.DriverDisplayNetwork" xml:space="preserve">
+    <value>安装显示或网络驱动程序可能会导致屏幕短暂闪烁或网络重新连接。</value>
+  </data>
+  <data name="Fix.Title.DownloadInstall" xml:space="preserve">
+    <value>下载并安装 {0}？</value>
+  </data>
+  <data name="Fix.Title.DownloadUpdate" xml:space="preserve">
+    <value>下载并更新 {0}？</value>
+  </data>
+  <data name="Fix.Title.DownloadReinstall" xml:space="preserve">
+    <value>下载并重新安装 {0}？</value>
+  </data>
+  <data name="Fix.Title.ReinstallVendorDriver" xml:space="preserve">
+    <value>重新安装厂商驱动程序？</value>
+  </data>
+  <data name="Fix.Why.ReinstallVendorDriverInstall" xml:space="preserve">
+    <value>从 {1} 下载官方驱动程序包 {0}，在提权后的 Agent 中验证其数字签名，执行静默安装，并重新扫描硬件。</value>
+  </data>
+  <data name="Fix.Why.ReinstallVendorDriverUpdate" xml:space="preserve">
+    <value>从 {1} 下载官方驱动程序包 {0}，在提权后的 Agent 中验证其数字签名，执行静默更新，并重新扫描硬件。</value>
+  </data>
+  <data name="Fix.Why.ReinstallVendorDriverReinstall" xml:space="preserve">
+    <value>从 {1} 下载官方驱动程序包 {0}，在提权后的 Agent 中验证其数字签名，执行静默重新安装，并重新扫描硬件。</value>
+  </data>
+  <data name="Fix.How.ReinstallVendorDriver" xml:space="preserve">
+    <value>用电脑制造商提供的干净副本替换缺失、过时或未完全安装的驱动程序文件。绝不会自动重启电脑。</value>
+  </data>
+  <data name="Fix.Warn.VendorDriver" xml:space="preserve">
+    <value>安装显示、网络或输入驱动程序可能会导致短暂闪烁或重新连接。完成后可能需要重启。</value>
+  </data>
+  <data name="Fix.Err.UnsupportedVendorDriver" xml:space="preserve">
+    <value>不支持的厂商驱动程序包。</value>
+  </data>
+  <data name="Fix.Title.InstallVendorDriverBatchOne" xml:space="preserve">
+    <value>安装来自 {0} 的 1 个驱动程序更新？</value>
+  </data>
+  <data name="Fix.Title.InstallVendorDriverBatchMany" xml:space="preserve">
+    <value>安装来自 {1} 的全部 {0} 个驱动程序更新？</value>
+  </data>
+  <data name="Fix.Title.InstallVendorDrivers" xml:space="preserve">
+    <value>安装厂商驱动程序？</value>
+  </data>
+  <data name="Fix.Why.InstallVendorDriverBatchOne" xml:space="preserve">
+    <value>下载、验证并静默安装 1 个 {0} 驱动程序包：{1}。</value>
+  </data>
+  <data name="Fix.Why.InstallVendorDriverBatchMany" xml:space="preserve">
+    <value>逐个下载、验证并静默安装 {0} 个 {1} 驱动程序包：{2}。</value>
+  </data>
+  <data name="Fix.Err.UnsupportedVendorDriverBatch" xml:space="preserve">
+    <value>不支持的厂商驱动程序批量目标。</value>
+  </data>
+  <data name="Fix.Why.CloseAndRetryWindowsUpdates" xml:space="preserve">
+    <value>在扫描并安装 Windows 更新之前关闭 {0}。</value>
+  </data>
+  <data name="Fix.How.CloseAndRetryWindowsUpdates" xml:space="preserve">
+    <value>停止可能占用失败更新的运行中应用，然后运行 Windows 更新。</value>
+  </data>
+  <data name="Fix.Warn.CloseAndRetryWindowsUpdates" xml:space="preserve">
+    <value>继续前请保存这些应用中打开的工作。某些更新可能仍需要重启。</value>
+  </data>
+  <data name="Fix.Why.CheckWindowsUpdates" xml:space="preserve">
+    <value>在 Windows 更新中搜索待安装的安全和质量更新。</value>
+  </data>
+  <data name="Fix.How.CheckWindowsUpdates" xml:space="preserve">
+    <value>Windows 将扫描待安装的更新并开始下载和安装。</value>
+  </data>
+  <data name="Fix.Warn.WindowsUpdatesRestart" xml:space="preserve">
+    <value>部分更新在安装完成后可能需要重启。</value>
+  </data>
+  <data name="Fix.Why.RestartDevice" xml:space="preserve">
+    <value>通过 pnputil 在设备管理器中重置硬件设备“{0}”。</value>
+  </data>
+  <data name="Fix.How.RestartDevice" xml:space="preserve">
+    <value>Windows 将在不重启电脑的情况下停止并重新启动该设备驱动程序。</value>
+  </data>
+  <data name="Fix.Warn.RestartDevice" xml:space="preserve">
+    <value>如果这是网络或显示设备，可能会短暂断开连接或闪烁。</value>
+  </data>
+  <data name="Fix.Why.EnableDevice" xml:space="preserve">
+    <value>通过 pnputil 在设备管理器中重新启用已禁用的设备“{0}”。</value>
+  </data>
+  <data name="Fix.How.EnableDevice" xml:space="preserve">
+    <value>Windows 将启用该设备并加载其驱动程序。</value>
+  </data>
+  <data name="Fix.Why.ScanHardwareChanges" xml:space="preserve">
+    <value>在整个系统中触发即插即用设备重新扫描。</value>
+  </data>
+  <data name="Fix.How.ScanHardwareChanges" xml:space="preserve">
+    <value>Windows 将检查所有总线，以查找新连接或已重置的硬件设备。</value>
+  </data>
+  <data name="Fix.Why.SetBalancedPowerPlan" xml:space="preserve">
+    <value>此电脑当前正在使用限制 CPU 频率的节能电源计划。</value>
+  </data>
+  <data name="Fix.How.SetBalancedPowerPlan" xml:space="preserve">
+    <value>Windows 将立即激活标准的“平衡”电源计划，使处理器在需要时可以全速运行。</value>
+  </data>
+  <data name="Fix.Why.LimitBatteryCharge" xml:space="preserve">
+    <value>此电脑长期插电保持 100% 电量，会加快电池损耗。HP BIOS 可在约 80% 时停止充电。</value>
+  </data>
+  <data name="Fix.How.LimitBatteryCharge" xml:space="preserve">
+    <value>将 HP BIOS 设置“{0}”更改为“{1}”。下次重启后生效；撤销将恢复原值。</value>
+  </data>
+  <data name="Fix.Warn.LimitBatteryCharge" xml:space="preserve">
+    <value>如果设置了 BIOS 设置密码，则无法更改：请改为在启动时按 F10 进入 BIOS 设置修改。</value>
+  </data>
+  <data name="Fix.Err.NotHpBatterySetting" xml:space="preserve">
+    <value>这不是此应用可以更改的 HP 电池设置。</value>
+  </data>
+  <data name="Fix.Title.CancelScheduledRestart" xml:space="preserve">
+    <value>取消计划的重启？</value>
+  </data>
+  <data name="Fix.Why.CancelScheduledRestart" xml:space="preserve">
+    <value>中止待执行的 Windows 定时关机或重启，并清除重启后自动恢复条目。</value>
+  </data>
+  <data name="Fix.How.CancelScheduledRestart" xml:space="preserve">
+    <value>运行 &apos;shutdown /a&apos; 并移除待执行的登录任务，使电脑保持开机状态。</value>
+  </data>
+  <data name="Fix.Why.DisableWakeTimer" xml:space="preserve">
+    <value>计划任务“{0}”设置了唤醒计时器，可以将此电脑从睡眠中唤醒。</value>
+  </data>
+  <data name="Fix.Err.NotWakeTimerTask" xml:space="preserve">
+    <value>这不是此应用可以更改的计划任务路径。</value>
+  </data>
+  <data name="Fix.Warn.DisableSystemProxy" xml:space="preserve">
+    <value>如果此电脑位于需要代理服务器的企业网络中，禁用代理可能会阻止访问网页。</value>
+  </data>
+  <data name="Fix.How.FlushDnsAndRenewIp" xml:space="preserve">
+    <value>运行 &apos;ipconfig /flushdns&apos; 和 &apos;ipconfig /renew&apos;。</value>
+  </data>
+  <data name="Fix.Warn.FlushDnsRemote" xml:space="preserve">
+    <value>正在远程模式下运行：续订 IP 租约可能会使此远程会话短暂暂停几秒钟。</value>
+  </data>
+  <data name="Fix.How.SetPublicDns" xml:space="preserve">
+    <value>更新此适配器上的 IPv4 DNS 服务器地址。</value>
+  </data>
+  <data name="Fix.Why.ResetDhcpDnsCurrent" xml:space="preserve">
+    <value>上次检查时 {0} 上的当前 DNS 服务器：{1}。</value>
+  </data>
+  <data name="Fix.Why.ResetDhcpDns" xml:space="preserve">
+    <value>在适配器“{0}”上恢复自动 DNS 设置。</value>
+  </data>
+  <data name="Fix.Title.ScheduleCleanRestartRemote" xml:space="preserve">
+    <value>计划在 60 秒后干净重启电脑（并自动恢复此远程会话）？</value>
+  </data>
+  <data name="Fix.Title.ScheduleCleanRestart" xml:space="preserve">
+    <value>计划在 60 秒后干净重启电脑？</value>
+  </data>
+  <data name="Fix.How.ScheduleCleanRestartRemote" xml:space="preserve">
+    <value>电脑重启并重新登录后，Remote PC Diagnostics 将自动重新连接到此远程会话链接，重新测量正在运行的资源，并在历史记录中记录内存和进程减少情况。</value>
+  </data>
+  <data name="Fix.How.ScheduleCleanRestartLocal" xml:space="preserve">
+    <value>电脑重启并重新登录后，Remote PC Diagnostics 将自动重新启动，重新测量正在运行的资源，并在历史记录中记录内存和进程减少情况。</value>
+  </data>
+  <data name="Fix.Warn.ScheduleCleanRestartRemote" xml:space="preserve">
+    <value>远程模式：Windows 重启期间连接将暂停，用户重新登录后自动恢复。请确保保存所有未保存的文档。</value>
+  </data>
+  <data name="Fix.Warn.ScheduleCleanRestartLocal" xml:space="preserve">
+    <value>重启前请确保保存所有未保存的文档。</value>
+  </data>
+  <data name="Fix.Why.DisableDeviceWake" xml:space="preserve">
+    <value>“{0}”被允许将此电脑从睡眠中唤醒。包里碰到的鼠标或网络适配器经常会自行唤醒电脑并耗尽电池。</value>
+  </data>
+  <data name="Fix.Err.NotWakeDevice" xml:space="preserve">
+    <value>这不是此应用可以更改的设备名称。</value>
+  </data>
+  <data name="Fix.Why.CleanTempLinux" xml:space="preserve">
+    <value>删除 /tmp 和 /var/tmp 中未锁定的临时文件（超过 24 小时），并清空回收站（~/.local/share/Trash）。</value>
+  </data>
+  <data name="Fix.Why.CleanTempWindows" xml:space="preserve">
+    <value>删除 %TEMP% 和 C:\Windows\Temp 中未锁定的临时文件（超过 24 小时），并清空回收站。</value>
+  </data>
+  <data name="Fix.How.CleanTemp" xml:space="preserve">
+    <value>在不触及个人文档、下载内容或正在使用的应用文件的情况下释放磁盘空间。</value>
+  </data>
+  <data name="Fix.Why.RepairComponentStoreNeedsSource" xml:space="preserve">
+    <value> DISM 报告无法从本地文件修复存储：这需要 Windows 更新（互联网）或匹配的安装源。</value>
+  </data>
+  <data name="Fix.Why.RepairSystemFiles" xml:space="preserve">
+    <value>用组件存储中的完好副本替换损坏或被更改的受保护 Windows 文件。</value>
+  </data>
+  <data name="Fix.Title.RestartLinuxService" xml:space="preserve">
+    <value>重启 {0}？</value>
+  </data>
+  <data name="Fix.Why.RestartLinuxService" xml:space="preserve">
+    <value>重新启动失败的服务。如果立即再次失败，日志会显示原因（journalctl -u {0} -b）。</value>
+  </data>
+  <data name="Fix.How.RestartLinuxService" xml:space="preserve">
+    <value>Agent 将运行 &apos;systemctl restart -- {0}&apos;。无需撤销。</value>
+  </data>
+  <data name="Fix.Title.ResetFailedLinuxService" xml:space="preserve">
+    <value>清除 {0} 的失败状态？</value>
+  </data>
+  <data name="Fix.Why.ResetFailedLinuxService" xml:space="preserve">
+    <value>清除 systemd 中该服务的失败状态而不重启它。适用于上次运行失败的一次性服务或崩溃报告服务。</value>
+  </data>
+  <data name="Fix.How.ResetFailedLinuxService" xml:space="preserve">
+    <value>Agent 将运行 &apos;systemctl reset-failed -- {0}&apos;。无需撤销。</value>
+  </data>
+  <data name="Fix.Title.EnableLinuxFirewall" xml:space="preserve">
+    <value>开启防火墙（ufw）？</value>
+  </data>
+  <data name="Fix.Why.EnableLinuxFirewall" xml:space="preserve">
+    <value>阻止来自其他电脑的未经请求的连接。此电脑上的程序仍可正常访问互联网。</value>
+  </data>
+  <data name="Fix.How.EnableLinuxFirewall" xml:space="preserve">
+    <value>Agent 将运行 &apos;ufw --force enable&apos;。通过 ssh 远程连接此电脑需要运行 &apos;sudo ufw allow ssh&apos;。此处无法撤销：运行 &apos;sudo ufw disable&apos; 可关闭。</value>
+  </data>
+  <data name="Fix.Title.SyncSystemClock" xml:space="preserve">
+    <value>立即同步电脑时钟？</value>
+  </data>
+  <data name="Fix.Why.SyncSystemClock" xml:space="preserve">
+    <value>将系统时钟与操作系统时间服务器重新同步，以确保 HTTPS 网站、双重验证码、Windows 更新和登录正常运行。</value>
+  </data>
+  <data name="Fix.How.SyncSystemClockLinux" xml:space="preserve">
+    <value>Agent 将运行 &apos;timedatectl set-ntp true&apos;。无需撤销。</value>
+  </data>
+  <data name="Fix.How.SyncSystemClockWindows" xml:space="preserve">
+    <value>Agent 将运行 &apos;w32tm.exe /resync /force&apos;。无需撤销。</value>
+  </data>
+  <data name="Fix.Title.InstallLinuxDrivers" xml:space="preserve">
+    <value>安装推荐的 Linux 驱动程序和固件？</value>
+  </data>
+  <data name="Fix.Why.InstallLinuxDrivers" xml:space="preserve">
+    <value>通过 ubuntu-drivers（如可用）安装推荐的硬件驱动程序，并更新 linux-firmware 软件包以加载缺失的设备驱动和固件。</value>
+  </data>
+  <data name="Fix.How.InstallLinuxDrivers" xml:space="preserve">
+    <value>Agent 将运行 &apos;ubuntu-drivers install&apos;（如果已安装）以及 &apos;apt-get update&apos; + &apos;apt-get install -y linux-firmware&apos;。无法撤销。通常需要重启以加载新安装的内核驱动。</value>
+  </data>
+  <data name="Fix.Warn.RestartMayBeNeeded" xml:space="preserve">
+    <value>之后可能需要重启。</value>
+  </data>
+  <data name="Fix.Title.InstallItem" xml:space="preserve">
+    <value>安装 {0}？</value>
+  </data>
+  <data name="Fix.Why.InstallLinuxTool" xml:space="preserve">
+    <value>安装诊断软件包“{0}”，以便此 Linux 检查读取硬件遥测数据。</value>
+  </data>
+  <data name="Fix.How.InstallLinuxTool" xml:space="preserve">
+    <value>root Agent 将使用系统包管理器（apt-get、dnf、pacman 或 zypper）安装“{0}”。此处无法撤销。</value>
+  </data>
+  <data name="Fix.Err.NotAllowedLinuxTool" xml:space="preserve">
+    <value>此软件包不在允许的诊断工具列表中。</value>
+  </data>
+  <data name="Fix.Title.InstallLinuxFirmware" xml:space="preserve">
+    <value>安装待安装的固件更新（fwupd）？</value>
+  </data>
+  <data name="Fix.Why.InstallLinuxFirmware" xml:space="preserve">
+    <value>使用 fwupdmgr 从 Linux 厂商固件服务（LVFS）安装可用的 UEFI/BIOS 和设备固件更新。</value>
+  </data>
+  <data name="Fix.How.InstallLinuxFirmware" xml:space="preserve">
+    <value>Agent 将运行 &apos;fwupdmgr update --assume-yes --no-reboot-check&apos;。固件更新无法撤销。</value>
+  </data>
+  <data name="Fix.Warn.InstallLinuxFirmware" xml:space="preserve">
+    <value>在更新完成前请保持电脑接通交流电源。部分固件更新需要重启才能完成安装。</value>
+  </data>
+  <data name="Fix.Title.InstallLinuxUpdates" xml:space="preserve">
+    <value>安装等待中的 Linux 系统更新？</value>
+  </data>
+  <data name="Fix.Why.InstallLinuxUpdates" xml:space="preserve">
+    <value>使用系统包管理器（apt-get 或 dnf）安装等待中的软件包和安全更新。</value>
+  </data>
+  <data name="Fix.How.InstallLinuxUpdates" xml:space="preserve">
+    <value>root Agent 将运行 &apos;apt-get update&apos; 加非交互式 &apos;apt-get upgrade&apos;（保留现有配置文件）或 &apos;dnf -y upgrade&apos;。无法撤销。之后可能需要重启。</value>
+  </data>
+  <data name="Fix.Err.NotAllowedSetting" xml:space="preserve">
+    <value>这不是此应用会更改的设置。</value>
+  </data>
+  <data name="Fix.Title.RebootToUefiSetup" xml:space="preserve">
+    <value>立即重启进入 UEFI / BIOS 设置？</value>
+  </data>
+  <data name="Fix.Why.RebootToUefiSetup" xml:space="preserve">
+    <value>直接将此电脑重启进入固件设置界面，以便您启用 UEFI 安全启动（Secure Boot）。</value>
+  </data>
+  <data name="Fix.How.RebootToUefiSetup" xml:space="preserve">
+    <value>root Agent 将运行 &apos;systemctl reboot --firmware-setup&apos;。电脑将立即重启，您的远程会话将断开，直到重新启动进入 Linux。</value>
+  </data>
+  <data name="Fix.Warn.RebootToUefiSetup" xml:space="preserve">
+    <value>继续前请保存所有打开的工作。在固件的 Security/Boot 菜单中启用 Secure Boot，然后保存并退出。</value>
+  </data>
+  <data name="Fix.Title.EnableLinuxAutoUpdates" xml:space="preserve">
+    <value>启用自动安全更新？</value>
+  </data>
+  <data name="Fix.Why.EnableLinuxAutoUpdates" xml:space="preserve">
+    <value>安装并开启后台自动安全更新（Ubuntu/Debian 上为 unattended-upgrades，Fedora/RHEL 上为 dnf-automatic）。</value>
+  </data>
+  <data name="Fix.How.EnableLinuxAutoUpdates" xml:space="preserve">
+    <value>如果缺少自动更新软件包，root Agent 将进行安装并启用每日安全更新。</value>
+  </data>
+  <data name="Fix.Err.NotAllowedSshSetting" xml:space="preserve">
+    <value>这不是此应用会更改的 SSH 设置。</value>
+  </data>
+  <data name="Fix.Why.RepairWindowsSystemFiles" xml:space="preserve">
+    <value>先修复 Windows 组件存储，然后扫描并替换损坏或被更改的受保护 Windows 系统文件。</value>
+  </data>
+  <data name="Fix.Warn.MayNeedRestart" xml:space="preserve">
+    <value>完成后可能需要重启。</value>
+  </data>
+  <data name="Fix.Title.AnalyzeComponentStore" xml:space="preserve">
+    <value>分析 Windows 组件存储？</value>
+  </data>
+  <data name="Fix.Why.AnalyzeComponentStore" xml:space="preserve">
+    <value>测量组件存储（WinSxS）并报告是否建议进行清理。</value>
+  </data>
+  <data name="Fix.How.AnalyzeComponentStore" xml:space="preserve">
+    <value>运行 &apos;dism.exe /English /Online /Cleanup-Image /AnalyzeComponentStore&apos;（需几分钟）。不会更改电脑上的任何内容。</value>
+  </data>
+  <data name="Fix.Why.CleanUpComponentStore" xml:space="preserve">
+    <value>移除已被较新更新替换的旧版 Windows 组件。</value>
+  </data>
+  <data name="Fix.Warn.CleanUpComponentStore" xml:space="preserve">
+    <value>请在之后重启电脑，然后再尝试修复存储。</value>
+  </data>
+  <data name="Fix.Title.RepairComponentStoreFromImage" xml:space="preserve">
+    <value>从 Windows 映像修复 Windows 组件存储？</value>
+  </data>
+  <data name="Fix.Why.RepairComponentStoreFromImage" xml:space="preserve">
+    <value>当 Windows 更新没有所需文件时，从“{0}”而不是 Windows 更新修复组件存储。</value>
+  </data>
+  <data name="Fix.Warn.RepairComponentStoreFromImage" xml:space="preserve">
+    <value>映像必须与此电脑的 Windows 版本和版本类型相同；其他版本通常会失败。</value>
+  </data>
+  <data name="Fix.Err.NotWindowsImage" xml:space="preserve">
+    <value>这不是此应用可以使用的 Windows 映像文件（.wim 或 .esd）。</value>
+  </data>
+  <data name="Fix.Why.InstallUpdate" xml:space="preserve">
+    <value>从 Windows 更新仅安装这一项更新，不影响其他待安装的更新。</value>
+  </data>
+  <data name="Fix.How.InstallUpdate" xml:space="preserve">
+    <value>Windows 将按需下载并安装该更新。此处无法撤销。</value>
+  </data>
+  <data name="Fix.Warn.InstallUpdate" xml:space="preserve">
+    <value>该更新可能需要重启才能完成。显示或网络驱动程序可能会导致屏幕短暂闪烁或网络重新连接。</value>
+  </data>
+  <data name="Fix.Err.NoUpdateId" xml:space="preserve">
+    <value>此更新没有 Windows 更新 ID。</value>
+  </data>
+  <data name="Fix.Why.OptimizeSsd" xml:space="preserve">
+    <value>向固态硬盘发送 TRIM / ReTrim 优化命令，以保持最佳写入速度。</value>
+  </data>
+  <data name="Fix.How.OptimizeSsd" xml:space="preserve">
+    <value>运行 &apos;Optimize-Volume -DriveLetter {0} -ReTrim&apos;。</value>
+  </data>
+  <data name="Fix.How.NothingWillRun" xml:space="preserve">
+    <value>不会执行任何操作。</value>
+  </data>
+  <data name="Fix.Err.NoDriveLetterToOptimize" xml:space="preserve">
+    <value>此驱动器没有可优化的盘符。</value>
+  </data>
+  <data name="Fix.Why.EnableStorageSense" xml:space="preserve">
+    <value>Windows 存储感知会自动清理临时文件和旧的回收站项目，防止系统盘在不知不觉中填满。</value>
+  </data>
+  <data name="Fix.How.EnableStorageSenseTarget" xml:space="preserve">
+    <value>设置 HKCU StoragePolicy\01 = 1。{0}</value>
+  </data>
+  <data name="Fix.Warn.EnableStorageSense" xml:space="preserve">
+    <value>撤销会恢复存储感知设置，但无法恢复 Windows 已删除的文件。</value>
+  </data>
+  <data name="Fix.Why.DisableOfficeAddin" xml:space="preserve">
+    <value>{0} 每次打开时都会加载此加载项，且加载缓慢。</value>
+  </data>
+  <data name="Fix.How.DisableOfficeAddin" xml:space="preserve">
+    <value>下次打开 {0} 时，将不再为此 Windows 账户加载该加载项。在您撤销之前，其按钮和功能不会出现在 {0} 中。它所属的程序仍保留已安装状态。</value>
+  </data>
+  <data name="Fix.Warn.DisableOfficeAddin" xml:space="preserve">
+    <value>请先确认使用此电脑的人不需要它。</value>
+  </data>
+  <data name="Fix.Err.NotOfficeAddin" xml:space="preserve">
+    <value>这不是此应用可以关闭的 Office 加载项。</value>
+  </data>
+  <data name="Fix.Why.ResetMaxProcessorState" xml:space="preserve">
+    <value>当前活动的电源计划将接通电源时的最大处理器状态限制在 100% 以下。</value>
+  </data>
+  <data name="Fix.Title.MovePackageCache" xml:space="preserve">
+    <value>将 Dev Drive 用于 {0} 缓存？</value>
+  </data>
+  <data name="Fix.Why.MovePackageCache" xml:space="preserve">
+    <value>将 {0} 重定向到您的 Dev Drive（{1}），使软件包还原受益于 Dev Drive 性能模式。</value>
+  </data>
+  <data name="Fix.How.MovePackageCache" xml:space="preserve">
+    <value>将您的用户环境变量 {0} 设置为 {1} 并创建该文件夹。现有缓存保留在 C: 盘（如需回收可使用存储清理）。重启所有已打开的终端和 IDE 使新路径生效。撤销将恢复或删除该环境变量。</value>
+  </data>
+  <data name="Fix.Err.CacheNotAllowed" xml:space="preserve">
+    <value>此缓存目标不在允许列表中。</value>
+  </data>
+  <data name="Fix.Title.CreateDevDrive" xml:space="preserve">
+    <value>创建持久 Dev Drive（50 GB ReFS）？</value>
+  </data>
+  <data name="Fix.Why.CreateDevDrive" xml:space="preserve">
+    <value>创建一个带 Defender 性能模式的 50 GB 动态扩展 ReFS Dev Drive VHDX，加快构建和软件包缓存速度。</value>
+  </data>
+  <data name="Fix.How.CreateDevDrive" xml:space="preserve">
+    <value>通过提权后的 Agent 挂载持久 Dev Drive，并向您的账户授予修改权限。撤销将分离并删除该 VHDX。</value>
+  </data>
+  <data name="Fix.Warn.CreateDevDrive" xml:space="preserve">
+    <value>需要支持 Dev Drive 的 Windows 11，且系统盘至少有 50 GB 可用空间。</value>
+  </data>
+  <data name="Fix.Title.InstallDotNetSdk" xml:space="preserve">
+    <value>并行安装 {0}？</value>
+  </data>
+  <data name="Fix.Why.InstallDotNetSdk" xml:space="preserve">
+    <value>通过 winget（{1}）在现有 SDK 旁安装 {0}。</value>
+  </data>
+  <data name="Fix.How.InstallDotNetSdk" xml:space="preserve">
+    <value>静默运行 winget install 安装官方 Microsoft 软件包。现有 SDK 保持不变，使用 global.json 固定版本的仓库仍使用其指定版本。</value>
+  </data>
+  <data name="Fix.Warn.InstallDotNetSdk" xml:space="preserve">
+    <value>需要互联网连接和 winget（应用安装程序）。日后可从 Windows“已安装的应用”中卸载。</value>
+  </data>
+  <data name="Fix.Err.DotNetSdkNotAllowed" xml:space="preserve">
+    <value>此 .NET SDK 软件包不在允许列表中。</value>
+  </data>
+  <data name="Fix.Why.EnableSystemProtection" xml:space="preserve">
+    <value>Windows 系统保护可在重大更新、驱动程序安装或修复之前保存还原点，以便出现问题时回滚。</value>
+  </data>
+  <data name="Fix.Warn.EnableSystemProtection" xml:space="preserve">
+    <value>Windows 会自动分配一小部分磁盘空间用于保存还原点。</value>
+  </data>
+  <data name="Fix.Err.InvalidDriveLetter" xml:space="preserve">
+    <value>这不是有效的盘符。</value>
+  </data>
+  <data name="Fix.Why.EnlargeRestorePointStorage" xml:space="preserve">
+    <value>由于预留空间已满，Windows 删除或跳过了 {0}: 上的还原点。增加空间可避免它们被丢弃。</value>
+  </data>
+  <data name="Fix.Warn.FilesUntouched" xml:space="preserve">
+    <value>文件和应用程序不受影响。</value>
+  </data>
+  <data name="Fix.Why.CreateRestorePoint" xml:space="preserve">
+    <value>在进行更改前创建系统文件和设置的 Windows 系统还原快照（“Remote PC Diagnostics”）。</value>
+  </data>
+  <data name="Fix.Warn.CreateRestorePoint" xml:space="preserve">
+    <value>如果过去 24 小时内已创建过还原点，Windows 将跳过创建新的还原点。</value>
+  </data>
+  <data name="Fix.Title.UpdateBiosLatest" xml:space="preserve">
+    <value>将 BIOS 更新到最新版本？</value>
+  </data>
+  <data name="Fix.Title.UpdateBiosVersion" xml:space="preserve">
+    <value>将 BIOS 更新到 {0}？</value>
+  </data>
+  <data name="Fix.Err.BiosUnavailable" xml:space="preserve">
+    <value>此会话中无法使用 BIOS 更新服务。</value>
+  </data>
+  <data name="Fix.Warn.InstallBiosUpdate" xml:space="preserve">
+    <value>需要连接交流电源。请先保存打开的工作：电脑将自动重启以刷写固件。应用 BIOS 更新期间切勿关闭电脑或拔掉电源。</value>
+  </data>
+  <data name="Fix.Err.SettingsUnavailable" xml:space="preserve">
+    <value>此会话中无法打开 Windows 设置。</value>
+  </data>
+  <data name="Fix.Err.SettingsLinkNotAllowed" xml:space="preserve">
+    <value>不允许打开此设置链接。</value>
+  </data>
+  <data name="Fix.Warn.OpenSettingsRemote" xml:space="preserve">
+    <value>将在远程电脑屏幕上打开（而不是在此浏览器中），需要电脑旁的人员完成操作。</value>
+  </data>
+  <data name="Fix.Title.OpenSettingsRemote" xml:space="preserve">
+    <value>在电脑屏幕上打开 {0}？</value>
+  </data>
+  <data name="Fix.Title.OpenSettingsLocal" xml:space="preserve">
+    <value>打开 {0}？</value>
+  </data>
+  <data name="Fix.Why.OpenSettings" xml:space="preserve">
+    <value>Windows 要求直接在其自身的设置界面中更改此设置。</value>
+  </data>
+  <data name="Fix.How.OpenSettingsRemote" xml:space="preserve">
+    <value>在远程电脑桌面上打开 {0}，以便电脑旁的人员进行更改（并确认管理员提示），然后重新运行此检查进行验证。</value>
+  </data>
+  <data name="Fix.How.OpenSettingsLocal" xml:space="preserve">
+    <value>在此电脑上打开 {0}。在那里进行更改，然后重新运行此检查进行验证。</value>
+  </data>
+  <data name="Fix.Err.AudioUnavailable" xml:space="preserve">
+    <value>此会话中无法更改音频设备。</value>
+  </data>
+  <data name="Fix.Err.AudioPolicyUnavailable" xml:space="preserve">
+    <value>Windows 不允许此应用在此电脑上更改该声音设置。请改为使用声音设置。</value>
+  </data>
+  <data name="Fix.Err.NotAudioDevice" xml:space="preserve">
+    <value>这不是此应用可以更改的音频设备。</value>
+  </data>
+  <data name="Fix.Title.UnmuteAudio" xml:space="preserve">
+    <value>取消静音 {0}？</value>
+  </data>
+  <data name="Fix.Why.UnmuteAudioInput" xml:space="preserve">
+    <value>{0} 已静音，因此听不到您说话的声音。</value>
+  </data>
+  <data name="Fix.Why.UnmuteAudioOutput" xml:space="preserve">
+    <value>{0} 已静音，因此没有声音播放。</value>
+  </data>
+  <data name="Fix.How.UnmuteAudio" xml:space="preserve">
+    <value>关闭此设备的静音状态，与任务栏中的扬声器图标相同。撤销将重新静音。</value>
+  </data>
+  <data name="Fix.Title.EvenAudioBalance" xml:space="preserve">
+    <value>平衡 {0} 的左右声道？</value>
+  </data>
+  <data name="Fix.Why.EvenAudioBalance" xml:space="preserve">
+    <value>{0} 的一侧声音比另一侧小得多，听起来可能像有一个扬声器坏了。</value>
+  </data>
+  <data name="Fix.How.EvenAudioBalance" xml:space="preserve">
+    <value>将左右声道音量均设置为较高一侧的音量，与声音设置中的平衡滑块相同。撤销将恢复原来的音量。</value>
+  </data>
+  <data name="Fix.Title.EnableAudio" xml:space="preserve">
+    <value>启用 {0}？</value>
+  </data>
+  <data name="Fix.Why.EnableAudio" xml:space="preserve">
+    <value>{0} 在 Windows 声音设置中已禁用，因此应用无法使用它。</value>
+  </data>
+  <data name="Fix.How.EnableAudio" xml:space="preserve">
+    <value>重新启用该设备，与声音控制面板中的“启用”相同。撤销将再次禁用它。</value>
+  </data>
+  <data name="Fix.Title.ResetAudioFormat" xml:space="preserve">
+    <value>重置 {0} 的声音格式？</value>
+  </data>
+  <data name="Fix.Why.ResetAudioFormat" xml:space="preserve">
+    <value>{0} 的格式已偏离驱动程序默认值，这可能导致无法播放或录音。</value>
+  </data>
+  <data name="Fix.How.ResetAudioFormat" xml:space="preserve">
+    <value>恢复驱动程序的默认格式（声音控制面板的“高级”选项卡）。撤销将恢复旧格式。</value>
+  </data>
+  <data name="Fix.Title.RaiseMicLevel" xml:space="preserve">
+    <value>提高 {0} 的麦克风音量？</value>
+  </data>
+  <data name="Fix.Title.RaiseVolume" xml:space="preserve">
+    <value>提高 {0} 的音量？</value>
+  </data>
+  <data name="Fix.Why.RaiseMicLevel" xml:space="preserve">
+    <value>{0} 的音量设置过低，对方可能听不到您的声音。</value>
+  </data>
+  <data name="Fix.Why.RaiseVolume" xml:space="preserve">
+    <value>{0} 声音太小，听起来可能像没有声音。</value>
+  </data>
+  <data name="Fix.How.RaiseAudioLevel" xml:space="preserve">
+    <value>将音量设置为 {0}%。撤销将恢复原来的音量。</value>
+  </data>
+  <data name="Fix.Title.ChooseMic" xml:space="preserve">
+    <value>选择麦克风</value>
+  </data>
+  <data name="Fix.Title.ChooseOutput" xml:space="preserve">
+    <value>选择声音播放设备</value>
+  </data>
+  <data name="Fix.Why.ChooseMic" xml:space="preserve">
+    <value>选择应用应使用的麦克风。</value>
+  </data>
+  <data name="Fix.Why.ChooseOutput" xml:space="preserve">
+    <value>选择应用应播放声音的扬声器或耳机。</value>
+  </data>
+  <data name="Fix.How.ChooseDefaultAudio" xml:space="preserve">
+    <value>将您选择的设备设为 Windows 默认设备。撤销将恢复之前的默认设备。</value>
+  </data>
+  <data name="Fix.Title.MakeDefaultAudio" xml:space="preserve">
+    <value>将 {0} 设为默认设备？</value>
+  </data>
+  <data name="Fix.Why.MakeDefaultInput" xml:space="preserve">
+    <value>应用将通过 {0} 录音。</value>
+  </data>
+  <data name="Fix.Why.MakeDefaultInputCalls" xml:space="preserve">
+    <value>应用将通过 {0} 录音，包括通话。</value>
+  </data>
+  <data name="Fix.Why.MakeDefaultOutput" xml:space="preserve">
+    <value>应用将通过 {0} 播放声音。</value>
+  </data>
+  <data name="Fix.Why.MakeDefaultOutputCalls" xml:space="preserve">
+    <value>应用将通过 {0} 播放声音，包括通话。</value>
+  </data>
+  <data name="Fix.How.MakeDefaultAudio" xml:space="preserve">
+    <value>更改 Windows 默认设备。撤销将恢复之前的默认设备。</value>
+  </data>
+  <data name="Fix.Title.AudioEnhancementsOff" xml:space="preserve">
+    <value>关闭 {0} 的音频增强功能？</value>
+  </data>
+  <data name="Fix.Title.AudioEnhancementsOn" xml:space="preserve">
+    <value>开启 {0} 的音频增强功能？</value>
+  </data>
+  <data name="Fix.Why.AudioEnhancementsOff" xml:space="preserve">
+    <value>音频厂商的增强功能（均衡器、虚拟环绕声）可能导致 {0} 无法正常工作。</value>
+  </data>
+  <data name="Fix.Why.AudioEnhancementsOn" xml:space="preserve">
+    <value>{0} 的音频增强功能已关闭。</value>
+  </data>
+  <data name="Fix.How.AudioEnhancementsOff" xml:space="preserve">
+    <value>关闭该设备的“音频增强功能”开关。撤销将恢复原状。</value>
+  </data>
+  <data name="Fix.How.AudioEnhancementsOn" xml:space="preserve">
+    <value>开启该设备的“音频增强功能”开关。撤销将恢复原状。</value>
+  </data>
+  <data name="Fix.Warn.AudioEnhancements" xml:space="preserve">
+    <value>关闭增强功能后，部分设备的声音效果可能会有所不同。</value>
+  </data>
+  <data name="Fix.Title.UnmuteAudioSession" xml:space="preserve">
+    <value>在音量合成器中取消静音 {0}？</value>
+  </data>
+  <data name="Fix.Why.UnmuteAudioSession" xml:space="preserve">
+    <value>{0} 在音量合成器中已静音，因此没有声音。</value>
+  </data>
+  <data name="Fix.How.UnmuteAudioSession" xml:space="preserve">
+    <value>仅取消该应用的静音。只要它仍在运行，撤销将再次将其静音。</value>
+  </data>
+  <data name="Fix.Title.StartAudioServices" xml:space="preserve">
+    <value>启动 Windows 音频服务？</value>
+  </data>
+  <data name="Fix.Why.StartAudioServices" xml:space="preserve">
+    <value>Windows 音频服务未运行，因此无法播放或录制声音。</value>
+  </data>
+  <data name="Fix.Title.RestartAudioServices" xml:space="preserve">
+    <value>重启 Windows 音频服务？</value>
+  </data>
+  <data name="Fix.Why.RestartAudioServices" xml:space="preserve">
+    <value>Windows 音频服务无响应，因此无法打开音频设备。</value>
+  </data>
+  <data name="Fix.Warn.RestartAudioServices" xml:space="preserve">
+    <value>声音将中断几秒钟，正在播放音频的应用（通话、音乐等）可能需要重新启动。</value>
+  </data>
+  <data name="Fix.Title.SetAudioServicesAutomatic" xml:space="preserve">
+    <value>重新开启 Windows 音频服务？</value>
+  </data>
+  <data name="Fix.Why.SetAudioServicesAutomatic" xml:space="preserve">
+    <value>某项 Windows 音频服务已被禁用，因此无法播放声音。</value>
+  </data>
+  <data name="Fix.How.SetAudioServicesAutomatic" xml:space="preserve">
+    <value>通过 Agent 将已禁用的 Windows 音频服务设为“自动”并启动它们。撤销将恢复原来的启动类型。</value>
+  </data>
+  <data name="Fix.Title.AllowMicAccess" xml:space="preserve">
+    <value>开启麦克风访问权限？</value>
+  </data>
+  <data name="Fix.Title.AllowCameraAccess" xml:space="preserve">
+    <value>开启摄像头访问权限？</value>
+  </data>
+  <data name="Fix.Why.AllowMicAccess" xml:space="preserve">
+    <value>Windows 隐私设置阻止应用使用麦克风。</value>
+  </data>
+  <data name="Fix.Why.AllowCameraAccess" xml:space="preserve">
+    <value>Windows 隐私设置阻止应用使用摄像头。</value>
+  </data>
+  <data name="Fix.How.AllowMicAccess" xml:space="preserve">
+    <value>开启关闭的麦克风开关：在此开启当前账户的开关，并通过 Agent 开启全设备开关。撤销将再次关闭它们。</value>
+  </data>
+  <data name="Fix.How.AllowCameraAccess" xml:space="preserve">
+    <value>开启关闭的摄像头开关：在此开启当前账户的开关，并通过 Agent 开启全设备开关。撤销将再次关闭它们。</value>
+  </data>
+  <data name="Fix.Warn.AllowCapturePrivacy" xml:space="preserve">
+    <value>已经打开的应用可能需要重新启动。</value>
+  </data>
+  <data name="Fix.Title.CloseAudioHolderPick" xml:space="preserve">
+    <value>关闭占用该设备的应用？</value>
+  </data>
+  <data name="Fix.Why.CloseAudioHolderPick" xml:space="preserve">
+    <value>某个应用独占了 {0}，导致其他应用无法使用它。</value>
+  </data>
+  <data name="Fix.How.CloseAudioHolderPick" xml:space="preserve">
+    <value>选择要关闭的应用。它将像“结束任务”一样立即关闭。</value>
+  </data>
+  <data name="Fix.Warn.CloseAudioHolderPick" xml:space="preserve">
+    <value>该应用中未保存的工作可能会丢失。</value>
+  </data>
+  <data name="Fix.Title.CloseApp" xml:space="preserve">
+    <value>关闭 {0}？</value>
+  </data>
+  <data name="Fix.How.AppCannotBeClosed" xml:space="preserve">
+    <value>无法从此处关闭此应用。</value>
+  </data>
+  <data name="Fix.Warn.AppProtected" xml:space="preserve">
+    <value>{0} 受系统保护，或不是此应用可以关闭的应用。</value>
+  </data>
+  <data name="Fix.Why.CloseAudioHolder" xml:space="preserve">
+    <value>{0} 正在占用 {1}，导致其他应用无法使用。</value>
+  </data>
+  <data name="Fix.How.CloseAudioHolder" xml:space="preserve">
+    <value>{0} 无法撤销。</value>
+  </data>
+  <data name="Fix.Warn.UnsavedWorkLost" xml:space="preserve">
+    <value>该应用中所有未保存的工作都将丢失。</value>
+  </data>
+  <data name="Fix.Title.EndProcess" xml:space="preserve">
+    <value>结束 {0}？</value>
+  </data>
+  <data name="Fix.Why.ProtectedProcess" xml:space="preserve">
+    <value>{0} 是核心 Windows 或诊断进程。</value>
+  </data>
+  <data name="Fix.How.ProtectedProcess" xml:space="preserve">
+    <value>无法从此处终止此进程。</value>
+  </data>
+  <data name="Fix.Warn.ProtectedProcess" xml:space="preserve">
+    <value>{0} 受 Windows 保护，无法停止。</value>
+  </data>
+  <data name="Fix.Why.EndProcess" xml:space="preserve">
+    <value>关闭所有正在运行的“{0}”实例。</value>
+  </data>
+  <data name="Fix.How.EndProcess" xml:space="preserve">
+    <value>Windows 将立即终止该进程，以释放其内存和 CPU 占用。</value>
+  </data>
+  <data name="Fix.Title.DeleteDuplicates" xml:space="preserve">
+    <value>删除重复文件？</value>
+  </data>
+  <data name="Fix.Err.NoValidDuplicateSet" xml:space="preserve">
+    <value>未提供有效的重复文件集。</value>
+  </data>
+  <data name="Fix.How.NothingWillBeDeleted" xml:space="preserve">
+    <value>不会删除任何文件。</value>
+  </data>
+  <data name="Fix.Warn.RescanDuplicates" xml:space="preserve">
+    <value>请重新扫描重复文件后再试。</value>
+  </data>
+  <data name="Fix.Title.RecycleDuplicateOne" xml:space="preserve">
+    <value>将 1 个重复文件移至回收站？</value>
+  </data>
+  <data name="Fix.Title.RecycleDuplicateMany" xml:space="preserve">
+    <value>将 {0} 个重复文件移至回收站？</value>
+  </data>
+  <data name="Fix.Why.RecycleDuplicateOneSet" xml:space="preserve">
+    <value>保留：{0}。移至回收站：{1}。</value>
+  </data>
+  <data name="Fix.Why.RecycleDuplicateManySets" xml:space="preserve">
+    <value>将 {1} 组重复文件中的 {0} 个多余副本移至回收站，每组保留 1 个原始副本。</value>
+  </data>
+  <data name="Fix.Warn.RecycleBinNote" xml:space="preserve">
+    <value>如果驱动器支持，文件将被送至回收站；绕过回收站的驱动器或文件夹可能会将其永久删除。</value>
+  </data>
+  <data name="Fix.Title.DeleteFileGeneric" xml:space="preserve">
+    <value>删除文件？</value>
+  </data>
+  <data name="Fix.Title.DeleteFile" xml:space="preserve">
+    <value>删除 {0}？</value>
+  </data>
+  <data name="Fix.Err.NoValidFilePath" xml:space="preserve">
+    <value>未指定有效的文件路径。</value>
+  </data>
+  <data name="Fix.Why.RefusedSystemFile" xml:space="preserve">
+    <value>已拒绝：{0} 是受保护的系统文件或虚拟磁盘文件。</value>
+  </data>
+  <data name="Fix.Warn.FileCannotBeDeleted" xml:space="preserve">
+    <value>无法从此处删除此文件。</value>
+  </data>
+  <data name="Fix.Why.RefusedProgramFile" xml:space="preserve">
+    <value>已拒绝：{0} 属于已安装的程序。</value>
+  </data>
+  <data name="Fix.Warn.UninstallProgramInstead" xml:space="preserve">
+    <value>请改为卸载该程序。</value>
+  </data>
+  <data name="Fix.Why.FileNoLongerExists" xml:space="preserve">
+    <value>{0} 已不存在。</value>
+  </data>
+  <data name="Fix.Why.RecycleLargeFile" xml:space="preserve">
+    <value>将 {0}{1} 移至回收站。</value>
+  </data>
+  <data name="Fix.How.RecycleLargeFile" xml:space="preserve">
+    <value>立即释放磁盘空间。如有需要，您可以从回收站恢复该文件。</value>
+  </data>
+  <data name="Fix.Err.ActionNotAllowed" xml:space="preserve">
+    <value>不允许此操作。</value>
+  </data>
+  <data name="Fix.Outcome.Cancelled" xml:space="preserve">
+    <value>已取消。Windows 可能仍会在后台完成此操作。</value>
+  </data>
+  <data name="Fix.Fail.CouldNotCompleteWithHint" xml:space="preserve">
+    <value>无法完成“{0}”。{1}</value>
+  </data>
+  <data name="Fix.Fail.CouldNotComplete" xml:space="preserve">
+    <value>无法完成“{0}”。</value>
+  </data>
+  <data name="Fix.Err.StillRunning" xml:space="preserve">
+    <value>{0} 仍在运行。请等待其完成或取消。</value>
+  </data>
+  <data name="Fix.Err.UnsupportedAction" xml:space="preserve">
+    <value>不支持的操作。</value>
+  </data>
+  <data name="Fix.Outcome.RestartedDevice" xml:space="preserve">
+    <value>已重启 {0}</value>
+  </data>
+  <data name="Fix.Fail.RestartDevice" xml:space="preserve">
+    <value>无法重启 {0}。</value>
+  </data>
+  <data name="Fix.Fail.RestartDeviceAdmin" xml:space="preserve">
+    <value>无法重启 {0}（需要管理员权限）。</value>
+  </data>
+  <data name="Fix.Outcome.EnabledDevice" xml:space="preserve">
+    <value>已启用 {0}</value>
+  </data>
+  <data name="Fix.Fail.EnableDevice" xml:space="preserve">
+    <value>无法启用 {0}。</value>
+  </data>
+  <data name="Fix.Fail.EnableDeviceAdmin" xml:space="preserve">
+    <value>无法启用 {0}（需要管理员权限）。</value>
+  </data>
+  <data name="Fix.Fail.ScanHardwareChanges" xml:space="preserve">
+    <value>无法扫描硬件更改。</value>
+  </data>
+  <data name="Fix.Fail.PowerPlan" xml:space="preserve">
+    <value>无法切换电源计划。</value>
+  </data>
+  <data name="Fix.Outcome.PowerProfileBalanced" xml:space="preserve">
+    <value>已将活动电源配置文件切换为“平衡”。</value>
+  </data>
+  <data name="Fix.Fail.PowerProfile" xml:space="preserve">
+    <value>无法切换电源配置文件（可能未安装 power-profiles-daemon）。</value>
+  </data>
+  <data name="Fix.Fail.DisableFastStartup" xml:space="preserve">
+    <value>无法关闭快速启动（需要管理员权限）。</value>
+  </data>
+  <data name="Fix.Fail.RestoreFastStartup" xml:space="preserve">
+    <value>无法恢复快速启动（需要管理员权限）。</value>
+  </data>
+  <data name="Fix.Outcome.HpBatteryLimited" xml:space="preserve">
+    <value>已限制电池充电（已将“{0}”设为“{1}”）。请重启电脑使更改生效。</value>
+  </data>
+  <data name="Fix.Fail.HpBattery" xml:space="preserve">
+    <value>无法更改 HP 电池设置。</value>
+  </data>
+  <data name="Fix.Fail.DisableSystemProxy" xml:space="preserve">
+    <value>无法禁用系统代理。</value>
+  </data>
+  <data name="Fix.Fail.SetPublicDns" xml:space="preserve">
+    <value>无法在 {0} 上设置 DNS（需要管理员权限）。</value>
+  </data>
+  <data name="Fix.Fail.ResetDhcpDns" xml:space="preserve">
+    <value>无法在 {0} 上重置 DNS（需要管理员权限）。</value>
+  </data>
+  <data name="Fix.Err.NotServiceName" xml:space="preserve">
+    <value>这不是有效的服务名称。</value>
+  </data>
+  <data name="Fix.Outcome.ClearedFailedService" xml:space="preserve">
+    <value>已清除 {0} 的失败状态。</value>
+  </data>
+  <data name="Fix.Fail.ClearFailedService" xml:space="preserve">
+    <value>无法清除 {0} 的失败状态。</value>
+  </data>
+  <data name="Fix.Outcome.FirewallEnabled" xml:space="preserve">
+    <value>已开启防火墙。</value>
+  </data>
+  <data name="Fix.Fail.FirewallEnable" xml:space="preserve">
+    <value>未能开启防火墙（ufw）。</value>
+  </data>
+  <data name="Fix.Outcome.ClockSyncLinux" xml:space="preserve">
+    <value>已启用 NTP 时钟同步。</value>
+  </data>
+  <data name="Fix.Fail.ClockSyncLinux" xml:space="preserve">
+    <value>无法启用 NTP 时钟同步。</value>
+  </data>
+  <data name="Fix.Outcome.ClockSyncWindows" xml:space="preserve">
+    <value>已同步 Windows 时钟。</value>
+  </data>
+  <data name="Fix.Fail.ClockSyncWindows" xml:space="preserve">
+    <value>无法同步 Windows 时钟。</value>
+  </data>
+  <data name="Fix.Fail.LinuxSysctl" xml:space="preserve">
+    <value>无法应用 {0}（需要 root Agent）。</value>
+  </data>
+  <data name="Fix.Err.NotLinuxSysctl" xml:space="preserve">
+    <value>这不是此应用会更改的 Linux sysctl 设置。</value>
+  </data>
+  <data name="Fix.Fail.WakeTimer" xml:space="preserve">
+    <value>无法更新计划任务“{0}”（需要管理员权限）。</value>
+  </data>
+  <data name="Fix.Fail.OptimizeSsd" xml:space="preserve">
+    <value>无法优化 {0}（需要管理员权限）。</value>
+  </data>
+  <data name="Fix.Fail.EnableSystemProtection" xml:space="preserve">
+    <value>无法在 {0}: 上开启系统保护（需要管理员权限）。</value>
+  </data>
+  <data name="Fix.Fail.CreateRestorePoint" xml:space="preserve">
+    <value>无法在 {0}: 上创建还原点（需要管理员权限）。</value>
+  </data>
+  <data name="Fix.Outcome.RestorePointSkipped" xml:space="preserve">
+    <value>Windows 跳过了创建新还原点（过去 24 小时内可能已创建过还原点，或者还原存储上限已满）。</value>
+  </data>
+  <data name="Fix.Outcome.RestorePointCreated" xml:space="preserve">
+    <value>已在 {0}: 上创建系统还原点（“Remote PC Diagnostics”）。</value>
+  </data>
+  <data name="Fix.Fail.EnlargeRestorePointStorage" xml:space="preserve">
+    <value>无法在 {0}: 上为还原点增加更多空间（需要管理员权限）。</value>
+  </data>
+  <data name="Fix.Outcome.RestorePointStorageGrown" xml:space="preserve">
+    <value>{0}: 上的还原点现在最多可使用 {1}（原为 {2}）。</value>
+  </data>
+  <data name="Fix.Outcome.RestorePointStorageAlreadyLarge" xml:space="preserve">
+    <value>{0}: 上的还原点已可使用 {1}，因此未作更改。如果 Windows 仍删除还原点，可能是驱动器过于繁忙或接近已满。</value>
+  </data>
+  <data name="Fix.Outcome.RestorePointStorageGrownSimple" xml:space="preserve">
+    <value>已为 {0}: 上的还原点增加更多空间。</value>
+  </data>
+  <data name="Change.RestorePointStorageGrown" xml:space="preserve">
+    <value>{0}: 上的还原点最多可使用驱动器的 {1}%（原为 {2}）</value>
+  </data>
+  <data name="Fix.Err.PickAppToCloseFirst" xml:space="preserve">
+    <value>请先选择要关闭的应用。</value>
+  </data>
+  <data name="Fix.Err.ProcessProtectedCannotClose" xml:space="preserve">
+    <value>{0} 受保护，无法关闭。</value>
+  </data>
+  <data name="Fix.Err.ProcessNotUsingAudio" xml:space="preserve">
+    <value>{0} 已不再使用音频设备，因此保持其打开状态。请重新运行声音检查。</value>
+  </data>
+  <data name="Fix.Err.DotNetSdkOnly10And11" xml:space="preserve">
+    <value>仅允许安装 Microsoft.DotNet.SDK.10 和 Microsoft.DotNet.SDK.11。</value>
+  </data>
+  <data name="Fix.Outcome.DotNetSdkInstalled" xml:space="preserve">
+    <value>已静默并行安装 {0}（{1}）。</value>
+  </data>
+  <data name="Fix.Fail.DotNetSdkInstall" xml:space="preserve">
+    <value>无法通过 Agent 静默安装 {0}。</value>
+  </data>
+  <data name="Fix.Err.DevDriveAdminRequired" xml:space="preserve">
+    <value>创建持久 Dev Drive 需要管理员 Agent。</value>
+  </data>
+  <data name="Fix.Fail.DevDriveCreate" xml:space="preserve">
+    <value>无法创建持久 Dev Drive。</value>
+  </data>
+  <data name="Change.CreatedDevDrive" xml:space="preserve">
+    <value>已创建持久 Dev Drive（{0}）</value>
+  </data>
+  <data name="Fix.Outcome.DevDriveCreated" xml:space="preserve">
+    <value>已在 {0} 上创建并挂载持久 Dev Drive（{1} GB 可扩展 ReFS）。</value>
+  </data>
+  <data name="Fix.Err.RegistryUnavailable" xml:space="preserve">
+    <value>此会话中无法使用注册表设置。</value>
+  </data>
+  <data name="Fix.Fail.StorageSenseVerify" xml:space="preserve">
+    <value>写入后未能验证 Windows 存储感知设置。</value>
+  </data>
+  <data name="Change.StorageSenseOn" xml:space="preserve">
+    <value>已开启 Windows 存储感知</value>
+  </data>
+  <data name="Fix.Outcome.StorageSenseOn" xml:space="preserve">
+    <value>Windows 存储感知现已开启（保留现有计划和清理选项）。</value>
+  </data>
+  <data name="Fix.Fail.StorageSenseEnable" xml:space="preserve">
+    <value>无法开启存储感知：{0}</value>
+  </data>
+  <data name="Fix.Outcome.OfficeAddinAlreadyOff" xml:space="preserve">
+    <value>{0} 已经关闭。</value>
+  </data>
+  <data name="Fix.Fail.OfficeAddinNotKept" xml:space="preserve">
+    <value>Windows 未保留此设置，因此 {0} 仍处于开启状态（您的组织可能管理 Office 加载项）。</value>
+  </data>
+  <data name="Change.OfficeAddinOff" xml:space="preserve">
+    <value>已为此账户关闭 {0}</value>
+  </data>
+  <data name="Fix.Outcome.OfficeAddinOff" xml:space="preserve">
+    <value>已为此账户关闭 {0}。关闭并重新打开 {1} 即可看到变化。撤销将重新开启它。</value>
+  </data>
+  <data name="Fix.Fail.OfficeAddinOff" xml:space="preserve">
+    <value>无法关闭 {0}：{1}</value>
+  </data>
+  <data name="Fix.Err.MaxProcessorLocked" xml:space="preserve">
+    <value>最大处理器状态受组策略锁定，无法更改。</value>
+  </data>
+  <data name="Fix.Err.ActivePowerSchemeUnknown" xml:space="preserve">
+    <value>无法确定当前活动的 Windows 电源计划。</value>
+  </data>
+  <data name="Change.MaxProcessorStateReset" xml:space="preserve">
+    <value>已将接通电源时的最大处理器状态设为 100%（原为 {0}%）</value>
+  </data>
+  <data name="Change.MaxProcessorStatePartial" xml:space="preserve">
+    <value>接通电源时的最大处理器状态部分更改（原为 {0}%，当前检测到 {1}%）</value>
+  </data>
+  <data name="Fix.Err.PackageCacheNotAllowed" xml:space="preserve">
+    <value>此软件包缓存目标不在允许列表中。</value>
+  </data>
+  <data name="Fix.Fail.EnvVarVerify" xml:space="preserve">
+    <value>写入后无法验证 {0}。</value>
+  </data>
+  <data name="Change.EnvVarSet" xml:space="preserve">
+    <value>已将 {0} 设为 {1}</value>
+  </data>
+  <data name="Fix.Outcome.PackageCacheMoved" xml:space="preserve">
+    <value>已将 {0} 设为 {1}。请重启所有已打开的终端和 IDE 使新缓存路径生效。</value>
+  </data>
+  <data name="Fix.Fail.EnvVarUpdate" xml:space="preserve">
+    <value>无法更新 {0}：{1}</value>
+  </data>
+  <data name="Fix.Outcome.OpenedSettingsRemote" xml:space="preserve">
+    <value>已在远程电脑屏幕上打开 {0}。请让电脑旁的人员在那里进行更改，然后重新运行此检查进行验证。</value>
+  </data>
+  <data name="Fix.Outcome.OpenedSettingsLocal" xml:space="preserve">
+    <value>已在此电脑上打开 {0}。请在那里进行更改，然后重新运行此检查进行验证。</value>
+  </data>
+  <data name="Fix.Progress.CheckingBios" xml:space="preserve">
+    <value>正在检查当前 BIOS 版本和厂商目录…</value>
+  </data>
+  <data name="Fix.Outcome.BiosUpToDate" xml:space="preserve">
+    <value>BIOS 已是最新版本。</value>
+  </data>
+  <data name="Fix.Err.NoBiosUpdate" xml:space="preserve">
+    <value>没有可安装的 BIOS 更新。</value>
+  </data>
+  <data name="Fix.Err.BiosVersionChanged" xml:space="preserve">
+    <value>自检查运行以来，提供的 BIOS 更新已从 {0} 更改为 {1}。未安装任何内容。请重新运行 BIOS 和固件检查并批准新版本。</value>
+  </data>
+  <data name="Fix.Outcome.BiosStaged" xml:space="preserve">
+    <value>已暂存 BIOS 更新 {0}。</value>
+  </data>
+  <data name="Fix.Fail.BiosFailed" xml:space="preserve">
+    <value>BIOS 更新失败。</value>
+  </data>
+  <data name="Fix.Progress.BiosStagedSchedulingRestart" xml:space="preserve">
+    <value>BIOS 更新已暂存。正在计划重启以应用更新…</value>
+  </data>
+  <data name="Fix.Title.RestartForBios" xml:space="preserve">
+    <value>重启以完成 BIOS 更新</value>
+  </data>
+  <data name="Fix.Outcome.BiosRestartScheduleFailed" xml:space="preserve">
+    <value>{0} 无法计划重启（{1}）。请重启电脑以完成 BIOS 更新。</value>
+  </data>
+  <data name="Fix.Outcome.BiosRemoteReconnect" xml:space="preserve">
+    <value>Windows 重新登录后，此远程会话将自动重新连接。</value>
+  </data>
+  <data name="Fix.Outcome.BiosLocalReopen" xml:space="preserve">
+    <value>登录后 Remote PC Diagnostics 将再次打开。</value>
+  </data>
+  <data name="Fix.Outcome.BiosRestartScheduled" xml:space="preserve">
+    <value>{0} 电脑将在 60 秒后重启以应用更新。请勿关机或拔掉电源。{1}</value>
+  </data>
+  <data name="Fix.Err.WakeHubNotAllowed" xml:space="preserve">
+    <value>不允许禁止 USB 集线器、控制器或复合设备唤醒电脑。</value>
+  </data>
+  <data name="Fix.Fail.ReadWakeDevices" xml:space="preserve">
+    <value>无法读取哪些设备可以唤醒此电脑。</value>
+  </data>
+  <data name="Fix.Outcome.DeviceAlreadyCantWake" xml:space="preserve">
+    <value>{0} 已处于无法唤醒电脑的状态。</value>
+  </data>
+  <data name="Fix.Outcome.DeviceWakeDisabled" xml:space="preserve">
+    <value>{0} 不再将电脑从睡眠中唤醒。</value>
+  </data>
+  <data name="Fix.Fail.DisableDeviceWake" xml:space="preserve">
+    <value>无法阻止 {0} 唤醒电脑（需要管理员权限）。</value>
+  </data>
+  <data name="Fix.Fail.SecurityFix" xml:space="preserve">
+    <value>无法更改 {0}（Windows 拒绝了更改；防篡改保护或组织策略可能正在阻止它）。</value>
+  </data>
+  <data name="Fix.Outcome.RestartedLinuxService" xml:space="preserve">
+    <value>已重启 {0}。</value>
+  </data>
+  <data name="Fix.Fail.RestartLinuxService" xml:space="preserve">
+    <value>{0} 未能启动。查看原因：journalctl -u {0} -b</value>
+  </data>
+  <data name="Fix.Outcome.CleanRestartComment" xml:space="preserve">
+    <value>Remote PC Diagnostics：已计划在 60 秒后干净重启。登录后会话将自动恢复。</value>
+  </data>
+  <data name="Fix.Fail.ToolDidNotRun" xml:space="preserve">
+    <value>{0} 未运行。</value>
+  </data>
+  <data name="Fix.Fail.ToolExitCode" xml:space="preserve">
+    <value>{0} 已退出，代码 {1}。</value>
+  </data>
+  <data name="Fix.Outcome.CleanRestartBaseline" xml:space="preserve">
+    <value> 已记录重启前基准（{1} 个进程共 {0}）；登录后 Remote PC Diagnostics 将自动重新启动并在历史记录中记录资源减少情况。</value>
+  </data>
+  <data name="Fix.Outcome.CleanRestartRelaunch" xml:space="preserve">
+    <value> 登录后 Remote PC Diagnostics 将自动在同一会话中重新启动，并在历史记录中记录资源减少情况。</value>
+  </data>
+  <data name="Fix.Outcome.CleanRestartScheduled" xml:space="preserve">
+    <value>已计划在 60 秒后干净重启。</value>
+  </data>
+  <data name="Fix.Outcome.CancelRestartOk" xml:space="preserve">
+    <value>已取消计划的重启并清除重启后自动恢复条目。</value>
+  </data>
+  <data name="Fix.Fail.CancelRestartNone" xml:space="preserve">
+    <value>没有处于活动状态的计划重启可取消。</value>
+  </data>
+  <data name="Fix.Outcome.PnpUtilReboot" xml:space="preserve">
+    <value>{0} 请重启电脑以完成。</value>
+  </data>
+  <data name="Fix.Fail.PnpUtilExit" xml:space="preserve">
+    <value>{0}（pnputil 退出代码 {1}）。</value>
+  </data>
+  <data name="Fix.Fail.EndProcess" xml:space="preserve">
+    <value>无法关闭 {0}（它可能已退出，或以管理员身份运行且 Agent 未连接）。</value>
+  </data>
+  <data name="Fix.Outcome.ClosedProcessFreed" xml:space="preserve">
+    <value>已关闭 {0}（释放了 {1} 内存）。</value>
+  </data>
+  <data name="Fix.Outcome.ClosedProcess" xml:space="preserve">
+    <value>已关闭 {0}。</value>
+  </data>
+  <data name="Fix.Fail.FlushDns" xml:space="preserve">
+    <value>无法刷新 DNS 缓存或续订 IP 配置。</value>
+  </data>
+  <data name="Fix.Outcome.ClosedProcessesPrefix" xml:space="preserve">
+    <value>已关闭 {0}。</value>
+  </data>
+  <data name="Fix.Fail.WindowsUpdateRead" xml:space="preserve">
+    <value>无法读取 {0} 更新的 Windows 更新结果。</value>
+  </data>
+  <data name="Fix.Fail.WindowsUpdateCheckWithWhy" xml:space="preserve">
+    <value>无法在 Windows 更新中检查 {0} 更新：{1}</value>
+  </data>
+  <data name="Fix.Fail.WindowsUpdateCheck" xml:space="preserve">
+    <value>无法在 Windows 更新中检查 {0} 更新。</value>
+  </data>
+  <data name="Fix.Fail.WindowsUpdateFoundFailed" xml:space="preserve">
+    <value>找到 {0} 个 {1} 更新（{2}），但 Windows 无法安装它们{3}。请在“设置 &gt; Windows 更新”中重试。</value>
+  </data>
+  <data name="Fix.Outcome.WindowsUpdateTriggered" xml:space="preserve">
+    <value>找到 {0} 个可用的 {1} 更新（{2}），已触发 Windows 更新扫描和下载。</value>
+  </data>
+  <data name="Fix.Fail.InstallUpdateAsk" xml:space="preserve">
+    <value>无法请求 Windows 更新安装 {0}。</value>
+  </data>
+  <data name="Fix.Fail.InstallUpdateRead" xml:space="preserve">
+    <value>无法读取 Windows 更新对 {0} 的响应。</value>
+  </data>
+  <data name="Fix.Fail.InstallUpdateError" xml:space="preserve">
+    <value>Windows 更新无法安装 {0}：{1}</value>
+  </data>
+  <data name="Fix.Fail.InstallUpdateGone" xml:space="preserve">
+    <value>Windows 更新不再提供 {0}。它可能已安装或被较新更新替换。请重新运行检查。</value>
+  </data>
+  <data name="Fix.Outcome.InstalledSingleUpdate" xml:space="preserve">
+    <value>已安装 {0}。</value>
+  </data>
+  <data name="Fix.Fail.InstallUpdateFailed" xml:space="preserve">
+    <value>Windows 无法安装 {0}{1} 请在“设置 &gt; Windows 更新”中重试。</value>
+  </data>
+  <data name="Fix.Fail.InstallUpdateDownload" xml:space="preserve">
+    <value>Windows 无法下载 {0}。请检查互联网连接后重试。</value>
+  </data>
+  <data name="Fix.Err.LinuxDriversOnlyLinux" xml:space="preserve">
+    <value>Linux 驱动程序安装仅在 Linux 上可用。</value>
+  </data>
+  <data name="Fix.Fail.LinuxDriversNoTool" xml:space="preserve">
+    <value>此电脑上未找到 ubuntu-drivers 或 apt-get。</value>
+  </data>
+  <data name="Fix.Outcome.LinuxDriversNomodeset" xml:space="preserve">
+    <value> 注意：此电脑使用 &apos;nomodeset&apos; 启动，在从 GRUB（/etc/default/grub）中移除该参数前，Intel/AMD/NVIDIA 显卡驱动无法加载。</value>
+  </data>
+  <data name="Fix.Outcome.LinuxDriversRestart" xml:space="preserve">
+    <value> 请重启电脑以加载新安装的驱动程序或固件。</value>
+  </data>
+  <data name="Fix.Err.LinuxToolOnlyLinux" xml:space="preserve">
+    <value>Linux 工具安装仅在 Linux 上可用。</value>
+  </data>
+  <data name="Fix.Err.LinuxToolNotAllowed" xml:space="preserve">
+    <value>软件包“{0}”不在允许的诊断工具列表中。</value>
+  </data>
+  <data name="Fix.Outcome.LinuxToolInstalled" xml:space="preserve">
+    <value>已安装 {0}。请重新运行检查以读取驱动器自检信息。</value>
+  </data>
+  <data name="Fix.Fail.LinuxToolInstallVia" xml:space="preserve">
+    <value>无法通过 {1} 安装 {0}</value>
+  </data>
+  <data name="Fix.Fail.LinuxNoPackageManager" xml:space="preserve">
+    <value>未找到受支持的 Linux 包管理器（apt-get、dnf、pacman、zypper）来安装 {0}。</value>
+  </data>
+  <data name="Fix.Err.LinuxFirmwareOnlyLinux" xml:space="preserve">
+    <value>Linux 固件更新（fwupd）仅在 Linux 上可用。</value>
+  </data>
+  <data name="Fix.Err.FwupdmgrNotInstalled" xml:space="preserve">
+    <value>此电脑未安装 fwupdmgr。</value>
+  </data>
+  <data name="Fix.Fail.AgentNotConnected" xml:space="preserve">
+    <value>Agent 未连接。{0}</value>
+  </data>
+  <data name="Fix.Fail.FirmwareTimedOut" xml:space="preserve">
+    <value>固件更新超时或无法启动。</value>
+  </data>
+  <data name="Fix.Outcome.FirmwareUpToDate" xml:space="preserve">
+    <value>固件已是最新版本。</value>
+  </data>
+  <data name="Fix.Fail.FirmwareFailed" xml:space="preserve">
+    <value>固件更新失败（{0}）。</value>
+  </data>
+  <data name="Fix.Fail.FirmwareDidNotCompleteWithDetail" xml:space="preserve">
+    <value>固件更新未完成：{0}</value>
+  </data>
+  <data name="Fix.Fail.FirmwareDidNotComplete" xml:space="preserve">
+    <value>固件更新未完成（fwupdmgr 报告错误）。</value>
+  </data>
+  <data name="Fix.Outcome.FirmwareStaged" xml:space="preserve">
+    <value>已通过 fwupd 暂存固件更新。请在接通交流电源的状态下重启电脑以完成安装。</value>
+  </data>
+  <data name="Fix.Outcome.FirmwareInstalled" xml:space="preserve">
+    <value>已通过 fwupd 安装固件更新。</value>
+  </data>
+  <data name="Fix.Fail.FirmwareNotApplied" xml:space="preserve">
+    <value>fwupdmgr 未应用固件更新：{0}</value>
+  </data>
+  <data name="Fix.Fail.FirmwareNoConfirmation" xml:space="preserve">
+    <value>fwupdmgr 已退出，但未确认已安装任何固件更新。</value>
+  </data>
+  <data name="Fix.Err.LinuxUpdatesOnlyLinux" xml:space="preserve">
+    <value>Linux 系统更新仅在 Linux 上可用。</value>
+  </data>
+  <data name="Fix.Outcome.LinuxUpdatesRestartKernel" xml:space="preserve">
+    <value> 请重启电脑以完成内核/系统更新的应用。</value>
+  </data>
+  <data name="Fix.Fail.AptRefresh" xml:space="preserve">
+    <value>无法刷新软件包列表（apt-get update）</value>
+  </data>
+  <data name="Fix.Fail.AptUpgrade" xml:space="preserve">
+    <value>无法通过 apt-get 安装等待中的更新</value>
+  </data>
+  <data name="Fix.Outcome.DnfUpgraded" xml:space="preserve">
+    <value>已安装等待中的 dnf 更新。</value>
+  </data>
+  <data name="Fix.Outcome.LinuxUpdatesRestart" xml:space="preserve">
+    <value> 请重启电脑以完成更新的应用。</value>
+  </data>
+  <data name="Fix.Fail.DnfUpgrade" xml:space="preserve">
+    <value>无法通过 dnf 安装等待中的更新</value>
+  </data>
+  <data name="Fix.Fail.NoAptOrDnf" xml:space="preserve">
+    <value>此电脑上未找到 apt-get 或 dnf。</value>
+  </data>
+  <data name="Fix.Err.UefiRebootOnlyLinux" xml:space="preserve">
+    <value>通过 systemctl 重启进入 UEFI 设置仅在 Linux 上可用。</value>
+  </data>
+  <data name="Fix.Outcome.UefiRebooting" xml:space="preserve">
+    <value>正在重启进入 UEFI / BIOS 固件设置。请启用 Secure Boot，然后保存并退出。</value>
+  </data>
+  <data name="Fix.Fail.UefiReboot" xml:space="preserve">
+    <value>无法重启进入 UEFI 设置（固件可能不支持 OsIndications）</value>
+  </data>
+  <data name="Fix.Err.LinuxAutoUpdatesOnlyLinux" xml:space="preserve">
+    <value>Linux 自动安全更新仅在 Linux 上可用。</value>
+  </data>
+  <data name="Fix.Fail.InstallUnattendedUpgrades" xml:space="preserve">
+    <value>无法通过 apt-get 安装 unattended-upgrades</value>
+  </data>
+  <data name="Fix.Outcome.EnabledUnattendedUpgrades" xml:space="preserve">
+    <value>已启用自动安全更新（unattended-upgrades）。</value>
+  </data>
+  <data name="Fix.Fail.EnableAutoUpdates" xml:space="preserve">
+    <value>无法启用自动安全更新（需要 root Agent）。</value>
+  </data>
+  <data name="Fix.Fail.InstallDnfAutomatic" xml:space="preserve">
+    <value>无法通过 dnf 安装 dnf-automatic</value>
+  </data>
+  <data name="Fix.Outcome.EnabledDnfAutomatic" xml:space="preserve">
+    <value>已启用自动安全更新（dnf-automatic）。</value>
+  </data>
+  <data name="Fix.Fail.EnableDnfTimer" xml:space="preserve">
+    <value>无法启用 dnf-automatic.timer</value>
+  </data>
+  <data name="Fix.Err.LinuxSshOnlyLinux" xml:space="preserve">
+    <value>Linux SSH 加固仅在 Linux 上可用。</value>
+  </data>
+  <data name="Fix.Err.NotLinuxSshSetting" xml:space="preserve">
+    <value>这不是此应用会更改的 SSH 设置。</value>
+  </data>
+  <data name="Fix.Fail.LinuxSshApply" xml:space="preserve">
+    <value>无法应用 {0}（需要 root Agent）。</value>
+  </data>
+  <data name="Fix.Outcome.SshSavedForStart" xml:space="preserve">
+    <value>{0} 设置已保存，将在 SSH 服务启动时生效。</value>
+  </data>
+  <data name="Fix.Fail.SshReload" xml:space="preserve">
+    <value>{0} 已写入 SSH 设置，但无法重新加载 sshd：{1}</value>
+  </data>
+  <data name="Fix.Outcome.AptUpgradedGeneric" xml:space="preserve">
+    <value>已安装等待中的 apt 更新。</value>
+  </data>
+  <data name="Fix.Outcome.EverythingUpToDate" xml:space="preserve">
+    <value>所有内容均已是最新版本。</value>
+  </data>
+  <data name="Fix.Outcome.NoUpdatesInstalledYet" xml:space="preserve">
+    <value>尚无法安装任何更新。</value>
+  </data>
+  <data name="Fix.Outcome.AptRetrySkipped" xml:space="preserve">
+    <value> 部分软件包在更新服务器上尚不可用，已跳过——请稍后再试。</value>
+  </data>
+  <data name="Fix.Fail.CleanTemp" xml:space="preserve">
+    <value>无法清理临时文件。</value>
+  </data>
+  <data name="Fix.Err.NoValidDuplicates" xml:space="preserve">
+    <value>未指定有效的重复文件。</value>
+  </data>
+  <data name="Fix.Err.ProtectedSystemFile" xml:space="preserve">
+    <value>无法从此处删除受保护的系统文件和虚拟磁盘（.vhdx）文件。</value>
+  </data>
+  <data name="Fix.Err.InstalledProgramFile" xml:space="preserve">
+    <value>此文件属于已安装的程序。请改为卸载该程序。</value>
+  </data>
+  <data name="Fix.Err.FileNoLongerExists" xml:space="preserve">
+    <value>文件已不存在：{0}</value>
+  </data>
+  <data name="Fix.Fail.DeleteLargeFile" xml:space="preserve">
+    <value>无法删除 {0}。</value>
+  </data>
+  <data name="Fix.Fail.DeleteLargeFileWithErr" xml:space="preserve">
+    <value>无法删除 {0}：{1}</value>
+  </data>
+  <data name="Fix.Outcome.RecycledLargeFile" xml:space="preserve">
+    <value>已将 {0} 移至回收站（释放了 {1}）。</value>
+  </data>
+  <data name="Fix.Err.VendorUrlNotAllowed" xml:space="preserve">
+    <value>此厂商驱动程序包 URL 不来自允许列表中的制造商。</value>
+  </data>
+  <data name="Fix.Fail.VendorCatalogVerify" xml:space="preserve">
+    <value>无法在此电脑上验证 {0} 的驱动程序目录；未安装任何内容。</value>
+  </data>
+  <data name="Fix.Progress.VendorCatalogCheckingBatch" xml:space="preserve">
+    <value>正在安装 {1} 个软件包之前检查 {0} 的驱动程序目录…</value>
+  </data>
+  <data name="Fix.Fail.VendorCatalogVerifyBeforeWithWhy" xml:space="preserve">
+    <value>安装前无法验证 {0} 的驱动程序目录（{1}）；未安装任何内容。</value>
+  </data>
+  <data name="Fix.Fail.VendorCatalogReadBefore" xml:space="preserve">
+    <value>安装前无法读取 {0} 的驱动程序目录；未安装任何内容。</value>
+  </data>
+  <data name="Fix.Fail.VendorCatalogWrongVendor" xml:space="preserve">
+    <value>此电脑的驱动程序目录适用于 {0}，而不是 {1}；未安装任何内容。</value>
+  </data>
+  <data name="Fix.Progress.VendorCatalogCheckingPkg" xml:space="preserve">
+    <value>{0}正在 {1} 的目录中检查 {2}…</value>
+  </data>
+  <data name="Fix.Fail.VendorCatalogVerifyPkgWithWhy" xml:space="preserve">
+    <value>无法在 {1} 的目录中验证 {0}（{2}）；未安装任何内容。</value>
+  </data>
+  <data name="Fix.Fail.VendorCatalogVerifyPkg" xml:space="preserve">
+    <value>无法在 {1} 的目录中验证 {0}；未安装任何内容。</value>
+  </data>
+  <data name="Fix.Fail.VendorCatalogWrongVendorPkg" xml:space="preserve">
+    <value>此电脑的目录适用于 {0}，而不是 {1}；未安装任何内容。</value>
+  </data>
+  <data name="Fix.Outcome.VendorSkippedNoHw" xml:space="preserve">
+    <value>已跳过 {0}：此电脑上不存在 {1} 对应的硬件；未安装任何内容。</value>
+  </data>
+  <data name="Fix.Outcome.VendorAlreadyUpToDate" xml:space="preserve">
+    <value>来自 {1} 的 {0} 已是最新版本（已安装 {2}）；未安装任何内容。</value>
+  </data>
+  <data name="Fix.Fail.VendorNoLongerOffered" xml:space="preserve">
+    <value>软件包 {0} 在 {1} 针对此型号的目录中不再作为较新更新提供；未安装任何内容。</value>
+  </data>
+  <data name="Fix.Outcome.VendorSkippedFirmware" xml:space="preserve">
+    <value>已跳过 {0}：固件和 BIOS 软件包必须通过 BIOS 更新流程安装。</value>
+  </data>
+  <data name="Fix.Progress.VendorDownloading" xml:space="preserve">
+    <value>{0}正在从 {2} 下载并验证 {1}…</value>
+  </data>
+  <data name="Fix.Fail.VendorDownload" xml:space="preserve">
+    <value>无法从 {1} 下载或验证 {0}。</value>
+  </data>
+  <data name="Fix.Fail.VendorStagingRead" xml:space="preserve">
+    <value>无法读取 {0} 的暂存验证结果。</value>
+  </data>
+  <data name="Fix.Progress.VendorVerifiedInstalling" xml:space="preserve">
+    <value>{0}已验证 {1} 签名{2}。正在运行静默安装程序…</value>
+  </data>
+  <data name="Fix.Fail.VendorInstallerExit" xml:space="preserve">
+    <value>{0} 驱动程序安装程序对 {1} 安装失败（退出代码 {2}）。</value>
+  </data>
+  <data name="Fix.Outcome.VendorAlreadyInstalled" xml:space="preserve">
+    <value>来自 {1} 的 {0} 已安装；Windows 保留了当前驱动程序。</value>
+  </data>
+  <data name="Fix.Progress.VendorRescanning" xml:space="preserve">
+    <value>{0}正在重新扫描硬件更改…</value>
+  </data>
+  <data name="Fix.Progress.VendorVerifyingVersion" xml:space="preserve">
+    <value>{0}正在验证 {1} 的已安装驱动程序版本…</value>
+  </data>
+  <data name="Fix.Fail.VendorVersionUnchanged" xml:space="preserve">
+    <value>{0} 的安装程序已退出（代码 {1}），但已安装版本仍为 {2}（预期为 {3}）。</value>
+  </data>
+  <data name="Fix.Outcome.VendorInstalledVerReboot" xml:space="preserve">
+    <value>已从 {3} 安装 {0}（{1}，退出代码 {2}）。请重启 Windows 以完成驱动程序应用。</value>
+  </data>
+  <data name="Fix.Outcome.VendorInstalledVerNoReboot" xml:space="preserve">
+    <value>已从 {3} 安装 {0}（{1}，退出代码 {2}）并重新扫描了硬件（无需重启）。</value>
+  </data>
+  <data name="Fix.Outcome.VendorInstalledReboot" xml:space="preserve">
+    <value>已从 {2} 安装 {0}（退出代码 {1}）。请重启 Windows 以完成驱动程序应用。</value>
+  </data>
+  <data name="Fix.Outcome.VendorInstalledNoReboot" xml:space="preserve">
+    <value>已从 {2} 安装 {0}（退出代码 {1}）并重新扫描了硬件。</value>
+  </data>
 </root>

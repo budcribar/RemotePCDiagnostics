@@ -4013,4 +4013,1378 @@
   <data name="Wsl.ShutdownConfirm" xml:space="preserve">
     <value>この PC の Linux (WSL) をシャットダウンしますか? Docker を含め、実行中のものはすべて終了し、保存していない作業は失われます。Linux を使用している Claude や Codex のタスクは、再び起動するまで停止します。</value>
   </data>
+  <data name="Fix.Note.AdminRequired" xml:space="preserve">
+    <value>管理者権限が必要です。</value>
+  </data>
+  <data name="Fix.Note.AdminRequiredWith" xml:space="preserve">
+    <value>管理者権限が必要です。{0}</value>
+  </data>
+  <data name="Fix.Why.CheckDriverUpdates" xml:space="preserve">
+    <value>このPCで保留中のハードウェアドライバー更新を Windows Update から検索します。</value>
+  </data>
+  <data name="Fix.How.CheckDriverUpdates" xml:space="preserve">
+    <value>ドライバー更新が利用可能な場合、Windows がダウンロードしてインストールします（確認が必要な場合はオプションのドライバー更新を開きます）。</value>
+  </data>
+  <data name="Fix.Warn.DriverDisplayNetwork" xml:space="preserve">
+    <value>ディスプレイやネットワークのドライバーをインストールすると、画面が一瞬ちらついたりネットワークが再接続されたりする場合があります。</value>
+  </data>
+  <data name="Fix.Title.DownloadInstall" xml:space="preserve">
+    <value>{0} をダウンロードしてインストールしますか？</value>
+  </data>
+  <data name="Fix.Title.DownloadUpdate" xml:space="preserve">
+    <value>{0} をダウンロードして更新しますか？</value>
+  </data>
+  <data name="Fix.Title.DownloadReinstall" xml:space="preserve">
+    <value>{0} をダウンロードして再インストールしますか？</value>
+  </data>
+  <data name="Fix.Title.ReinstallVendorDriver" xml:space="preserve">
+    <value>メーカー製ドライバーを再インストールしますか？</value>
+  </data>
+  <data name="Fix.Why.ReinstallVendorDriverInstall" xml:space="preserve">
+    <value>{1} から公式ドライバーパッケージ {0} をダウンロードし、昇格された Agent でデジタル署名を検証し、サイレントインストールを実行してハードウェアを再スキャンします。</value>
+  </data>
+  <data name="Fix.Why.ReinstallVendorDriverUpdate" xml:space="preserve">
+    <value>{1} から公式ドライバーパッケージ {0} をダウンロードし、昇格された Agent でデジタル署名を検証し、サイレント更新を実行してハードウェアを再スキャンします。</value>
+  </data>
+  <data name="Fix.Why.ReinstallVendorDriverReinstall" xml:space="preserve">
+    <value>{1} から公式ドライバーパッケージ {0} をダウンロードし、昇格された Agent でデジタル署名を検証し、サイレント再インストールを実行してハードウェアを再スキャンします。</value>
+  </data>
+  <data name="Fix.How.ReinstallVendorDriver" xml:space="preserve">
+    <value>不足・古い・不完全にインストールされたドライバーファイルをPCメーカーのクリーンなコピーに置き換えます。PCが自動的に再起動されることはありません。</value>
+  </data>
+  <data name="Fix.Warn.VendorDriver" xml:space="preserve">
+    <value>ディスプレイ・ネットワーク・入力ドライバーのインストール中に、一時的なちらつきや再接続が起こることがあります。完了には再起動が必要な場合があります。</value>
+  </data>
+  <data name="Fix.Err.UnsupportedVendorDriver" xml:space="preserve">
+    <value>サポートされていないメーカードライバーパッケージです。</value>
+  </data>
+  <data name="Fix.Title.InstallVendorDriverBatchOne" xml:space="preserve">
+    <value>{0} のドライバー更新を 1 件インストールしますか？</value>
+  </data>
+  <data name="Fix.Title.InstallVendorDriverBatchMany" xml:space="preserve">
+    <value>{1} のドライバー更新 {0} 件をすべてインストールしますか？</value>
+  </data>
+  <data name="Fix.Title.InstallVendorDrivers" xml:space="preserve">
+    <value>メーカー製ドライバーをインストールしますか？</value>
+  </data>
+  <data name="Fix.Why.InstallVendorDriverBatchOne" xml:space="preserve">
+    <value>{0} ドライバーパッケージ 1 件をダウンロード・検証し、サイレントインストールします: {1}。</value>
+  </data>
+  <data name="Fix.Why.InstallVendorDriverBatchMany" xml:space="preserve">
+    <value>{1} ドライバーパッケージ {0} 件を 1 つずつダウンロード・検証し、サイレントインストールします: {2}。</value>
+  </data>
+  <data name="Fix.Err.UnsupportedVendorDriverBatch" xml:space="preserve">
+    <value>サポートされていないメーカードライバー一括対象です。</value>
+  </data>
+  <data name="Fix.Why.CloseAndRetryWindowsUpdates" xml:space="preserve">
+    <value>Windows Update のスキャンとインストールを行う前に {0} を閉じます。</value>
+  </data>
+  <data name="Fix.How.CloseAndRetryWindowsUpdates" xml:space="preserve">
+    <value>失敗した更新をロックしている可能性のある実行中のアプリを終了してから、Windows Update を実行します。</value>
+  </data>
+  <data name="Fix.Warn.CloseAndRetryWindowsUpdates" xml:space="preserve">
+    <value>続行する前に、これらのアプリで開いている作業を保存してください。更新によっては再起動が必要な場合があります。</value>
+  </data>
+  <data name="Fix.Why.CheckWindowsUpdates" xml:space="preserve">
+    <value>Windows Update で保留中のセキュリティ更新と品質更新を検索します。</value>
+  </data>
+  <data name="Fix.How.CheckWindowsUpdates" xml:space="preserve">
+    <value>Windows が保留中の更新をスキャンし、ダウンロードとインストールを開始します。</value>
+  </data>
+  <data name="Fix.Warn.WindowsUpdatesRestart" xml:space="preserve">
+    <value>一部の更新では、インストール完了後に再起動が必要になる場合があります。</value>
+  </data>
+  <data name="Fix.Why.RestartDevice" xml:space="preserve">
+    <value>pnputil を使ってデバイスマネージャーでハードウェアデバイス &apos;{0}&apos; をリセットします。</value>
+  </data>
+  <data name="Fix.How.RestartDevice" xml:space="preserve">
+    <value>PCを再起動せずに、Windows がデバイスドライバーを停止して再起動します。</value>
+  </data>
+  <data name="Fix.Warn.RestartDevice" xml:space="preserve">
+    <value>ネットワークまたはディスプレイデバイスの場合、一時的に切断されたりちらついたりすることがあります。</value>
+  </data>
+  <data name="Fix.Why.EnableDevice" xml:space="preserve">
+    <value>pnputil を使ってデバイスマネージャーで無効なデバイス &apos;{0}&apos; を再び有効にします。</value>
+  </data>
+  <data name="Fix.How.EnableDevice" xml:space="preserve">
+    <value>Windows がデバイスを有効にし、ドライバーを読み込みます。</value>
+  </data>
+  <data name="Fix.Why.ScanHardwareChanges" xml:space="preserve">
+    <value>システム全体でプラグアンドプレイデバイスの再スキャンを実行します。</value>
+  </data>
+  <data name="Fix.How.ScanHardwareChanges" xml:space="preserve">
+    <value>Windows がすべてのバスをチェックし、新しく接続またはリセットされたハードウェアデバイスを検出します。</value>
+  </data>
+  <data name="Fix.Why.SetBalancedPowerPlan" xml:space="preserve">
+    <value>このPCは現在、CPUクロック速度を制限する省電力プランを使用しています。</value>
+  </data>
+  <data name="Fix.How.SetBalancedPowerPlan" xml:space="preserve">
+    <value>Windows が標準のバランス電源プランをすぐに有効にし、必要時にプロセッサが最高速度で動作できるようにします。</value>
+  </data>
+  <data name="Fix.Why.LimitBatteryCharge" xml:space="preserve">
+    <value>このPCは充電100%のまま接続され続けており、バッテリーの劣化が早まります。HP の BIOS で充電を約80%で停止できます。</value>
+  </data>
+  <data name="Fix.How.LimitBatteryCharge" xml:space="preserve">
+    <value>HP BIOS 設定「{0}」を「{1}」に変更します。次回の再起動後に有効になります。元に戻すと以前の値に戻ります。</value>
+  </data>
+  <data name="Fix.Warn.LimitBatteryCharge" xml:space="preserve">
+    <value>BIOS セットアップパスワードが設定されている場合は変更できません。起動時に F10 キーで BIOS セットアップから変更してください。</value>
+  </data>
+  <data name="Fix.Err.NotHpBatterySetting" xml:space="preserve">
+    <value>これはこのアプリが変更できる HP バッテリー設定ではありません。</value>
+  </data>
+  <data name="Fix.Title.CancelScheduledRestart" xml:space="preserve">
+    <value>予約された再起動をキャンセルしますか？</value>
+  </data>
+  <data name="Fix.Why.CancelScheduledRestart" xml:space="preserve">
+    <value>保留中の Windows の時間指定シャットダウンまたは再起動を中止し、再起動後の自動再開エントリを削除します。</value>
+  </data>
+  <data name="Fix.How.CancelScheduledRestart" xml:space="preserve">
+    <value>&apos;shutdown /a&apos; を実行し、保留中のサインインタスクを削除してPCの電源をオンのままにします。</value>
+  </data>
+  <data name="Fix.Why.DisableWakeTimer" xml:space="preserve">
+    <value>スケジュールされたタスク &apos;{0}&apos; にスリープ解除タイマーが設定されており、このPCをスリープから復帰させることができます。</value>
+  </data>
+  <data name="Fix.Err.NotWakeTimerTask" xml:space="preserve">
+    <value>これはこのアプリが変更できるスケジュールタスクのパスではありません。</value>
+  </data>
+  <data name="Fix.Warn.DisableSystemProxy" xml:space="preserve">
+    <value>このPCがプロキシサーバーを必要とする企業ネットワーク上にある場合、無効にするとウェブアクセスが遮断されることがあります。</value>
+  </data>
+  <data name="Fix.How.FlushDnsAndRenewIp" xml:space="preserve">
+    <value>&apos;ipconfig /flushdns&apos; と &apos;ipconfig /renew&apos; を実行します。</value>
+  </data>
+  <data name="Fix.Warn.FlushDnsRemote" xml:space="preserve">
+    <value>リモートモードで実行中：IP リースを更新すると、このリモートセッションが数秒間一時停止する場合があります。</value>
+  </data>
+  <data name="Fix.How.SetPublicDns" xml:space="preserve">
+    <value>このアダプターの IPv4 DNS サーバーアドレスを更新します。</value>
+  </data>
+  <data name="Fix.Why.ResetDhcpDnsCurrent" xml:space="preserve">
+    <value>前回のチェック時の {0} の現在の DNS サーバー: {1}。</value>
+  </data>
+  <data name="Fix.Why.ResetDhcpDns" xml:space="preserve">
+    <value>アダプター &apos;{0}&apos; の自動 DNS 設定を復元します。</value>
+  </data>
+  <data name="Fix.Title.ScheduleCleanRestartRemote" xml:space="preserve">
+    <value>60秒後にPCのクリーン再起動を予約しますか（このリモートセッションを自動再開）？</value>
+  </data>
+  <data name="Fix.Title.ScheduleCleanRestart" xml:space="preserve">
+    <value>60秒後にPCのクリーン再起動を予約しますか？</value>
+  </data>
+  <data name="Fix.How.ScheduleCleanRestartRemote" xml:space="preserve">
+    <value>PCが再起動して再度サインインすると、Remote PC Diagnostics がこのリモートセッションリンクに自動再接続し、実行中のリソースを再計測して RAM とプロセス数の削減結果を履歴に記録します。</value>
+  </data>
+  <data name="Fix.How.ScheduleCleanRestartLocal" xml:space="preserve">
+    <value>PCが再起動して再度サインインすると、Remote PC Diagnostics が自動的に再起動し、実行中のリソースを再計測して RAM とプロセス数の削減結果を履歴に記録します。</value>
+  </data>
+  <data name="Fix.Warn.ScheduleCleanRestartRemote" xml:space="preserve">
+    <value>リモートモード：Windows の再起動中は接続が一時停止し、ユーザーが再度サインインすると自動的に再開します。未保存のドキュメントを保存してください。</value>
+  </data>
+  <data name="Fix.Warn.ScheduleCleanRestartLocal" xml:space="preserve">
+    <value>再起動する前に、未保存のドキュメントを必ず保存してください。</value>
+  </data>
+  <data name="Fix.Why.DisableDeviceWake" xml:space="preserve">
+    <value>&apos;{0}&apos; がこのPCをスリープから復帰させることが許可されています。バッグの中で動いたマウスやネットワークアダプターがPCを勝手に起動し、バッテリーを消耗させることがよくあります。</value>
+  </data>
+  <data name="Fix.Err.NotWakeDevice" xml:space="preserve">
+    <value>これはこのアプリが変更できるデバイス名ではありません。</value>
+  </data>
+  <data name="Fix.Why.CleanTempLinux" xml:space="preserve">
+    <value>/tmp と /var/tmp 内のロックされていない一時ファイル（24時間以上前のもの）を削除し、ゴミ箱（~/.local/share/Trash）を空にします。</value>
+  </data>
+  <data name="Fix.Why.CleanTempWindows" xml:space="preserve">
+    <value>%TEMP% と C:\Windows\Temp 内のロックされていない一時ファイル（24時間以上前のもの）を削除し、ごみ箱を空にします。</value>
+  </data>
+  <data name="Fix.How.CleanTemp" xml:space="preserve">
+    <value>個人文書、ダウンロード、使用中のアプリファイルには触れずにディスク容量を解放します。</value>
+  </data>
+  <data name="Fix.Why.RepairComponentStoreNeedsSource" xml:space="preserve">
+    <value> DISM はローカルファイルからストアを修復できないと報告しました。Windows Update（インターネット）または一致するインストールソースが必要です。</value>
+  </data>
+  <data name="Fix.Why.RepairSystemFiles" xml:space="preserve">
+    <value>破損または変更された保護対象の Windows ファイルを、コンポーネントストアの正常なコピーに置き換えます。</value>
+  </data>
+  <data name="Fix.Title.RestartLinuxService" xml:space="preserve">
+    <value>{0} を再起動しますか？</value>
+  </data>
+  <data name="Fix.Why.RestartLinuxService" xml:space="preserve">
+    <value>失敗したサービスを再起動します。すぐに失敗する場合はジャーナルで理由を確認できます（journalctl -u {0} -b）。</value>
+  </data>
+  <data name="Fix.How.RestartLinuxService" xml:space="preserve">
+    <value>Agent が &apos;systemctl restart -- {0}&apos; を実行します。元に戻す項目はありません。</value>
+  </data>
+  <data name="Fix.Title.ResetFailedLinuxService" xml:space="preserve">
+    <value>{0} の失敗状態をクリアしますか？</value>
+  </data>
+  <data name="Fix.Why.ResetFailedLinuxService" xml:space="preserve">
+    <value>このサービスを再起動せずに systemd の失敗状態をクリアします。前回の実行が失敗した oneshot サービスやクラッシュレポートサービスに便利です。</value>
+  </data>
+  <data name="Fix.How.ResetFailedLinuxService" xml:space="preserve">
+    <value>Agent が &apos;systemctl reset-failed -- {0}&apos; を実行します。元に戻す項目はありません。</value>
+  </data>
+  <data name="Fix.Title.EnableLinuxFirewall" xml:space="preserve">
+    <value>ファイアウォール（ufw）を有効にしますか？</value>
+  </data>
+  <data name="Fix.Why.EnableLinuxFirewall" xml:space="preserve">
+    <value>このPCから要求していない他のコンピューターからの接続をブロックします。このPC上のプログラムは引き続きインターネットに接続できます。</value>
+  </data>
+  <data name="Fix.How.EnableLinuxFirewall" xml:space="preserve">
+    <value>Agent が &apos;ufw --force enable&apos; を実行します。このPCへの SSH リモート接続には &apos;sudo ufw allow ssh&apos; が必要です。ここからは元に戻せません（&apos;sudo ufw disable&apos; で無効化できます）。</value>
+  </data>
+  <data name="Fix.Title.SyncSystemClock" xml:space="preserve">
+    <value>PCの時計を今すぐ同期しますか？</value>
+  </data>
+  <data name="Fix.Why.SyncSystemClock" xml:space="preserve">
+    <value>システム時計をOSのタイムサーバーと再同期し、HTTPS サイト、2FA コード、Windows Update、サインインが正常に動作するようにします。</value>
+  </data>
+  <data name="Fix.How.SyncSystemClockLinux" xml:space="preserve">
+    <value>Agent が &apos;timedatectl set-ntp true&apos; を実行します。元に戻す項目はありません。</value>
+  </data>
+  <data name="Fix.How.SyncSystemClockWindows" xml:space="preserve">
+    <value>Agent が &apos;w32tm.exe /resync /force&apos; を実行します。元に戻す項目はありません。</value>
+  </data>
+  <data name="Fix.Title.InstallLinuxDrivers" xml:space="preserve">
+    <value>推奨される Linux ドライバーとファームウェアをインストールしますか？</value>
+  </data>
+  <data name="Fix.Why.InstallLinuxDrivers" xml:space="preserve">
+    <value>ubuntu-drivers（利用可能な場合）で推奨ハードウェアドライバーをインストールし、linux-firmware パッケージを更新して不足しているドライバーやファームウェアを読み込めるようにします。</value>
+  </data>
+  <data name="Fix.How.InstallLinuxDrivers" xml:space="preserve">
+    <value>Agent が &apos;ubuntu-drivers install&apos;（インストールされている場合）と &apos;apt-get update&apos; + &apos;apt-get install -y linux-firmware&apos; を実行します。元に戻せません。新しくインストールされたカーネルドライバーを読み込むには通常再起動が必要です。</value>
+  </data>
+  <data name="Fix.Warn.RestartMayBeNeeded" xml:space="preserve">
+    <value>完了後に再起動が必要な場合があります。</value>
+  </data>
+  <data name="Fix.Title.InstallItem" xml:space="preserve">
+    <value>{0} をインストールしますか？</value>
+  </data>
+  <data name="Fix.Why.InstallLinuxTool" xml:space="preserve">
+    <value>この Linux チェックがハードウェアのテレメトリを読み取れるよう、診断パッケージ &apos;{0}&apos; をインストールします。</value>
+  </data>
+  <data name="Fix.How.InstallLinuxTool" xml:space="preserve">
+    <value>root Agent がシステムのパッケージマネージャー（apt-get、dnf、pacman、または zypper）を使って &apos;{0}&apos; をインストールします。ここからは元に戻せません。</value>
+  </data>
+  <data name="Fix.Err.NotAllowedLinuxTool" xml:space="preserve">
+    <value>このパッケージは許可された診断ツール一覧に含まれていません。</value>
+  </data>
+  <data name="Fix.Title.InstallLinuxFirmware" xml:space="preserve">
+    <value>保留中のファームウェア更新（fwupd）をインストールしますか？</value>
+  </data>
+  <data name="Fix.Why.InstallLinuxFirmware" xml:space="preserve">
+    <value>fwupdmgr を使用して、Linux Vendor Firmware Service（LVFS）から利用可能な UEFI/BIOS およびデバイスファームウェア更新をインストールします。</value>
+  </data>
+  <data name="Fix.How.InstallLinuxFirmware" xml:space="preserve">
+    <value>Agent が &apos;fwupdmgr update --assume-yes --no-reboot-check&apos; を実行します。ファームウェア更新は元に戻せません。</value>
+  </data>
+  <data name="Fix.Warn.InstallLinuxFirmware" xml:space="preserve">
+    <value>更新が完了するまでコンピューターをAC電源に接続したままにしてください。一部のファームウェア更新は完了に再起動が必要です。</value>
+  </data>
+  <data name="Fix.Title.InstallLinuxUpdates" xml:space="preserve">
+    <value>待機中の Linux システム更新をインストールしますか？</value>
+  </data>
+  <data name="Fix.Why.InstallLinuxUpdates" xml:space="preserve">
+    <value>システムのパッケージマネージャー（apt-get または dnf）を使用して、待機中のパッケージ更新とセキュリティ更新をインストールします。</value>
+  </data>
+  <data name="Fix.How.InstallLinuxUpdates" xml:space="preserve">
+    <value>root Agent が &apos;apt-get update&apos; と非対話型の &apos;apt-get upgrade&apos;（既存の設定ファイルを保持）、または &apos;dnf -y upgrade&apos; を実行します。元に戻せません。完了後に再起動が必要な場合があります。</value>
+  </data>
+  <data name="Fix.Err.NotAllowedSetting" xml:space="preserve">
+    <value>これはこのアプリが変更する設定ではありません。</value>
+  </data>
+  <data name="Fix.Title.RebootToUefiSetup" xml:space="preserve">
+    <value>今すぐ UEFI / BIOS セットアップへ再起動しますか？</value>
+  </data>
+  <data name="Fix.Why.RebootToUefiSetup" xml:space="preserve">
+    <value>UEFI Secure Boot を有効にできるよう、このコンピューターをファームウェア設定画面へ直接再起動します。</value>
+  </data>
+  <data name="Fix.How.RebootToUefiSetup" xml:space="preserve">
+    <value>root Agent が &apos;systemctl reboot --firmware-setup&apos; を実行します。コンピューターは直ちに再起動し、Linux に再び起動するまでリモートセッションは切断されます。</value>
+  </data>
+  <data name="Fix.Warn.RebootToUefiSetup" xml:space="preserve">
+    <value>続行する前に開いている作業を保存してください。ファームウェアの Security/Boot メニューで Secure Boot を有効にし、保存して終了してください。</value>
+  </data>
+  <data name="Fix.Title.EnableLinuxAutoUpdates" xml:space="preserve">
+    <value>自動セキュリティ更新を有効にしますか？</value>
+  </data>
+  <data name="Fix.Why.EnableLinuxAutoUpdates" xml:space="preserve">
+    <value>バックグラウンドでの自動セキュリティ更新（Ubuntu/Debian では unattended-upgrades、Fedora/RHEL では dnf-automatic）をインストールして有効にします。</value>
+  </data>
+  <data name="Fix.How.EnableLinuxAutoUpdates" xml:space="preserve">
+    <value>root Agent が自動更新パッケージを（未インストールなら）インストールし、毎日のセキュリティ更新を有効にします。</value>
+  </data>
+  <data name="Fix.Err.NotAllowedSshSetting" xml:space="preserve">
+    <value>これはこのアプリが変更する SSH 設定ではありません。</value>
+  </data>
+  <data name="Fix.Why.RepairWindowsSystemFiles" xml:space="preserve">
+    <value>最初に Windows コンポーネントストアを修復し、次に破損または変更された保護対象の Windows システムファイルをスキャンして置き換えます。</value>
+  </data>
+  <data name="Fix.Warn.MayNeedRestart" xml:space="preserve">
+    <value>完了に再起動が必要な場合があります。</value>
+  </data>
+  <data name="Fix.Title.AnalyzeComponentStore" xml:space="preserve">
+    <value>Windows コンポーネントストアを分析しますか？</value>
+  </data>
+  <data name="Fix.Why.AnalyzeComponentStore" xml:space="preserve">
+    <value>コンポーネントストア（WinSxS）を測定し、クリーンアップが推奨されるかどうかを報告します。</value>
+  </data>
+  <data name="Fix.How.AnalyzeComponentStore" xml:space="preserve">
+    <value>&apos;dism.exe /English /Online /Cleanup-Image /AnalyzeComponentStore&apos; を実行します（数分かかります）。PCの設定は変更しません。</value>
+  </data>
+  <data name="Fix.Why.CleanUpComponentStore" xml:space="preserve">
+    <value>新しい更新で置き換えられた古いバージョンの Windows コンポーネントを削除します。</value>
+  </data>
+  <data name="Fix.Warn.CleanUpComponentStore" xml:space="preserve">
+    <value>その後、ストアを再び修復する前にPCを再起動してください。</value>
+  </data>
+  <data name="Fix.Title.RepairComponentStoreFromImage" xml:space="preserve">
+    <value>Windows イメージから Windows コンポーネントストアを修復しますか？</value>
+  </data>
+  <data name="Fix.Why.RepairComponentStoreFromImage" xml:space="preserve">
+    <value>Windows Update にファイルがない場合に、Windows Update の代わりに &apos;{0}&apos; からコンポーネントストアを修復します。</value>
+  </data>
+  <data name="Fix.Warn.RepairComponentStoreFromImage" xml:space="preserve">
+    <value>イメージはこのPCと同じ Windows バージョンおよびエディションである必要があります。別のバージョンでは通常失敗します。</value>
+  </data>
+  <data name="Fix.Err.NotWindowsImage" xml:space="preserve">
+    <value>これはこのアプリが使用できる Windows イメージファイル（.wim または .esd）ではありません。</value>
+  </data>
+  <data name="Fix.Why.InstallUpdate" xml:space="preserve">
+    <value>Windows Update からこの更新のみをインストールし、他の保留中の更新はそのままにします。</value>
+  </data>
+  <data name="Fix.How.InstallUpdate" xml:space="preserve">
+    <value>必要に応じて Windows が更新をダウンロードしてインストールします。ここからは元に戻せません。</value>
+  </data>
+  <data name="Fix.Warn.InstallUpdate" xml:space="preserve">
+    <value>完了に再起動が必要な場合があります。ディスプレイやネットワークのドライバーは画面が一瞬ちらついたりネットワークが再接続されたりすることがあります。</value>
+  </data>
+  <data name="Fix.Err.NoUpdateId" xml:space="preserve">
+    <value>この更新には Windows Update ID がありません。</value>
+  </data>
+  <data name="Fix.Why.OptimizeSsd" xml:space="preserve">
+    <value>SSD が最大の書き込み速度を維持できるよう、TRIM / ReTrim 最適化コマンドを送信します。</value>
+  </data>
+  <data name="Fix.How.OptimizeSsd" xml:space="preserve">
+    <value>&apos;Optimize-Volume -DriveLetter {0} -ReTrim&apos; を実行します。</value>
+  </data>
+  <data name="Fix.How.NothingWillRun" xml:space="preserve">
+    <value>何も実行されません。</value>
+  </data>
+  <data name="Fix.Err.NoDriveLetterToOptimize" xml:space="preserve">
+    <value>このドライブには最適化できるドライブ文字がありません。</value>
+  </data>
+  <data name="Fix.Why.EnableStorageSense" xml:space="preserve">
+    <value>Windows ストレージセンサーは、システムドライブが気づかないうちにいっぱいにならないよう、一時ファイルや古いごみ箱の項目を自動的にクリーンアップします。</value>
+  </data>
+  <data name="Fix.How.EnableStorageSenseTarget" xml:space="preserve">
+    <value>HKCU StoragePolicy\01 = 1 を設定します。{0}</value>
+  </data>
+  <data name="Fix.Warn.EnableStorageSense" xml:space="preserve">
+    <value>元に戻すとストレージセンサーの設定は元に戻りますが、Windows がすでに削除したファイルは復元できません。</value>
+  </data>
+  <data name="Fix.Why.DisableOfficeAddin" xml:space="preserve">
+    <value>{0} は起動するたびにこのアドインを読み込み、読み込みに時間がかかっています。</value>
+  </data>
+  <data name="Fix.How.DisableOfficeAddin" xml:space="preserve">
+    <value>次に {0} を開いたときから、この Windows アカウントでは読み込みを停止します。元に戻すまでそのボタンや機能は {0} から表示されなくなります。元のプログラム自体はインストールされたままです。</value>
+  </data>
+  <data name="Fix.Warn.DisableOfficeAddin" xml:space="preserve">
+    <value>このPCを使用している人がそれを必要としていないことを先に確認してください。</value>
+  </data>
+  <data name="Fix.Err.NotOfficeAddin" xml:space="preserve">
+    <value>これはこのアプリで無効にできる Office アドインではありません。</value>
+  </data>
+  <data name="Fix.Why.ResetMaxProcessorState" xml:space="preserve">
+    <value>現在の電源プランでは、電源接続時の最大プロセッサ状態が 100% 未満に制限されています。</value>
+  </data>
+  <data name="Fix.Title.MovePackageCache" xml:space="preserve">
+    <value>{0} キャッシュに Dev Drive を使用しますか？</value>
+  </data>
+  <data name="Fix.Why.MovePackageCache" xml:space="preserve">
+    <value>パッケージの復元で Dev Drive パフォーマンスモードを活用できるよう、{0} を Dev Drive（{1}）にリダイレクトします。</value>
+  </data>
+  <data name="Fix.How.MovePackageCache" xml:space="preserve">
+    <value>ユーザー環境変数 {0} を {1} に設定し、フォルダーを作成します。既存のキャッシュは C: に残ります（必要ならストレージクリーンアップで解放できます）。新しいパスを有効にするには、開いているターミナルや IDE を再起動してください。元に戻すと環境変数を復元または削除します。</value>
+  </data>
+  <data name="Fix.Err.CacheNotAllowed" xml:space="preserve">
+    <value>このキャッシュ対象は許可リストに含まれていません。</value>
+  </data>
+  <data name="Fix.Title.CreateDevDrive" xml:space="preserve">
+    <value>永続的な Dev Drive（50 GB ReFS）を作成しますか？</value>
+  </data>
+  <data name="Fix.Why.CreateDevDrive" xml:space="preserve">
+    <value>ビルドとパッケージキャッシュを高速化するため、Defender パフォーマンスモード対応の動的拡張 50 GB ReFS Dev Drive VHDX を作成します。</value>
+  </data>
+  <data name="Fix.How.CreateDevDrive" xml:space="preserve">
+    <value>昇格された Agent 経由で永続的な Dev Drive をマウントし、アカウントに変更権限を付与します。元に戻すと VHDX を切断して削除します。</value>
+  </data>
+  <data name="Fix.Warn.CreateDevDrive" xml:space="preserve">
+    <value>Dev Drive 対応の Windows 11 と、システムドライブに 50 GB 以上の空き容量が必要です。</value>
+  </data>
+  <data name="Fix.Title.InstallDotNetSdk" xml:space="preserve">
+    <value>{0} を並列インストールしますか？</value>
+  </data>
+  <data name="Fix.Why.InstallDotNetSdk" xml:space="preserve">
+    <value>winget（{1}）を使用して、既存の SDK と並べて {0} をインストールします。</value>
+  </data>
+  <data name="Fix.How.InstallDotNetSdk" xml:space="preserve">
+    <value>公式 Microsoft パッケージに対して winget install をサイレント実行します。既存の SDK は残され、global.json で固定されたリポジトリはそのバージョンを維持します。</value>
+  </data>
+  <data name="Fix.Warn.InstallDotNetSdk" xml:space="preserve">
+    <value>インターネット接続と winget（アプリ インストーラー）が必要です。後から Windows の「インストールされているアプリ」からアンインストールできます。</value>
+  </data>
+  <data name="Fix.Err.DotNetSdkNotAllowed" xml:space="preserve">
+    <value>この .NET SDK パッケージは許可リストに含まれていません。</value>
+  </data>
+  <data name="Fix.Why.EnableSystemProtection" xml:space="preserve">
+    <value>Windows システムの保護を有効にすると、大きな更新・ドライバーインストール・修復の前に復元ポイントを保存でき、問題が起きたときに元に戻せます。</value>
+  </data>
+  <data name="Fix.Warn.EnableSystemProtection" xml:space="preserve">
+    <value>Windows は復元ポイント用にドライブ容量の数パーセントを自動的に割り当てます。</value>
+  </data>
+  <data name="Fix.Err.InvalidDriveLetter" xml:space="preserve">
+    <value>有効なドライブ文字ではありません。</value>
+  </data>
+  <data name="Fix.Why.EnlargeRestorePointStorage" xml:space="preserve">
+    <value>復元ポイント用に確保された容量がいっぱいだったため、Windows が {0}: の復元ポイントを削除またはスキップしました。容量を増やすと破棄されにくくなります。</value>
+  </data>
+  <data name="Fix.Warn.FilesUntouched" xml:space="preserve">
+    <value>ファイルやアプリには一切触れません。</value>
+  </data>
+  <data name="Fix.Why.CreateRestorePoint" xml:space="preserve">
+    <value>変更を加える前に、システムファイルと設定の Windows システム復元スナップショット（「Remote PC Diagnostics」）を作成します。</value>
+  </data>
+  <data name="Fix.Warn.CreateRestorePoint" xml:space="preserve">
+    <value>過去 24 時間以内にすでに復元ポイントが作成されている場合、Windows は新しい復元ポイントの作成をスキップします。</value>
+  </data>
+  <data name="Fix.Title.UpdateBiosLatest" xml:space="preserve">
+    <value>BIOS を最新バージョンに更新しますか？</value>
+  </data>
+  <data name="Fix.Title.UpdateBiosVersion" xml:space="preserve">
+    <value>BIOS を {0} に更新しますか？</value>
+  </data>
+  <data name="Fix.Err.BiosUnavailable" xml:space="preserve">
+    <value>このセッションでは BIOS 更新サービスを利用できません。</value>
+  </data>
+  <data name="Fix.Warn.InstallBiosUpdate" xml:space="preserve">
+    <value>AC電源が必要です。開いている作業を先に保存してください。ファームウェアを書き込むためPCは自動的に再起動します。BIOS 更新の適用中はPCの電源を切ったり電源ケーブルを抜いたりしないでください。</value>
+  </data>
+  <data name="Fix.Err.SettingsUnavailable" xml:space="preserve">
+    <value>このセッションでは Windows 設定を開くことができません。</value>
+  </data>
+  <data name="Fix.Err.SettingsLinkNotAllowed" xml:space="preserve">
+    <value>この設定リンクは許可されていません。</value>
+  </data>
+  <data name="Fix.Warn.OpenSettingsRemote" xml:space="preserve">
+    <value>リモートPCの画面で開きます（このブラウザーではありません）。完了するにはPCの前にいる人の操作が必要です。</value>
+  </data>
+  <data name="Fix.Title.OpenSettingsRemote" xml:space="preserve">
+    <value>PCの画面で {0} を開きますか？</value>
+  </data>
+  <data name="Fix.Title.OpenSettingsLocal" xml:space="preserve">
+    <value>{0} を開きますか？</value>
+  </data>
+  <data name="Fix.Why.OpenSettings" xml:space="preserve">
+    <value>Windows では、この設定を Windows 独自の設定画面で直接変更する必要があります。</value>
+  </data>
+  <data name="Fix.How.OpenSettingsRemote" xml:space="preserve">
+    <value>リモートPCのデスクトップで {0} を開きます。PCの前にいる人が設定を変更し（管理者確認があれば承認し）、その後このチェックを再実行して確認してください。</value>
+  </data>
+  <data name="Fix.How.OpenSettingsLocal" xml:space="preserve">
+    <value>このPCで {0} を開きます。そこで変更を行ってから、このチェックを再実行して確認してください。</value>
+  </data>
+  <data name="Fix.Err.AudioUnavailable" xml:space="preserve">
+    <value>このセッションではサウンドデバイスを変更できません。</value>
+  </data>
+  <data name="Fix.Err.AudioPolicyUnavailable" xml:space="preserve">
+    <value>Windows はこのアプリによるこのサウンド設定の変更を許可していません。代わりにサウンド設定を使用してください。</value>
+  </data>
+  <data name="Fix.Err.NotAudioDevice" xml:space="preserve">
+    <value>これはこのアプリが変更できるサウンドデバイスではありません。</value>
+  </data>
+  <data name="Fix.Title.UnmuteAudio" xml:space="preserve">
+    <value>{0} のミュートを解除しますか？</value>
+  </data>
+  <data name="Fix.Why.UnmuteAudioInput" xml:space="preserve">
+    <value>{0} がミュートされているため、話した声が聞こえません。</value>
+  </data>
+  <data name="Fix.Why.UnmuteAudioOutput" xml:space="preserve">
+    <value>{0} がミュートされているため、音が再生されません。</value>
+  </data>
+  <data name="Fix.How.UnmuteAudio" xml:space="preserve">
+    <value>タスクバーのスピーカーアイコンと同様に、このデバイスのミュートを解除します。元に戻すと再びミュートされます。</value>
+  </data>
+  <data name="Fix.Title.EvenAudioBalance" xml:space="preserve">
+    <value>{0} の左右バランスを均一にしますか？</value>
+  </data>
+  <data name="Fix.Why.EvenAudioBalance" xml:space="preserve">
+    <value>{0} の片側がもう片側より極端に小さいため、片方のスピーカーが壊れているように聞こえることがあります。</value>
+  </data>
+  <data name="Fix.How.EvenAudioBalance" xml:space="preserve">
+    <value>サウンド設定のバランススライダーと同様に、左右のレベルを大きい方に揃えます。元に戻すと以前のレベルに戻ります。</value>
+  </data>
+  <data name="Fix.Title.EnableAudio" xml:space="preserve">
+    <value>{0} を有効にしますか？</value>
+  </data>
+  <data name="Fix.Why.EnableAudio" xml:space="preserve">
+    <value>{0} は Windows のサウンド設定で無効になっているため、アプリから使用できません。</value>
+  </data>
+  <data name="Fix.How.EnableAudio" xml:space="preserve">
+    <value>サウンドコントロールパネルの「有効」と同様にデバイスを再び有効にします。元に戻すと再び無効になります。</value>
+  </data>
+  <data name="Fix.Title.ResetAudioFormat" xml:space="preserve">
+    <value>{0} のサウンド形式をリセットしますか？</value>
+  </data>
+  <data name="Fix.Why.ResetAudioFormat" xml:space="preserve">
+    <value>{0} の形式がドライバーの既定から変更されており、再生や録音ができなくなることがあります。</value>
+  </data>
+  <data name="Fix.How.ResetAudioFormat" xml:space="preserve">
+    <value>ドライバーの既定の形式（サウンドコントロールパネルの「詳細」タブ）に戻します。元に戻すと以前の形式に戻ります。</value>
+  </data>
+  <data name="Fix.Title.RaiseMicLevel" xml:space="preserve">
+    <value>{0} のマイクレベルを上げますか？</value>
+  </data>
+  <data name="Fix.Title.RaiseVolume" xml:space="preserve">
+    <value>{0} の音量を上げますか？</value>
+  </data>
+  <data name="Fix.Why.RaiseMicLevel" xml:space="preserve">
+    <value>{0} の設定が非常に低いため、相手に声が聞こえない可能性があります。</value>
+  </data>
+  <data name="Fix.Why.RaiseVolume" xml:space="preserve">
+    <value>{0} の音量が非常に小さいため、無音に聞こえることがあります。</value>
+  </data>
+  <data name="Fix.How.RaiseAudioLevel" xml:space="preserve">
+    <value>レベルを {0}% に設定します。元に戻すと以前のレベルに戻ります。</value>
+  </data>
+  <data name="Fix.Title.ChooseMic" xml:space="preserve">
+    <value>マイクを選択</value>
+  </data>
+  <data name="Fix.Title.ChooseOutput" xml:space="preserve">
+    <value>音の再生先を選択</value>
+  </data>
+  <data name="Fix.Why.ChooseMic" xml:space="preserve">
+    <value>アプリが使用するマイクを選択してください。</value>
+  </data>
+  <data name="Fix.Why.ChooseOutput" xml:space="preserve">
+    <value>アプリが音を再生するスピーカーまたはヘッドホンを選択してください。</value>
+  </data>
+  <data name="Fix.How.ChooseDefaultAudio" xml:space="preserve">
+    <value>選択したデバイスを Windows の既定に設定します。元に戻すと以前のデバイスが再び既定になります。</value>
+  </data>
+  <data name="Fix.Title.MakeDefaultAudio" xml:space="preserve">
+    <value>{0} を既定にしますか？</value>
+  </data>
+  <data name="Fix.Why.MakeDefaultInput" xml:space="preserve">
+    <value>アプリは {0} から録音します。</value>
+  </data>
+  <data name="Fix.Why.MakeDefaultInputCalls" xml:space="preserve">
+    <value>通話を含め、アプリは {0} から録音します。</value>
+  </data>
+  <data name="Fix.Why.MakeDefaultOutput" xml:space="preserve">
+    <value>アプリは {0} で音を再生します。</value>
+  </data>
+  <data name="Fix.Why.MakeDefaultOutputCalls" xml:space="preserve">
+    <value>通話を含め、アプリは {0} で音を再生します。</value>
+  </data>
+  <data name="Fix.How.MakeDefaultAudio" xml:space="preserve">
+    <value>Windows の既定のデバイスを変更します。元に戻すと以前のデバイスが再び既定になります。</value>
+  </data>
+  <data name="Fix.Title.AudioEnhancementsOff" xml:space="preserve">
+    <value>{0} のオーディオ拡張機能をオフにしますか？</value>
+  </data>
+  <data name="Fix.Title.AudioEnhancementsOn" xml:space="preserve">
+    <value>{0} のオーディオ拡張機能をオンにしますか？</value>
+  </data>
+  <data name="Fix.Why.AudioEnhancementsOff" xml:space="preserve">
+    <value>サウンドメーカーの拡張機能（イコライザー、バーチャルサラウンドなど）が {0} の動作を妨げることがあります。</value>
+  </data>
+  <data name="Fix.Why.AudioEnhancementsOn" xml:space="preserve">
+    <value>{0} のオーディオ拡張機能はオフになっています。</value>
+  </data>
+  <data name="Fix.How.AudioEnhancementsOff" xml:space="preserve">
+    <value>デバイスの「オーディオ拡張機能」スイッチをオフにします。元に戻すと以前の状態に戻ります。</value>
+  </data>
+  <data name="Fix.How.AudioEnhancementsOn" xml:space="preserve">
+    <value>デバイスの「オーディオ拡張機能」スイッチをオンにします。元に戻すと以前の状態に戻ります。</value>
+  </data>
+  <data name="Fix.Warn.AudioEnhancements" xml:space="preserve">
+    <value>拡張機能をオフにすると音質が変わるデバイスがあります。</value>
+  </data>
+  <data name="Fix.Title.UnmuteAudioSession" xml:space="preserve">
+    <value>音量ミキサーで {0} のミュートを解除しますか？</value>
+  </data>
+  <data name="Fix.Why.UnmuteAudioSession" xml:space="preserve">
+    <value>{0} は音量ミキサーでミュートされているため音が出ません。</value>
+  </data>
+  <data name="Fix.How.UnmuteAudioSession" xml:space="preserve">
+    <value>そのアプリのみミュートを解除します。実行中であれば元に戻すで再びミュートできます。</value>
+  </data>
+  <data name="Fix.Title.StartAudioServices" xml:space="preserve">
+    <value>Windows Audio を開始しますか？</value>
+  </data>
+  <data name="Fix.Why.StartAudioServices" xml:space="preserve">
+    <value>Windows Audio が実行されていないため、音の再生や録音ができません。</value>
+  </data>
+  <data name="Fix.Title.RestartAudioServices" xml:space="preserve">
+    <value>Windows Audio を再起動しますか？</value>
+  </data>
+  <data name="Fix.Why.RestartAudioServices" xml:space="preserve">
+    <value>Windows Audio が応答していないため、サウンドデバイスを開けません。</value>
+  </data>
+  <data name="Fix.Warn.RestartAudioServices" xml:space="preserve">
+    <value>数秒間音が止まり、オーディオを再生中のアプリ（通話、音楽など）は再起動が必要になる場合があります。</value>
+  </data>
+  <data name="Fix.Title.SetAudioServicesAutomatic" xml:space="preserve">
+    <value>Windows Audio を再び有効にしますか？</value>
+  </data>
+  <data name="Fix.Why.SetAudioServicesAutomatic" xml:space="preserve">
+    <value>Windows Audio サービスが無効になっているため、音を再生できません。</value>
+  </data>
+  <data name="Fix.How.SetAudioServicesAutomatic" xml:space="preserve">
+    <value>Agent を通じて、無効な Windows Audio サービスを「自動」に設定して開始します。元に戻すとスタートアップの種類が元に戻ります。</value>
+  </data>
+  <data name="Fix.Title.AllowMicAccess" xml:space="preserve">
+    <value>マイクへのアクセスをオンにしますか？</value>
+  </data>
+  <data name="Fix.Title.AllowCameraAccess" xml:space="preserve">
+    <value>カメラへのアクセスをオンにしますか？</value>
+  </data>
+  <data name="Fix.Why.AllowMicAccess" xml:space="preserve">
+    <value>Windows のプライバシー設定により、アプリによるマイクの使用がブロックされています。</value>
+  </data>
+  <data name="Fix.Why.AllowCameraAccess" xml:space="preserve">
+    <value>Windows のプライバシー設定により、アプリによるカメラの使用がブロックされています。</value>
+  </data>
+  <data name="Fix.How.AllowMicAccess" xml:space="preserve">
+    <value>オフになっているマイクのスイッチをオンにします（アカウントごとの設定はここで、デバイス全体の設定は Agent 経由で変更）。元に戻すと再びオフになります。</value>
+  </data>
+  <data name="Fix.How.AllowCameraAccess" xml:space="preserve">
+    <value>オフになっているカメラのスイッチをオンにします（アカウントごとの設定はここで、デバイス全体の設定は Agent 経由で変更）。元に戻すと再びオフになります。</value>
+  </data>
+  <data name="Fix.Warn.AllowCapturePrivacy" xml:space="preserve">
+    <value>すでに開いているアプリは再起動が必要な場合があります。</value>
+  </data>
+  <data name="Fix.Title.CloseAudioHolderPick" xml:space="preserve">
+    <value>デバイスを占有しているアプリを閉じますか？</value>
+  </data>
+  <data name="Fix.Why.CloseAudioHolderPick" xml:space="preserve">
+    <value>あるアプリが {0} を占有しているため、他のアプリが使用できません。</value>
+  </data>
+  <data name="Fix.How.CloseAudioHolderPick" xml:space="preserve">
+    <value>閉じるアプリを選択してください。「タスクの終了」と同様に直ちに終了します。</value>
+  </data>
+  <data name="Fix.Warn.CloseAudioHolderPick" xml:space="preserve">
+    <value>そのアプリ内の未保存の作業が失われる可能性があります。</value>
+  </data>
+  <data name="Fix.Title.CloseApp" xml:space="preserve">
+    <value>{0} を閉じますか？</value>
+  </data>
+  <data name="Fix.How.AppCannotBeClosed" xml:space="preserve">
+    <value>このアプリはここからは閉じられません。</value>
+  </data>
+  <data name="Fix.Warn.AppProtected" xml:space="preserve">
+    <value>{0} は保護されているか、このアプリで閉じられないアプリです。</value>
+  </data>
+  <data name="Fix.Why.CloseAudioHolder" xml:space="preserve">
+    <value>{0} が {1} を使用しているため、他のアプリが使用できません。</value>
+  </data>
+  <data name="Fix.How.CloseAudioHolder" xml:space="preserve">
+    <value>{0} 元に戻せません。</value>
+  </data>
+  <data name="Fix.Warn.UnsavedWorkLost" xml:space="preserve">
+    <value>そのアプリ内の未保存の作業はすべて失われます。</value>
+  </data>
+  <data name="Fix.Title.EndProcess" xml:space="preserve">
+    <value>{0} を終了しますか？</value>
+  </data>
+  <data name="Fix.Why.ProtectedProcess" xml:space="preserve">
+    <value>{0} は Windows または診断のコアプロセスです。</value>
+  </data>
+  <data name="Fix.How.ProtectedProcess" xml:space="preserve">
+    <value>このプロセスはここからは終了できません。</value>
+  </data>
+  <data name="Fix.Warn.ProtectedProcess" xml:space="preserve">
+    <value>{0} は Windows によって保護されているため停止できません。</value>
+  </data>
+  <data name="Fix.Why.EndProcess" xml:space="preserve">
+    <value>実行中の &apos;{0}&apos; のインスタンスをすべて閉じます。</value>
+  </data>
+  <data name="Fix.How.EndProcess" xml:space="preserve">
+    <value>Windows がプロセスを直ちに終了し、メモリと CPU の使用量を解放します。</value>
+  </data>
+  <data name="Fix.Title.DeleteDuplicates" xml:space="preserve">
+    <value>重複ファイルを削除しますか？</value>
+  </data>
+  <data name="Fix.Err.NoValidDuplicateSet" xml:space="preserve">
+    <value>有効な重複ファイルセットが指定されませんでした。</value>
+  </data>
+  <data name="Fix.How.NothingWillBeDeleted" xml:space="preserve">
+    <value>何も削除されません。</value>
+  </data>
+  <data name="Fix.Warn.RescanDuplicates" xml:space="preserve">
+    <value>重複ファイルを再スキャンしてもう一度お試しください。</value>
+  </data>
+  <data name="Fix.Title.RecycleDuplicateOne" xml:space="preserve">
+    <value>重複ファイル 1 件をごみ箱に移動しますか？</value>
+  </data>
+  <data name="Fix.Title.RecycleDuplicateMany" xml:space="preserve">
+    <value>重複ファイル {0} 件をごみ箱に移動しますか？</value>
+  </data>
+  <data name="Fix.Why.RecycleDuplicateOneSet" xml:space="preserve">
+    <value>保持: {0}。ごみ箱へ移動: {1}。</value>
+  </data>
+  <data name="Fix.Why.RecycleDuplicateManySets" xml:space="preserve">
+    <value>{1} 組の重複セットから余分なコピー {0} 件をごみ箱に移動し、各セットにオリジナルを 1 件ずつ残します。</value>
+  </data>
+  <data name="Fix.Warn.RecycleBinNote" xml:space="preserve">
+    <value>ドライブが対応している場合、ファイルはごみ箱に送られます。ごみ箱を経由しないドライブやフォルダーでは完全に削除されることがあります。</value>
+  </data>
+  <data name="Fix.Title.DeleteFileGeneric" xml:space="preserve">
+    <value>ファイルを削除しますか？</value>
+  </data>
+  <data name="Fix.Title.DeleteFile" xml:space="preserve">
+    <value>{0} を削除しますか？</value>
+  </data>
+  <data name="Fix.Err.NoValidFilePath" xml:space="preserve">
+    <value>有効なファイルパスが指定されませんでした。</value>
+  </data>
+  <data name="Fix.Why.RefusedSystemFile" xml:space="preserve">
+    <value>拒否されました：{0} は保護されたシステムファイルまたは仮想ディスクファイルです。</value>
+  </data>
+  <data name="Fix.Warn.FileCannotBeDeleted" xml:space="preserve">
+    <value>このファイルはここからは削除できません。</value>
+  </data>
+  <data name="Fix.Why.RefusedProgramFile" xml:space="preserve">
+    <value>拒否されました：{0} はインストールされているプログラムの一部です。</value>
+  </data>
+  <data name="Fix.Warn.UninstallProgramInstead" xml:space="preserve">
+    <value>代わりにそのプログラムをアンインストールしてください。</value>
+  </data>
+  <data name="Fix.Why.FileNoLongerExists" xml:space="preserve">
+    <value>{0} はすでに存在しません。</value>
+  </data>
+  <data name="Fix.Why.RecycleLargeFile" xml:space="preserve">
+    <value>{0}{1} をごみ箱に移動します。</value>
+  </data>
+  <data name="Fix.How.RecycleLargeFile" xml:space="preserve">
+    <value>ディスク容量をすぐに解放します。必要に応じてごみ箱からファイルを復元できます。</value>
+  </data>
+  <data name="Fix.Err.ActionNotAllowed" xml:space="preserve">
+    <value>この操作は許可されていません。</value>
+  </data>
+  <data name="Fix.Outcome.Cancelled" xml:space="preserve">
+    <value>キャンセルしました。Windows がバックグラウンドで操作を完了する場合があります。</value>
+  </data>
+  <data name="Fix.Fail.CouldNotCompleteWithHint" xml:space="preserve">
+    <value>&apos;{0}&apos; を完了できませんでした。{1}</value>
+  </data>
+  <data name="Fix.Fail.CouldNotComplete" xml:space="preserve">
+    <value>&apos;{0}&apos; を完了できませんでした。</value>
+  </data>
+  <data name="Fix.Err.StillRunning" xml:space="preserve">
+    <value>{0} はまだ実行中です。完了するまで待つか、キャンセルしてください。</value>
+  </data>
+  <data name="Fix.Err.UnsupportedAction" xml:space="preserve">
+    <value>サポートされていない操作です。</value>
+  </data>
+  <data name="Fix.Outcome.RestartedDevice" xml:space="preserve">
+    <value>{0} を再起動しました</value>
+  </data>
+  <data name="Fix.Fail.RestartDevice" xml:space="preserve">
+    <value>{0} を再起動できませんでした。</value>
+  </data>
+  <data name="Fix.Fail.RestartDeviceAdmin" xml:space="preserve">
+    <value>{0} を再起動できませんでした（管理者権限が必要です）。</value>
+  </data>
+  <data name="Fix.Outcome.EnabledDevice" xml:space="preserve">
+    <value>{0} を有効にしました</value>
+  </data>
+  <data name="Fix.Fail.EnableDevice" xml:space="preserve">
+    <value>{0} を有効にできませんでした。</value>
+  </data>
+  <data name="Fix.Fail.EnableDeviceAdmin" xml:space="preserve">
+    <value>{0} を有効にできませんでした（管理者権限が必要です）。</value>
+  </data>
+  <data name="Fix.Fail.ScanHardwareChanges" xml:space="preserve">
+    <value>ハードウェア変更のスキャンに失敗しました。</value>
+  </data>
+  <data name="Fix.Fail.PowerPlan" xml:space="preserve">
+    <value>電源プランを切り替えられませんでした。</value>
+  </data>
+  <data name="Fix.Outcome.PowerProfileBalanced" xml:space="preserve">
+    <value>アクティブな電源プロファイルをバランスに切り替えました。</value>
+  </data>
+  <data name="Fix.Fail.PowerProfile" xml:space="preserve">
+    <value>電源プロファイルを切り替えられませんでした（power-profiles-daemon がインストールされていない可能性があります）。</value>
+  </data>
+  <data name="Fix.Fail.DisableFastStartup" xml:space="preserve">
+    <value>高速スタートアップをオフにできませんでした（管理者権限が必要です）。</value>
+  </data>
+  <data name="Fix.Fail.RestoreFastStartup" xml:space="preserve">
+    <value>高速スタートアップを復元できませんでした（管理者権限が必要です）。</value>
+  </data>
+  <data name="Fix.Outcome.HpBatteryLimited" xml:space="preserve">
+    <value>バッテリー充電を制限しました（「{0}」を「{1}」に設定）。有効にするにはPCを再起動してください。</value>
+  </data>
+  <data name="Fix.Fail.HpBattery" xml:space="preserve">
+    <value>HP のバッテリー設定を変更できませんでした。</value>
+  </data>
+  <data name="Fix.Fail.DisableSystemProxy" xml:space="preserve">
+    <value>システムプロキシを無効にできませんでした。</value>
+  </data>
+  <data name="Fix.Fail.SetPublicDns" xml:space="preserve">
+    <value>{0} の DNS を設定できませんでした（管理者権限が必要です）。</value>
+  </data>
+  <data name="Fix.Fail.ResetDhcpDns" xml:space="preserve">
+    <value>{0} の DNS をリセットできませんでした（管理者権限が必要です）。</value>
+  </data>
+  <data name="Fix.Err.NotServiceName" xml:space="preserve">
+    <value>これはサービス名ではありません。</value>
+  </data>
+  <data name="Fix.Outcome.ClearedFailedService" xml:space="preserve">
+    <value>{0} の失敗状態をクリアしました。</value>
+  </data>
+  <data name="Fix.Fail.ClearFailedService" xml:space="preserve">
+    <value>{0} の失敗状態をクリアできませんでした。</value>
+  </data>
+  <data name="Fix.Outcome.FirewallEnabled" xml:space="preserve">
+    <value>ファイアウォールを有効にしました。</value>
+  </data>
+  <data name="Fix.Fail.FirewallEnable" xml:space="preserve">
+    <value>ファイアウォール（ufw）を有効にできませんでした。</value>
+  </data>
+  <data name="Fix.Outcome.ClockSyncLinux" xml:space="preserve">
+    <value>NTP 時刻同期を有効にしました。</value>
+  </data>
+  <data name="Fix.Fail.ClockSyncLinux" xml:space="preserve">
+    <value>NTP 時刻同期を有効にできませんでした。</value>
+  </data>
+  <data name="Fix.Outcome.ClockSyncWindows" xml:space="preserve">
+    <value>Windows の時計を同期しました。</value>
+  </data>
+  <data name="Fix.Fail.ClockSyncWindows" xml:space="preserve">
+    <value>Windows の時計を同期できませんでした。</value>
+  </data>
+  <data name="Fix.Fail.LinuxSysctl" xml:space="preserve">
+    <value>{0} を適用できませんでした（root Agent が必要です）。</value>
+  </data>
+  <data name="Fix.Err.NotLinuxSysctl" xml:space="preserve">
+    <value>これはこのアプリが変更する Linux sysctl 設定ではありません。</value>
+  </data>
+  <data name="Fix.Fail.WakeTimer" xml:space="preserve">
+    <value>スケジュールされたタスク &apos;{0}&apos; を更新できませんでした（管理者権限が必要です）。</value>
+  </data>
+  <data name="Fix.Fail.OptimizeSsd" xml:space="preserve">
+    <value>{0} を最適化できませんでした（管理者権限が必要です）。</value>
+  </data>
+  <data name="Fix.Fail.EnableSystemProtection" xml:space="preserve">
+    <value>{0}: でシステムの保護を有効にできませんでした（管理者権限が必要です）。</value>
+  </data>
+  <data name="Fix.Fail.CreateRestorePoint" xml:space="preserve">
+    <value>{0}: に復元ポイントを作成できませんでした（管理者権限が必要です）。</value>
+  </data>
+  <data name="Fix.Outcome.RestorePointSkipped" xml:space="preserve">
+    <value>Windows は新しい復元ポイントの作成をスキップしました（過去24時間以内にすでに作成されているか、復元用ストレージ上限がいっぱいの可能性があります）。</value>
+  </data>
+  <data name="Fix.Outcome.RestorePointCreated" xml:space="preserve">
+    <value>{0}: にシステム復元ポイント（「Remote PC Diagnostics」）を作成しました。</value>
+  </data>
+  <data name="Fix.Fail.EnlargeRestorePointStorage" xml:space="preserve">
+    <value>{0}: の復元ポイント用容量を増やせませんでした（管理者権限が必要です）。</value>
+  </data>
+  <data name="Fix.Outcome.RestorePointStorageGrown" xml:space="preserve">
+    <value>{0}: の復元ポイントは最大 {1} まで使用できるようになりました（変更前: {2}）。</value>
+  </data>
+  <data name="Fix.Outcome.RestorePointStorageAlreadyLarge" xml:space="preserve">
+    <value>{0}: の復元ポイントはすでに {1} を使用できるため、変更はありませんでした。それでも Windows が削除する場合、ドライブの負荷が高すぎるか空き容量がほとんどない状態です。</value>
+  </data>
+  <data name="Fix.Outcome.RestorePointStorageGrownSimple" xml:space="preserve">
+    <value>{0}: の復元ポイント用の容量を増やしました。</value>
+  </data>
+  <data name="Change.RestorePointStorageGrown" xml:space="preserve">
+    <value>{0}: の復元ポイントはドライブの最大 {1}% まで使用可能（変更前: {2}）</value>
+  </data>
+  <data name="Fix.Err.PickAppToCloseFirst" xml:space="preserve">
+    <value>最初に閉じるアプリを選択してください。</value>
+  </data>
+  <data name="Fix.Err.ProcessProtectedCannotClose" xml:space="preserve">
+    <value>{0} は保護されているため閉じられません。</value>
+  </data>
+  <data name="Fix.Err.ProcessNotUsingAudio" xml:space="preserve">
+    <value>{0} はもうサウンドデバイスを使用していないため、開いたままにしました。サウンドチェックをもう一度実行してください。</value>
+  </data>
+  <data name="Fix.Err.DotNetSdkOnly10And11" xml:space="preserve">
+    <value>Microsoft.DotNet.SDK.10 と Microsoft.DotNet.SDK.11 のみ許可されています。</value>
+  </data>
+  <data name="Fix.Outcome.DotNetSdkInstalled" xml:space="preserve">
+    <value>{0} をサイレント並列インストールしました（{1}）。</value>
+  </data>
+  <data name="Fix.Fail.DotNetSdkInstall" xml:space="preserve">
+    <value>Agent 経由で {0} をサイレントインストールできませんでした。</value>
+  </data>
+  <data name="Fix.Err.DevDriveAdminRequired" xml:space="preserve">
+    <value>永続的な Dev Drive を作成するには管理者 Agent が必要です。</value>
+  </data>
+  <data name="Fix.Fail.DevDriveCreate" xml:space="preserve">
+    <value>永続的な Dev Drive を作成できませんでした。</value>
+  </data>
+  <data name="Change.CreatedDevDrive" xml:space="preserve">
+    <value>永続的な Dev Drive を作成しました（{0}）</value>
+  </data>
+  <data name="Fix.Outcome.DevDriveCreated" xml:space="preserve">
+    <value>{0} に永続的な Dev Drive（{1} GB 動的拡張 ReFS）を作成してマウントしました。</value>
+  </data>
+  <data name="Fix.Err.RegistryUnavailable" xml:space="preserve">
+    <value>このセッションではレジストリ設定を利用できません。</value>
+  </data>
+  <data name="Fix.Fail.StorageSenseVerify" xml:space="preserve">
+    <value>書き込み後に Windows ストレージセンサーの設定を確認できませんでした。</value>
+  </data>
+  <data name="Change.StorageSenseOn" xml:space="preserve">
+    <value>Windows ストレージセンサーをオンにしました</value>
+  </data>
+  <data name="Fix.Outcome.StorageSenseOn" xml:space="preserve">
+    <value>Windows ストレージセンサーがオンになりました（既存のスケジュールとクリーンアップ設定は保持されます）。</value>
+  </data>
+  <data name="Fix.Fail.StorageSenseEnable" xml:space="preserve">
+    <value>ストレージセンサーを有効にできませんでした: {0}</value>
+  </data>
+  <data name="Fix.Outcome.OfficeAddinAlreadyOff" xml:space="preserve">
+    <value>{0} はすでにオフです。</value>
+  </data>
+  <data name="Fix.Fail.OfficeAddinNotKept" xml:space="preserve">
+    <value>Windows が設定を保持しなかったため、{0} はオンのままです（組織が Office アドインを管理している可能性があります）。</value>
+  </data>
+  <data name="Change.OfficeAddinOff" xml:space="preserve">
+    <value>このアカウントで {0} をオフにしました</value>
+  </data>
+  <data name="Fix.Outcome.OfficeAddinOff" xml:space="preserve">
+    <value>このアカウントで {0} をオフにしました。違いを確認するには {1} を閉じて開き直してください。元に戻すと再びオンになります。</value>
+  </data>
+  <data name="Fix.Fail.OfficeAddinOff" xml:space="preserve">
+    <value>{0} をオフにできませんでした: {1}</value>
+  </data>
+  <data name="Fix.Err.MaxProcessorLocked" xml:space="preserve">
+    <value>最大プロセッサ状態はグループポリシーでロックされているため変更できません。</value>
+  </data>
+  <data name="Fix.Err.ActivePowerSchemeUnknown" xml:space="preserve">
+    <value>アクティブな Windows 電源プランを特定できませんでした。</value>
+  </data>
+  <data name="Change.MaxProcessorStateReset" xml:space="preserve">
+    <value>電源接続時の最大プロセッサ状態を 100% に設定（変更前: {0}%）</value>
+  </data>
+  <data name="Change.MaxProcessorStatePartial" xml:space="preserve">
+    <value>電源接続時の最大プロセッサ状態の部分変更（変更前: {0}%、現在: {1}%）</value>
+  </data>
+  <data name="Fix.Err.PackageCacheNotAllowed" xml:space="preserve">
+    <value>このパッケージキャッシュ対象は許可リストに含まれていません。</value>
+  </data>
+  <data name="Fix.Fail.EnvVarVerify" xml:space="preserve">
+    <value>書き込み後に {0} を確認できませんでした。</value>
+  </data>
+  <data name="Change.EnvVarSet" xml:space="preserve">
+    <value>{0} を {1} に設定</value>
+  </data>
+  <data name="Fix.Outcome.PackageCacheMoved" xml:space="preserve">
+    <value>{0} を {1} に設定しました。新しいキャッシュパスを有効にするには、開いているターミナルや IDE を再起動してください。</value>
+  </data>
+  <data name="Fix.Fail.EnvVarUpdate" xml:space="preserve">
+    <value>{0} を更新できませんでした: {1}</value>
+  </data>
+  <data name="Fix.Outcome.OpenedSettingsRemote" xml:space="preserve">
+    <value>リモートPCの画面で {0} を開きました。PCの前にいる人に変更してもらってから、このチェックを再実行して確認してください。</value>
+  </data>
+  <data name="Fix.Outcome.OpenedSettingsLocal" xml:space="preserve">
+    <value>このPCで {0} を開きました。そこで変更を行ってから、このチェックを再実行して確認してください。</value>
+  </data>
+  <data name="Fix.Progress.CheckingBios" xml:space="preserve">
+    <value>現在の BIOS バージョンとメーカーカタログを確認しています…</value>
+  </data>
+  <data name="Fix.Outcome.BiosUpToDate" xml:space="preserve">
+    <value>BIOS はすでに最新です。</value>
+  </data>
+  <data name="Fix.Err.NoBiosUpdate" xml:space="preserve">
+    <value>インストール可能な BIOS 更新はありません。</value>
+  </data>
+  <data name="Fix.Err.BiosVersionChanged" xml:space="preserve">
+    <value>チェック実行後に提供される BIOS 更新が {0} から {1} に変更されました。何もインストールされていません。BIOS とファームウェアを再実行して新しいバージョンを承認してください。</value>
+  </data>
+  <data name="Fix.Outcome.BiosStaged" xml:space="preserve">
+    <value>{0} への BIOS 更新を準備しました。</value>
+  </data>
+  <data name="Fix.Fail.BiosFailed" xml:space="preserve">
+    <value>BIOS 更新に失敗しました。</value>
+  </data>
+  <data name="Fix.Progress.BiosStagedSchedulingRestart" xml:space="preserve">
+    <value>BIOS 更新を準備しました。適用するための再起動を予約しています…</value>
+  </data>
+  <data name="Fix.Title.RestartForBios" xml:space="preserve">
+    <value>BIOS 更新を完了するために再起動</value>
+  </data>
+  <data name="Fix.Outcome.BiosRestartScheduleFailed" xml:space="preserve">
+    <value>{0} 再起動を予約できませんでした（{1}）。BIOS 更新を完了するにはPCを再起動してください。</value>
+  </data>
+  <data name="Fix.Outcome.BiosRemoteReconnect" xml:space="preserve">
+    <value>Windows が再サインインすると、このリモートセッションは自動的に再接続されます。</value>
+  </data>
+  <data name="Fix.Outcome.BiosLocalReopen" xml:space="preserve">
+    <value>サインイン後に Remote PC Diagnostics が再び開きます。</value>
+  </data>
+  <data name="Fix.Outcome.BiosRestartScheduled" xml:space="preserve">
+    <value>{0} 適用するため 60 秒後にPCが再起動します。電源を切ったりプラグを抜いたりしないでください。{1}</value>
+  </data>
+  <data name="Fix.Err.WakeHubNotAllowed" xml:space="preserve">
+    <value>USB ハブ、コントローラー、または複合デバイスのスリープ解除を無効にすることは許可されていません。</value>
+  </data>
+  <data name="Fix.Fail.ReadWakeDevices" xml:space="preserve">
+    <value>このPCをスリープ解除できるデバイスを読み取れませんでした。</value>
+  </data>
+  <data name="Fix.Outcome.DeviceAlreadyCantWake" xml:space="preserve">
+    <value>{0} はすでにPCをスリープ解除できない設定です。</value>
+  </data>
+  <data name="Fix.Outcome.DeviceWakeDisabled" xml:space="preserve">
+    <value>{0} はもうPCをスリープから復帰させません。</value>
+  </data>
+  <data name="Fix.Fail.DisableDeviceWake" xml:space="preserve">
+    <value>{0} がPCをスリープ解除しないように設定できませんでした（管理者権限が必要です）。</value>
+  </data>
+  <data name="Fix.Fail.SecurityFix" xml:space="preserve">
+    <value>{0} を変更できませんでした（Windows が変更を拒否しました。改ざん防止または組織のポリシーがブロックしている可能性があります）。</value>
+  </data>
+  <data name="Fix.Outcome.RestartedLinuxService" xml:space="preserve">
+    <value>{0} を再起動しました。</value>
+  </data>
+  <data name="Fix.Fail.RestartLinuxService" xml:space="preserve">
+    <value>{0} が起動しませんでした。原因の確認: journalctl -u {0} -b</value>
+  </data>
+  <data name="Fix.Outcome.CleanRestartComment" xml:space="preserve">
+    <value>Remote PC Diagnostics: 60秒後にクリーン再起動が予約されました。サインイン後にセッションは自動的に再開します。</value>
+  </data>
+  <data name="Fix.Fail.ToolDidNotRun" xml:space="preserve">
+    <value>{0} が実行されませんでした。</value>
+  </data>
+  <data name="Fix.Fail.ToolExitCode" xml:space="preserve">
+    <value>{0} がコード {1} で終了しました。</value>
+  </data>
+  <data name="Fix.Outcome.CleanRestartBaseline" xml:space="preserve">
+    <value> 再起動前の基準値を記録しました（{1} プロセスで {0}）。サインイン後に Remote PC Diagnostics が自動再起動し、リソース削減結果を履歴に記録します。</value>
+  </data>
+  <data name="Fix.Outcome.CleanRestartRelaunch" xml:space="preserve">
+    <value> サインイン後に Remote PC Diagnostics が同じセッションへ自動的に再起動し、リソース削減結果を履歴に記録します。</value>
+  </data>
+  <data name="Fix.Outcome.CleanRestartScheduled" xml:space="preserve">
+    <value>60秒後にクリーン再起動を予約しました。</value>
+  </data>
+  <data name="Fix.Outcome.CancelRestartOk" xml:space="preserve">
+    <value>予約された再起動をキャンセルし、再起動後の自動再開エントリを削除しました。</value>
+  </data>
+  <data name="Fix.Fail.CancelRestartNone" xml:space="preserve">
+    <value>キャンセルできる予約済み再起動はありませんでした。</value>
+  </data>
+  <data name="Fix.Outcome.PnpUtilReboot" xml:space="preserve">
+    <value>{0} 完了するにはPCを再起動してください。</value>
+  </data>
+  <data name="Fix.Fail.PnpUtilExit" xml:space="preserve">
+    <value>{0}（pnputil 終了コード {1}）。</value>
+  </data>
+  <data name="Fix.Fail.EndProcess" xml:space="preserve">
+    <value>{0} を閉じられませんでした（すでに終了しているか、管理者として実行されていて Agent が接続されていない可能性があります）。</value>
+  </data>
+  <data name="Fix.Outcome.ClosedProcessFreed" xml:space="preserve">
+    <value>{0} を閉じました（RAM {1} を解放）。</value>
+  </data>
+  <data name="Fix.Outcome.ClosedProcess" xml:space="preserve">
+    <value>{0} を閉じました。</value>
+  </data>
+  <data name="Fix.Fail.FlushDns" xml:space="preserve">
+    <value>DNS キャッシュのフラッシュまたは IP 構成の更新に失敗しました。</value>
+  </data>
+  <data name="Fix.Outcome.ClosedProcessesPrefix" xml:space="preserve">
+    <value>{0} を閉じました。</value>
+  </data>
+  <data name="Fix.Fail.WindowsUpdateRead" xml:space="preserve">
+    <value>{0} 更新の Windows Update 結果を読み取れませんでした。</value>
+  </data>
+  <data name="Fix.Fail.WindowsUpdateCheckWithWhy" xml:space="preserve">
+    <value>{0} 更新について Windows Update を確認できませんでした: {1}</value>
+  </data>
+  <data name="Fix.Fail.WindowsUpdateCheck" xml:space="preserve">
+    <value>{0} 更新について Windows Update を確認できませんでした。</value>
+  </data>
+  <data name="Fix.Fail.WindowsUpdateFoundFailed" xml:space="preserve">
+    <value>{0} 件の {1} 更新（{2}）が見つかりましたが、Windows でインストールできませんでした{3}。「設定 &gt; Windows Update」から再試行してください。</value>
+  </data>
+  <data name="Fix.Outcome.WindowsUpdateTriggered" xml:space="preserve">
+    <value>利用可能な {1} 更新が {0} 件（{2}）見つかり、Windows Update のスキャンとダウンロードを開始しました。</value>
+  </data>
+  <data name="Fix.Fail.InstallUpdateAsk" xml:space="preserve">
+    <value>Windows Update に {0} のインストールを要求できませんでした。</value>
+  </data>
+  <data name="Fix.Fail.InstallUpdateRead" xml:space="preserve">
+    <value>{0} に対する Windows Update の応答を読み取れませんでした。</value>
+  </data>
+  <data name="Fix.Fail.InstallUpdateError" xml:space="preserve">
+    <value>Windows Update は {0} をインストールできませんでした: {1}</value>
+  </data>
+  <data name="Fix.Fail.InstallUpdateGone" xml:space="preserve">
+    <value>Windows Update はもう {0} を提供していません。すでにインストール済みか、より新しい更新に置き換わった可能性があります。チェックを再実行してください。</value>
+  </data>
+  <data name="Fix.Outcome.InstalledSingleUpdate" xml:space="preserve">
+    <value>{0} をインストールしました。</value>
+  </data>
+  <data name="Fix.Fail.InstallUpdateFailed" xml:space="preserve">
+    <value>Windows は {0} をインストールできませんでした{1}「設定 &gt; Windows Update」から再試行してください。</value>
+  </data>
+  <data name="Fix.Fail.InstallUpdateDownload" xml:space="preserve">
+    <value>Windows は {0} をダウンロードできませんでした。インターネット接続を確認して再試行してください。</value>
+  </data>
+  <data name="Fix.Err.LinuxDriversOnlyLinux" xml:space="preserve">
+    <value>Linux ドライバーのインストールは Linux でのみ利用できます。</value>
+  </data>
+  <data name="Fix.Fail.LinuxDriversNoTool" xml:space="preserve">
+    <value>このコンピューターでは ubuntu-drivers も apt-get も見つかりませんでした。</value>
+  </data>
+  <data name="Fix.Outcome.LinuxDriversNomodeset" xml:space="preserve">
+    <value> 注：このPCは &apos;nomodeset&apos; 付きで起動しており、GRUB（/etc/default/grub）から削除するまで Intel/AMD/NVIDIA グラフィックスドライバーが読み込まれません。</value>
+  </data>
+  <data name="Fix.Outcome.LinuxDriversRestart" xml:space="preserve">
+    <value> 新しくインストールされたドライバーやファームウェアを読み込むため、PCを再起動してください。</value>
+  </data>
+  <data name="Fix.Err.LinuxToolOnlyLinux" xml:space="preserve">
+    <value>Linux ツールのインストールは Linux でのみ利用できます。</value>
+  </data>
+  <data name="Fix.Err.LinuxToolNotAllowed" xml:space="preserve">
+    <value>パッケージ &apos;{0}&apos; は許可された診断ツール一覧に含まれていません。</value>
+  </data>
+  <data name="Fix.Outcome.LinuxToolInstalled" xml:space="preserve">
+    <value>{0} をインストールしました。ドライブのセルフテストを読み取るにはチェックを再実行してください。</value>
+  </data>
+  <data name="Fix.Fail.LinuxToolInstallVia" xml:space="preserve">
+    <value>{1} で {0} をインストールできませんでした</value>
+  </data>
+  <data name="Fix.Fail.LinuxNoPackageManager" xml:space="preserve">
+    <value>{0} をインストールするための対応 Linux パッケージマネージャー（apt-get、dnf、pacman、zypper）が見つかりませんでした。</value>
+  </data>
+  <data name="Fix.Err.LinuxFirmwareOnlyLinux" xml:space="preserve">
+    <value>Linux ファームウェア更新（fwupd）は Linux でのみ利用できます。</value>
+  </data>
+  <data name="Fix.Err.FwupdmgrNotInstalled" xml:space="preserve">
+    <value>このコンピューターには fwupdmgr がインストールされていません。</value>
+  </data>
+  <data name="Fix.Fail.AgentNotConnected" xml:space="preserve">
+    <value>Agent が接続されていません。{0}</value>
+  </data>
+  <data name="Fix.Fail.FirmwareTimedOut" xml:space="preserve">
+    <value>ファームウェア更新がタイムアウトしたか、開始できませんでした。</value>
+  </data>
+  <data name="Fix.Outcome.FirmwareUpToDate" xml:space="preserve">
+    <value>ファームウェアはすでに最新です。</value>
+  </data>
+  <data name="Fix.Fail.FirmwareFailed" xml:space="preserve">
+    <value>ファームウェア更新に失敗しました（{0}）。</value>
+  </data>
+  <data name="Fix.Fail.FirmwareDidNotCompleteWithDetail" xml:space="preserve">
+    <value>ファームウェア更新が完了しませんでした: {0}</value>
+  </data>
+  <data name="Fix.Fail.FirmwareDidNotComplete" xml:space="preserve">
+    <value>ファームウェア更新が完了しませんでした（fwupdmgr がエラーを報告しました）。</value>
+  </data>
+  <data name="Fix.Outcome.FirmwareStaged" xml:space="preserve">
+    <value>fwupd 経由でファームウェア更新を準備しました。インストールを完了するには、AC電源に接続したままコンピューターを再起動してください。</value>
+  </data>
+  <data name="Fix.Outcome.FirmwareInstalled" xml:space="preserve">
+    <value>fwupd 経由でファームウェア更新をインストールしました。</value>
+  </data>
+  <data name="Fix.Fail.FirmwareNotApplied" xml:space="preserve">
+    <value>fwupdmgr によってファームウェア更新が適用されませんでした: {0}</value>
+  </data>
+  <data name="Fix.Fail.FirmwareNoConfirmation" xml:space="preserve">
+    <value>fwupdmgr はファームウェア更新のインストールを確認せずに終了しました。</value>
+  </data>
+  <data name="Fix.Err.LinuxUpdatesOnlyLinux" xml:space="preserve">
+    <value>Linux システム更新は Linux でのみ利用できます。</value>
+  </data>
+  <data name="Fix.Outcome.LinuxUpdatesRestartKernel" xml:space="preserve">
+    <value> カーネルおよびシステム更新の適用を完了するにはPCを再起動してください。</value>
+  </data>
+  <data name="Fix.Fail.AptRefresh" xml:space="preserve">
+    <value>パッケージ一覧を更新できませんでした（apt-get update）</value>
+  </data>
+  <data name="Fix.Fail.AptUpgrade" xml:space="preserve">
+    <value>apt-get で待機中の更新をインストールできませんでした</value>
+  </data>
+  <data name="Fix.Outcome.DnfUpgraded" xml:space="preserve">
+    <value>待機中の dnf 更新をインストールしました。</value>
+  </data>
+  <data name="Fix.Outcome.LinuxUpdatesRestart" xml:space="preserve">
+    <value> 更新の適用を完了するにはPCを再起動してください。</value>
+  </data>
+  <data name="Fix.Fail.DnfUpgrade" xml:space="preserve">
+    <value>dnf で待機中の更新をインストールできませんでした</value>
+  </data>
+  <data name="Fix.Fail.NoAptOrDnf" xml:space="preserve">
+    <value>このコンピューターでは apt-get も dnf も見つかりませんでした。</value>
+  </data>
+  <data name="Fix.Err.UefiRebootOnlyLinux" xml:space="preserve">
+    <value>systemctl を使った UEFI セットアップへの再起動は Linux でのみ利用できます。</value>
+  </data>
+  <data name="Fix.Outcome.UefiRebooting" xml:space="preserve">
+    <value>UEFI / BIOS ファームウェア設定へ再起動しています。Secure Boot を有効にして保存し、終了してください。</value>
+  </data>
+  <data name="Fix.Fail.UefiReboot" xml:space="preserve">
+    <value>UEFI セットアップへ再起動できませんでした（ファームウェアが OsIndications に対応していない可能性があります）</value>
+  </data>
+  <data name="Fix.Err.LinuxAutoUpdatesOnlyLinux" xml:space="preserve">
+    <value>Linux 自動セキュリティ更新は Linux でのみ利用できます。</value>
+  </data>
+  <data name="Fix.Fail.InstallUnattendedUpgrades" xml:space="preserve">
+    <value>apt-get で unattended-upgrades をインストールできませんでした</value>
+  </data>
+  <data name="Fix.Outcome.EnabledUnattendedUpgrades" xml:space="preserve">
+    <value>自動セキュリティ更新（unattended-upgrades）を有効にしました。</value>
+  </data>
+  <data name="Fix.Fail.EnableAutoUpdates" xml:space="preserve">
+    <value>自動セキュリティ更新を有効にできませんでした（root Agent が必要です）。</value>
+  </data>
+  <data name="Fix.Fail.InstallDnfAutomatic" xml:space="preserve">
+    <value>dnf で dnf-automatic をインストールできませんでした</value>
+  </data>
+  <data name="Fix.Outcome.EnabledDnfAutomatic" xml:space="preserve">
+    <value>自動セキュリティ更新（dnf-automatic）を有効にしました。</value>
+  </data>
+  <data name="Fix.Fail.EnableDnfTimer" xml:space="preserve">
+    <value>dnf-automatic.timer を有効にできませんでした</value>
+  </data>
+  <data name="Fix.Err.LinuxSshOnlyLinux" xml:space="preserve">
+    <value>Linux SSH 強化は Linux でのみ利用できます。</value>
+  </data>
+  <data name="Fix.Err.NotLinuxSshSetting" xml:space="preserve">
+    <value>これはこのアプリが変更する SSH 設定ではありません。</value>
+  </data>
+  <data name="Fix.Fail.LinuxSshApply" xml:space="preserve">
+    <value>{0} を適用できませんでした（root Agent が必要です）。</value>
+  </data>
+  <data name="Fix.Outcome.SshSavedForStart" xml:space="preserve">
+    <value>{0} 設定は保存されました。SSH サービスが起動したときに有効になります。</value>
+  </data>
+  <data name="Fix.Fail.SshReload" xml:space="preserve">
+    <value>{0} SSH 設定は書き込まれましたが、sshd を再読み込みできませんでした: {1}</value>
+  </data>
+  <data name="Fix.Outcome.AptUpgradedGeneric" xml:space="preserve">
+    <value>待機中の apt 更新をインストールしました。</value>
+  </data>
+  <data name="Fix.Outcome.EverythingUpToDate" xml:space="preserve">
+    <value>すべてすでに最新です。</value>
+  </data>
+  <data name="Fix.Outcome.NoUpdatesInstalledYet" xml:space="preserve">
+    <value>まだインストールできる更新はありませんでした。</value>
+  </data>
+  <data name="Fix.Outcome.AptRetrySkipped" xml:space="preserve">
+    <value> 一部のパッケージが更新サーバーでまだ利用できなかったためスキップされました。後でもう一度お試しください。</value>
+  </data>
+  <data name="Fix.Fail.CleanTemp" xml:space="preserve">
+    <value>一時ファイルをクリーンアップできませんでした。</value>
+  </data>
+  <data name="Fix.Err.NoValidDuplicates" xml:space="preserve">
+    <value>有効な重複ファイルが指定されませんでした。</value>
+  </data>
+  <data name="Fix.Err.ProtectedSystemFile" xml:space="preserve">
+    <value>保護されたシステムファイルおよび仮想ディスク（.vhdx）ファイルはここからは削除できません。</value>
+  </data>
+  <data name="Fix.Err.InstalledProgramFile" xml:space="preserve">
+    <value>このファイルはインストールされているプログラムの一部です。代わりにそのプログラムをアンインストールしてください。</value>
+  </data>
+  <data name="Fix.Err.FileNoLongerExists" xml:space="preserve">
+    <value>ファイルはもう存在しません: {0}</value>
+  </data>
+  <data name="Fix.Fail.DeleteLargeFile" xml:space="preserve">
+    <value>{0} を削除できませんでした。</value>
+  </data>
+  <data name="Fix.Fail.DeleteLargeFileWithErr" xml:space="preserve">
+    <value>{0} を削除できませんでした: {1}</value>
+  </data>
+  <data name="Fix.Outcome.RecycledLargeFile" xml:space="preserve">
+    <value>{0} をごみ箱に移動しました（{1} 解放）。</value>
+  </data>
+  <data name="Fix.Err.VendorUrlNotAllowed" xml:space="preserve">
+    <value>このメーカードライバーパッケージの URL は許可リストに登録されたメーカーのものではありません。</value>
+  </data>
+  <data name="Fix.Fail.VendorCatalogVerify" xml:space="preserve">
+    <value>このPCで {0} のドライバーカタログを検証できなかったため、何もインストールされませんでした。</value>
+  </data>
+  <data name="Fix.Progress.VendorCatalogCheckingBatch" xml:space="preserve">
+    <value>{1} 件のパッケージをインストールする前に {0} のドライバーカタログを確認しています…</value>
+  </data>
+  <data name="Fix.Fail.VendorCatalogVerifyBeforeWithWhy" xml:space="preserve">
+    <value>インストール前に {0} のドライバーカタログを検証できませんでした（{1}）。何もインストールされませんでした。</value>
+  </data>
+  <data name="Fix.Fail.VendorCatalogReadBefore" xml:space="preserve">
+    <value>インストール前に {0} のドライバーカタログを読み取れませんでした。何もインストールされませんでした。</value>
+  </data>
+  <data name="Fix.Fail.VendorCatalogWrongVendor" xml:space="preserve">
+    <value>このPCのドライバーカタログは {1} ではなく {0} 用です。何もインストールされませんでした。</value>
+  </data>
+  <data name="Fix.Progress.VendorCatalogCheckingPkg" xml:space="preserve">
+    <value>{0}{1} のカタログで {2} を確認しています…</value>
+  </data>
+  <data name="Fix.Fail.VendorCatalogVerifyPkgWithWhy" xml:space="preserve">
+    <value>{1} のカタログで {0} を検証できませんでした（{2}）。何もインストールされませんでした。</value>
+  </data>
+  <data name="Fix.Fail.VendorCatalogVerifyPkg" xml:space="preserve">
+    <value>{1} のカタログで {0} を検証できませんでした。何もインストールされませんでした。</value>
+  </data>
+  <data name="Fix.Fail.VendorCatalogWrongVendorPkg" xml:space="preserve">
+    <value>このPCのカタログは {1} ではなく {0} 用です。何もインストールされませんでした。</value>
+  </data>
+  <data name="Fix.Outcome.VendorSkippedNoHw" xml:space="preserve">
+    <value>{0} をスキップしました：{1} に対応するハードウェアがこのPCにないため、何もインストールされませんでした。</value>
+  </data>
+  <data name="Fix.Outcome.VendorAlreadyUpToDate" xml:space="preserve">
+    <value>{1} の {0} はすでに最新です（インストール済み {2}）。何もインストールされませんでした。</value>
+  </data>
+  <data name="Fix.Fail.VendorNoLongerOffered" xml:space="preserve">
+    <value>パッケージ {0} はこのモデル向けの {1} カタログで新しい更新として提供されなくなりました。何もインストールされませんでした。</value>
+  </data>
+  <data name="Fix.Outcome.VendorSkippedFirmware" xml:space="preserve">
+    <value>{0} をスキップしました：ファームウェアおよび BIOS パッケージは BIOS 更新フローからインストールする必要があります。</value>
+  </data>
+  <data name="Fix.Progress.VendorDownloading" xml:space="preserve">
+    <value>{0}{2} から {1} をダウンロードして検証しています…</value>
+  </data>
+  <data name="Fix.Fail.VendorDownload" xml:space="preserve">
+    <value>{1} から {0} をダウンロードまたは検証できませんでした。</value>
+  </data>
+  <data name="Fix.Fail.VendorStagingRead" xml:space="preserve">
+    <value>{0} のステージング検証結果を読み取れませんでした。</value>
+  </data>
+  <data name="Fix.Progress.VendorVerifiedInstalling" xml:space="preserve">
+    <value>{0}{1} の署名を検証しました{2}。サイレントインストーラーを実行しています…</value>
+  </data>
+  <data name="Fix.Fail.VendorInstallerExit" xml:space="preserve">
+    <value>{1} 用の {0} ドライバーインストーラーが失敗しました（終了コード {2}）。</value>
+  </data>
+  <data name="Fix.Outcome.VendorAlreadyInstalled" xml:space="preserve">
+    <value>{1} の {0} はすでにインストールされているため、Windows は現在のドライバーを保持しました。</value>
+  </data>
+  <data name="Fix.Progress.VendorRescanning" xml:space="preserve">
+    <value>{0}ハードウェア変更を再スキャンしています…</value>
+  </data>
+  <data name="Fix.Progress.VendorVerifyingVersion" xml:space="preserve">
+    <value>{0}{1} のインストール済みドライバーバージョンを確認しています…</value>
+  </data>
+  <data name="Fix.Fail.VendorVersionUnchanged" xml:space="preserve">
+    <value>{0} のインストーラーは {1} で終了しましたが、インストール済みバージョンは {2} のままでした（期待値: {3}）。</value>
+  </data>
+  <data name="Fix.Outcome.VendorInstalledVerReboot" xml:space="preserve">
+    <value>{3} の {0}（{1}、終了コード {2}）をインストールしました。ドライバーの適用を完了するには Windows を再起動してください。</value>
+  </data>
+  <data name="Fix.Outcome.VendorInstalledVerNoReboot" xml:space="preserve">
+    <value>{3} の {0}（{1}、終了コード {2}）をインストールし、ハードウェアを再スキャンしました（再起動不要）。</value>
+  </data>
+  <data name="Fix.Outcome.VendorInstalledReboot" xml:space="preserve">
+    <value>{2} の {0}（終了コード {1}）をインストールしました。ドライバーの適用を完了するには Windows を再起動してください。</value>
+  </data>
+  <data name="Fix.Outcome.VendorInstalledNoReboot" xml:space="preserve">
+    <value>{2} の {0}（終了コード {1}）をインストールし、ハードウェアを再スキャンしました。</value>
+  </data>
 </root>

@@ -101,7 +101,7 @@ public sealed class LocalizedFixHistoryTests : IDisposable
         Assert.True(keys.Count > 30);
         foreach (var key in keys)
         {
-            var label = new RemediationPlan(new(RemediationKind.RestartDevice, "", ""), L(key, "X"), "", "", null, true).Label();
+            var label = new RemediationPlan(new(RemediationKind.RestartDevice, "", ""), L(key, "X", "Y"), "", "", null, true).Label();
             Assert.Equal(label.Trim(), label);
             Assert.DoesNotContain(label, c => c is '?' or '\uFF1F' or '\u00BF');
         }
