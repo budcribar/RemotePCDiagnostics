@@ -952,7 +952,7 @@
     <value>发布托管服务报告</value>
   </data>
   <data name="Workflow.PublishInvalidRelayUrl" xml:space="preserve">
-    <value>首先在 QA 和品牌页面上配置有效的门户 URL。</value>
+    <value>此电脑未连接到有效的商店门户 URL。</value>
   </data>
   <data name="Workflow.PublishInvalidRequest" xml:space="preserve">
     <value>门户拒绝服务报告上传：{0}</value>
@@ -964,7 +964,7 @@
     <value>门店的套餐未激活。请在门户的门店页面续订。</value>
   </data>
   <data name="Workflow.PublishUnauthorized" xml:space="preserve">
-    <value>门户未接受门店的 API 密钥。请在“QA 与品牌”中检查密钥。</value>
+    <value>门户未接受门店的 API 密钥。请在门店门户中检查密钥。</value>
   </data>
   <data name="Workflow.Publishing" xml:space="preserve">
     <value>出版…</value>
@@ -4741,10 +4741,10 @@
     <value>请在此浏览器中登录 Portal 以上传基准测试结果。</value>
   </data>
   <data name="BenchUpload.NotEnrolled" xml:space="preserve">
-    <value>此电脑未与门店关联，因此无法上传。请从门户在基准测试页面使用“上传结果”，或在“QA 与品牌”中添加门店的 API 密钥。</value>
+    <value>此电脑未与门店关联，无法自动上传。请从门店门户打开此电脑，并在基准测试页面使用“上传结果”。</value>
   </data>
   <data name="BenchUpload.ApiKeyRejected" xml:space="preserve">
-    <value>门户未接受门店的 API 密钥。请在“QA 与品牌”中检查密钥。</value>
+    <value>门户未接受门店的 API 密钥。请在门店门户中检查密钥。</value>
   </data>
   <data name="BenchUpload.UploadedManualMany" xml:space="preserve">
     <value>已上传 {0} 项结果。您的商店现在有 {1} 台电脑可供比较。</value>

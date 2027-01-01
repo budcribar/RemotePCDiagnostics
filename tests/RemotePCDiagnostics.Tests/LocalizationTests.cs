@@ -590,8 +590,8 @@ public sealed partial class LocalizationTests
             Assert.Equal("AutoRun für alle Laufwerke deaktiviert.", autoRun.Done);
 
             var hvci = RemotePCDiagnostics.Core.Security.SecurityFixes.Find(RemotePCDiagnostics.Core.Security.SecurityFixes.Hvci)!;
-            Assert.Equal("Speicher-Integrität (HVCI) aktivieren", hvci.ButtonText);
-            Assert.Contains("PC-Neustart erforderlich", hvci.Done);
+            Assert.Equal("Speicherintegrität einschalten", hvci.ButtonText);
+            Assert.Contains("Starten Sie den PC neu", hvci.Done);
 
             var startupPlan = RemotePCDiagnostics.Core.Startup.StartupFix.Plan(
                 new(RemotePCDiagnostics.Core.Areas.RemediationKind.DisableStartupItem, "Disable", "app:OneDrive", "OneDrive"),

@@ -952,7 +952,7 @@
     <value>Publicar informe de servicio alojado</value>
   </data>
   <data name="Workflow.PublishInvalidRelayUrl" xml:space="preserve">
-    <value>Configure primero una URL válida del Portal en la página QA y marca.</value>
+    <value>Este PC no está conectado a una URL válida del portal del taller.</value>
   </data>
   <data name="Workflow.PublishInvalidRequest" xml:space="preserve">
     <value>El Portal rechazó la carga del informe de servicio: {0}</value>
@@ -964,7 +964,7 @@
     <value>El plan del taller no está activo. Renuévelo en la página del taller del portal.</value>
   </data>
   <data name="Workflow.PublishUnauthorized" xml:space="preserve">
-    <value>El portal no aceptó la clave API del taller. Compruebe la clave en QA y marca.</value>
+    <value>El portal no aceptó la clave API del taller. Compruebe la clave en el portal del taller.</value>
   </data>
   <data name="Workflow.Publishing" xml:space="preserve">
     <value>Publicando…</value>
@@ -4747,10 +4747,10 @@
     <value>Inicia sesión en el Portal desde este navegador para subir resultados de pruebas.</value>
   </data>
   <data name="BenchUpload.NotEnrolled" xml:space="preserve">
-    <value>Este PC no está configurado con ningún taller, así que no puede subir resultados. Use Subir resultados en la página de rendimiento desde el portal, o añada la clave API del taller en QA y marca.</value>
+    <value>Este PC no está configurado con ningún taller, así que no puede subir resultados automáticamente. Abra este PC desde el portal del taller y use Subir resultados en la página de rendimiento.</value>
   </data>
   <data name="BenchUpload.ApiKeyRejected" xml:space="preserve">
-    <value>El portal no aceptó la clave API del taller. Compruebe la clave en QA y marca.</value>
+    <value>El portal no aceptó la clave API del taller. Compruebe la clave en el portal del taller.</value>
   </data>
   <data name="BenchUpload.UploadedManualMany" xml:space="preserve">
     <value>Se subieron {0} resultados. Tu tienda ahora tiene {1} equipos para comparar.</value>

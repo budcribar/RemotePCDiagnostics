@@ -61,7 +61,11 @@
         var qaItems = snap.Items
             .Where(i => i.Status is DiagnosticStatus.Error or DiagnosticStatus.Warning && !i.Cancelled)
             .OrderBy(i => i.Status == DiagnosticStatus.Error ? 0 : 1)
-            .Select(i => new FindingRow(i.Label, i.Status == DiagnosticStatus.Error, i.Summary))
+            .Select(i =>
+            {
+                var (slug, route) = ResolveQaItemTarget(i.Id);
+                return new FindingRow(i.Label, i.Status == DiagnosticStatus.Error, i.Summary, slug, route);
+            })
             .ToList();
         string qaSub;
         if (qaRunning && App.BenchQa is { } qa)
@@ -294,6 +298,8 @@
                             <span class="dash-sum-pill dash-sum-pill-ok">@badgeText</span>
                         }
                     </div>
+                    <a class="qa-open-link" href="benchmark" title="@L("Benchmark.Title")" aria-label="@L("Benchmark.Title")" data-testid="dashboard-open-benchmark"
+                       @onclick:stopPropagation="true">→</a>
                 </div>
                 <p class="dash-sum-sub">@subText</p>
             </div>
@@ -373,6 +379,11 @@
                             </button>
                         }
                     </div>
+                    @if (App.Has(RemotePCDiagnostics.Core.Plans.PlanFeature.History))
+                    {
+                        <a class="qa-open-link" href="history" title="@L("Dashboard.Changes")" aria-label="@L("Dashboard.Changes")" data-testid="dashboard-open-changes"
+                           @onclick:stopPropagation="true">→</a>
+                    }
                 </div>
                 <p class="dash-sum-sub">@L("Dashboard.ChangesApplied", changes.Count)</p>
             </div>
@@ -458,7 +469,7 @@
 </div>
 
 @code {
-    private sealed record FindingRow(string Name, bool IsError, string Detail, string? ModuleSlug = null);
+    private sealed record FindingRow(string Name, bool IsError, string Detail, string? ModuleSlug = null, string? TargetRoute = null);
     private sealed record SummaryCardData(string Id, string Title, string Subtitle, bool Ran, bool IsMonitor, IReadOnlyList<FindingRow> Findings, bool Running = false);
     private sealed class CardUiState { public bool Open; public string Filter = "all"; }
 
@@ -856,26 +867,51 @@
         return list;
     }
 
+    private static (string? ModuleSlug, string? TargetRoute) ResolveQaItemTarget(string itemId)
+    {
+        if (string.Equals(itemId, "benchmark", StringComparison.OrdinalIgnoreCase))
+            return (null, "benchmark");
+        var test = RemotePCDiagnostics.TestPlan.TestCatalog.FindByEffectiveCertItem(itemId);
+        if (test is null) return (null, null);
+        var slug = test.Modules.FirstOrDefault() ?? test.Id;
+        var route = test.Place switch
+        {
+            RemotePCDiagnostics.TestPlan.TestPlace.Stress => "stress",
+            RemotePCDiagnostics.TestPlan.TestPlace.HandsOn => "interactive",
+            RemotePCDiagnostics.TestPlan.TestPlace.CertificateOnly => "benchmark",
+            _ => "checks",
+        };
+        return (slug, route);
+    }
+
     private static string? CardRoute(string cardId) => cardId switch
     {
         "checks" => "checks",
         "stress" => "stress",
         "interactive" => "interactive",
-        "monitor" => "checks",
+        "qa" => "workflow",
+        "health-monitor" => "checks",
         _ => null,
     };
 
     // Every way out of the Dashboard to a test (a finding's Review & fix, a card's arrow) goes to the focus point: the flagged test opens
-    // with the page's list tucked to the left, so its details get the width. The arrow on a card with findings opens the first (worst) one.
+    // with the page's list tucked to the left, so its details get the width. The arrow on a card with findings opens the first (worst) one,
+    // except QA where the card's own arrow goes to /workflow while each finding opens the test it came from.
     private void OpenCard(SummaryCardData card)
     {
+        if (card.Id == "qa")
+        {
+            Nav.NavigateTo("workflow");
+            return;
+        }
         if (card.Findings.FirstOrDefault() is { } first) OpenFinding(card.Id, first);
         else if (CardRoute(card.Id) is { } route) Nav.NavigateTo(route);
     }
 
     private void OpenFinding(string cardId, FindingRow finding)
     {
-        if (cardId is "checks" or "monitor" && !string.IsNullOrWhiteSpace(finding.ModuleSlug))
+        var route = finding.TargetRoute ?? CardRoute(cardId);
+        if (route == "checks" && !string.IsNullOrWhiteSpace(finding.ModuleSlug))
         {
             Screen.OpenFocused(finding.ModuleSlug);
             if (Store.Get(finding.ModuleSlug).Status == DiagnosticStatus.NotRun
@@ -886,18 +922,18 @@
             Nav.NavigateTo("checks");
             return;
         }
-        if (cardId == "stress" && !string.IsNullOrWhiteSpace(finding.ModuleSlug))
+        if (route == "stress" && !string.IsNullOrWhiteSpace(finding.ModuleSlug))
         {
             Screen.OpenFocused(finding.ModuleSlug);
             Nav.NavigateTo("stress");
             return;
         }
-        if (cardId == "interactive" && !string.IsNullOrWhiteSpace(finding.ModuleSlug))
+        if (route == "interactive" && !string.IsNullOrWhiteSpace(finding.ModuleSlug))
         {
             Nav.NavigateTo($"interactive?test={Uri.EscapeDataString(finding.ModuleSlug)}&focus=1");
             return;
         }
-        if (CardRoute(cardId) is { } route)
+        if (route is not null)
             Nav.NavigateTo(route);
     }
 
@@ -993,7 +1029,7 @@
                             var pillCls = f.IsError ? "dash-sum-pill-err" : "dash-sum-pill-warn";
                             var dotCls = f.IsError ? "dash-sum-dot-err" : "dash-sum-dot-warn";
                             var label = f.IsError ? (card.IsMonitor ? L("Dashboard.IssueLabel") : L("Dashboard.FailedLabel")) : L("Dashboard.WarningLabel");
-                            var actionLabel = card.Id is "checks" or "monitor" ? L("Dashboard.ReviewAndFix") : L("Dashboard.OpenDetails");
+                            var actionLabel = (f.TargetRoute ?? card.Id) is "checks" or "health-monitor" ? L("Dashboard.ReviewAndFix") : L("Dashboard.OpenDetails");
                             <details class="dash-sum-item" data-testid="dashboard-finding-@card.Id">
                                 <summary>
                                     <span class="dash-sum-caret" aria-hidden="true">

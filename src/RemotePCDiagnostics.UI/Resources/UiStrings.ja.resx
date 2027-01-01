@@ -952,7 +952,7 @@
     <value>ホスト型サービスレポートを公開</value>
   </data>
   <data name="Workflow.PublishInvalidRelayUrl" xml:space="preserve">
-    <value>先に「QA とブランディング」ページで有効なポータル URL を設定してください。</value>
+    <value>この PC は有効なショップ ポータル URL に接続されていません。</value>
   </data>
   <data name="Workflow.PublishInvalidRequest" xml:space="preserve">
     <value>ポータルがサービスレポートのアップロードを拒否しました: {0}</value>
@@ -964,7 +964,7 @@
     <value>ショップのプランが有効ではありません。ポータルのショップページで更新してください。</value>
   </data>
   <data name="Workflow.PublishUnauthorized" xml:space="preserve">
-    <value>ポータルがショップの API キーを受け付けませんでした。「QA とブランディング」でキーを確認してください。</value>
+    <value>ポータルがショップの API キーを受け付けませんでした。ショップ ポータルでキーを確認してください。</value>
   </data>
   <data name="Workflow.Publishing" xml:space="preserve">
     <value>公開中…</value>
@@ -4747,10 +4747,10 @@
     <value>ベンチマーク結果をアップロードするには、このブラウザーでPortalにサインインしてください。</value>
   </data>
   <data name="BenchUpload.NotEnrolled" xml:space="preserve">
-    <value>この PC はショップに設定されていないため、アップロードできません。ポータルからベンチマークページの「結果をアップロード」を使うか、「QA とブランディング」でショップの API キーを追加してください。</value>
+    <value>この PC はショップに設定されていないため、自動アップロードできません。ショップ ポータルからこの PC を開き、ベンチマークページで「結果をアップロード」を使ってください。</value>
   </data>
   <data name="BenchUpload.ApiKeyRejected" xml:space="preserve">
-    <value>ポータルがショップの API キーを受け付けませんでした。「QA とブランディング」でキーを確認してください。</value>
+    <value>ポータルがショップの API キーを受け付けませんでした。ショップ ポータルでキーを確認してください。</value>
   </data>
   <data name="BenchUpload.UploadedManualMany" xml:space="preserve">
     <value>{0}件の結果をアップロードしました。ショップで{1}台のPCを比較できます。</value>

@@ -952,7 +952,7 @@
     <value>Gehosteten Servicebericht veröffentlichen</value>
   </data>
   <data name="Workflow.PublishInvalidRelayUrl" xml:space="preserve">
-    <value>Konfigurieren Sie zuerst eine gültige Portal-URL auf der Seite QA &amp; Branding.</value>
+    <value>Dieser PC ist mit keiner gültigen Shop-Portal-URL verbunden.</value>
   </data>
   <data name="Workflow.PublishInvalidRequest" xml:space="preserve">
     <value>Portal hat den Upload des Serviceberichts abgelehnt: {0}</value>
@@ -964,7 +964,7 @@
     <value>Der Tarif der Werkstatt ist nicht aktiv. Verlängern Sie ihn auf der Werkstattseite des Portals.</value>
   </data>
   <data name="Workflow.PublishUnauthorized" xml:space="preserve">
-    <value>Das Portal hat den API-Schlüssel der Werkstatt nicht akzeptiert. Prüfen Sie den Schlüssel unter QA &amp; Branding.</value>
+    <value>Das Portal hat den API-Schlüssel der Werkstatt nicht akzeptiert. Prüfen Sie den Schlüssel im Werkstatt-Portal.</value>
   </data>
   <data name="Workflow.Publishing" xml:space="preserve">
     <value>Wird veröffentlicht…</value>
@@ -4747,10 +4747,10 @@
     <value>Melde dich in diesem Browser beim Portal an, um Benchmark-Ergebnisse hochzuladen.</value>
   </data>
   <data name="BenchUpload.NotEnrolled" xml:space="preserve">
-    <value>Dieser PC ist mit keiner Werkstatt eingerichtet und kann daher nichts hochladen. Verwenden Sie im Portal auf der Benchmark-Seite „Ergebnisse hochladen“, oder fügen Sie unter QA &amp; Branding den API-Schlüssel der Werkstatt hinzu.</value>
+    <value>Dieser PC ist mit keiner Werkstatt eingerichtet und kann nicht automatisch hochladen. Öffnen Sie diesen PC im Werkstatt-Portal und verwenden Sie auf der Benchmark-Seite „Ergebnisse hochladen“.</value>
   </data>
   <data name="BenchUpload.ApiKeyRejected" xml:space="preserve">
-    <value>Das Portal hat den API-Schlüssel der Werkstatt nicht akzeptiert. Prüfen Sie den Schlüssel unter QA &amp; Branding.</value>
+    <value>Das Portal hat den API-Schlüssel der Werkstatt nicht akzeptiert. Prüfen Sie den Schlüssel im Werkstatt-Portal.</value>
   </data>
   <data name="BenchUpload.UploadedManualMany" xml:space="preserve">
     <value>{0} Ergebnisse hochgeladen. Dein Shop hat jetzt {1} PCs zum Vergleichen.</value>

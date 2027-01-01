@@ -952,7 +952,7 @@
     <value>Publicar relatório de serviço hospedado</value>
   </data>
   <data name="Workflow.PublishInvalidRelayUrl" xml:space="preserve">
-    <value>Configure primeiro uma URL válida do Portal na página QA e marca.</value>
+    <value>Este PC não está conectado a uma URL válida do portal da loja.</value>
   </data>
   <data name="Workflow.PublishInvalidRequest" xml:space="preserve">
     <value>O Portal rejeitou o envio do relatório de serviço: {0}</value>
@@ -964,7 +964,7 @@
     <value>O plano da assistência não está ativo. Renove-o na página da assistência no portal.</value>
   </data>
   <data name="Workflow.PublishUnauthorized" xml:space="preserve">
-    <value>O portal não aceitou a chave de API da assistência. Verifique a chave em QA e marca.</value>
+    <value>O portal não aceitou a chave de API da assistência. Verifique a chave no portal da assistência.</value>
   </data>
   <data name="Workflow.Publishing" xml:space="preserve">
     <value>Publicando…</value>
@@ -4747,10 +4747,10 @@
     <value>Entre no Portal neste navegador para enviar resultados de benchmark.</value>
   </data>
   <data name="BenchUpload.NotEnrolled" xml:space="preserve">
-    <value>Este PC não está configurado com uma assistência e não pode enviar resultados. Use Enviar resultados na página de desempenho pelo portal ou adicione a chave de API da assistência em QA e marca.</value>
+    <value>Este PC não está configurado com uma assistência e não pode enviar resultados automaticamente. Abra este PC pelo portal da assistência e use Enviar resultados na página de desempenho.</value>
   </data>
   <data name="BenchUpload.ApiKeyRejected" xml:space="preserve">
-    <value>O portal não aceitou a chave de API da assistência. Verifique a chave em QA e marca.</value>
+    <value>O portal não aceitou a chave de API da assistência. Verifique a chave no portal da assistência.</value>
   </data>
   <data name="BenchUpload.UploadedManualMany" xml:space="preserve">
     <value>{0} resultados enviados. Sua loja agora tem {1} computadores para comparar.</value>

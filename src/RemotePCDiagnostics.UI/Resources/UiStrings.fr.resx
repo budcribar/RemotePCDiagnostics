@@ -952,7 +952,7 @@
     <value>Publier le rapport de service hébergé</value>
   </data>
   <data name="Workflow.PublishInvalidRelayUrl" xml:space="preserve">
-    <value>Configurez d'abord une URL de Portail valide sur la page QA et marque.</value>
+    <value>Ce PC n'est connecté à aucune URL valide du portail de la boutique.</value>
   </data>
   <data name="Workflow.PublishInvalidRequest" xml:space="preserve">
     <value>Le Portail a rejeté l'envoi du rapport de service : {0}</value>
@@ -964,7 +964,7 @@
     <value>La formule de l'atelier n'est pas active. Renouvelez-la sur la page de l'atelier du portail.</value>
   </data>
   <data name="Workflow.PublishUnauthorized" xml:space="preserve">
-    <value>Le portail n'a pas accepté la clé API de l'atelier. Vérifiez la clé dans QA et marque.</value>
+    <value>Le portail n'a pas accepté la clé API de l'atelier. Vérifiez la clé sur le portail de l'atelier.</value>
   </data>
   <data name="Workflow.Publishing" xml:space="preserve">
     <value>Publication…</value>
@@ -4747,10 +4747,10 @@
     <value>Connectez-vous au portail dans ce navigateur pour envoyer les résultats du benchmark.</value>
   </data>
   <data name="BenchUpload.NotEnrolled" xml:space="preserve">
-    <value>Ce PC n'est associé à aucun atelier et ne peut donc rien envoyer. Utilisez Envoyer les résultats sur la page de performances depuis le portail, ou ajoutez la clé API de l'atelier dans QA et marque.</value>
+    <value>Ce PC n'est associé à aucun atelier et ne peut donc pas envoyer les résultats automatiquement. Ouvrez ce PC depuis le portail de l'atelier et utilisez Envoyer les résultats sur la page de performances.</value>
   </data>
   <data name="BenchUpload.ApiKeyRejected" xml:space="preserve">
-    <value>Le portail n'a pas accepté la clé API de l'atelier. Vérifiez la clé dans QA et marque.</value>
+    <value>Le portail n'a pas accepté la clé API de l'atelier. Vérifiez la clé sur le portail de l'atelier.</value>
   </data>
   <data name="BenchUpload.UploadedManualMany" xml:space="preserve">
     <value>{0} résultats envoyés. Votre boutique compte maintenant {1} PC à comparer.</value>
