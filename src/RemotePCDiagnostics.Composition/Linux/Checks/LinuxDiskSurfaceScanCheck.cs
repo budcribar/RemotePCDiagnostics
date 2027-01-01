@@ -30,7 +30,7 @@ public sealed class LinuxDiskSurfaceScanCheck(LinuxSystemFiles files, SystemComm
             return new AreaReport([empty], "No physical disks found", DiagnosticStatus.Ok);
         }
 
-        progress?.ReportStep(2, 2, $"Running sampled surface read across {drives.Count} disk(s)…");
+        progress?.ReportStep(2, 2, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Linux.DiskSurface.Running", drives.Count));
         var cards = new List<AreaCard>();
         var anyPermissionDenied = false;
 
@@ -48,7 +48,7 @@ public sealed class LinuxDiskSurfaceScanCheck(LinuxSystemFiles files, SystemComm
             {
                 anyPermissionDenied = true;
                 cards.Add(new AreaCard("surface-" + drive.Name, label, AreaLevel.Warning, "Needs root / disk group",
-                    "Raw block reads require the root Agent or 'disk' group membership", ["Item", "Value"],
+                    global::RemotePCDiagnostics.Core.Localization.CoreText.L("Linux.DiskSurface.PermissionMeta"), ["Item", "Value"],
                     [new AreaRow(AreaLevel.Warning, ["Surface scan", "Needs root Agent or 'disk' group permission"], Detail: result.Error)]));
                 continue;
             }
@@ -74,11 +74,11 @@ public sealed class LinuxDiskSurfaceScanCheck(LinuxSystemFiles files, SystemComm
 
         var status = AreaReport.Worst(cards.Select(c => c.Level));
         var summary = status == DiagnosticStatus.Error
-            ? "Unreadable sectors detected during surface scan"
+            ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Linux.DiskSurface.UnreadableSectors")
             : status == DiagnosticStatus.Warning && !anyPermissionDenied
-                ? "Slow disk regions detected during surface scan"
+                ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Linux.DiskSurface.SlowRegions")
                 : anyPermissionDenied
-                    ? "Surface scan needs root or disk group permission"
+                    ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Linux.DiskSurface.NeedsPermission")
                     : $"{AreaModuleBase.Plural(drives.Count, "disk")} passed sampled surface scan";
 
         return new AreaReport(cards, summary, status) { CouldNotRunReason = anyPermissionDenied ? summary : null };
@@ -123,7 +123,7 @@ public sealed class LinuxDiskSurfaceScanCheck(LinuxSystemFiles files, SystemComm
                 catch (IOException ex)
                 {
                     errors++;
-                    firstError ??= $"Read error at offset {offset}: {ex.Message}";
+                    firstError ??= global::RemotePCDiagnostics.Core.Localization.CoreText.L("Linux.DiskSurface.ReadErrorOffset", offset, ex.Message);
                 }
             }
 
@@ -170,7 +170,7 @@ public sealed class LinuxDiskSurfaceScanCheck(LinuxSystemFiles files, SystemComm
                 if (pr.StdErr.Contains("Permission denied", StringComparison.OrdinalIgnoreCase))
                     return new(0, 0, 0, 0, true, pr.StdErr.Trim());
                 errors++;
-                firstError ??= $"Read error at block {skip}: {pr.StdErr.Trim()}";
+                firstError ??= global::RemotePCDiagnostics.Core.Localization.CoreText.L("Linux.DiskSurface.ReadErrorBlock", skip, pr.StdErr.Trim());
                 continue;
             }
 

@@ -16,10 +16,10 @@ public static class StorageCleaner
         if (StorageCleanupCatalog.Find(id) is not { } category)
         {
             log.Info($"[storage] refused unknown cleanup '{id}'");
-            return StorageCleanResult.NotRun(id, "That cleanup isn't one this app may run.");
+            return StorageCleanResult.NotRun(id, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Host.Storage.CleanupNotAllowed"));
         }
         if (category.Id == StorageCleanupCatalog.WindowsOldId)
-            return StorageCleanResult.NotRun(id, "Windows.old is removed by Windows' own Disk Cleanup through the Agent, never file by file.");
+            return StorageCleanResult.NotRun(id, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Host.Storage.WindowsOldViaAgent"));
         IReadOnlyList<string> projects = [];
         if (category.UsesProjects)
         {

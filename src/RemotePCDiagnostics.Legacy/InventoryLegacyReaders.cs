@@ -126,7 +126,7 @@ public sealed class OsqueryProgramsSource(OsqueryRunner runner) : IProgramsSourc
 public static class LegacyAvailability
 {
     /// <summary>What a legacy check says when osqueryi.exe is missing.</summary>
-    public const string ToolMissingMessage = "The diagnostics tool wasn't found. Please reinstall the app.";
+    public static string ToolMissingMessage => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Host.Legacy.ToolMissing");
 
     public static Task<ModuleAvailability> Of(OsqueryRunner runner, string message)
     {

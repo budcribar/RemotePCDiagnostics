@@ -77,15 +77,15 @@ public sealed class LinuxCoolingSource(
             {
                 choices.Count > 0
                     ? new CoolingModeGroup(CoolingModes.MakerKind, "Platform thermal profile", current, choices,
-                        "Linux platform thermal profiles are read-only without root access.")
+                        global::RemotePCDiagnostics.Core.Localization.CoreText.L("Linux.Cooling.ReadOnlyNote"))
                     : new CoolingModeGroup(CoolingModes.MakerKind, "Platform thermal profile", null, [],
-                        "This PC doesn't expose switchable ACPI thermal profiles on Linux.")
+                        global::RemotePCDiagnostics.Core.Localization.CoreText.L("Linux.Cooling.NotExposed"))
             };
             return Task.FromResult(new CoolingModesReply(new CoolingModesAnswer(groups), null));
         }
 
         return Task.FromResult(CoolingModesReply.Failed(
-            "Switching thermal profiles isn't supported from unprivileged Linux sessions.", noAgent: true));
+            global::RemotePCDiagnostics.Core.Localization.CoreText.L("Linux.Cooling.UnprivilegedFailed"), noAgent: true));
     }
 
     private static string FormatProfileName(string id) => id.ToLowerInvariant() switch

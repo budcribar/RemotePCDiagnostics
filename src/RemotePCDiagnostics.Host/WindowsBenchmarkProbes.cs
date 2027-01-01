@@ -340,13 +340,13 @@ public sealed class WindowsBenchmarkProbes(SystemCommandRunner commands, ISensor
         runner.CleanupOrphanedProfiles();
         var browser = SelectChromiumBrowser(preferredEngine);
         if (browser is null)
-            return new(null, Note: "No supported Chromium browser (Edge, Chrome, Brave, or Opera) was found.");
+            return new(null, Note: global::RemotePCDiagnostics.Core.Localization.CoreText.L("Host.Benchmark.NoChromiumBrowser"));
 
         var (rootDir, error) = await SpeedometerPackage.EnsureAssetsAsync(
             expectedSha256: SpeedometerPackage.ExpectedSha256,
             ct: ct).ConfigureAwait(false);
         if (rootDir is null)
-            return new(null, browser.Engine, browser.DisplayName, browser.Version, Note: error ?? "Speedometer 3 assets are not available.");
+            return new(null, browser.Engine, browser.DisplayName, browser.Version, Note: error ?? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Host.Benchmark.NoSpeedometerAssets"));
 
         return await runner.RunAsync(browser, rootDir, timeout, log, ct).ConfigureAwait(false);
     }

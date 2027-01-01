@@ -15,7 +15,7 @@ public sealed class LinuxSecurityCheck(LinuxSystemFiles files, SystemCommandRunn
     public override string Name => ModuleSlugs.SecurityEssentials;
     public override Guid Id => ModuleIds.SecurityEssentials;
     public override string DisplayName => global::RemotePCDiagnostics.Core.Localization.CoreText.ModuleName(Name, "Security basics");
-    protected override string FailedMessage => "The security settings couldn't be read.";
+    protected override string FailedMessage => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Linux.Security.Failed");
 
     public enum Firewall { Unknown, Off, Ufw, Firewalld, Nftables }
 
@@ -127,7 +127,7 @@ public sealed class LinuxSecurityCheck(LinuxSystemFiles files, SystemCommandRunn
             {
                 Firewall.Off => new AreaRow(AreaLevel.Warning, ["Firewall", "Off"], Key: "firewall",
                     Actions: f.UfwInstalled ? [new AreaAction(RemediationKind.EnableLinuxFirewall, "Turn on")] : null,
-                    Detail: "Turn it on with: sudo ufw enable (or Firewall Configuration on Fedora)."),
+                    Detail: global::RemotePCDiagnostics.Core.Localization.CoreText.L("Linux.Security.FirewallHint")),
                 Firewall.Unknown => new AreaRow(AreaLevel.Neutral, ["Firewall", "No firewall found"]),
                 var on => new AreaRow(AreaLevel.Ok, ["Firewall", $"On ({on.ToString().ToLowerInvariant()})"]),
             },
@@ -144,13 +144,13 @@ public sealed class LinuxSecurityCheck(LinuxSystemFiles files, SystemCommandRunn
                 true => new AreaRow(AreaLevel.Ok, ["Disk encryption", "On (LUKS)"]),
                 // A lost laptop is the case encryption is for; on a desktop it's a choice.
                 false => new AreaRow(f.IsLaptop ? AreaLevel.Warning : AreaLevel.Neutral, ["Disk encryption", "Off"], Key: "encryption",
-                    Detail: "The system disk isn't encrypted: anyone with the laptop can read its files. Encryption is chosen when Linux is installed."),
+                    Detail: global::RemotePCDiagnostics.Core.Localization.CoreText.L("Linux.Security.EncryptionHint")),
                 null => new AreaRow(AreaLevel.Neutral, ["Disk encryption", "Not reported"]),
             },
             f.SecureBoot switch
             {
                 true => new AreaRow(AreaLevel.Ok, ["Secure Boot", "On"]),
-                false => new AreaRow(AreaLevel.Neutral, ["Secure Boot", "Off"], Detail: "Secure Boot is off in the firmware settings. Some drivers (NVIDIA's) are easier to install with it off."),
+                false => new AreaRow(AreaLevel.Neutral, ["Secure Boot", "Off"], Detail: global::RemotePCDiagnostics.Core.Localization.CoreText.L("Linux.Security.SecureBootOffHint")),
                 null => new AreaRow(AreaLevel.Neutral, ["Secure Boot", "Not available (legacy BIOS start)"]),
             },
             new AreaRow(f.Confinement is null ? AreaLevel.Neutral : AreaLevel.Ok, ["App confinement", f.Confinement ?? "None"]),
@@ -161,13 +161,13 @@ public sealed class LinuxSecurityCheck(LinuxSystemFiles files, SystemCommandRunn
                 ? new AreaRow(AreaLevel.Ok, ["PC clock", "Synchronized (NTP)"])
                 : new AreaRow(AreaLevel.Warning, ["PC clock", f.NtpEnabled == false ? "Not synchronized (NTP off)" : "Not synchronized"], Key: "clock",
                     Actions: [new AreaAction(RemediationKind.SyncSystemClock, "Sync clock now")],
-                    Detail: "An inaccurate clock breaks HTTPS sites, 2FA codes, and sign-in."));
+                    Detail: global::RemotePCDiagnostics.Core.Localization.CoreText.L("Linux.Security.ClockHint")));
         }
         var card = new AreaCard("security", "Security basics", rows.Any(r => r.Level == AreaLevel.Warning) ? AreaLevel.Warning : AreaLevel.Ok,
             rows.Count(r => r.Level == AreaLevel.Warning) is var n and > 0 ? AreaModuleBase.Plural(n, "setting") + " to fix" : "All set", "",
             ["Setting", "State"], rows, PreserveRowOrder: true);
         var summary = string.Join(" · ", rows.Where(r => r.Level == AreaLevel.Warning).Select(r => $"{r.Values[0]} {r.Values[1].ToLowerInvariant()}")) is { Length: > 0 } bad
-            ? bad : "Firewall, updates and encryption are fine";
+            ? bad : global::RemotePCDiagnostics.Core.Localization.CoreText.L("Linux.Security.AllFine");
         return new AreaReport([card], summary, AreaReport.Worst([card.Level]));
     }
 }

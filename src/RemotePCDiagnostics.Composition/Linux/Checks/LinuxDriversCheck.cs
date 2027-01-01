@@ -97,10 +97,10 @@ public sealed class LinuxDriversCheck(LinuxSystemFiles files, SystemCommandRunne
         {
             var isDisplay = d.Class.StartsWith("0x03", StringComparison.OrdinalIgnoreCase) || d.Class.StartsWith("03", StringComparison.OrdinalIgnoreCase);
             var hint = isDisplay && nomodeset
-                ? "Booted with 'nomodeset', which disables the graphics driver (remove 'nomodeset' in /etc/default/grub and run update-grub)."
+                ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Linux.Drivers.NomodesetHint")
                 : !string.IsNullOrWhiteSpace(recommendedDriver)
                     ? $"Recommended driver package: {recommendedDriver}."
-                    : "Installing recommended drivers and linux-firmware may resolve this.";
+                    : global::RemotePCDiagnostics.Core.Localization.CoreText.L("Linux.Drivers.InstallFirmwareHint");
             return new AreaRow(AreaLevel.Warning, [d.Name, d.Vendor, "No driver"], Key: d.Slot,
                 Detail: $"PCI {d.Slot}, class {d.Class}. {hint}");
         }).ToList();
@@ -112,7 +112,7 @@ public sealed class LinuxDriversCheck(LinuxSystemFiles files, SystemCommandRunne
         var problems = new AreaCard("problems", "Problem devices", problemRows.Count > 0 ? AreaLevel.Warning : AreaLevel.Ok,
             problemRows.Count == 0 ? "No problem devices" : AreaModuleBase.Plural(problemRows.Count, "problem"), "",
             ["Device", "Maker", "Problem"], problemRows, EmptyText: "Every device has its driver, and no firmware failed to load.",
-            Note: firmware is null ? "The kernel log couldn't be read, so firmware problems weren't checked." : null,
+            Note: firmware is null ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Linux.Drivers.KernelLogUnreadable") : null,
             Actions: problemActions);
         var driverRows = devices.Where(d => d.Driver is not null).OrderBy(d => d.Name, StringComparer.OrdinalIgnoreCase)
             .Select(d => new AreaRow(AreaLevel.Neutral, [d.Name, d.Vendor, d.Driver!])).ToList();

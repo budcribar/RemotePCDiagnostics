@@ -18,7 +18,7 @@ namespace RemotePCDiagnostics.Composition.Linux;
 public sealed class LinuxHwmonSensorProvider(LinuxSystemFiles files, SystemCommandRunner? commands = null) : ISensorProvider
 {
     public const string Hwmon = "/sys/class/hwmon/";
-    public const string NoSensors = "This computer's kernel reports no temperature sensors (/sys/class/hwmon is empty).";
+    public static string NoSensors => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Linux.Sensors.NoSensors");
     private volatile bool _nvidiaSmiUnavailable;
 
     public ModuleAvailability CheckAvailability() =>

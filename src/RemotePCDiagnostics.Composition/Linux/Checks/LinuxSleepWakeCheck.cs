@@ -14,7 +14,7 @@ public sealed class LinuxSleepWakeCheck(LinuxSystemFiles files, SystemCommandRun
     public override string Name => ModuleSlugs.SleepWake;
     public override Guid Id => ModuleIds.SleepWake;
     public override string DisplayName => global::RemotePCDiagnostics.Core.Localization.CoreText.ModuleName(Name, "Sleep & wake");
-    protected override string FailedMessage => "The sleep settings couldn't be read.";
+    protected override string FailedMessage => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Linux.SleepWake.Failed");
 
     public sealed record Sleep(DateTimeOffset Start, DateTimeOffset? End, string Kind, bool Failed);
 
@@ -82,19 +82,19 @@ public sealed class LinuxSleepWakeCheck(LinuxSystemFiles files, SystemCommandRun
         if (current is not null)
             stateRows.Add(new AreaRow(AreaLevel.Neutral, ["Sleep in use", current switch
             {
-                "deep" => "Deep sleep (S3): the lowest power while asleep", "s2idle" => "Suspend-to-idle (like Windows Modern Standby)",
+                "deep" => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Linux.SleepWake.DeepSleep"), "s2idle" => "Suspend-to-idle (like Windows Modern Standby)",
                 "shallow" => "Standby (S1)", _ => current,
             }], Detail: "Offered: " + string.Join(", ", choices)));
         var hibernate = powerStates?.Split(' ').Contains("disk") == true;
         stateRows.Add(new AreaRow(AreaLevel.Neutral, ["Hibernate", hibernate ? "Offered by the kernel" : "Not offered"]));
         if (powerStates is null || !powerStates.Split(' ').Contains("mem") && !powerStates.Split(' ').Contains("freeze"))
-            stateRows.Add(new AreaRow(AreaLevel.Warning, ["Sleep", "The kernel offers no sleep on this computer"]));
+            stateRows.Add(new AreaRow(AreaLevel.Warning, ["Sleep", global::RemotePCDiagnostics.Core.Localization.CoreText.L("Linux.SleepWake.NoSleep")]));
         var states = new AreaCard("states", "Sleep states", stateRows.Any(r => r.Level == AreaLevel.Warning) ? AreaLevel.Warning : AreaLevel.Ok,
             current is null ? "Sleep not reported" : stateRows[0].Values[1].Split(':')[0], "", ["Item", "Value"], stateRows, PreserveRowOrder: true);
 
         AreaCard history;
         if (sleeps is null)
-            history = AreaCard.Failed("history", "Last week's sleeps", "The system log couldn't be read.");
+            history = AreaCard.Failed("history", "Last week's sleeps", global::RemotePCDiagnostics.Core.Localization.CoreText.L("Linux.SystemLogUnreadable"));
         else
         {
             var rows = sleeps.OrderByDescending(s => s.Start).Select(s => new AreaRow(s.Failed ? AreaLevel.Warning : AreaLevel.Neutral,

@@ -17,7 +17,7 @@ public sealed class LinuxDisplaySource(LinuxSystemFiles? files = null) : IDispla
     {
         var entries = files.Names("/sys/class/drm");
         if (entries.Count == 0)
-            return DisplaySnapshot.Unavailable("No DRM display outputs found in /sys/class/drm.");
+            return DisplaySnapshot.Unavailable(global::RemotePCDiagnostics.Core.Localization.CoreText.L("Linux.Display.NoDrmOutputs"));
 
         var outputs = new List<DisplayOutput>();
         uint targetId = 1;
@@ -81,7 +81,7 @@ public sealed class LinuxDisplaySource(LinuxSystemFiles? files = null) : IDispla
         }
 
         return outputs.Count == 0
-            ? DisplaySnapshot.Unavailable("No video outputs reported by /sys/class/drm.")
+            ? DisplaySnapshot.Unavailable(global::RemotePCDiagnostics.Core.Localization.CoreText.L("Linux.Display.NoVideoOutputs"))
             : new DisplaySnapshot(outputs);
     }
 

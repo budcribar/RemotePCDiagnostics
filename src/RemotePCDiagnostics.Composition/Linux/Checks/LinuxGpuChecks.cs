@@ -67,7 +67,7 @@ public sealed class LinuxGpuStressCheck(LinuxSystemFiles files, SystemCommandRun
 
     protected override async Task<AreaReport> CollectAsync(IProgress<string>? progress, CancellationToken ct)
     {
-        progress?.ReportStep(1, 2, "Detecting Linux graphics adapters and render drivers…");
+        progress?.ReportStep(1, 2, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Linux.Gpu.Detecting"));
         var gpus = LinuxGpuDiscovery.Discover(Files);
         var sensors = new LinuxHwmonSensorProvider(Files).Read();
         var gpuTemps = sensors.Readings
@@ -80,7 +80,7 @@ public sealed class LinuxGpuStressCheck(LinuxSystemFiles files, SystemCommandRun
             return new AreaReport([empty], "No hardware GPU detected", DiagnosticStatus.Ok);
         }
 
-        progress?.ReportStep(2, 2, "Probing OpenGL/Vulkan acceleration and GPU telemetry…");
+        progress?.ReportStep(2, 2, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Linux.Gpu.Probing"));
         var glxOut = await RunAsync("glxinfo", ["-B"], ct).ConfigureAwait(false);
         var vulkanOut = await RunAsync("vulkaninfo", ["--summary"], ct).ConfigureAwait(false);
         var nvSmi = await RunAsync("nvidia-smi", ["--query-gpu=name,temperature.gpu,utilization.gpu,clocks.gr", "--format=csv,noheader"], ct).ConfigureAwait(false);
@@ -98,7 +98,7 @@ public sealed class LinuxGpuStressCheck(LinuxSystemFiles files, SystemCommandRun
         if (renderer is not null)
             rows.Add(new(renderer.Contains("llvmpipe", StringComparison.OrdinalIgnoreCase) ? AreaLevel.Warning : AreaLevel.Ok,
                 ["OpenGL renderer", renderer], Detail: directRender is not null ? $"Direct rendering: {directRender}" : null));
-        rows.Add(new(AreaLevel.Neutral, ["Vulkan runtime", hasVulkan ? "Available" : "Not detected (install vulkan-tools to probe)"]));
+        rows.Add(new(AreaLevel.Neutral, ["Vulkan runtime", hasVulkan ? "Available" : global::RemotePCDiagnostics.Core.Localization.CoreText.L("Linux.Gpu.VulkanNotDetected")]));
         if (!string.IsNullOrWhiteSpace(nvSmi))
             rows.Add(new(AreaLevel.Ok, ["NVIDIA telemetry", nvSmi.Trim()]));
         foreach (var t in gpuTemps)
@@ -107,7 +107,7 @@ public sealed class LinuxGpuStressCheck(LinuxSystemFiles files, SystemCommandRun
         var level = gpuTemps.Any(t => t.Value >= 95) ? AreaLevel.Warning : AreaLevel.Ok;
         var headline = $"{gpus.Count} GPU(s) ({string.Join(", ", gpus.Select(g => g.Driver).Distinct())})";
         var card = new AreaCard("gpu-stress", "Graphics hardware & acceleration", level, headline,
-            "DRM adapters, 3D stack, and temperature telemetry", ["Item", "Value"], rows, PreserveRowOrder: true);
+            global::RemotePCDiagnostics.Core.Localization.CoreText.L("Linux.Gpu.CardMeta"), ["Item", "Value"], rows, PreserveRowOrder: true);
         return new AreaReport([card], renderer is not null ? $"{headline} · {renderer}" : headline, AreaReport.Worst([level]));
     }
 
@@ -135,11 +135,11 @@ public sealed class LinuxGpuMemoryCheck(LinuxSystemFiles files, SystemCommandRun
     public override string Name => ModuleSlugs.GpuMemory;
     public override Guid Id => ModuleIds.GpuMemory;
     public override string DisplayName => "Graphics memory test";
-    protected override string FailedMessage => "Graphics memory telemetry couldn't be read.";
+    protected override string FailedMessage => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Linux.GpuMemory.Failed");
 
     protected override async Task<AreaReport> CollectAsync(IProgress<string>? progress, CancellationToken ct)
     {
-        progress?.ReportStep(1, 1, "Reading GPU video memory (VRAM) telemetry…");
+        progress?.ReportStep(1, 1, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Linux.GpuMemory.Reading"));
         var gpus = LinuxGpuDiscovery.Discover(Files);
         var nvOut = await RunAsync("nvidia-smi",
             ["--query-gpu=name,memory.total,memory.used,memory.free,ecc.errors.uncorrected.volatile.total", "--format=csv,noheader,nounits"], ct).ConfigureAwait(false);
@@ -157,7 +157,7 @@ public sealed class LinuxGpuMemoryCheck(LinuxSystemFiles files, SystemCommandRun
                 var rowLevel = ecc > 0 ? AreaLevel.Error : AreaLevel.Ok;
                 if (rowLevel == AreaLevel.Error) level = AreaLevel.Error;
                 rows.Add(new(rowLevel, [cols[0], $"{cols[2]} MiB used / {cols[1]} MiB total ({cols[3]} MiB free)"],
-                    Detail: ecc > 0 ? $"{ecc} uncorrected VRAM ECC error(s)" : "No uncorrected VRAM ECC errors reported"));
+                    Detail: ecc > 0 ? $"{ecc} uncorrected VRAM ECC error(s)" : global::RemotePCDiagnostics.Core.Localization.CoreText.L("Linux.GpuMemory.NoEccErrors")));
             }
         }
 
@@ -180,11 +180,11 @@ public sealed class LinuxGpuMemoryCheck(LinuxSystemFiles files, SystemCommandRun
         if (rows.Count == 0)
         {
             var empty = new AreaCard("gpu-memory", "Graphics memory", AreaLevel.Neutral, "Unavailable", "No GPU VRAM counters found", ["Adapter", "VRAM"], []);
-            return new AreaReport([empty], "No GPU video memory telemetry available", DiagnosticStatus.Ok);
+            return new AreaReport([empty], global::RemotePCDiagnostics.Core.Localization.CoreText.L("Linux.GpuMemory.NoTelemetry"), DiagnosticStatus.Ok);
         }
 
         var headline = level == AreaLevel.Error
-            ? "Uncorrected GPU memory (ECC) errors detected"
+            ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Linux.GpuMemory.EccErrorsDetected")
             : $"{AreaModuleBase.Plural(rows.Count, "GPU memory region")} healthy";
         var card = new AreaCard("gpu-memory", "Graphics memory (VRAM)", level, headline,
             "DRM sysfs and nvidia-smi", ["Adapter", "Memory"], rows, PreserveRowOrder: true);

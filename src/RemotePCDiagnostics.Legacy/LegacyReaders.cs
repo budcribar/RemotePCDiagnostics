@@ -117,7 +117,7 @@ public sealed class OsqueryBatteryPowerSource(OsqueryRunner osquery, SystemComma
 /// </summary>
 public sealed class PowerShellDriveSource(SystemCommandRunner commands, OsqueryRunner osquery) : IDriveSource
 {
-    public const string ListOnlyNotice = "Windows didn't report drive health on this PC, so only the drive list is shown.";
+    public static string ListOnlyNotice => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Host.Legacy.DriveListOnlyNotice");
 
     public static string Script { get; } = Load("DriveHealth");
 

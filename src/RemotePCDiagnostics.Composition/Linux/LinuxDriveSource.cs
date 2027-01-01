@@ -10,7 +10,7 @@ namespace RemotePCDiagnostics.Composition.Linux;
 /// </summary>
 public sealed class LinuxDriveSource(LinuxSystemFiles files, SystemCommandRunner? commands = null) : IDriveSource
 {
-    public const string NoUdisksNotice = "Drive health comes from udisks2, which isn't running on this computer: only the drive list was read.";
+    public static string NoUdisksNotice => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Linux.Drive.NoUdisksNotice");
 
     public async Task<DriveList?> ReadDrivesAsync(CancellationToken ct)
     {

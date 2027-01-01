@@ -14,7 +14,7 @@ public sealed class LinuxBiosFirmwareCheck(LinuxSystemFiles files, SystemCommand
     public override string Name => ModuleSlugs.BiosFirmware;
     public override Guid Id => ModuleIds.BiosFirmware;
     public override string DisplayName => global::RemotePCDiagnostics.Core.Localization.CoreText.ModuleName(Name, "BIOS & firmware");
-    protected override string FailedMessage => "BIOS & firmware details couldn't be read.";
+    protected override string FailedMessage => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Linux.Bios.Failed");
 
     protected override async Task<AreaReport> CollectAsync(IProgress<string>? progress, CancellationToken ct)
     {

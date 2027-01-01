@@ -96,7 +96,7 @@ public sealed unsafe class LinuxGpuDeviceFactory(LinuxSystemFiles? files = null,
     public GpuOpenResult Open(string? adapterId)
     {
         if (!OperatingSystem.IsLinux())
-            return new GpuOpenResult(GpuOpenStatus.NoGpu, Detail: "EGL compute is only available on Linux.");
+            return new GpuOpenResult(GpuOpenStatus.NoGpu, Detail: global::RemotePCDiagnostics.Core.Localization.CoreText.L("Linux.Gpu.EglOnlyLinux"));
 
         var entries = DiscoverAdapterEntries(_files);
         AdapterEntry? selectedEntry = !string.IsNullOrWhiteSpace(adapterId)
@@ -107,7 +107,7 @@ public sealed unsafe class LinuxGpuDeviceFactory(LinuxSystemFiles? files = null,
         if (!NativeLibrary.TryLoad("libEGL.so.1", out var eglLib) || !NativeLibrary.TryLoad("libGLESv2.so.2", out var glesLib))
         {
             if (eglLib != 0) NativeLibrary.Free(eglLib);
-            return new GpuOpenResult(GpuOpenStatus.NoGpu, Detail: "EGL/GLES3 libraries (libEGL.so.1, libGLESv2.so.2) are not installed.");
+            return new GpuOpenResult(GpuOpenStatus.NoGpu, Detail: global::RemotePCDiagnostics.Core.Localization.CoreText.L("Linux.Gpu.EglNotInstalled"));
         }
 
         try
@@ -115,7 +115,7 @@ public sealed unsafe class LinuxGpuDeviceFactory(LinuxSystemFiles? files = null,
             var egl = new EglApi(eglLib);
             var gl = new GlesApi(glesLib, egl);
             if (gl.MissingSymbol is { } missing)
-                return Cleanup(eglLib, glesLib, new GpuOpenResult(GpuOpenStatus.Failed, Detail: $"GLES 3.1 compute symbol '{missing}' not available."));
+                return Cleanup(eglLib, glesLib, new GpuOpenResult(GpuOpenStatus.Failed, Detail: global::RemotePCDiagnostics.Core.Localization.CoreText.L("Linux.Gpu.GlesSymbolMissing", missing)));
 
             // Enumerate candidate EGL displays in priority order:
             // 1) EGL_PLATFORM_DEVICE_EXT hardware devices (works headless on Mesa & NVIDIA, lets us skip software devices)
@@ -145,7 +145,7 @@ public sealed unsafe class LinuxGpuDeviceFactory(LinuxSystemFiles? files = null,
             if (!anyInitialized)
                 return Cleanup(eglLib, glesLib, new GpuOpenResult(GpuOpenStatus.NoGpu, Detail: lastError ?? "eglInitialize failed on all EGL displays."));
 
-            return Cleanup(eglLib, glesLib, new GpuOpenResult(GpuOpenStatus.Failed, Detail: lastError ?? "Could not initialize OpenGL ES 3.1 compute on any EGL display."));
+            return Cleanup(eglLib, glesLib, new GpuOpenResult(GpuOpenStatus.Failed, Detail: lastError ?? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Linux.Gpu.EglInitFailed")));
         }
         catch (Exception ex)
         {
@@ -252,7 +252,7 @@ public sealed unsafe class LinuxGpuDeviceFactory(LinuxSystemFiles? files = null,
                     ctx = egl.CreateContext(dpy, 0, 0, ctxAttribs3);
             }
             if (ctx == 0)
-                return new DisplayAttempt(null, true, null, $"Could not create OpenGL ES 3.1 context on {label} (EGL 0x{egl.Error():X4}).");
+                return new DisplayAttempt(null, true, null, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Linux.Gpu.EglContextFailed", label, egl.Error().ToString("X4", CultureInfo.InvariantCulture)));
 
             // Try surfaceless first; if the platform requires a surface, create a 1x1 pbuffer.
             if (egl.MakeCurrent(dpy, 0, 0, ctx) == 0)
@@ -675,7 +675,7 @@ public sealed unsafe class LinuxGpuDeviceFactory(LinuxSystemFiles? files = null,
                             var err = _gl.GetError();
                             throw new GpuDeviceLostException(err == GL_CONTEXT_LOST
                                 ? "The Linux graphics driver reset the GPU context (GL_CONTEXT_LOST)."
-                                : $"Failed to map GPU output buffer (GL 0x{err:X4}).");
+                                : global::RemotePCDiagnostics.Core.Localization.CoreText.L("Linux.Gpu.MapBufferFailed", err.ToString("X4", CultureInfo.InvariantCulture)));
                         }
 
                         try

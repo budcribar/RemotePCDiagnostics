@@ -44,7 +44,7 @@ public sealed class WindowsScreenControl(ILogger? log = null) : IScreenControl
         if (hwnd == IntPtr.Zero) return "The app's window isn't open.";
         log.Info($"Display test: turning the screens off for {off.TotalSeconds:0.#} s.");
         if (!PostMessageW(hwnd, WM_SYSCOMMAND, SC_MONITORPOWER, MonitorOff))
-            return "Windows refused to turn the screens off (error " + Marshal.GetLastPInvokeError() + ").";
+            return global::RemotePCDiagnostics.Core.Localization.CoreText.L("Host.Screen.BlankRefused", Marshal.GetLastPInvokeError());
         try
         {
             await Task.Delay(off, ct).ConfigureAwait(false);

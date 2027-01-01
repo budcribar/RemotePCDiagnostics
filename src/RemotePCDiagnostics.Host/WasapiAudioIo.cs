@@ -70,12 +70,12 @@ public sealed class WasapiAudioIo(ILogger? log = null) : IAudioIo
                 var vol = c.Endpoint.AudioEndpointVolume;
                 if (c.PreviousLevel is { } level) vol.MasterVolumeLevelScalar = level;
                 if (c.WasMuted) vol.Mute = true;
-                notes.Add($"The {c.What.ToLowerInvariant()} was {found}. It was changed for the test and put back afterwards.");
+                notes.Add(global::RemotePCDiagnostics.Core.Localization.CoreText.L("Host.Audio.LevelRestored", c.What.ToLowerInvariant(), found));
             }
             catch (Exception ex)
             {
                 LogWarn($"Could not restore {c.What.ToLowerInvariant()} volume: {ex.Message}");
-                notes.Add($"The {c.What.ToLowerInvariant()} was {found}. It was changed for the test and couldn't be put back.");
+                notes.Add(global::RemotePCDiagnostics.Core.Localization.CoreText.L("Host.Audio.LevelRestoreFailed", c.What.ToLowerInvariant(), found));
             }
         }
         return notes.Count == 0 ? null : string.Join(" ", notes);

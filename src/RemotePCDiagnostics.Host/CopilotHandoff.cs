@@ -79,7 +79,7 @@ internal sealed class CopilotHandoff : ICopilotHandoff
         {
             TryCopyToClipboard(prompt);
             return new AiHandoffResult(true, target.Id, target.DisplayName, "clipboard", null,
-                "Prompt copied to clipboard. Paste it into your AI assistant.");
+                global::RemotePCDiagnostics.Core.Localization.CoreText.L("Host.AiHandoff.Copied"));
         }
 
         if (target.Id == AiAssistants.CopilotId)
@@ -92,14 +92,14 @@ internal sealed class CopilotHandoff : ICopilotHandoff
             TryCopyToClipboard(prompt);
             if (TryFocusMatchingWindow(target))
                 return new AiHandoffResult(true, target.Id, target.DisplayName, "focus-clipboard", target.WebUrl,
-                    $"Prompt copied to clipboard and focused {target.DisplayName} — press Ctrl+V to paste.");
+                    global::RemotePCDiagnostics.Core.Localization.CoreText.L("Host.AiHandoff.CopiedFocused", target.DisplayName));
 
             if (target.WebUrl is { } copilotUrl && TryOpenUrl(copilotUrl))
                 return new AiHandoffResult(true, target.Id, target.DisplayName, "open-clipboard", copilotUrl,
-                    $"Prompt copied to clipboard and opened {target.DisplayName} — press Ctrl+V to paste.");
+                    global::RemotePCDiagnostics.Core.Localization.CoreText.L("Host.AiHandoff.CopiedOpened", target.DisplayName));
 
             return new AiHandoffResult(false, target.Id, target.DisplayName, "clipboard", target.WebUrl,
-                $"Prompt copied to clipboard. Open {target.DisplayName} and press Ctrl+V to paste.");
+                global::RemotePCDiagnostics.Core.Localization.CoreText.L("Host.AiHandoff.CopiedOpenManually", target.DisplayName));
         }
 
         // Other AIs (ChatGPT, Claude, Gemini, Perplexity, Grok, Custom URL).
@@ -112,19 +112,19 @@ internal sealed class CopilotHandoff : ICopilotHandoff
         if (!preFilled && target.Id != AiAssistants.CustomId && TryFocusMatchingWindow(target))
         {
             return new AiHandoffResult(true, target.Id, target.DisplayName, "focus-clipboard", url,
-                $"Prompt copied to clipboard and focused {target.DisplayName} — press Ctrl+V to paste.");
+                global::RemotePCDiagnostics.Core.Localization.CoreText.L("Host.AiHandoff.CopiedFocused", target.DisplayName));
         }
 
         if (!string.IsNullOrWhiteSpace(url) && TryOpenUrl(url))
         {
             var message = preFilled
-                ? $"Opened {target.DisplayName} with your prompt pre-filled (also copied to clipboard)."
-                : $"Prompt copied to clipboard and opened {target.DisplayName} — press Ctrl+V to paste.";
+                ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Host.AiHandoff.OpenedPreFilled", target.DisplayName)
+                : global::RemotePCDiagnostics.Core.Localization.CoreText.L("Host.AiHandoff.CopiedOpened", target.DisplayName);
             return new AiHandoffResult(true, target.Id, target.DisplayName, preFilled ? "url" : "open-clipboard", url, message);
         }
 
         return new AiHandoffResult(false, target.Id, target.DisplayName, "clipboard", url,
-            $"Prompt copied to clipboard. Paste it into {target.DisplayName}.");
+            global::RemotePCDiagnostics.Core.Localization.CoreText.L("Host.AiHandoff.CopiedPasteInto", target.DisplayName));
     }
 
     private static bool MatchesProcess(AiAssistantProvider provider, string processName)

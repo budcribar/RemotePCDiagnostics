@@ -109,7 +109,7 @@ public sealed class MediaCaptureWebcamIo(ILogger? log = null, bool showPreview =
                 status = reader is null ? MediaFrameReaderStartStatus.UnknownFailure : await reader.StartAsync().AsTask(ct).ConfigureAwait(false);
                 if (status != MediaFrameReaderStartStatus.Success) throw new WebcamBusyException($"Frame reader start: {status}");
                 controls = [];
-                note = "Another app was using the camera, so it was read in shared mode at that app's resolution.";
+                note = global::RemotePCDiagnostics.Core.Localization.CoreText.L("Host.Webcam.SharedModeNote");
             }
             else if (status != MediaFrameReaderStartStatus.Success && infrared) throw new WebcamNotSupportedException($"IR frame reader start: {status}");
             else if (status != MediaFrameReaderStartStatus.Success) throw new WebcamDeviceException($"Frame reader start: {status}");

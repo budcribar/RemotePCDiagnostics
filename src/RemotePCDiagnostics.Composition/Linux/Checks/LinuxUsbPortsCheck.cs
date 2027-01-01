@@ -14,7 +14,7 @@ public sealed class LinuxUsbPortsCheck(LinuxSystemFiles files, SystemCommandRunn
     public override string Name => ModuleSlugs.UsbPorts;
     public override Guid Id => ModuleIds.UsbPorts;
     public override string DisplayName => global::RemotePCDiagnostics.Core.Localization.CoreText.ModuleName(Name, "USB ports & devices");
-    protected override string FailedMessage => "USB ports & devices couldn't be read.";
+    protected override string FailedMessage => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Linux.Usb.Failed");
 
     protected override Task<AreaReport> CollectAsync(IProgress<string>? progress, CancellationToken ct)
     {
@@ -54,7 +54,7 @@ public sealed class LinuxUsbPortsCheck(LinuxSystemFiles files, SystemCommandRunn
             };
             var level = d.ProblemCode != 0 || portInfo?.SpeedDowngraded == true ? AreaLevel.Warning : AreaLevel.Ok;
             var detail = d.ProblemCode != 0 ? "Device is unauthorized/disabled"
-                : portInfo?.SpeedDowngraded == true ? "USB 3 device running at USB 2 speed"
+                : portInfo?.SpeedDowngraded == true ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Linux.Usb.SpeedDowngraded")
                 : (d.Vid is not null ? $"VID:{d.Vid} PID:{d.Pid}" : null);
             return new AreaRow(level, [d.Name, speedLabel], Detail: detail);
         }).ToList();

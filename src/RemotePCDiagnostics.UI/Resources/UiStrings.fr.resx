@@ -6969,4 +6969,10 @@
   <data name="Settings.ShopOpenPortal" xml:space="preserve">
     <value>Ouvrir le portail</value>
   </data>
+  <data name="Area.NotRun" xml:space="preserve">
+    <value>Non exécuté. Cliquez sur Exécuter la sélection ou Exécuter uniquement celui-ci pour vérifier.</value>
+  </data>
+  <data name="History.SourceLocal" xml:space="preserve">
+    <value>Résumé des réparations automatisées (espace disque récupéré, mémoire système économisée, mises à jour et paramètres appliqués) et des résultats précédents des vérifications et tests issus du journal d&apos;historique local.</value>
+  </data>
 </root>

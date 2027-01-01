@@ -281,7 +281,7 @@ public sealed class WindowsNpuIo(ILogger? log = null) : INpuIo
             }
         }
         var avg = iters == 0 ? firstMs : sw.Elapsed.TotalMilliseconds / iters;
-        return new NpuWorkloadResult(NpuWorkloadKind.MatMulComputeShader, output, firstMs, avg, Math.Max(iters, 1), adapterName, "Direct3D 12 compute shader (feature level 1_0_CORE)");
+        return new NpuWorkloadResult(NpuWorkloadKind.MatMulComputeShader, output, firstMs, avg, Math.Max(iters, 1), adapterName, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Host.Npu.D3D12ComputeShader"));
     }
 
     /// <summary>ML-only NPUs (feature level 1_0_GENERIC) run no shaders; a buffer copy on their compute queue proves the driver accepts and completes work.</summary>
@@ -326,7 +326,7 @@ public sealed class WindowsNpuIo(ILogger? log = null) : INpuIo
         }
         var avg = iters == 0 ? firstMs : sw.Elapsed.TotalMilliseconds / iters;
         return new NpuWorkloadResult(NpuWorkloadKind.QueueRoundTrip, null, firstMs, avg, Math.Max(iters, 1), adapterName,
-            "Direct3D 12 feature level 1_0_GENERIC: buffer copy verified, no compute shaders");
+            global::RemotePCDiagnostics.Core.Localization.CoreText.L("Host.Npu.D3D12BufferCopy"));
     }
 
     private static ID3D12Resource Buffer(ID3D12Device dev, HeapType heap, ulong bytes, ResourceStates state, ResourceFlags flags = ResourceFlags.None) =>

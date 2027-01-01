@@ -57,7 +57,7 @@ if (args[0] == "--shared")
             }
             catch (Exception ex)
             {
-                SendTagged(new ModuleHostMessage { Type = "error", Message = $"Couldn't load the module: {ex.GetType().Name}: {ex.Message}" });
+                SendTagged(new ModuleHostMessage { Type = "error", Message = global::RemotePCDiagnostics.Core.Localization.CoreText.L("Host.ModuleHost.LoadFailed", ex.GetType().Name, ex.Message) });
                 return null;
             }
         }
@@ -254,7 +254,7 @@ internal sealed class ModuleSession
                 {
                     try
                     {
-                        if (_module is not IDetectableModule detectable) { _send(new ModuleHostMessage { Type = "detection", Reason = "This module doesn't run per device" }); return; }
+                        if (_module is not IDetectableModule detectable) { _send(new ModuleHostMessage { Type = "detection", Reason = global::RemotePCDiagnostics.Core.Localization.CoreText.L("Host.ModuleHost.NotPerDevice") }); return; }
                         var d = await detectable.DetectAsync(_sessionCts.Token);
                         _devices = d.Instances;
                         _send(new ModuleHostMessage { Type = "detection", Reason = d.NotApplicableReason, Instances = [.. d.Instances] });

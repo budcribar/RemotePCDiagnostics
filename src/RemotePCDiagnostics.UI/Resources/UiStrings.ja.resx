@@ -6969,4 +6969,10 @@
   <data name="Settings.ShopOpenPortal" xml:space="preserve">
     <value>ポータルを開く</value>
   </data>
+  <data name="Area.NotRun" xml:space="preserve">
+    <value>未実行です。確認するには「選択した項目を実行」または「これだけを実行」を押してください。</value>
+  </data>
+  <data name="History.SourceLocal" xml:space="preserve">
+    <value>自動修復の概要（解放されたディスク容量、節約されたシステムメモリ、適用された更新プログラムと設定）およびローカル履歴ログからの過去のチェック・テスト結果です。</value>
+  </data>
 </root>

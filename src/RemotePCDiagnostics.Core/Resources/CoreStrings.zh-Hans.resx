@@ -11072,4 +11072,412 @@
   <data name="Update.PreviewModeConfigured" xml:space="preserve">
     <value>预览模式：已保存中继 {0} 和门店代码“{1}”。Desktop Host 将使用 {2} 启动。</value>
   </data>
+  <data name="Linux.Bios.Failed" xml:space="preserve">
+    <value>无法读取 BIOS 和固件详细信息。</value>
+  </data>
+  <data name="Linux.Journal.PartialNotice" xml:space="preserve">
+    <value>只能读取此用户自己的日志条目。请将用户添加到 adm 组（sudo usermod -aG adm &lt;user&gt;，然后重新登录），以便检查整个系统日志。</value>
+  </data>
+  <data name="Linux.Crashes.Failed" xml:space="preserve">
+    <value>无法读取崩溃历史记录。</value>
+  </data>
+  <data name="Linux.KernelLogUnreadable" xml:space="preserve">
+    <value>无法读取内核日志。</value>
+  </data>
+  <data name="Linux.SystemLogUnreadable" xml:space="preserve">
+    <value>无法读取系统日志。</value>
+  </data>
+  <data name="Linux.Crashes.NoCrashesDays" xml:space="preserve">
+    <value>过去 {0} 天内无崩溃记录</value>
+  </data>
+  <data name="Linux.DiskSurface.Running" xml:space="preserve">
+    <value>正在对 {0} 个磁盘运行抽样表面读取…</value>
+  </data>
+  <data name="Linux.DiskSurface.PermissionMeta" xml:space="preserve">
+    <value>原始块读取需要 root Agent 或 &apos;disk&apos; 组成员身份</value>
+  </data>
+  <data name="Linux.DiskSurface.UnreadableSectors" xml:space="preserve">
+    <value>表面扫描期间检测到无法读取的扇区</value>
+  </data>
+  <data name="Linux.DiskSurface.SlowRegions" xml:space="preserve">
+    <value>表面扫描期间检测到慢速磁盘区域</value>
+  </data>
+  <data name="Linux.DiskSurface.NeedsPermission" xml:space="preserve">
+    <value>表面扫描需要 root 或 disk 组权限</value>
+  </data>
+  <data name="Linux.DiskSurface.ReadErrorOffset" xml:space="preserve">
+    <value>偏移量 {0} 处读取错误：{1}</value>
+  </data>
+  <data name="Linux.DiskSurface.ReadErrorBlock" xml:space="preserve">
+    <value>块 {0} 处读取错误：{1}</value>
+  </data>
+  <data name="Linux.Displays.GpuHungReset" xml:space="preserve">
+    <value>显卡驱动程序检测到 GPU 挂起并已将其重置</value>
+  </data>
+  <data name="Linux.Displays.GpuReset" xml:space="preserve">
+    <value>显卡驱动程序重置了 GPU</value>
+  </data>
+  <data name="Linux.Displays.GpuPartReset" xml:space="preserve">
+    <value>显卡驱动程序重置了部分 GPU</value>
+  </data>
+  <data name="Linux.Displays.NvidiaXid" xml:space="preserve">
+    <value>NVIDIA 驱动程序报告了 GPU 错误 (Xid)</value>
+  </data>
+  <data name="Linux.Displays.FlipTimeout" xml:space="preserve">
+    <value>显卡驱动程序中的屏幕更新超时</value>
+  </data>
+  <data name="Linux.Displays.NoResets" xml:space="preserve">
+    <value>内核未记录任何图形挂起或重置。</value>
+  </data>
+  <data name="Linux.DriveSelfTest.Failed" xml:space="preserve">
+    <value>无法读取驱动器自检日志。</value>
+  </data>
+  <data name="Linux.DriveSelfTest.ReadingLogs" xml:space="preserve">
+    <value>正在读取 {0} 个驱动器的 SMART 自检日志…</value>
+  </data>
+  <data name="Linux.DriveSelfTest.InstallSmartmontools" xml:space="preserve">
+    <value>安装 smartmontools 以读取驱动器自检</value>
+  </data>
+  <data name="Linux.DriveSelfTest.RootRequired" xml:space="preserve">
+    <value>读取 SMART 自检日志需要 root 权限。</value>
+  </data>
+  <data name="Linux.DriveSelfTest.RootOrAgentMeta" xml:space="preserve">
+    <value>SMART 自检日志需要 root 或 Agent 访问权限</value>
+  </data>
+  <data name="Linux.DriveSelfTest.FailureDetected" xml:space="preserve">
+    <value>检测到驱动器自检或 SMART 运行状况故障</value>
+  </data>
+  <data name="Linux.DriveSelfTest.InstallSmartctlSummary" xml:space="preserve">
+    <value>安装 smartmontools (smartctl) 以读取驱动器自检</value>
+  </data>
+  <data name="Linux.DriveSelfTest.RootSummary" xml:space="preserve">
+    <value>请使用 root / Agent 权限运行以读取 SMART 自检</value>
+  </data>
+  <data name="Linux.Drivers.NomodesetHint" xml:space="preserve">
+    <value>已使用 &apos;nomodeset&apos; 启动，这会禁用显卡驱动程序（请从 /etc/default/grub 中删除 &apos;nomodeset&apos; 并运行 update-grub）。</value>
+  </data>
+  <data name="Linux.Drivers.InstallFirmwareHint" xml:space="preserve">
+    <value>安装推荐的驱动程序和 linux-firmware 可能会解决此问题。</value>
+  </data>
+  <data name="Linux.Drivers.KernelLogUnreadable" xml:space="preserve">
+    <value>无法读取内核日志，因此未检查固件问题。</value>
+  </data>
+  <data name="Linux.EventLog.Failed" xml:space="preserve">
+    <value>无法读取系统日志 (journalctl)。</value>
+  </data>
+  <data name="Linux.EventLog.NoErrorsBenign" xml:space="preserve">
+    <value>过去 {0} 天内无错误 · {1} 条可能无害</value>
+  </data>
+  <data name="Linux.EventLog.NoBenign" xml:space="preserve">
+    <value>没有已知的无害启动、固件或桌面消息。</value>
+  </data>
+  <data name="Linux.EventLog.BenignNote" xml:space="preserve">
+    <value>已知无害的 Linux 内核、固件和桌面消息，通常不会影响应用程序或系统稳定性。</value>
+  </data>
+  <data name="Linux.Gpu.Detecting" xml:space="preserve">
+    <value>正在检测 Linux 图形适配器和渲染驱动程序…</value>
+  </data>
+  <data name="Linux.Gpu.Probing" xml:space="preserve">
+    <value>正在探测 OpenGL/Vulkan 加速和 GPU 遥测数据…</value>
+  </data>
+  <data name="Linux.Gpu.VulkanNotDetected" xml:space="preserve">
+    <value>未检测到（安装 vulkan-tools 以进行探测）</value>
+  </data>
+  <data name="Linux.Gpu.CardMeta" xml:space="preserve">
+    <value>DRM 适配器、3D 堆栈和温度遥测</value>
+  </data>
+  <data name="Linux.GpuMemory.Failed" xml:space="preserve">
+    <value>无法读取显存遥测数据。</value>
+  </data>
+  <data name="Linux.GpuMemory.Reading" xml:space="preserve">
+    <value>正在读取 GPU 显存 (VRAM) 遥测数据…</value>
+  </data>
+  <data name="Linux.GpuMemory.NoEccErrors" xml:space="preserve">
+    <value>未报告未纠正的 VRAM ECC 错误</value>
+  </data>
+  <data name="Linux.GpuMemory.NoTelemetry" xml:space="preserve">
+    <value>没有可用的 GPU 显存遥测数据</value>
+  </data>
+  <data name="Linux.GpuMemory.EccErrorsDetected" xml:space="preserve">
+    <value>检测到未纠正的显存 (ECC) 错误</value>
+  </data>
+  <data name="Linux.SecurityAudit.ProgressBasics" xml:space="preserve">
+    <value>正在检查防火墙、更新、加密和访问限制…</value>
+  </data>
+  <data name="Linux.SecurityAudit.ProgressHardening" xml:space="preserve">
+    <value>正在检查内核、网络、SSH 和账户设置…</value>
+  </data>
+  <data name="Linux.Security.Failed" xml:space="preserve">
+    <value>无法读取安全设置。</value>
+  </data>
+  <data name="Linux.Security.FirewallHint" xml:space="preserve">
+    <value>请使用以下命令开启：sudo ufw enable（或在 Fedora 上使用“防火墙配置”）。</value>
+  </data>
+  <data name="Linux.Security.EncryptionHint" xml:space="preserve">
+    <value>系统磁盘未加密：任何拿到此笔记本电脑的人都可以读取其文件。加密是在安装 Linux 时选择的。</value>
+  </data>
+  <data name="Linux.Security.SecureBootOffHint" xml:space="preserve">
+    <value>固件设置中的安全启动已关闭。关闭它时，某些驱动程序（如 NVIDIA 驱动）更容易安装。</value>
+  </data>
+  <data name="Linux.Security.ClockHint" xml:space="preserve">
+    <value>时钟不准确会导致 HTTPS 网站、双重验证代码和登录出现异常。</value>
+  </data>
+  <data name="Linux.Security.AllFine" xml:space="preserve">
+    <value>防火墙、更新和加密均正常</value>
+  </data>
+  <data name="Linux.Services.Failed" xml:space="preserve">
+    <value>无法读取服务 (systemctl)。</value>
+  </data>
+  <data name="Linux.Services.EmptyText" xml:space="preserve">
+    <value>systemd 启动的所有服务均正常。</value>
+  </data>
+  <data name="Linux.SleepWake.Failed" xml:space="preserve">
+    <value>无法读取睡眠设置。</value>
+  </data>
+  <data name="Linux.SleepWake.DeepSleep" xml:space="preserve">
+    <value>深度睡眠 (S3)：睡眠期间功耗最低</value>
+  </data>
+  <data name="Linux.SleepWake.NoSleep" xml:space="preserve">
+    <value>内核未在此计算机上提供睡眠功能</value>
+  </data>
+  <data name="Linux.Sound.LowVolume" xml:space="preserve">
+    <value>默认输出音量非常低 ({0}%)</value>
+  </data>
+  <data name="Linux.Usb.Failed" xml:space="preserve">
+    <value>无法读取 USB 端口和设备。</value>
+  </data>
+  <data name="Linux.Usb.SpeedDowngraded" xml:space="preserve">
+    <value>USB 3 设备正在以 USB 2 速度运行</value>
+  </data>
+  <data name="Linux.Video.Failed" xml:space="preserve">
+    <value>无法探测视频播放功能。</value>
+  </data>
+  <data name="Linux.Video.Probing" xml:space="preserve">
+    <value>正在探测 VA-API 和硬件视频解码器…</value>
+  </data>
+  <data name="Linux.Video.ProcessedFrames" xml:space="preserve">
+    <value>在 {0} 秒内处理了 60 帧 1080p 画面</value>
+  </data>
+  <data name="Linux.Audio.NoDevices" xml:space="preserve">
+    <value>未找到 PipeWire/PulseAudio 服务器或 ALSA 声卡。</value>
+  </data>
+  <data name="Linux.Audio.RecordThenPlayNote" xml:space="preserve">
+    <value>在 Linux 上，麦克风会先录音，然后再播放。</value>
+  </data>
+  <data name="Linux.Cooling.ReadOnlyNote" xml:space="preserve">
+    <value>没有 root 权限时，Linux 平台散热配置文件为只读。</value>
+  </data>
+  <data name="Linux.Cooling.NotExposed" xml:space="preserve">
+    <value>此 PC 在 Linux 上未提供可切换的 ACPI 散热配置文件。</value>
+  </data>
+  <data name="Linux.Cooling.UnprivilegedFailed" xml:space="preserve">
+    <value>非特权 Linux 会话不支持切换散热配置文件。</value>
+  </data>
+  <data name="Linux.DiskScan.FailedExitCode" xml:space="preserve">
+    <value>表面扫描失败（退出代码 {0}）。</value>
+  </data>
+  <data name="Linux.Display.NoDrmOutputs" xml:space="preserve">
+    <value>在 /sys/class/drm 中未找到 DRM 显示输出。</value>
+  </data>
+  <data name="Linux.Display.NoVideoOutputs" xml:space="preserve">
+    <value>/sys/class/drm 未报告任何视频输出。</value>
+  </data>
+  <data name="Linux.DriveSelfTest.NoCommandRunner" xml:space="preserve">
+    <value>此主机上命令运行器不可用。</value>
+  </data>
+  <data name="Linux.DriveSelfTest.DiskDisconnected" xml:space="preserve">
+    <value>磁盘 {0} 已断开连接。</value>
+  </data>
+  <data name="Linux.DriveSelfTest.MissingKind" xml:space="preserve">
+    <value>缺少自检类型（短时或扩展）。</value>
+  </data>
+  <data name="Linux.DriveSelfTest.RootAgentRequired" xml:space="preserve">
+    <value>运行驱动器自检需要 root 权限（Agent）。</value>
+  </data>
+  <data name="Linux.DriveSelfTest.RootTheAgentRequired" xml:space="preserve">
+    <value>运行驱动器自检需要 root 权限（Agent）。</value>
+  </data>
+  <data name="Linux.DriveSelfTest.NoProtocolSupport" xml:space="preserve">
+    <value>此驱动器未报告对 ATA 或 NVMe 自检的支持。</value>
+  </data>
+  <data name="Linux.DriveSelfTest.NoNvmeSelfTest" xml:space="preserve">
+    <value>此 NVMe 驱动器不支持设备自检命令。</value>
+  </data>
+  <data name="Linux.Drive.NoUdisksNotice" xml:space="preserve">
+    <value>驱动器运行状况来自 udisks2，但此计算机上未运行该服务：仅读取了驱动器列表。</value>
+  </data>
+  <data name="Linux.Gpu.EglOnlyLinux" xml:space="preserve">
+    <value>EGL 计算仅在 Linux 上可用。</value>
+  </data>
+  <data name="Linux.Gpu.EglNotInstalled" xml:space="preserve">
+    <value>未安装 EGL/GLES3 库 (libEGL.so.1, libGLESv2.so.2)。</value>
+  </data>
+  <data name="Linux.Gpu.GlesSymbolMissing" xml:space="preserve">
+    <value>GLES 3.1 计算符号 &apos;{0}&apos; 不可用。</value>
+  </data>
+  <data name="Linux.Gpu.EglInitFailed" xml:space="preserve">
+    <value>无法在任何 EGL 显示设备上初始化 OpenGL ES 3.1 计算。</value>
+  </data>
+  <data name="Linux.Gpu.EglContextFailed" xml:space="preserve">
+    <value>无法在 {0} 上创建 OpenGL ES 3.1 上下文 (EGL 0x{1})。</value>
+  </data>
+  <data name="Linux.Gpu.MapBufferFailed" xml:space="preserve">
+    <value>无法映射 GPU 输出缓冲区 (GL 0x{0})。</value>
+  </data>
+  <data name="Linux.GpuMemory.GlesSymbolMissing" xml:space="preserve">
+    <value>GLES 3.1 计算符号 &apos;{0}&apos; 不可用，因此无法测试显存。</value>
+  </data>
+  <data name="Linux.GpuMemory.NoEglDisplay" xml:space="preserve">
+    <value>没有可用的 EGL 显示设备，因此无法测试显存。</value>
+  </data>
+  <data name="Linux.GpuMemory.SoftwareOnly" xml:space="preserve">
+    <value>仅软件渲染器可用 ({0})，因此无法测试显存。</value>
+  </data>
+  <data name="Linux.GpuMemory.EglOpenFailed" xml:space="preserve">
+    <value>无法在任何 EGL 显示设备上打开显存。</value>
+  </data>
+  <data name="Linux.GpuMemory.EglContextFailed" xml:space="preserve">
+    <value>无法在 {0} 上创建 OpenGL ES 3.1 上下文。</value>
+  </data>
+  <data name="Linux.Inventory.NoDmiDetails" xml:space="preserve">
+    <value>此计算机上没有固件的计算机详细信息 (/sys/class/dmi/id)。</value>
+  </data>
+  <data name="Linux.Inventory.NoBiosDetails" xml:space="preserve">
+    <value>此计算机上没有固件的 BIOS 详细信息。</value>
+  </data>
+  <data name="Linux.Sensors.NoSensors" xml:space="preserve">
+    <value>此计算机的内核未报告任何温度传感器（/sys/class/hwmon 为空）。</value>
+  </data>
+  <data name="Linux.Usb.NoControllers" xml:space="preserve">
+    <value>在 /sys/bus/usb/devices 中未找到 USB 控制器。</value>
+  </data>
+  <data name="Linux.Usb.NoDevices" xml:space="preserve">
+    <value>在 /sys/bus/usb/devices 中未找到 USB 设备。</value>
+  </data>
+  <data name="Linux.NotAvailable" xml:space="preserve">
+    <value>此计算机上尚不可用。</value>
+  </data>
+  <data name="Host.AiHandoff.Copied" xml:space="preserve">
+    <value>提示词已复制到剪贴板。请将其粘贴到您的 AI 助手中。</value>
+  </data>
+  <data name="Host.AiHandoff.CopiedFocused" xml:space="preserve">
+    <value>提示词已复制到剪贴板并切换到 {0} — 请按 Ctrl+V 粘贴。</value>
+  </data>
+  <data name="Host.AiHandoff.CopiedOpened" xml:space="preserve">
+    <value>提示词已复制到剪贴板并已打开 {0} — 请按 Ctrl+V 粘贴。</value>
+  </data>
+  <data name="Host.AiHandoff.CopiedOpenManually" xml:space="preserve">
+    <value>提示词已复制到剪贴板。请打开 {0} 并按 Ctrl+V 粘贴。</value>
+  </data>
+  <data name="Host.AiHandoff.OpenedPreFilled" xml:space="preserve">
+    <value>已打开 {0} 并预填您的提示词（同时已复制到剪贴板）。</value>
+  </data>
+  <data name="Host.AiHandoff.CopiedPasteInto" xml:space="preserve">
+    <value>提示词已复制到剪贴板。请将其粘贴到 {0} 中。</value>
+  </data>
+  <data name="Host.Webcam.SharedModeNote" xml:space="preserve">
+    <value>另一个应用正在使用摄像头，因此已以该应用的分辨率在共享模式下读取。</value>
+  </data>
+  <data name="Host.Storage.CleanupNotAllowed" xml:space="preserve">
+    <value>此应用不允许运行该清理项。</value>
+  </data>
+  <data name="Host.Storage.WindowsOldViaAgent" xml:space="preserve">
+    <value>Windows.old 是通过 Agent 调用 Windows 自带的磁盘清理来删除的，从不逐个文件删除。</value>
+  </data>
+  <data name="Host.StoreUpdate.NotManaged" xml:space="preserve">
+    <value>此安装不受 Microsoft Store 管理。</value>
+  </data>
+  <data name="Host.StoreUpdate.UpToDate" xml:space="preserve">
+    <value>Remote PC Diagnostics 在 Microsoft Store 中已是最新版本。</value>
+  </data>
+  <data name="Host.StoreUpdate.LowBattery" xml:space="preserve">
+    <value>电量过低，无法安装 Microsoft Store 更新。</value>
+  </data>
+  <data name="Host.StoreUpdate.WifiRequired" xml:space="preserve">
+    <value>Microsoft Store 需要非按流量计费的 Wi-Fi 连接才能下载此更新。</value>
+  </data>
+  <data name="Host.Audio.LevelRestored" xml:space="preserve">
+    <value>{0} 之前处于 {1} 状态。测试期间已更改，之后已恢复。</value>
+  </data>
+  <data name="Host.Audio.LevelRestoreFailed" xml:space="preserve">
+    <value>{0} 之前处于 {1} 状态。测试期间已更改，但无法恢复。</value>
+  </data>
+  <data name="Host.Audio.ListFailed" xml:space="preserve">
+    <value>Windows 未列出音频设备：{0}</value>
+  </data>
+  <data name="Host.Benchmark.NoChromiumBrowser" xml:space="preserve">
+    <value>未找到受支持的 Chromium 浏览器（Edge、Chrome、Brave 或 Opera）。</value>
+  </data>
+  <data name="Host.Benchmark.NoSpeedometerAssets" xml:space="preserve">
+    <value>Speedometer 3 资源不可用。</value>
+  </data>
+  <data name="Host.DevEnv.DevDriveQueryFailed" xml:space="preserve">
+    <value>无法查询 Dev Drive 状态。</value>
+  </data>
+  <data name="Host.Memory.ProgressBrowsers" xml:space="preserve">
+    <value>正在检查浏览器设置和后台模式…</value>
+  </data>
+  <data name="Host.Memory.ProgressPageFile" xml:space="preserve">
+    <value>正在检查页面文件和内存插槽…</value>
+  </data>
+  <data name="Host.Memory.ProgressStartup" xml:space="preserve">
+    <value>正在检查启动应用、Windows 设置和可移除应用…</value>
+  </data>
+  <data name="Host.Memory.DefaultPrinterDenied" xml:space="preserve">
+    <value>Windows 不允许更改默认打印机。</value>
+  </data>
+  <data name="Host.Memory.PageFileUnreadable" xml:space="preserve">
+    <value>无法读取已保存的页面文件设置。</value>
+  </data>
+  <data name="Host.Memory.TempFilesTitle" xml:space="preserve">
+    <value>临时文件（超过 24 小时的 %TEMP%）</value>
+  </data>
+  <data name="Host.Memory.TempFilesDescription" xml:space="preserve">
+    <value>删除 %LOCALAPPDATA%\Temp 中残留的安装程序和应用程序临时文件（存储检查中的“清理临时文件”修复项）。</value>
+  </data>
+  <data name="Host.Memory.WslShutDown" xml:space="preserve">
+    <value>WSL 已关闭：所有 Linux 发行版均已停止。下次使用时 Linux 将重新启动。</value>
+  </data>
+  <data name="Host.Memory.WslShutDownFailed" xml:space="preserve">
+    <value>WSL 未能关闭（可能未安装或正忙）。</value>
+  </data>
+  <data name="Host.Memory.BuildServersShutDown" xml:space="preserve">
+    <value>生成服务器已关闭（下次生成时将重新启动）。</value>
+  </data>
+  <data name="Host.Memory.BuildServersShutDownFailed" xml:space="preserve">
+    <value>生成服务器未能关闭。</value>
+  </data>
+  <data name="Host.AiTokens.RequiresWin11" xml:space="preserve">
+    <value>需要 Windows 11 24H2 或更高版本 (Windows ML)。</value>
+  </data>
+  <data name="Host.AiTokens.NoHardwareGpu" xml:space="preserve">
+    <value>未找到硬件 GPU 适配器（仅软件渲染器）。</value>
+  </data>
+  <data name="Host.AiTokens.NoProvider" xml:space="preserve">
+    <value>此 PC 上未找到 Windows ML {0} 执行提供程序。</value>
+  </data>
+  <data name="Host.AiTokens.RunFailed" xml:space="preserve">
+    <value>Windows ML 无法运行 AI 令牌基准测试。</value>
+  </data>
+  <data name="Host.Npu.D3D12ComputeShader" xml:space="preserve">
+    <value>Direct3D 12 计算着色器（功能级别 1_0_CORE）</value>
+  </data>
+  <data name="Host.Npu.D3D12BufferCopy" xml:space="preserve">
+    <value>Direct3D 12 功能级别 1_0_GENERIC：缓冲区复制已验证，无计算着色器</value>
+  </data>
+  <data name="Host.Screen.BlankRefused" xml:space="preserve">
+    <value>Windows 拒绝关闭屏幕（错误 {0}）。</value>
+  </data>
+  <data name="Host.Legacy.ToolMissing" xml:space="preserve">
+    <value>未找到诊断工具。请重新安装应用。</value>
+  </data>
+  <data name="Host.Legacy.DriveListOnlyNotice" xml:space="preserve">
+    <value>Windows 未报告此 PC 上的驱动器运行状况，因此仅显示驱动器列表。</value>
+  </data>
+  <data name="Host.ModuleHost.LoadFailed" xml:space="preserve">
+    <value>无法加载模块：{0}: {1}</value>
+  </data>
+  <data name="Host.ModuleHost.NotPerDevice" xml:space="preserve">
+    <value>此模块不按设备运行</value>
+  </data>
 </root>
