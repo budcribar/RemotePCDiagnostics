@@ -352,13 +352,13 @@ public static class BiosProviderHttp
 
             if (!response.IsSuccessStatusCode)
                 return BiosDownloadResult.Fail(
-                    $"Download failed with HTTP {(int)response.StatusCode} ({response.StatusCode}).",
+                    Localization.CoreText.L("Bios.DownloadFailedHttp", (int)response.StatusCode, response.StatusCode),
                     response.StatusCode);
 
             var contentLength = response.Content.Headers.ContentLength;
             if (contentLength is > 0 && contentLength.Value > maxBytes)
                 return BiosDownloadResult.Fail(
-                    $"Package size ({contentLength.Value} bytes) exceeds maximum allowed limit ({maxBytes} bytes).");
+                    Localization.CoreText.L("Bios.PackageSizeExceedsLimit", contentLength.Value, maxBytes));
 
             var copy = await CopyResponseToPartFileAsync(
                 response.Content, partPath, fileName, contentLength, maxBytes, progress, ct).ConfigureAwait(false);
@@ -384,7 +384,7 @@ public static class BiosProviderHttp
         }
         catch (OperationCanceledException)
         {
-            return BiosDownloadResult.Fail("Package download timed out.");
+            return BiosDownloadResult.Fail(Localization.CoreText.L("Bios.DownloadTimedOut"));
         }
         catch (InvalidOperationException ex)
         {
@@ -392,15 +392,15 @@ public static class BiosProviderHttp
         }
         catch (HttpRequestException ex)
         {
-            return BiosDownloadResult.Fail($"Network error while downloading package: {ex.Message}", ex.StatusCode);
+            return BiosDownloadResult.Fail(Localization.CoreText.L("Bios.DownloadNetworkError", ex.Message), ex.StatusCode);
         }
         catch (SocketException ex)
         {
-            return BiosDownloadResult.Fail($"Socket error while downloading package: {ex.Message}");
+            return BiosDownloadResult.Fail(Localization.CoreText.L("Bios.DownloadSocketError", ex.Message));
         }
         catch (IOException ex)
         {
-            return BiosDownloadResult.Fail($"I/O error while downloading package: {ex.Message}");
+            return BiosDownloadResult.Fail(Localization.CoreText.L("Bios.DownloadIoError", ex.Message));
         }
         finally
         {
@@ -434,14 +434,14 @@ public static class BiosProviderHttp
             if (isCallerCancellation)
                 ExceptionDispatchInfo.Capture(oce).Throw();
 
-            return BiosLatestInfo.Offline(vendorId, $"{displayName} BIOS catalog request timed out.");
+            return BiosLatestInfo.Offline(vendorId, Localization.CoreText.L("Bios.CatalogTimedOut", displayName));
         }
 
         if (ex is InvalidDataException or FormatException or JsonException or XmlException)
             return BiosLatestInfo.Failed(vendorId, $"{displayName} BIOS catalog response could not be parsed: {ex.Message}");
 
         if (ex is HttpRequestException or SocketException or IOException)
-            return BiosLatestInfo.Offline(vendorId, $"Unable to reach {displayName} BIOS catalog: {ex.Message}");
+            return BiosLatestInfo.Offline(vendorId, Localization.CoreText.L("Bios.UnableToReachCatalog", displayName, ex.Message));
 
         return BiosLatestInfo.Failed(vendorId, $"{displayName} BIOS catalog check failed: {ex.Message}");
     }
@@ -870,7 +870,7 @@ public static class BiosProviderHttp
                 if (!valid)
                 {
                     log?.Warn($"[{vendorId}] BIOS package SHA-256 mismatch (actual={actual}). Deleting unverified file.");
-                    return BiosVerifiedPackageResult.Fail("Downloaded BIOS package failed SHA-256 verification.", actual);
+                    return BiosVerifiedPackageResult.Fail(Localization.CoreText.L("Bios.Sha256Failed"), actual);
                 }
 
                 keepFile = true;
@@ -890,7 +890,7 @@ public static class BiosProviderHttp
             if (!signed)
             {
                 log?.Warn($"[{vendorId}] BIOS package failed Authenticode signature verification. Deleting unverified file.");
-                return BiosVerifiedPackageResult.Fail("Downloaded BIOS package failed Authenticode signature verification.");
+                return BiosVerifiedPackageResult.Fail(Localization.CoreText.L("Bios.AuthenticodeFailed"));
             }
 
             keepFile = true;
@@ -1385,7 +1385,7 @@ public static class BiosProviderHttp
                             downloaded,
                             lastPercent,
                             createdPart,
-                            $"Downloaded package exceeded maximum allowed size ({maxBytes} bytes).");
+                            Localization.CoreText.L("Bios.DownloadedExceedsLimit", maxBytes));
                     }
 
                     await dest.WriteAsync(buffer.AsMemory(0, read), ct).ConfigureAwait(false);
@@ -1422,7 +1422,7 @@ public static class BiosProviderHttp
                 0,
                 lastPercent,
                 createdPart,
-                "Downloaded package is empty (0 bytes).");
+                Localization.CoreText.L("Bios.DownloadedEmpty"));
         }
 
         return new StreamDownloadResult(true, downloaded, lastPercent, createdPart, null);
@@ -1449,7 +1449,7 @@ public static class BiosProviderHttp
         {
             log?.Warn(BiosProviderCommon.RedactText($"[BIOS/{displayName}] Unable to determine valid {displayName} model identifier: {invalidReason}", system.SerialNumber));
             return BiosProviderCommon.RedactLatestInfo(
-                BiosLatestInfo.Unsupported(vendorId, $"Unable to determine a valid {displayName} model or board product identifier: {invalidReason}"),
+                BiosLatestInfo.Unsupported(vendorId, Localization.CoreText.L("Bios.UnableToDetermineModel", displayName, invalidReason)),
                 system.SerialNumber);
         }
 

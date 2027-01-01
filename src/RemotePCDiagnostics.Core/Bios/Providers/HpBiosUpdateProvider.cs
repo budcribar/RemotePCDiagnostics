@@ -162,7 +162,7 @@ public sealed partial class HpBiosUpdateProvider : IBiosUpdateProvider
         {
             return BiosLatestInfo.Unsupported(
                 VendorId,
-                "HP BIOS update lookup requires a valid 4-hex HP SystemId in BoardProduct (or SystemSku).");
+                Localization.CoreText.L("Bios.HpMissingSystemId"));
         }
 
         var isWin11 = BiosVendorIdentity.IsWindows11(system.OsVersion);
@@ -216,7 +216,7 @@ public sealed partial class HpBiosUpdateProvider : IBiosUpdateProvider
                 {
                     return BiosLatestInfo.Failed(
                         VendorId,
-                        $"HP BIOS catalog payload for SystemId {systemId} could not be extracted as valid XML or CAB.");
+                        Localization.CoreText.L("Bios.HpCatalogUnreadable", systemId));
                 }
 
                 var doc = BiosArchiveAndXml.ParseXmlSafe(xmlText);
@@ -248,7 +248,7 @@ public sealed partial class HpBiosUpdateProvider : IBiosUpdateProvider
 
         if (request.Target is null || string.IsNullOrWhiteSpace(request.Target.DownloadUrl))
         {
-            const string msg = "HP BIOS update target does not include a download URL.";
+            var msg = Localization.CoreText.L("Bios.HpNoDownloadUrl");
             progress?.Report(new BiosInstallProgress(BiosInstallStage.Failed, 0, msg));
             return BiosInstallResult.Failed(msg, prev, target);
         }
@@ -403,12 +403,12 @@ public sealed partial class HpBiosUpdateProvider : IBiosUpdateProvider
             {
                 return BiosLatestInfo.Failed(
                     VendorId,
-                    $"HP BIOS catalog for SystemId {systemId} returned a disallowed download URL.");
+                    Localization.CoreText.L("Bios.HpCatalogDisallowedUrl", systemId));
             }
 
             var unsupported = BiosLatestInfo.Unsupported(
                 VendorId,
-                $"No HP BIOS release was found in catalog for SystemId {systemId}.");
+                Localization.CoreText.L("Bios.HpNoRelease", systemId));
 
             // Platforms whose valid HPIA catalog lists drivers/firmware but zero System BIOS SoftPaqs
             // (notably HP Snapdragon ARM64 models) deliver UEFI BIOS updates via Windows Update capsules.

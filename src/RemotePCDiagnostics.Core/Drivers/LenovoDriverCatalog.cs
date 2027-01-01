@@ -39,9 +39,9 @@ public sealed class LenovoDriverCatalog(HttpClient? http = null, string? catalog
     public async Task<VendorDriverScan> ScanAsync(BiosSystemIdentity system, IDriverInventory pc, CancellationToken ct)
     {
         if (!BiosVendorIdentity.TryExtractLenovoMtm(system, out var mtm))
-            return VendorDriverScan.Failed(Vendor, "This Lenovo PC doesn't report its machine type.");
+            return VendorDriverScan.Failed(Vendor, Localization.CoreText.L("Driver.LenovoNoMachineType"));
         var drivers = await pc.ReadDriversAsync(ct).ConfigureAwait(false);
-        if (drivers is null) return VendorDriverScan.Failed(Vendor, "Couldn't read this PC's drivers to compare with Lenovo's catalog.");
+        if (drivers is null) return VendorDriverScan.Failed(Vendor, Localization.CoreText.L("Driver.CantReadPcDrivers", "Lenovo"));
 
         var os = BiosVendorIdentity.IsWindows11(system.OsVersion) ? "Win11" : "Win10";
         string? failureReason = null;
@@ -61,10 +61,10 @@ public sealed class LenovoDriverCatalog(HttpClient? http = null, string? catalog
                 : await FetchCatalogAsync(mtm, os, reason => failureReason = reason, ct).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
-        catch (Exception) { return VendorDriverScan.Failed(Vendor, "Couldn't reach Lenovo's driver catalog."); }
+        catch (Exception) { return VendorDriverScan.Failed(Vendor, Localization.CoreText.L("Driver.CantReachCatalog", "Lenovo")); }
 
         if (catalog is null)
-            return VendorDriverScan.Failed(Vendor, failureReason ?? $"Lenovo has no driver catalog for this model (machine type {mtm}).");
+            return VendorDriverScan.Failed(Vendor, failureReason ?? Localization.CoreText.L("Driver.LenovoNoCatalogForModel", mtm));
 
         var results = catalog.Descriptors
             .Select(d => EvaluateCatalog(d.Parsed ?? BiosArchiveAndXml.ParseXmlSafe(d.RawXml), new Uri(d.Url), d.Category, drivers))
@@ -73,7 +73,7 @@ public sealed class LenovoDriverCatalog(HttpClient? http = null, string? catalog
         var compared = results.Count(r => r is not null && r.Value.Compared);
         var updates = results.Where(r => r?.Update is not null).Select(r => r!.Value.Update!).ToList();
         var allPackages = results.Where(r => r?.Package is not null).Select(r => r!.Value.Package!).ToList();
-        return new(Vendor, updates, compared, catalog.UnreadCount > 0 && compared == 0 ? "Couldn't read Lenovo's package descriptions." : null, AllPackages: allPackages);
+        return new(Vendor, updates, compared, catalog.UnreadCount > 0 && compared == 0 ? Localization.CoreText.L("Driver.LenovoCantReadDescriptions") : null, AllPackages: allPackages);
     }
 
     private async Task<CachedCatalog?> FetchCatalogAsync(string mtm, string os, Action<string> onError, CancellationToken ct)
@@ -84,7 +84,7 @@ public sealed class LenovoDriverCatalog(HttpClient? http = null, string? catalog
             var index = await GetXmlAsync($"{_base}/{mtm}_{os}.xml", ct).ConfigureAwait(false);
             if (index is null)
             {
-                onError($"Lenovo has no driver catalog for this model (machine type {mtm}).");
+                onError(Localization.CoreText.L("Driver.LenovoNoCatalogForModel", mtm));
                 return null;
             }
             packages = ParseIndex(index.Value.Doc);
@@ -92,7 +92,7 @@ public sealed class LenovoDriverCatalog(HttpClient? http = null, string? catalog
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
         catch (Exception)
         {
-            onError("Couldn't reach Lenovo's driver catalog.");
+            onError(Localization.CoreText.L("Driver.CantReachCatalog", "Lenovo"));
             return null;
         }
 
@@ -119,7 +119,7 @@ public sealed class LenovoDriverCatalog(HttpClient? http = null, string? catalog
         // Don't cache a total descriptor fetch outage so the next scan retries.
         if (descriptors.Count == 0 && unread > 0)
         {
-            onError("Couldn't read Lenovo's package descriptions.");
+            onError(Localization.CoreText.L("Driver.LenovoCantReadDescriptions"));
             return null;
         }
         return new CachedCatalog(descriptors, unread);

@@ -205,13 +205,13 @@ public sealed class DesktopSessionRelauncher(ISessionContext session, ILogger? l
             return new SessionRelaunchOutcome(
                 RelaunchedDesktopProcess: true,
                 CommandLinePreview: preview,
-                Message: $"Relaunching into remote shop session '{normalizedGroup}'…");
+                Message: Localization.CoreText.L("Update.RelaunchingShopSession", normalizedGroup));
         }
 
         log.Info($"[shop-relaunch] Preview mode remote session configured: {preview}");
         return new SessionRelaunchOutcome(
             RelaunchedDesktopProcess: false,
             CommandLinePreview: preview,
-            Message: $"Preview mode: saved relay {cleanUrl} and shop code '{normalizedGroup}'. Desktop Host launches with {preview}.");
+            Message: Localization.CoreText.L("Update.PreviewModeConfigured", cleanUrl, normalizedGroup, preview));
     }
 }

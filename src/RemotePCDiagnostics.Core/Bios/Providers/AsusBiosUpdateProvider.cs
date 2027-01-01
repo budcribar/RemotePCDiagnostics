@@ -117,7 +117,7 @@ public sealed partial class AsusBiosUpdateProvider : IBiosUpdateProvider
 
         return Task.FromResult(CreateCheckOnlyInstallResult(
             request,
-            "ASUS BIOS provider is check-only and does not support automated installation. Download the verified BIOS package manually and flash via ASUS EZ Flash."));
+            Localization.CoreText.L("Bios.AsusCheckOnly")));
     }
 
     private BiosLatestInfo EvaluateCatalog(JsonDocument doc, BiosCurrentInfo current, string modelToken, string? serialNumber)
@@ -143,9 +143,9 @@ public sealed partial class AsusBiosUpdateProvider : IBiosUpdateProvider
                 return BiosLatestInfo.Failed(VendorId, Localization.CoreText.L("Bios.LinksUnsafe", "ASUS"));
 
             if (sawAnyBiosEntry && sawOnlyBeta)
-                return BiosLatestInfo.Unsupported(VendorId, $"ASUS BIOS catalog for '{modelToken}' contains only beta/pre-release BIOS entries.");
+                return BiosLatestInfo.Unsupported(VendorId, Localization.CoreText.L("Bios.VendorCatalogOnlyBeta", "ASUS", modelToken));
 
-            return BiosLatestInfo.Unsupported(VendorId, $"No matching ASUS system BIOS updates were found for '{modelToken}'.");
+            return BiosLatestInfo.Unsupported(VendorId, Localization.CoreText.L("Bios.VendorNoMatchingUpdates", "ASUS", modelToken));
         }
 
         var ordered = OrderCandidates(compatibleTrusted);
@@ -177,7 +177,7 @@ public sealed partial class AsusBiosUpdateProvider : IBiosUpdateProvider
                 VendorId,
                 best.DisplayVersion,
                 best.ReleaseDate,
-                message: $"ASUS BIOS is up to date ({best.DisplayVersion}).",
+                message: Localization.CoreText.L("Bios.VendorUpToDate", "ASUS", best.DisplayVersion),
                 metadata: meta);
         }
 
@@ -200,7 +200,7 @@ public sealed partial class AsusBiosUpdateProvider : IBiosUpdateProvider
             sha256: best.Sha256,
             sizeBytes: best.SizeBytes,
             requiresReboot: true,
-            message: $"ASUS BIOS update {best.DisplayVersion} is available for {modelToken}.",
+            message: Localization.CoreText.L("Bios.VendorUpdateAvailable", "ASUS", best.DisplayVersion, modelToken),
             metadata: updateMeta);
     }
 

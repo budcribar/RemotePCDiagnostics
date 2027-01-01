@@ -18,7 +18,7 @@ public static class NoWindowStart
     /// The tooltip on the notification-area icon shown while the app runs with no window, so the person at the PC knows why it is
     /// there. Clicking the icon opens the app. Windows cuts a tooltip off at 127 characters.
     /// </summary>
-    public const string TrayTip = "Remote PC Diagnostics: your shop is checking this PC. Click to open it.";
+    public static string TrayTip => Localization.CoreText.L("Update.NoWindowTrayTip");
 
     /// <summary>True when this start asked for no window: the argument, or the environment variable set to 1, true or on.</summary>
     public static bool Requested(IEnumerable<string> args, Func<string, string?> env)

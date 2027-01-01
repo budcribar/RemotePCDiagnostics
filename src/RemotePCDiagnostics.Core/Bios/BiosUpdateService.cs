@@ -118,7 +118,7 @@ public sealed class BiosUpdateService : IBiosUpdateService
             return new BiosUpdateCheckOutcome(
                 system,
                 system.CurrentBios,
-                BiosLatestInfo.Unsupported("none", $"No BIOS update provider is registered for {maker}."),
+                BiosLatestInfo.Unsupported("none", Localization.CoreText.L("Bios.NoProviderForMaker", maker)),
                 ProviderId: null,
                 ProviderDisplayName: null);
         }
@@ -140,7 +140,7 @@ public sealed class BiosUpdateService : IBiosUpdateService
             return new BiosUpdateCheckOutcome(
                 system,
                 current,
-                BiosLatestInfo.Unsupported(provider.VendorId, $"{provider.DisplayName} BIOS provider does not support checking for latest versions."),
+                BiosLatestInfo.Unsupported(provider.VendorId, Localization.CoreText.L("Bios.ProviderCannotCheckLatest", provider.DisplayName)),
                 provider.VendorId,
                 provider.DisplayName);
         }
@@ -244,7 +244,7 @@ public sealed class BiosUpdateService : IBiosUpdateService
             outcome = new BiosUpdateCheckOutcome(
                 system,
                 current,
-                BiosLatestInfo.Failed(provider.VendorId, $"{provider.DisplayName} BIOS update check failed: {ex.Message}"),
+                BiosLatestInfo.Failed(provider.VendorId, Localization.CoreText.L("Bios.CheckFailed", provider.DisplayName, ex.Message)),
                 provider.VendorId,
                 provider.DisplayName);
         }
@@ -364,20 +364,20 @@ public sealed class BiosUpdateService : IBiosUpdateService
         var target = request.Target.LatestVersion;
 
         if (!request.Approved)
-            return BiosInstallResult.Refused("Explicit operator approval is required before installing a BIOS update.", prev, target);
+            return BiosInstallResult.Refused(Localization.CoreText.L("Bios.ApprovalRequired"), prev, target);
 
         if (request.Target.Status == BiosCheckStatus.UpToDate)
-            return new BiosInstallResult(true, BiosInstallStatus.AlreadyUpToDate, PreviousVersion: prev, TargetVersion: target, Message: "BIOS is already up to date.");
+            return new BiosInstallResult(true, BiosInstallStatus.AlreadyUpToDate, PreviousVersion: prev, TargetVersion: target, Message: Localization.CoreText.L("Bios.AlreadyUpToDate"));
 
         if (request.Target.Status != BiosCheckStatus.UpdateAvailable)
-            return BiosInstallResult.Refused(request.Target.Message ?? "No installable BIOS update is available.", prev, target);
+            return BiosInstallResult.Refused(request.Target.Message ?? Localization.CoreText.L("Bios.NoInstallableUpdate"), prev, target);
 
         var provider = SelectInstallProvider(request);
         if (provider is null)
-            return BiosInstallResult.Unsupported("No BIOS update provider is registered for this hardware.", prev, target);
+            return BiosInstallResult.Unsupported(Localization.CoreText.L("Bios.NoProviderForHardware"), prev, target);
 
         if (!provider.Capabilities.CanInstall)
-            return BiosInstallResult.Unsupported($"{provider.DisplayName} BIOS provider does not support automated installation.", prev, target);
+            return BiosInstallResult.Unsupported(Localization.CoreText.L("Bios.ProviderCannotInstall", provider.DisplayName), prev, target);
 
         progress?.Report(new BiosInstallProgress(BiosInstallStage.CheckingPrerequisites, 0, Localization.CoreText.L("Bios.CheckingPrerequisites")));
         var snapshot = await _safetyProbe.ProbeAsync(ct).ConfigureAwait(false);

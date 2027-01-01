@@ -12,17 +12,17 @@ public static class InnoSetupExitCodes
 {
     public static string Describe(int exitCode) => exitCode switch
     {
-        0 => "Setup finished.",
-        1 => "Setup failed to initialize. A silent install does this when the application is still running, the command line is invalid, or the /LOG file cannot be created.",
-        2 => "Setup was cancelled before installation started.",
-        3 => "Setup hit a fatal error while preparing the next step, which includes running out of memory.",
-        4 => "Setup hit a fatal error while copying files.",
-        5 => "Setup was cancelled during installation, or an error dialog was answered with Abort.",
-        6 => "Setup was terminated by a debugger.",
-        7 => "Setup stopped on Preparing to Install and did not change this PC.",
-        8 => "Setup needs a restart before it can continue, and it was started with /NORESTART.",
-        -1 => "Setup did not start.",
-        _ => "Setup returned an unexpected exit code.",
+        0 => Localization.CoreText.L("Update.InnoExit0"),
+        1 => Localization.CoreText.L("Update.InnoExit1"),
+        2 => Localization.CoreText.L("Update.InnoExit2"),
+        3 => Localization.CoreText.L("Update.InnoExit3"),
+        4 => Localization.CoreText.L("Update.InnoExit4"),
+        5 => Localization.CoreText.L("Update.InnoExit5"),
+        6 => Localization.CoreText.L("Update.InnoExit6"),
+        7 => Localization.CoreText.L("Update.InnoExit7"),
+        8 => Localization.CoreText.L("Update.InnoExit8"),
+        -1 => Localization.CoreText.L("Update.InnoExitMinus1"),
+        _ => Localization.CoreText.L("Update.InnoExitUnexpected"),
     };
 }
 

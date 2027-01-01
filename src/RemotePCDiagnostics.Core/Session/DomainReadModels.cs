@@ -65,7 +65,7 @@ public interface IAgentDomainReadSource
     Task<DomainReadSnapshot<BiosSettingsData>> ReadBiosSettingsAsync(CancellationToken ct = default);
     Task<DomainReadSnapshot<RestorePointsData>> ListRestorePointsAsync(CancellationToken ct = default);
     /// <summary>What a source without <see cref="ReadStartupTasksAsync"/> (an older Agent) answers.</summary>
-    const string NoStartupTasks = "This Agent can't list scheduled tasks. Update the Agent.";
+    static string NoStartupTasks => Localization.CoreText.L("Update.AgentNoStartupTasks");
 
     /// <summary>The scheduled tasks that start at sign-in or when Windows starts (<see cref="Platform.StartupTaskList"/>). Administrator callers only.</summary>
     Task<DomainReadSnapshot<StartupTasksData>> ReadStartupTasksAsync(CancellationToken ct = default) =>

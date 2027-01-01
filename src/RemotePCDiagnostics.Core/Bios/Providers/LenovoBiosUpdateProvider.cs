@@ -37,8 +37,8 @@ public sealed partial class LenovoBiosUpdateProvider : IBiosUpdateProvider
     /// <summary>The "installMode" of a package whose install command RPCD doesn't know. It is never downloaded or run.</summary>
     private const string UnknownInstallCommand = "unknown_command";
 
-    internal const string UnknownInstallCommandMessage =
-        "Remote PC Diagnostics can't install this Lenovo BIOS package without someone at the PC, so nothing was changed. Install the update with Lenovo Vantage or Lenovo System Update.";
+    internal static string UnknownInstallCommandMessage =>
+        Localization.CoreText.L("Bios.LenovoUnknownInstallCommand");
     private static readonly TimeSpan DefaultInstallerTimeout = TimeSpan.FromMinutes(10);
 
     [GeneratedRegex(@"^([A-Za-z0-9]{4,12})\s*\(\s*v?(\d+(?:\.\d+)+)\s*\)$", RegexOptions.CultureInvariant)]
@@ -161,7 +161,7 @@ public sealed partial class LenovoBiosUpdateProvider : IBiosUpdateProvider
         {
             return BiosLatestInfo.Unsupported(
                 VendorId,
-                "Unable to determine a valid 4-character Lenovo Machine Type Model (MTM) from SMBIOS Model or SystemSku.");
+                Localization.CoreText.L("Bios.LenovoMissingMtm"));
         }
 
         var isWin11 = BiosVendorIdentity.IsWindows11(system.OsVersion);
@@ -229,7 +229,7 @@ public sealed partial class LenovoBiosUpdateProvider : IBiosUpdateProvider
             {
                 return BiosLatestInfo.Unsupported(
                     VendorId,
-                    $"No BIOS/UEFI update package is listed in the Lenovo catalog for MTM {mtm}.");
+                    Localization.CoreText.L("Bios.LenovoNoPackageInCatalog", mtm));
             }
 
             if (indexEntries.Count == 0)
@@ -243,7 +243,7 @@ public sealed partial class LenovoBiosUpdateProvider : IBiosUpdateProvider
 
                 return BiosLatestInfo.Failed(
                     VendorId,
-                    $"Lenovo catalog BIOS entry for MTM {mtm} did not specify a valid descriptor URL.");
+                    Localization.CoreText.L("Bios.LenovoNoDescriptorUrl", mtm));
             }
 
             var orderedIndexEntries = OrderIndexEntries(indexEntries, currentFamily);
@@ -314,7 +314,7 @@ public sealed partial class LenovoBiosUpdateProvider : IBiosUpdateProvider
                 {
                     return BiosLatestInfo.Failed(
                         VendorId,
-                        "Lenovo BIOS descriptor specified an unsafe or disallowed installer URL.");
+                        Localization.CoreText.L("Bios.LenovoUnsafeInstallerUrl"));
                 }
 
                 if (firstDescriptorExceptionResult is not null)
@@ -334,14 +334,14 @@ public sealed partial class LenovoBiosUpdateProvider : IBiosUpdateProvider
                 if (hadMismatchedFamily)
                 {
                     var familyMsg = string.IsNullOrEmpty(currentFamily)
-                        ? $"No Lenovo BIOS package with a consistent BIOS family was found for MTM {mtm}."
-                        : $"No Lenovo BIOS package matching family '{currentFamily}' was found for MTM {mtm}.";
+                        ? Localization.CoreText.L("Bios.LenovoNoConsistentFamily", mtm)
+                        : Localization.CoreText.L("Bios.LenovoNoMatchingFamily", currentFamily, mtm);
                     return RedactLatestInfo(BiosLatestInfo.Unsupported(VendorId, familyMsg), system.SerialNumber);
                 }
 
                 return BiosLatestInfo.Failed(
                     VendorId,
-                    $"Lenovo BIOS descriptor for MTM {mtm} did not contain a valid BIOS release.");
+                    Localization.CoreText.L("Bios.LenovoNoValidRelease", mtm));
             }
 
             var best = SelectNewestDescriptor(candidates, currentFamily);
@@ -412,7 +412,7 @@ public sealed partial class LenovoBiosUpdateProvider : IBiosUpdateProvider
 
         if (request.Target is null || string.IsNullOrWhiteSpace(request.Target.DownloadUrl))
         {
-            const string msg = "Lenovo BIOS update target does not specify a download URL.";
+            var msg = Localization.CoreText.L("Bios.LenovoNoDownloadUrl");
             progress?.Report(new BiosInstallProgress(BiosInstallStage.Failed, 0, msg));
             return BiosInstallResult.Failed(msg, previousVersion, targetVersion);
         }

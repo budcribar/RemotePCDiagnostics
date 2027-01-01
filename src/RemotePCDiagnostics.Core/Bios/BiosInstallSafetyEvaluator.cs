@@ -22,7 +22,7 @@ public static class BiosInstallSafetyEvaluator
         var warnings = new List<string>();
 
         if (!request.Approved)
-            blockers.Add("Explicit operator approval is required before installing a BIOS update.");
+            blockers.Add(Localization.CoreText.L("Bios.ApprovalRequired"));
 
         if (capabilities.RequiresElevation && !snapshot.HasElevation)
             blockers.Add(Localization.CoreText.L("Bios.NeedsAgentOrAdmin"));
@@ -30,29 +30,29 @@ public static class BiosInstallSafetyEvaluator
         if (snapshot.HasBattery == true)
         {
             if (snapshot.OnAcPower == false)
-                blockers.Add("AC power must be connected before installing a BIOS update.");
+                blockers.Add(Localization.CoreText.L("Bios.AcPowerRequired"));
             else if (snapshot.OnAcPower is null)
                 warnings.Add(Localization.CoreText.L("Bios.PowerUnknown"));
 
             if (snapshot.BatteryPercent is int pct && pct < MinBatteryPercent)
-                blockers.Add($"Battery charge is {pct}%; at least {MinBatteryPercent}% is required before installing a BIOS update.");
+                blockers.Add(Localization.CoreText.L("Bios.BatteryTooLow", pct, MinBatteryPercent));
         }
 
         if (snapshot.BitLockerActive == true && snapshot.BitLockerSuspended != true && !request.SuspendBitLocker)
             blockers.Add(Localization.CoreText.L("Bios.BitLockerOn"));
         else if (snapshot.BitLockerActive is null && !request.SuspendBitLocker)
-            warnings.Add("Could not read the BitLocker state of the system drive, and suspension is disabled. If BitLocker is on, the PC will ask for the recovery key after flashing.");
+            warnings.Add(Localization.CoreText.L("Bios.BitLockerStateUnknown"));
 
         if (snapshot.PendingReboot == true)
             blockers.Add(Localization.CoreText.L("Bios.RestartFirst"));
 
         if (!string.IsNullOrWhiteSpace(request.Target.DownloadUrl) && !BiosPackageVerifier.IsSafeDownloadUrl(request.Target.DownloadUrl))
-            blockers.Add("BIOS update download URL must use HTTPS.");
+            blockers.Add(Localization.CoreText.L("Bios.DownloadUrlMustUseHttps"));
 
         if (!string.IsNullOrWhiteSpace(request.Target.DownloadUrl))
         {
             if (!request.VerifyHash)
-                warnings.Add("SHA-256 hash verification is disabled; pinned Authenticode signature verification will still be enforced before executing.");
+                warnings.Add(Localization.CoreText.L("Bios.HashVerificationDisabled"));
             else if (string.IsNullOrWhiteSpace(request.Target.Sha256))
                 warnings.Add(Localization.CoreText.L("Bios.NoChecksum"));
         }

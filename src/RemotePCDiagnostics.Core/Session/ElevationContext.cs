@@ -49,7 +49,7 @@ public interface IElevationContext
     bool AgentStopped => false;
 
     /// <summary>Starts the stopped Agent service and connects to it. Never shows a permission prompt, in any edition.</summary>
-    Task<ElevationResult> StartAgentAsync(CancellationToken ct = default) => Task.FromResult(new ElevationResult(false, false, "The Agent can't be started from here."));
+    Task<ElevationResult> StartAgentAsync(CancellationToken ct = default) => Task.FromResult(new ElevationResult(false, false, Localization.CoreText.L("Update.AgentCannotStartHere")));
 
     /// <summary>Publishes a serialized report payload through the connected Agent. Null when disconnected or not enrolled.</summary>
     Task<ShopReportPublishResult?> PublishReportAsync(string payloadJson, CancellationToken ct = default) =>
@@ -205,7 +205,7 @@ public sealed class ElevationService : IElevationContext, IElevatedCommandBridge
     internal static TimeSpan ServiceStartTimeout { get; set; } = TimeSpan.FromSeconds(20);
 
     /// <summary>What to do when the stopped Agent service didn't start or didn't answer.</summary>
-    public const string AgentDidNotStart = "The Agent didn't start. Restart this PC, or start \"Remote PC Diagnostics Agent\" in Windows Services.";
+    public static string AgentDidNotStart => Localization.CoreText.L("Update.AgentDidNotStart");
 
     public async Task<ElevationResult> StartAgentAsync(CancellationToken ct = default)
     {
@@ -218,9 +218,9 @@ public sealed class ElevationService : IElevationContext, IElevatedCommandBridge
     /// <summary>Starts the stopped service as the signed-in user and waits for its pipe. Call with the gate held.</summary>
     private async Task<ElevationResult> StartAgentServiceAsync(CancellationToken ct)
     {
-        if (HasAdminCapabilities) return new ElevationResult(true, false, "The Agent is running.");
+        if (HasAdminCapabilities) return new ElevationResult(true, false, Localization.CoreText.L("Update.AgentIsRunning"));
         if (_agentService is not { State: AgentServiceState.Stopped } service)
-            return new ElevationResult(false, false, "The Agent service isn't stopped.");
+            return new ElevationResult(false, false, Localization.CoreText.L("Update.AgentServiceNotStopped"));
         if (!service.TryStart(out var problem))
         {
             _log?.Warn($"[elevation] The Agent service is stopped and didn't start: {problem}");
@@ -232,15 +232,15 @@ public sealed class ElevationService : IElevationContext, IElevatedCommandBridge
         {
             if (await TryConnectPipeAsync(pipe, TimeSpan.FromMilliseconds(500), ct, logFailure: false).ConfigureAwait(false))
                 return HasAdminCapabilities
-                    ? new ElevationResult(true, false, "Connected to the Remote PC Diagnostics Agent.")
-                    : new ElevationResult(false, false, "The Agent is running, but does repairs only for an administrator.");
+                    ? new ElevationResult(true, false, Localization.CoreText.L("Update.ConnectedToAgent"))
+                    : new ElevationResult(false, false, Localization.CoreText.L("Update.AgentAdminRepairsOnly"));
             await Task.Delay(250, ct).ConfigureAwait(false);
         }
         return new ElevationResult(false, false, AgentDidNotStart);
     }
 
     /// <summary>What <see cref="EnableAdminModeAsync"/> answers in the Store edition when no Agent service is running.</summary>
-    public const string NoHelperInStoreEdition = "The Remote PC Diagnostics Agent isn't installed on this PC. The Microsoft Store app doesn't use administrator rights on its own.";
+    public static string NoHelperInStoreEdition => Localization.CoreText.L("Update.NoHelperInStoreEdition");
 
     public bool IsAdminHelperConnected
     {
@@ -296,13 +296,13 @@ public sealed class ElevationService : IElevationContext, IElevatedCommandBridge
     {
         ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
         if (HasAdminCapabilities)
-            return new ElevationResult(true, false, "Admin Repair Mode is already active.");
+            return new ElevationResult(true, false, Localization.CoreText.L("Update.AdminModeAlreadyActive"));
 
         await _enableGate.WaitAsync(ct).ConfigureAwait(false);
         try
         {
             if (HasAdminCapabilities)
-                return new ElevationResult(true, false, "Admin Repair Mode is already active.");
+                return new ElevationResult(true, false, Localization.CoreText.L("Update.AdminModeAlreadyActive"));
 
             // A standard user's service pipe only reads; fall through to the helper, whose UAC prompt asks for an administrator.
             if (_customConnector is null && _bridgeConnector is not null && _localServicePipe() is { } servicePipe && !IsAdminHelperConnected)
@@ -311,7 +311,7 @@ public sealed class ElevationService : IElevationContext, IElevatedCommandBridge
                 {
                     if (await TryConnectPipeAsync(servicePipe, TimeSpan.FromMilliseconds(500), ct).ConfigureAwait(false)
                         && HasAdminCapabilities)
-                        return new ElevationResult(true, false, "Connected to the Remote PC Diagnostics Agent.");
+                        return new ElevationResult(true, false, Localization.CoreText.L("Update.ConnectedToAgent"));
                 }
                 catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
                 catch { }
@@ -347,7 +347,7 @@ public sealed class ElevationService : IElevationContext, IElevatedCommandBridge
             {
                 if (!File.Exists(helperExe))
                 {
-                    var msg = $"Admin repair helper executable was not found at '{helperExe}'.";
+                    var msg = Localization.CoreText.L("Update.AdminHelperNotFound", helperExe);
                     _log?.Warn($"[elevation] {msg}");
                     return new ElevationResult(false, false, msg);
                 }
@@ -362,12 +362,12 @@ public sealed class ElevationService : IElevationContext, IElevatedCommandBridge
                     return new ElevationResult(
                         Success: false,
                         Cancelled: true,
-                        Message: "Administrator approval was cancelled. Standard User diagnostics remain available.");
+                        Message: Localization.CoreText.L("Update.AdminApprovalCancelled"));
                 }
                 catch (Exception ex)
                 {
                     _log.Warn($"[elevation] Failed to launch Admin helper: {ex.Message}");
-                    return new ElevationResult(false, false, $"Could not start Admin Repair Mode: {ex.Message}");
+                    return new ElevationResult(false, false, Localization.CoreText.L("Update.CouldNotStartAdminMode", ex.Message));
                 }
 
                 try
@@ -383,7 +383,7 @@ public sealed class ElevationService : IElevationContext, IElevatedCommandBridge
                 {
                     TryTerminateHelper(spawned);
                     _log.Warn($"[elevation] Failed to connect to Admin helper pipe '{pipeName}': {ex.Message}");
-                    return new ElevationResult(false, false, $"Admin Repair Mode helper did not connect: {ex.Message}");
+                    return new ElevationResult(false, false, Localization.CoreText.L("Update.AdminHelperDidNotConnect", ex.Message));
                 }
             }
 
@@ -406,7 +406,7 @@ public sealed class ElevationService : IElevationContext, IElevatedCommandBridge
             client.Disconnected += OnHelperDisconnected;
             _log.Info($"[elevation] Admin Repair Mode connected via '{pipeName}'.");
             NotifyChanged();
-            return new ElevationResult(true, false, "Admin Repair Mode enabled. Deep system repairs are unlocked.");
+            return new ElevationResult(true, false, Localization.CoreText.L("Update.AdminModeEnabled"));
         }
         finally
         {

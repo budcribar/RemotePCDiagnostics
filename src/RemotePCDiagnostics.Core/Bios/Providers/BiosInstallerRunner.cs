@@ -40,7 +40,7 @@ public static class BiosInstallerRunner
 
         if (bridge is not { IsConnected: true })
         {
-            var msg = $"Administrator rights (or the elevated Agent service) are required to run BIOS installer '{toolName}'. {ElevationService.AdminRepairHint}";
+            var msg = Localization.CoreText.L("Bios.InstallerRequiresAdmin", toolName, ElevationService.AdminRepairHint);
             log?.Warn(msg);
             return new BiosInstallResult(
                 Succeeded: false,
@@ -89,7 +89,7 @@ public static class BiosInstallerRunner
         catch (Exception ex)
         {
             var sanitized = RedactSerialNumber(ex.Message, serialNumber);
-            var msg = $"The elevated Agent could not run BIOS installer '{toolName}': {sanitized} {ElevationService.AdminRepairHint}";
+            var msg = Localization.CoreText.L("Bios.AgentCouldNotRunInstaller", toolName, sanitized, ElevationService.AdminRepairHint);
             log?.Warn(msg);
             return new BiosInstallResult(
                 Succeeded: false,
@@ -112,7 +112,7 @@ public static class BiosInstallerRunner
 
         if (!agentResult.Allowed)
         {
-            var msg = sanitizedError ?? "The elevated Agent refused or does not support BIOS installation. Update Remote PC Diagnostics, then try again.";
+            var msg = sanitizedError ?? Localization.CoreText.L("Bios.AgentRefusedInstall");
             log?.Warn($"BIOS installer '{toolName}' was refused by elevated Agent: {msg}");
             return new BiosInstallResult(
                 Succeeded: false,
@@ -128,7 +128,7 @@ public static class BiosInstallerRunner
 
         if (agentResult.TimedOut)
         {
-            var msg = sanitizedError ?? $"BIOS installer '{toolName}' timed out in elevated Agent after {clampedTimeoutMs / 1000.0:F0}s.";
+            var msg = sanitizedError ?? Localization.CoreText.L("Bios.InstallerTimedOut", toolName, (clampedTimeoutMs / 1000.0).ToString("F0", System.Globalization.CultureInfo.InvariantCulture));
             log?.Warn(msg);
             return new BiosInstallResult(
                 Succeeded: false,
@@ -144,7 +144,7 @@ public static class BiosInstallerRunner
 
         if (!agentResult.Executed)
         {
-            var msg = sanitizedError ?? $"BIOS installer '{toolName}' could not be executed by the elevated Agent.";
+            var msg = sanitizedError ?? Localization.CoreText.L("Bios.InstallerNotExecuted", toolName);
             log?.Warn(msg);
             return new BiosInstallResult(
                 Succeeded: false,
@@ -243,7 +243,7 @@ public static class BiosInstallerRunner
         if (completedSuccessExitCodes is not null && completedSuccessExitCodes.Contains(exitCode))
         {
             var versionLabel = string.IsNullOrWhiteSpace(targetVersion) ? "update" : targetVersion;
-            var msg = $"BIOS {versionLabel} installation completed (exit={exitCode}).";
+            var msg = Localization.CoreText.L("Bios.InstallerCompleted", versionLabel, exitCode);
             log?.Info($"BIOS installer '{toolName}' completed without reboot (exit={exitCode}).");
             return new BiosInstallResult(
                 Succeeded: true,
@@ -257,7 +257,7 @@ public static class BiosInstallerRunner
                 LogTail: logTail);
         }
 
-        var failMessage = $"BIOS installer '{toolName}' failed with exit code {exitCode}.";
+        var failMessage = Localization.CoreText.L("Bios.InstallerFailedExitCode", toolName, exitCode);
         log?.Warn(failMessage);
         return new BiosInstallResult(
             Succeeded: false,

@@ -454,7 +454,7 @@ public static class VendorDriverInstaller
         var normVendor = NormalizeVendor(vendor);
         var hosts = AllowedHostSuffixes(normVendor);
         if (normVendor is null || hosts is null || !IsSafePackageId(packageId) || !IsValidDownloadUrl(normVendor, downloadUrl, out var uri))
-            return new ProcessResult(1, "", "Unsupported vendor, package ID, or download URL.");
+            return new ProcessResult(1, "", Localization.CoreText.L("Driver.UnsupportedPackageOrUrl"));
 
         var isCustomDir = stagingDir is not null;
         var dir = stagingDir ?? StagingDirectory();
@@ -467,7 +467,7 @@ public static class VendorDriverInstaller
         var tempPath = $"{targetPath}.{Guid.NewGuid():N}.part";
 
         if (BiosProviderHttp.IsSymlinkOrReparsePath(targetPath) || Directory.Exists(targetPath) || BiosProviderHttp.IsSymlinkOrReparsePath(tempPath))
-            return new ProcessResult(1, "", "Staged driver path is an unsafe symbolic link, reparse point, or directory.");
+            return new ProcessResult(1, "", Localization.CoreText.L("Driver.UnsafeStagedPath"));
 
         try
         {
@@ -475,14 +475,14 @@ public static class VendorDriverInstaller
             using var response = await BiosProviderHttp.GetFollowingAllowedRedirectsAsync(
                 client, uri!.AbsoluteUri, hosts, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
             if (!response.IsSuccessStatusCode)
-                return new ProcessResult(1, "", $"{normVendor} download server answered HTTP {(int)response.StatusCode}.");
+                return new ProcessResult(1, "", Localization.CoreText.L("Driver.DownloadHttpError", normVendor, (int)response.StatusCode));
 
             if (response.RequestMessage?.RequestUri is { } finalUri
                 && !finalUri.AbsolutePath.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
-                return new ProcessResult(1, "", $"Redirected {normVendor} download target is not an executable (.exe).");
+                return new ProcessResult(1, "", Localization.CoreText.L("Driver.RedirectNotExe", normVendor));
 
             if (response.Content.Headers.ContentLength is { } cl && cl > MaxPackageBytes)
-                return new ProcessResult(1, "", $"Package exceeds maximum allowed size ({MaxPackageBytes / (1024 * 1024)} MB).");
+                return new ProcessResult(1, "", Localization.CoreText.L("Driver.PackageExceedsMaxMb", MaxPackageBytes / (1024 * 1024)));
 
             long totalRead = 0;
             using (var src = await response.Content.ReadAsStreamAsync(ct).ConfigureAwait(false))
@@ -494,18 +494,18 @@ public static class VendorDriverInstaller
                 {
                     totalRead += read;
                     if (totalRead > MaxPackageBytes)
-                        return new ProcessResult(1, "", $"Package exceeded maximum allowed size ({MaxPackageBytes / (1024 * 1024)} MB).");
+                        return new ProcessResult(1, "", Localization.CoreText.L("Driver.PackageExceededMaxMb", MaxPackageBytes / (1024 * 1024)));
                     await dst.WriteAsync(buffer.AsMemory(0, read), ct).ConfigureAwait(false);
                 }
             }
 
             if (totalRead == 0)
-                return new ProcessResult(1, "", $"Downloaded 0 bytes from {normVendor}.");
+                return new ProcessResult(1, "", Localization.CoreText.L("Driver.DownloadedZeroBytes", normVendor));
 
             var sigVerifier = verifier ?? WinVerifyTrustSignatureVerifier.Instance;
             var signers = AllowedSignerOrganizations(normVendor);
             if (!await sigVerifier.VerifyAuthenticodeAsync(tempPath, signers, ct).ConfigureAwait(false))
-                return new ProcessResult(1, "", $"Authenticode signature verification failed for {normVendor} package {packageId}.");
+                return new ProcessResult(1, "", Localization.CoreText.L("Driver.AuthenticodeFailed", normVendor, packageId));
 
             string sha256;
             await using (var hashStream = File.OpenRead(tempPath))
@@ -521,7 +521,7 @@ public static class VendorDriverInstaller
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
         catch (Exception ex)
         {
-            return new ProcessResult(1, "", $"Couldn't download {normVendor} driver package: {ex.Message}");
+            return new ProcessResult(1, "", Localization.CoreText.L("Driver.DownloadFailed", normVendor, ex.Message));
         }
         finally
         {
@@ -552,7 +552,7 @@ public static class VendorDriverInstaller
             || string.IsNullOrWhiteSpace(expectedSha256)
             || expectedSha256.Trim().Length != 64
             || !expectedSha256.Trim().All(char.IsAsciiHexDigit))
-            return new ProcessResult(1, "", "Invalid vendor, package ID, device, or SHA-256 hash.");
+            return new ProcessResult(1, "", Localization.CoreText.L("Driver.InvalidInstallParams"));
 
         var isCustomDir = stagingDir is not null;
         var dir = stagingDir ?? StagingDirectory();
@@ -561,9 +561,9 @@ public static class VendorDriverInstaller
 
         var stagedPath = StagedFilePath(normVendor, packageId, dir);
         if (BiosProviderHttp.IsSymlinkOrReparsePath(stagedPath) || Directory.Exists(stagedPath))
-            return new ProcessResult(1, "", "Staged driver path is an unsafe symbolic link, reparse point, or directory.");
+            return new ProcessResult(1, "", Localization.CoreText.L("Driver.UnsafeStagedPath"));
         if (!File.Exists(stagedPath))
-            return new ProcessResult(1, "", $"Staged package '{packageId}' was not found.");
+            return new ProcessResult(1, "", Localization.CoreText.L("Driver.StagedPackageNotFound", packageId));
 
         var useSystemRestartProbes = launcher is null && OperatingSystem.IsWindows();
         var effectiveSetupApiPath = setupApiLogPath ?? (useSystemRestartProbes ? DefaultSetupApiLogPath() : null);
@@ -586,7 +586,7 @@ public static class VendorDriverInstaller
 
             var sigVerifier = verifier ?? WinVerifyTrustSignatureVerifier.Instance;
             if (!await sigVerifier.VerifyAuthenticodeAsync(stagedPath, AllowedSignerOrganizations(normVendor), ct).ConfigureAwait(false))
-                return new ProcessResult(1, "", $"Authenticode signature verification failed before running {normVendor} package {packageId}.");
+                return new ProcessResult(1, "", Localization.CoreText.L("Driver.AuthenticodeFailedBeforeRun", normVendor, packageId));
 
             var pnpCalls = new List<VendorPnpUtilCall>();
             var procLauncher = new RecordingPnpLauncher(launcher ?? new SystemProcessLauncher(), pnpCalls);
@@ -600,13 +600,13 @@ public static class VendorDriverInstaller
                 var extractArgs = AgentBiosOperations.BuildLenovoSfxExtractArguments(extractDir);
                 var extractPr = await procLauncher.RunAsync(stagedPath, extractArgs, InstallTimeout, ct).ConfigureAwait(false);
                 if (extractPr.TimedOut)
-                    return new ProcessResult(1, "", $"Lenovo driver extractor timed out after {(int)InstallTimeout.TotalMinutes} minutes.");
+                    return new ProcessResult(1, "", Localization.CoreText.L("Driver.LenovoExtractorTimedOut", (int)InstallTimeout.TotalMinutes));
                 if (extractPr.ExitCode != 0)
-                    return new ProcessResult(1, "", $"Lenovo driver extractor exited with code {extractPr.ExitCode}." + (string.IsNullOrWhiteSpace(extractPr.StdErr) ? "" : " " + extractPr.StdErr.Trim()));
+                    return new ProcessResult(1, "", Localization.CoreText.L("Driver.LenovoExtractorExitCode", extractPr.ExitCode) + (string.IsNullOrWhiteSpace(extractPr.StdErr) ? "" : " " + extractPr.StdErr.Trim()));
 
                 var infFiles = Directory.GetFiles(extractDir, "*.inf", SearchOption.AllDirectories);
                 if (infFiles.Length == 0)
-                    return new ProcessResult(1, "", $"Lenovo package {packageId} did not unpack installable .inf driver files. Install it via Lenovo Vantage or Lenovo System Update.");
+                    return new ProcessResult(1, "", Localization.CoreText.L("Driver.LenovoNoInfFiles", packageId));
 
                 var lenovoForcer = forcer ?? DefaultForcer();
                 var lenovo = await InstallLenovoInfsAsync(normVendor, packageId.Trim(), extractDir, infFiles, device,
@@ -637,7 +637,7 @@ public static class VendorDriverInstaller
 
                 var (infFiles, extractDiag, timedOut) = await ExtractHpSoftPaqInfsAsync(stagedPath, extractDir, packageId.Trim(), procLauncher, ct).ConfigureAwait(false);
                 if (timedOut)
-                    return new ProcessResult(1, "", $"Unpacking {packageId} timed out after {(int)InstallTimeout.TotalMinutes} minutes.");
+                    return new ProcessResult(1, "", Localization.CoreText.L("Driver.UnpackTimedOut", packageId, (int)InstallTimeout.TotalMinutes));
 
                 if (infFiles.Length > 0)
                 {
@@ -652,14 +652,14 @@ public static class VendorDriverInstaller
                 }
                 else
                 {
-                    forceError = extractDiag ?? $"No .inf files unpacked from {packageId}.";
+                    forceError = extractDiag ?? Localization.CoreText.L("Driver.NoInfUnpacked", packageId);
                 }
             }
 
             var args = BuildSilentArguments(normVendor);
             var pr = await procLauncher.RunAsync(stagedPath, args, InstallTimeout, ct).ConfigureAwait(false);
             if (pr.TimedOut)
-                return new ProcessResult(1, "", $"{normVendor} installer timed out after {(int)InstallTimeout.TotalMinutes} minutes.");
+                return new ProcessResult(1, "", Localization.CoreText.L("Driver.InstallerTimedOut", normVendor, (int)InstallTimeout.TotalMinutes));
 
             var ok = IsSuccessExitCode(normVendor, pr.ExitCode, out var rebootRequired);
             var diag = forceError;
@@ -703,7 +703,7 @@ public static class VendorDriverInstaller
                 pnputilCalls = pnpCalls,
             });
             if (!ok)
-                return new ProcessResult(1, json, $"{normVendor} installer exited with code {pr.ExitCode}." + (string.IsNullOrWhiteSpace(pr.StdErr) ? "" : " " + pr.StdErr.Trim())
+                return new ProcessResult(1, json, Localization.CoreText.L("Driver.InstallerExitCode", normVendor, pr.ExitCode) + (string.IsNullOrWhiteSpace(pr.StdErr) ? "" : " " + pr.StdErr.Trim())
                     + (forceError is null ? "" : " " + forceError));
             var result = new ProcessResult(0, json, "");
             return device is null ? result
@@ -713,7 +713,7 @@ public static class VendorDriverInstaller
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
         catch (Exception ex)
         {
-            return new ProcessResult(1, "", $"Couldn't run {normVendor} driver installer: {ex.Message}");
+            return new ProcessResult(1, "", Localization.CoreText.L("Driver.CouldNotRunInstaller", normVendor, ex.Message));
         }
         finally
         {
@@ -793,7 +793,7 @@ public static class VendorDriverInstaller
             InstallTimeout,
             ct).ConfigureAwait(false);
         if (pnpPr.TimedOut)
-            return new ProcessResult(1, "", $"Windows driver install (pnputil) timed out after {(int)InstallTimeout.TotalMinutes} minutes.");
+            return new ProcessResult(1, "", Localization.CoreText.L("Driver.PnpUtilTimedOut", (int)InstallTimeout.TotalMinutes));
 
         if (IsSuccessExitCode(vendor, pnpPr.ExitCode, out var pnpReboot))
             return Installed(vendor, packageId, pnpPr.ExitCode, pnpReboot, "pnputil", forceError);
@@ -808,12 +808,12 @@ public static class VendorDriverInstaller
             var scanPr = await launcher.RunAsync("pnputil.exe", ["/scan-devices"], InstallTimeout, ct).ConfigureAwait(false);
             if (removePr is { TimedOut: false, ExitCode: 0 or 3010 } && scanPr is { TimedOut: false, ExitCode: 0 or 3010 })
                 return Installed(vendor, packageId, removePr.ExitCode, removePr.ExitCode == 3010 || scanPr.ExitCode == 3010, "reinstalledDevice", forceError);
-            return new ProcessResult(1, "", $"The driver is installed, but Windows couldn't set up the device again (pnputil exit code {(removePr.ExitCode != 0 ? removePr.ExitCode : scanPr.ExitCode)})."
+            return new ProcessResult(1, "", Localization.CoreText.L("Driver.PnpUtilDeviceSetupFailed", removePr.ExitCode != 0 ? removePr.ExitCode : scanPr.ExitCode)
                 + (forceError is null ? "" : " " + forceError));
         }
 
         var json = JsonSerializer.Serialize(new { vendor, packageId, exitCode = pnpPr.ExitCode, rebootRequired = false, method = "pnputil", forceDiagnostic = forceError });
-        return new ProcessResult(1, json, $"Windows driver install (pnputil) exited with code {pnpPr.ExitCode}."
+        return new ProcessResult(1, json, Localization.CoreText.L("Driver.PnpUtilExitCode", pnpPr.ExitCode)
             + (string.IsNullOrWhiteSpace(pnpPr.StdErr) ? "" : " " + pnpPr.StdErr.Trim())
             + (forceError is null ? "" : " " + forceError));
     }
@@ -1098,7 +1098,7 @@ public static class VendorDriverInstaller
         }
         var why = string.IsNullOrWhiteSpace(forceReason) ? "vendor installer ran instead" : forceReason;
         return new ProcessResult(1, installed.StdOut,
-            $"Ran the {vendor} installer ({packageId}), but the device still reports a problem (Code {problem}). Forced INF reinstall did not run ({why}).");
+            Localization.CoreText.L("Driver.RanInstallerStillProblem", vendor, packageId, problem, why));
     }
 
     private static string? DefaultSetupApiLogPath()
