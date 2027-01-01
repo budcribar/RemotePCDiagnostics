@@ -278,4 +278,50 @@ public class InteractiveTestSetTests
         s.Page.Press("[data-testid='mictospeaker-pass']");
         Assert.Equal(DiagnosticStatus.Ok, s.Store.Get(ModuleSlugs.MicToSpeaker).Status);
     }
+
+    /// <summary>The session script: each call to hand control over gets the next answer (null: control isn't with a technician).</summary>
+    private sealed class Script(params string?[] answers) : Microsoft.JSInterop.IJSRuntime
+    {
+        private readonly Queue<string?> _answers = new(answers);
+        public List<string> Calls { get; } = [];
+        public ValueTask<T> InvokeAsync<T>(string identifier, object?[]? args) => InvokeAsync<T>(identifier, default, args);
+        public ValueTask<T> InvokeAsync<T>(string identifier, CancellationToken ct, object?[]? args)
+        {
+            Calls.Add(identifier);
+            return new(identifier == "rpdSession.handControlToLocal" ? (T)(object?)_answers.Dequeue()! : default!);
+        }
+        public int GivenBack => Calls.Count(c => c == "rpdSession.giveControlTo");
+    }
+
+    [Theory]
+    [InlineData(null)] // control already reached the PC: nobody to hand over from
+    [InlineData(Tech)] // still on its way, or the technician took it back at once: asked again
+    public async Task A_late_control_update_during_Run_selected_neither_skips_the_test_nor_gives_control_back_early(string? second)
+    {
+        var script = new Script(Tech, second);
+        var control = new ControlHandOff(script, () => Task.CompletedTask);
+        control.Update(isRemoteDisplay: true, hasRemoteSession: true, technicianHasControl: true);
+        Assert.True(await control.ToPersonAsync(ControlHandOff.RunSelected));
+        control.Update(isRemoteDisplay: true, hasRemoteSession: true, technicianHasControl: true); // sent before the hand-off
+
+        Assert.True(await control.ToPersonAsync("webcam"));
+        Assert.True(control.AtThePc);
+        await control.ReturnAsync("webcam");
+        Assert.Equal(0, script.GivenBack);
+        await control.ReturnAsync(ControlHandOff.RunSelected);
+        Assert.Equal(1, script.GivenBack);
+    }
+
+    [Fact]
+    public async Task A_technician_who_took_control_straight_back_hands_it_over_again_on_the_next_start()
+    {
+        var script = new Script(Tech, Tech);
+        var control = new ControlHandOff(script, () => Task.CompletedTask);
+        control.Update(true, true, true);
+        await control.ToPersonAsync("webcam");
+        control.Update(true, true, true); // the PC was never seen in control
+
+        Assert.True(await control.ToPersonAsync("webcam"));
+        Assert.Equal(2, script.Calls.Count(c => c == "rpdSession.handControlToLocal"));
+    }
 }

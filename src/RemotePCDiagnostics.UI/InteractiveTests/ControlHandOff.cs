@@ -53,9 +53,10 @@ public sealed class ControlHandOff(IJSRuntime js, Func<Task> render)
         string? technician;
         try { technician = await js.InvokeAsync<string?>("rpdSession.handControlToLocal"); }
         catch { return false; }
-        if (string.IsNullOrEmpty(technician)) return false;
-        _technician = technician;
-        _owner = owner;
+        // A late update can still say the technician has control while it is on its way to the PC. Nobody to hand over from then means it arrived.
+        if (string.IsNullOrEmpty(technician) && _technician is null) return false;
+        if (!string.IsNullOrEmpty(technician)) _technician = technician;
+        if (_owner != RunSelected) _owner = owner; // a test inside Run selected doesn't take the hand-off over: its end must not give control back
         _confirmed = false;
         IsRemoteDisplay = false; // control is moving to this PC's window; the next control update confirms it
         await render();
