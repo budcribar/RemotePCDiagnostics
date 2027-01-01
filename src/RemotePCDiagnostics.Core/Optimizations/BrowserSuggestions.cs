@@ -21,7 +21,7 @@ internal sealed class BrowserSuggestions(SuggestionContext c)
         var label = BrowserPrefs.Label(browser);
         try
         {
-            if (c.Sys.ReadExtensionBlocklist(browser) is not { } list) return new(false, $"Couldn't read {label}'s extension blocklist; nothing was changed.");
+            if (c.Sys.ReadExtensionBlocklist(browser) is not { } list) return new(false, Localization.CoreText.L("Opt.BrowserExt.CantReadBlocklist", label));
             if (BrowserExtensions.IsBlocked(list, id)) return new(true, $"{known.Name} is already blocked in {label}.");
             if (BrowserExtensions.NextName(list) is not { } name)
                 return new(false, $"{label}'s extension blocklist isn't numbered 1, 2, 3… (your organization may manage it), so it was left as is.");
@@ -57,7 +57,7 @@ internal sealed class BrowserSuggestions(SuggestionContext c)
     {
         if (!Enum.TryParse<BrowserKind>(a.Target, out var kind) || c.Snapshot is not { } snap || BrowserBackground.Secondary(snap) != kind
             || BrowserBackground.For(snap, kind) is not { } info)
-            return new(false, "That browser is your default browser now (or couldn't be checked), so it was left as is.");
+            return new(false, Localization.CoreText.L("Opt.BrowserBg.IsDefaultNow"));
         var name = BrowserPrefs.Label(kind);
         var doPref = BrowserBackground.BackgroundModeOn(info);
         var doBoost = BrowserBackground.StartupBoostChangeable(info);
@@ -77,7 +77,7 @@ internal sealed class BrowserSuggestions(SuggestionContext c)
         {
             var json = c.Sys.ReadBrowserLocalState(kind);
             if (!BrowserBackground.TryReadBackgroundMode(json, out var before) || BrowserBackground.SetBackgroundMode(json, false) is not { } updated)
-                return new(false, $"Couldn't read {name}'s settings file. Nothing was changed.");
+                return new(false, Localization.CoreText.L("Opt.BrowserBg.CantReadSettings", name));
             if (before != false)
             {
                 c.Sys.WriteBrowserLocalState(kind, updated);
@@ -98,19 +98,19 @@ internal sealed class BrowserSuggestions(SuggestionContext c)
         string? boostAgent = null;
         if (doBoost)
         {
-            var w = c.SetDword(BrowserBackground.StartupBoostSetting, 0, was => $"Microsoft Edge Startup Boost turned off for everyone on this PC (policy was {was})", restart: false);
+            var w = c.SetDword(BrowserBackground.StartupBoostSetting, 0, was => Localization.CoreText.L("Opt.BrowserBg.ChangeStartupBoostOff", was), restart: false);
             if (!w.Ok) { boostFailed = true; boostAgent = w.AgentMessage; }
             else if (w.Changed) registry.Add(w.Item);
         }
 
         if (!prefChanged && registry.Count == 0)
             return boostFailed
-                ? new(false, boostAgent ?? "Windows didn't keep the Startup Boost policy " + SuggestionContext.PolicyRefused)
+                ? new(false, boostAgent ?? Localization.CoreText.L("Opt.BrowserBg.StartupBoostNotKept", SuggestionContext.PolicyRefused))
                 : new(false, $"{name} is already set not to run in the background.");
         c.AddUndo(new(s.Id, name, MemoryActionType.StopBrowserBackground, kind.ToString(), BrowserBackground.EncodeUndo(new(prefChanged, prefPrevious, registry))));
         var parts = new List<string>();
         if (prefChanged) parts.Add("background apps off");
-        if (registry.Count > 0) parts.Add("Startup Boost off for everyone on this PC (Edge will say \"managed by your organization\")");
+        if (registry.Count > 0) parts.Add(Localization.CoreText.L("Opt.BrowserBg.StartupBoostOffPart"));
         return new(true, $"{name} won't run in the background: {string.Join("; ", parts)}."
             + (ended ? $" Its background processes were ended." : "")
             + (boostFailed ? boostAgent is not null ? " Startup Boost couldn't be turned off: " + boostAgent : " Startup Boost couldn't be turned off (your organization may manage Edge)." : "")
@@ -155,7 +155,7 @@ internal sealed class BrowserSuggestions(SuggestionContext c)
                 c.AddUndo(u with { Previous = BrowserBackground.EncodeUndo(new(remLocalState, remLocalState ? undo.LocalStatePrevious : null, remRegistry)) });
             if (localStateError is not null)
                 return new(false, localStateError + (failed.Count > 0 ? " Startup Boost couldn't be turned back on either (administrator rights needed)." : ""));
-            return new(false, "Windows didn't allow turning Startup Boost back on (administrator rights needed).");
+            return new(false, Localization.CoreText.L("Opt.BrowserBg.UndoStartupBoostDenied"));
         }
         return new(true, $"{name} may run in the background again" + (regItems.Count > 0 ? " (Startup Boost policy removed; Edge is no longer \"managed\")" : "") + ". Takes full effect the next time you sign in.");
     }
@@ -261,7 +261,7 @@ internal sealed class BrowserSuggestions(SuggestionContext c)
         if (c.Sys.IsBrowserRunning(kind)) return new(false, $"{BrowserPrefs.Label(kind)} is open. Use its settings page instead, or close it and try again.");
         var json = c.Sys.ReadBrowserLocalState(kind);
         var updated = BrowserPrefs.EnableMemorySaver(json, kind);
-        if (updated is null) return new(false, $"Couldn't find the {BrowserPrefs.FeatureName(kind)} setting; use {BrowserPrefs.Label(kind)}'s settings page.");
+        if (updated is null) return new(false, Localization.CoreText.L("Opt.BrowserMem.SettingNotFound", BrowserPrefs.FeatureName(kind), BrowserPrefs.Label(kind)));
         var previous = CaptureMemorySaverPrevious(json, kind);
         c.Sys.WriteBrowserLocalState(kind, updated);
         c.AddUndo(new(s.Id, BrowserPrefs.Label(kind), a.Type, a.Target, previous));
@@ -274,7 +274,7 @@ internal sealed class BrowserSuggestions(SuggestionContext c)
         if (!Enum.TryParse<BrowserKind>(u.Target, out var kind)) return new(false, "The browser wasn't recognized.");
         if (c.Sys.IsBrowserRunning(kind)) return new(false, $"Close {BrowserPrefs.Label(kind)} first, then undo.");
         if (!TryRestoreMemorySaver(c.Sys, kind, u.Previous))
-            return new(false, $"Couldn't restore the {BrowserPrefs.FeatureName(kind)} setting for {BrowserPrefs.Label(kind)}.");
+            return new(false, Localization.CoreText.L("Opt.BrowserMem.RestoreFailed", BrowserPrefs.FeatureName(kind), BrowserPrefs.Label(kind)));
         return new(true, $"{BrowserPrefs.FeatureName(kind)} setting restored for {BrowserPrefs.Label(kind)}.");
     }
 

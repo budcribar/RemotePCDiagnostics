@@ -8,7 +8,7 @@ internal sealed class StartupAppSuggestions(SuggestionContext c)
     internal async Task<ActionOutcome> CloseAppAsync(MemoryAction a, CancellationToken ct)
     {
         if (ProtectedProcesses.IsProtected(a.Target)) return new(false, $"{MemoryText.FriendlyAppName(a.Target)} is part of Windows or this app and can't be closed from here.");
-        if (c.Snapshot?.App(a.Target) is { IsService: true }) return new(false, "That's a background service, not an app.");
+        if (c.Snapshot?.App(a.Target) is { IsService: true }) return new(false, Localization.CoreText.L("Opt.CloseApp.IsService"));
         return a.Type == MemoryActionType.CloseApp ? await c.Sys.CloseAppAsync(a.Target, ct).ConfigureAwait(false) : await c.Sys.ForceCloseAppAsync(a.Target, ct).ConfigureAwait(false);
     }
 
@@ -21,7 +21,7 @@ internal sealed class StartupAppSuggestions(SuggestionContext c)
 
     internal ActionOutcome DisableStartup(MemorySuggestion s, MemoryAction a)
     {
-        if (c.Snapshot?.Startup?.FirstOrDefault(e => e.Name == a.Target) is not { } entry) return new(false, "That startup app is no longer listed.");
+        if (c.Snapshot?.Startup?.FirstOrDefault(e => e.Name == a.Target) is not { } entry) return new(false, Localization.CoreText.L("Opt.Startup.NotListed"));
         var prev = c.Sys.GetStartupApproved(entry.Name);
         c.Sys.SetStartupApproved(entry.Name, StartupParsing.DisabledValue(c.Now()));
         c.AddUndo(new(s.Id, MemoryText.FriendlyAppName(entry.ExeName), a.Type, entry.Name, null, prev));

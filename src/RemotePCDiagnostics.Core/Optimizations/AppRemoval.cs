@@ -20,6 +20,12 @@ public enum AppGroup { Retired, Consumer, Xbox, Vendor, Narrator }
 /// Microsoft. Undo reinstalls it with winget from the msstore source (see <see cref="StoreReinstall"/>). Null = removal stays permanent.</param>
 public sealed record RemovableAppx(string Id, string Name, string PublisherId, string Label, AppGroup Group, string What, string Lose, string? StoreId = null)
 {
+    private readonly string _label = Label;
+    private readonly string _what = What;
+    private readonly string _lose = Lose;
+    public string Label { get => _label.StartsWith("Opt.", StringComparison.Ordinal) ? Localization.CoreText.L(_label) : _label; init => _label = value; }
+    public string What { get => _what.StartsWith("Opt.", StringComparison.Ordinal) ? Localization.CoreText.L(_what) : _what; init => _what = value; }
+    public string Lose { get => _lose.StartsWith("Opt.", StringComparison.Ordinal) ? Localization.CoreText.L(_lose) : _lose; init => _lose = value; }
     public string FamilyName => $"{Name}_{PublisherId}";
 }
 
@@ -49,6 +55,11 @@ public sealed record RemovableProgram(string Id, string Label, IReadOnlyList<str
     string? UninstallerExe, string? UninstallerFolder, IReadOnlyList<string> SilentArgs, bool AllowMsi, IReadOnlyList<TaskRule> Tasks, string What, string Lose, string ReinstallFrom,
     bool StartupCheckOnly = false)
 {
+    private readonly string _what = What;
+    private readonly string _lose = Lose;
+    public string What { get => _what.StartsWith("Opt.", StringComparison.Ordinal) ? Localization.CoreText.L(_what) : _what; init => _what = value; }
+    public string Lose { get => _lose.StartsWith("Opt.", StringComparison.Ordinal) ? Localization.CoreText.L(_lose) : _lose; init => _lose = value; }
+
     public bool Matches(UninstallEntry p) =>
         DisplayNames.Any(d => d.Equals(p.DisplayName.Trim(), StringComparison.OrdinalIgnoreCase))
         && p.Publisher is { } pub && Publishers.Any(f => pub.Contains(f, StringComparison.OrdinalIgnoreCase));
@@ -154,7 +165,7 @@ public static class AppRemoval
     /// <summary>Card / confirm / result wording for retired apps (<see cref="AppGroup.Retired"/> without a Store id): there may be nothing to reinstall.</summary>
     public static string RetiredGetBack => Localization.CoreText.L("Fix.Outcome.RetiredGetBack");
     /// <summary>Journal label ending for a removed retired app.</summary>
-    public const string RetiredLabel = "Microsoft has retired it, so it may not be available to reinstall";
+    public static string RetiredLabel => Localization.CoreText.L("Opt.App.RetiredLabel");
 
     /// <summary>A retired app (Mail and Calendar, Maps, People, Dev Home, Mixed Reality Portal) that undo can't reinstall: permanent, and the Store may not have it.</summary>
     public static bool IsRetiredPermanent(RemovableAppx a) => a.Group == AppGroup.Retired && !global::RemotePCDiagnostics.Core.Optimizations.StoreReinstall.CanReinstall(a);
@@ -199,44 +210,44 @@ public static class AppRemoval
     [
         // Ticked: retired or unsupported Microsoft apps.
         Ms("mail-calendar", "microsoft.windowscommunicationsapps", "Mail and Calendar", AppGroup.Retired,
-            "Mail and Calendar is retired: Microsoft stopped supporting it at the end of 2024 and replaced it with the new Outlook.",
-            "The old Mail and Calendar apps. Email and calendars stay in the account (the new Outlook or a browser shows them)."),
+            "Opt.App.MailCalendarWhat",
+            "Opt.App.MailCalendarLose"),
         Ms("maps", "Microsoft.WindowsMaps", "Maps", AppGroup.Retired,
             "Microsoft retired the Windows Maps app in 2025.", "The Maps app (Bing Maps or Google Maps in a browser still work)."),
         Ms("people", "Microsoft.People", "People", AppGroup.Retired,
-            "Microsoft retired the standalone People app; contacts now live in Outlook.", "The old People app. Contacts stay in the account."),
+            "Opt.App.PeopleWhat", "Opt.App.PeopleLose"),
         Ms("devhome", "Microsoft.Windows.DevHome", "Dev Home", AppGroup.Retired,
-            "Microsoft retired Dev Home in 2025.", "The Dev Home dashboard (developer tools themselves aren't touched)."),
+            "Microsoft retired Dev Home in 2025.", "Opt.App.DevHomeLose"),
         Ms("mixed-reality", "Microsoft.MixedReality.Portal", "Mixed Reality Portal", AppGroup.Retired,
-            "Microsoft retired Windows Mixed Reality (VR headsets).", "The Mixed Reality Portal for Windows VR headsets."),
+            "Opt.App.MixedRealityWhat", "Opt.App.MixedRealityLose"),
         Ms("journal", "Microsoft.MicrosoftJournal", "Microsoft Journal", AppGroup.Retired,
-            "Microsoft Journal is a handwriting app for a pen, and this PC has no pen.", "The Journal handwriting app.", "9N318R854RHH"),
+            "Opt.App.JournalWhat", "The Journal handwriting app.", "9N318R854RHH"),
         // Opt-in: consumer apps, one card each.
         new("clipchamp", "Clipchamp.Clipchamp", "yxz26nhyzhsrt", "Clipchamp", AppGroup.Consumer,
-            "Clipchamp is Microsoft's video editor. It's large, mostly because of the video and AI files it keeps.", "The Clipchamp video editor and any projects saved only inside it.", "9P1J8S7CCWWT"),
+            "Opt.App.ClipchampWhat", "Opt.App.ClipchampLose", "9P1J8S7CCWWT"),
         Ms("power-automate", "Microsoft.PowerAutomateDesktop", "Power Automate", AppGroup.Consumer,
-            "Power Automate (desktop) records and runs automation flows. Most people never open it.", "Power Automate and any desktop flows saved on this PC.", "9NFTCH6J7FHV"),
+            "Opt.App.PowerAutomateWhat", "Power Automate and any desktop flows saved on this PC.", "9NFTCH6J7FHV"),
         Ms("bing-news", "Microsoft.BingNews", "Microsoft News", AppGroup.Consumer,
             "Microsoft News (Bing News) shows a news feed.", "The News app (news is still in a browser).", "9WZDNCRFHVFW"),
         Ms("bing-weather", "Microsoft.BingWeather", "Weather", AppGroup.Consumer,
-            "The Weather app (Bing Weather).", "The Weather app (weather is still in a browser).", "9WZDNCRFJ3Q2"),
+            "The Weather app (Bing Weather).", "Opt.App.WeatherLose", "9WZDNCRFJ3Q2"),
         Ms("todo", "Microsoft.Todos", "Microsoft To Do", AppGroup.Consumer,
-            "Microsoft To Do keeps task lists.", "The To Do app on this PC. Lists stay in the Microsoft account (to-do.office.com, Outlook).", "9NBLGGH5R558"),
+            "Microsoft To Do keeps task lists.", "Opt.App.ToDoLose", "9NBLGGH5R558"),
         Ms("get-help", "Microsoft.GetHelp", "Get Help", AppGroup.Consumer,
-            "Get Help is Microsoft's support chat app.", "The Get Help app; some Settings troubleshooters open it.", "9PKDZBMV1H3T"),
+            "Get Help is Microsoft's support chat app.", "Opt.App.GetHelpLose", "9PKDZBMV1H3T"),
         Ms("feedback-hub", "Microsoft.WindowsFeedbackHub", "Feedback Hub", AppGroup.Consumer,
-            "Feedback Hub sends feedback and bug reports to Microsoft.", "Sending feedback to Microsoft from this PC.", "9NBLGGH4R32N"),
+            "Opt.App.FeedbackHubWhat", "Sending feedback to Microsoft from this PC.", "9NBLGGH4R32N"),
         Ms("solitaire", "Microsoft.MicrosoftSolitaireCollection", "Solitaire Collection", AppGroup.Consumer,
-            "Microsoft Solitaire Collection: card games with ads.", "The Solitaire games (and their saved progress on this PC)."),
+            "Opt.App.SolitaireWhat", "Opt.App.SolitaireLose"),
         new("dropbox-oem", "C27EB4BA.DropboxOEM", "xbfy0k16fey96", "Dropbox promotion", AppGroup.Consumer,
-            "A Dropbox sign-up offer the PC maker pre-installed (not the Dropbox app itself).", "The pre-installed Dropbox offer. The real Dropbox app, if installed separately, isn't touched."),
+            "Opt.App.DropboxOemWhat", "Opt.App.DropboxOemLose"),
         // Ticked when Narrator isn't used: Narrator's add-ons for Office and Outlook on the web (one group). Narrator itself stays.
         new("narrator-word", "MicrosoftWindows.NarratorExtension-Word", WindowsPublisherId, "Narrator for Word", AppGroup.Narrator,
             "Narrator's add-on for reading Word documents.", "Narrator's Word support."),
         new("narrator-ppt", "MicrosoftWindows.NarratorExtension-ppt", WindowsPublisherId, "Narrator for PowerPoint", AppGroup.Narrator,
             "Narrator's add-on for PowerPoint.", "Narrator's PowerPoint support."),
-        new("narrator-owa", "MicrosoftWindows.NarratorExtension-OutlookWebApp", WindowsPublisherId, "Narrator for Outlook on the web", AppGroup.Narrator,
-            "Narrator's add-on for Outlook on the web.", "Narrator's Outlook on the web support."),
+        new("narrator-owa", "MicrosoftWindows.NarratorExtension-OutlookWebApp", WindowsPublisherId, "Opt.App.NarratorOwaLabel", AppGroup.Narrator,
+            "Narrator's add-on for Outlook on the web.", "Opt.App.NarratorOwaLose"),
         new("narrator-excel", "MicrosoftWindows.NarratorScript.Excel", WindowsPublisherId, "Narrator for Excel", AppGroup.Narrator,
             "Narrator's script for Excel.", "Narrator's Excel support."),
         new("narrator-outlook", "MicrosoftWindows.NarratorScript.Outlook", WindowsPublisherId, "Narrator for Outlook", AppGroup.Narrator,
@@ -246,10 +257,10 @@ public static class AppRemoval
         Ms("xbox-gamebar", "Microsoft.XboxGamingOverlay", "Xbox Game Bar", AppGroup.Xbox, "Xbox Game Bar (Win+G overlay, recording).", "Win+G Game Bar and game clip recording.", "9NZKPSTSNW4P"),
         Ms("xbox-overlay", "Microsoft.XboxGameOverlay", "Xbox Game overlay", AppGroup.Xbox, "The older Xbox game overlay.", "The older in-game overlay."),
         Ms("xbox-speech", "Microsoft.XboxSpeechToTextOverlay", "Xbox speech-to-text overlay", AppGroup.Xbox, "Xbox party chat speech-to-text.", "Speech-to-text in Xbox party chat."),
-        Ms("xbox-tcui", "Microsoft.Xbox.TCUI", "Xbox TCUI", AppGroup.Xbox, "Xbox sign-in and friends pop-ups used by games.", "Xbox friends and profile pop-ups in games."),
+        Ms("xbox-tcui", "Microsoft.Xbox.TCUI", "Xbox TCUI", AppGroup.Xbox, "Xbox sign-in and friends pop-ups used by games.", "Opt.App.XboxTcuiLose"),
         Ms("xbox-identity", "Microsoft.XboxIdentityProvider", "Xbox Identity Provider", AppGroup.Xbox, "Xbox Live sign-in for games.", "Signing in to Xbox Live from PC games.", "9WZDNCRD1HKW"),
         Ms("xbox-edge-gameassist", "Microsoft.Edge.GameAssist", "Edge Game Assist", AppGroup.Xbox,
-            "Edge Game Assist: an in-game browser widget Microsoft promotes inside Game Bar.", "The Edge browser widget inside Game Bar (Edge itself isn't touched)."),
+            "Opt.App.EdgeGameAssistWhat", "Opt.App.EdgeGameAssistLose"),
     ];
 
     /// <summary>The only desktop programs this app uninstalls (#10).</summary>
@@ -257,25 +268,25 @@ public static class AppRemoval
     [
         new("lenovo-now", "Lenovo Now", ["Lenovo Now"], ["Lenovo"], "unins000.exe", @"\Lenovo\", ["/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART"], AllowMsi: false,
             [ScheduledTaskAllowlist.LenovoNow],
-            "Lenovo Now is Lenovo's promotions and offers app; the PC, its drivers and Lenovo Vantage don't need it.",
-            "Lenovo's offers and promotions app (Lenovo Vantage, drivers and warranty info are separate and stay).", "Lenovo"),
+            "Opt.App.LenovoNowWhat",
+            "Opt.App.LenovoNowLose", "Lenovo"),
         new("powerengage", "Brother PowerENGAGE", ["Brother PowerENGAGE", "PowerENGAGE"], ["Brother", "Aviata"], null, null, [], AllowMsi: true,
             [ScheduledTaskAllowlist.PowerEngage],
-            "Brother PowerENGAGE is a printer marketing and survey helper. Every 6 hours its task re-runs a Windows Installer repair and then the helper.",
-            "Brother's PowerENGAGE offers and surveys. Printing, scanning and the Brother driver keep working.", "Brother"),
+            "Opt.App.PowerEngageWhat",
+            "Opt.App.PowerEngageLose", "Brother"),
         // Only WebAdvisor: McAfee's antivirus has no silent uninstaller, it asks questions on the PC's screen.
         new("mcafee-webadvisor", "McAfee WebAdvisor", ["WebAdvisor by McAfee", "McAfee WebAdvisor"], ["McAfee"], "Uninstaller.exe", @"\McAfee\WebAdvisor\", ["/s"], AllowMsi: false, [],
-            "McAfee WebAdvisor is a browser add-on with a background service that warns about risky websites. It isn't an antivirus.",
-            "McAfee's website warnings. Edge and Chrome have their own, and any antivirus on the PC stays.", "McAfee", StartupCheckOnly: true),
-        Msi("dell-supportassist", "Dell SupportAssist", ["Dell SupportAssist"], "Dell", "Dell SupportAssist scans the PC and suggests Dell updates and support plans.",
-            "Dell's automatic scans, driver suggestions and support requests. Windows Update and dell.com still have the drivers."),
-        Msi("dell-digital-delivery", "Dell Digital Delivery", ["Dell Digital Delivery", "Dell Digital Delivery Services"], "Dell", "Dell Digital Delivery downloads software bought with the PC.",
-            "Downloading software that was bought with this PC. What it already installed stays."),
-        Msi("dell-customer-connect", "Dell Customer Connect", ["Dell Customer Connect"], "Dell", "Dell Customer Connect shows Dell surveys and offers.", "Dell's surveys and offers."),
-        Msi("hp-touchpoint", "HP Touchpoint Analytics", ["HP Touchpoint Analytics Client"], "HP", "HP Touchpoint Analytics sends usage and hardware data to HP.", "Nothing you use: the PC works the same without it."),
-        Msi("hp-support-assistant", "HP Support Assistant", ["HP Support Assistant", "HP Support Solutions Framework"], "HP", "HP Support Assistant looks for HP updates and shows support messages.",
-            "HP's update checks and support messages. Windows Update and hp.com still have the drivers."),
-        Msi("hp-jumpstart", "HP JumpStart", ["HP JumpStart Bridge", "HP JumpStart Launch"], "HP", "HP JumpStart is HP's welcome app: setup tips, offers and registration.", "HP's setup tips and offers."),
+            "Opt.App.McAfeeWebAdvisorWhat",
+            "Opt.App.McAfeeWebAdvisorLose", "McAfee", StartupCheckOnly: true),
+        Msi("dell-supportassist", "Dell SupportAssist", ["Dell SupportAssist"], "Dell", "Opt.App.DellSupportAssistWhat",
+            "Opt.App.DellSupportAssistLose"),
+        Msi("dell-digital-delivery", "Dell Digital Delivery", ["Dell Digital Delivery", "Dell Digital Delivery Services"], "Dell", "Opt.App.DellDigitalDeliveryWhat",
+            "Opt.App.DellDigitalDeliveryLose"),
+        Msi("dell-customer-connect", "Dell Customer Connect", ["Dell Customer Connect"], "Dell", "Opt.App.DellCustomerConnectWhat", "Dell's surveys and offers."),
+        Msi("hp-touchpoint", "HP Touchpoint Analytics", ["HP Touchpoint Analytics Client"], "HP", "Opt.App.HpTouchpointWhat", "Opt.App.HpTouchpointLose"),
+        Msi("hp-support-assistant", "HP Support Assistant", ["HP Support Assistant", "HP Support Solutions Framework"], "HP", "Opt.App.HpSupportAssistantWhat",
+            "Opt.App.HpSupportAssistantLose"),
+        Msi("hp-jumpstart", "HP JumpStart", ["HP JumpStart Bridge", "HP JumpStart Launch"], "HP", "Opt.App.HpJumpStartWhat", "HP's setup tips and offers."),
     ];
 
     /// <summary>A PC maker's extra that is removed only when Windows Installer installed it, since msiexec always has a silent mode.</summary>
@@ -382,12 +393,12 @@ public static class AppRemoval
             + $"{(bytes is > 0 ? $"Together they take {MemoryText.Size(bytes.Value)}." : "Their size couldn't be measured.")} {getBack}",
             null, SuggestionRisk.Low, SuggestionKind.Automated,
             [$"Removes {names} for every account on this PC. Narrator itself stays and still works.",
-             "Turns off the Win+Ctrl+Enter shortcut that starts Narrator by accident (this account). Narrator can still be started from Settings > Accessibility.",
-             "You lose: Narrator's extra support for Word, Excel, PowerPoint and Outlook.",
+             Localization.CoreText.L("Opt.App.NarratorStepShortcut"),
+             Localization.CoreText.L("Opt.App.NarratorStepLose"),
              Frees(bytes),
-             reinstall ? "Undo turns the Win+Ctrl+Enter shortcut back on and reinstalls the add-ons from the Microsoft Store." : "Undo turns the Win+Ctrl+Enter shortcut back on."],
+             Localization.CoreText.L(reinstall ? "Opt.App.NarratorStepUndoReinstall" : "Opt.App.NarratorStepUndoShortcut")],
             [new(MemoryActionType.RemoveNarratorAddons, "", "Remove Narrator's add-ons",
-                $"Remove Narrator's Office add-ons? Narrator stays, but loses its Office support. {getBack} Needs administrator rights.")],
+                Localization.CoreText.L("Opt.App.NarratorConfirm", getBack))],
             Category, null, DefaultOn: true, UndoChip: reinstall ? StoreChip : StoreManualChip, SavingText: bytes is > 0 ? $"~{MemoryText.Size(bytes.Value)} disk" : null,
             Undo: reinstall ? UndoSupport.Reinstall : null);
     }
@@ -395,8 +406,8 @@ public static class AppRemoval
     public static bool OfferContentDelivery(MemorySnapshot s) =>
         s.RemovableApps is { } info && ContentDeliverySettings.Any(r => info.Settings.TryGetValue(r.Target, out var v) && v != 0);
 
-    private static string SizeText(long? bytes) => bytes is > 0 ? $"It takes {MemoryText.Size(bytes.Value)} on this PC." : "Its size couldn't be measured.";
-    private static string Frees(long? bytes) => bytes is not > 0 ? "Frees its disk space (size couldn't be measured)." : bytes < 1L << 20 ? "Frees less than 1 MB of disk space." : $"Frees about {MemoryText.Size(bytes.Value)} of disk space.";
+    private static string SizeText(long? bytes) => bytes is > 0 ? Localization.CoreText.L("Opt.App.SizeOnPc", MemoryText.Size(bytes.Value)) : "Its size couldn't be measured.";
+    private static string Frees(long? bytes) => bytes is not > 0 ? Localization.CoreText.L("Opt.App.FreesUnknown") : bytes < 1L << 20 ? "Frees less than 1 MB of disk space." : $"Frees about {MemoryText.Size(bytes.Value)} of disk space.";
 
     public const string Category = "Remove apps";
 
@@ -414,17 +425,17 @@ public static class AppRemoval
             var getBack = GetBack(a);
             List<string> steps =
             [
-                $"Removes {a.Label} ({a.Name}) for every account on this PC and stops Windows adding it for new accounts.",
+                Localization.CoreText.L("Opt.App.StepRemoveForAll", a.Label, a.Name),
                 $"You lose: {a.Lose}",
                 Frees(f.Installed.SizeBytes),
             ];
-            if (reinstall) steps.Add("Undo reinstalls it from the Microsoft Store for the account signed in at the time (other accounts can get it from the Store).");
+            if (reinstall) steps.Add(Localization.CoreText.L("Opt.App.StepUndoReinstall"));
             yield return new MemorySuggestion($"remove-app-{a.Id}", Localization.CoreText.L("Fix.Title.RemoveApp", a.Label),
                 $"{a.What} {SizeText(f.Installed.SizeBytes)} {getBack}",
                 null, retired ? SuggestionRisk.Low : SuggestionRisk.Medium, SuggestionKind.Automated,
                 steps,
                 [new(MemoryActionType.RemoveApp, a.Id, $"Remove {a.Label}",
-                    $"Remove {a.Label}? {getBack} Needs administrator rights.")],
+                    Localization.CoreText.L("Opt.App.RemoveConfirm", a.Label, getBack))],
                 // Retired apps: no chip of our own, so the fix list shows the plain "can't be undone" (they may not be in the Store any more).
                 Category, null, DefaultOn: retired || a.Id == PowerAutomateId, UndoChip: reinstall ? StoreChip : IsRetiredPermanent(a) ? null : StoreManualChip, SavingText: f.Installed.SizeBytes is > 0 ? $"~{MemoryText.Size(f.Installed.SizeBytes.Value)} disk" : null,
                 Undo: reinstall ? UndoSupport.Reinstall : null);
@@ -445,12 +456,12 @@ public static class AppRemoval
                 + $"{(bytes is > 0 ? $"Together they take {MemoryText.Size(bytes.Value)}." : "Their size couldn't be measured.")} {getBack}",
                 null, SuggestionRisk.Medium, SuggestionKind.Automated,
                 [$"Removes {names} for every account on this PC.",
-                 "Turns off Game DVR and background recording (this account), sets the Xbox services to start only when needed, and turns off the Xbox cloud-save task.",
-                 "You lose: Game Pass and Xbox games, Win+G Game Bar, game clips, Xbox sign-in and cloud saves in PC games. Ordinary (non-Xbox) games still work.",
+                 Localization.CoreText.L("Opt.App.XboxStepSettings"),
+                 Localization.CoreText.L("Opt.App.XboxStepLose"),
                  Frees(bytes),
-                 reinstall ? "Undo turns Game DVR, the services and the task back on and reinstalls the apps the Microsoft Store has." : "Undo turns Game DVR, the services and the task back on."],
+                 Localization.CoreText.L(reinstall ? "Opt.App.XboxStepUndoReinstall" : "Opt.App.XboxStepUndo")],
                 [new(MemoryActionType.RemoveXboxApps, "", "Remove the Xbox apps",
-                    $"Remove the Xbox apps? Xbox and Game Pass games stop working. {getBack} Needs administrator rights.")],
+                    Localization.CoreText.L("Opt.App.XboxConfirm", getBack))],
                 Category, null, DefaultOn: false, UndoChip: reinstall ? StoreChip : StoreManualChip, SavingText: bytes is > 0 ? $"~{MemoryText.Size(bytes.Value)} disk" : null,
                 Undo: reinstall ? UndoSupport.Reinstall : null);
         }
@@ -467,19 +478,19 @@ public static class AppRemoval
                  Frees(p.SizeBytes)],
 
                 [new(MemoryActionType.RemoveApp, p.App.Id, $"Uninstall {p.App.Label}",
-                    $"Uninstall {p.App.Label}? {getBack} Needs administrator rights.")],
+                    Localization.CoreText.L("Opt.App.UninstallConfirm", p.App.Label, getBack))],
                 Category, null, DefaultOn: true, UndoChip: VendorChip(p.App.ReinstallFrom), SavingText: p.SizeBytes is > 0 ? $"~{MemoryText.Size(p.SizeBytes.Value)} disk" : null);
         }
 
         if (OfferContentDelivery(s))
             yield return new MemorySuggestion("stop-silent-app-installs", Localization.CoreText.L("Fix.Title.StopSilentAppInstalls"),
-                "Windows quietly downloads promoted Store apps and games, re-adds PC-maker apps, and shows app suggestions in Start and tips. Turning this off keeps removed apps from coming back.",
+                Localization.CoreText.L("Opt.App.SilentInstallsWhy"),
                 null, SuggestionRisk.Low, SuggestionKind.Automated,
                 ["Turns off silent app installs, PC-maker and pre-installed app suggestions, tips and Start-menu suggestions (ContentDeliveryManager, this account).",
-                 "You lose: suggested apps in Start and Windows tips. Apps you install yourself aren't affected.",
+                 Localization.CoreText.L("Opt.App.SilentInstallsStepLose"),
                  "Undo turns them back on."],
                 [new(MemoryActionType.StopSilentAppInstalls, "", "Stop promoted app installs")],
-                Category, "Applies to apps Windows would add from now on.");
+                Category, Localization.CoreText.L("Opt.App.SilentInstallsNote"));
     }
 
     // ---- uninstall command validation ----

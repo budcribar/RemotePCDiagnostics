@@ -78,8 +78,8 @@ public static class DefaultPrinter
     /// </summary>
     public static (bool Ok, string Message) Restore(IRegistryTweaks sys, string target, string? previous)
     {
-        if (!string.Equals(target, JournalTarget, StringComparison.OrdinalIgnoreCase)) return (false, "That isn't a printer setting this app changes, so it was left as is.");
-        if (!IsSafeName(previous)) return (false, "The previous default printer wasn't recorded.");
+        if (!string.Equals(target, JournalTarget, StringComparison.OrdinalIgnoreCase)) return (false, Localization.CoreText.L("Opt.Printer.NotAllowed"));
+        if (!IsSafeName(previous)) return (false, Localization.CoreText.L("Opt.Printer.PreviousNotRecorded"));
         if (!sys.PrinterExists(previous!))
             return (false, $"The previous default printer, \"{previous}\", is no longer installed, so the default stays {PdfPrinter}. Pick a printer in Settings > Bluetooth & devices > Printers & scanners.");
         var r = sys.SetDefaultPrinter(previous!);

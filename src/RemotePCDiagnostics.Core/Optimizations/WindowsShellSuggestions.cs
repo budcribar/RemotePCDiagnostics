@@ -11,9 +11,9 @@ internal sealed class WindowsShellSuggestions(SuggestionContext c)
     internal async Task<ActionOutcome> DisableWidgetsAsync(MemorySuggestion s, CancellationToken ct)
     {
         if (c.Snapshot?.Feeds is { WidgetsPolicyBlocked: true })
-            return new(false, "This version of Windows blocks the Widgets policy (User Choice Protection), so nothing was changed. Hide Widgets from Settings > Personalization > Taskbar instead.");
+            return new(false, Localization.CoreText.L("Opt.Widgets.PolicyBlocked"));
         var w = c.SetDword(RegistryAllowlist.WidgetsPolicy, 0, was => Localization.CoreText.L("Change.WidgetsOffPolicy", was));
-        if (!w.Ok) return new(false, w.Refused("Windows didn't keep the Widgets policy "));
+        if (!w.Ok) return new(false, w.AgentMessage ?? Localization.CoreText.L("Opt.Widgets.PolicyNotKept", SuggestionContext.PolicyRefused));
         if (w.Changed) c.AddUndo(new(s.Id, "Widgets", MemoryActionType.DisableWidgets, "", RegistryUndo.Encode([w.Item])));
         var ended = 0;
         foreach (var name in WindowsFeeds.WidgetProcesses)
@@ -29,7 +29,7 @@ internal sealed class WindowsShellSuggestions(SuggestionContext c)
     internal ActionOutcome DisableSearchHighlights(MemorySuggestion s)
     {
         var policy = c.SetDword(RegistryAllowlist.SearchHighlightsPolicy, 0, was => Localization.CoreText.L("Change.SearchHighlightsOffPolicy", was));
-        if (!policy.Ok) return new(false, policy.Refused("Windows didn't keep the Search highlights policy "));
+        if (!policy.Ok) return new(false, policy.AgentMessage ?? Localization.CoreText.L("Opt.SearchHighlights.PolicyNotKept", SuggestionContext.PolicyRefused));
         var toggle = c.SetDword(RegistryAllowlist.SearchHighlightsToggle, 0, was => Localization.CoreText.L("Change.SearchHighlightsOffAccount", was));
         var changed = new[] { policy, toggle }.Where(x => x.Changed).Select(x => x.Item).ToList();
         if (changed.Count > 0) c.AddUndo(new(s.Id, "Search highlights", MemoryActionType.DisableSearchHighlights, "", RegistryUndo.Encode(changed)));

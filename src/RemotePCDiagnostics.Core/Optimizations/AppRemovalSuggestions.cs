@@ -41,7 +41,7 @@ internal sealed class AppRemovalSuggestions(SuggestionContext c)
         }
         if (AppRemoval.ProgramById(a.Target) is { } prog)
             return await UninstallProgramAsync(s, snap, prog, ct).ConfigureAwait(false);
-        return new(false, "That app isn't one this app may remove.");
+        return new(false, Localization.CoreText.L("Opt.App.NotAllowed"));
     }
 
     internal async Task<ActionOutcome> UninstallProgramAsync(MemorySuggestion s, MemorySnapshot snap, RemovableProgram prog, CancellationToken ct)
@@ -88,7 +88,7 @@ internal sealed class AppRemovalSuggestions(SuggestionContext c)
     {
         if (c.Snapshot is not { } snap) return new(false, "Scan the PC first.");
         var found = AppRemoval.FoundPackages(snap).Where(f => f.App.Group == AppGroup.Xbox).ToList();
-        if (found.Count == 0) return new(false, "The Xbox apps are no longer installed.");
+        if (found.Count == 0) return new(false, Localization.CoreText.L("Opt.App.XboxNotInstalled"));
 
         var left = await c.Sys.RemoveAppxPackagesAsync(found.Select(f => f.App).ToList(), ct).ConfigureAwait(false);
         var removed = left is null ? new List<AppRemoval.FoundPackage>() : found.Where(f => !left.Contains(f.App.FamilyName, StringComparer.OrdinalIgnoreCase)).ToList();
@@ -125,7 +125,7 @@ internal sealed class AppRemovalSuggestions(SuggestionContext c)
         if (await DisableTaskAsync(xblTask, ct).ConfigureAwait(false)) tasks.Add(xblTask);
 
         var undo = new AppRemoval.Undo(registry, services, tasks, back.Count > 0 ? back : null);
-        if (!undo.IsEmpty) c.AddUndo(new(s.Id, back.Count > 0 ? "The Xbox apps, Game DVR, Xbox services and the cloud-save task" : "Game DVR, Xbox services and the cloud-save task",
+        if (!undo.IsEmpty) c.AddUndo(new(s.Id, Localization.CoreText.L(back.Count > 0 ? "Opt.App.UndoLabelXboxAll" : "Opt.App.UndoLabelXboxSettings"),
             MemoryActionType.RemoveXboxApps, "", undo.Encode()));
 
         var freed = removed.Sum(f => f.Installed.SizeBytes ?? 0);
@@ -140,7 +140,7 @@ internal sealed class AppRemovalSuggestions(SuggestionContext c)
         if (tasks.Count > 0) parts.Add(Localization.CoreText.L("Fix.Outcome.XboxCloudSaveOff"));
         if (registry.Count + services.Count + tasks.Count > 0) parts.Add(Localization.CoreText.L("Fix.Outcome.UndoTurnsSettingsBackOn"));
         if (removed.Count == 0 && undo.IsEmpty)
-            return new(false, "The Xbox apps weren't removed (your organization may protect them), and nothing was changed. " + ElevationService.AdminRepairHint);
+            return new(false, Localization.CoreText.L("Opt.App.XboxNotRemoved", ElevationService.AdminRepairHint));
         return new(removed.Count > 0, string.Join(" ", parts));
     }
 
@@ -149,26 +149,26 @@ internal sealed class AppRemovalSuggestions(SuggestionContext c)
     {
         if (c.Snapshot is not { } snap) return new(false, "Scan the PC first.");
         var found = AppRemoval.FoundNarrator(snap);
-        if (found.Count == 0) return new(false, "Narrator's add-ons are no longer installed, or Narrator is in use.");
+        if (found.Count == 0) return new(false, Localization.CoreText.L("Opt.App.NarratorNotInstalled"));
         var reinstall = StoreReinstall.CanReinstallAll(found.Select(f => f.App));
         var left = await c.Sys.RemoveAppxPackagesAsync(found.Select(f => f.App).ToList(), ct).ConfigureAwait(false);
         var removed = left is null ? new List<AppRemoval.FoundPackage>() : found.Where(f => !left.Contains(f.App.FamilyName, StringComparer.OrdinalIgnoreCase)).ToList();
         foreach (var f in removed) JournalRemoved(f.App, f.Installed.SizeBytes, reinstall);
 
         var registry = new List<RegistryUndo.Item>();
-        var w = c.SetDword(RegistryAllowlist.NarratorWinEnterLaunch, 0, was => $"Win+Ctrl+Enter Narrator shortcut turned off for this account (was {was})", restart: false);
+        var w = c.SetDword(RegistryAllowlist.NarratorWinEnterLaunch, 0, was => Localization.CoreText.L("Opt.App.ChangeNarratorShortcutOff", was), restart: false);
         if (w.Changed) registry.Add(w.Item);
         var undo = new AppRemoval.Undo(registry, [], [], reinstall && removed.Count > 0 ? removed.Select(f => f.App.FamilyName).ToList() : null);
-        if (!undo.IsEmpty) c.AddUndo(new(s.Id, reinstall && removed.Count > 0 ? "Narrator's add-ons and the Win+Ctrl+Enter shortcut" : "The Win+Ctrl+Enter Narrator shortcut",
+        if (!undo.IsEmpty) c.AddUndo(new(s.Id, reinstall && removed.Count > 0 ? Localization.CoreText.L("Opt.App.UndoLabelNarratorAll") : "The Win+Ctrl+Enter Narrator shortcut",
             MemoryActionType.RemoveNarratorAddons, "", undo.Encode()));
 
         if (removed.Count == 0 && undo.IsEmpty)
-            return new(false, "Narrator's add-ons weren't removed (Windows may protect them), and nothing was changed. " + ElevationService.AdminRepairHint);
+            return new(false, Localization.CoreText.L("Opt.App.NarratorNotRemoved", ElevationService.AdminRepairHint));
         var freed = removed.Sum(f => f.Installed.SizeBytes ?? 0);
         var parts = new List<string>();
         if (removed.Count > 0) parts.Add($"Removed {string.Join(", ", removed.Select(f => f.App.Label))}" + (freed > 0 ? $" (about {MemoryText.Size(freed)} freed)" : "") + $"; {(reinstall ? AppRemoval.StoreUndoMany : AppRemoval.StoreGetBackMany)}");
         if (removed.Count < found.Count) parts.Add($"{MemoryText.Plural(found.Count - removed.Count, "add-on")} couldn't be removed ({string.Join(", ", found.Except(removed).Select(f => f.App.Label))}).");
-        if (w.Changed) parts.Add("The Win+Ctrl+Enter shortcut no longer starts Narrator; undo turns it back on.");
+        if (w.Changed) parts.Add(Localization.CoreText.L("Opt.App.NarratorShortcutOff"));
         return new(removed.Count > 0, string.Join(" ", parts));
     }
 
@@ -195,7 +195,7 @@ internal sealed class AppRemovalSuggestions(SuggestionContext c)
             ok++;
             if (w.Changed) changed.Add(w.Item);
         }
-        if (ok == 0) return new(false, "Windows didn't keep these settings (your organization may manage them). Nothing was changed.");
+        if (ok == 0) return new(false, Localization.CoreText.L("Opt.App.SettingsNotKept"));
         if (changed.Count > 0) c.AddUndo(new(s.Id, "Promoted app installs", MemoryActionType.StopSilentAppInstalls, "", RegistryUndo.Encode(changed)));
         var body = ok < AppRemoval.ContentDeliverySettings.Count
             ? Localization.CoreText.L("Fix.Outcome.PromotedAppsOffPartial", AppRemoval.ContentDeliverySettings.Count - ok)
@@ -274,9 +274,9 @@ internal sealed class AppRemovalSuggestions(SuggestionContext c)
         var backOnDisk = undo.Reinstall is { Count: > 0 } && notReinstalled.Count == 0;
         if (!settings) return new(failed == 0, apps.Trim(), DiskRestored: backOnDisk);
         var settingsFailed = failed - notReinstalled.Count;
-        var turnedOn = undo.Reinstall is { Count: > 0 } ? "The settings were turned back on." : $"{u.Label} turned back on.";
+        var turnedOn = undo.Reinstall is { Count: > 0 } ? Localization.CoreText.L("Opt.App.SettingsTurnedBackOn") : $"{u.Label} turned back on.";
         return failed == 0
             ? new(true, turnedOn + apps, DiskRestored: backOnDisk)
-            : new(false, (settingsFailed > 0 ? "Windows didn't allow turning everything back on (administrator rights needed)." : "The settings were turned back on.") + apps);
+            : new(false, Localization.CoreText.L(settingsFailed > 0 ? "Opt.App.UndoSettingsDenied" : "Opt.App.SettingsTurnedBackOn") + apps);
     }
 }

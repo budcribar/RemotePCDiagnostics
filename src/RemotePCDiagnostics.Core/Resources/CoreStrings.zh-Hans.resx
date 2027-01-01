@@ -4013,4 +4013,673 @@
   <data name="Wsl.ShutdownConfirm" xml:space="preserve">
     <value>要关闭此电脑上的 Linux (WSL) 吗？这会关闭其中运行的所有内容（包括 Docker），未保存的工作将丢失。使用它的 Claude 或 Codex 任务会停止，直到它再次启动。</value>
   </data>
+  <data name="Opt.PolicyRefused" xml:space="preserve">
+    <value>（需要管理员权限，或您的组织管理此设置）。未做任何更改。</value>
+  </data>
+  <data name="Opt.TakesEffectRestart" xml:space="preserve">
+    <value>下次重启后生效。</value>
+  </data>
+  <data name="Opt.TakesEffectNextSignIn" xml:space="preserve">
+    <value>下次登录时完全生效。</value>
+  </data>
+  <data name="Opt.UndoTakesFullEffectRestart" xml:space="preserve">
+    <value>撤销会将其重新开启。重启后完全生效。</value>
+  </data>
+  <data name="Opt.AiVm.ClaudeWhat" xml:space="preserve">
+    <value>Claude Desktop 的 VM 服务 (CoworkVMService) 会在后台启动部分 Claude 功能所使用的 Linux 虚拟机。</value>
+  </data>
+  <data name="Opt.AiVm.ClaudeLose" xml:space="preserve">
+    <value>您基本不会察觉到变化：Claude 会在功能需要时才启动其 VM，而不是每次登录 Windows 时都启动（重启后的首次此类任务启动可能会稍慢一点）。</value>
+  </data>
+  <data name="Opt.AiVm.CodexWhat" xml:space="preserve">
+    <value>OpenAI Codex 的沙盒服务 (CodexSandboxService) 会运行 Codex 执行任务所需的后台沙盒。</value>
+  </data>
+  <data name="Opt.AiVm.CodexLose" xml:space="preserve">
+    <value>您基本不会察觉到变化：Codex 会在需要时才启动它，而不是每次登录 Windows 时都启动（重启后的首次任务启动可能会稍慢一点）。</value>
+  </data>
+  <data name="Opt.AiVm.StepManual" xml:space="preserve">
+    <value>将服务设为手动（仅在需要时启动）。不会立即停止服务或 VM；更改将在下次重启后生效。</value>
+  </data>
+  <data name="Opt.AiVm.StepUndo" xml:space="preserve">
+    <value>撤销会将其恢复为自动。</value>
+  </data>
+  <data name="Opt.AiVm.TitleClaude" xml:space="preserve">
+    <value>仅在需要时启动 Claude 的 Linux 虚拟机</value>
+  </data>
+  <data name="Opt.AiVm.TitleCodex" xml:space="preserve">
+    <value>仅在需要时启动 Codex 沙盒</value>
+  </data>
+  <data name="Opt.App.RetiredLabel" xml:space="preserve">
+    <value>Microsoft 已将其停用，因此可能无法重新安装</value>
+  </data>
+  <data name="Opt.App.MailCalendarWhat" xml:space="preserve">
+    <value>“邮件和日历”已停用：Microsoft 已于 2024 年底停止支持，并将其替换为新版 Outlook。</value>
+  </data>
+  <data name="Opt.App.MailCalendarLose" xml:space="preserve">
+    <value>旧版“邮件和日历”应用。电子邮件和日历仍保留在账户中（可通过新版 Outlook 或浏览器查看）。</value>
+  </data>
+  <data name="Opt.App.PeopleWhat" xml:space="preserve">
+    <value>Microsoft 已停用独立的“人脉”应用；联系人现已移至 Outlook。</value>
+  </data>
+  <data name="Opt.App.PeopleLose" xml:space="preserve">
+    <value>旧版“人脉”应用。联系人仍保留在账户中。</value>
+  </data>
+  <data name="Opt.App.DevHomeLose" xml:space="preserve">
+    <value>Dev Home 仪表板（开发工具本身不受影响）。</value>
+  </data>
+  <data name="Opt.App.MixedRealityWhat" xml:space="preserve">
+    <value>Microsoft 已停用 Windows Mixed Reality（VR 头显）。</value>
+  </data>
+  <data name="Opt.App.MixedRealityLose" xml:space="preserve">
+    <value>适用于 Windows VR 头显的“混合现实门户”。</value>
+  </data>
+  <data name="Opt.App.JournalWhat" xml:space="preserve">
+    <value>Microsoft Journal 是一款适用于手写笔的笔记应用，而此电脑没有手写笔。</value>
+  </data>
+  <data name="Opt.App.ClipchampWhat" xml:space="preserve">
+    <value>Clipchamp 是 Microsoft 的视频编辑器。其占用空间较大，主要是因为它保存了视频和 AI 文件。</value>
+  </data>
+  <data name="Opt.App.ClipchampLose" xml:space="preserve">
+    <value>Clipchamp 视频编辑器以及仅保存在其中的所有项目。</value>
+  </data>
+  <data name="Opt.App.PowerAutomateWhat" xml:space="preserve">
+    <value>Power Automate（桌面版）用于录制和运行自动化流。大多数人从未打开过它。</value>
+  </data>
+  <data name="Opt.App.WeatherLose" xml:space="preserve">
+    <value>“天气”应用（仍可在浏览器中查看天气）。</value>
+  </data>
+  <data name="Opt.App.ToDoLose" xml:space="preserve">
+    <value>此电脑上的 To Do 应用。列表仍保留在 Microsoft 账户中（to-do.office.com、Outlook）。</value>
+  </data>
+  <data name="Opt.App.GetHelpLose" xml:space="preserve">
+    <value>“获取帮助”应用；“设置”中的部分疑难解答会打开它。</value>
+  </data>
+  <data name="Opt.App.FeedbackHubWhat" xml:space="preserve">
+    <value>“反馈中心”用于向 Microsoft 发送反馈和错误报告。</value>
+  </data>
+  <data name="Opt.App.SolitaireWhat" xml:space="preserve">
+    <value>Microsoft Solitaire Collection：带广告的纸牌游戏。</value>
+  </data>
+  <data name="Opt.App.SolitaireLose" xml:space="preserve">
+    <value>纸牌游戏（以及保存在此电脑上的进度）。</value>
+  </data>
+  <data name="Opt.App.DropboxOemWhat" xml:space="preserve">
+    <value>电脑制造商预装的 Dropbox 注册优惠（并非 Dropbox 应用本身）。</value>
+  </data>
+  <data name="Opt.App.DropboxOemLose" xml:space="preserve">
+    <value>预装的 Dropbox 优惠。如果单独安装了真正的 Dropbox 应用，它不会受影响。</value>
+  </data>
+  <data name="Opt.App.NarratorOwaLabel" xml:space="preserve">
+    <value>适用于网页版 Outlook 的讲述人</value>
+  </data>
+  <data name="Opt.App.NarratorOwaLose" xml:space="preserve">
+    <value>讲述人对网页版 Outlook 的支持。</value>
+  </data>
+  <data name="Opt.App.XboxTcuiLose" xml:space="preserve">
+    <value>游戏中的 Xbox 好友和个人资料弹窗。</value>
+  </data>
+  <data name="Opt.App.EdgeGameAssistWhat" xml:space="preserve">
+    <value>Edge Game Assist：Microsoft 在 Game Bar 中推广的游戏内浏览器小组件。</value>
+  </data>
+  <data name="Opt.App.EdgeGameAssistLose" xml:space="preserve">
+    <value>Game Bar 内的 Edge 浏览器小组件（Edge 本身不受影响）。</value>
+  </data>
+  <data name="Opt.App.LenovoNowWhat" xml:space="preserve">
+    <value>Lenovo Now 是联想的推广和优惠应用；电脑、驱动程序以及 Lenovo Vantage 均不需要它。</value>
+  </data>
+  <data name="Opt.App.LenovoNowLose" xml:space="preserve">
+    <value>联想的优惠和推广应用（Lenovo Vantage、驱动程序和保修信息相互独立，会被保留）。</value>
+  </data>
+  <data name="Opt.App.PowerEngageWhat" xml:space="preserve">
+    <value>Brother PowerENGAGE 是一款打印机营销和调查辅助程序。其计划任务每 6 小时都会重新运行一次 Windows Installer 修复，然后再运行该辅助程序。</value>
+  </data>
+  <data name="Opt.App.PowerEngageLose" xml:space="preserve">
+    <value>Brother PowerENGAGE 的优惠和调查。打印、扫描和 Brother 驱动程序均可继续正常工作。</value>
+  </data>
+  <data name="Opt.App.McAfeeWebAdvisorWhat" xml:space="preserve">
+    <value>McAfee WebAdvisor 是一个带有后台服务的浏览器加载项，用于警告危险网站。它不是杀毒软件。</value>
+  </data>
+  <data name="Opt.App.McAfeeWebAdvisorLose" xml:space="preserve">
+    <value>McAfee 的网站警告。Edge 和 Chrome 自带同类保护，且电脑上的所有杀毒软件都会保留。</value>
+  </data>
+  <data name="Opt.App.DellSupportAssistWhat" xml:space="preserve">
+    <value>Dell SupportAssist 会扫描电脑并推荐 Dell 更新和支持计划。</value>
+  </data>
+  <data name="Opt.App.DellSupportAssistLose" xml:space="preserve">
+    <value>Dell 的自动扫描、驱动程序建议和支持请求。Windows 更新和 dell.com 仍提供驱动程序。</value>
+  </data>
+  <data name="Opt.App.DellDigitalDeliveryWhat" xml:space="preserve">
+    <value>Dell Digital Delivery 用于下载随电脑购买的软件。</value>
+  </data>
+  <data name="Opt.App.DellDigitalDeliveryLose" xml:space="preserve">
+    <value>下载随此电脑购买的软件。已安装的内容将保留。</value>
+  </data>
+  <data name="Opt.App.DellCustomerConnectWhat" xml:space="preserve">
+    <value>Dell Customer Connect 用于显示 Dell 的调查和优惠。</value>
+  </data>
+  <data name="Opt.App.HpTouchpointWhat" xml:space="preserve">
+    <value>HP Touchpoint Analytics 会向 HP 发送使用情况和硬件数据。</value>
+  </data>
+  <data name="Opt.App.HpTouchpointLose" xml:space="preserve">
+    <value>不会影响您使用的任何功能：没有它，电脑也能正常使用。</value>
+  </data>
+  <data name="Opt.App.HpSupportAssistantWhat" xml:space="preserve">
+    <value>HP Support Assistant 会检查 HP 更新并显示支持消息。</value>
+  </data>
+  <data name="Opt.App.HpSupportAssistantLose" xml:space="preserve">
+    <value>HP 的更新检查和支持消息。Windows 更新和 hp.com 仍提供驱动程序。</value>
+  </data>
+  <data name="Opt.App.HpJumpStartWhat" xml:space="preserve">
+    <value>HP JumpStart 是 HP 的欢迎应用：包含设置提示、优惠和注册。</value>
+  </data>
+  <data name="Opt.App.NarratorStepShortcut" xml:space="preserve">
+    <value>关闭容易误启动讲述人的 Win+Ctrl+Enter 快捷键（仅此账户）。仍可从“设置 &gt; 辅助功能”启动讲述人。</value>
+  </data>
+  <data name="Opt.App.NarratorStepLose" xml:space="preserve">
+    <value>将失去：讲述人对 Word、Excel、PowerPoint 和 Outlook 的额外支持。</value>
+  </data>
+  <data name="Opt.App.NarratorStepUndoReinstall" xml:space="preserve">
+    <value>撤销会重新开启 Win+Ctrl+Enter 快捷键，并从 Microsoft Store 重新安装这些加载项。</value>
+  </data>
+  <data name="Opt.App.NarratorStepUndoShortcut" xml:space="preserve">
+    <value>撤销会重新开启 Win+Ctrl+Enter 快捷键。</value>
+  </data>
+  <data name="Opt.App.NarratorConfirm" xml:space="preserve">
+    <value>是否移除讲述人的 Office 加载项？讲述人本身会保留，但会失去对 Office 的支持。{0} 需要管理员权限。</value>
+  </data>
+  <data name="Opt.App.SizeOnPc" xml:space="preserve">
+    <value>在此电脑上占用 {0}。</value>
+  </data>
+  <data name="Opt.App.FreesUnknown" xml:space="preserve">
+    <value>释放其占用的磁盘空间（无法测量大小）。</value>
+  </data>
+  <data name="Opt.App.StepRemoveForAll" xml:space="preserve">
+    <value>为此电脑上的所有账户移除 {0} ({1})，并阻止 Windows 为新账户添加它。</value>
+  </data>
+  <data name="Opt.App.StepUndoReinstall" xml:space="preserve">
+    <value>撤销会为当时登录的账户从 Microsoft Store 重新安装它（其他账户可自行从 Store 获取）。</value>
+  </data>
+  <data name="Opt.App.RemoveConfirm" xml:space="preserve">
+    <value>是否移除 {0}？{1} 需要管理员权限。</value>
+  </data>
+  <data name="Opt.App.XboxStepSettings" xml:space="preserve">
+    <value>关闭 Game DVR 和后台录制（仅此账户），将 Xbox 服务设为仅在需要时启动，并关闭 Xbox 云存档计划任务。</value>
+  </data>
+  <data name="Opt.App.XboxStepLose" xml:space="preserve">
+    <value>将失去：Game Pass 和 Xbox 游戏、Win+G Game Bar、游戏剪辑、PC 游戏中的 Xbox 登录和云存档。普通（非 Xbox）游戏仍可正常运行。</value>
+  </data>
+  <data name="Opt.App.XboxStepUndoReinstall" xml:space="preserve">
+    <value>撤销会重新开启 Game DVR、相关服务和计划任务，并重新安装 Microsoft Store 中提供的应用。</value>
+  </data>
+  <data name="Opt.App.XboxStepUndo" xml:space="preserve">
+    <value>撤销会重新开启 Game DVR、相关服务和计划任务。</value>
+  </data>
+  <data name="Opt.App.XboxConfirm" xml:space="preserve">
+    <value>是否移除 Xbox 应用？Xbox 和 Game Pass 游戏将无法运行。{0} 需要管理员权限。</value>
+  </data>
+  <data name="Opt.App.UninstallConfirm" xml:space="preserve">
+    <value>是否卸载 {0}？{1} 需要管理员权限。</value>
+  </data>
+  <data name="Opt.App.SilentInstallsWhy" xml:space="preserve">
+    <value>Windows 会在后台静默下载推广的 Store 应用和游戏、重新添加电脑制造商应用，并在“开始”菜单和提示中显示应用建议。关闭此选项可防止已移除的应用再次出现。</value>
+  </data>
+  <data name="Opt.App.SilentInstallsStepLose" xml:space="preserve">
+    <value>将失去：“开始”菜单中的推荐应用和 Windows 提示。您自行安装的应用不受影响。</value>
+  </data>
+  <data name="Opt.App.SilentInstallsNote" xml:space="preserve">
+    <value>适用于 Windows 从现在起将要添加的应用。</value>
+  </data>
+  <data name="Opt.AppAgent.UninstallerTimedOut" xml:space="preserve">
+    <value>卸载程序未在规定时间内完成。</value>
+  </data>
+  <data name="Opt.AppAgent.UninstallerExitCode" xml:space="preserve">
+    <value>卸载程序已退出，代码为 {0}。</value>
+  </data>
+  <data name="Opt.AppAgent.TaskSchedulerTimedOut" xml:space="preserve">
+    <value>任务计划程序未及时响应。</value>
+  </data>
+  <data name="Opt.App.NotAllowed" xml:space="preserve">
+    <value>此工具无权移除该应用。</value>
+  </data>
+  <data name="Opt.App.XboxNotInstalled" xml:space="preserve">
+    <value>Xbox 应用已不再安装。</value>
+  </data>
+  <data name="Opt.App.UndoLabelXboxAll" xml:space="preserve">
+    <value>Xbox 应用、Game DVR、Xbox 服务和云存档任务</value>
+  </data>
+  <data name="Opt.App.UndoLabelXboxSettings" xml:space="preserve">
+    <value>Game DVR、Xbox 服务和云存档任务</value>
+  </data>
+  <data name="Opt.App.XboxNotRemoved" xml:space="preserve">
+    <value>未能移除 Xbox 应用（您的组织可能对其进行了保护），未做任何更改。{0}</value>
+  </data>
+  <data name="Opt.App.NarratorNotInstalled" xml:space="preserve">
+    <value>讲述人加载项已不再安装，或者正在使用讲述人。</value>
+  </data>
+  <data name="Opt.App.ChangeNarratorShortcutOff" xml:space="preserve">
+    <value>已为此账户关闭 Win+Ctrl+Enter 讲述人快捷键（原为 {0}）</value>
+  </data>
+  <data name="Opt.App.UndoLabelNarratorAll" xml:space="preserve">
+    <value>讲述人加载项和 Win+Ctrl+Enter 快捷键</value>
+  </data>
+  <data name="Opt.App.NarratorNotRemoved" xml:space="preserve">
+    <value>未能移除讲述人加载项（Windows 可能对其进行了保护），未做任何更改。{0}</value>
+  </data>
+  <data name="Opt.App.NarratorShortcutOff" xml:space="preserve">
+    <value>Win+Ctrl+Enter 快捷键不再启动讲述人；撤销可将其重新开启。</value>
+  </data>
+  <data name="Opt.App.SettingsNotKept" xml:space="preserve">
+    <value>Windows 未保留这些设置（您的组织可能在管理它们）。未做任何更改。</value>
+  </data>
+  <data name="Opt.App.SettingsTurnedBackOn" xml:space="preserve">
+    <value>已重新开启这些设置。</value>
+  </data>
+  <data name="Opt.App.UndoSettingsDenied" xml:space="preserve">
+    <value>Windows 不允许全部重新开启（需要管理员权限）。</value>
+  </data>
+  <data name="Opt.BrowserBg.NotAllowed" xml:space="preserve">
+    <value>此工具不会更改该浏览器设置，因此保持原样。</value>
+  </data>
+  <data name="Opt.BrowserBg.CantReadSettingsLeftAsIs" xml:space="preserve">
+    <value>无法读取 {0} 的设置文件，因此保持原样。</value>
+  </data>
+  <data name="Opt.BrowserExt.HoneyWhy" xml:space="preserve">
+    <value>这是一款优惠券和返现加载项，会在您打开的每个购物页面上运行。</value>
+  </data>
+  <data name="Opt.BrowserExt.MsnNewTabWhy" xml:space="preserve">
+    <value>它会将新标签页替换为 MSN 新闻和广告订阅源，每次打开标签页都会加载。</value>
+  </data>
+  <data name="Opt.BrowserExt.AmazonAssistantWhy" xml:space="preserve">
+    <value>Amazon 已将其停用，不再提供更新，但它仍会在您访问的页面上运行。</value>
+  </data>
+  <data name="Opt.BrowserExt.AmazonAssistantLoses" xml:space="preserve">
+    <value>Amazon 价格比较和优惠弹窗</value>
+  </data>
+  <data name="Opt.BrowserExt.NotAllowed" xml:space="preserve">
+    <value>此工具不会屏蔽该扩展程序，因此浏览器列表保持原样。</value>
+  </data>
+  <data name="Opt.BrowserExt.LaterEntryExists" xml:space="preserve">
+    <value>在 {1} 之后又有其他扩展程序被添加到 {0} 的屏蔽列表中。请先撤销较晚屏蔽的扩展程序；此工具从不重新编号列表。</value>
+  </data>
+  <data name="Opt.BrowserExt.RemoveDenied" xml:space="preserve">
+    <value>Windows 未将 {0} 从 {1} 的屏蔽列表中移除（需要管理员权限）。</value>
+  </data>
+  <data name="Opt.BrowserExt.CantReadBlocklist" xml:space="preserve">
+    <value>无法读取 {0} 的扩展程序屏蔽列表；未做任何更改。</value>
+  </data>
+  <data name="Opt.BrowserBg.IsDefaultNow" xml:space="preserve">
+    <value>该浏览器现在已是您的默认浏览器（或无法检查），因此保持原样。</value>
+  </data>
+  <data name="Opt.BrowserBg.CantReadSettings" xml:space="preserve">
+    <value>无法读取 {0} 的设置文件。未做任何更改。</value>
+  </data>
+  <data name="Opt.BrowserBg.ChangeStartupBoostOff" xml:space="preserve">
+    <value>已为此电脑上的所有用户关闭 Microsoft Edge 启动增强（原策略为 {0}）</value>
+  </data>
+  <data name="Opt.BrowserBg.StartupBoostNotKept" xml:space="preserve">
+    <value>Windows 未保留启动增强策略 {0}</value>
+  </data>
+  <data name="Opt.BrowserBg.StartupBoostOffPart" xml:space="preserve">
+    <value>已为此电脑上的所有人关闭启动增强（Edge 将显示“由你的组织管理”）</value>
+  </data>
+  <data name="Opt.BrowserBg.UndoStartupBoostDenied" xml:space="preserve">
+    <value>Windows 不允许重新开启启动增强（需要管理员权限）。</value>
+  </data>
+  <data name="Opt.BrowserMem.SettingNotFound" xml:space="preserve">
+    <value>找不到“{0}”设置；请使用 {1} 的设置页面。</value>
+  </data>
+  <data name="Opt.BrowserMem.RestoreFailed" xml:space="preserve">
+    <value>无法恢复 {1} 的“{0}”设置。</value>
+  </data>
+  <data name="Opt.Printer.NotAllowed" xml:space="preserve">
+    <value>此工具不会更改该打印机设置，因此保持原样。</value>
+  </data>
+  <data name="Opt.Printer.PreviousNotRecorded" xml:space="preserve">
+    <value>未记录先前的默认打印机。</value>
+  </data>
+  <data name="Opt.Svc.WSearchLose" xml:space="preserve">
+    <value>“开始”菜单和文件资源管理器的搜索会变慢；如果以后在此电脑上使用经典版 Outlook，其搜索也会变慢或不完整（Outlook 会发出警告）。撤销可恢复其先前的启动类型。</value>
+  </data>
+  <data name="Opt.Svc.AdobeArmLose" xml:space="preserve">
+    <value>仅影响后台更新检查：打开 Acrobat 和 Reader 时，它们仍会检查并安装更新。</value>
+  </data>
+  <data name="Opt.Svc.AdobeGenuineLose" xml:space="preserve">
+    <value>您基本不会察觉到变化：许可检查改为在启动 Adobe 应用时进行。</value>
+  </data>
+  <data name="Opt.Svc.AdobeUpdateLose" xml:space="preserve">
+    <value>在打开 Creative Cloud 应用前的自动应用更新（打开后仍可在其中更新应用）。</value>
+  </data>
+  <data name="Opt.Svc.VsCollectorWhat" xml:space="preserve">
+    <value>Visual Studio 诊断收集器支持性能分析和诊断数据收集。</value>
+  </data>
+  <data name="Opt.Svc.ImControllerLose" xml:space="preserve">
+    <value>在您撤销此操作前，Lenovo Vantage 的硬件设置和后台更新检查将不可用。</value>
+  </data>
+  <data name="Opt.Svc.VendorUpdaterLose" xml:space="preserve">
+    <value>在再次启动该应用前的自动更新（打开应用时仍可自行更新）。</value>
+  </data>
+  <data name="Opt.BrowserBg.ChromeSetting" xml:space="preserve">
+    <value>“关闭 Google Chrome 后继续运行后台应用”（Chrome 设置 &gt; 系统）</value>
+  </data>
+  <data name="Opt.BrowserBg.EdgeSetting" xml:space="preserve">
+    <value>“在关闭 Microsoft Edge 后继续运行后台扩展和应用”（Edge 设置 &gt; 系统和性能）</value>
+  </data>
+  <data name="Opt.BrowserBg.StepTurnsOff" xml:space="preserve">
+    <value>为此 Windows 账户关闭{0}。</value>
+  </data>
+  <data name="Opt.BrowserBg.StepStartupBoost" xml:space="preserve">
+    <value>为此电脑上的所有人关闭启动增强（一项 Microsoft Edge 策略），使 Edge 不再在登录时于后台启动。由于这是策略设置，Edge 会在菜单和设置中显示“你的浏览器由你的组织管理”；但这仅涉及此项设置，不控制其他任何内容。</value>
+  </data>
+  <data name="Opt.BrowserBg.StepEndsProcesses" xml:space="preserve">
+    <value>如果 {0} 正在无窗口后台运行，则立即结束其后台进程。绝不会关闭已打开的 {0} 窗口；如果有打开的窗口，请先关闭再重试。</value>
+  </data>
+  <data name="Opt.BrowserBg.ConfirmBase" xml:space="preserve">
+    <value>是否停止 {0} 在后台运行？您手动启动时它仍会正常打开。</value>
+  </data>
+  <data name="Opt.BrowserBg.ConfirmBoost" xml:space="preserve">
+    <value>是否停止 {0} 在后台运行？您手动启动时它仍会正常打开。需要管理员权限；Edge 将显示“由你的组织管理”。</value>
+  </data>
+  <data name="Opt.Vs.RestartWhy" xml:space="preserve">
+    <value>Visual Studio 正在使用 {0}{1}。长时间运行后其内存占用往往会增长；重启可释放内存。</value>
+  </data>
+  <data name="Opt.Vs.LiveShareTitle" xml:space="preserve">
+    <value>在 Visual Studio 中关闭 Live Share</value>
+  </data>
+  <data name="Opt.Vs.LiveShareWhy" xml:space="preserve">
+    <value>已安装 Live Share，它会在 Visual Studio 启动时加载自己的后台服务。如果您不与他人协作编辑，则不需要它。</value>
+  </data>
+  <data name="Opt.Vs.ExtensionsTitle" xml:space="preserve">
+    <value>关闭不使用的 Visual Studio 扩展</value>
+  </data>
+  <data name="Opt.BuildServers.Title" xml:space="preserve">
+    <value>关闭空闲的 .NET 生成服务器</value>
+  </data>
+  <data name="Opt.BuildServers.Step" xml:space="preserve">
+    <value>运行“dotnet build-server shutdown”。它们会在下次生成时重新启动。</value>
+  </data>
+  <data name="Opt.CloseApp.StepSave" xml:space="preserve">
+    <value>先在其中保存您的工作</value>
+  </data>
+  <data name="Opt.CloseApp.StepClose" xml:space="preserve">
+    <value>从此处或其窗口中将其关闭</value>
+  </data>
+  <data name="Opt.CloseApp.StepElectron" xml:space="preserve">
+    <value>如果不需要，请在其设置中关闭“登录时打开”/“开机时运行”和“硬件加速”</value>
+  </data>
+  <data name="Opt.Startup.Step" xml:space="preserve">
+    <value>与“任务管理器 &gt; 启动应用 &gt; 禁用”相同。撤销可将其重新开启。</value>
+  </data>
+  <data name="Opt.Restart.Confirm" xml:space="preserve">
+    <value>是否在 60 秒后重启此电脑？Windows 会先向电脑前的人员发出警告；打开的应用中未保存的工作可能会丢失。登录后此应用会重新打开。</value>
+  </data>
+  <data name="Opt.FastStartup.Confirm" xml:space="preserve">
+    <value>是否关闭快速启动？此后每次关机都会完全重置 Windows（启动会多花几秒钟）。需要管理员权限。</value>
+  </data>
+  <data name="Opt.Restart.Title" xml:space="preserve">
+    <value>重启电脑（选择“重启”，而非“关机”）</value>
+  </data>
+  <data name="Opt.Restart.NoteFastStartup" xml:space="preserve">
+    <value>关闭快速启动是面向整台电脑的电源设置；仅重启本身即可清理内存。</value>
+  </data>
+  <data name="Opt.PageFile.AutoConfirm" xml:space="preserve">
+    <value>是否让 Windows 自动管理分页文件大小？下次重启后生效。当前的自定义大小不会保留。需要管理员权限。</value>
+  </data>
+  <data name="Opt.PageFile.CommitDetail" xml:space="preserve">
+    <value>已提交内存为 {0}，上限为 {1}（{2}%）。如果用满，应用可能无法启动。</value>
+  </data>
+  <data name="Opt.PageFile.IncreaseConfirm" xml:space="preserve">
+    <value>是否将系统盘分页文件设置为 {0}–{1} GB？下次重启后生效。撤销会恢复为由 Windows 管理。需要管理员权限。</value>
+  </data>
+  <data name="Opt.Compression.Why" xml:space="preserve">
+    <value>Windows 已压缩 {0} 内存。这是为了在内存不足时将更多数据放入 RAM。无需修复任何问题，但如果电脑感觉卡顿，关闭不使用的应用或增加 RAM 会有所帮助。</value>
+  </data>
+  <data name="Opt.Transparency.Why" xml:space="preserve">
+    <value>透明和动画效果会额外占用少量显存。虽然节省不多，但没有代价。</value>
+  </data>
+  <data name="Opt.Transparency.Step" xml:space="preserve">
+    <value>与“设置 &gt; 个性化 &gt; 颜色 &gt; 透明效果：关”（仅此账户）相同。撤销可将其重新开启。</value>
+  </data>
+  <data name="Opt.Hibernate.StepFastStartup" xml:space="preserve">
+    <value>快速启动仍可正常工作。休眠（及混合睡眠）将不再可用。</value>
+  </data>
+  <data name="Opt.Hibernate.StepLaptop" xml:space="preserve">
+    <value>在笔记本电脑上：电池电量严重不足时，Windows 会直接关机而不是休眠，导致未保存的工作丢失，且不会为了省电从睡眠切换到休眠。</value>
+  </data>
+  <data name="Opt.Hibernate.StepUndo" xml:space="preserve">
+    <value>撤销会将其恢复为完整大小 (powercfg /h /type full)。</value>
+  </data>
+  <data name="Opt.Hibernate.Why" xml:space="preserve">
+    <value>Windows 在系统盘上为休眠保留了 {0}。快速启动只需要其中约一半的空间，因此可释放约 {1} 的磁盘空间。</value>
+  </data>
+  <data name="Opt.Hibernate.Confirm" xml:space="preserve">
+    <value>是否缩小 hiberfil.sys？在您撤销此操作前，休眠将不可用。需要管理员权限。</value>
+  </data>
+  <data name="Opt.Widgets.Why" xml:space="preserve">
+    <value>任务栏上的小组件面板（天气、新闻和 Microsoft Start 订阅源）即使从未打开，也会一直在后台运行。{0}</value>
+  </data>
+  <data name="Opt.Widgets.StepEndProcesses" xml:space="preserve">
+    <value>结束正在运行的小组件进程，立即释放其内存。</value>
+  </data>
+  <data name="Opt.Widgets.Confirm" xml:space="preserve">
+    <value>是否为此电脑上的所有人关闭小组件？天气和新闻面板将从任务栏移除（重启后完全生效）。需要管理员权限。</value>
+  </data>
+  <data name="Opt.Widgets.GuidedWhy" xml:space="preserve">
+    <value>小组件正在运行并占用 {0}。</value>
+  </data>
+  <data name="Opt.SearchHighlights.Why" xml:space="preserve">
+    <value>搜索框每天都会下载必应图片和热门搜索，并在任务栏和搜索窗口中显示。{0}</value>
+  </data>
+  <data name="Opt.SearchHighlights.StepStillWorks" xml:space="preserve">
+    <value>搜索功能（包括网页结果）仍可正常使用；仅移除每日亮点。</value>
+  </data>
+  <data name="Opt.SearchHighlights.Confirm" xml:space="preserve">
+    <value>是否为此电脑上的所有人关闭搜索亮点？必应图片和热门搜索将从搜索框中移除。需要管理员权限。</value>
+  </data>
+  <data name="Opt.OfficeStart.StepLose" xml:space="preserve">
+    <value>将不再显示开始屏幕中的模板和最近文件列表；但仍可在“文件 &gt; 打开”中找到最近文件，在“文件 &gt; 新建”中找到模板。</value>
+  </data>
+  <data name="Opt.OfficeStart.StepApplies" xml:space="preserve">
+    <value>适用于运行此应用的 Windows 账户。下次打开各个应用时生效。</value>
+  </data>
+  <data name="Opt.OfficeStart.StepUndo" xml:space="preserve">
+    <value>撤销可恢复开始屏幕。</value>
+  </data>
+  <data name="Opt.OfficeStart.Confirm" xml:space="preserve">
+    <value>是否在 {0} 中跳过开始屏幕？它们将直接打开空白文档。撤销可恢复开始屏幕。</value>
+  </data>
+  <data name="Opt.OfficeStart.Note" xml:space="preserve">
+    <value>下次打开 Word、Excel 或 PowerPoint 时生效。</value>
+  </data>
+  <data name="Opt.Printer.StepDialog" xml:space="preserve">
+    <value>打印对话框将默认选中 {0}：需要纸质打印时，请从打印机列表中选择“{1}”。如果不选择而直接按 Ctrl+P &gt; 打印，将保存为 PDF 而不是打印。</value>
+  </data>
+  <data name="Opt.Printer.StepApplies" xml:space="preserve">
+    <value>适用于运行此应用的 Windows 账户。下次打开 Word 或 Excel 时生效。</value>
+  </data>
+  <data name="Opt.Printer.Note" xml:space="preserve">
+    <value>下次打开 Word 或 Excel 时生效。</value>
+  </data>
+  <data name="Opt.Printer.Confirm" xml:space="preserve">
+    <value>是否将 {0} 设为默认打印机？以后需要纸质打印时，您必须在打印对话框中选择“{1}”。撤销可切换回原设置。</value>
+  </data>
+  <data name="Opt.OfficeExtras.StepGoesAway" xml:space="preserve">
+    <value>将会停用的功能：插入联机图片、联机视频和 3D 模型、智能查找和研究员、Excel 中的三维地图和地图图表、PowerPoint 快速入门、Outlook 日历中的天气，以及从 Office 应用商店获取加载项（来自商店的加载项可能会停止工作）。相关按钮会变灰或显示提示消息。</value>
+  </data>
+  <data name="Opt.OfficeExtras.StepKeepsWorking" xml:space="preserve">
+    <value>仍可正常使用的功能：在 OneDrive 和 SharePoint 上打开和保存文件、与他人共同创作、Outlook 邮件、设计器、听写、翻译和拼写检查。Copilot 不受此影响。</value>
+  </data>
+  <data name="Opt.OfficeExtras.StepApplies" xml:space="preserve">
+    <value>适用于运行此应用的 Windows 账户。下次打开各个 Office 应用时生效。</value>
+  </data>
+  <data name="Opt.OfficeExtras.Note" xml:space="preserve">
+    <value>下次打开各个 Office 应用时生效。</value>
+  </data>
+  <data name="Opt.OfficeExtras.Confirm" xml:space="preserve">
+    <value>是否为此账户关闭 Office 的可选联机附加功能？联机图片、智能查找、Outlook 天气和加载项 Office 应用商店将不可用；OneDrive、SharePoint 和共同创作仍可正常工作。撤销可将其恢复。</value>
+  </data>
+  <data name="Opt.BrowserExt.StepManaged" xml:space="preserve">
+    <value>{0} 会在其菜单和设置中显示“由你的组织管理”。这仅针对此屏蔽列表，{0} 的其他任何内容均不受管理。</value>
+  </data>
+  <data name="Opt.BrowserExt.StepUndo" xml:space="preserve">
+    <value>撤销会移除屏蔽列表条目，{0} 会自动重新开启 {1}（如果未自动开启，请从商店重新安装）。</value>
+  </data>
+  <data name="Opt.BrowserExt.Confirm" xml:space="preserve">
+    <value>是否为此电脑上的所有人关闭 {1} 中的 {0}？在您撤销前无法重新安装它，且 {1} 会显示“由你的组织管理”。需要管理员权限。</value>
+  </data>
+  <data name="Opt.BrowserExt.Note" xml:space="preserve">
+    <value>在一分钟内或下次启动 {0} 时生效。</value>
+  </data>
+  <data name="Opt.Svc.MemUnknown" xml:space="preserve">
+    <value>无法读取其内存使用情况。</value>
+  </data>
+  <data name="Opt.Svc.MemShared" xml:space="preserve">
+    <value>它与 {0} 在共享进程中运行（共占用 {1}），因此无法精确测量其单独占用的内存。</value>
+  </data>
+  <data name="Opt.Svc.SharedNote" xml:space="preserve">
+    <value>共享进程：停止它可能几乎看不到可用内存的变化。</value>
+  </data>
+  <data name="Opt.Service.ScanError" xml:space="preserve">
+    <value>无法读取此电脑上正在占用内存的项目。</value>
+  </data>
+  <data name="Opt.Service.StorageScanError" xml:space="preserve">
+    <value>无法测量此电脑上的缓存和残留文件。</value>
+  </data>
+  <data name="Opt.OfficeStart.Undone" xml:space="preserve">
+    <value>{0} 中的开始屏幕已恢复。下次打开各个应用时生效。</value>
+  </data>
+  <data name="Opt.OfficeExtras.Undone" xml:space="preserve">
+    <value>此账户的 Office 可选联机附加功能已恢复。下次打开各个 Office 应用时生效。</value>
+  </data>
+  <data name="Opt.App.SilentInstallsUndone" xml:space="preserve">
+    <value>Windows 可能会再次安装推广应用并显示建议。</value>
+  </data>
+  <data name="Opt.Service.CantUndo" xml:space="preserve">
+    <value>无法从此处撤销此更改。</value>
+  </data>
+  <data name="Opt.Service.UndoDenied" xml:space="preserve">
+    <value>Windows 不允许撤销该更改。</value>
+  </data>
+  <data name="Opt.Service.OpenedSettings" xml:space="preserve">
+    <value>已在此电脑上打开设置页面。</value>
+  </data>
+  <data name="Opt.OfficeStart.AlreadyOff" xml:space="preserve">
+    <value>Office 开始屏幕已处于关闭状态。</value>
+  </data>
+  <data name="Opt.OfficeStart.NotKept" xml:space="preserve">
+    <value>Windows 未保留 {0} 的开始屏幕设置（您的组织可能在管理 Office 设置）。未做任何更改。</value>
+  </data>
+  <data name="Opt.Printer.NotNetworkAnymore" xml:space="preserve">
+    <value>默认打印机已不再是网络打印机；未做任何更改。</value>
+  </data>
+  <data name="Opt.Printer.ChangeManageOff" xml:space="preserve">
+    <value>已为此账户关闭“让 Windows 管理默认打印机”（原 LegacyDefaultPrinterMode 为 {0}）</value>
+  </data>
+  <data name="Opt.Printer.ModeNotKept" xml:space="preserve">
+    <value>Windows 未保留默认打印机设置（您的组织可能在管理打印机）。未做任何更改。</value>
+  </data>
+  <data name="Opt.Printer.PdfNotSet" xml:space="preserve">
+    <value>Windows 未将 {0} 设为默认打印机（您的组织可能在管理打印机）。未做任何更改。</value>
+  </data>
+  <data name="Opt.Printer.ChangeSetPdf" xml:space="preserve">
+    <value>已为此账户将默认打印机设为 {0}（原为“{1}”）</value>
+  </data>
+  <data name="Opt.Printer.UndoManageFailed" xml:space="preserve">
+    <value> 但未能恢复“让 Windows 管理默认打印机”设置。</value>
+  </data>
+  <data name="Opt.Printer.UndoManageRestored" xml:space="preserve">
+    <value> “让 Windows 管理默认打印机”设置已恢复原状。</value>
+  </data>
+  <data name="Opt.OfficeExtras.AlreadyOff" xml:space="preserve">
+    <value>Office 的可选联机附加功能已关闭，或由您的组织管理。</value>
+  </data>
+  <data name="Opt.OfficeExtras.ChangeOff" xml:space="preserve">
+    <value>已为此账户关闭 Office 可选连接体验（原为 {0}）</value>
+  </data>
+  <data name="Opt.OfficeExtras.NotKept" xml:space="preserve">
+    <value>Windows 未保留 Office 设置（您的组织可能在管理 Office 设置）。未做任何更改。</value>
+  </data>
+  <data name="Opt.OfficeExtras.Done" xml:space="preserve">
+    <value>已为此账户关闭 Office 的可选联机附加功能（联机图片、智能查找、Outlook 天气、加载项 Office 应用商店）。OneDrive、SharePoint 和共同创作仍可正常工作。下次打开各个 Office 应用时生效。</value>
+  </data>
+  <data name="Opt.Hibernate.AlreadyReduced" xml:space="preserve">
+    <value>休眠文件已缩小或已关闭。</value>
+  </data>
+  <data name="Opt.Hibernate.NotShrunk" xml:space="preserve">
+    <value>Windows 未缩小休眠文件；未做任何更改。</value>
+  </data>
+  <data name="Opt.Hibernate.ChangeShrunk" xml:space="preserve">
+    <value>休眠文件 (hiberfil.sys) 已缩小为快速启动大小（原为完整大小）</value>
+  </data>
+  <data name="Opt.PageFile.OriginalNotRecorded" xml:space="preserve">
+    <value>未记录原始分页文件大小。</value>
+  </data>
+  <data name="Opt.PageFile.InvalidSize" xml:space="preserve">
+    <value>请求的分页文件大小无效。</value>
+  </data>
+  <data name="Opt.PageFile.NotEnoughSpace" xml:space="preserve">
+    <value>{0} 上的可用空间不足，无法安全增大分页文件。</value>
+  </data>
+  <data name="Opt.PageFile.Increased" xml:space="preserve">
+    <value>已将 {2} 上的分页文件设置为 {0}–{1} GB。下次重启后生效。</value>
+  </data>
+  <data name="Opt.FastStartup.Unavailable" xml:space="preserve">
+    <value>此处无法控制快速启动。</value>
+  </data>
+  <data name="Opt.Svc.ManualOnlyOffered" xml:space="preserve">
+    <value>此服务仅提供“仅在需要时启动”（手动）选项。</value>
+  </data>
+  <data name="Opt.Wsl.NotIdle" xml:space="preserve">
+    <value>WSL 未在运行，或 Linux 当前正在使用中。</value>
+  </data>
+  <data name="Opt.Wsl.BusyNow" xml:space="preserve">
+    <value>Linux 当前正在使用中 ({0})，因此保持 WSL 运行。</value>
+  </data>
+  <data name="Opt.Svc.NotListed" xml:space="preserve">
+    <value>该服务已不在列表中。</value>
+  </data>
+  <data name="Opt.CloseApp.IsService" xml:space="preserve">
+    <value>那是后台服务，而不是应用。</value>
+  </data>
+  <data name="Opt.Startup.NotListed" xml:space="preserve">
+    <value>该启动应用已不在列表中。</value>
+  </data>
+  <data name="Opt.Store.ReinstallFailed" xml:space="preserve">
+    <value>无法自动重新安装 {0} — 请从 Microsoft Store 重新安装。</value>
+  </data>
+  <data name="Opt.Store.NotAllowed" xml:space="preserve">
+    <value>此工具不负责重新安装该应用，因此保持原样。如有需要，请从 Microsoft Store 重新安装。</value>
+  </data>
+  <data name="Opt.Store.NotShownInstalled" xml:space="preserve">
+    <value>之后 Windows 未显示其已安装</value>
+  </data>
+  <data name="Opt.Store.MayGoAgain" xml:space="preserve">
+    <value>下次更新后，Windows 可能会再次将其移除。</value>
+  </data>
+  <data name="Opt.Undo.RegDenied" xml:space="preserve">
+    <value>Windows 不允许重新开启 {0}（您的组织可能在管理它）。</value>
+  </data>
+  <data name="Opt.Widgets.PolicyBlocked" xml:space="preserve">
+    <value>此版本的 Windows 阻止了小组件策略（User Choice Protection），因此未做任何更改。请改从“设置 &gt; 个性化 &gt; 任务栏”中隐藏小组件。</value>
+  </data>
+  <data name="Opt.Widgets.PolicyNotKept" xml:space="preserve">
+    <value>Windows 未保留小组件策略 {0}</value>
+  </data>
+  <data name="Opt.SearchHighlights.PolicyNotKept" xml:space="preserve">
+    <value>Windows 未保留搜索亮点策略 {0}</value>
+  </data>
+  <data name="Opt.Wsl.Title" xml:space="preserve">
+    <value>关闭空闲的 Linux (WSL) 虚拟机</value>
+  </data>
+  <data name="Opt.Wsl.Why" xml:space="preserve">
+    <value>适用于 Linux 的 Windows 子系统将其虚拟机 (vmmemWSL) 保留在内存中：当前占用 {0}，且此电脑上似乎没有任何程序在使用 Linux（未打开 WSL 窗口或终端、Docker 或 VS Code 连接）。</value>
+  </data>
+  <data name="Opt.Wsl.StepClaude" xml:space="preserve">
+    <value>Claude Desktop 会为部分 Claude 功能运行自己的 Linux 虚拟机（通常显示为 vmmem，独立于 WSL）。如果 Claude、Claude Code 或 Codex 正在此电脑上执行使用 Linux 的任务，关闭操作会中断该任务直到重新启动。请先等待其完成。</value>
+  </data>
+  <data name="Opt.Wsl.StepUndo" xml:space="preserve">
+    <value>无需撤销：下次打开或有应用使用时，Linux 会自动重新启动（首次启动需要几秒钟）。</value>
+  </data>
+  <data name="Opt.Wsl.Note" xml:space="preserve">
+    <value>请勿在使用 Linux、Docker 或 AI 编程任务时执行此操作。</value>
+  </data>
 </root>

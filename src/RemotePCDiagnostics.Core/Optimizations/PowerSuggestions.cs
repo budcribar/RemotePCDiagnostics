@@ -12,14 +12,14 @@ internal sealed class PowerSuggestions(SuggestionContext c)
     /// <summary>powercfg /h /type reduced, then reads it back. Journals "full" so Undo all can put the full file back.</summary>
     internal async Task<ActionOutcome> ReduceHibernateFileAsync(MemorySuggestion s, CancellationToken ct)
     {
-        if (c.Snapshot?.Hibernate is not { OfferReduce: true } before) return new(false, "The hibernation file is already reduced or turned off.");
+        if (c.Snapshot?.Hibernate is not { OfferReduce: true } before) return new(false, Localization.CoreText.L("Opt.Hibernate.AlreadyReduced"));
         var values = Hibernation.RecordValues(c.Sys, c.Logger); // HiberFileType / HibernateEnabled: undo removes the ones powercfg adds
         var r = await c.Sys.SetHibernateTypeAsync(true, ct).ConfigureAwait(false);
         if (!r.Success) return r;
         var after = c.Sys.ReadHibernate();
-        if (after?.Reduced == false) return new(false, "Windows didn't shrink the hibernation file; nothing was changed.");
+        if (after?.Reduced == false) return new(false, Localization.CoreText.L("Opt.Hibernate.NotShrunk"));
         c.AddUndo(new(s.Id, "Hibernation file", MemoryActionType.ReduceHibernateFile, "", "full", PreviousExtra: values));
-        c.Journal(ChangeKind.HiberFileType, "", "full", "Hibernation file (hiberfil.sys) shrunk to the Fast Startup size (was full size)", extra: values);
+        c.Journal(ChangeKind.HiberFileType, "", "full", Localization.CoreText.L("Opt.Hibernate.ChangeShrunk"), extra: values);
         var freedBytes = before.FileBytes is { } b && after?.FileBytes is { } a && b > a ? b - a : 0;
         var freed = freedBytes > 0 ? $" Freed {MemoryText.Size(freedBytes)} on the system drive." : "";
         return new(true, "hiberfil.sys now holds only what Fast Startup needs." + freed + " Fast Startup still works; Hibernate is no longer in the power menu.", FreedDiskBytes: freedBytes);
@@ -47,7 +47,7 @@ internal sealed class PowerSuggestions(SuggestionContext c)
 
     internal async Task<ActionOutcome> UndoAutoManagePageFileAsync(UndoEntry u, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(u.Previous)) return new(false, "The original page file size wasn't recorded.");
+        if (string.IsNullOrWhiteSpace(u.Previous)) return new(false, Localization.CoreText.L("Opt.PageFile.OriginalNotRecorded"));
         var r = await c.Sys.RestorePageFileAsync(u.Previous, ct).ConfigureAwait(false);
         if (r.Success) try { c.JournalStore?.RemoveLatest(ChangeKind.PageFile, ""); } catch { }
         return r;
@@ -59,7 +59,7 @@ internal sealed class PowerSuggestions(SuggestionContext c)
         var parts = (a.Target ?? "").Split(':');
         if (parts.Length != 2 || !uint.TryParse(parts[0], out var initialMb) || !uint.TryParse(parts[1], out var maxMb)
             || initialMb < 4096 || maxMb < initialMb || maxMb > 131072)
-            return new(false, "The requested page file size isn't valid.");
+            return new(false, Localization.CoreText.L("Opt.PageFile.InvalidSize"));
 
         var root = Path.GetPathRoot(Environment.SystemDirectory);
         if (string.IsNullOrEmpty(root) || root.Length < 2 || root[1] != ':') root = @"C:\";
@@ -70,7 +70,7 @@ internal sealed class PowerSuggestions(SuggestionContext c)
             {
                 var neededBytes = ((long)initialMb + 10240L) * 1024L * 1024L;
                 if (drive.AvailableFreeSpace < neededBytes)
-                    return new(false, $"Not enough free space on {root} to increase the page file safely.");
+                    return new(false, Localization.CoreText.L("Opt.PageFile.NotEnoughSpace", root));
             }
         }
         catch { }
@@ -84,7 +84,7 @@ internal sealed class PowerSuggestions(SuggestionContext c)
         var maxGb = (int)Math.Round(maxMb / 1024.0);
         c.Journal(ChangeKind.PageFile, "", PageFileSettings.AutoMarker, $"Page file set to {initialGb}–{maxGb} GB (was managed by Windows)", restart: true);
         c.AddUndo(new(s.Id, "Page file size", MemoryActionType.IncreasePageFile, "", PageFileSettings.AutoMarker));
-        return new(true, $"Page file set to {initialGb}–{maxGb} GB on {root}. Takes effect after the next restart.");
+        return new(true, Localization.CoreText.L("Opt.PageFile.Increased", initialGb, maxGb, root));
     }
 
     internal async Task<ActionOutcome> UndoIncreasePageFileAsync(CancellationToken ct)
@@ -107,7 +107,7 @@ internal sealed class PowerSuggestions(SuggestionContext c)
 
     internal ActionOutcome UndoDisableFastStartup()
     {
-        if (c.Remediation is null) return new(false, "Fast Startup control isn't available from here.");
+        if (c.Remediation is null) return new(false, Localization.CoreText.L("Opt.FastStartup.Unavailable"));
         var r = c.Remediation.RestoreFastStartup(1);
         return new(r.Success, r.Message);
     }

@@ -14,7 +14,13 @@ namespace RemotePCDiagnostics.Core.Optimizations;
 /// <param name="Source">Where the ID was verified (store listing), for reviewers.</param>
 /// <param name="Why">One sentence for the card: what it does in the background.</param>
 /// <param name="Loses">What the client loses, e.g. "automatic coupon codes and PayPal Honey cash back".</param>
-public sealed record KnownExtension(string Id, string Name, IReadOnlyList<BrowserKind> Browsers, string Source, string Why, string Loses);
+public sealed record KnownExtension(string Id, string Name, IReadOnlyList<BrowserKind> Browsers, string Source, string Why, string Loses)
+{
+    private readonly string _why = Why;
+    private readonly string _loses = Loses;
+    public string Why { get => _why.StartsWith("Opt.", StringComparison.Ordinal) ? Localization.CoreText.L(_why) : _why; init => _why = value; }
+    public string Loses { get => _loses.StartsWith("Opt.", StringComparison.Ordinal) ? Localization.CoreText.L(_loses) : _loses; init => _loses = value; }
+}
 
 /// <summary>An allowlisted extension found installed in one browser, with the profiles it's in.</summary>
 /// <param name="Profiles">Display names of the profiles (from Local State; the folder name when it has none).</param>
@@ -48,17 +54,17 @@ public static class BrowserExtensions
     public static readonly IReadOnlyList<KnownExtension> Allowlist =
     [
         new("bmnlcjabgnpnenekpadlanbbkooimhnj", "PayPal Honey", Both, "Chrome Web Store: chrome.google.com/webstore/detail/bmnlcjabgnpnenekpadlanbbkooimhnj",
-            "It's a coupon and cash-back add-on that runs on every shopping page you open.",
+            "Opt.BrowserExt.HoneyWhy",
             "automatic coupon codes and PayPal Honey cash back"),
         new("amnbcmdbanbkjhnfoeceemmmdiepnbpp", "PayPal Honey", [BrowserKind.Edge], "Edge Add-ons: microsoftedge.microsoft.com/addons/detail/honey/amnbcmdbanbkjhnfoeceemmmdiepnbpp",
-            "It's a coupon and cash-back add-on that runs on every shopping page you open.",
+            "Opt.BrowserExt.HoneyWhy",
             "automatic coupon codes and PayPal Honey cash back"),
         new("lklfbkdigihjaaeamncibechhgalldgl", "MSN New Tab", Both, "Chrome Web Store: chrome.google.com/webstore/detail/msn-new-tab/lklfbkdigihjaaeamncibechhgalldgl (Microsoft Corporation)",
-            "It replaces the new tab page with an MSN news and ads feed that loads every time a tab opens.",
+            "Opt.BrowserExt.MsnNewTabWhy",
             "the MSN news page on new tabs (you get the browser's normal new tab page)"),
         new("pbjikboenpfhbbejgkoklgkhjpfogcam", "Amazon Assistant", Both, "Chrome Web Store: Amazon Assistant for Chrome (pbjikboenpfhbbejgkoklgkhjpfogcam)",
-            "Amazon has discontinued it, so it no longer gets updates, but it still runs on the pages you visit.",
-            "Amazon price comparisons and deal pop-ups"),
+            "Opt.BrowserExt.AmazonAssistantWhy",
+            "Opt.BrowserExt.AmazonAssistantLoses"),
     ];
 
     /// <summary>The allowlisted extension with this ID for this browser, or null (never blocked then).</summary>
@@ -181,7 +187,7 @@ public static class BrowserExtensions
     public static (bool Ok, string Message) RemoveBlock(IMemorySystem sys, string? target, string? valueName, string? createdKey = null, ILogger? log = null)
     {
         if (!TryParseTarget(target, out var browser, out var id) || Known(browser, id) is not { } known)
-            return (false, "That extension isn't one this app blocks, so the browser's list was left as is.");
+            return (false, Localization.CoreText.L("Opt.BrowserExt.NotAllowed"));
         if (!IsEntryName(valueName)) return (false, "The blocklist entry wasn't recorded.");
         var label = BrowserPrefs.Label(browser);
         if (sys.ReadExtensionBlocklist(browser) is not { } list) return (false, $"Couldn't read {label}'s extension blocklist.");
@@ -191,12 +197,12 @@ public static class BrowserExtensions
                 ? (false, $"{known.Name} is still blocked in {label} by an entry this app didn't add (your organization may manage it); left as is.")
                 : Cleaned((true, $"{known.Name} wasn't blocked in {label} any more."));
         if (HasEntriesAfter(list, valueName!))
-            return (false, $"Another extension was added to {label}'s blocklist after {known.Name}. Undo the extensions blocked later first; this app never renumbers the list.");
+            return (false, Localization.CoreText.L("Opt.BrowserExt.LaterEntryExists", label, known.Name));
         sys.RemoveExtensionBlock(browser, valueName!, id);
         var after = sys.ReadExtensionBlocklist(browser);
         return after is not null && !after.Any(e => e.Name == valueName)
             ? Cleaned((true, $"{known.Name} is allowed in {label} again; the browser turns it back on by itself (if it doesn't, reinstall it from the store)."))
-            : (false, $"Windows didn't remove {known.Name} from {label}'s blocklist (administrator rights needed).");
+            : (false, Localization.CoreText.L("Opt.BrowserExt.RemoveDenied", known.Name, label));
 
         (bool, string) Cleaned((bool, string) result)
         {

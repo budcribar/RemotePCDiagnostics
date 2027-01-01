@@ -76,7 +76,7 @@ internal sealed class SuggestionContext(IMemorySystem sys, IChangeJournal? journ
         }
     }
 
-    public const string PolicyRefused = "(administrator rights needed, or your organization manages this setting). Nothing was changed.";
+    public static string PolicyRefused => Localization.CoreText.L("Opt.PolicyRefused");
 
     /// <summary>Per-item undo: restores every value this click changed (allowlisted only) and drops their journal records.</summary>
     public ActionOutcome UndoRegistry(UndoEntry u, string? done = null)
@@ -103,6 +103,6 @@ internal sealed class SuggestionContext(IMemorySystem sys, IChangeJournal? journ
             AddUndo(u with { Previous = RegistryUndo.Encode(remaining) });
         return remaining.Count == 0
             ? new(true, done ?? Localization.CoreText.L("Undo.TurnedBackOn", u.Label))
-            : new(false, agent ?? $"Windows didn't allow turning {u.Label} back on (your organization may manage it).");
+            : new(false, agent ?? Localization.CoreText.L("Opt.Undo.RegDenied", u.Label));
     }
 }

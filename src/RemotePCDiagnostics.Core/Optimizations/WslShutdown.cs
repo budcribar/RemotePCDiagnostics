@@ -37,13 +37,13 @@ public static class WslShutdown
     public static MemorySuggestion? Suggest(MemorySnapshot s)
     {
         if (IdleVm(s) is not { } vm) return null;
-        return new("wsl-shutdown", "Shut down the idle Linux (WSL) virtual machine",
-            $"Windows Subsystem for Linux keeps its virtual machine (vmmemWSL) in memory: it's using {MemoryText.Size(vm.MemoryBytes)} right now, and nothing on this PC looks like it's using Linux (no WSL window or terminal, Docker or VS Code connection is open).",
+        return new("wsl-shutdown", Localization.CoreText.L("Opt.Wsl.Title"),
+            Localization.CoreText.L("Opt.Wsl.Why", MemoryText.Size(vm.MemoryBytes)),
             vm.MemoryBytes, SuggestionRisk.Medium, SuggestionKind.Automated,
             ["Runs \"wsl --shutdown\": closes every running Linux distribution and anything still running inside them (background jobs, servers, Docker containers).",
-             "Claude Desktop runs its own Linux virtual machine for some Claude features (it normally shows as vmmem, separate from WSL). If Claude, Claude Code or Codex is working on a task that uses Linux on this PC, shutting down interrupts that task until it starts again. Let it finish first.",
-             "Nothing to undo: Linux starts again the next time it's opened or an app uses it (the first start takes a few seconds)."],
+             Localization.CoreText.L("Opt.Wsl.StepClaude"),
+             Localization.CoreText.L("Opt.Wsl.StepUndo")],
             [new(MemoryActionType.ShutdownWsl, "wsl", "Shut down WSL", Confirm)],
-            "Developer tools", "Don't use this while Linux, Docker or an AI coding task is in use.");
+            "Developer tools", Localization.CoreText.L("Opt.Wsl.Note"));
     }
 }

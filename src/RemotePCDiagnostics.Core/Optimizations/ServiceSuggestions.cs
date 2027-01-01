@@ -13,7 +13,7 @@ internal sealed class ServiceSuggestions(SuggestionContext c)
     /// </summary>
     internal ActionOutcome SetAiVmServiceManual(MemorySuggestion s, MemoryAction a, ServiceInfo info, string original, string? delayed)
     {
-        if (a.Type != MemoryActionType.SetServiceManual) return new(false, "Only \"start only when needed\" (Manual) is offered for this service.");
+        if (a.Type != MemoryActionType.SetServiceManual) return new(false, Localization.CoreText.L("Opt.Svc.ManualOnlyOffered"));
         if (original is not ("Automatic" or "AutomaticDelayed")) return new(true, $"{info.Label} already starts only when needed ({original}).");
         c.Sys.SetServiceStartType(info.Name, "Manual");
         string after;
@@ -31,11 +31,11 @@ internal sealed class ServiceSuggestions(SuggestionContext c)
     /// </summary>
     internal async Task<ActionOutcome> ShutdownWslAsync(CancellationToken ct)
     {
-        if (c.Snapshot is not { } snap || WslShutdown.IdleVm(snap) is null) return new(false, "WSL isn't running, or Linux is in use now.");
+        if (c.Snapshot is not { } snap || WslShutdown.IdleVm(snap) is null) return new(false, Localization.CoreText.L("Opt.Wsl.NotIdle"));
         IReadOnlyList<string>? names = null;
         try { names = c.Sys.RunningProcessNames(); } catch (Exception ex) when (ex is not OperationCanceledException) { c.Log("process list: " + ex.Message); }
         var busy = (names ?? []).Where(WslShutdown.IsBusyName).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-        if (busy.Count > 0) return new(false, $"Linux is in use now ({string.Join(", ", busy)}), so WSL was left running.");
+        if (busy.Count > 0) return new(false, Localization.CoreText.L("Opt.Wsl.BusyNow", string.Join(", ", busy)));
         var cmd = MemoryCommandAllowlist.WslShutdown;
         if (!MemoryCommandAllowlist.IsAllowed(cmd.FileName, cmd.Arguments)) return new(false, "Not allowed.");
         return await c.Sys.RunCommandAsync(cmd.FileName, cmd.Arguments, ct).ConfigureAwait(false);
@@ -45,7 +45,7 @@ internal sealed class ServiceSuggestions(SuggestionContext c)
     internal async Task<ActionOutcome> ChangeServiceAsync(MemorySuggestion s, MemoryAction a, CancellationToken ct)
     {
         var info = c.Snapshot?.Services?.FirstOrDefault(x => x.Info.Name.Equals(a.Target, StringComparison.OrdinalIgnoreCase))?.Info;
-        if (info is null) return new(false, "That service is no longer listed.");
+        if (info is null) return new(false, Localization.CoreText.L("Opt.Svc.NotListed"));
         if (ServiceProtection.IsProtected(info.Name) || ServiceProtection.IsSelfComponent(info.Name) || MemorySuggestionEngine.CandidateFor(info) is null)
             return new(false, $"{info.Label} is protected and can't be changed from here.");
         if (a.Type == MemoryActionType.StopService)

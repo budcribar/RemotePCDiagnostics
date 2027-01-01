@@ -74,7 +74,13 @@ public static class MemoryCommandAllowlist
 
 /// <summary>A service that's often safe to stop on a laptop, with what it does and what you lose.</summary>
 /// <param name="DefaultOn">False = opt-in: the service workflow lists the fix unticked (the tech ticks it by hand).</param>
-public sealed record ServiceCandidate(string What, string Lose, bool OfferDisable = false, Func<MemorySnapshot, bool>? NeededWhen = null, bool DefaultOn = true, bool DisableInsteadOfManual = false);
+public sealed record ServiceCandidate(string What, string Lose, bool OfferDisable = false, Func<MemorySnapshot, bool>? NeededWhen = null, bool DefaultOn = true, bool DisableInsteadOfManual = false)
+{
+    private readonly string _what = What;
+    private readonly string _lose = Lose;
+    public string What { get => _what.StartsWith("Opt.", StringComparison.Ordinal) ? Localization.CoreText.L(_what) : _what; init => _what = value; }
+    public string Lose { get => _lose.StartsWith("Opt.", StringComparison.Ordinal) ? Localization.CoreText.L(_lose) : _lose; init => _lose = value; }
+}
 
 /// <summary>Pure rules: snapshot in, suggestions out (sorted by estimated saving).</summary>
 public static class MemorySuggestionEngine
@@ -137,7 +143,7 @@ public static class MemorySuggestionEngine
         ["Spooler"] = new("Print Spooler handles printing.", "You can't print until it's started again.", NeededWhen: s => s.Devices?.HasPrinter != false),
         ["Fax"] = new("Fax sends and receives faxes.", "Faxing from this PC.", OfferDisable: true),
         ["WSearch"] = new("Windows Search keeps an index of your files so Start-menu and File Explorer searches are fast. Offered only because this PC has 8 GB of memory or less and it's nearly full; once its index is built it usually uses only tens of MB, so the saving is small.",
-            "Start-menu and File Explorer searches get slower, and if classic Outlook is used on this PC later, its search becomes slow or incomplete (Outlook warns about it). Undo sets it back to its previous start type.",
+            "Opt.Svc.WSearchLose",
             NeededWhen: WSearchNeeded, DefaultOn: false),
         ["SysMain"] = new("SysMain (Superfetch) preloads apps you use often into memory.", "Apps may open a little slower right after startup."),
         ["DiagTrack"] = new("Connected User Experiences and Telemetry sends usage data to Microsoft.", "Nothing you'll notice.", OfferDisable: true),
@@ -170,13 +176,13 @@ public static class MemorySuggestionEngine
         ["SQLWriter"] = new("SQL Server VSS Writer (installed with Visual Studio LocalDB).", "Volume shadow copy backups of live SQL Server databases."),
         // Adobe: service names, not exe names (Acrobat's updater runs armsvc.exe but the service is AdobeARMservice).
         ["AdobeARMservice"] = new("Adobe Acrobat Update Service checks for Acrobat and Reader updates in the background.",
-            "Background update checks only: Acrobat and Reader still check for and install updates when they're opened."),
+            "Opt.Svc.AdobeArmLose"),
         ["AGSService"] = new("Adobe Genuine Software Integrity Service checks in the background that installed Adobe apps are licensed.",
-            "Nothing you'll notice: the licensing check happens when an Adobe app starts instead."),
+            "Opt.Svc.AdobeGenuineLose"),
         ["AGMService"] = new("Adobe Genuine Monitor Service watches installed Adobe apps for licensing in the background.",
-            "Nothing you'll notice: the licensing check happens when an Adobe app starts instead."),
+            "Opt.Svc.AdobeGenuineLose"),
         ["AdobeUpdateService"] = new("Adobe Update Service installs Creative Cloud app updates in the background.",
-            "Automatic Creative Cloud app updates until the Creative Cloud app is opened (it still updates apps from there)."),
+            "Opt.Svc.AdobeUpdateLose"),
     };
 
     /// <summary>Vendor updater/telemetry helper services matched by name fragment.</summary>
@@ -206,13 +212,13 @@ public static class MemorySuggestionEngine
         if (AiVmServices.Is(s.Name)) return AiVmServices.Candidate(s.Name);
         if (ServiceCandidates.TryGetValue(s.Name, out var c)) return c;
         if (IsVisualStudioCollector(s.Name))
-            return new("Visual Studio's diagnostics collector supports profiling and diagnostic data collection.",
+            return new("Opt.Svc.VsCollectorWhat",
                 Localization.CoreText.L("Service.VsCollectorEffect"));
         if (s.Name.StartsWith("TeamViewer", StringComparison.OrdinalIgnoreCase)) return ServiceCandidates["TeamViewer"];
         if (s.Name.Contains("ImController", StringComparison.OrdinalIgnoreCase))
             return new(
                 $"\"{s.Label}\" is a Lenovo Vantage system interface helper. Windows does not need it running in the background, and if only set to Manual it starts on demand and resets its own startup type back to Automatic.",
-                "Lenovo Vantage hardware settings and background update checks until you undo this.",
+                "Opt.Svc.ImControllerLose",
                 OfferDisable: true,
                 DisableInsteadOfManual: true);
         foreach (var (frag, what) in VendorServiceFragments)
@@ -221,7 +227,7 @@ public static class MemorySuggestionEngine
                 var needed = s.Label.Contains("Critical", StringComparison.OrdinalIgnoreCase)
                     ? " Despite \"Critical\" in its name, Windows and your hardware do not need it — only that vendor's app uses it, and it starts on demand when you open the app."
                     : " Windows does not need it running in the background; it starts on demand when the app is opened.";
-                return new($"\"{s.Label}\" is {what}.{needed} It checks for updates or sends usage data in the background.", "Automatic updates for that app until it's started again (the app can still update itself when opened).");
+                return new($"\"{s.Label}\" is {what}.{needed} It checks for updates or sends usage data in the background.", "Opt.Svc.VendorUpdaterLose");
             }
         return null;
     }
@@ -238,15 +244,12 @@ public static class MemorySuggestionEngine
         var usage = BrowserBackground.RunningInBackground(s, kind) ? s.App(BrowserPrefs.ProcessName(kind)) : null;
         var bg = BrowserBackground.BackgroundModeOn(b);
         var boost = BrowserBackground.StartupBoostChangeable(b);
-        var setting = kind == BrowserKind.Chrome
-            ? "\"Continue running background apps when Google Chrome is closed\" (Chrome settings > System)"
-            : "\"Continue running background extensions and apps when Microsoft Edge is closed\" (Edge settings > System and performance)";
+        var setting = Localization.CoreText.L(kind == BrowserKind.Chrome ? "Opt.BrowserBg.ChromeSetting" : "Opt.BrowserBg.EdgeSetting");
         var steps = new List<string>();
-        if (bg) steps.Add($"Turns off {setting}, for this Windows account.");
+        if (bg) steps.Add(Localization.CoreText.L("Opt.BrowserBg.StepTurnsOff", setting));
         if (boost)
-            steps.Add("Turns off Startup Boost for everyone on this PC (a Microsoft Edge policy), so Edge no longer starts in the background when you sign in. "
-                + "Because it's a policy, Edge will say \"Your browser is managed by your organization\" in its menu and settings; that's only this setting, nothing else is controlled.");
-        steps.Add($"Ends {name}'s background processes now, if it's running with no window open. An open {name} window is never closed; if one is open, close it and try again.");
+            steps.Add(Localization.CoreText.L("Opt.BrowserBg.StepStartupBoost"));
+        steps.Add(Localization.CoreText.L("Opt.BrowserBg.StepEndsProcesses", name));
         steps.Add($"{name} still works normally when you open it; it may take a second or two longer to open. Its extensions stop running once its windows are closed.");
         steps.Add("Undo turns " + (bg && boost ? "both" : "it") + " back on.");
         var now = usage is null ? "" : $" Right now it's using {MemoryText.Size(usage.MemoryBytes)} across {MemoryText.Plural(usage.Instances, "process", "processes")} with no window open.";
@@ -254,8 +257,8 @@ public static class MemorySuggestionEngine
             $"{main} is your default browser, but {name} keeps running in the background{(boost ? " (Startup Boost" + (bg ? " and background apps)" : ")") : "")} even though you don't use it.{now}",
             usage?.MemoryBytes, SuggestionRisk.Low, SuggestionKind.Automated, steps,
             [new(MemoryActionType.StopBrowserBackground, kind.ToString(), $"Stop {name} running in the background",
-                $"Stop {name} from running in the background? It still opens normally when you start it." + (boost ? " Needs administrator rights; Edge will show \"managed by your organization\"." : ""))],
-            "Browsers", "Takes full effect the next time you sign in.");
+                Localization.CoreText.L(boost ? "Opt.BrowserBg.ConfirmBoost" : "Opt.BrowserBg.ConfirmBase", name))],
+            "Browsers", Localization.CoreText.L("Opt.TakesEffectNextSignIn"));
     }
 
     public static IReadOnlyList<MemorySuggestion> Build(MemorySnapshot s)
@@ -284,14 +287,14 @@ public static class MemorySuggestionEngine
         if (devenv is not null && (devenv.MemoryBytes >= VsRestartBytes || devenv.RunningFor >= VsLongRun))
         {
             var ranFor = devenv.RunningFor is { } rf ? $" and has been open for {(int)rf.TotalHours} hours" : "";
-            list.Add(new("vs-restart", "Restart Visual Studio", $"Visual Studio is using {MemoryText.Size(devenv.MemoryBytes)}{ranFor}. It tends to grow over a long session; a restart gives memory back.",
+            list.Add(new("vs-restart", "Restart Visual Studio", Localization.CoreText.L("Opt.Vs.RestartWhy", MemoryText.Size(devenv.MemoryBytes), ranFor),
                 Math.Max(0, devenv.MemoryBytes - 600 * Mb), SuggestionRisk.Low, SuggestionKind.Guided,
                 ["Save your work (File > Save All)", "Close Visual Studio and open your solution again"], [], "Visual Studio"));
         }
         if (s.VisualStudio is { } vs && devenv is not null)
         {
             if (vs.LiveShareInstalled)
-                list.Add(new("vs-liveshare", "Turn off Live Share in Visual Studio", "Live Share is installed and loads its own background services when Visual Studio starts. If you don't co-edit with others, you don't need it.",
+                list.Add(new("vs-liveshare", Localization.CoreText.L("Opt.Vs.LiveShareTitle"), Localization.CoreText.L("Opt.Vs.LiveShareWhy"),
                     null, SuggestionRisk.Low, SuggestionKind.Guided,
                     ["In Visual Studio, open Extensions > Manage Extensions > Installed", "Find \"Live Share\" and click Disable", "Restart Visual Studio"], [], "Visual Studio"));
             var uniqueExts = vs.Extensions
@@ -300,7 +303,7 @@ public static class MemorySuggestionEngine
                 .ToList();
             var heavy = uniqueExts.Where(e => e.SizeBytes >= VsExtensionMinBytes).OrderByDescending(e => e.SizeBytes).Take(5).ToList();
             if (heavy.Count > 0)
-                list.Add(new("vs-extensions", "Turn off Visual Studio extensions you don't use",
+                list.Add(new("vs-extensions", Localization.CoreText.L("Opt.Vs.ExtensionsTitle"),
                     $"{MemoryText.Plural(uniqueExts.Count, "extension")} installed. Largest on disk: {string.Join(", ", heavy.Select(e => $"{e.Name} ({MemoryText.Size(e.SizeBytes)})"))}. Review large extensions you don't use; installed size does not measure their memory use.",
                     null, SuggestionRisk.Low, SuggestionKind.Guided,
                     ["In Visual Studio, open Extensions > Manage Extensions > Installed", "Click Disable on extensions you don't use (Disable is reversible; avoid Uninstall)", "Restart Visual Studio"], [], "Visual Studio"));
@@ -311,9 +314,9 @@ public static class MemorySuggestionEngine
         if (builds.Count > 0)
         {
             var bytes = builds.Sum(b => b.MemoryBytes);
-            list.Add(new("build-servers", "Shut down idle .NET build servers",
+            list.Add(new("build-servers", Localization.CoreText.L("Opt.BuildServers.Title"),
                 $"{string.Join(", ", builds.Select(b => $"{b.Name} ({MemoryText.Size(b.MemoryBytes)})"))} stay in memory after a build to make the next one faster.",
-                bytes, SuggestionRisk.Low, SuggestionKind.Automated, ["Runs \"dotnet build-server shutdown\". They start again on your next build."],
+                bytes, SuggestionRisk.Low, SuggestionKind.Automated, [Localization.CoreText.L("Opt.BuildServers.Step")],
                 [new(MemoryActionType.ShutdownBuildServers, "dotnet", "Shut down build servers")], "Developer tools", "Don't use this while a build is running."));
         }
 
@@ -325,8 +328,8 @@ public static class MemorySuggestionEngine
             var electron = ElectronApps.Contains(a.Name);
             var why = $"{a.Label} is using {MemoryText.Size(a.MemoryBytes)}" + (a.Instances > 1 ? $" across {MemoryText.Plural(a.Instances, "process", "processes")}." : ".");
             if (electron) why += " It runs its own copy of a web browser, so it uses a lot of memory even when idle.";
-            var steps = new List<string> { "Save your work in it first", "Close it from here or from its window" };
-            if (electron) steps.Add("In its settings, turn off \"Open at login\" / \"Run at startup\" and \"Hardware acceleration\" if you don't need them");
+            var steps = new List<string> { Localization.CoreText.L("Opt.CloseApp.StepSave"), Localization.CoreText.L("Opt.CloseApp.StepClose") };
+            if (electron) steps.Add(Localization.CoreText.L("Opt.CloseApp.StepElectron"));
             list.Add(new($"close-{a.Name}".ToLowerInvariant(), $"Close {a.Label}", why, a.MemoryBytes, SuggestionRisk.Medium, SuggestionKind.Automated, steps,
                 [new(MemoryActionType.CloseApp, a.Name, $"Close {a.Label}", $"Close {a.Label}? Unsaved work in it may be lost.")], "Close apps"));
         }
@@ -345,8 +348,8 @@ public static class MemorySuggestionEngine
                     + " You won't get Teams chat or call notifications until you open Teams. Undo turns it back on.";
             list.Add(new($"startup-{e.Name}".ToLowerInvariant(), Areas.RemediationPlan.WithoutQuestion(Localization.CoreText.L("Fix.Title.StopStartup", label)),
                 (app is null ? $"{label} is set to start every time you sign in." : $"{label} starts every time you sign in and is using {MemoryText.Size(app.MemoryBytes)} right now.") + helper,
-                app?.MemoryBytes, SuggestionRisk.Low, SuggestionKind.Automated, ["Same as Task Manager > Startup apps > Disable. Undo turns it back on."],
-                [new(MemoryActionType.DisableStartup, e.Name, "Don't start with Windows")], "Startup apps", "Takes effect the next time you sign in.", DefaultOn: !teams));
+                app?.MemoryBytes, SuggestionRisk.Low, SuggestionKind.Automated, [Localization.CoreText.L("Opt.Startup.Step")],
+                [new(MemoryActionType.DisableStartup, e.Name, "Don't start with Windows")], "Startup apps", Localization.CoreText.L("Opt.TakesEffectNextSignIn"), DefaultOn: !teams));
         }
 
         // Fast Startup / uptime.
@@ -359,15 +362,15 @@ public static class MemorySuggestionEngine
             var restartActions = new List<MemoryAction>
             {
                 new(MemoryActionType.RestartPc, "", "Restart in 60 seconds",
-                    "Restart this PC in 60 seconds? Windows warns the person at the PC first; unsaved work in open apps may be lost. This app reopens after sign-in."),
+                    Localization.CoreText.L("Opt.Restart.Confirm")),
             };
             if (s.FastStartup == true)
                 restartActions.Add(new(MemoryActionType.DisableFastStartup, "", "Turn off Fast Startup",
-                    "Turn off Fast Startup? Every Shut down will then fully reset Windows (startup takes a few seconds longer). Needs administrator rights."));
-            list.Add(new("restart", "Restart the PC (Restart, not Shut down)", $"Windows has been running for {(hours >= 48 ? $"{hours / 24} days" : $"{hours} hours")}.{fs} A restart clears leaked memory and leftover background processes.",
+                    Localization.CoreText.L("Opt.FastStartup.Confirm")));
+            list.Add(new("restart", Localization.CoreText.L("Opt.Restart.Title"), $"Windows has been running for {(hours >= 48 ? $"{hours / 24} days" : $"{hours} hours")}.{fs} A restart clears leaked memory and leftover background processes.",
                 null, SuggestionRisk.Medium, SuggestionKind.Automated,
                 ["Save work in open apps first", "The restart is scheduled with a 60-second warning and can be cancelled from the Remediation actions"], restartActions, "Windows",
-                s.FastStartup == true ? "Turning off Fast Startup is a PC-wide power setting; Restart alone already clears memory." : null));
+                s.FastStartup == true ? Localization.CoreText.L("Opt.Restart.NoteFastStartup") : null));
         }
 
         // Info: memory pressure.
@@ -396,7 +399,7 @@ public static class MemorySuggestionEngine
                     null, SuggestionRisk.Low, SuggestionKind.Automated,
                     ["Closing apps is the fastest fix", "Letting Windows manage the page file lets it grow when needed (takes effect after a restart)"],
                     [new(MemoryActionType.AutoManagePageFile, "", "Let Windows manage the page file",
-                        "Let Windows manage the page file size? Takes effect after the next restart. The current custom size isn't kept. Needs administrator rights.")],
+                        Localization.CoreText.L("Opt.PageFile.AutoConfirm"))],
                     "Windows"));
             }
             else
@@ -407,22 +410,22 @@ public static class MemorySuggestionEngine
                 var maxMb = Math.Clamp(Math.Max(ramMb * 2, initialMb + 8192), 16384u, 65536u);
                 var initialGb = (int)Math.Round(initialMb / 1024.0);
                 var maxGb = (int)Math.Round(maxMb / 1024.0);
-                list.Add(new("commit", "Page file is under pressure", $"Committed memory is {MemoryText.Size(cb)} of a {MemoryText.Size(cl)} limit ({(int)(100.0 * cb / cl)}%). Apps may fail to start if it fills up.",
+                list.Add(new("commit", "Page file is under pressure", Localization.CoreText.L("Opt.PageFile.CommitDetail", MemoryText.Size(cb), MemoryText.Size(cl), (int)(100.0 * cb / cl)),
                     null, SuggestionRisk.Low, SuggestionKind.Automated,
                     ["Closing apps is the fastest fix", $"Setting a larger page file ({initialGb}–{maxGb} GB on the system drive) raises the commit limit (takes effect after a restart)", "Undo returns the page file to Windows-managed."],
                     [new(MemoryActionType.IncreasePageFile, $"{initialMb}:{maxMb}", $"Increase page file ({initialGb}–{maxGb} GB)",
-                        $"Set the system drive page file to {initialGb}–{maxGb} GB? Takes effect after the next restart. Undo returns it to Windows-managed. Needs administrator rights.")],
-                    "Windows", "Takes effect after the next restart."));
+                        Localization.CoreText.L("Opt.PageFile.IncreaseConfirm", initialGb, maxGb))],
+                    "Windows", Localization.CoreText.L("Opt.TakesEffectRestart")));
             }
         }
         if (s.App("Memory Compression") is { } mc && mc.MemoryBytes >= 500 * Mb)
-            list.Add(new("compression", "Windows is compressing memory", $"Windows has compressed {MemoryText.Size(mc.MemoryBytes)} of memory. It does this to fit more into RAM when memory runs low. Nothing needs fixing, but if the PC feels slow, closing apps you aren't using or adding more RAM will help.",
+            list.Add(new("compression", "Windows is compressing memory", Localization.CoreText.L("Opt.Compression.Why", MemoryText.Size(mc.MemoryBytes)),
                 null, SuggestionRisk.Low, SuggestionKind.Info, [], [], "Windows"));
 
         // Low priority Windows extras.
         if (m.TotalBytes > 0 && m.UsedPercent >= 70 && s.TransparencyOn != false)
-            list.Add(new("transparency", Localization.CoreText.L("Fix.Title.TurnOffTransparency"), "Transparency and animation effects use a little extra graphics memory. A small saving, but free.",
-                null, SuggestionRisk.Low, SuggestionKind.Automated, ["Same as Settings > Personalization > Colors > Transparency effects: Off (this account only). Undo turns it back on."],
+            list.Add(new("transparency", Localization.CoreText.L("Fix.Title.TurnOffTransparency"), Localization.CoreText.L("Opt.Transparency.Why"),
+                null, SuggestionRisk.Low, SuggestionKind.Automated, [Localization.CoreText.L("Opt.Transparency.Step")],
                 [new(MemoryActionType.DisableTransparency, "", "Turn off transparency"),
                  new(MemoryActionType.OpenSettings, "ms-settings:personalization-colors", "Open Colors settings")], "Windows extras"));
         // Hibernation file: Fast Startup needs only about half of a full hiberfil.sys.
@@ -432,15 +435,15 @@ public static class MemorySuggestionEngine
             var steps = new List<string>
             {
                 "Runs \"powercfg /h /type reduced\": hiberfil.sys keeps only what Fast Startup needs (about 20% of RAM instead of about 40%).",
-                "Fast Startup keeps working. Hibernate (and hybrid sleep) is no longer available.",
+                Localization.CoreText.L("Opt.Hibernate.StepFastStartup"),
             };
-            if (laptop) steps.Add("On a laptop: when the battery runs critically low Windows shuts down instead of hibernating, so unsaved work is lost, and it won't switch from sleep to hibernate to save battery.");
-            steps.Add("Undo makes it full size again (powercfg /h /type full).");
+            if (laptop) steps.Add(Localization.CoreText.L("Opt.Hibernate.StepLaptop"));
+            steps.Add(Localization.CoreText.L("Opt.Hibernate.StepUndo"));
             list.Add(new("hiberfile-reduced", Localization.CoreText.L("Fix.Title.ShrinkHibernateFile"),
-                $"Windows keeps {MemoryText.Size(hib.FileBytes!.Value)} on the system drive for hibernation. Fast Startup only needs about half of that, so about {MemoryText.Size(hib.EstimatedSavingBytes!.Value)} of disk space can be freed.",
+                Localization.CoreText.L("Opt.Hibernate.Why", MemoryText.Size(hib.FileBytes!.Value), MemoryText.Size(hib.EstimatedSavingBytes!.Value)),
                 null, laptop ? SuggestionRisk.Medium : SuggestionRisk.Low, SuggestionKind.Automated, steps,
                 [new(MemoryActionType.ReduceHibernateFile, "", "Shrink hiberfil.sys",
-                    "Shrink hiberfil.sys? Hibernate won't be available until you undo this. Needs administrator rights.")],
+                    Localization.CoreText.L("Opt.Hibernate.Confirm"))],
                 "Storage", "Frees the space right away.", hib.DefaultOn, SavingText: $"~{MemoryText.Size(hib.EstimatedSavingBytes!.Value)} disk"));
         }
         if (WindowsFeeds.OfferWidgets(s))
@@ -449,31 +452,31 @@ public static class MemorySuggestionEngine
             var bytes = running.Sum(x => x.MemoryBytes);
             var now = running.Count > 0 ? $" Right now its processes use {MemoryText.Size(bytes)}, plus the hidden web views they run." : "";
             list.Add(new("widgets", Localization.CoreText.L("Fix.Title.TurnOffWidgets"),
-                $"The Widgets board on the taskbar (weather, news and the Microsoft Start feed) keeps running in the background even if it's never opened.{now}",
+                Localization.CoreText.L("Opt.Widgets.Why", now),
                 running.Count > 0 ? bytes : null, SuggestionRisk.Low, SuggestionKind.Automated,
                 ["Turns off the Widgets board on the taskbar for everyone on this PC (a Windows policy). You lose the weather and news panel and Win+W.",
-                 "Ends the running Widgets processes, so their memory is freed now.",
-                 "Undo turns it back on. Takes full effect after a restart."],
+                 Localization.CoreText.L("Opt.Widgets.StepEndProcesses"),
+                 Localization.CoreText.L("Opt.UndoTakesFullEffectRestart")],
                 [new(MemoryActionType.DisableWidgets, "", "Turn off Widgets",
-                    "Turn off Widgets for everyone on this PC? The weather and news board leaves the taskbar (fully after a restart). Needs administrator rights.")],
-                "Windows extras", "Takes full effect after a restart."));
+                    Localization.CoreText.L("Opt.Widgets.Confirm"))],
+                "Windows extras", Localization.CoreText.L("Fix.Outcome.TakesFullEffectRestart")));
         }
         else if (s.Feeds is null && s.App("Widgets") is { } w)
-            list.Add(new("widgets", Localization.CoreText.L("Fix.Title.TurnOffWidgets"), $"Widgets is running and using {MemoryText.Size(w.MemoryBytes)}.", w.MemoryBytes, SuggestionRisk.Low, SuggestionKind.Guided,
+            list.Add(new("widgets", Localization.CoreText.L("Fix.Title.TurnOffWidgets"), Localization.CoreText.L("Opt.Widgets.GuidedWhy", MemoryText.Size(w.MemoryBytes)), w.MemoryBytes, SuggestionRisk.Low, SuggestionKind.Guided,
                 ["Settings > Personalization > Taskbar", "Turn off Widgets (and Copilot if you don't use it)"],
                 [new(MemoryActionType.OpenSettings, "ms-settings:taskbar", "Open Taskbar settings")], "Windows extras"));
         if (WindowsFeeds.OfferHighlights(s))
         {
             var host = s.App("SearchHost") is { } sh ? $" The Search box (SearchHost) is using {MemoryText.Size(sh.MemoryBytes)} right now." : "";
             list.Add(new("search-highlights", Localization.CoreText.L("Fix.Title.TurnOffSearchHighlights"),
-                $"The Search box downloads Bing pictures and trending searches every day and shows them in the taskbar and the Search window.{host}",
+                Localization.CoreText.L("Opt.SearchHighlights.Why", host),
                 null, SuggestionRisk.Low, SuggestionKind.Automated,
                 ["Removes the Bing pictures and trending searches from the Search box (a Windows policy for everyone on this PC, plus this account's Settings toggle).",
-                 "Searching still works, including web results; only the daily highlights go away.",
-                 "Undo turns it back on. Takes full effect after a restart."],
+                 Localization.CoreText.L("Opt.SearchHighlights.StepStillWorks"),
+                 Localization.CoreText.L("Opt.UndoTakesFullEffectRestart")],
                 [new(MemoryActionType.DisableSearchHighlights, "", "Turn off Search highlights",
-                    "Turn off Search highlights for everyone on this PC? Bing pictures and trending searches leave the Search box. Needs administrator rights.")],
-                "Windows extras", "Takes full effect after a restart."));
+                    Localization.CoreText.L("Opt.SearchHighlights.Confirm"))],
+                "Windows extras", Localization.CoreText.L("Fix.Outcome.TakesFullEffectRestart")));
         }
         // #23 Office start screen: per account (HKCU), only the installed Office 16 apps where it's still on.
         if (OfficeStartScreen.Offer(s))
@@ -484,12 +487,12 @@ public static class MemorySuggestionEngine
                 $"{apps} {(on.Count == 1 ? "opens" : "open")} to a Start screen (templates and recent files) before you can start typing. Skipping it opens a blank document, workbook or presentation right away: about 0.5–1.5 seconds sooner, and a little less memory.",
                 null, SuggestionRisk.Low, SuggestionKind.Automated,
                 [$"{apps} will open straight to a blank document, workbook or presentation (the \"Show the Start screen when this application starts\" option is turned off).",
-                 "You lose the Start screen's templates and recent-files list; recent files are still under File > Open, and templates under File > New.",
-                 "Applies to the Windows account this app runs as. Takes effect the next time each app opens.",
-                 "Undo brings the start screen back."],
+                 Localization.CoreText.L("Opt.OfficeStart.StepLose"),
+                 Localization.CoreText.L("Opt.OfficeStart.StepApplies"),
+                 Localization.CoreText.L("Opt.OfficeStart.StepUndo")],
                 [new(MemoryActionType.SkipOfficeStartScreen, "", "Skip the Office start screen",
-                    $"Skip the start screen in {apps}? They'll open straight to a blank document. Undo brings the start screen back.")],
-                "Office", "Takes effect the next time Word, Excel or PowerPoint opens."));
+                    Localization.CoreText.L("Opt.OfficeStart.Confirm", apps))],
+                "Office", Localization.CoreText.L("Opt.OfficeStart.Note")));
         }
         // #24 Default printer: a network/WSD default makes Word and Excel wait for it on launch. Opt-in: it changes where Ctrl+P prints.
         if (s.DefaultPrinter is { Offer: true } dp)
@@ -499,13 +502,13 @@ public static class MemorySuggestionEngine
                 $"The default printer, \"{dp.CurrentName}\", is a network printer. Word and Excel check the default printer when they open, so when it's asleep or off the network they can stall for 2–10 seconds.{manages}",
                 null, SuggestionRisk.Low, SuggestionKind.Automated,
                 [$"Makes {DefaultPrinter.PdfPrinter} (a printer built into Windows that saves a PDF file) the default for this account, and turns off \"Let Windows manage my default printer\" so it stays that way.",
-                 $"Print dialogs will start on {DefaultPrinter.PdfPrinter}: choose \"{dp.CurrentName}\" from the printer list when you want paper. Ctrl+P > Print without choosing saves a PDF instead of printing.",
+                 Localization.CoreText.L("Opt.Printer.StepDialog", DefaultPrinter.PdfPrinter, dp.CurrentName!),
                  $"\"{dp.CurrentName}\" stays installed and works as before.",
-                 "Applies to the Windows account this app runs as. Takes effect the next time Word or Excel opens.",
+                 Localization.CoreText.L("Opt.Printer.StepApplies"),
                  $"Undo makes \"{dp.CurrentName}\" the default again and puts \"Let Windows manage my default printer\" back as it was."],
                 [new(MemoryActionType.SetPdfDefaultPrinter, "", "Make Print to PDF the default",
-                    $"Make {DefaultPrinter.PdfPrinter} the default printer? You'll need to pick \"{dp.CurrentName}\" in the print dialog to print on paper. Undo switches it back.")],
-                "Office", "Takes effect the next time Word or Excel opens.", DefaultOn: false));
+                    Localization.CoreText.L("Opt.Printer.Confirm", DefaultPrinter.PdfPrinter, dp.CurrentName!))],
+                "Office", Localization.CoreText.L("Opt.Printer.Note"), DefaultOn: false));
         }
         // #18 Office optional connected experiences: per-account Office policy, opt-in (unticked). Copilot is deliberately not touched:
         // Microsoft documents no per-user setting that only turns Copilot off (see docs item #18).
@@ -515,13 +518,13 @@ public static class MemorySuggestionEngine
                 "Office has \"optional connected experiences\": extras that fetch content from Microsoft or Bing, such as online pictures and 3D models, Smart Lookup and Researcher, 3D Maps and map charts in Excel, and the weather in Outlook. Turning them off means fewer of these online panes load, so Office may use a little less memory while Office apps are open.",
                 null, SuggestionRisk.Low, SuggestionKind.Automated,
                 ["Turns off Office's \"optional connected experiences\" for this account (the same setting as File > Account > Account Privacy > Manage Settings).",
-                 "What goes away: inserting online pictures, online videos and 3D models, Smart Lookup and Researcher, 3D Maps and map charts in Excel, PowerPoint QuickStarter, the weather in Outlook's calendar, and getting add-ins from the Office Store (add-ins from the Store may stop working). Their buttons are grayed out or show a message.",
-                 "What keeps working: opening and saving files on OneDrive and SharePoint, co-authoring with others, Outlook email, Designer, Dictate, Translator and spell check. Copilot isn't changed by this.",
-                 "Applies to the Windows account this app runs as. Takes effect the next time each Office app opens.",
+                 Localization.CoreText.L("Opt.OfficeExtras.StepGoesAway"),
+                 Localization.CoreText.L("Opt.OfficeExtras.StepKeepsWorking"),
+                 Localization.CoreText.L("Opt.OfficeExtras.StepApplies"),
                  "Undo brings them back."],
                 [new(MemoryActionType.DisableOfficeOptionalExperiences, "", "Turn off optional online extras",
-                    "Turn off Office's optional online extras for this account? Online pictures, Smart Lookup, the Outlook weather and the Office Store for add-ins go away; OneDrive, SharePoint and co-authoring keep working. Undo brings them back.")],
-                "Office", "Takes effect the next time each Office app opens.", DefaultOn: false));
+                    Localization.CoreText.L("Opt.OfficeExtras.Confirm"))],
+                "Office", Localization.CoreText.L("Opt.OfficeExtras.Note"), DefaultOn: false));
         }
 
         // #14 idle WSL 2 VM (live page only; not in the service workflow).
@@ -537,11 +540,11 @@ public static class MemorySuggestionEngine
                 null, SuggestionRisk.Low, SuggestionKind.Automated,
                 [$"Adds {known.Name} to {browser}'s extension blocklist (a browser policy for everyone on this PC). {browser} turns it off in every profile, and it can't be turned back on or reinstalled until you undo this.",
                  $"You lose {known.Loses}.",
-                 $"{browser} will show \"Managed by your organization\" in its menu and settings. That's this blocklist; nothing else about {browser} is managed.",
-                 $"Undo removes the blocklist entry and {browser} turns {known.Name} back on by itself (if it doesn't, reinstall it from the store)."],
+                 Localization.CoreText.L("Opt.BrowserExt.StepManaged", browser),
+                 Localization.CoreText.L("Opt.BrowserExt.StepUndo", browser, known.Name)],
                 [new(MemoryActionType.BlockBrowserExtension, BrowserExtensions.Target(found.Browser, found.Id), $"Turn off {known.Name}",
-                    $"Turn off {known.Name} in {browser} for everyone on this PC? It can't be reinstalled until you undo this, and {browser} will show \"Managed by your organization\". Needs administrator rights.")],
-                "Browsers", $"Takes effect within a minute or the next time {browser} starts.", DefaultOn: false));
+                    Localization.CoreText.L("Opt.BrowserExt.Confirm", known.Name, browser))],
+                "Browsers", Localization.CoreText.L("Opt.BrowserExt.Note", browser), DefaultOn: false));
         }
 
         // #19 The browser the person doesn't use (not the default) running in the background.
@@ -556,7 +559,7 @@ public static class MemorySuggestionEngine
                 null, SuggestionRisk.Low, SuggestionKind.Automated,
                 ["Same as Task Manager > Startup apps > Disable for this entry. No window was opening anyway; it only started " + name + " in the background.",
                  $"{name} still opens normally when you start it.", "Undo turns it back on."],
-                [new(MemoryActionType.DisableStartup, e.Name, "Don't start with Windows")], "Browsers", "Takes effect the next time you sign in."));
+                [new(MemoryActionType.DisableStartup, e.Name, "Don't start with Windows")], "Browsers", Localization.CoreText.L("Opt.TakesEffectNextSignIn")));
         }
 
         // Services.
@@ -579,8 +582,8 @@ public static class MemorySuggestionEngine
                 continue;
             }
             if (!svc.IsRunning || CandidateFor(svc) is not { } c || c.NeededWhen?.Invoke(s) == true) continue;
-            var mem = su.ProcessMemoryBytes is not { } pm ? "Its memory use couldn't be read."
-                : su.Shared ? $"It runs in a shared process with {MemoryText.Plural(su.ServicesInProcess - 1, "other service")} ({MemoryText.Size(pm)} together), so its own share can't be measured exactly."
+            var mem = su.ProcessMemoryBytes is not { } pm ? Localization.CoreText.L("Opt.Svc.MemUnknown")
+                : su.Shared ? Localization.CoreText.L("Opt.Svc.MemShared", MemoryText.Plural(su.ServicesInProcess - 1, "other service"), MemoryText.Size(pm))
                 : $"It's using {MemoryText.Size(pm)}.";
             var actions = new List<MemoryAction> { new(MemoryActionType.StopService, svc.Name, "Stop now", $"Stop \"{svc.Label}\" until the next restart?") };
             if (svc.IsAutomatic && !c.DisableInsteadOfManual) actions.Add(new(MemoryActionType.SetServiceManual, svc.Name, "Don't start automatically", $"Set \"{svc.Label}\" to start only when needed (Manual)?"));
@@ -588,7 +591,7 @@ public static class MemorySuggestionEngine
             list.Add(new($"svc-{svc.Name}".ToLowerInvariant(), $"Stop \"{svc.Label}\"", $"{c.What} {mem} You lose: {c.Lose}",
                 su.Shared ? null : su.ProcessMemoryBytes, SuggestionRisk.Medium, SuggestionKind.Automated,
                 ["Stop now lasts until the next restart (Start it again from Services).", "\"Don't start automatically\" / Disable can be undone here; the original setting is remembered."],
-                actions, "Services", su.Shared ? "Shared process: stopping it may show little or no change in free memory." : null, c.DefaultOn));
+                actions, "Services", su.Shared ? Localization.CoreText.L("Opt.Svc.SharedNote") : null, c.DefaultOn));
         }
 
         // #3 / #8 / #10: app removal (permanent) and promoted-app installs (reversible).
