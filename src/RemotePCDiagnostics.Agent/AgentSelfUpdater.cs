@@ -44,14 +44,14 @@ internal static class AgentSelfUpdater
         // The feed lists x64 and ARM64 downloads; pick this PC's (an ARM64 PC that got the x64 build ran RPCD under emulation).
         var osArch = System.Runtime.InteropServices.RuntimeInformation.OSArchitecture;
         if (selected is null)
-            return new AppUpdateResult(false, Error: "No RPCD installer was found in the release feed.");
+            return new AppUpdateResult(false, Error: RemotePCDiagnostics.Core.Localization.CoreText.L("Agent.Update.NoInstallerInFeed"));
         var (installerUrl, installerShaUrl, agentMsiUrl, agentMsiShaUrl) = selected.ResolveDownloads(osArch);
         if (string.IsNullOrWhiteSpace(installerUrl))
-            return new AppUpdateResult(false, Error: "No RPCD installer was found in the release feed.");
+            return new AppUpdateResult(false, Error: RemotePCDiagnostics.Core.Localization.CoreText.L("Agent.Update.NoInstallerInFeed"));
         log.Info($"[agent-update] OS architecture {osArch}: installer {Path.GetFileName(installerUrl)}.");
 
         if (!string.IsNullOrWhiteSpace(installed) && AppVersionComparer.IsNewer(selected.Version, installed) == false)
-            return new AppUpdateResult(false, Error: $"RPCD {installed} is already up to date.");
+            return new AppUpdateResult(false, Error: RemotePCDiagnostics.Core.Localization.CoreText.L("Agent.Update.AlreadyUpToDate", installed));
 
         var stagingDir = StagingDirectory();
 
@@ -155,7 +155,7 @@ internal static class AgentSelfUpdater
             log.Info($"[agent-update] Launching silent installer '{installerPath}' (agent MSI: {msiPath ?? "none"}; relaunch: {(relaunch is not null ? "by Setup" : serviceRelaunch is not null ? "by the agent service" : "no")}).");
             var proc = StartInstallerAfterHostExits(installerPath, arguments, stagingDir, log, out var started);
             if (!started)
-                return new AppUpdateResult(false, Error: "Failed to start the RPCD installer.");
+                return new AppUpdateResult(false, Error: RemotePCDiagnostics.Core.Localization.CoreText.L("Agent.Update.InstallerLaunchFailed"));
 
             if (serviceRelaunch is not null && proc is not null)
                 relaunchFromService!(proc, stagingDir);
@@ -163,7 +163,7 @@ internal static class AgentSelfUpdater
             return new AppUpdateResult(
                 Ok: true,
                 Restarting: true,
-                Message: $"Installing RPCD {selected.Version ?? "update"} silently. The session will reconnect shortly.");
+                Message: RemotePCDiagnostics.Core.Localization.CoreText.L("Agent.Update.InstallingSilently", selected.Version ?? "update"));
         }
         catch (Exception ex)
         {

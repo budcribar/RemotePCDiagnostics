@@ -55,7 +55,8 @@ public sealed class GrpcElevatedCommandBridge : IElevatedCommandBridge, IAgentDo
         ArgumentNullException.ThrowIfNull(channel);
         _channel = channel;
         _ownsChannel = ownsChannel;
-        _client = new AgentControl.AgentControlClient(channel.Intercept(new ConnectionWatch(this)));
+        _client = new AgentControl.AgentControlClient(
+            channel.Intercept(new LanguageClientInterceptor()).Intercept(new ConnectionWatch(this)));
         _domainReads = new GrpcDomainReadSource(new GrpcDomainReadClient(_client), ownsClient: false);
     }
 

@@ -86,7 +86,7 @@ internal sealed class RpcdRemoteUninstaller : IDisposable
 
             _latest.Stage = "cancelled";
             _latest.Terminal = true;
-            _latest.Detail = "Uninstall cancelled while waiting for the PC to become idle.";
+            _latest.Detail = RemotePCDiagnostics.Core.Localization.CoreText.L("Agent.Uninstall.CancelledWaiting");
             _latest.Error = "";
             snapshot = _latest.Clone();
             toCancel = _waitCts;
@@ -172,8 +172,8 @@ internal sealed class RpcdRemoteUninstaller : IDisposable
                 {
                     reportedWaiting = true;
                     var waitingDetail = sessionRunning
-                        ? "Remote PC Diagnostics is currently open on this PC. Uninstall will run automatically once it closes."
-                        : "A diagnostic check, repair, or update is running on this PC. Uninstall will run automatically once it finishes.";
+                        ? RemotePCDiagnostics.Core.Localization.CoreText.L("Agent.Uninstall.WaitingAppOpen")
+                        : RemotePCDiagnostics.Core.Localization.CoreText.L("Agent.Uninstall.WaitingBusy");
                     if (TryAdvance(waitCts, MakeProgress(requestId, "waiting", waitingDetail, terminal: false, error: "", targets)) is not { } waiting)
                         continue; // Cancelled meanwhile: the top of the loop reports it.
                     _log?.Invoke($"[rpcd-uninstall] {requestId}: PC is busy ({(sessionRunning ? "app open" : "update lock held")}); waiting until idle.");
@@ -238,8 +238,8 @@ internal sealed class RpcdRemoteUninstaller : IDisposable
                 if (!executed && ReferenceEquals(_latestOwner, waitCts) && _latest is { Terminal: false } unfinished)
                 {
                     var why = unfinished.Stage == "waiting"
-                        ? "The connection was lost before the uninstall started, so nothing was removed. Request it again."
-                        : "The connection was lost while the uninstall was starting. Check this PC, then request it again if needed.";
+                        ? RemotePCDiagnostics.Core.Localization.CoreText.L("Agent.Uninstall.ConnectionLostBeforeStart")
+                        : RemotePCDiagnostics.Core.Localization.CoreText.L("Agent.Uninstall.ConnectionLostStarting");
                     _latest = MakeProgress(requestId, "failed", why, terminal: true, error: why, targets);
                 }
             }
@@ -303,7 +303,7 @@ internal sealed class RpcdRemoteUninstaller : IDisposable
     private Task<UninstallExecutionResult> ExecuteDefaultAsync(UninstallTargets targets, CancellationToken ct)
     {
         if (!OperatingSystem.IsWindows())
-            return Task.FromResult(new UninstallExecutionResult(false, Error: "Remote uninstall is only supported on Windows."));
+            return Task.FromResult(new UninstallExecutionResult(false, Error: RemotePCDiagnostics.Core.Localization.CoreText.L("Agent.Uninstall.WindowsOnly")));
 
         if (targets.RemoveAgent)
         {

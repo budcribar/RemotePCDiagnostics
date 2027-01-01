@@ -44,13 +44,13 @@ public interface IMachineTweaks
         RemoveDefenderExclusionsAsync([folder], [], ct);
     /// <summary>Creates, attaches, and formats a temporary dynamically expanding RPCD Dev Drive VHDX (~50 GB).</summary>
     Task<DevDriveMountResult> CreateTempDevDriveAsync(int sizeGb, string? grantUserSid, CancellationToken ct) =>
-        Task.FromResult(new DevDriveMountResult(false, Error: "Dev Drive actions are not supported by this Agent."));
+        Task.FromResult(new DevDriveMountResult(false, Error: Localization.CoreText.L("Agent.DevDrive.NotSupported")));
     /// <summary>Detaches and deletes a temporary RPCD Dev Drive VHDX inside the Agent's temp folder.</summary>
     Task<bool> RemoveTempDevDriveAsync(string vhdxPath, CancellationToken ct) =>
         Task.FromResult(false);
     /// <summary>Creates, attaches, and formats a persistent dynamically expanding RPCD Dev Drive VHDX (~50 GB).</summary>
     Task<DevDriveMountResult> CreatePersistentDevDriveAsync(int sizeGb, string? grantUserSid, CancellationToken ct) =>
-        Task.FromResult(new DevDriveMountResult(false, Error: "Persistent Dev Drive actions are not supported by this Agent."));
+        Task.FromResult(new DevDriveMountResult(false, Error: Localization.CoreText.L("Agent.DevDrive.PersistentNotSupported")));
     /// <summary>Detaches and deletes a persistent RPCD Dev Drive VHDX inside the Agent's devdrive folder.</summary>
     Task<bool> RemovePersistentDevDriveAsync(string vhdxPath, CancellationToken ct) =>
         Task.FromResult(false);
@@ -460,9 +460,9 @@ public sealed class AgentMachineTweaks(IElevatedCommandBridge? bridge, ILogger? 
         if (!r.Ok)
         {
             log.Warn("[machine-tweaks] Temporary Dev Drive not created: " + r.Error);
-            return new(false, Error: r.Error ?? "The Agent could not create a temporary Dev Drive.");
+            return new(false, Error: r.Error ?? Localization.CoreText.L("Agent.DevDrive.CreateTempFailed"));
         }
-        return DevDriveMountResult.FromJson(r.StdOut) ?? new(false, Error: "The Agent returned an unreadable Dev Drive response.");
+        return DevDriveMountResult.FromJson(r.StdOut) ?? new(false, Error: Localization.CoreText.L("Agent.DevDrive.UnreadableResponse"));
     }
 
     public async Task<bool> RemoveTempDevDriveAsync(string vhdxPath, CancellationToken ct)
@@ -478,9 +478,9 @@ public sealed class AgentMachineTweaks(IElevatedCommandBridge? bridge, ILogger? 
         if (!r.Ok)
         {
             log.Warn("[machine-tweaks] Persistent Dev Drive not created: " + r.Error);
-            return new(false, Error: r.Error ?? "The Agent could not create a persistent Dev Drive.");
+            return new(false, Error: r.Error ?? Localization.CoreText.L("Agent.DevDrive.CreatePersistentFailed"));
         }
-        return DevDriveMountResult.FromJson(r.StdOut) ?? new(false, Error: "The Agent returned an unreadable Dev Drive response.");
+        return DevDriveMountResult.FromJson(r.StdOut) ?? new(false, Error: Localization.CoreText.L("Agent.DevDrive.UnreadableResponse"));
     }
 
     public async Task<bool> RemovePersistentDevDriveAsync(string vhdxPath, CancellationToken ct)
@@ -495,7 +495,7 @@ public sealed class AgentMachineTweaks(IElevatedCommandBridge? bridge, ILogger? 
         try
         {
             var r = await bridge.RequireAgent().MachineTweakAsync(t, ct).ConfigureAwait(false);
-            return new(r.Ok, (r.Ok ? r.StdOut : r.Error) is { Length: > 0 } m ? m : r.Ok ? "Done." : "The Agent didn't make the change.");
+            return new(r.Ok, (r.Ok ? r.StdOut : r.Error) is { Length: > 0 } m ? m : r.Ok ? "Done." : Localization.CoreText.L("Agent.Action.DidNotMakeChange"));
         }
         catch (AdminRequiredException ex) { return new(false, ex.Message); }
     }
@@ -505,7 +505,7 @@ public sealed class AgentMachineTweaks(IElevatedCommandBridge? bridge, ILogger? 
     {
         var b = bridge.RequireAgent();
         var r = Task.Run(() => b.MachineTweakAsync(t)).GetAwaiter().GetResult();
-        if (!r.Ok) throw new InvalidOperationException(r.Error ?? "The Agent didn't make the change.");
+        if (!r.Ok) throw new InvalidOperationException(r.Error ?? Localization.CoreText.L("Agent.Action.DidNotMakeChange"));
         return r.StdOut;
     }
 }

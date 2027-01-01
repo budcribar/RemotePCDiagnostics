@@ -4013,4 +4013,214 @@ Desfazer exige a aprovação de um administrador. Execute --undo-all novamente e
   <data name="Wsl.ShutdownConfirm" xml:space="preserve">
     <value>Desligar o Linux neste PC (WSL)? Isso fecha tudo o que está em execução nele, incluindo o Docker, e o trabalho não salvo é perdido. Tarefas do Claude ou do Codex que o usam param até que ele inicie novamente.</value>
   </data>
+  <data name="Agent.Busy" xml:space="preserve">
+    <value>O Remote PC Diagnostics está ocupado: uma verificação, correção, reversão, fluxo de serviço, teste de estresse ou benchmark está em execução. Aguarde a conclusão e tente novamente.</value>
+  </data>
+  <data name="Agent.UpdateStarting" xml:space="preserve">
+    <value>O Remote PC Diagnostics está sendo atualizado neste PC, portanto isso não pode ser iniciado agora. O aplicativo fecha e reabre quando a atualização terminar. Tente novamente depois.</value>
+  </data>
+  <data name="Agent.Schedule.OutsideHours" xml:space="preserve">
+    <value>Está fora do horário permitido ({0}) neste computador.</value>
+  </data>
+  <data name="Agent.Schedule.OnBattery" xml:space="preserve">
+    <value>Este computador está usando a bateria.</value>
+  </data>
+  <data name="Agent.Schedule.PowerUnknown" xml:space="preserve">
+    <value>Não foi possível verificar se este computador está conectado à tomada.</value>
+  </data>
+  <data name="Agent.Schedule.IdleUnknown" xml:space="preserve">
+    <value>Não foi possível verificar se alguém está usando este computador.</value>
+  </data>
+  <data name="Agent.Schedule.RecentlyUsed" xml:space="preserve">
+    <value>Alguém usou este computador {0} (são necessários {1} minutos sem uso).</value>
+  </data>
+  <data name="Agent.Schedule.JustNow" xml:space="preserve">
+    <value>agora mesmo</value>
+  </data>
+  <data name="Agent.Schedule.MinutesAgo" xml:space="preserve">
+    <value>há {0} minutos</value>
+  </data>
+  <data name="Agent.Launch.AlreadyOpen" xml:space="preserve">
+    <value>O Remote PC Diagnostics já está aberto neste computador</value>
+  </data>
+  <data name="Agent.Launch.NeedsAdmin" xml:space="preserve">
+    <value>O Remote PC Diagnostics precisa de direitos de administrador, e o usuário conectado não é administrador</value>
+  </data>
+  <data name="Agent.Launch.ClosedAfterStarting" xml:space="preserve">
+    <value>O Remote PC Diagnostics fechou logo após iniciar (código de saída {0})</value>
+  </data>
+  <data name="Agent.Launch.FailedToStart" xml:space="preserve">
+    <value>Não foi possível iniciar o Remote PC Diagnostics.</value>
+  </data>
+  <data name="Agent.Launch.RunningAgain" xml:space="preserve">
+    <value>O Remote PC Diagnostics está em execução novamente</value>
+  </data>
+  <data name="Agent.Launch.SessionAlreadyRunning" xml:space="preserve">
+    <value>Uma sessão do Remote PC Diagnostics já está em execução neste computador.</value>
+  </data>
+  <data name="Agent.Launch.NobodySignedIn" xml:space="preserve">
+    <value>Ninguém está conectado neste computador</value>
+  </data>
+  <data name="Agent.Launch.WaitingForConsent" xml:space="preserve">
+    <value>Aguardando {0} permitir a sessão...</value>
+  </data>
+  <data name="Agent.Launch.ConsentDeclined" xml:space="preserve">
+    <value>A pessoa no computador recusou a sessão</value>
+  </data>
+  <data name="Agent.Launch.ConsentTimedOut" xml:space="preserve">
+    <value>Sem resposta dentro do tempo limite de consentimento</value>
+  </data>
+  <data name="Agent.Launch.ConsentPromptFailed" xml:space="preserve">
+    <value>Não foi possível exibir a solicitação de consentimento na área de trabalho do usuário</value>
+  </data>
+  <data name="Agent.Launch.StartingNoWindow" xml:space="preserve">
+    <value>Iniciando o Remote PC Diagnostics sem janela...</value>
+  </data>
+  <data name="Agent.Launch.StartedUnconfirmed" xml:space="preserve">
+    <value>O Remote PC Diagnostics foi iniciado (status do relay não confirmado)</value>
+  </data>
+  <data name="Agent.Launch.ExitedImmediately" xml:space="preserve">
+    <value>O Remote PC Diagnostics foi encerrado imediatamente após iniciar.</value>
+  </data>
+  <data name="Agent.Launch.LinuxNotInstalled" xml:space="preserve">
+    <value>O Remote PC Diagnostics não está instalado em {0}. Instale o pacote remotepcdiagnostics novamente.</value>
+  </data>
+  <data name="Agent.Launch.LinuxNobodySignedIn" xml:space="preserve">
+    <value>Ninguém está conectado a uma área de trabalho neste computador.</value>
+  </data>
+  <data name="Agent.Update.NotSupported" xml:space="preserve">
+    <value>Este agente não pode instalar atualizações do RPCD.</value>
+  </data>
+  <data name="Agent.Update.NoneRequested" xml:space="preserve">
+    <value>Nenhuma atualização do RPCD foi solicitada.</value>
+  </data>
+  <data name="Agent.Uninstall.NotSupported" xml:space="preserve">
+    <value>Este agente não pode desinstalar o RPCD remotamente.</value>
+  </data>
+  <data name="Agent.Uninstall.NoneRequested" xml:space="preserve">
+    <value>Nenhuma desinstalação do RPCD foi solicitada.</value>
+  </data>
+  <data name="Agent.Update.DownloadingPercent" xml:space="preserve">
+    <value>Baixando o Remote PC Diagnostics {0} ({1}%)...</value>
+  </data>
+  <data name="Agent.Update.WindowsOnly" xml:space="preserve">
+    <value>O Remote PC Diagnostics só pode ser instalado no Windows.</value>
+  </data>
+  <data name="Agent.Update.CheckReleaseFailed" xml:space="preserve">
+    <value>Não foi possível verificar a versão mais recente do RPCD: {0}</value>
+  </data>
+  <data name="Agent.Update.InstallerExitCode" xml:space="preserve">
+    <value>O instalador do Remote PC Diagnostics foi encerrado com o código {0} ({1}).</value>
+  </data>
+  <data name="Agent.Update.HostNotFoundAfterInstall" xml:space="preserve">
+    <value>O instalador do Remote PC Diagnostics foi concluído, mas RemotePCDiagnostics.Host.exe não foi encontrado.</value>
+  </data>
+  <data name="Agent.Update.InstallFailed" xml:space="preserve">
+    <value>Não foi possível instalar o Remote PC Diagnostics: {0}</value>
+  </data>
+  <data name="Agent.Update.NoInstallerInFeed" xml:space="preserve">
+    <value>Nenhum instalador do RPCD foi encontrado no feed de versões.</value>
+  </data>
+  <data name="Agent.Update.AlreadyUpToDate" xml:space="preserve">
+    <value>O RPCD {0} já está atualizado.</value>
+  </data>
+  <data name="Agent.Update.InstallerLaunchFailed" xml:space="preserve">
+    <value>Não foi possível iniciar o instalador do RPCD.</value>
+  </data>
+  <data name="Agent.Update.InstallingSilently" xml:space="preserve">
+    <value>Instalando o RPCD {0} silenciosamente. A sessão será reconectada em breve.</value>
+  </data>
+  <data name="Agent.Update.NoLinuxPackage" xml:space="preserve">
+    <value>Nenhum pacote Linux do RPCD foi encontrado na versão.</value>
+  </data>
+  <data name="Agent.Update.NotOfficialLinuxPackage" xml:space="preserve">
+    <value>O pacote baixado não é um pacote Linux oficial do RemotePCDiagnostics.</value>
+  </data>
+  <data name="Agent.Update.LinuxRequiresRoot" xml:space="preserve">
+    <value>A autoatualização requer o serviço do Agent como root.</value>
+  </data>
+  <data name="Agent.Update.LinuxSystemdRunFailed" xml:space="preserve">
+    <value>Não foi possível iniciar o systemd-run para instalar a atualização.</value>
+  </data>
+  <data name="Agent.Update.AnotherRequestChecking" xml:space="preserve">
+    <value>Outra solicitação de atualização do RPCD está sendo verificada. Tente novamente em instantes.</value>
+  </data>
+  <data name="Agent.Update.StoppedBeforeInstaller" xml:space="preserve">
+    <value>A atualização parou antes de o instalador ser executado. O Remote PC Diagnostics não foi alterado.</value>
+  </data>
+  <data name="Agent.Uninstall.CancelledWaiting" xml:space="preserve">
+    <value>Desinstalação cancelada enquanto aguardava o PC ficar ocioso.</value>
+  </data>
+  <data name="Agent.Uninstall.WaitingAppOpen" xml:space="preserve">
+    <value>O Remote PC Diagnostics está aberto neste PC no momento. A desinstalação será executada automaticamente assim que ele for fechado.</value>
+  </data>
+  <data name="Agent.Uninstall.WaitingBusy" xml:space="preserve">
+    <value>Uma verificação de diagnóstico, reparo ou atualização está em execução neste PC. A desinstalação será executada automaticamente quando terminar.</value>
+  </data>
+  <data name="Agent.Uninstall.ConnectionLostBeforeStart" xml:space="preserve">
+    <value>A conexão foi perdida antes do início da desinstalação, portanto nada foi removido. Solicite novamente.</value>
+  </data>
+  <data name="Agent.Uninstall.ConnectionLostStarting" xml:space="preserve">
+    <value>A conexão foi perdida enquanto a desinstalação estava começando. Verifique este PC e solicite novamente, se necessário.</value>
+  </data>
+  <data name="Agent.Uninstall.WindowsOnly" xml:space="preserve">
+    <value>A desinstalação remota só é compatível com Windows.</value>
+  </data>
+  <data name="Agent.Uninstall.LinuxRemoving" xml:space="preserve">
+    <value>Removendo o Remote PC Diagnostics (apt remove).</value>
+  </data>
+  <data name="Agent.Uninstall.LinuxPurging" xml:space="preserve">
+    <value>Removendo o Remote PC Diagnostics e os dados do Agent (apt purge).</value>
+  </data>
+  <data name="Agent.Uninstall.LinuxOnePackage" xml:space="preserve">
+    <value>No Linux, o aplicativo e o Agent são um único pacote (remotepcdiagnostics), portanto o aplicativo não pode ser removido enquanto o Agent permanecer. Desinstale o Agent também.</value>
+  </data>
+  <data name="Agent.Action.ChangeFailedExitCode" xml:space="preserve">
+    <value>A alteração falhou (código de saída {0}).</value>
+  </data>
+  <data name="Agent.Contract.InvalidZero" xml:space="preserve">
+    <value>O Agent informou uma contract_version inválida igual a 0. Atualize o Agent.</value>
+  </data>
+  <data name="Agent.Contract.TooOld" xml:space="preserve">
+    <value>Atualize o Agent: a versão do contrato {0} é anterior à versão necessária {1}.</value>
+  </data>
+  <data name="Agent.Contract.Compatible" xml:space="preserve">
+    <value>A versão do contrato do Agent {0} é compatível.</value>
+  </data>
+  <data name="Agent.Contract.Newer" xml:space="preserve">
+    <value>A versão do contrato do Agent {0} é mais recente do que a versão necessária {1}.</value>
+  </data>
+  <data name="Agent.Linux.UpdatesNeedRestart" xml:space="preserve">
+    <value>As atualizações precisam de uma reinicialização para serem concluídas.</value>
+  </data>
+  <data name="Agent.Linux.UpdatesNeedRestartPackages" xml:space="preserve">
+    <value>As atualizações precisam de uma reinicialização para serem concluídas ({0}).</value>
+  </data>
+  <data name="Agent.Linux.NoTempSensors" xml:space="preserve">
+    <value>Nenhum sensor de temperatura informado (/sys/class/hwmon está vazio).</value>
+  </data>
+  <data name="Agent.Linux.MemoryAndUptime" xml:space="preserve">
+    <value>Memória {0}% em uso · ligado há {1} dias</value>
+  </data>
+  <data name="Agent.Bios.Busy" xml:space="preserve">
+    <value>Outra atualização de BIOS ainda está em execução neste computador. Mantenha-o ligado e conectado à tomada e tente novamente quando essa atualização terminar.</value>
+  </data>
+  <data name="Agent.DevDrive.NotSupported" xml:space="preserve">
+    <value>Ações de Dev Drive não são compatíveis com este Agent.</value>
+  </data>
+  <data name="Agent.DevDrive.PersistentNotSupported" xml:space="preserve">
+    <value>Ações de Dev Drive persistente não são compatíveis com este Agent.</value>
+  </data>
+  <data name="Agent.DevDrive.CreateTempFailed" xml:space="preserve">
+    <value>O Agent não conseguiu criar um Dev Drive temporário.</value>
+  </data>
+  <data name="Agent.DevDrive.UnreadableResponse" xml:space="preserve">
+    <value>O Agent retornou uma resposta de Dev Drive ilegível.</value>
+  </data>
+  <data name="Agent.DevDrive.CreatePersistentFailed" xml:space="preserve">
+    <value>O Agent não conseguiu criar um Dev Drive persistente.</value>
+  </data>
+  <data name="Agent.Action.DidNotMakeChange" xml:space="preserve">
+    <value>O Agent não fez a alteração.</value>
+  </data>
 </root>

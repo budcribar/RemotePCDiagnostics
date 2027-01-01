@@ -46,12 +46,14 @@ public sealed class AgentControlGrpcHost : IAsyncDisposable
 
         builder.Services.AddSingleton<IConnectionListenerFactory, IpcConnectionListenerFactory>();
         builder.Services.AddSingleton(effectiveInterceptor);
+        builder.Services.AddSingleton<RequestLanguageInterceptor>();
         builder.Services.AddSingleton(service);
         builder.Services.AddGrpc(options =>
         {
             options.MaxReceiveMessageSize = MaxMessageSizeBytes;
             options.MaxSendMessageSize = MaxMessageSizeBytes;
             options.Interceptors.Add<ReadOnlyOpsInterceptor>();
+            options.Interceptors.Add<RequestLanguageInterceptor>();
         });
 
         builder.WebHost.ConfigureKestrel(options =>

@@ -22,14 +22,25 @@ public static class CoreText
     }
 
     /// <summary>
-    /// Whether <paramref name="text"/> contains the text of <paramref name="key"/>, in the active language or in English.
-    /// The Agent always answers in English, whatever language the app uses.
+    /// Whether <paramref name="text"/> contains the text of <paramref name="key"/>, in any supported language.
+    /// The Agent takes catalog text in Windows' language or the app's language, which can differ.
     /// </summary>
-    public static bool Says(string? text, string key) =>
-        text is not null
-        && (text.Contains(L(key), StringComparison.OrdinalIgnoreCase)
-            || Resources.GetString(key, System.Globalization.CultureInfo.InvariantCulture) is { } english
-               && text.Contains(OsTerminology.Adapt(english), StringComparison.OrdinalIgnoreCase));
+    public static bool Says(string? text, string key)
+    {
+        if (text is null) return false;
+        if (text.Contains(L(key), StringComparison.OrdinalIgnoreCase))
+            return true;
+        if (Resources.GetString(key, System.Globalization.CultureInfo.InvariantCulture) is { } english
+            && text.Contains(OsTerminology.Adapt(english), StringComparison.OrdinalIgnoreCase))
+            return true;
+        foreach (var lang in SupportedLanguages.All)
+        {
+            if (Resources.GetString(key, System.Globalization.CultureInfo.GetCultureInfo(lang.Code)) is { } localized
+                && text.Contains(OsTerminology.Adapt(localized), StringComparison.OrdinalIgnoreCase))
+                return true;
+        }
+        return false;
+    }
 
     public static string ModuleName(string? slug, string fallback)
     {

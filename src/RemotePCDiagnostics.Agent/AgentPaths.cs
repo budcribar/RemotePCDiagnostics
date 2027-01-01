@@ -890,7 +890,7 @@ public static class AgentPaths
         CancellationToken ct)
     {
         if (!OperatingSystem.IsWindows())
-            return (null, "Remote PC Diagnostics can only be installed on Windows.");
+            return (null, RemotePCDiagnostics.Core.Localization.CoreText.L("Agent.Update.WindowsOnly"));
 
         var channel = GetAgentVersion().Contains("-ci.", StringComparison.OrdinalIgnoreCase) ? "prerelease" : "stable";
         await reportStageAsync(PeakSWC.RemoteWebView.Agent.LaunchStage.StageVerifying, $"Checking latest {channel} RPCD release...", 0).ConfigureAwait(false);
@@ -902,7 +902,7 @@ public static class AgentPaths
         }
         catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
-            return (null, $"Could not check latest RPCD release: {ex.Message}");
+            return (null, RemotePCDiagnostics.Core.Localization.CoreText.L("Agent.Update.CheckReleaseFailed", ex.Message));
         }
 
         if (release.Error is not null || release.Choice is null)
@@ -935,7 +935,7 @@ public static class AgentPaths
                     if (pct != lastReportedPct && (pct == 100 || pct - lastReportedPct >= 5))
                     {
                         lastReportedPct = pct;
-                        _ = reportStageAsync(PeakSWC.RemoteWebView.Agent.LaunchStage.StageDownloading, $"Downloading Remote PC Diagnostics {target} ({pct}%)...", pct);
+                        _ = reportStageAsync(PeakSWC.RemoteWebView.Agent.LaunchStage.StageDownloading, RemotePCDiagnostics.Core.Localization.CoreText.L("Agent.Update.DownloadingPercent", target, pct), pct);
                     }
                 },
                 ct).ConfigureAwait(false);
@@ -965,17 +965,17 @@ public static class AgentPaths
             if (exit != 0)
             {
                 var meaning = InnoSetupExitCodes.Describe(exit);
-                return (null, $"Remote PC Diagnostics installer exited with code {exit} ({meaning}).");
+                return (null, RemotePCDiagnostics.Core.Localization.CoreText.L("Agent.Update.InstallerExitCode", exit, meaning));
             }
 
             var installed = TryFindLocalInstalledHostExe();
             return installed is not null
                 ? (installed, null)
-                : (null, "Remote PC Diagnostics installer finished, but RemotePCDiagnostics.Host.exe was not found.");
+                : (null, RemotePCDiagnostics.Core.Localization.CoreText.L("Agent.Update.HostNotFoundAfterInstall"));
         }
         catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
-            return (null, $"Could not install Remote PC Diagnostics: {ex.Message}");
+            return (null, RemotePCDiagnostics.Core.Localization.CoreText.L("Agent.Update.InstallFailed", ex.Message));
         }
         finally
         {

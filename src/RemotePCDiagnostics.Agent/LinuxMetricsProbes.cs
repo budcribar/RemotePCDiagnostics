@@ -60,7 +60,7 @@ public sealed class LinuxMetricsProbes(string? sysRoot = null, SensorPeakTracker
         var hwmonRoot = PathOf("/sys/class/hwmon");
         var readings = new List<SensorReading>();
         if (!Directory.Exists(hwmonRoot))
-            return new SensorSnapshot(readings, IsElevated: Environment.IsPrivilegedProcess, Note: "No temperature sensors reported (/sys/class/hwmon is empty).");
+            return new SensorSnapshot(readings, IsElevated: Environment.IsPrivilegedProcess, Note: RemotePCDiagnostics.Core.Localization.CoreText.L("Agent.Linux.NoTempSensors"));
 
         var cpuName = ReadCpuModelName() ?? "CPU";
         foreach (var dir in Directory.EnumerateDirectories(hwmonRoot).OrderBy(d => d, StringComparer.Ordinal))
@@ -248,7 +248,7 @@ public sealed class LinuxMetricsProbes(string? sysRoot = null, SensorPeakTracker
         var (available, total) = ReadMemInfo();
         var percent = total <= 0 ? 0 : (int)Math.Round(100.0 * (total - available) / total);
         var up = TimeSpan.FromMilliseconds(Environment.TickCount64);
-        var summary = $"Memory {percent}% in use · up {Math.Floor(up.TotalDays)} days";
+        var summary = RemotePCDiagnostics.Core.Localization.CoreText.L("Agent.Linux.MemoryAndUptime", percent, Math.Floor(up.TotalDays));
         var report = new AreaReport([], summary, DiagnosticStatus.Ok) { KeyMetrics = [CheckKeyMetrics.MemoryUsed(percent), CheckKeyMetrics.Uptime(up)] };
         return new DiagnosticResult(ModuleSlugs.ResourceHogs, DiagnosticStatus.Ok, summary, DateTimeOffset.Now, report);
     }

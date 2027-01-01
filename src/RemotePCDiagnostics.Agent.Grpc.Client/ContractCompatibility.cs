@@ -1,4 +1,5 @@
 using RemotePCDiagnostics.Agent.Grpc.V1;
+using RemotePCDiagnostics.Core.Localization;
 
 namespace RemotePCDiagnostics.Agent.Grpc.Client;
 
@@ -69,7 +70,7 @@ public static class ContractCompatibility
                 requiredVersion,
                 ActualVersion: 0,
                 IsCompatible: false,
-                Message: "Agent reported an invalid contract_version of 0. Update the Agent.");
+                Message: CoreText.L("Agent.Contract.InvalidZero"));
         }
 
         if (actual < requiredVersion)
@@ -79,7 +80,7 @@ public static class ContractCompatibility
                 requiredVersion,
                 actual,
                 IsCompatible: false,
-                Message: $"Update the Agent: contract version {actual} is older than required version {requiredVersion}.");
+                Message: CoreText.L("Agent.Contract.TooOld", actual, requiredVersion));
         }
 
         if (actual == requiredVersion)
@@ -89,7 +90,7 @@ public static class ContractCompatibility
                 requiredVersion,
                 actual,
                 IsCompatible: true,
-                Message: $"Agent contract version {actual} is compatible.");
+                Message: CoreText.L("Agent.Contract.Compatible", actual));
         }
 
         return new ContractCompatibilityResult(
@@ -97,7 +98,7 @@ public static class ContractCompatibility
             requiredVersion,
             actual,
             IsCompatible: true,
-            Message: $"Agent contract version {actual} is newer than required version {requiredVersion}.");
+            Message: CoreText.L("Agent.Contract.Newer", actual, requiredVersion));
     }
 
     /// <summary>

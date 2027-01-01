@@ -1,5 +1,6 @@
 using Google.Protobuf.WellKnownTypes;
 using Grpc.Core;
+using Grpc.Core.Interceptors;
 using Grpc.Net.Client;
 using RemotePCDiagnostics.Agent.Grpc.V1;
 
@@ -71,7 +72,7 @@ public sealed class GrpcDomainReadClient : IDisposable
         ArgumentNullException.ThrowIfNull(channel);
         _channel = channel;
         _ownsChannel = ownsChannel;
-        _client = new AgentControl.AgentControlClient(channel);
+        _client = new AgentControl.AgentControlClient(channel.Intercept(new LanguageClientInterceptor()));
     }
 
     public GrpcDomainReadClient(AgentControl.AgentControlClient client)

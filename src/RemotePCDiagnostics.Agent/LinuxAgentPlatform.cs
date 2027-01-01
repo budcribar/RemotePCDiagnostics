@@ -148,7 +148,7 @@ internal sealed class LinuxAgentPlatform(UnixAgentPlatform unix, Action<string>?
     public Task<(string? ExePath, string? Error)> ResolveHostExecutableAsync(Func<PeakSWC.RemoteWebView.Agent.LaunchStage, string, int, Task> reportStageAsync, CancellationToken ct)
     {
         var host = HostPath();
-        return Task.FromResult<(string?, string?)>(File.Exists(host) ? (host, null) : (null, $"Remote PC Diagnostics isn't installed at {host}. Install the remotepcdiagnostics package again."));
+        return Task.FromResult<(string?, string?)>(File.Exists(host) ? (host, null) : (null, RemotePCDiagnostics.Core.Localization.CoreText.L("Agent.Launch.LinuxNotInstalled", host)));
     }
 
     internal static string HostPath() => Path.Combine(AppContext.BaseDirectory, AgentLayout.HostFileName);
@@ -156,7 +156,7 @@ internal sealed class LinuxAgentPlatform(UnixAgentPlatform unix, Action<string>?
     /// <summary>Starts the app as the person at the desktop, in their desktop. Root never runs it.</summary>
     public (IAgentLaunchedProcess? Process, string? Error) StartHostProcess(string hostExePath, string fullCommandLine)
     {
-        if (Desktop() is not { } session) return (null, "Nobody is signed in to a desktop on this computer.");
+        if (Desktop() is not { } session) return (null, RemotePCDiagnostics.Core.Localization.CoreText.L("Agent.Launch.LinuxNobodySignedIn"));
         var env = DesktopEnvironmentOf(session);
         var arguments = CommandLineSplit(SimulatedAgentPlatform.CommandLineArguments(hostExePath, fullCommandLine));
         var args = LinuxDesktop.RunAsUserArguments(session.User, env, hostExePath, arguments);

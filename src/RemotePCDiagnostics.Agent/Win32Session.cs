@@ -350,7 +350,7 @@ internal static class Win32Session
 
         var targetSessionId = FindActiveUserSessionId();
         if (targetSessionId == NoSessionId || string.IsNullOrWhiteSpace(QuerySessionString(targetSessionId, WTS_INFO_CLASS.WTSUserName)))
-            return (null, "Nobody is signed in at this computer.");
+            return (null, RemotePCDiagnostics.Core.Localization.CoreText.L("Agent.Launch.NobodySignedIn"));
 
         if (!WTSQueryUserToken(targetSessionId, out var userToken) || userToken == IntPtr.Zero)
         {
@@ -444,7 +444,7 @@ internal static class Win32Session
             }
             catch
             {
-                return (null, "Remote PC Diagnostics exited immediately after starting.");
+                return (null, RemotePCDiagnostics.Core.Localization.CoreText.L("Agent.Launch.ExitedImmediately"));
             }
             finally
             {
