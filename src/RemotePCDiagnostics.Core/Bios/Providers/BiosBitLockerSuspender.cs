@@ -117,7 +117,7 @@ public static partial class BiosBitLockerSuspender
         progress?.Report(new BiosInstallProgress(
             BiosInstallStage.SuspendingBitLocker,
             0,
-            $"Suspending BitLocker on {drive} for 1 reboot..."));
+            Localization.CoreText.L("Bios.SuspendingBitLocker", drive)));
 
         try
         {
@@ -127,7 +127,7 @@ public static partial class BiosBitLockerSuspender
                 progress?.Report(new BiosInstallProgress(
                     BiosInstallStage.SuspendingBitLocker,
                     100,
-                    $"BitLocker suspended on {drive} for 1 reboot."));
+                    Localization.CoreText.L("Bios.BitLockerSuspended", drive)));
                 log?.Info($"BitLocker suspended on {drive} for 1 reboot.");
                 return new BiosBitLockerSuspendOutcome(Suspended: true);
             }
@@ -175,7 +175,7 @@ public static partial class BiosBitLockerSuspender
 
         if (bridge is not { IsConnected: true })
         {
-            var elevationMsg = $"BitLocker suspension on {drive} requires Administrator rights or a connected Agent. {ElevationService.AdminRepairHint}";
+            var elevationMsg = Localization.CoreText.L("Bios.BitLockerRequiresAdminOrAgent", drive, ElevationService.AdminRepairHint);
             log?.Warn(elevationMsg);
             return new BiosBitLockerSuspendOutcome(
                 Suspended: false,
@@ -187,7 +187,7 @@ public static partial class BiosBitLockerSuspender
         progress?.Report(new BiosInstallProgress(
             BiosInstallStage.SuspendingBitLocker,
             0,
-            $"Suspending BitLocker on {drive} for 1 reboot..."));
+            Localization.CoreText.L("Bios.SuspendingBitLocker", drive)));
 
         try
         {
@@ -197,7 +197,7 @@ public static partial class BiosBitLockerSuspender
                 progress?.Report(new BiosInstallProgress(
                     BiosInstallStage.SuspendingBitLocker,
                     100,
-                    $"BitLocker suspended on {drive} for 1 reboot."));
+                    Localization.CoreText.L("Bios.BitLockerSuspended", drive)));
                 log?.Info($"BitLocker suspended on {drive} for 1 reboot via elevated Agent.");
                 return new BiosBitLockerSuspendOutcome(Suspended: true);
             }
@@ -236,7 +236,7 @@ public static partial class BiosBitLockerSuspender
         catch (Exception ex)
         {
             var sanitized = BiosInstallerRunner.RedactSerialNumber(ex.Message, serialNumber);
-            var failedMsg = $"BitLocker suspension on {drive} via Agent failed: {sanitized} {ElevationService.AdminRepairHint}";
+            var failedMsg = Localization.CoreText.L("Bios.BitLockerSuspendAgentFailed", drive, sanitized, ElevationService.AdminRepairHint);
             log?.Warn(failedMsg);
             return new BiosBitLockerSuspendOutcome(
                 Suspended: false,
@@ -258,7 +258,7 @@ public static partial class BiosBitLockerSuspender
             return new BiosBitLockerSuspendOutcome(Suspended: false, Message: detail);
         }
 
-        var msg = $"Couldn't suspend BitLocker on {drive} ({detail ?? why}), and BitLocker may be on. The BIOS update was not started, so the PC won't ask for the BitLocker recovery key. Suspend BitLocker on {drive}, then try again.";
+        var msg = Localization.CoreText.L("Bios.BitLockerSuspendFailedBlocked", drive, detail ?? why);
         log?.Warn(msg);
         return new BiosBitLockerSuspendOutcome(Suspended: false, Message: msg, SuspendFailed: true);
     }

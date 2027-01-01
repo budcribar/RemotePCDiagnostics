@@ -10367,4 +10367,709 @@
   <data name="Core.Diag.StressStoppedOverheated" xml:space="preserve">
     <value>ストレステストを停止しました：{0} テスト中に PC が高温になったため、残りのテストは実行されませんでした。</value>
   </data>
+  <data name="Bios.ApprovalRequired" xml:space="preserve">
+    <value>BIOS アップデートをインストールする前に、操作者の明示的な承認が必要です。</value>
+  </data>
+  <data name="Bios.AcPowerRequired" xml:space="preserve">
+    <value>BIOS アップデートをインストールする前に、AC 電源を接続する必要があります。</value>
+  </data>
+  <data name="Bios.BatteryTooLow" xml:space="preserve">
+    <value>バッテリー残量は {0}% です。BIOS アップデートをインストールする前に、少なくとも {1}% 必要です。</value>
+  </data>
+  <data name="Bios.BitLockerStateUnknown" xml:space="preserve">
+    <value>システムドライブの BitLocker の状態を読み取れず、一時停止が無効になっています。BitLocker がオンの場合、フラッシュ後に回復キーの入力が求められます。</value>
+  </data>
+  <data name="Bios.DownloadUrlMustUseHttps" xml:space="preserve">
+    <value>BIOS アップデートのダウンロード URL は HTTPS を使用する必要があります。</value>
+  </data>
+  <data name="Bios.HashVerificationDisabled" xml:space="preserve">
+    <value>SHA-256 ハッシュ検証は無効ですが、実行前に固定された Authenticode 署名検証は引き続き強制されます。</value>
+  </data>
+  <data name="Bios.NoProviderForMaker" xml:space="preserve">
+    <value>{0} 用の BIOS アップデートプロバイダーが登録されていません。</value>
+  </data>
+  <data name="Bios.ProviderCannotCheckLatest" xml:space="preserve">
+    <value>{0} BIOS プロバイダーは最新バージョンの確認に対応していません。</value>
+  </data>
+  <data name="Bios.CheckFailed" xml:space="preserve">
+    <value>{0} BIOS アップデートの確認に失敗しました: {1}</value>
+  </data>
+  <data name="Bios.AlreadyUpToDate" xml:space="preserve">
+    <value>BIOS はすでに最新です。</value>
+  </data>
+  <data name="Bios.NoInstallableUpdate" xml:space="preserve">
+    <value>インストール可能な BIOS アップデートはありません。</value>
+  </data>
+  <data name="Bios.NoProviderForHardware" xml:space="preserve">
+    <value>このハードウェア用の BIOS アップデートプロバイダーは登録されていません。</value>
+  </data>
+  <data name="Bios.ProviderCannotInstall" xml:space="preserve">
+    <value>{0} BIOS プロバイダーは自動インストールに対応していません。</value>
+  </data>
+  <data name="Bios.AcerCheckOnly" xml:space="preserve">
+    <value>Acer BIOS プロバイダーは確認専用で、自動インストールには対応していません。Acer サポートから検証済み BIOS パッケージを手動でダウンロードしてください。</value>
+  </data>
+  <data name="Bios.AsusCheckOnly" xml:space="preserve">
+    <value>ASUS BIOS プロバイダーは確認専用で、自動インストールには対応していません。検証済み BIOS パッケージを手動でダウンロードし、ASUS EZ Flash でフラッシュしてください。</value>
+  </data>
+  <data name="Bios.MsiCheckOnly" xml:space="preserve">
+    <value>MSI BIOS プロバイダーは確認専用で、自動インストールには対応していません。検証済み BIOS パッケージを手動でダウンロードし、MSI M-Flash でフラッシュしてください。</value>
+  </data>
+  <data name="Bios.VendorCatalogOnlyBeta" xml:space="preserve">
+    <value>「{1}」の {0} BIOS カタログにはベータ版またはプレリリース版のエントリしか含まれていません。</value>
+  </data>
+  <data name="Bios.VendorNoMatchingUpdates" xml:space="preserve">
+    <value>「{1}」に一致する {0} システム BIOS アップデートは見つかりませんでした。</value>
+  </data>
+  <data name="Bios.MsiNoCompatibleUpdates" xml:space="preserve">
+    <value>「{0}」に互換性のある MSI システム BIOS アップデートは見つかりませんでした。</value>
+  </data>
+  <data name="Bios.VendorUpToDate" xml:space="preserve">
+    <value>{0} BIOS は最新です（{1}）。</value>
+  </data>
+  <data name="Bios.VendorUpdateAvailable" xml:space="preserve">
+    <value>{2} 用の {0} BIOS アップデート {1} が利用可能です。</value>
+  </data>
+  <data name="Bios.SuspendingBitLocker" xml:space="preserve">
+    <value>{0} の BitLocker を 1 回の再起動分一時停止しています...</value>
+  </data>
+  <data name="Bios.BitLockerSuspended" xml:space="preserve">
+    <value>{0} の BitLocker を 1 回の再起動分一時停止しました。</value>
+  </data>
+  <data name="Bios.BitLockerRequiresAdminOrAgent" xml:space="preserve">
+    <value>{0} の BitLocker を一時停止するには、管理者権限または接続された Agent が必要です。{1}</value>
+  </data>
+  <data name="Bios.BitLockerSuspendAgentFailed" xml:space="preserve">
+    <value>Agent 経由での {0} の BitLocker 一時停止に失敗しました: {1} {2}</value>
+  </data>
+  <data name="Bios.BitLockerSuspendFailedBlocked" xml:space="preserve">
+    <value>{0} の BitLocker を一時停止できませんでした（{1}）。BitLocker がオンの可能性があります。回復キーの入力を求められないよう、BIOS アップデートは開始されませんでした。{0} の BitLocker を一時停止してからもう一度お試しください。</value>
+  </data>
+  <data name="Bios.SuspendBitLockerRequiresAdmin" xml:space="preserve">
+    <value>BitLocker を一時停止するには、管理者権限（または昇格された Agent サービス）が必要です。{0}</value>
+  </data>
+  <data name="Bios.InstallerRequiresAdmin" xml:space="preserve">
+    <value>BIOS インストーラー「{0}」を実行するには、管理者権限（または昇格された Agent サービス）が必要です。{1}</value>
+  </data>
+  <data name="Bios.AgentCouldNotRunInstaller" xml:space="preserve">
+    <value>昇格された Agent は BIOS インストーラー「{0}」を実行できませんでした: {1} {2}</value>
+  </data>
+  <data name="Bios.AgentRefusedInstall" xml:space="preserve">
+    <value>昇格された Agent が BIOS インストールを拒否したか、対応していません。Remote PC Diagnostics を更新してからもう一度お試しください。</value>
+  </data>
+  <data name="Bios.InstallerTimedOut" xml:space="preserve">
+    <value>BIOS インストーラー「{0}」が昇格された Agent 内で {1} 秒後にタイムアウトしました。</value>
+  </data>
+  <data name="Bios.InstallerNotExecuted" xml:space="preserve">
+    <value>昇格された Agent は BIOS インストーラー「{0}」を実行できませんでした。</value>
+  </data>
+  <data name="Bios.InstallerCompleted" xml:space="preserve">
+    <value>BIOS {0} のインストールが完了しました（終了コード={1}）。</value>
+  </data>
+  <data name="Bios.InstallerFailedExitCode" xml:space="preserve">
+    <value>BIOS インストーラー「{0}」が終了コード {1} で失敗しました。</value>
+  </data>
+  <data name="Bios.StagedForReboot" xml:space="preserve">
+    <value>BIOS {0} がステージングされました。次回の再起動時に適用されます。</value>
+  </data>
+  <data name="Bios.InstallationCompleted" xml:space="preserve">
+    <value>BIOS {0} のインストールが完了しました。</value>
+  </data>
+  <data name="Bios.PackageUrlNotAllowed" xml:space="preserve">
+    <value>BIOS パッケージ URL は許可されていません: {0}</value>
+  </data>
+  <data name="Bios.Sha256Failed" xml:space="preserve">
+    <value>ダウンロードした BIOS パッケージの SHA-256 検証に失敗しました。</value>
+  </data>
+  <data name="Bios.AuthenticodeFailed" xml:space="preserve">
+    <value>ダウンロードした BIOS パッケージの Authenticode 署名検証に失敗しました。</value>
+  </data>
+  <data name="Bios.DownloadFailedHttp" xml:space="preserve">
+    <value>HTTP {0}（{1}）でダウンロードに失敗しました。</value>
+  </data>
+  <data name="Bios.PackageSizeExceedsLimit" xml:space="preserve">
+    <value>パッケージサイズ（{0} バイト）が最大許容上限（{1} バイト）を超えています。</value>
+  </data>
+  <data name="Bios.DownloadedExceedsLimit" xml:space="preserve">
+    <value>ダウンロードしたパッケージが最大許容サイズ（{0} バイト）を超えました。</value>
+  </data>
+  <data name="Bios.DownloadedEmpty" xml:space="preserve">
+    <value>ダウンロードしたパッケージが空です（0 バイト）。</value>
+  </data>
+  <data name="Bios.DownloadNetworkError" xml:space="preserve">
+    <value>パッケージのダウンロード中にネットワークエラーが発生しました: {0}</value>
+  </data>
+  <data name="Bios.DownloadSocketError" xml:space="preserve">
+    <value>パッケージのダウンロード中にソケットエラーが発生しました: {0}</value>
+  </data>
+  <data name="Bios.DownloadIoError" xml:space="preserve">
+    <value>パッケージのダウンロード中に I/O エラーが発生しました: {0}</value>
+  </data>
+  <data name="Bios.DownloadTimedOut" xml:space="preserve">
+    <value>パッケージのダウンロードがタイムアウトしました。</value>
+  </data>
+  <data name="Bios.UnableToReachCatalog" xml:space="preserve">
+    <value>{0} BIOS カタログに接続できませんでした: {1}</value>
+  </data>
+  <data name="Bios.CatalogTimedOut" xml:space="preserve">
+    <value>{0} BIOS カタログへのリクエストがタイムアウトしました。</value>
+  </data>
+  <data name="Bios.UnableToDetermineModel" xml:space="preserve">
+    <value>有効な {0} のモデルまたはボード製品識別子を特定できませんでした: {1}</value>
+  </data>
+  <data name="Bios.DellNoDownloadUrl" xml:space="preserve">
+    <value>Dell BIOS アップデート対象にダウンロード URL が含まれておらず、Dell Command | Update CLI 用にも構成されていません。</value>
+  </data>
+  <data name="Bios.DellMissingSku" xml:space="preserve">
+    <value>Dell SystemSku（4 桁の 16 進システム ID）がないか無効なため、Dell BIOS カタログを参照できません。</value>
+  </data>
+  <data name="Bios.DellCatalogUnreadable" xml:space="preserve">
+    <value>Dell BIOS カタログのデータに読み取り可能な XML が含まれていませんでした。</value>
+  </data>
+  <data name="Bios.DellCatalogUnsafeUrl" xml:space="preserve">
+    <value>Dell BIOS カタログのエントリに、安全でないか許可されていないダウンロード URL が含まれていました。</value>
+  </data>
+  <data name="Bios.DellNoUpdateForSku" xml:space="preserve">
+    <value>SystemSku {0} 用の Dell BIOS アップデートはカタログに見つかりませんでした。</value>
+  </data>
+  <data name="Bios.DellDcuNoApplicable" xml:space="preserve">
+    <value>Dell Command | Update から適用可能な BIOS アップデートは報告されませんでした。</value>
+  </data>
+  <data name="Bios.DellDcuNoApplicableReported" xml:space="preserve">
+    <value>Dell Command | Update によって報告された適用可能な BIOS アップデートはありませんでした。</value>
+  </data>
+  <data name="Bios.DellDcuApplying" xml:space="preserve">
+    <value>Dell Command | Update CLI 経由で Dell BIOS アップデートを適用しています...</value>
+  </data>
+  <data name="Bios.DellDcuAlreadyUpToDate" xml:space="preserve">
+    <value>Dell Command | Update は BIOS がすでに最新であると報告しました。</value>
+  </data>
+  <data name="Bios.FrameworkMissingId" xml:space="preserve">
+    <value>有効な Framework ハードウェア識別子を特定できませんでした: {0}</value>
+  </data>
+  <data name="Bios.FrameworkUntrustedUrls" xml:space="preserve">
+    <value>「{0}」の Framework ファームウェアカタログには、信頼できないか非対応のダウンロード URL のみが含まれていました。</value>
+  </data>
+  <data name="Bios.FrameworkOnlyBeta" xml:space="preserve">
+    <value>「{0}」にはベータ版または開発版の Framework ファームウェアエントリのみが見つかりました。</value>
+  </data>
+  <data name="Bios.FrameworkNoRelease" xml:space="preserve">
+    <value>「{0}」に一致する Framework BIOS/UEFI ファームウェアリリースが見つかりませんでした。</value>
+  </data>
+  <data name="Bios.FrameworkCompetingUntrusted" xml:space="preserve">
+    <value>「{0}」の Framework ファームウェアカタログに、競合リリースの信頼できないダウンロード URL が含まれていました。</value>
+  </data>
+  <data name="Bios.FrameworkNoDownloadUrl" xml:space="preserve">
+    <value>Framework BIOS アップデート対象にダウンロード URL が指定されていません。</value>
+  </data>
+  <data name="Bios.FrameworkInvalidPackageType" xml:space="preserve">
+    <value>Framework BIOS インストーラーパッケージは .cab ファームウェアカプセルまたは .exe アップデーターである必要があります。</value>
+  </data>
+  <data name="Bios.FrameworkDownloadFailed" xml:space="preserve">
+    <value>Framework BIOS パッケージのダウンロードまたは検証に失敗しました。</value>
+  </data>
+  <data name="Bios.FrameworkInstallingCapsule" xml:space="preserve">
+    <value>pnputil.exe 経由で Framework UEFI ファームウェアカプセルをインストールしています...</value>
+  </data>
+  <data name="Bios.HpMissingSystemId" xml:space="preserve">
+    <value>HP BIOS アップデートの検索には、BoardProduct（または SystemSku）に有効な 4 桁の 16 進 HP SystemId が必要です。</value>
+  </data>
+  <data name="Bios.HpCatalogUnreadable" xml:space="preserve">
+    <value>SystemId {0} 用の HP BIOS カタログデータを有効な XML または CAB として抽出できませんでした。</value>
+  </data>
+  <data name="Bios.HpNoDownloadUrl" xml:space="preserve">
+    <value>HP BIOS アップデート対象にダウンロード URL が含まれていません。</value>
+  </data>
+  <data name="Bios.HpCatalogDisallowedUrl" xml:space="preserve">
+    <value>SystemId {0} 用の HP BIOS カタログが許可されていないダウンロード URL を返しました。</value>
+  </data>
+  <data name="Bios.HpNoRelease" xml:space="preserve">
+    <value>SystemId {0} 用の HP BIOS リリースはカタログに見つかりませんでした。</value>
+  </data>
+  <data name="Bios.LenovoUnknownInstallCommand" xml:space="preserve">
+    <value>Remote PC Diagnostics は PC の前に人がいない状態ではこの Lenovo BIOS パッケージをインストールできないため、何も変更されませんでした。Lenovo Vantage または Lenovo System Update でアップデートをインストールしてください。</value>
+  </data>
+  <data name="Bios.LenovoMissingMtm" xml:space="preserve">
+    <value>SMBIOS の Model または SystemSku から有効な 4 文字の Lenovo Machine Type Model（MTM）を特定できませんでした。</value>
+  </data>
+  <data name="Bios.LenovoNoPackageInCatalog" xml:space="preserve">
+    <value>MTM {0} 用の BIOS/UEFI アップデートパッケージは Lenovo カタログに記載されていません。</value>
+  </data>
+  <data name="Bios.LenovoNoDescriptorUrl" xml:space="preserve">
+    <value>MTM {0} 用の Lenovo カタログ BIOS エントリに有効な記述子 URL が指定されていませんでした。</value>
+  </data>
+  <data name="Bios.LenovoUnsafeInstallerUrl" xml:space="preserve">
+    <value>Lenovo BIOS 記述子に、安全でないか許可されていないインストーラー URL が指定されていました。</value>
+  </data>
+  <data name="Bios.LenovoNoConsistentFamily" xml:space="preserve">
+    <value>MTM {0} 用の一貫した BIOS ファミリーを持つ Lenovo BIOS パッケージが見つかりませんでした。</value>
+  </data>
+  <data name="Bios.LenovoNoMatchingFamily" xml:space="preserve">
+    <value>MTM {1} 用のファミリー「{0}」に一致する Lenovo BIOS パッケージが見つかりませんでした。</value>
+  </data>
+  <data name="Bios.LenovoNoValidRelease" xml:space="preserve">
+    <value>MTM {0} 用の Lenovo BIOS 記述子に有効な BIOS リリースが含まれていませんでした。</value>
+  </data>
+  <data name="Bios.LenovoNoDownloadUrl" xml:space="preserve">
+    <value>Lenovo BIOS アップデート対象にダウンロード URL が指定されていません。</value>
+  </data>
+  <data name="Bios.SurfaceHyperVUnsupported" xml:space="preserve">
+    <value>Hyper-V 仮想マシンは Microsoft Surface ファームウェアプロバイダーではサポートされていません。</value>
+  </data>
+  <data name="Bios.SurfaceMissingId" xml:space="preserve">
+    <value>有効な Microsoft Surface モデル識別子を特定できませんでした: {0}</value>
+  </data>
+  <data name="Bios.SurfaceUntrustedUrls" xml:space="preserve">
+    <value>「{0}」の Microsoft Surface ファームウェアカタログには、信頼できないか MSI 以外のダウンロード URL のみが含まれていました。</value>
+  </data>
+  <data name="Bios.SurfaceOnlyBeta" xml:space="preserve">
+    <value>「{0}」にはベータ版またはプレリリース版の Surface ファームウェアエントリのみが見つかりました。</value>
+  </data>
+  <data name="Bios.SurfaceNoMsiRelease" xml:space="preserve">
+    <value>「{0}」用の Microsoft Surface ファームウェア MSI リリースがカタログに見つかりませんでした。</value>
+  </data>
+  <data name="Bios.SurfaceCompetingUntrusted" xml:space="preserve">
+    <value>「{0}」の Microsoft Surface ファームウェアカタログに、競合リリースの信頼できないか MSI 以外のダウンロード URL が含まれていました。</value>
+  </data>
+  <data name="Bios.SurfaceNoDownloadUrl" xml:space="preserve">
+    <value>Microsoft Surface ファームウェアアップデート対象にダウンロード URL が指定されていません。</value>
+  </data>
+  <data name="Bios.SurfaceMustBeMsi" xml:space="preserve">
+    <value>Microsoft Surface ファームウェアインストーラーは .msi パッケージである必要があります。</value>
+  </data>
+  <data name="Bios.SurfaceDownloadFailed" xml:space="preserve">
+    <value>Microsoft Surface ファームウェアパッケージのダウンロードまたは検証に失敗しました。</value>
+  </data>
+  <data name="Bios.SurfaceRunningMsi" xml:space="preserve">
+    <value>Microsoft Surface ファームウェア MSI インストーラーを実行しています...</value>
+  </data>
+  <data name="Bios.MsiMissingId" xml:space="preserve">
+    <value>有効な MSI マザーボードまたはモデル識別子を特定できませんでした: {0}</value>
+  </data>
+  <data name="Bios.MsiEndpointFailedValidation" xml:space="preserve">
+    <value>MSI BIOS カタログのエンドポイント URL がセキュリティ検証に失敗しました。</value>
+  </data>
+  <data name="Bios.WuStaleCacheNoScan" xml:space="preserve">
+    <value>Windows Update は完了したスキャンを報告しておらず、オンライン確認も完了できなかったため、この PC にはファームウェアアップデートが不足している可能性があります。Windows Update を実行してから再度確認してください。</value>
+  </data>
+  <data name="Bios.WuStaleCacheDays" xml:space="preserve">
+    <value>Windows Update が最後に更新を確認したのは {0} 日前で、オンライン確認も完了できなかったため、この PC にはファームウェアアップデートが不足している可能性があります。Windows Update を実行してから再度確認してください。</value>
+  </data>
+  <data name="Bios.WuUefiOnly" xml:space="preserve">
+    <value>Windows Update によるファームウェアアップデートは UEFI システムでのみサポートされています。</value>
+  </data>
+  <data name="Bios.WuNoPending" xml:space="preserve">
+    <value>Windows Update 経由で保留中の UEFI ファームウェアアップデートは見つかりませんでした。</value>
+  </data>
+  <data name="Bios.WuAlreadyUpToDate" xml:space="preserve">
+    <value>UEFI ファームウェアはすでに最新です。</value>
+  </data>
+  <data name="Bios.WuCouldNotReach" xml:space="preserve">
+    <value>Windows Update が更新サービスに接続できませんでした: {0}</value>
+  </data>
+  <data name="Bios.WuSearchFailed" xml:space="preserve">
+    <value>Windows Update Agent の検索に失敗しました: {0}</value>
+  </data>
+  <data name="Bios.WuSearchTimedOut" xml:space="preserve">
+    <value>Windows Update Agent の検索がタイムアウトしました。</value>
+  </data>
+  <data name="Bios.WuUnavailable" xml:space="preserve">
+    <value>Windows Update Agent が利用できません: {0}</value>
+  </data>
+  <data name="Bios.WuCheckFailed" xml:space="preserve">
+    <value>Windows Update ファームウェアの確認に失敗しました: {0}</value>
+  </data>
+  <data name="Bios.WuInvalidGuid" xml:space="preserve">
+    <value>Windows Update BIOS 対象には、空でない有効な正規 GUID の PackageId が必要です。</value>
+  </data>
+  <data name="Bios.WuRequiresAdmin" xml:space="preserve">
+    <value>Windows Update 経由で UEFI ファームウェアアップデートをインストールするには、管理者権限（または昇格された Agent サービス）が必要です。{0}</value>
+  </data>
+  <data name="Bios.WuInstalling" xml:space="preserve">
+    <value>Windows Update 経由で UEFI ファームウェアアップデート {0} をインストールしています...</value>
+  </data>
+  <data name="Bios.WuInstallFailed" xml:space="preserve">
+    <value>Windows Update ファームウェアのインストールに失敗しました: {0}</value>
+  </data>
+  <data name="Bios.WuAgentInstallFailed" xml:space="preserve">
+    <value>昇格された Agent による Windows Update ファームウェアのインストールに失敗しました: {0} {1}</value>
+  </data>
+  <data name="Bios.WuNoOutcome" xml:space="preserve">
+    <value>Windows Update からインストール結果が返されませんでした。</value>
+  </data>
+  <data name="Bios.WuInstallFailedResultCode" xml:space="preserve">
+    <value>Windows Update ファームウェアのインストールに失敗しました（結果コード {0}）。</value>
+  </data>
+  <data name="Driver.DellNoSystemId" xml:space="preserve">
+    <value>この Dell PC はシステム ID を報告していません。</value>
+  </data>
+  <data name="Driver.HpNoSystemId" xml:space="preserve">
+    <value>この HP PC は 4 文字のシステム ID を報告していません。</value>
+  </data>
+  <data name="Driver.LenovoNoMachineType" xml:space="preserve">
+    <value>この Lenovo PC はマシンタイプを報告していません。</value>
+  </data>
+  <data name="Driver.CantReadPcDrivers" xml:space="preserve">
+    <value>{0} のカタログと比較するためにこの PC のドライバーを読み取れませんでした。</value>
+  </data>
+  <data name="Driver.CantReachCatalog" xml:space="preserve">
+    <value>{0} のドライバーカタログに接続できませんでした。</value>
+  </data>
+  <data name="Driver.CatalogUnreadable" xml:space="preserve">
+    <value>{0} のドライバーカタログを読み取れませんでした。</value>
+  </data>
+  <data name="Driver.CatalogHttpStatus" xml:space="preserve">
+    <value>{0} のカタログが {1} を返しました。</value>
+  </data>
+  <data name="Driver.HpNoCatalogForModel" xml:space="preserve">
+    <value>HP にはこのモデル用のドライバーカタログがありません（システム ID {0}）。</value>
+  </data>
+  <data name="Driver.LenovoNoCatalogForModel" xml:space="preserve">
+    <value>Lenovo にはこのモデル用のドライバーカタログがありません（マシンタイプ {0}）。</value>
+  </data>
+  <data name="Driver.LenovoCantReadDescriptions" xml:space="preserve">
+    <value>Lenovo のパッケージ説明を読み取れませんでした。</value>
+  </data>
+  <data name="Driver.CatalogTimedOut" xml:space="preserve">
+    <value>{0} のカタログからの応答に時間がかかりすぎました。</value>
+  </data>
+  <data name="Driver.CantReadVendorCatalog" xml:space="preserve">
+    <value>{0} のドライバーカタログを読み取れませんでした。</value>
+  </data>
+  <data name="Driver.UnsupportedPackageOrUrl" xml:space="preserve">
+    <value>サポートされていないベンダー、パッケージ ID、またはダウンロード URL です。</value>
+  </data>
+  <data name="Driver.UnsafeStagedPath" xml:space="preserve">
+    <value>ステージングされたドライバーパスが安全でないシンボリックリンク、再解析ポイント、またはディレクトリです。</value>
+  </data>
+  <data name="Driver.DownloadHttpError" xml:space="preserve">
+    <value>{0} のダウンロードサーバーが HTTP {1} を返しました。</value>
+  </data>
+  <data name="Driver.RedirectNotExe" xml:space="preserve">
+    <value>リダイレクトされた {0} のダウンロード先は実行可能ファイル（.exe）ではありません。</value>
+  </data>
+  <data name="Driver.PackageExceedsMaxMb" xml:space="preserve">
+    <value>パッケージが最大許容サイズ（{0} MB）を超えています。</value>
+  </data>
+  <data name="Driver.PackageExceededMaxMb" xml:space="preserve">
+    <value>パッケージが最大許容サイズ（{0} MB）を超えました。</value>
+  </data>
+  <data name="Driver.DownloadedZeroBytes" xml:space="preserve">
+    <value>{0} から 0 バイトがダウンロードされました。</value>
+  </data>
+  <data name="Driver.AuthenticodeFailed" xml:space="preserve">
+    <value>{0} パッケージ {1} の Authenticode 署名検証に失敗しました。</value>
+  </data>
+  <data name="Driver.DownloadFailed" xml:space="preserve">
+    <value>{0} ドライバーパッケージをダウンロードできませんでした: {1}</value>
+  </data>
+  <data name="Driver.InvalidInstallParams" xml:space="preserve">
+    <value>ベンダー、パッケージ ID、デバイス、または SHA-256 ハッシュが無効です。</value>
+  </data>
+  <data name="Driver.StagedPackageNotFound" xml:space="preserve">
+    <value>ステージングされたパッケージ「{0}」が見つかりませんでした。</value>
+  </data>
+  <data name="Driver.AuthenticodeFailedBeforeRun" xml:space="preserve">
+    <value>{0} パッケージ {1} の実行前に Authenticode 署名検証に失敗しました。</value>
+  </data>
+  <data name="Driver.LenovoExtractorTimedOut" xml:space="preserve">
+    <value>Lenovo ドライバー展開ツールが {0} 分後にタイムアウトしました。</value>
+  </data>
+  <data name="Driver.LenovoExtractorExitCode" xml:space="preserve">
+    <value>Lenovo ドライバー展開ツールがコード {0} で終了しました。</value>
+  </data>
+  <data name="Driver.LenovoNoInfFiles" xml:space="preserve">
+    <value>Lenovo パッケージ {0} からインストール可能な .inf ドライバーファイルが展開されませんでした。Lenovo Vantage または Lenovo System Update でインストールしてください。</value>
+  </data>
+  <data name="Driver.UnpackTimedOut" xml:space="preserve">
+    <value>{0} の展開が {1} 分後にタイムアウトしました。</value>
+  </data>
+  <data name="Driver.NoInfUnpacked" xml:space="preserve">
+    <value>{0} から .inf ファイルが展開されませんでした。</value>
+  </data>
+  <data name="Driver.InstallerTimedOut" xml:space="preserve">
+    <value>{0} インストーラーが {1} 分後にタイムアウトしました。</value>
+  </data>
+  <data name="Driver.InstallerExitCode" xml:space="preserve">
+    <value>{0} インストーラーがコード {1} で終了しました。</value>
+  </data>
+  <data name="Driver.CouldNotRunInstaller" xml:space="preserve">
+    <value>{0} ドライバーインストーラーを実行できませんでした: {1}</value>
+  </data>
+  <data name="Driver.PnpUtilTimedOut" xml:space="preserve">
+    <value>Windows ドライバーのインストール（pnputil）が {0} 分後にタイムアウトしました。</value>
+  </data>
+  <data name="Driver.PnpUtilDeviceSetupFailed" xml:space="preserve">
+    <value>ドライバーはインストールされましたが、Windows がデバイスを再セットアップできませんでした（pnputil 終了コード {0}）。</value>
+  </data>
+  <data name="Driver.PnpUtilExitCode" xml:space="preserve">
+    <value>Windows ドライバーのインストール（pnputil）がコード {0} で終了しました。</value>
+  </data>
+  <data name="Driver.RanInstallerStillProblem" xml:space="preserve">
+    <value>{0} インストーラー（{1}）を実行しましたが、デバイスは引き続き問題を報告しています（コード {2}）。強制 INF 再インストールは実行されませんでした（{3}）。</value>
+  </data>
+  <data name="Update.DownloadingFile" xml:space="preserve">
+    <value>{0} をダウンロードしています...</value>
+  </data>
+  <data name="Update.RetryingDownload" xml:space="preserve">
+    <value>{0} のダウンロードを再試行しています（試行 {1}/{2}）...</value>
+  </data>
+  <data name="Update.CheckFailed" xml:space="preserve">
+    <value>アップデートの確認に失敗しました。</value>
+  </data>
+  <data name="Update.AlreadyUpToDate" xml:space="preserve">
+    <value>Remote PC Diagnostics はすでに最新です。</value>
+  </data>
+  <data name="Update.StoreBackendUnavailable" xml:space="preserve">
+    <value>Microsoft Store のアップデートバックエンドが利用できません。</value>
+  </data>
+  <data name="Update.HelperUnavailable" xml:space="preserve">
+    <value>昇格されたアップデートヘルパーが利用できません。</value>
+  </data>
+  <data name="Update.InstallingViaAgent" xml:space="preserve">
+    <value>昇格されたエージェント経由でアップデートをダウンロードしてインストールしています...</value>
+  </data>
+  <data name="Update.HelperDisconnected" xml:space="preserve">
+    <value>昇格されたアップデートヘルパーとの接続が切断されました。</value>
+  </data>
+  <data name="Update.WaitingDetail" xml:space="preserve">
+    <value>Remote PC Diagnostics が現在の作業（チェック、修復、元に戻す、サービスワークフロー、ストレステスト、またはベンチマーク）を完了するのを待っています。完了後にアップデートが開始されます。</value>
+  </data>
+  <data name="Update.ApprovalRequired" xml:space="preserve">
+    <value>この PC で Remote PC Diagnostics をアップデートするには、技術者の承認が必要です。</value>
+  </data>
+  <data name="Update.AlreadyInProgress" xml:space="preserve">
+    <value>RPCD のアップデートはすでに進行中です。</value>
+  </data>
+  <data name="Update.InvalidChannel" xml:space="preserve">
+    <value>チャネルは stable または prerelease である必要があります。</value>
+  </data>
+  <data name="Update.InvalidVersion" xml:space="preserve">
+    <value>バージョンは 1.2.0 または 1.2.0-ci.996.1 の形式である必要があります。</value>
+  </data>
+  <data name="Update.CheckingRelease" xml:space="preserve">
+    <value>公式 GitHub リリースを確認しています...</value>
+  </data>
+  <data name="Update.StillBusyTimeout" xml:space="preserve">
+    <value>Remote PC Diagnostics は {0} 分経ってもビジー状態だったため、アップデートは開始されませんでした。空き状態になってからもう一度お試しください。</value>
+  </data>
+  <data name="Update.CancelledWhileWaiting" xml:space="preserve">
+    <value>待機中にアップデートがキャンセルされました。何もインストールされませんでした。</value>
+  </data>
+  <data name="Update.CancelledBeforeInstall" xml:space="preserve">
+    <value>インストーラーが Remote PC Diagnostics を変更する前にアップデートがキャンセルされました。以前のバージョンがそのまま残っています。</value>
+  </data>
+  <data name="Update.NoInstallerPublished" xml:space="preserve">
+    <value>RPCD インストーラーが公開されていません。</value>
+  </data>
+  <data name="Update.CannotTellAgentInstalled" xml:space="preserve">
+    <value>エージェントサービスがインストールされているか確認できませんでした。アップデートはインストールされませんでした。{0}</value>
+  </data>
+  <data name="Update.CannotCompareVersions" xml:space="preserve">
+    <value>{0} が {1} より新しいかどうか判断できません。何もインストールされませんでした。</value>
+  </data>
+  <data name="Update.InstalledNewerThanPublished" xml:space="preserve">
+    <value>RPCD {0} は公開されている {1} より新しいバージョンです。</value>
+  </data>
+  <data name="Update.AlreadyUpToDateOnChannel" xml:space="preserve">
+    <value>RPCD {0} は {1} チャネルで最新です（{2}）。</value>
+  </data>
+  <data name="Update.NoVerifiedAgentMsiShort" xml:space="preserve">
+    <value>このリリースには検証済みの Agent MSI がありません。</value>
+  </data>
+  <data name="Update.NoVerifiedAgentMsi" xml:space="preserve">
+    <value>このリリースには検証済みの Agent MSI がありません。アップデートはインストールされませんでした。</value>
+  </data>
+  <data name="Update.DownloadingFromGitHub" xml:space="preserve">
+    <value>GitHub から RPCD {0} をダウンロードしています...</value>
+  </data>
+  <data name="Update.AgentMsiVerifyFailed" xml:space="preserve">
+    <value>Agent MSI を検証できませんでした。アップデートはインストールされませんでした。</value>
+  </data>
+  <data name="Update.InstalledWithAgentReconnecting" xml:space="preserve">
+    <value>RPCD {0} がインストールされました（旧バージョン: {1}）。エージェントサービスは {2} です。アプリが再接続しています。</value>
+  </data>
+  <data name="Update.InstalledReconnecting" xml:space="preserve">
+    <value>RPCD {0} がインストールされました（旧バージョン: {1}）。アプリが再接続しています。</value>
+  </data>
+  <data name="Update.AgentMsiExitNotRecorded" xml:space="preserve">
+    <value>Agent MSI の終了コードが記録されませんでした。アップデートは成功としてマークされません。</value>
+  </data>
+  <data name="Update.AgentMsiFailedTarget" xml:space="preserve">
+    <value>Agent MSI がコード {0} で終了しました。Remote PC Diagnostics は {1} にアップデートされませんでした。</value>
+  </data>
+  <data name="Update.InstallerFinishedStillOld" xml:space="preserve">
+    <value>インストーラーは完了しましたが、Remote PC Diagnostics はまだ {0} のままです。以前のバージョンがそのまま残っています。</value>
+  </data>
+  <data name="Update.ReleaseFile404" xml:space="preserve">
+    <value>ダウンロード中にリリースファイルが 404 を返しました。</value>
+  </data>
+  <data name="Update.InstallerFailedWithStill" xml:space="preserve">
+    <value>インストーラーがコード {0} で終了しました（{1}）。Remote PC Diagnostics は変更されておらず、{2} のままです。</value>
+  </data>
+  <data name="Update.AgentMsiMissing" xml:space="preserve">
+    <value>このリリースには Agent MSI（RemotePCDiagnostics.Agent-&lt;version&gt;-win-x64.msi）がありません。アップデートはインストールされませんでした。</value>
+  </data>
+  <data name="Update.AgentMsiChecksumMissing" xml:space="preserve">
+    <value>GitHub リリースに Agent MSI の SHA-256 チェックサムがありません。アップデートはインストールされませんでした。</value>
+  </data>
+  <data name="Update.NotCurrentRelease" xml:space="preserve">
+    <value>RPCD {0} は現在の {1} リリース（{2}）ではありません。古いローリングビルドは新しいリリースが公開されると置き換えられます。</value>
+  </data>
+  <data name="Update.AgentVersionMismatch" xml:space="preserve">
+    <value>RPCD {0} がインストールされていますが、エージェントサービスが {2} ではなく {1} です。</value>
+  </data>
+  <data name="Update.AgentRestartedWhileWaiting" xml:space="preserve">
+    <value>PC が空くのを待っている間にエージェントが再起動しました。何もインストールされませんでした。もう一度アップデートを要求してください。</value>
+  </data>
+  <data name="Update.AgentMsiExitedWithCode" xml:space="preserve">
+    <value>Agent MSI がコード {0} で終了しました。</value>
+  </data>
+  <data name="Update.InstallerExitedWithCode" xml:space="preserve">
+    <value>インストーラーがコード {0} で終了しました（{1}）。</value>
+  </data>
+  <data name="Update.NotUpdatedToTarget" xml:space="preserve">
+    <value>{0} Remote PC Diagnostics は {1} にアップデートされませんでした。</value>
+  </data>
+  <data name="Update.SetupExitNotRecorded" xml:space="preserve">
+    <value>セットアップの終了コードが記録されませんでした。アップデートは成功としてマークされません。</value>
+  </data>
+  <data name="Update.InstallerDidNotFinishSlept" xml:space="preserve">
+    <value>{1} で {0} 稼働してもインストーラーが完了しませんでした（PC のスリープ時間: {2} 分）。</value>
+  </data>
+  <data name="Update.InstallerDidNotFinish" xml:space="preserve">
+    <value>{1} で {0} 経過してもインストーラーが完了しませんでした。</value>
+  </data>
+  <data name="Update.StillVersionTarget" xml:space="preserve">
+    <value>Remote PC Diagnostics はまだ {0} のままです（対象: {1}）。</value>
+  </data>
+  <data name="Update.ReleaseNotJson" xml:space="preserve">
+    <value>GitHub リリースが JSON オブジェクトではありませんでした。</value>
+  </data>
+  <data name="Update.GitHubNoRelease" xml:space="preserve">
+    <value>GitHub からそのリリースが返されませんでした。</value>
+  </data>
+  <data name="Update.ReleaseNoFiles" xml:space="preserve">
+    <value>GitHub リリースにファイルが一覧表示されていませんでした。</value>
+  </data>
+  <data name="Update.NoProductionInstaller" xml:space="preserve">
+    <value>このリリースには本番用インストーラー（RemotePCDiagnostics-Setup-&lt;version&gt;）がありません。アップデートでは TestShop PC を含むすべての PC にこの Setup をインストールします。TestShop バンドルは初回インストール専用です。</value>
+  </data>
+  <data name="Update.NoLinuxAppPackage" xml:space="preserve">
+    <value>このリリースには {0}&lt;version&gt;{1}（Linux アプリパッケージ）が含まれていないため、この Linux PC はアップデートできません。何もインストールされませんでした。</value>
+  </data>
+  <data name="Update.NoSimulatorPackage" xml:space="preserve">
+    <value>このリリースには {0}&lt;version&gt;{1} が含まれていないため、このシミュレート PC はアップデートできません。何もインストールされませんでした。</value>
+  </data>
+  <data name="Update.UntrustedInstallerUrl" xml:space="preserve">
+    <value>公式 GitHub リリース以外の URL からのインストーラーのダウンロードを拒否しました。</value>
+  </data>
+  <data name="Update.ReleaseNoVersion" xml:space="preserve">
+    <value>GitHub リリースに RPCD のバージョンが記載されていませんでした。</value>
+  </data>
+  <data name="Update.ReleaseUnreadable" xml:space="preserve">
+    <value>GitHub リリースを読み取れませんでした。</value>
+  </data>
+  <data name="Update.UntrustedAgentMsiUrl" xml:space="preserve">
+    <value>公式 GitHub リリース以外の URL からの Agent MSI のダウンロードを拒否しました。</value>
+  </data>
+  <data name="Update.MultipleAgentMsisNoMatch" xml:space="preserve">
+    <value>このリリースには複数の Agent MSI があり、{0} に一致するものがありません。アップデートはインストールされませんでした。</value>
+  </data>
+  <data name="Update.CouldNotReachGitHub" xml:space="preserve">
+    <value>公式 GitHub リリースに接続できませんでした。{0}</value>
+  </data>
+  <data name="Update.CouldNotReadGitHubStatus" xml:space="preserve">
+    <value>公式 GitHub リリースを読み取れませんでした（{0}）。</value>
+  </data>
+  <data name="Update.GitHubDescriptionTooLarge" xml:space="preserve">
+    <value>GitHub リリースの説明が想定より大きすぎました。</value>
+  </data>
+  <data name="Update.ServiceNotRunning" xml:space="preserve">
+    <value>がインストールされていますが、Remote PC Diagnostics Agent サービスが実行されていません。</value>
+  </data>
+  <data name="Update.InnoExit0" xml:space="preserve">
+    <value>セットアップが完了しました。</value>
+  </data>
+  <data name="Update.InnoExit1" xml:space="preserve">
+    <value>セットアップの初期化に失敗しました。サイレントインストールでは、アプリがまだ実行中であるか、コマンドラインが無効か、/LOG ファイルを作成できない場合にこのエラーが発生します。</value>
+  </data>
+  <data name="Update.InnoExit2" xml:space="preserve">
+    <value>インストールの開始前にセットアップがキャンセルされました。</value>
+  </data>
+  <data name="Update.InnoExit3" xml:space="preserve">
+    <value>次の手順の準備中にセットアップで致命的なエラーが発生しました（メモリ不足など）。</value>
+  </data>
+  <data name="Update.InnoExit4" xml:space="preserve">
+    <value>ファイルのコピー中にセットアップで致命的なエラーが発生しました。</value>
+  </data>
+  <data name="Update.InnoExit5" xml:space="preserve">
+    <value>インストール中にセットアップがキャンセルされたか、エラーダイアログで中止が選択されました。</value>
+  </data>
+  <data name="Update.InnoExit6" xml:space="preserve">
+    <value>セットアップがデバッガーによって終了されました。</value>
+  </data>
+  <data name="Update.InnoExit7" xml:space="preserve">
+    <value>セットアップは「インストールの準備中」で停止し、この PC は変更されませんでした。</value>
+  </data>
+  <data name="Update.InnoExit8" xml:space="preserve">
+    <value>セットアップを続行するには再起動が必要ですが、/NORESTART 付きで起動されました。</value>
+  </data>
+  <data name="Update.InnoExitMinus1" xml:space="preserve">
+    <value>セットアップが開始されませんでした。</value>
+  </data>
+  <data name="Update.InnoExitUnexpected" xml:space="preserve">
+    <value>セットアップが予期しない終了コードを返しました。</value>
+  </data>
+  <data name="Update.AgentNoStartupTasks" xml:space="preserve">
+    <value>この Agent はスケジュールされたタスクを一覧表示できません。Agent を更新してください。</value>
+  </data>
+  <data name="Update.AgentCannotStartHere" xml:space="preserve">
+    <value>ここからは Agent を起動できません。</value>
+  </data>
+  <data name="Update.AgentDidNotStart" xml:space="preserve">
+    <value>Agent が起動しませんでした。この PC を再起動するか、Windows サービスで「Remote PC Diagnostics Agent」を開始してください。</value>
+  </data>
+  <data name="Update.AgentIsRunning" xml:space="preserve">
+    <value>Agent は実行中です。</value>
+  </data>
+  <data name="Update.AgentServiceNotStopped" xml:space="preserve">
+    <value>Agent サービスは停止していません。</value>
+  </data>
+  <data name="Update.ConnectedToAgent" xml:space="preserve">
+    <value>Remote PC Diagnostics Agent に接続しました。</value>
+  </data>
+  <data name="Update.AgentAdminRepairsOnly" xml:space="preserve">
+    <value>Agent は実行中ですが、修復は管理者に対してのみ行います。</value>
+  </data>
+  <data name="Update.NoHelperInStoreEdition" xml:space="preserve">
+    <value>この PC に Remote PC Diagnostics Agent がインストールされていません。Microsoft Store アプリは単独では管理者権限を使用しません。</value>
+  </data>
+  <data name="Update.AdminModeAlreadyActive" xml:space="preserve">
+    <value>管理者修復モードはすでに有効です。</value>
+  </data>
+  <data name="Update.AdminHelperNotFound" xml:space="preserve">
+    <value>管理者修復ヘルパーの実行ファイルが「{0}」に見つかりませんでした。</value>
+  </data>
+  <data name="Update.AdminApprovalCancelled" xml:space="preserve">
+    <value>管理者の承認がキャンセルされました。標準ユーザーの診断は引き続き利用できます。</value>
+  </data>
+  <data name="Update.CouldNotStartAdminMode" xml:space="preserve">
+    <value>管理者修復モードを開始できませんでした: {0}</value>
+  </data>
+  <data name="Update.AdminHelperDidNotConnect" xml:space="preserve">
+    <value>管理者修復モードヘルパーに接続できませんでした: {0}</value>
+  </data>
+  <data name="Update.AdminModeEnabled" xml:space="preserve">
+    <value>管理者修復モードが有効になりました。高度なシステム修復が利用可能になりました。</value>
+  </data>
+  <data name="Update.NoWindowTrayTip" xml:space="preserve">
+    <value>Remote PC Diagnostics: ショップがこの PC を確認中です。クリックして開きます。</value>
+  </data>
+  <data name="Update.RelaunchingShopSession" xml:space="preserve">
+    <value>リモートショップセッション「{0}」に再起動しています…</value>
+  </data>
+  <data name="Update.PreviewModeConfigured" xml:space="preserve">
+    <value>プレビューモード: リレー {0} とショップコード「{1}」を保存しました。Desktop Host は {2} で起動します。</value>
+  </data>
 </root>

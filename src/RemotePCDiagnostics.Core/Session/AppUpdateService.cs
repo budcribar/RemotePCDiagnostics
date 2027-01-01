@@ -412,8 +412,8 @@ public static class AppUpdateInstaller
                 try
                 {
                     progress?.Invoke(new AppUpdateProgress("downloading", 0, attempt == 1
-                        ? $"Downloading {fileName}..."
-                        : $"Retrying download of {fileName} (attempt {attempt}/{maxDownloadAttempts})..."));
+                        ? Localization.CoreText.L("Update.DownloadingFile", fileName)
+                        : Localization.CoreText.L("Update.RetryingDownload", fileName, attempt, maxDownloadAttempts)));
                     using var response = await GetFollowingAllowedRedirectsAsync(http, downloadUrl, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
                     response.EnsureSuccessStatusCode();
                     var totalBytes = response.Content.Headers.ContentLength;
@@ -672,7 +672,7 @@ public sealed class AppUpdateService : IAppUpdateService, IDisposable
             Volatile.Write(ref _latest, info);
             // The About page publishes this. Keep the exception, the feed URL and the installer URLs out of it.
             Volatile.Write(ref _lastCheck, new AppUpdateCheck(checkedAt, info.UpdateAvailable, failed ? null : info.LatestVersion,
-                failed ? "Update check failed." : null));
+                failed ? Localization.CoreText.L("Update.CheckFailed") : null));
             _checkedAtUtc = checkedAt;
             Changed?.Invoke();
             return info;
@@ -687,12 +687,12 @@ public sealed class AppUpdateService : IAppUpdateService, IDisposable
     {
         var info = Latest ?? await CheckForUpdateAsync(force: true, ct).ConfigureAwait(false);
         if (!info.UpdateAvailable)
-            return new AppUpdateResult(false, Error: "Remote PC Diagnostics is already up to date.");
+            return new AppUpdateResult(false, Error: Localization.CoreText.L("Update.AlreadyUpToDate"));
 
         if (info.InstallKind == AppInstallKind.MicrosoftStore)
         {
             if (_storeBackend is null)
-                return new AppUpdateResult(false, Error: "Microsoft Store update backend is not available.");
+                return new AppUpdateResult(false, Error: Localization.CoreText.L("Update.StoreBackendUnavailable"));
             return await _storeBackend.DownloadAndInstallAsync(progress, ct).ConfigureAwait(false);
         }
 
@@ -711,13 +711,13 @@ public sealed class AppUpdateService : IAppUpdateService, IDisposable
 
         var bridge = _getElevatedBridge?.Invoke();
         if (bridge is not { IsConnected: true })
-            return new AppUpdateResult(false, Error: "The elevated update helper is unavailable.");
+            return new AppUpdateResult(false, Error: Localization.CoreText.L("Update.HelperUnavailable"));
 
-        progress?.Invoke(new AppUpdateProgress("installing", null, "Downloading and installing update via elevated agent..."));
+        progress?.Invoke(new AppUpdateProgress("installing", null, Localization.CoreText.L("Update.InstallingViaAgent")));
         var result = await bridge.SelfUpdateAsync(_channel, relaunchArgs, ct).ConfigureAwait(false);
         if (result is { Ok: true, Restarting: true })
             _onExitForUpdate?.Invoke();
-        return result ?? new AppUpdateResult(false, Error: "The elevated update helper disconnected.");
+        return result ?? new AppUpdateResult(false, Error: Localization.CoreText.L("Update.HelperDisconnected"));
     }
 
     public void Dispose()

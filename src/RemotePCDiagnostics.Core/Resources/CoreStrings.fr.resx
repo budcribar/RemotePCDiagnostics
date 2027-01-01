@@ -10367,4 +10367,709 @@ L'annulation nécessite l'accord d'un administrateur. Relancez --undo-all et cho
   <data name="Core.Diag.StressStoppedOverheated" xml:space="preserve">
     <value>Tests de charge arrêtés : le PC a trop chauffé pendant le test {0}. Les autres tests n&apos;ont pas été exécutés.</value>
   </data>
+  <data name="Bios.ApprovalRequired" xml:space="preserve">
+    <value>L&apos;approbation explicite de l&apos;opérateur est requise avant d&apos;installer une mise à jour du BIOS.</value>
+  </data>
+  <data name="Bios.AcPowerRequired" xml:space="preserve">
+    <value>L&apos;alimentation secteur doit être branchée avant d&apos;installer une mise à jour du BIOS.</value>
+  </data>
+  <data name="Bios.BatteryTooLow" xml:space="preserve">
+    <value>La charge de la batterie est de {0} % ; au moins {1} % sont requis avant d&apos;installer une mise à jour du BIOS.</value>
+  </data>
+  <data name="Bios.BitLockerStateUnknown" xml:space="preserve">
+    <value>Impossible de lire l&apos;état de BitLocker sur le lecteur système, et la suspension est désactivée. Si BitLocker est activé, le PC demandera la clé de récupération après le flashage.</value>
+  </data>
+  <data name="Bios.DownloadUrlMustUseHttps" xml:space="preserve">
+    <value>L&apos;URL de téléchargement de la mise à jour du BIOS doit utiliser HTTPS.</value>
+  </data>
+  <data name="Bios.HashVerificationDisabled" xml:space="preserve">
+    <value>La vérification du hachage SHA-256 est désactivée ; la vérification de la signature Authenticode épinglée sera tout de même imposée avant l&apos;exécution.</value>
+  </data>
+  <data name="Bios.NoProviderForMaker" xml:space="preserve">
+    <value>Aucun fournisseur de mise à jour du BIOS n&apos;est enregistré pour {0}.</value>
+  </data>
+  <data name="Bios.ProviderCannotCheckLatest" xml:space="preserve">
+    <value>Le fournisseur BIOS {0} ne prend pas en charge la recherche de nouvelles versions.</value>
+  </data>
+  <data name="Bios.CheckFailed" xml:space="preserve">
+    <value>La vérification de la mise à jour du BIOS {0} a échoué : {1}</value>
+  </data>
+  <data name="Bios.AlreadyUpToDate" xml:space="preserve">
+    <value>Le BIOS est déjà à jour.</value>
+  </data>
+  <data name="Bios.NoInstallableUpdate" xml:space="preserve">
+    <value>Aucune mise à jour du BIOS installable n&apos;est disponible.</value>
+  </data>
+  <data name="Bios.NoProviderForHardware" xml:space="preserve">
+    <value>Aucun fournisseur de mise à jour du BIOS n&apos;est enregistré pour ce matériel.</value>
+  </data>
+  <data name="Bios.ProviderCannotInstall" xml:space="preserve">
+    <value>Le fournisseur BIOS {0} ne prend pas en charge l&apos;installation automatisée.</value>
+  </data>
+  <data name="Bios.AcerCheckOnly" xml:space="preserve">
+    <value>Le fournisseur BIOS Acer sert uniquement à la vérification et ne prend pas en charge l&apos;installation automatisée. Téléchargez manuellement le package BIOS vérifié depuis l&apos;assistance Acer.</value>
+  </data>
+  <data name="Bios.AsusCheckOnly" xml:space="preserve">
+    <value>Le fournisseur BIOS ASUS sert uniquement à la vérification et ne prend pas en charge l&apos;installation automatisée. Téléchargez manuellement le package BIOS vérifié et flashez-le via ASUS EZ Flash.</value>
+  </data>
+  <data name="Bios.MsiCheckOnly" xml:space="preserve">
+    <value>Le fournisseur BIOS MSI sert uniquement à la vérification et ne prend pas en charge l&apos;installation automatisée. Téléchargez manuellement le package BIOS vérifié et flashez-le via MSI M-Flash.</value>
+  </data>
+  <data name="Bios.VendorCatalogOnlyBeta" xml:space="preserve">
+    <value>Le catalogue BIOS {0} pour « {1} » ne contient que des versions bêta ou préliminaires.</value>
+  </data>
+  <data name="Bios.VendorNoMatchingUpdates" xml:space="preserve">
+    <value>Aucune mise à jour du BIOS système {0} correspondante n&apos;a été trouvée pour « {1} ».</value>
+  </data>
+  <data name="Bios.MsiNoCompatibleUpdates" xml:space="preserve">
+    <value>Aucune mise à jour du BIOS système MSI compatible n&apos;a été trouvée pour « {0} ».</value>
+  </data>
+  <data name="Bios.VendorUpToDate" xml:space="preserve">
+    <value>Le BIOS {0} est à jour ({1}).</value>
+  </data>
+  <data name="Bios.VendorUpdateAvailable" xml:space="preserve">
+    <value>La mise à jour du BIOS {0} {1} est disponible pour {2}.</value>
+  </data>
+  <data name="Bios.SuspendingBitLocker" xml:space="preserve">
+    <value>Suspension de BitLocker sur {0} pour 1 redémarrage...</value>
+  </data>
+  <data name="Bios.BitLockerSuspended" xml:space="preserve">
+    <value>BitLocker suspendu sur {0} pour 1 redémarrage.</value>
+  </data>
+  <data name="Bios.BitLockerRequiresAdminOrAgent" xml:space="preserve">
+    <value>La suspension de BitLocker sur {0} nécessite des droits d&apos;administrateur ou un Agent connecté. {1}</value>
+  </data>
+  <data name="Bios.BitLockerSuspendAgentFailed" xml:space="preserve">
+    <value>La suspension de BitLocker sur {0} via l&apos;Agent a échoué : {1} {2}</value>
+  </data>
+  <data name="Bios.BitLockerSuspendFailedBlocked" xml:space="preserve">
+    <value>Impossible de suspendre BitLocker sur {0} ({1}), et BitLocker est peut-être activé. La mise à jour du BIOS n&apos;a pas été lancée afin que le PC ne demande pas la clé de récupération BitLocker. Suspendez BitLocker sur {0}, puis réessayez.</value>
+  </data>
+  <data name="Bios.SuspendBitLockerRequiresAdmin" xml:space="preserve">
+    <value>Des droits d&apos;administrateur (ou le service Agent élevé) sont requis pour suspendre BitLocker. {0}</value>
+  </data>
+  <data name="Bios.InstallerRequiresAdmin" xml:space="preserve">
+    <value>Des droits d&apos;administrateur (ou le service Agent élevé) sont requis pour exécuter le programme d&apos;installation du BIOS « {0} ». {1}</value>
+  </data>
+  <data name="Bios.AgentCouldNotRunInstaller" xml:space="preserve">
+    <value>L&apos;Agent élevé n&apos;a pas pu exécuter le programme d&apos;installation du BIOS « {0} » : {1} {2}</value>
+  </data>
+  <data name="Bios.AgentRefusedInstall" xml:space="preserve">
+    <value>L&apos;Agent élevé a refusé ou ne prend pas en charge l&apos;installation du BIOS. Mettez à jour Remote PC Diagnostics, puis réessayez.</value>
+  </data>
+  <data name="Bios.InstallerTimedOut" xml:space="preserve">
+    <value>Le programme d&apos;installation du BIOS « {0} » a expiré dans l&apos;Agent élevé après {1} s.</value>
+  </data>
+  <data name="Bios.InstallerNotExecuted" xml:space="preserve">
+    <value>Le programme d&apos;installation du BIOS « {0} » n&apos;a pas pu être exécuté par l&apos;Agent élevé.</value>
+  </data>
+  <data name="Bios.InstallerCompleted" xml:space="preserve">
+    <value>L&apos;installation du BIOS {0} est terminée (code={1}).</value>
+  </data>
+  <data name="Bios.InstallerFailedExitCode" xml:space="preserve">
+    <value>Le programme d&apos;installation du BIOS « {0} » a échoué avec le code de sortie {1}.</value>
+  </data>
+  <data name="Bios.StagedForReboot" xml:space="preserve">
+    <value>Le BIOS {0} est prêt et sera appliqué au prochain redémarrage.</value>
+  </data>
+  <data name="Bios.InstallationCompleted" xml:space="preserve">
+    <value>L&apos;installation du BIOS {0} est terminée.</value>
+  </data>
+  <data name="Bios.PackageUrlNotAllowed" xml:space="preserve">
+    <value>L&apos;URL du package BIOS n&apos;est pas autorisée : {0}</value>
+  </data>
+  <data name="Bios.Sha256Failed" xml:space="preserve">
+    <value>La vérification SHA-256 du package BIOS téléchargé a échoué.</value>
+  </data>
+  <data name="Bios.AuthenticodeFailed" xml:space="preserve">
+    <value>La vérification de la signature Authenticode du package BIOS téléchargé a échoué.</value>
+  </data>
+  <data name="Bios.DownloadFailedHttp" xml:space="preserve">
+    <value>Échec du téléchargement avec HTTP {0} ({1}).</value>
+  </data>
+  <data name="Bios.PackageSizeExceedsLimit" xml:space="preserve">
+    <value>La taille du package ({0} octets) dépasse la limite maximale autorisée ({1} octets).</value>
+  </data>
+  <data name="Bios.DownloadedExceedsLimit" xml:space="preserve">
+    <value>Le package téléchargé a dépassé la taille maximale autorisée ({0} octets).</value>
+  </data>
+  <data name="Bios.DownloadedEmpty" xml:space="preserve">
+    <value>Le package téléchargé est vide (0 octet).</value>
+  </data>
+  <data name="Bios.DownloadNetworkError" xml:space="preserve">
+    <value>Erreur réseau lors du téléchargement du package : {0}</value>
+  </data>
+  <data name="Bios.DownloadSocketError" xml:space="preserve">
+    <value>Erreur de socket lors du téléchargement du package : {0}</value>
+  </data>
+  <data name="Bios.DownloadIoError" xml:space="preserve">
+    <value>Erreur d&apos;E/S lors du téléchargement du package : {0}</value>
+  </data>
+  <data name="Bios.DownloadTimedOut" xml:space="preserve">
+    <value>Le téléchargement du package a expiré.</value>
+  </data>
+  <data name="Bios.UnableToReachCatalog" xml:space="preserve">
+    <value>Impossible de joindre le catalogue BIOS {0} : {1}</value>
+  </data>
+  <data name="Bios.CatalogTimedOut" xml:space="preserve">
+    <value>La requête vers le catalogue BIOS {0} a expiré.</value>
+  </data>
+  <data name="Bios.UnableToDetermineModel" xml:space="preserve">
+    <value>Impossible de déterminer un identifiant de modèle ou de carte mère {0} valide : {1}</value>
+  </data>
+  <data name="Bios.DellNoDownloadUrl" xml:space="preserve">
+    <value>La cible de mise à jour du BIOS Dell n&apos;inclut pas d&apos;URL de téléchargement et n&apos;est pas configurée pour Dell Command | Update CLI.</value>
+  </data>
+  <data name="Bios.DellMissingSku" xml:space="preserve">
+    <value>Le SystemSku Dell (ID système hexadécimal à 4 caractères) est manquant ou non valide ; impossible d&apos;interroger le catalogue BIOS Dell.</value>
+  </data>
+  <data name="Bios.DellCatalogUnreadable" xml:space="preserve">
+    <value>Le contenu du catalogue BIOS Dell ne contenait pas de XML lisible.</value>
+  </data>
+  <data name="Bios.DellCatalogUnsafeUrl" xml:space="preserve">
+    <value>L&apos;entrée du catalogue BIOS Dell contenait une URL de téléchargement non sécurisée ou non autorisée.</value>
+  </data>
+  <data name="Bios.DellNoUpdateForSku" xml:space="preserve">
+    <value>Aucune mise à jour du BIOS Dell n&apos;a été trouvée dans le catalogue pour le SystemSku {0}.</value>
+  </data>
+  <data name="Bios.DellDcuNoApplicable" xml:space="preserve">
+    <value>Dell Command | Update n&apos;a signalé aucune mise à jour du BIOS applicable.</value>
+  </data>
+  <data name="Bios.DellDcuNoApplicableReported" xml:space="preserve">
+    <value>Aucune mise à jour du BIOS applicable n&apos;a été signalée par Dell Command | Update.</value>
+  </data>
+  <data name="Bios.DellDcuApplying" xml:space="preserve">
+    <value>Application de la mise à jour du BIOS Dell via Dell Command | Update CLI...</value>
+  </data>
+  <data name="Bios.DellDcuAlreadyUpToDate" xml:space="preserve">
+    <value>Dell Command | Update a signalé que le BIOS est déjà à jour.</value>
+  </data>
+  <data name="Bios.FrameworkMissingId" xml:space="preserve">
+    <value>Impossible de déterminer un identifiant matériel Framework valide : {0}</value>
+  </data>
+  <data name="Bios.FrameworkUntrustedUrls" xml:space="preserve">
+    <value>Le catalogue de micrologiciels Framework pour « {0} » ne contenait que des URL de téléchargement non fiables ou non prises en charge.</value>
+  </data>
+  <data name="Bios.FrameworkOnlyBeta" xml:space="preserve">
+    <value>Seules des entrées de micrologiciel Framework bêta ou de développement ont été trouvées pour « {0} ».</value>
+  </data>
+  <data name="Bios.FrameworkNoRelease" xml:space="preserve">
+    <value>Aucune version de micrologiciel BIOS/UEFI Framework correspondante n&apos;a été trouvée pour « {0} ».</value>
+  </data>
+  <data name="Bios.FrameworkCompetingUntrusted" xml:space="preserve">
+    <value>Le catalogue de micrologiciels Framework pour « {0} » contenait une URL de téléchargement non fiable pour une version concurrente.</value>
+  </data>
+  <data name="Bios.FrameworkNoDownloadUrl" xml:space="preserve">
+    <value>La cible de mise à jour du BIOS Framework ne spécifie pas d&apos;URL de téléchargement.</value>
+  </data>
+  <data name="Bios.FrameworkInvalidPackageType" xml:space="preserve">
+    <value>Le package d&apos;installation du BIOS Framework doit être une capsule de micrologiciel .cab ou un programme de mise à jour .exe.</value>
+  </data>
+  <data name="Bios.FrameworkDownloadFailed" xml:space="preserve">
+    <value>Échec du téléchargement ou de la vérification du package BIOS Framework.</value>
+  </data>
+  <data name="Bios.FrameworkInstallingCapsule" xml:space="preserve">
+    <value>Installation de la capsule de micrologiciel UEFI Framework via pnputil.exe...</value>
+  </data>
+  <data name="Bios.HpMissingSystemId" xml:space="preserve">
+    <value>La recherche de mise à jour du BIOS HP nécessite un SystemId HP hexadécimal à 4 caractères valide dans BoardProduct (ou SystemSku).</value>
+  </data>
+  <data name="Bios.HpCatalogUnreadable" xml:space="preserve">
+    <value>Le contenu du catalogue BIOS HP pour le SystemId {0} n&apos;a pas pu être extrait en tant que XML ou CAB valide.</value>
+  </data>
+  <data name="Bios.HpNoDownloadUrl" xml:space="preserve">
+    <value>La cible de mise à jour du BIOS HP n&apos;inclut pas d&apos;URL de téléchargement.</value>
+  </data>
+  <data name="Bios.HpCatalogDisallowedUrl" xml:space="preserve">
+    <value>Le catalogue BIOS HP pour le SystemId {0} a renvoyé une URL de téléchargement non autorisée.</value>
+  </data>
+  <data name="Bios.HpNoRelease" xml:space="preserve">
+    <value>Aucune version du BIOS HP n&apos;a été trouvée dans le catalogue pour le SystemId {0}.</value>
+  </data>
+  <data name="Bios.LenovoUnknownInstallCommand" xml:space="preserve">
+    <value>Remote PC Diagnostics ne peut pas installer ce package BIOS Lenovo sans une personne devant le PC ; rien n&apos;a donc été modifié. Installez la mise à jour avec Lenovo Vantage ou Lenovo System Update.</value>
+  </data>
+  <data name="Bios.LenovoMissingMtm" xml:space="preserve">
+    <value>Impossible de déterminer un Machine Type Model (MTM) Lenovo valide à 4 caractères à partir de SMBIOS Model ou SystemSku.</value>
+  </data>
+  <data name="Bios.LenovoNoPackageInCatalog" xml:space="preserve">
+    <value>Aucun package de mise à jour BIOS/UEFI n&apos;est répertorié dans le catalogue Lenovo pour le MTM {0}.</value>
+  </data>
+  <data name="Bios.LenovoNoDescriptorUrl" xml:space="preserve">
+    <value>L&apos;entrée BIOS du catalogue Lenovo pour le MTM {0} n&apos;indiquait pas d&apos;URL de descripteur valide.</value>
+  </data>
+  <data name="Bios.LenovoUnsafeInstallerUrl" xml:space="preserve">
+    <value>Le descripteur BIOS Lenovo indiquait une URL d&apos;installateur non sécurisée ou non autorisée.</value>
+  </data>
+  <data name="Bios.LenovoNoConsistentFamily" xml:space="preserve">
+    <value>Aucun package BIOS Lenovo doté d&apos;une famille BIOS cohérente n&apos;a été trouvé pour le MTM {0}.</value>
+  </data>
+  <data name="Bios.LenovoNoMatchingFamily" xml:space="preserve">
+    <value>Aucun package BIOS Lenovo correspondant à la famille « {0} » n&apos;a été trouvé pour le MTM {1}.</value>
+  </data>
+  <data name="Bios.LenovoNoValidRelease" xml:space="preserve">
+    <value>Le descripteur BIOS Lenovo pour le MTM {0} ne contenait pas de version BIOS valide.</value>
+  </data>
+  <data name="Bios.LenovoNoDownloadUrl" xml:space="preserve">
+    <value>La cible de mise à jour du BIOS Lenovo ne spécifie pas d&apos;URL de téléchargement.</value>
+  </data>
+  <data name="Bios.SurfaceHyperVUnsupported" xml:space="preserve">
+    <value>Les machines virtuelles Hyper-V ne sont pas prises en charge par le fournisseur de micrologiciels Microsoft Surface.</value>
+  </data>
+  <data name="Bios.SurfaceMissingId" xml:space="preserve">
+    <value>Impossible de déterminer un identifiant de modèle Microsoft Surface valide : {0}</value>
+  </data>
+  <data name="Bios.SurfaceUntrustedUrls" xml:space="preserve">
+    <value>Le catalogue de micrologiciels Microsoft Surface pour « {0} » ne contenait que des URL de téléchargement non fiables ou non MSI.</value>
+  </data>
+  <data name="Bios.SurfaceOnlyBeta" xml:space="preserve">
+    <value>Seules des entrées de micrologiciel Surface bêta ou préliminaires ont été trouvées pour « {0} ».</value>
+  </data>
+  <data name="Bios.SurfaceNoMsiRelease" xml:space="preserve">
+    <value>Aucune version MSI du micrologiciel Microsoft Surface n&apos;a été trouvée dans le catalogue pour « {0} ».</value>
+  </data>
+  <data name="Bios.SurfaceCompetingUntrusted" xml:space="preserve">
+    <value>Le catalogue de micrologiciels Microsoft Surface pour « {0} » contenait une URL de téléchargement non fiable ou non MSI pour une version concurrente.</value>
+  </data>
+  <data name="Bios.SurfaceNoDownloadUrl" xml:space="preserve">
+    <value>La cible de mise à jour du micrologiciel Microsoft Surface ne spécifie pas d&apos;URL de téléchargement.</value>
+  </data>
+  <data name="Bios.SurfaceMustBeMsi" xml:space="preserve">
+    <value>Le programme d&apos;installation du micrologiciel Microsoft Surface doit être un package .msi.</value>
+  </data>
+  <data name="Bios.SurfaceDownloadFailed" xml:space="preserve">
+    <value>Échec du téléchargement ou de la vérification du package de micrologiciel Microsoft Surface.</value>
+  </data>
+  <data name="Bios.SurfaceRunningMsi" xml:space="preserve">
+    <value>Exécution du programme d&apos;installation MSI du micrologiciel Microsoft Surface...</value>
+  </data>
+  <data name="Bios.MsiMissingId" xml:space="preserve">
+    <value>Impossible de déterminer un identifiant de carte mère ou de modèle MSI valide : {0}</value>
+  </data>
+  <data name="Bios.MsiEndpointFailedValidation" xml:space="preserve">
+    <value>L&apos;URL du point de terminaison du catalogue BIOS MSI a échoué à la validation de sécurité.</value>
+  </data>
+  <data name="Bios.WuStaleCacheNoScan" xml:space="preserve">
+    <value>Windows Update n&apos;a signalé aucune analyse terminée et une vérification en ligne n&apos;a pas pu aboutir ; il manque peut-être une mise à jour du micrologiciel sur ce PC. Exécutez Windows Update, puis vérifiez à nouveau.</value>
+  </data>
+  <data name="Bios.WuStaleCacheDays" xml:space="preserve">
+    <value>Windows Update a recherché des mises à jour pour la dernière fois il y a {0} jours et une vérification en ligne n&apos;a pas pu aboutir ; il manque peut-être une mise à jour du micrologiciel sur ce PC. Exécutez Windows Update, puis vérifiez à nouveau.</value>
+  </data>
+  <data name="Bios.WuUefiOnly" xml:space="preserve">
+    <value>Les mises à jour du micrologiciel via Windows Update ne sont prises en charge que sur les systèmes UEFI.</value>
+  </data>
+  <data name="Bios.WuNoPending" xml:space="preserve">
+    <value>Aucune mise à jour de micrologiciel UEFI en attente n&apos;a été trouvée via Windows Update.</value>
+  </data>
+  <data name="Bios.WuAlreadyUpToDate" xml:space="preserve">
+    <value>Le micrologiciel UEFI est déjà à jour.</value>
+  </data>
+  <data name="Bios.WuCouldNotReach" xml:space="preserve">
+    <value>Windows Update n&apos;a pas pu joindre le service de mise à jour : {0}</value>
+  </data>
+  <data name="Bios.WuSearchFailed" xml:space="preserve">
+    <value>La recherche de l&apos;agent Windows Update a échoué : {0}</value>
+  </data>
+  <data name="Bios.WuSearchTimedOut" xml:space="preserve">
+    <value>La recherche de l&apos;agent Windows Update a expiré.</value>
+  </data>
+  <data name="Bios.WuUnavailable" xml:space="preserve">
+    <value>L&apos;agent Windows Update n&apos;est pas disponible : {0}</value>
+  </data>
+  <data name="Bios.WuCheckFailed" xml:space="preserve">
+    <value>La vérification du micrologiciel via Windows Update a échoué : {0}</value>
+  </data>
+  <data name="Bios.WuInvalidGuid" xml:space="preserve">
+    <value>La cible BIOS Windows Update nécessite un PackageId GUID canonique valide et non vide.</value>
+  </data>
+  <data name="Bios.WuRequiresAdmin" xml:space="preserve">
+    <value>Des droits d&apos;administrateur (ou le service Agent élevé) sont requis pour installer les mises à jour de micrologiciel UEFI via Windows Update. {0}</value>
+  </data>
+  <data name="Bios.WuInstalling" xml:space="preserve">
+    <value>Installation de la mise à jour de micrologiciel UEFI {0} via Windows Update...</value>
+  </data>
+  <data name="Bios.WuInstallFailed" xml:space="preserve">
+    <value>L&apos;installation du micrologiciel via Windows Update a échoué : {0}</value>
+  </data>
+  <data name="Bios.WuAgentInstallFailed" xml:space="preserve">
+    <value>L&apos;installation du micrologiciel Windows Update par l&apos;Agent élevé a échoué : {0} {1}</value>
+  </data>
+  <data name="Bios.WuNoOutcome" xml:space="preserve">
+    <value>Windows Update n&apos;a renvoyé aucun résultat d&apos;installation.</value>
+  </data>
+  <data name="Bios.WuInstallFailedResultCode" xml:space="preserve">
+    <value>L&apos;installation du micrologiciel via Windows Update a échoué (code de résultat {0}).</value>
+  </data>
+  <data name="Driver.DellNoSystemId" xml:space="preserve">
+    <value>Ce PC Dell ne signale pas son identifiant système.</value>
+  </data>
+  <data name="Driver.HpNoSystemId" xml:space="preserve">
+    <value>Ce PC HP ne signale pas son identifiant système à 4 caractères.</value>
+  </data>
+  <data name="Driver.LenovoNoMachineType" xml:space="preserve">
+    <value>Ce PC Lenovo ne signale pas son type de machine.</value>
+  </data>
+  <data name="Driver.CantReadPcDrivers" xml:space="preserve">
+    <value>Impossible de lire les pilotes de ce PC pour les comparer au catalogue {0}.</value>
+  </data>
+  <data name="Driver.CantReachCatalog" xml:space="preserve">
+    <value>Impossible de joindre le catalogue de pilotes {0}.</value>
+  </data>
+  <data name="Driver.CatalogUnreadable" xml:space="preserve">
+    <value>Le catalogue de pilotes {0} n&apos;a pas pu être lu.</value>
+  </data>
+  <data name="Driver.CatalogHttpStatus" xml:space="preserve">
+    <value>Le catalogue {0} a répondu {1}.</value>
+  </data>
+  <data name="Driver.HpNoCatalogForModel" xml:space="preserve">
+    <value>HP ne dispose d&apos;aucun catalogue de pilotes pour ce modèle (identifiant système {0}).</value>
+  </data>
+  <data name="Driver.LenovoNoCatalogForModel" xml:space="preserve">
+    <value>Lenovo ne dispose d&apos;aucun catalogue de pilotes pour ce modèle (type de machine {0}).</value>
+  </data>
+  <data name="Driver.LenovoCantReadDescriptions" xml:space="preserve">
+    <value>Impossible de lire les descriptions des packages Lenovo.</value>
+  </data>
+  <data name="Driver.CatalogTimedOut" xml:space="preserve">
+    <value>Le catalogue {0} a mis trop de temps à répondre.</value>
+  </data>
+  <data name="Driver.CantReadVendorCatalog" xml:space="preserve">
+    <value>Impossible de lire le catalogue de pilotes {0}.</value>
+  </data>
+  <data name="Driver.UnsupportedPackageOrUrl" xml:space="preserve">
+    <value>Fournisseur, identifiant de package ou URL de téléchargement non pris en charge.</value>
+  </data>
+  <data name="Driver.UnsafeStagedPath" xml:space="preserve">
+    <value>Le chemin du pilote préparé est un lien symbolique, un point d&apos;analyse ou un répertoire non sécurisé.</value>
+  </data>
+  <data name="Driver.DownloadHttpError" xml:space="preserve">
+    <value>Le serveur de téléchargement {0} a répondu HTTP {1}.</value>
+  </data>
+  <data name="Driver.RedirectNotExe" xml:space="preserve">
+    <value>La cible de téléchargement {0} redirigée n&apos;est pas un exécutable (.exe).</value>
+  </data>
+  <data name="Driver.PackageExceedsMaxMb" xml:space="preserve">
+    <value>Le package dépasse la taille maximale autorisée ({0} Mo).</value>
+  </data>
+  <data name="Driver.PackageExceededMaxMb" xml:space="preserve">
+    <value>Le package a dépassé la taille maximale autorisée ({0} Mo).</value>
+  </data>
+  <data name="Driver.DownloadedZeroBytes" xml:space="preserve">
+    <value>0 octet téléchargé depuis {0}.</value>
+  </data>
+  <data name="Driver.AuthenticodeFailed" xml:space="preserve">
+    <value>La vérification de la signature Authenticode a échoué pour le package {0} {1}.</value>
+  </data>
+  <data name="Driver.DownloadFailed" xml:space="preserve">
+    <value>Impossible de télécharger le package de pilotes {0} : {1}</value>
+  </data>
+  <data name="Driver.InvalidInstallParams" xml:space="preserve">
+    <value>Fournisseur, identifiant de package, périphérique ou hachage SHA-256 non valide.</value>
+  </data>
+  <data name="Driver.StagedPackageNotFound" xml:space="preserve">
+    <value>Le package préparé « {0} » est introuvable.</value>
+  </data>
+  <data name="Driver.AuthenticodeFailedBeforeRun" xml:space="preserve">
+    <value>La vérification de la signature Authenticode a échoué avant l&apos;exécution du package {0} {1}.</value>
+  </data>
+  <data name="Driver.LenovoExtractorTimedOut" xml:space="preserve">
+    <value>L&apos;extracteur de pilotes Lenovo a expiré après {0} minutes.</value>
+  </data>
+  <data name="Driver.LenovoExtractorExitCode" xml:space="preserve">
+    <value>L&apos;extracteur de pilotes Lenovo s&apos;est terminé avec le code {0}.</value>
+  </data>
+  <data name="Driver.LenovoNoInfFiles" xml:space="preserve">
+    <value>Le package Lenovo {0} n&apos;a extrait aucun fichier de pilote .inf installable. Installez-le via Lenovo Vantage ou Lenovo System Update.</value>
+  </data>
+  <data name="Driver.UnpackTimedOut" xml:space="preserve">
+    <value>La décompression de {0} a expiré après {1} minutes.</value>
+  </data>
+  <data name="Driver.NoInfUnpacked" xml:space="preserve">
+    <value>Aucun fichier .inf n&apos;a été extrait de {0}.</value>
+  </data>
+  <data name="Driver.InstallerTimedOut" xml:space="preserve">
+    <value>Le programme d&apos;installation {0} a expiré après {1} minutes.</value>
+  </data>
+  <data name="Driver.InstallerExitCode" xml:space="preserve">
+    <value>Le programme d&apos;installation {0} s&apos;est terminé avec le code {1}.</value>
+  </data>
+  <data name="Driver.CouldNotRunInstaller" xml:space="preserve">
+    <value>Impossible d&apos;exécuter le programme d&apos;installation du pilote {0} : {1}</value>
+  </data>
+  <data name="Driver.PnpUtilTimedOut" xml:space="preserve">
+    <value>L&apos;installation du pilote Windows (pnputil) a expiré après {0} minutes.</value>
+  </data>
+  <data name="Driver.PnpUtilDeviceSetupFailed" xml:space="preserve">
+    <value>Le pilote est installé, mais Windows n&apos;a pas pu reconfigurer le périphérique (code de sortie pnputil {0}).</value>
+  </data>
+  <data name="Driver.PnpUtilExitCode" xml:space="preserve">
+    <value>L&apos;installation du pilote Windows (pnputil) s&apos;est terminée avec le code {0}.</value>
+  </data>
+  <data name="Driver.RanInstallerStillProblem" xml:space="preserve">
+    <value>Le programme d&apos;installation {0} ({1}) a été exécuté, mais le périphérique signale toujours un problème (Code {2}). La réinstallation forcée du fichier INF n&apos;a pas été exécutée ({3}).</value>
+  </data>
+  <data name="Update.DownloadingFile" xml:space="preserve">
+    <value>Téléchargement de {0}...</value>
+  </data>
+  <data name="Update.RetryingDownload" xml:space="preserve">
+    <value>Nouvelle tentative de téléchargement de {0} (tentative {1}/{2})...</value>
+  </data>
+  <data name="Update.CheckFailed" xml:space="preserve">
+    <value>La vérification des mises à jour a échoué.</value>
+  </data>
+  <data name="Update.AlreadyUpToDate" xml:space="preserve">
+    <value>Remote PC Diagnostics est déjà à jour.</value>
+  </data>
+  <data name="Update.StoreBackendUnavailable" xml:space="preserve">
+    <value>Le système de mise à jour du Microsoft Store n&apos;est pas disponible.</value>
+  </data>
+  <data name="Update.HelperUnavailable" xml:space="preserve">
+    <value>L&apos;assistant de mise à jour élevé n&apos;est pas disponible.</value>
+  </data>
+  <data name="Update.InstallingViaAgent" xml:space="preserve">
+    <value>Téléchargement et installation de la mise à jour via l&apos;agent élevé...</value>
+  </data>
+  <data name="Update.HelperDisconnected" xml:space="preserve">
+    <value>L&apos;assistant de mise à jour élevé s&apos;est déconnecté.</value>
+  </data>
+  <data name="Update.WaitingDetail" xml:space="preserve">
+    <value>En attente de la fin de l&apos;opération en cours dans Remote PC Diagnostics (vérification, correction, annulation, flux de service, test de charge ou test de performance). La mise à jour démarrera ensuite.</value>
+  </data>
+  <data name="Update.ApprovalRequired" xml:space="preserve">
+    <value>L&apos;approbation d&apos;un technicien est requise avant de pouvoir mettre à jour Remote PC Diagnostics sur ce PC.</value>
+  </data>
+  <data name="Update.AlreadyInProgress" xml:space="preserve">
+    <value>Une mise à jour de RPCD est déjà en cours.</value>
+  </data>
+  <data name="Update.InvalidChannel" xml:space="preserve">
+    <value>Le canal doit être stable ou prerelease.</value>
+  </data>
+  <data name="Update.InvalidVersion" xml:space="preserve">
+    <value>La version doit ressembler à 1.2.0 ou 1.2.0-ci.996.1.</value>
+  </data>
+  <data name="Update.CheckingRelease" xml:space="preserve">
+    <value>Vérification de la version officielle sur GitHub...</value>
+  </data>
+  <data name="Update.StillBusyTimeout" xml:space="preserve">
+    <value>Remote PC Diagnostics était toujours occupé après {0} minutes ; la mise à jour n&apos;a donc pas été lancée. Réessayez lorsqu&apos;il sera disponible.</value>
+  </data>
+  <data name="Update.CancelledWhileWaiting" xml:space="preserve">
+    <value>La mise à jour a été annulée pendant l&apos;attente. Rien n&apos;a été installé.</value>
+  </data>
+  <data name="Update.CancelledBeforeInstall" xml:space="preserve">
+    <value>La mise à jour a été annulée avant que le programme d&apos;installation ne modifie Remote PC Diagnostics. La version précédente reste en place.</value>
+  </data>
+  <data name="Update.NoInstallerPublished" xml:space="preserve">
+    <value>Aucun programme d&apos;installation RPCD n&apos;a été publié.</value>
+  </data>
+  <data name="Update.CannotTellAgentInstalled" xml:space="preserve">
+    <value>Impossible de déterminer si le service d&apos;agent est installé. La mise à jour n&apos;a pas été installée. {0}</value>
+  </data>
+  <data name="Update.CannotCompareVersions" xml:space="preserve">
+    <value>Impossible de déterminer si {0} est plus récent que {1}. Rien n&apos;a été installé.</value>
+  </data>
+  <data name="Update.InstalledNewerThanPublished" xml:space="preserve">
+    <value>RPCD {0} est plus récent que la version publiée {1}.</value>
+  </data>
+  <data name="Update.AlreadyUpToDateOnChannel" xml:space="preserve">
+    <value>RPCD {0} est déjà à jour sur le canal {1} ({2}).</value>
+  </data>
+  <data name="Update.NoVerifiedAgentMsiShort" xml:space="preserve">
+    <value>La version ne contient pas de MSI d&apos;Agent vérifié.</value>
+  </data>
+  <data name="Update.NoVerifiedAgentMsi" xml:space="preserve">
+    <value>La version ne contient pas de MSI d&apos;Agent vérifié. La mise à jour n&apos;a pas été installée.</value>
+  </data>
+  <data name="Update.DownloadingFromGitHub" xml:space="preserve">
+    <value>Téléchargement de RPCD {0} depuis GitHub...</value>
+  </data>
+  <data name="Update.AgentMsiVerifyFailed" xml:space="preserve">
+    <value>Le MSI de l&apos;Agent n&apos;a pas pu être vérifié. La mise à jour n&apos;a pas été installée.</value>
+  </data>
+  <data name="Update.InstalledWithAgentReconnecting" xml:space="preserve">
+    <value>RPCD {0} est installé (précédemment {1}). Le service d&apos;agent est {2}. L&apos;application se reconnecte.</value>
+  </data>
+  <data name="Update.InstalledReconnecting" xml:space="preserve">
+    <value>RPCD {0} est installé (précédemment {1}). L&apos;application se reconnecte.</value>
+  </data>
+  <data name="Update.AgentMsiExitNotRecorded" xml:space="preserve">
+    <value>Le code de sortie du MSI de l&apos;Agent n&apos;a pas été enregistré. La mise à jour n&apos;est pas marquée comme réussie.</value>
+  </data>
+  <data name="Update.AgentMsiFailedTarget" xml:space="preserve">
+    <value>Le MSI de l&apos;Agent s&apos;est terminé avec le code {0}. Remote PC Diagnostics n&apos;a pas été mis à jour vers {1}.</value>
+  </data>
+  <data name="Update.InstallerFinishedStillOld" xml:space="preserve">
+    <value>Le programme d&apos;installation est terminé, mais Remote PC Diagnostics est toujours en version {0}. La version précédente reste en place.</value>
+  </data>
+  <data name="Update.ReleaseFile404" xml:space="preserve">
+    <value>Un fichier de la version a renvoyé 404 lors du téléchargement.</value>
+  </data>
+  <data name="Update.InstallerFailedWithStill" xml:space="preserve">
+    <value>Le programme d&apos;installation s&apos;est terminé avec le code {0} ({1}). Remote PC Diagnostics n&apos;a pas été modifié et reste en version {2}.</value>
+  </data>
+  <data name="Update.AgentMsiMissing" xml:space="preserve">
+    <value>La version ne contient pas de MSI d&apos;Agent (RemotePCDiagnostics.Agent-&lt;version&gt;-win-x64.msi). La mise à jour n&apos;a pas été installée.</value>
+  </data>
+  <data name="Update.AgentMsiChecksumMissing" xml:space="preserve">
+    <value>La version GitHub ne contient aucune somme de contrôle SHA-256 pour le MSI de l&apos;Agent. La mise à jour n&apos;a pas été installée.</value>
+  </data>
+  <data name="Update.NotCurrentRelease" xml:space="preserve">
+    <value>RPCD {0} n&apos;est pas la version {1} actuelle ({2}). Les versions continues plus anciennes sont remplacées dès qu&apos;une nouvelle est publiée.</value>
+  </data>
+  <data name="Update.AgentVersionMismatch" xml:space="preserve">
+    <value>RPCD {0} est installé, mais le service d&apos;agent est en version {1} au lieu de {2}.</value>
+  </data>
+  <data name="Update.AgentRestartedWhileWaiting" xml:space="preserve">
+    <value>L&apos;agent a redémarré pendant que la mise à jour attendait que le PC soit libre. Rien n&apos;a été installé. Demandez à nouveau la mise à jour.</value>
+  </data>
+  <data name="Update.AgentMsiExitedWithCode" xml:space="preserve">
+    <value>Le MSI de l&apos;Agent s&apos;est terminé avec le code {0}.</value>
+  </data>
+  <data name="Update.InstallerExitedWithCode" xml:space="preserve">
+    <value>Le programme d&apos;installation s&apos;est terminé avec le code {0} ({1}).</value>
+  </data>
+  <data name="Update.NotUpdatedToTarget" xml:space="preserve">
+    <value>{0} Remote PC Diagnostics n&apos;a pas été mis à jour vers {1}.</value>
+  </data>
+  <data name="Update.SetupExitNotRecorded" xml:space="preserve">
+    <value>Le code de sortie du programme d&apos;installation n&apos;a pas été enregistré. La mise à jour n&apos;est pas marquée comme réussie.</value>
+  </data>
+  <data name="Update.InstallerDidNotFinishSlept" xml:space="preserve">
+    <value>Le programme d&apos;installation ne s&apos;est pas terminé après {0} d&apos;éveil dans {1} (le PC a été en veille {2} min).</value>
+  </data>
+  <data name="Update.InstallerDidNotFinish" xml:space="preserve">
+    <value>Le programme d&apos;installation ne s&apos;est pas terminé après {0} dans {1}.</value>
+  </data>
+  <data name="Update.StillVersionTarget" xml:space="preserve">
+    <value>Remote PC Diagnostics est toujours en version {0} (cible {1}).</value>
+  </data>
+  <data name="Update.ReleaseNotJson" xml:space="preserve">
+    <value>La version GitHub n&apos;était pas un objet JSON.</value>
+  </data>
+  <data name="Update.GitHubNoRelease" xml:space="preserve">
+    <value>GitHub n&apos;a pas renvoyé cette version.</value>
+  </data>
+  <data name="Update.ReleaseNoFiles" xml:space="preserve">
+    <value>La version GitHub ne répertoriait aucun fichier.</value>
+  </data>
+  <data name="Update.NoProductionInstaller" xml:space="preserve">
+    <value>La version ne contient pas de programme d&apos;installation de production (RemotePCDiagnostics-Setup-&lt;version&gt;). Une mise à jour installe ce Setup sur chaque PC, y compris les PC TestShop ; le pack TestShop est uniquement destiné à une première installation.</value>
+  </data>
+  <data name="Update.NoLinuxAppPackage" xml:space="preserve">
+    <value>La version ne contient pas {0}&lt;version&gt;{1} (le paquet d&apos;application Linux) ; ce PC Linux ne peut donc pas être mis à jour à partir de celle-ci. Rien n&apos;a été installé.</value>
+  </data>
+  <data name="Update.NoSimulatorPackage" xml:space="preserve">
+    <value>La version ne contient pas {0}&lt;version&gt;{1} ; ce PC simulé ne peut donc pas être mis à jour à partir de celle-ci. Rien n&apos;a été installé.</value>
+  </data>
+  <data name="Update.UntrustedInstallerUrl" xml:space="preserve">
+    <value>Refus de télécharger le programme d&apos;installation depuis une URL qui ne correspond pas à la version officielle de GitHub.</value>
+  </data>
+  <data name="Update.ReleaseNoVersion" xml:space="preserve">
+    <value>La version GitHub n&apos;indiquait pas de version de RPCD.</value>
+  </data>
+  <data name="Update.ReleaseUnreadable" xml:space="preserve">
+    <value>La version GitHub n&apos;a pas pu être lue.</value>
+  </data>
+  <data name="Update.UntrustedAgentMsiUrl" xml:space="preserve">
+    <value>Refus de télécharger le MSI de l&apos;Agent depuis une URL qui ne correspond pas à la version officielle de GitHub.</value>
+  </data>
+  <data name="Update.MultipleAgentMsisNoMatch" xml:space="preserve">
+    <value>La version répertorie plusieurs MSI d&apos;Agent et aucun ne correspond à {0}. La mise à jour n&apos;a pas été installée.</value>
+  </data>
+  <data name="Update.CouldNotReachGitHub" xml:space="preserve">
+    <value>Impossible de joindre la version officielle sur GitHub. {0}</value>
+  </data>
+  <data name="Update.CouldNotReadGitHubStatus" xml:space="preserve">
+    <value>Impossible de lire la version officielle sur GitHub ({0}).</value>
+  </data>
+  <data name="Update.GitHubDescriptionTooLarge" xml:space="preserve">
+    <value>La description de la version GitHub était plus volumineuse que prévu.</value>
+  </data>
+  <data name="Update.ServiceNotRunning" xml:space="preserve">
+    <value>est installé, mais le service Remote PC Diagnostics Agent n&apos;est pas en cours d&apos;exécution.</value>
+  </data>
+  <data name="Update.InnoExit0" xml:space="preserve">
+    <value>Le programme d&apos;installation est terminé.</value>
+  </data>
+  <data name="Update.InnoExit1" xml:space="preserve">
+    <value>Le programme d&apos;installation n&apos;a pas pu s&apos;initialiser. Cela se produit lors d&apos;une installation silencieuse si l&apos;application est encore en cours d&apos;exécution, si la ligne de commande n&apos;est pas valide ou si le fichier /LOG ne peut pas être créé.</value>
+  </data>
+  <data name="Update.InnoExit2" xml:space="preserve">
+    <value>Le programme d&apos;installation a été annulé avant le début de l&apos;installation.</value>
+  </data>
+  <data name="Update.InnoExit3" xml:space="preserve">
+    <value>Le programme d&apos;installation a rencontré une erreur fatale lors de la préparation de l&apos;étape suivante, notamment un manque de mémoire.</value>
+  </data>
+  <data name="Update.InnoExit4" xml:space="preserve">
+    <value>Le programme d&apos;installation a rencontré une erreur fatale lors de la copie des fichiers.</value>
+  </data>
+  <data name="Update.InnoExit5" xml:space="preserve">
+    <value>Le programme d&apos;installation a été annulé pendant l&apos;installation ou une boîte de dialogue d&apos;erreur a reçu la réponse Abandonner.</value>
+  </data>
+  <data name="Update.InnoExit6" xml:space="preserve">
+    <value>Le programme d&apos;installation a été arrêté par un débogueur.</value>
+  </data>
+  <data name="Update.InnoExit7" xml:space="preserve">
+    <value>Le programme d&apos;installation s&apos;est arrêté à l&apos;étape Préparation de l&apos;installation et n&apos;a pas modifié ce PC.</value>
+  </data>
+  <data name="Update.InnoExit8" xml:space="preserve">
+    <value>Le programme d&apos;installation nécessite un redémarrage pour continuer, mais il a été lancé avec /NORESTART.</value>
+  </data>
+  <data name="Update.InnoExitMinus1" xml:space="preserve">
+    <value>Le programme d&apos;installation n&apos;a pas démarré.</value>
+  </data>
+  <data name="Update.InnoExitUnexpected" xml:space="preserve">
+    <value>Le programme d&apos;installation a renvoyé un code de sortie inattendu.</value>
+  </data>
+  <data name="Update.AgentNoStartupTasks" xml:space="preserve">
+    <value>Cet Agent ne peut pas lister les tâches planifiées. Mettez à jour l&apos;Agent.</value>
+  </data>
+  <data name="Update.AgentCannotStartHere" xml:space="preserve">
+    <value>L&apos;Agent ne peut pas être démarré d&apos;ici.</value>
+  </data>
+  <data name="Update.AgentDidNotStart" xml:space="preserve">
+    <value>L&apos;Agent n&apos;a pas démarré. Redémarrez ce PC ou démarrez « Remote PC Diagnostics Agent » dans les Services Windows.</value>
+  </data>
+  <data name="Update.AgentIsRunning" xml:space="preserve">
+    <value>L&apos;Agent est en cours d&apos;exécution.</value>
+  </data>
+  <data name="Update.AgentServiceNotStopped" xml:space="preserve">
+    <value>Le service de l&apos;Agent n&apos;est pas arrêté.</value>
+  </data>
+  <data name="Update.ConnectedToAgent" xml:space="preserve">
+    <value>Connecté à Remote PC Diagnostics Agent.</value>
+  </data>
+  <data name="Update.AgentAdminRepairsOnly" xml:space="preserve">
+    <value>L&apos;Agent est en cours d&apos;exécution, mais n&apos;effectue des réparations que pour un administrateur.</value>
+  </data>
+  <data name="Update.NoHelperInStoreEdition" xml:space="preserve">
+    <value>Remote PC Diagnostics Agent n&apos;est pas installé sur ce PC. L&apos;application du Microsoft Store n&apos;utilise pas les droits d&apos;administrateur par elle-même.</value>
+  </data>
+  <data name="Update.AdminModeAlreadyActive" xml:space="preserve">
+    <value>Le mode de réparation administrateur est déjà actif.</value>
+  </data>
+  <data name="Update.AdminHelperNotFound" xml:space="preserve">
+    <value>L&apos;exécutable de l&apos;assistant de réparation administrateur est introuvable à l&apos;emplacement « {0} ».</value>
+  </data>
+  <data name="Update.AdminApprovalCancelled" xml:space="preserve">
+    <value>L&apos;approbation administrateur a été annulée. Les diagnostics en mode utilisateur standard restent disponibles.</value>
+  </data>
+  <data name="Update.CouldNotStartAdminMode" xml:space="preserve">
+    <value>Impossible de démarrer le mode de réparation administrateur : {0}</value>
+  </data>
+  <data name="Update.AdminHelperDidNotConnect" xml:space="preserve">
+    <value>L&apos;assistant du mode de réparation administrateur ne s&apos;est pas connecté : {0}</value>
+  </data>
+  <data name="Update.AdminModeEnabled" xml:space="preserve">
+    <value>Mode de réparation administrateur activé. Les réparations système approfondies sont déverrouillées.</value>
+  </data>
+  <data name="Update.NoWindowTrayTip" xml:space="preserve">
+    <value>Remote PC Diagnostics : votre atelier vérifie ce PC. Cliquez pour ouvrir.</value>
+  </data>
+  <data name="Update.RelaunchingShopSession" xml:space="preserve">
+    <value>Relance dans la session d&apos;atelier à distance « {0} »…</value>
+  </data>
+  <data name="Update.PreviewModeConfigured" xml:space="preserve">
+    <value>Mode aperçu : relais {0} et code atelier « {1} » enregistrés. Desktop Host se lance avec {2}.</value>
+  </data>
 </root>

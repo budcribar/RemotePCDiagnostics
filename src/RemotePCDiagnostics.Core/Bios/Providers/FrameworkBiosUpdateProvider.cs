@@ -235,7 +235,7 @@ public sealed partial class FrameworkBiosUpdateProvider : IBiosUpdateProvider
             return RedactLatestInfo(
                 BiosLatestInfo.Unsupported(
                     VendorId,
-                    $"Unable to determine a valid Framework hardware identifier: {reason}"),
+                    Localization.CoreText.L("Bios.FrameworkMissingId", reason)),
                 serial);
         }
 
@@ -340,7 +340,7 @@ public sealed partial class FrameworkBiosUpdateProvider : IBiosUpdateProvider
                     return RedactLatestInfo(
                         BiosLatestInfo.Failed(
                             VendorId,
-                            $"Framework firmware catalog for '{identity.PrimaryToken}' contained only untrusted or unsupported download URLs."),
+                            Localization.CoreText.L("Bios.FrameworkUntrustedUrls", identity.PrimaryToken)),
                         serial);
                 }
 
@@ -349,14 +349,14 @@ public sealed partial class FrameworkBiosUpdateProvider : IBiosUpdateProvider
                     return RedactLatestInfo(
                         BiosLatestInfo.Unsupported(
                             VendorId,
-                            $"Only beta or development Framework firmware entries were found for '{identity.PrimaryToken}'."),
+                            Localization.CoreText.L("Bios.FrameworkOnlyBeta", identity.PrimaryToken)),
                         serial);
                 }
 
                 return RedactLatestInfo(
                     BiosLatestInfo.Unsupported(
                         VendorId,
-                        $"No matching Framework BIOS/UEFI firmware release was found for '{identity.PrimaryToken}'."),
+                        Localization.CoreText.L("Bios.FrameworkNoRelease", identity.PrimaryToken)),
                     serial);
             }
 
@@ -388,7 +388,7 @@ public sealed partial class FrameworkBiosUpdateProvider : IBiosUpdateProvider
                         return RedactLatestInfo(
                             BiosLatestInfo.Failed(
                                 VendorId,
-                                $"Framework firmware catalog for '{identity.PrimaryToken}' contained an untrusted download URL for a competing release."),
+                                Localization.CoreText.L("Bios.FrameworkCompetingUntrusted", identity.PrimaryToken)),
                             serial);
                     }
                 }
@@ -462,7 +462,7 @@ public sealed partial class FrameworkBiosUpdateProvider : IBiosUpdateProvider
 
         if (request.Target is null || string.IsNullOrWhiteSpace(request.Target.DownloadUrl))
         {
-            const string msg = "Framework BIOS update target does not specify a download URL.";
+            var msg = Localization.CoreText.L("Bios.FrameworkNoDownloadUrl");
             redactingProgress?.Report(new BiosInstallProgress(BiosInstallStage.Failed, 0, msg));
             return BiosInstallResult.Failed(msg, prev, target);
         }
@@ -493,7 +493,7 @@ public sealed partial class FrameworkBiosUpdateProvider : IBiosUpdateProvider
         }
         else
         {
-            const string msg = "Framework BIOS installer package must be a .cab firmware capsule or .exe updater.";
+            var msg = Localization.CoreText.L("Bios.FrameworkInvalidPackageType");
             LogWarn(msg, serial);
             redactingProgress?.Report(new BiosInstallProgress(BiosInstallStage.Failed, 0, msg));
             return BiosInstallResult.Failed(msg, prev, target);
@@ -542,7 +542,7 @@ public sealed partial class FrameworkBiosUpdateProvider : IBiosUpdateProvider
             if (!verified.Succeeded || string.IsNullOrWhiteSpace(verified.FilePath))
             {
                 var err = RedactText(
-                    verified.ErrorMessage ?? "Framework BIOS package download or verification failed.",
+                    verified.ErrorMessage ?? Localization.CoreText.L("Bios.FrameworkDownloadFailed"),
                     serial);
                 redactingProgress?.Report(new BiosInstallProgress(BiosInstallStage.Failed, 0, err));
                 return BiosInstallResult.Failed(err, prev, target);
@@ -610,7 +610,7 @@ public sealed partial class FrameworkBiosUpdateProvider : IBiosUpdateProvider
             {
                 var msg = RedactText(
                     bitLocker.Message
-                    ?? $"Administrator rights (or the elevated Agent service) are required to suspend BitLocker. {ElevationService.AdminRepairHint}",
+                    ?? Localization.CoreText.L("Bios.SuspendBitLockerRequiresAdmin", ElevationService.AdminRepairHint),
                     serial);
                 redactingProgress?.Report(new BiosInstallProgress(BiosInstallStage.Failed, 0, msg));
                 return BiosInstallResult.Failed(msg, prev, target, exitCode: SystemCommandRunner.AgentFailedExitCode);
@@ -643,7 +643,7 @@ public sealed partial class FrameworkBiosUpdateProvider : IBiosUpdateProvider
                 redactingProgress?.Report(new BiosInstallProgress(
                     BiosInstallStage.Installing,
                     50,
-                    "Installing Framework UEFI firmware capsule via pnputil.exe..."));
+                    Localization.CoreText.L("Bios.FrameworkInstallingCapsule")));
 
                 result = await BiosInstallerRunner.RunInstallerAsync(
                     bridge: agentBridge,

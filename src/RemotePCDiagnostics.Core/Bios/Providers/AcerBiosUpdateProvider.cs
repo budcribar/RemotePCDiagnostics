@@ -106,7 +106,7 @@ public sealed partial class AcerBiosUpdateProvider : IBiosUpdateProvider
 
         return Task.FromResult(CreateCheckOnlyInstallResult(
             request,
-            "Acer BIOS provider is check-only and does not support automated installation. Download the verified BIOS package manually from Acer Support."));
+            Localization.CoreText.L("Bios.AcerCheckOnly")));
     }
 
     private BiosLatestInfo EvaluateCatalog(JsonDocument doc, BiosCurrentInfo current, string modelToken, string? serialNumber)
@@ -129,9 +129,9 @@ public sealed partial class AcerBiosUpdateProvider : IBiosUpdateProvider
                 return BiosLatestInfo.Failed(VendorId, Localization.CoreText.L("Bios.LinksUnsafe", "Acer"));
 
             if (sawAnyBiosEntry && sawOnlyBeta)
-                return BiosLatestInfo.Unsupported(VendorId, $"Acer BIOS catalog for '{modelToken}' contains only beta/pre-release BIOS entries.");
+                return BiosLatestInfo.Unsupported(VendorId, Localization.CoreText.L("Bios.VendorCatalogOnlyBeta", "Acer", modelToken));
 
-            return BiosLatestInfo.Unsupported(VendorId, $"No matching Acer system BIOS updates were found for '{modelToken}'.");
+            return BiosLatestInfo.Unsupported(VendorId, Localization.CoreText.L("Bios.VendorNoMatchingUpdates", "Acer", modelToken));
         }
 
         var ordered = OrderCandidates(entries);
@@ -176,7 +176,7 @@ public sealed partial class AcerBiosUpdateProvider : IBiosUpdateProvider
                 VendorId,
                 best.DisplayVersion,
                 best.ReleaseDate,
-                message: $"Acer BIOS is up to date ({best.DisplayVersion}).",
+                message: Localization.CoreText.L("Bios.VendorUpToDate", "Acer", best.DisplayVersion),
                 metadata: meta);
         }
 
@@ -197,7 +197,7 @@ public sealed partial class AcerBiosUpdateProvider : IBiosUpdateProvider
             sha256: best.Sha256,
             sizeBytes: best.SizeBytes,
             requiresReboot: true,
-            message: $"Acer BIOS update {best.DisplayVersion} is available for {modelToken}.",
+            message: Localization.CoreText.L("Bios.VendorUpdateAvailable", "Acer", best.DisplayVersion, modelToken),
             metadata: updateMeta);
     }
 

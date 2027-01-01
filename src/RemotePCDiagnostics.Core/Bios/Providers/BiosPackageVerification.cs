@@ -680,7 +680,7 @@ public static class BiosPackageVerification
         {
             var safeReason = BiosInstallerRunner.RedactSerialNumber(urlReason, serial);
             log?.Warn($"[{vendorId}] BIOS package download URL rejected: {safeReason}");
-            return BiosVerifiedPackageResult.Fail($"BIOS package URL is not allowed: {safeReason}");
+            return BiosVerifiedPackageResult.Fail(Localization.CoreText.L("Bios.PackageUrlNotAllowed", safeReason));
         }
 
         var createdTempDir = string.IsNullOrWhiteSpace(request.StagingDirectory);
@@ -726,7 +726,7 @@ public static class BiosPackageVerification
                 if (!valid)
                 {
                     log?.Warn($"[{vendorId}] BIOS package SHA-256 mismatch (actual={actual}). Deleting unverified file.");
-                    return BiosVerifiedPackageResult.Fail("Downloaded BIOS package failed SHA-256 verification.", actual);
+                    return BiosVerifiedPackageResult.Fail(Localization.CoreText.L("Bios.Sha256Failed"), actual);
                 }
 
                 keepFile = true;
@@ -749,7 +749,7 @@ public static class BiosPackageVerification
             if (!signed)
             {
                 log?.Warn($"[{vendorId}] BIOS package failed Authenticode signature verification. Deleting unverified file.");
-                return BiosVerifiedPackageResult.Fail("Downloaded BIOS package failed Authenticode signature verification.");
+                return BiosVerifiedPackageResult.Fail(Localization.CoreText.L("Bios.AuthenticodeFailed"));
             }
 
             keepFile = true;

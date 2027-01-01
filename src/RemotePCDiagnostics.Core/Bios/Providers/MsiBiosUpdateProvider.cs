@@ -167,7 +167,7 @@ public sealed partial class MsiBiosUpdateProvider : IBiosUpdateProvider
         {
             LogWarn($"[BIOS/MSI] Unable to determine valid MSI board/model identifier: {invalidReason}", system.SerialNumber);
             return RedactLatestInfo(
-                BiosLatestInfo.Unsupported(VendorId, $"Unable to determine a valid MSI motherboard or model identifier: {invalidReason}"),
+                BiosLatestInfo.Unsupported(VendorId, Localization.CoreText.L("Bios.MsiMissingId", invalidReason)),
                 system.SerialNumber);
         }
 
@@ -176,7 +176,7 @@ public sealed partial class MsiBiosUpdateProvider : IBiosUpdateProvider
         {
             LogWarn("[BIOS/MSI] Configured MSI catalog endpoint failed HTTPS/domain/path validation.", system.SerialNumber);
             return RedactLatestInfo(
-                BiosLatestInfo.Failed(VendorId, "MSI BIOS catalog endpoint URL failed security validation."),
+                BiosLatestInfo.Failed(VendorId, Localization.CoreText.L("Bios.MsiEndpointFailedValidation")),
                 system.SerialNumber);
         }
 
@@ -219,7 +219,7 @@ public sealed partial class MsiBiosUpdateProvider : IBiosUpdateProvider
 
         return Task.FromResult(CreateCheckOnlyInstallResult(
             request,
-            "MSI BIOS provider is check-only and does not support automated installation. Download the verified BIOS package manually and flash via MSI M-Flash."));
+            Localization.CoreText.L("Bios.MsiCheckOnly")));
     }
 
     private BiosLatestInfo EvaluateCatalog(
@@ -282,9 +282,9 @@ public sealed partial class MsiBiosUpdateProvider : IBiosUpdateProvider
                 return BiosLatestInfo.Failed(VendorId, Localization.CoreText.L("Bios.LinksUnsafe", "MSI"));
 
             if (sawAnyBiosEntry && sawOnlyBeta)
-                return BiosLatestInfo.Unsupported(VendorId, $"MSI BIOS catalog for '{productToken}' contains only beta/pre-release BIOS entries.");
+                return BiosLatestInfo.Unsupported(VendorId, Localization.CoreText.L("Bios.VendorCatalogOnlyBeta", "MSI", productToken));
 
-            return BiosLatestInfo.Unsupported(VendorId, $"No compatible MSI system BIOS updates were found for '{productToken}'.");
+            return BiosLatestInfo.Unsupported(VendorId, Localization.CoreText.L("Bios.MsiNoCompatibleUpdates", productToken));
         }
 
         var ordered = OrderCandidates(compatibleTrusted, parsedCurrent);
@@ -310,7 +310,7 @@ public sealed partial class MsiBiosUpdateProvider : IBiosUpdateProvider
                 VendorId,
                 best.DisplayVersion,
                 best.ReleaseDate,
-                message: $"MSI BIOS is up to date ({best.DisplayVersion}).",
+                message: Localization.CoreText.L("Bios.VendorUpToDate", "MSI", best.DisplayVersion),
                 metadata: meta);
         }
 
@@ -327,7 +327,7 @@ public sealed partial class MsiBiosUpdateProvider : IBiosUpdateProvider
             sha256: best.Sha256,
             sizeBytes: best.SizeBytes,
             requiresReboot: true,
-            message: $"MSI BIOS update {best.DisplayVersion} is available for {productToken}.",
+            message: Localization.CoreText.L("Bios.VendorUpdateAvailable", "MSI", best.DisplayVersion, productToken),
             metadata: updateMeta);
     }
 

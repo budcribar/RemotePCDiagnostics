@@ -31,7 +31,7 @@ public sealed class HpDriverCatalog(HttpClient? http = null, SystemCommandRunner
     public async Task<VendorDriverScan> ScanAsync(BiosSystemIdentity system, IDriverInventory pc, CancellationToken ct)
     {
         if (!HpBiosUpdateProvider.TryExtractSystemId(system, out var systemId))
-            return VendorDriverScan.Failed(Vendor, "This HP PC doesn't report its 4-character system ID.");
+            return VendorDriverScan.Failed(Vendor, Localization.CoreText.L("Driver.HpNoSystemId"));
         var release = (await pc.ReadDisplayVersionAsync(ct).ConfigureAwait(false)).Trim().ToUpperInvariant();
         var arm64 = system.Architecture.Contains("arm64", StringComparison.OrdinalIgnoreCase);
         var win11 = BiosVendorIdentity.IsWindows11(system.OsVersion);
@@ -51,14 +51,14 @@ public sealed class HpDriverCatalog(HttpClient? http = null, SystemCommandRunner
                 : await FetchCatalogAsync(systemId, release, arm64, win11, reason => failureReason = reason, ct).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
-        catch (Exception) { return VendorDriverScan.Failed(Vendor, "Couldn't reach HP's driver catalog."); }
+        catch (Exception) { return VendorDriverScan.Failed(Vendor, Localization.CoreText.L("Driver.CantReachCatalog", "HP")); }
 
         if (catalog is null)
-            return VendorDriverScan.Failed(Vendor, failureReason ?? $"HP has no driver catalog for this model (system ID {systemId}).");
+            return VendorDriverScan.Failed(Vendor, failureReason ?? Localization.CoreText.L("Driver.HpNoCatalogForModel", systemId));
 
         var drivers = await pc.ReadDriversAsync(ct).ConfigureAwait(false);
         // Without the drivers, a file an older package left behind would be offered as an update for a driver that's already newer.
-        if (drivers is null) return VendorDriverScan.Failed(Vendor, "Couldn't read this PC's drivers to compare with HP's catalog.");
+        if (drivers is null) return VendorDriverScan.Failed(Vendor, Localization.CoreText.L("Driver.CantReadPcDrivers", "HP"));
         var (updates, allPackages, compared) = EvaluateCatalog(catalog.Doc, OsTags(release, catalog.UsedRelease, arm64, win11), pc.ReadFileVersion, DriverVersions(drivers), drivers);
         return new(Vendor, updates, compared, AllPackages: allPackages);
     }
@@ -76,7 +76,7 @@ public sealed class HpDriverCatalog(HttpClient? http = null, SystemCommandRunner
                 if (response.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.Forbidden) continue;
                 if (!response.IsSuccessStatusCode)
                 {
-                    onError($"HP's catalog answered {(int)response.StatusCode}.");
+                    onError(Localization.CoreText.L("Driver.CatalogHttpStatus", "HP", (int)response.StatusCode));
                     return null;
                 }
                 var payload = await BiosProviderHttp.ReadBoundedBytesAsync(response.Content, MaxCatalogBytes, "HP driver catalog", ct).ConfigureAwait(false);
@@ -88,18 +88,18 @@ public sealed class HpDriverCatalog(HttpClient? http = null, SystemCommandRunner
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
         catch (Exception)
         {
-            onError("Couldn't reach HP's driver catalog.");
+            onError(Localization.CoreText.L("Driver.CantReachCatalog", "HP"));
             return null;
         }
 
         if (usedRelease.Length == 0)
         {
-            onError($"HP has no driver catalog for this model (system ID {systemId}).");
+            onError(Localization.CoreText.L("Driver.HpNoCatalogForModel", systemId));
             return null;
         }
         if (string.IsNullOrWhiteSpace(xml))
         {
-            onError("HP's driver catalog couldn't be read.");
+            onError(Localization.CoreText.L("Driver.CatalogUnreadable", "HP"));
             return null;
         }
 

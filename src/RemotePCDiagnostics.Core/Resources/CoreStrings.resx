@@ -10367,4 +10367,709 @@ Undoing needs administrator approval. Run --undo-all again and choose Yes when W
   <data name="Core.Diag.StressStoppedOverheated" xml:space="preserve">
     <value>Stress tests stopped: the PC got too hot during the {0} test. The remaining tests were not run.</value>
   </data>
+  <data name="Bios.ApprovalRequired" xml:space="preserve">
+    <value>Explicit operator approval is required before installing a BIOS update.</value>
+  </data>
+  <data name="Bios.AcPowerRequired" xml:space="preserve">
+    <value>AC power must be connected before installing a BIOS update.</value>
+  </data>
+  <data name="Bios.BatteryTooLow" xml:space="preserve">
+    <value>Battery charge is {0}%; at least {1}% is required before installing a BIOS update.</value>
+  </data>
+  <data name="Bios.BitLockerStateUnknown" xml:space="preserve">
+    <value>Could not read the BitLocker state of the system drive, and suspension is disabled. If BitLocker is on, the PC will ask for the recovery key after flashing.</value>
+  </data>
+  <data name="Bios.DownloadUrlMustUseHttps" xml:space="preserve">
+    <value>BIOS update download URL must use HTTPS.</value>
+  </data>
+  <data name="Bios.HashVerificationDisabled" xml:space="preserve">
+    <value>SHA-256 hash verification is disabled; pinned Authenticode signature verification will still be enforced before executing.</value>
+  </data>
+  <data name="Bios.NoProviderForMaker" xml:space="preserve">
+    <value>No BIOS update provider is registered for {0}.</value>
+  </data>
+  <data name="Bios.ProviderCannotCheckLatest" xml:space="preserve">
+    <value>{0} BIOS provider does not support checking for latest versions.</value>
+  </data>
+  <data name="Bios.CheckFailed" xml:space="preserve">
+    <value>{0} BIOS update check failed: {1}</value>
+  </data>
+  <data name="Bios.AlreadyUpToDate" xml:space="preserve">
+    <value>BIOS is already up to date.</value>
+  </data>
+  <data name="Bios.NoInstallableUpdate" xml:space="preserve">
+    <value>No installable BIOS update is available.</value>
+  </data>
+  <data name="Bios.NoProviderForHardware" xml:space="preserve">
+    <value>No BIOS update provider is registered for this hardware.</value>
+  </data>
+  <data name="Bios.ProviderCannotInstall" xml:space="preserve">
+    <value>{0} BIOS provider does not support automated installation.</value>
+  </data>
+  <data name="Bios.AcerCheckOnly" xml:space="preserve">
+    <value>Acer BIOS provider is check-only and does not support automated installation. Download the verified BIOS package manually from Acer Support.</value>
+  </data>
+  <data name="Bios.AsusCheckOnly" xml:space="preserve">
+    <value>ASUS BIOS provider is check-only and does not support automated installation. Download the verified BIOS package manually and flash via ASUS EZ Flash.</value>
+  </data>
+  <data name="Bios.MsiCheckOnly" xml:space="preserve">
+    <value>MSI BIOS provider is check-only and does not support automated installation. Download the verified BIOS package manually and flash via MSI M-Flash.</value>
+  </data>
+  <data name="Bios.VendorCatalogOnlyBeta" xml:space="preserve">
+    <value>{0} BIOS catalog for &apos;{1}&apos; contains only beta/pre-release BIOS entries.</value>
+  </data>
+  <data name="Bios.VendorNoMatchingUpdates" xml:space="preserve">
+    <value>No matching {0} system BIOS updates were found for &apos;{1}&apos;.</value>
+  </data>
+  <data name="Bios.MsiNoCompatibleUpdates" xml:space="preserve">
+    <value>No compatible MSI system BIOS updates were found for &apos;{0}&apos;.</value>
+  </data>
+  <data name="Bios.VendorUpToDate" xml:space="preserve">
+    <value>{0} BIOS is up to date ({1}).</value>
+  </data>
+  <data name="Bios.VendorUpdateAvailable" xml:space="preserve">
+    <value>{0} BIOS update {1} is available for {2}.</value>
+  </data>
+  <data name="Bios.SuspendingBitLocker" xml:space="preserve">
+    <value>Suspending BitLocker on {0} for 1 reboot...</value>
+  </data>
+  <data name="Bios.BitLockerSuspended" xml:space="preserve">
+    <value>BitLocker suspended on {0} for 1 reboot.</value>
+  </data>
+  <data name="Bios.BitLockerRequiresAdminOrAgent" xml:space="preserve">
+    <value>BitLocker suspension on {0} requires Administrator rights or a connected Agent. {1}</value>
+  </data>
+  <data name="Bios.BitLockerSuspendAgentFailed" xml:space="preserve">
+    <value>BitLocker suspension on {0} via Agent failed: {1} {2}</value>
+  </data>
+  <data name="Bios.BitLockerSuspendFailedBlocked" xml:space="preserve">
+    <value>Couldn&apos;t suspend BitLocker on {0} ({1}), and BitLocker may be on. The BIOS update was not started, so the PC won&apos;t ask for the BitLocker recovery key. Suspend BitLocker on {0}, then try again.</value>
+  </data>
+  <data name="Bios.SuspendBitLockerRequiresAdmin" xml:space="preserve">
+    <value>Administrator rights (or the elevated Agent service) are required to suspend BitLocker. {0}</value>
+  </data>
+  <data name="Bios.InstallerRequiresAdmin" xml:space="preserve">
+    <value>Administrator rights (or the elevated Agent service) are required to run BIOS installer &apos;{0}&apos;. {1}</value>
+  </data>
+  <data name="Bios.AgentCouldNotRunInstaller" xml:space="preserve">
+    <value>The elevated Agent could not run BIOS installer &apos;{0}&apos;: {1} {2}</value>
+  </data>
+  <data name="Bios.AgentRefusedInstall" xml:space="preserve">
+    <value>The elevated Agent refused or does not support BIOS installation. Update Remote PC Diagnostics, then try again.</value>
+  </data>
+  <data name="Bios.InstallerTimedOut" xml:space="preserve">
+    <value>BIOS installer &apos;{0}&apos; timed out in elevated Agent after {1}s.</value>
+  </data>
+  <data name="Bios.InstallerNotExecuted" xml:space="preserve">
+    <value>BIOS installer &apos;{0}&apos; could not be executed by the elevated Agent.</value>
+  </data>
+  <data name="Bios.InstallerCompleted" xml:space="preserve">
+    <value>BIOS {0} installation completed (exit={1}).</value>
+  </data>
+  <data name="Bios.InstallerFailedExitCode" xml:space="preserve">
+    <value>BIOS installer &apos;{0}&apos; failed with exit code {1}.</value>
+  </data>
+  <data name="Bios.StagedForReboot" xml:space="preserve">
+    <value>BIOS {0} is staged and will be applied on the next restart.</value>
+  </data>
+  <data name="Bios.InstallationCompleted" xml:space="preserve">
+    <value>BIOS {0} installation completed.</value>
+  </data>
+  <data name="Bios.PackageUrlNotAllowed" xml:space="preserve">
+    <value>BIOS package URL is not allowed: {0}</value>
+  </data>
+  <data name="Bios.Sha256Failed" xml:space="preserve">
+    <value>Downloaded BIOS package failed SHA-256 verification.</value>
+  </data>
+  <data name="Bios.AuthenticodeFailed" xml:space="preserve">
+    <value>Downloaded BIOS package failed Authenticode signature verification.</value>
+  </data>
+  <data name="Bios.DownloadFailedHttp" xml:space="preserve">
+    <value>Download failed with HTTP {0} ({1}).</value>
+  </data>
+  <data name="Bios.PackageSizeExceedsLimit" xml:space="preserve">
+    <value>Package size ({0} bytes) exceeds maximum allowed limit ({1} bytes).</value>
+  </data>
+  <data name="Bios.DownloadedExceedsLimit" xml:space="preserve">
+    <value>Downloaded package exceeded maximum allowed size ({0} bytes).</value>
+  </data>
+  <data name="Bios.DownloadedEmpty" xml:space="preserve">
+    <value>Downloaded package is empty (0 bytes).</value>
+  </data>
+  <data name="Bios.DownloadNetworkError" xml:space="preserve">
+    <value>Network error while downloading package: {0}</value>
+  </data>
+  <data name="Bios.DownloadSocketError" xml:space="preserve">
+    <value>Socket error while downloading package: {0}</value>
+  </data>
+  <data name="Bios.DownloadIoError" xml:space="preserve">
+    <value>I/O error while downloading package: {0}</value>
+  </data>
+  <data name="Bios.DownloadTimedOut" xml:space="preserve">
+    <value>Package download timed out.</value>
+  </data>
+  <data name="Bios.UnableToReachCatalog" xml:space="preserve">
+    <value>Unable to reach {0} BIOS catalog: {1}</value>
+  </data>
+  <data name="Bios.CatalogTimedOut" xml:space="preserve">
+    <value>{0} BIOS catalog request timed out.</value>
+  </data>
+  <data name="Bios.UnableToDetermineModel" xml:space="preserve">
+    <value>Unable to determine a valid {0} model or board product identifier: {1}</value>
+  </data>
+  <data name="Bios.DellNoDownloadUrl" xml:space="preserve">
+    <value>Dell BIOS update target does not include a download URL and is not configured for Dell Command | Update CLI.</value>
+  </data>
+  <data name="Bios.DellMissingSku" xml:space="preserve">
+    <value>Dell SystemSku (4-hex system ID) is missing or invalid; cannot query the Dell BIOS catalog.</value>
+  </data>
+  <data name="Bios.DellCatalogUnreadable" xml:space="preserve">
+    <value>Dell BIOS catalog payload did not contain readable XML.</value>
+  </data>
+  <data name="Bios.DellCatalogUnsafeUrl" xml:space="preserve">
+    <value>Dell BIOS catalog entry contained an unsafe or disallowed download URL.</value>
+  </data>
+  <data name="Bios.DellNoUpdateForSku" xml:space="preserve">
+    <value>No Dell BIOS update found in catalog for SystemSku {0}.</value>
+  </data>
+  <data name="Bios.DellDcuNoApplicable" xml:space="preserve">
+    <value>Dell Command | Update reported no applicable BIOS updates.</value>
+  </data>
+  <data name="Bios.DellDcuNoApplicableReported" xml:space="preserve">
+    <value>No applicable BIOS updates were reported by Dell Command | Update.</value>
+  </data>
+  <data name="Bios.DellDcuApplying" xml:space="preserve">
+    <value>Applying Dell BIOS update via Dell Command | Update CLI...</value>
+  </data>
+  <data name="Bios.DellDcuAlreadyUpToDate" xml:space="preserve">
+    <value>Dell Command | Update reported that BIOS is already up to date.</value>
+  </data>
+  <data name="Bios.FrameworkMissingId" xml:space="preserve">
+    <value>Unable to determine a valid Framework hardware identifier: {0}</value>
+  </data>
+  <data name="Bios.FrameworkUntrustedUrls" xml:space="preserve">
+    <value>Framework firmware catalog for &apos;{0}&apos; contained only untrusted or unsupported download URLs.</value>
+  </data>
+  <data name="Bios.FrameworkOnlyBeta" xml:space="preserve">
+    <value>Only beta or development Framework firmware entries were found for &apos;{0}&apos;.</value>
+  </data>
+  <data name="Bios.FrameworkNoRelease" xml:space="preserve">
+    <value>No matching Framework BIOS/UEFI firmware release was found for &apos;{0}&apos;.</value>
+  </data>
+  <data name="Bios.FrameworkCompetingUntrusted" xml:space="preserve">
+    <value>Framework firmware catalog for &apos;{0}&apos; contained an untrusted download URL for a competing release.</value>
+  </data>
+  <data name="Bios.FrameworkNoDownloadUrl" xml:space="preserve">
+    <value>Framework BIOS update target does not specify a download URL.</value>
+  </data>
+  <data name="Bios.FrameworkInvalidPackageType" xml:space="preserve">
+    <value>Framework BIOS installer package must be a .cab firmware capsule or .exe updater.</value>
+  </data>
+  <data name="Bios.FrameworkDownloadFailed" xml:space="preserve">
+    <value>Framework BIOS package download or verification failed.</value>
+  </data>
+  <data name="Bios.FrameworkInstallingCapsule" xml:space="preserve">
+    <value>Installing Framework UEFI firmware capsule via pnputil.exe...</value>
+  </data>
+  <data name="Bios.HpMissingSystemId" xml:space="preserve">
+    <value>HP BIOS update lookup requires a valid 4-hex HP SystemId in BoardProduct (or SystemSku).</value>
+  </data>
+  <data name="Bios.HpCatalogUnreadable" xml:space="preserve">
+    <value>HP BIOS catalog payload for SystemId {0} could not be extracted as valid XML or CAB.</value>
+  </data>
+  <data name="Bios.HpNoDownloadUrl" xml:space="preserve">
+    <value>HP BIOS update target does not include a download URL.</value>
+  </data>
+  <data name="Bios.HpCatalogDisallowedUrl" xml:space="preserve">
+    <value>HP BIOS catalog for SystemId {0} returned a disallowed download URL.</value>
+  </data>
+  <data name="Bios.HpNoRelease" xml:space="preserve">
+    <value>No HP BIOS release was found in catalog for SystemId {0}.</value>
+  </data>
+  <data name="Bios.LenovoUnknownInstallCommand" xml:space="preserve">
+    <value>Remote PC Diagnostics can&apos;t install this Lenovo BIOS package without someone at the PC, so nothing was changed. Install the update with Lenovo Vantage or Lenovo System Update.</value>
+  </data>
+  <data name="Bios.LenovoMissingMtm" xml:space="preserve">
+    <value>Unable to determine a valid 4-character Lenovo Machine Type Model (MTM) from SMBIOS Model or SystemSku.</value>
+  </data>
+  <data name="Bios.LenovoNoPackageInCatalog" xml:space="preserve">
+    <value>No BIOS/UEFI update package is listed in the Lenovo catalog for MTM {0}.</value>
+  </data>
+  <data name="Bios.LenovoNoDescriptorUrl" xml:space="preserve">
+    <value>Lenovo catalog BIOS entry for MTM {0} did not specify a valid descriptor URL.</value>
+  </data>
+  <data name="Bios.LenovoUnsafeInstallerUrl" xml:space="preserve">
+    <value>Lenovo BIOS descriptor specified an unsafe or disallowed installer URL.</value>
+  </data>
+  <data name="Bios.LenovoNoConsistentFamily" xml:space="preserve">
+    <value>No Lenovo BIOS package with a consistent BIOS family was found for MTM {0}.</value>
+  </data>
+  <data name="Bios.LenovoNoMatchingFamily" xml:space="preserve">
+    <value>No Lenovo BIOS package matching family &apos;{0}&apos; was found for MTM {1}.</value>
+  </data>
+  <data name="Bios.LenovoNoValidRelease" xml:space="preserve">
+    <value>Lenovo BIOS descriptor for MTM {0} did not contain a valid BIOS release.</value>
+  </data>
+  <data name="Bios.LenovoNoDownloadUrl" xml:space="preserve">
+    <value>Lenovo BIOS update target does not specify a download URL.</value>
+  </data>
+  <data name="Bios.SurfaceHyperVUnsupported" xml:space="preserve">
+    <value>Hyper-V virtual machines are not supported by the Microsoft Surface firmware provider.</value>
+  </data>
+  <data name="Bios.SurfaceMissingId" xml:space="preserve">
+    <value>Unable to determine a valid Microsoft Surface model identifier: {0}</value>
+  </data>
+  <data name="Bios.SurfaceUntrustedUrls" xml:space="preserve">
+    <value>Microsoft Surface firmware catalog for &apos;{0}&apos; contained only untrusted or non-MSI download URLs.</value>
+  </data>
+  <data name="Bios.SurfaceOnlyBeta" xml:space="preserve">
+    <value>Only beta or pre-release Surface firmware entries were found for &apos;{0}&apos;.</value>
+  </data>
+  <data name="Bios.SurfaceNoMsiRelease" xml:space="preserve">
+    <value>No Microsoft Surface firmware MSI release was found in the catalog for &apos;{0}&apos;.</value>
+  </data>
+  <data name="Bios.SurfaceCompetingUntrusted" xml:space="preserve">
+    <value>Microsoft Surface firmware catalog for &apos;{0}&apos; contained an untrusted or non-MSI download URL for a competing release.</value>
+  </data>
+  <data name="Bios.SurfaceNoDownloadUrl" xml:space="preserve">
+    <value>Microsoft Surface firmware update target does not specify a download URL.</value>
+  </data>
+  <data name="Bios.SurfaceMustBeMsi" xml:space="preserve">
+    <value>Microsoft Surface firmware installer must be an .msi package.</value>
+  </data>
+  <data name="Bios.SurfaceDownloadFailed" xml:space="preserve">
+    <value>Microsoft Surface firmware package download or verification failed.</value>
+  </data>
+  <data name="Bios.SurfaceRunningMsi" xml:space="preserve">
+    <value>Running Microsoft Surface firmware MSI installer...</value>
+  </data>
+  <data name="Bios.MsiMissingId" xml:space="preserve">
+    <value>Unable to determine a valid MSI motherboard or model identifier: {0}</value>
+  </data>
+  <data name="Bios.MsiEndpointFailedValidation" xml:space="preserve">
+    <value>MSI BIOS catalog endpoint URL failed security validation.</value>
+  </data>
+  <data name="Bios.WuStaleCacheNoScan" xml:space="preserve">
+    <value>Windows Update hasn&apos;t reported a finished scan, and an online check couldn&apos;t finish, so this PC may be missing a firmware update. Run Windows Update, then check again.</value>
+  </data>
+  <data name="Bios.WuStaleCacheDays" xml:space="preserve">
+    <value>Windows Update last checked for updates {0} days ago, and an online check couldn&apos;t finish, so this PC may be missing a firmware update. Run Windows Update, then check again.</value>
+  </data>
+  <data name="Bios.WuUefiOnly" xml:space="preserve">
+    <value>Windows Update firmware updates are only supported on UEFI systems.</value>
+  </data>
+  <data name="Bios.WuNoPending" xml:space="preserve">
+    <value>No pending UEFI firmware updates were found via Windows Update.</value>
+  </data>
+  <data name="Bios.WuAlreadyUpToDate" xml:space="preserve">
+    <value>UEFI firmware is already up to date.</value>
+  </data>
+  <data name="Bios.WuCouldNotReach" xml:space="preserve">
+    <value>Windows Update could not reach the update service: {0}</value>
+  </data>
+  <data name="Bios.WuSearchFailed" xml:space="preserve">
+    <value>Windows Update Agent search failed: {0}</value>
+  </data>
+  <data name="Bios.WuSearchTimedOut" xml:space="preserve">
+    <value>Windows Update Agent search timed out.</value>
+  </data>
+  <data name="Bios.WuUnavailable" xml:space="preserve">
+    <value>Windows Update Agent is unavailable: {0}</value>
+  </data>
+  <data name="Bios.WuCheckFailed" xml:space="preserve">
+    <value>Windows Update firmware check failed: {0}</value>
+  </data>
+  <data name="Bios.WuInvalidGuid" xml:space="preserve">
+    <value>Windows Update BIOS target requires a valid non-empty canonical GUID PackageId.</value>
+  </data>
+  <data name="Bios.WuRequiresAdmin" xml:space="preserve">
+    <value>Administrator rights (or the elevated Agent service) are required to install UEFI firmware updates via Windows Update. {0}</value>
+  </data>
+  <data name="Bios.WuInstalling" xml:space="preserve">
+    <value>Installing UEFI firmware update {0} via Windows Update...</value>
+  </data>
+  <data name="Bios.WuInstallFailed" xml:space="preserve">
+    <value>Windows Update firmware installation failed: {0}</value>
+  </data>
+  <data name="Bios.WuAgentInstallFailed" xml:space="preserve">
+    <value>Elevated Agent Windows Update firmware installation failed: {0} {1}</value>
+  </data>
+  <data name="Bios.WuNoOutcome" xml:space="preserve">
+    <value>Windows Update returned no installation outcome.</value>
+  </data>
+  <data name="Bios.WuInstallFailedResultCode" xml:space="preserve">
+    <value>Windows Update firmware installation failed (result code {0}).</value>
+  </data>
+  <data name="Driver.DellNoSystemId" xml:space="preserve">
+    <value>This Dell PC doesn&apos;t report its system ID.</value>
+  </data>
+  <data name="Driver.HpNoSystemId" xml:space="preserve">
+    <value>This HP PC doesn&apos;t report its 4-character system ID.</value>
+  </data>
+  <data name="Driver.LenovoNoMachineType" xml:space="preserve">
+    <value>This Lenovo PC doesn&apos;t report its machine type.</value>
+  </data>
+  <data name="Driver.CantReadPcDrivers" xml:space="preserve">
+    <value>Couldn&apos;t read this PC&apos;s drivers to compare with {0}&apos;s catalog.</value>
+  </data>
+  <data name="Driver.CantReachCatalog" xml:space="preserve">
+    <value>Couldn&apos;t reach {0}&apos;s driver catalog.</value>
+  </data>
+  <data name="Driver.CatalogUnreadable" xml:space="preserve">
+    <value>{0}&apos;s driver catalog couldn&apos;t be read.</value>
+  </data>
+  <data name="Driver.CatalogHttpStatus" xml:space="preserve">
+    <value>{0}&apos;s catalog answered {1}.</value>
+  </data>
+  <data name="Driver.HpNoCatalogForModel" xml:space="preserve">
+    <value>HP has no driver catalog for this model (system ID {0}).</value>
+  </data>
+  <data name="Driver.LenovoNoCatalogForModel" xml:space="preserve">
+    <value>Lenovo has no driver catalog for this model (machine type {0}).</value>
+  </data>
+  <data name="Driver.LenovoCantReadDescriptions" xml:space="preserve">
+    <value>Couldn&apos;t read Lenovo&apos;s package descriptions.</value>
+  </data>
+  <data name="Driver.CatalogTimedOut" xml:space="preserve">
+    <value>{0}&apos;s catalog took too long to answer.</value>
+  </data>
+  <data name="Driver.CantReadVendorCatalog" xml:space="preserve">
+    <value>Couldn&apos;t read {0}&apos;s driver catalog.</value>
+  </data>
+  <data name="Driver.UnsupportedPackageOrUrl" xml:space="preserve">
+    <value>Unsupported vendor, package ID, or download URL.</value>
+  </data>
+  <data name="Driver.UnsafeStagedPath" xml:space="preserve">
+    <value>Staged driver path is an unsafe symbolic link, reparse point, or directory.</value>
+  </data>
+  <data name="Driver.DownloadHttpError" xml:space="preserve">
+    <value>{0} download server answered HTTP {1}.</value>
+  </data>
+  <data name="Driver.RedirectNotExe" xml:space="preserve">
+    <value>Redirected {0} download target is not an executable (.exe).</value>
+  </data>
+  <data name="Driver.PackageExceedsMaxMb" xml:space="preserve">
+    <value>Package exceeds maximum allowed size ({0} MB).</value>
+  </data>
+  <data name="Driver.PackageExceededMaxMb" xml:space="preserve">
+    <value>Package exceeded maximum allowed size ({0} MB).</value>
+  </data>
+  <data name="Driver.DownloadedZeroBytes" xml:space="preserve">
+    <value>Downloaded 0 bytes from {0}.</value>
+  </data>
+  <data name="Driver.AuthenticodeFailed" xml:space="preserve">
+    <value>Authenticode signature verification failed for {0} package {1}.</value>
+  </data>
+  <data name="Driver.DownloadFailed" xml:space="preserve">
+    <value>Couldn&apos;t download {0} driver package: {1}</value>
+  </data>
+  <data name="Driver.InvalidInstallParams" xml:space="preserve">
+    <value>Invalid vendor, package ID, device, or SHA-256 hash.</value>
+  </data>
+  <data name="Driver.StagedPackageNotFound" xml:space="preserve">
+    <value>Staged package &apos;{0}&apos; was not found.</value>
+  </data>
+  <data name="Driver.AuthenticodeFailedBeforeRun" xml:space="preserve">
+    <value>Authenticode signature verification failed before running {0} package {1}.</value>
+  </data>
+  <data name="Driver.LenovoExtractorTimedOut" xml:space="preserve">
+    <value>Lenovo driver extractor timed out after {0} minutes.</value>
+  </data>
+  <data name="Driver.LenovoExtractorExitCode" xml:space="preserve">
+    <value>Lenovo driver extractor exited with code {0}.</value>
+  </data>
+  <data name="Driver.LenovoNoInfFiles" xml:space="preserve">
+    <value>Lenovo package {0} did not unpack installable .inf driver files. Install it via Lenovo Vantage or Lenovo System Update.</value>
+  </data>
+  <data name="Driver.UnpackTimedOut" xml:space="preserve">
+    <value>Unpacking {0} timed out after {1} minutes.</value>
+  </data>
+  <data name="Driver.NoInfUnpacked" xml:space="preserve">
+    <value>No .inf files unpacked from {0}.</value>
+  </data>
+  <data name="Driver.InstallerTimedOut" xml:space="preserve">
+    <value>{0} installer timed out after {1} minutes.</value>
+  </data>
+  <data name="Driver.InstallerExitCode" xml:space="preserve">
+    <value>{0} installer exited with code {1}.</value>
+  </data>
+  <data name="Driver.CouldNotRunInstaller" xml:space="preserve">
+    <value>Couldn&apos;t run {0} driver installer: {1}</value>
+  </data>
+  <data name="Driver.PnpUtilTimedOut" xml:space="preserve">
+    <value>Windows driver install (pnputil) timed out after {0} minutes.</value>
+  </data>
+  <data name="Driver.PnpUtilDeviceSetupFailed" xml:space="preserve">
+    <value>The driver is installed, but Windows couldn&apos;t set up the device again (pnputil exit code {0}).</value>
+  </data>
+  <data name="Driver.PnpUtilExitCode" xml:space="preserve">
+    <value>Windows driver install (pnputil) exited with code {0}.</value>
+  </data>
+  <data name="Driver.RanInstallerStillProblem" xml:space="preserve">
+    <value>Ran the {0} installer ({1}), but the device still reports a problem (Code {2}). Forced INF reinstall did not run ({3}).</value>
+  </data>
+  <data name="Update.DownloadingFile" xml:space="preserve">
+    <value>Downloading {0}...</value>
+  </data>
+  <data name="Update.RetryingDownload" xml:space="preserve">
+    <value>Retrying download of {0} (attempt {1}/{2})...</value>
+  </data>
+  <data name="Update.CheckFailed" xml:space="preserve">
+    <value>Update check failed.</value>
+  </data>
+  <data name="Update.AlreadyUpToDate" xml:space="preserve">
+    <value>Remote PC Diagnostics is already up to date.</value>
+  </data>
+  <data name="Update.StoreBackendUnavailable" xml:space="preserve">
+    <value>Microsoft Store update backend is not available.</value>
+  </data>
+  <data name="Update.HelperUnavailable" xml:space="preserve">
+    <value>The elevated update helper is unavailable.</value>
+  </data>
+  <data name="Update.InstallingViaAgent" xml:space="preserve">
+    <value>Downloading and installing update via elevated agent...</value>
+  </data>
+  <data name="Update.HelperDisconnected" xml:space="preserve">
+    <value>The elevated update helper disconnected.</value>
+  </data>
+  <data name="Update.WaitingDetail" xml:space="preserve">
+    <value>Waiting for Remote PC Diagnostics to finish what it is doing (a check, fix, undo, service workflow, stress test or benchmark). The update starts when it is done.</value>
+  </data>
+  <data name="Update.ApprovalRequired" xml:space="preserve">
+    <value>Technician approval is required before Remote PC Diagnostics can be updated on this PC.</value>
+  </data>
+  <data name="Update.AlreadyInProgress" xml:space="preserve">
+    <value>An RPCD update is already in progress.</value>
+  </data>
+  <data name="Update.InvalidChannel" xml:space="preserve">
+    <value>Channel must be stable or prerelease.</value>
+  </data>
+  <data name="Update.InvalidVersion" xml:space="preserve">
+    <value>Version must look like 1.2.0 or 1.2.0-ci.996.1.</value>
+  </data>
+  <data name="Update.CheckingRelease" xml:space="preserve">
+    <value>Checking the official GitHub release...</value>
+  </data>
+  <data name="Update.StillBusyTimeout" xml:space="preserve">
+    <value>Remote PC Diagnostics was still busy after {0} minutes, so the update was not started. Try again when it is free.</value>
+  </data>
+  <data name="Update.CancelledWhileWaiting" xml:space="preserve">
+    <value>The update was cancelled while it was waiting. Nothing was installed.</value>
+  </data>
+  <data name="Update.CancelledBeforeInstall" xml:space="preserve">
+    <value>The update was cancelled before the installer changed Remote PC Diagnostics. The previous version is still in place.</value>
+  </data>
+  <data name="Update.NoInstallerPublished" xml:space="preserve">
+    <value>No RPCD installer was published.</value>
+  </data>
+  <data name="Update.CannotTellAgentInstalled" xml:space="preserve">
+    <value>Could not tell whether the agent service is installed. The update was not installed. {0}</value>
+  </data>
+  <data name="Update.CannotCompareVersions" xml:space="preserve">
+    <value>Cannot tell whether {0} is newer than {1}. Nothing was installed.</value>
+  </data>
+  <data name="Update.InstalledNewerThanPublished" xml:space="preserve">
+    <value>RPCD {0} is newer than the published {1}.</value>
+  </data>
+  <data name="Update.AlreadyUpToDateOnChannel" xml:space="preserve">
+    <value>RPCD {0} is already up to date on the {1} channel ({2}).</value>
+  </data>
+  <data name="Update.NoVerifiedAgentMsiShort" xml:space="preserve">
+    <value>The release has no verified Agent MSI.</value>
+  </data>
+  <data name="Update.NoVerifiedAgentMsi" xml:space="preserve">
+    <value>The release has no verified Agent MSI. The update was not installed.</value>
+  </data>
+  <data name="Update.DownloadingFromGitHub" xml:space="preserve">
+    <value>Downloading RPCD {0} from GitHub...</value>
+  </data>
+  <data name="Update.AgentMsiVerifyFailed" xml:space="preserve">
+    <value>The Agent MSI could not be verified. The update was not installed.</value>
+  </data>
+  <data name="Update.InstalledWithAgentReconnecting" xml:space="preserve">
+    <value>RPCD {0} is installed (was {1}). The agent service is {2}. The app is reconnecting.</value>
+  </data>
+  <data name="Update.InstalledReconnecting" xml:space="preserve">
+    <value>RPCD {0} is installed (was {1}). The app is reconnecting.</value>
+  </data>
+  <data name="Update.AgentMsiExitNotRecorded" xml:space="preserve">
+    <value>The Agent MSI exit code was not recorded. The update is not marked succeeded.</value>
+  </data>
+  <data name="Update.AgentMsiFailedTarget" xml:space="preserve">
+    <value>The Agent MSI exited with code {0}. Remote PC Diagnostics was not updated to {1}.</value>
+  </data>
+  <data name="Update.InstallerFinishedStillOld" xml:space="preserve">
+    <value>The installer finished but Remote PC Diagnostics is still {0}. The previous version is still in place.</value>
+  </data>
+  <data name="Update.ReleaseFile404" xml:space="preserve">
+    <value>A release file answered 404 while downloading.</value>
+  </data>
+  <data name="Update.InstallerFailedWithStill" xml:space="preserve">
+    <value>The installer exited with code {0} ({1}). Remote PC Diagnostics was not changed and is still {2}.</value>
+  </data>
+  <data name="Update.AgentMsiMissing" xml:space="preserve">
+    <value>The release has no Agent MSI (RemotePCDiagnostics.Agent-&lt;version&gt;-win-x64.msi). The update was not installed.</value>
+  </data>
+  <data name="Update.AgentMsiChecksumMissing" xml:space="preserve">
+    <value>The GitHub release has no SHA-256 checksum for the Agent MSI. The update was not installed.</value>
+  </data>
+  <data name="Update.NotCurrentRelease" xml:space="preserve">
+    <value>RPCD {0} is not the current {1} release ({2}). Older rolling builds are replaced when a newer one is published.</value>
+  </data>
+  <data name="Update.AgentVersionMismatch" xml:space="preserve">
+    <value>RPCD {0} is installed, but the agent service is {1} instead of {2}.</value>
+  </data>
+  <data name="Update.AgentRestartedWhileWaiting" xml:space="preserve">
+    <value>The agent restarted while the update was waiting for the PC to be free. Nothing was installed. Ask for the update again.</value>
+  </data>
+  <data name="Update.AgentMsiExitedWithCode" xml:space="preserve">
+    <value>The Agent MSI exited with code {0}.</value>
+  </data>
+  <data name="Update.InstallerExitedWithCode" xml:space="preserve">
+    <value>The installer exited with code {0} ({1}).</value>
+  </data>
+  <data name="Update.NotUpdatedToTarget" xml:space="preserve">
+    <value>{0} Remote PC Diagnostics was not updated to {1}.</value>
+  </data>
+  <data name="Update.SetupExitNotRecorded" xml:space="preserve">
+    <value>Setup&apos;s exit code was not recorded. The update is not marked succeeded.</value>
+  </data>
+  <data name="Update.InstallerDidNotFinishSlept" xml:space="preserve">
+    <value>The installer did not finish after {0} awake in {1} (PC slept {2} min).</value>
+  </data>
+  <data name="Update.InstallerDidNotFinish" xml:space="preserve">
+    <value>The installer did not finish after {0} in {1}.</value>
+  </data>
+  <data name="Update.StillVersionTarget" xml:space="preserve">
+    <value>Remote PC Diagnostics is still {0} (target {1}).</value>
+  </data>
+  <data name="Update.ReleaseNotJson" xml:space="preserve">
+    <value>The GitHub release was not a JSON object.</value>
+  </data>
+  <data name="Update.GitHubNoRelease" xml:space="preserve">
+    <value>GitHub did not return that release.</value>
+  </data>
+  <data name="Update.ReleaseNoFiles" xml:space="preserve">
+    <value>The GitHub release did not list any files.</value>
+  </data>
+  <data name="Update.NoProductionInstaller" xml:space="preserve">
+    <value>The release has no production installer (RemotePCDiagnostics-Setup-&lt;version&gt;). An update installs that Setup on every PC, TestShop PCs too; the TestShop bundle is only for a first install.</value>
+  </data>
+  <data name="Update.NoLinuxAppPackage" xml:space="preserve">
+    <value>The release has no {0}&lt;version&gt;{1} (the Linux app package), so this Linux PC can&apos;t be updated from it. Nothing was installed.</value>
+  </data>
+  <data name="Update.NoSimulatorPackage" xml:space="preserve">
+    <value>The release has no {0}&lt;version&gt;{1}, so this simulated PC can&apos;t be updated from it. Nothing was installed.</value>
+  </data>
+  <data name="Update.UntrustedInstallerUrl" xml:space="preserve">
+    <value>Refusing to download the installer from a URL that is not the official GitHub release.</value>
+  </data>
+  <data name="Update.ReleaseNoVersion" xml:space="preserve">
+    <value>The GitHub release did not name an RPCD version.</value>
+  </data>
+  <data name="Update.ReleaseUnreadable" xml:space="preserve">
+    <value>The GitHub release could not be read.</value>
+  </data>
+  <data name="Update.UntrustedAgentMsiUrl" xml:space="preserve">
+    <value>Refusing to download the Agent MSI from a URL that is not the official GitHub release.</value>
+  </data>
+  <data name="Update.MultipleAgentMsisNoMatch" xml:space="preserve">
+    <value>The release lists more than one Agent MSI and none matches {0}. The update was not installed.</value>
+  </data>
+  <data name="Update.CouldNotReachGitHub" xml:space="preserve">
+    <value>Could not reach the official GitHub release. {0}</value>
+  </data>
+  <data name="Update.CouldNotReadGitHubStatus" xml:space="preserve">
+    <value>Could not read the official GitHub release ({0}).</value>
+  </data>
+  <data name="Update.GitHubDescriptionTooLarge" xml:space="preserve">
+    <value>The GitHub release description was larger than expected.</value>
+  </data>
+  <data name="Update.ServiceNotRunning" xml:space="preserve">
+    <value>is installed, but the Remote PC Diagnostics Agent service is not running.</value>
+  </data>
+  <data name="Update.InnoExit0" xml:space="preserve">
+    <value>Setup finished.</value>
+  </data>
+  <data name="Update.InnoExit1" xml:space="preserve">
+    <value>Setup failed to initialize. A silent install does this when the application is still running, the command line is invalid, or the /LOG file cannot be created.</value>
+  </data>
+  <data name="Update.InnoExit2" xml:space="preserve">
+    <value>Setup was cancelled before installation started.</value>
+  </data>
+  <data name="Update.InnoExit3" xml:space="preserve">
+    <value>Setup hit a fatal error while preparing the next step, which includes running out of memory.</value>
+  </data>
+  <data name="Update.InnoExit4" xml:space="preserve">
+    <value>Setup hit a fatal error while copying files.</value>
+  </data>
+  <data name="Update.InnoExit5" xml:space="preserve">
+    <value>Setup was cancelled during installation, or an error dialog was answered with Abort.</value>
+  </data>
+  <data name="Update.InnoExit6" xml:space="preserve">
+    <value>Setup was terminated by a debugger.</value>
+  </data>
+  <data name="Update.InnoExit7" xml:space="preserve">
+    <value>Setup stopped on Preparing to Install and did not change this PC.</value>
+  </data>
+  <data name="Update.InnoExit8" xml:space="preserve">
+    <value>Setup needs a restart before it can continue, and it was started with /NORESTART.</value>
+  </data>
+  <data name="Update.InnoExitMinus1" xml:space="preserve">
+    <value>Setup did not start.</value>
+  </data>
+  <data name="Update.InnoExitUnexpected" xml:space="preserve">
+    <value>Setup returned an unexpected exit code.</value>
+  </data>
+  <data name="Update.AgentNoStartupTasks" xml:space="preserve">
+    <value>This Agent can&apos;t list scheduled tasks. Update the Agent.</value>
+  </data>
+  <data name="Update.AgentCannotStartHere" xml:space="preserve">
+    <value>The Agent can&apos;t be started from here.</value>
+  </data>
+  <data name="Update.AgentDidNotStart" xml:space="preserve">
+    <value>The Agent didn&apos;t start. Restart this PC, or start &quot;Remote PC Diagnostics Agent&quot; in Windows Services.</value>
+  </data>
+  <data name="Update.AgentIsRunning" xml:space="preserve">
+    <value>The Agent is running.</value>
+  </data>
+  <data name="Update.AgentServiceNotStopped" xml:space="preserve">
+    <value>The Agent service isn&apos;t stopped.</value>
+  </data>
+  <data name="Update.ConnectedToAgent" xml:space="preserve">
+    <value>Connected to the Remote PC Diagnostics Agent.</value>
+  </data>
+  <data name="Update.AgentAdminRepairsOnly" xml:space="preserve">
+    <value>The Agent is running, but does repairs only for an administrator.</value>
+  </data>
+  <data name="Update.NoHelperInStoreEdition" xml:space="preserve">
+    <value>The Remote PC Diagnostics Agent isn&apos;t installed on this PC. The Microsoft Store app doesn&apos;t use administrator rights on its own.</value>
+  </data>
+  <data name="Update.AdminModeAlreadyActive" xml:space="preserve">
+    <value>Admin Repair Mode is already active.</value>
+  </data>
+  <data name="Update.AdminHelperNotFound" xml:space="preserve">
+    <value>Admin repair helper executable was not found at &apos;{0}&apos;.</value>
+  </data>
+  <data name="Update.AdminApprovalCancelled" xml:space="preserve">
+    <value>Administrator approval was cancelled. Standard User diagnostics remain available.</value>
+  </data>
+  <data name="Update.CouldNotStartAdminMode" xml:space="preserve">
+    <value>Could not start Admin Repair Mode: {0}</value>
+  </data>
+  <data name="Update.AdminHelperDidNotConnect" xml:space="preserve">
+    <value>Admin Repair Mode helper did not connect: {0}</value>
+  </data>
+  <data name="Update.AdminModeEnabled" xml:space="preserve">
+    <value>Admin Repair Mode enabled. Deep system repairs are unlocked.</value>
+  </data>
+  <data name="Update.NoWindowTrayTip" xml:space="preserve">
+    <value>Remote PC Diagnostics: your shop is checking this PC. Click to open it.</value>
+  </data>
+  <data name="Update.RelaunchingShopSession" xml:space="preserve">
+    <value>Relaunching into remote shop session &apos;{0}&apos;…</value>
+  </data>
+  <data name="Update.PreviewModeConfigured" xml:space="preserve">
+    <value>Preview mode: saved relay {0} and shop code &apos;{1}&apos;. Desktop Host launches with {2}.</value>
+  </data>
 </root>

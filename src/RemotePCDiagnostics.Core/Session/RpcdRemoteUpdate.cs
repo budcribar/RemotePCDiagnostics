@@ -164,10 +164,9 @@ public sealed class RpcdUpdateSession
     /// <summary>A waiting status older than this belongs to an agent process that ended (a restart) and nothing is waiting any more.</summary>
     public static readonly TimeSpan WaitStale = TimeSpan.FromMinutes(2);
 
-    public const string WaitingDetail =
-        "Waiting for Remote PC Diagnostics to finish what it is doing (a check, fix, undo, service workflow, stress test or benchmark). The update starts when it is done.";
+    public static string WaitingDetail => Localization.CoreText.L("Update.WaitingDetail");
 
-    public const string ApprovalRequired = "Technician approval is required before Remote PC Diagnostics can be updated on this PC.";
+    public static string ApprovalRequired => Localization.CoreText.L("Update.ApprovalRequired");
     private readonly object _gate = new();
     private readonly Action<RpcdUpdateStatus>? _onStatus;
     private RpcdUpdateStatus? _status;
@@ -311,7 +310,7 @@ public sealed class RpcdUpdateSession
             if (_status is { Terminal: false } && utcNow - _status.UpdatedUtc < InstallGiveUp
                 && !(_status.Stage == RpcdUpdateStages.Waiting && utcNow - _status.UpdatedUtc > WaitStale))
             {
-                status = Refused("An RPCD update is already in progress.", persist: false);
+                status = Refused(Localization.CoreText.L("Update.AlreadyInProgress"), persist: false);
                 return false;
             }
 
@@ -322,12 +321,12 @@ public sealed class RpcdUpdateSession
             }
             if (channel is null)
             {
-                status = Refused("Channel must be stable or prerelease.", persist: true);
+                status = Refused(Localization.CoreText.L("Update.InvalidChannel"), persist: true);
                 return false;
             }
             if (!string.IsNullOrWhiteSpace(request.Version) && AppVersionComparer.Normalize(request.Version) is null)
             {
-                status = Refused("Version must look like 1.2.0 or 1.2.0-ci.996.1.", persist: true);
+                status = Refused(Localization.CoreText.L("Update.InvalidVersion"), persist: true);
                 return false;
             }
 
@@ -358,7 +357,7 @@ public sealed class RpcdUpdateSession
                 RequestId = requestId,
                 Stage = RpcdUpdateStages.Checking,
                 Channel = channel,
-                Detail = "Checking the official GitHub release...",
+                Detail = Localization.CoreText.L("Update.CheckingRelease"),
                 OldVersion = null,
                 ApprovedBy = approvedBy,
                 Terminal = false,
@@ -400,7 +399,7 @@ public sealed class RpcdUpdateSession
             SetNoLock(_status! with
             {
                 Stage = RpcdUpdateStages.Checking,
-                Detail = "Checking the official GitHub release...",
+                Detail = Localization.CoreText.L("Update.CheckingRelease"),
                 UpdatedUtc = utcNow,
             });
         }
@@ -411,7 +410,7 @@ public sealed class RpcdUpdateSession
     /// <summary>Ends a waiting update without installing: the wait limit passed. False when it was no longer waiting.</summary>
     public bool GiveUpWaiting(string requestId, DateTimeOffset utcNow)
     {
-        var error = $"Remote PC Diagnostics was still busy after {(int)WaitLimit.TotalMinutes} minutes, so the update was not started. Try again when it is free.";
+        var error = Localization.CoreText.L("Update.StillBusyTimeout", (int)WaitLimit.TotalMinutes);
         lock (_gate)
         {
             if (!IsWaiting(_status, requestId))
@@ -436,7 +435,7 @@ public sealed class RpcdUpdateSession
                 return null;
             if (_status.Stage != RpcdUpdateStages.Waiting || _status.Terminal)
                 return _status;
-            const string error = "The update was cancelled while it was waiting. Nothing was installed.";
+            var error = Localization.CoreText.L("Update.CancelledWhileWaiting");
             SetNoLock(_status with { Stage = RpcdUpdateStages.Cancelled, Terminal = true, Error = error, Detail = error, UpdatedUtc = utcNow });
         }
         return PersistCurrent();
@@ -479,7 +478,7 @@ public sealed class RpcdUpdateSession
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested)
             {
-                Fail(current, current.OldVersion, "The update was cancelled before the installer changed Remote PC Diagnostics. The previous version is still in place.");
+                Fail(current, current.OldVersion, Localization.CoreText.L("Update.CancelledBeforeInstall"));
                 return;
             }
         }
@@ -510,7 +509,7 @@ public sealed class RpcdUpdateSession
             {
                 if (release.MissingFile && !lastAttempt)
                     return release.Error;
-                Fail(current, oldVersion, release.Error ?? "No RPCD installer was published.");
+                Fail(current, oldVersion, release.Error ?? Localization.CoreText.L("Update.NoInstallerPublished"));
                 return null;
             }
 
@@ -524,7 +523,7 @@ public sealed class RpcdUpdateSession
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                Fail(current, oldVersion, "Could not tell whether the agent service is installed. The update was not installed. " + ex.Message);
+                Fail(current, oldVersion, Localization.CoreText.L("Update.CannotTellAgentInstalled", ex.Message));
                 return null;
             }
 
@@ -541,7 +540,7 @@ public sealed class RpcdUpdateSession
                     var error = !AppVersionComparer.IsCiBuild(target) && AppVersionComparer.IsCiBuild(oldVersion)
                         ? Localization.CoreText.L("Update.TestVersionMayBeOlder", oldVersion, channel, target)
                             + (channel == "stable" ? " Choose the prerelease channel to get the newest build." : "")
-                        : $"Cannot tell whether {target} is newer than {oldVersion}. Nothing was installed.";
+                        : Localization.CoreText.L("Update.CannotCompareVersions", target, oldVersion);
                     Set(current with
                     {
                         Stage = RpcdUpdateStages.Refused,
@@ -557,7 +556,7 @@ public sealed class RpcdUpdateSession
                 // A newer app on the PC is not replaced with an older release, even when its agent is behind.
                 if (newer == false && !same)
                 {
-                    var error = $"RPCD {oldVersion} is newer than the published {target}.";
+                    var error = Localization.CoreText.L("Update.InstalledNewerThanPublished", oldVersion, target);
                     Set(current with
                     {
                         Stage = RpcdUpdateStages.AlreadyUpToDate,
@@ -573,7 +572,7 @@ public sealed class RpcdUpdateSession
                 var agentBehind = updateAgent && !RpcdGitHubRelease.SameBuild(oldAgent, target);
                 if (newer != true && !agentBehind)
                 {
-                    var error = $"RPCD {oldVersion} is already up to date on the {channel} channel ({target}).";
+                    var error = Localization.CoreText.L("Update.AlreadyUpToDateOnChannel", oldVersion, channel, target);
                     Set(current with
                     {
                         Stage = RpcdUpdateStages.AlreadyUpToDate,
@@ -591,9 +590,9 @@ public sealed class RpcdUpdateSession
             if (updateAgent && string.IsNullOrWhiteSpace(release.Choice.AgentMsiUrl))
             {
                 if (!lastAttempt)
-                    return release.Choice.AgentMsiError ?? "The release has no verified Agent MSI.";
+                    return release.Choice.AgentMsiError ?? Localization.CoreText.L("Update.NoVerifiedAgentMsiShort");
                 Fail(current, oldVersion, release.Choice.AgentMsiError
-                    ?? "The release has no verified Agent MSI. The update was not installed.");
+                    ?? Localization.CoreText.L("Update.NoVerifiedAgentMsi"));
                 return null;
             }
 
@@ -602,7 +601,7 @@ public sealed class RpcdUpdateSession
                 Stage = RpcdUpdateStages.Downloading,
                 OldVersion = oldVersion,
                 NewVersion = target,
-                Detail = $"Downloading RPCD {target} from GitHub...",
+                Detail = Localization.CoreText.L("Update.DownloadingFromGitHub", target),
                 Percent = 0,
                 UpdatedUtc = DateTimeOffset.UtcNow,
             });
@@ -632,7 +631,7 @@ public sealed class RpcdUpdateSession
                     ct).ConfigureAwait(false);
                 if (string.IsNullOrWhiteSpace(agentMsiPath))
                 {
-                    Fail(current, oldVersion, "The Agent MSI could not be verified. The update was not installed.");
+                    Fail(current, oldVersion, Localization.CoreText.L("Update.AgentMsiVerifyFailed"));
                     return null;
                 }
             }
@@ -761,8 +760,8 @@ public sealed class RpcdUpdateSession
             if (appOk && agentOk && msiOk)
             {
                 var detail = updateAgent
-                    ? $"RPCD {now} is installed (was {oldVersion ?? "unknown"}). The agent service is {agentNow}. The app is reconnecting."
-                    : $"RPCD {now} is installed (was {oldVersion ?? "unknown"}). The app is reconnecting.";
+                    ? Localization.CoreText.L("Update.InstalledWithAgentReconnecting", now, oldVersion ?? "unknown", agentNow)
+                    : Localization.CoreText.L("Update.InstalledReconnecting", now, oldVersion ?? "unknown");
                 Set(current with
                 {
                     Stage = RpcdUpdateStages.Succeeded,
@@ -783,8 +782,8 @@ public sealed class RpcdUpdateSession
             if (exit == 0 && appOk && updateAgent && !msiOk)
             {
                 var error = msiExit is null
-                    ? "The Agent MSI exit code was not recorded. The update is not marked succeeded."
-                    : $"The Agent MSI exited with code {msiExit}. Remote PC Diagnostics was not updated to {target}.";
+                    ? Localization.CoreText.L("Update.AgentMsiExitNotRecorded")
+                    : Localization.CoreText.L("Update.AgentMsiFailedTarget", msiExit, target);
                 Set(current with
                 {
                     Stage = RpcdUpdateStages.Failed,
@@ -830,15 +829,15 @@ public sealed class RpcdUpdateSession
                 return null;
             }
 
-            Fail(current, oldVersion, $"The installer finished but Remote PC Diagnostics is still {still}. The previous version is still in place.", exit, installerLog);
+            Fail(current, oldVersion, Localization.CoreText.L("Update.InstallerFinishedStillOld", still), exit, installerLog);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
-            Fail(current, oldVersion, "The update was cancelled before the installer changed Remote PC Diagnostics. The previous version is still in place.");
+            Fail(current, oldVersion, Localization.CoreText.L("Update.CancelledBeforeInstall"));
         }
         catch (Exception ex) when (!lastAttempt && IsRepublishGap(ex))
         {
-            return "A release file answered 404 while downloading.";
+            return Localization.CoreText.L("Update.ReleaseFile404");
         }
         catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
@@ -862,7 +861,7 @@ public sealed class RpcdUpdateSession
     }
 
     private static string InstallerFailed(int exit, string still) =>
-        $"The installer exited with code {exit} ({InnoSetupExitCodes.Describe(exit)}). Remote PC Diagnostics was not changed and is still {still}.";
+        Localization.CoreText.L("Update.InstallerFailedWithStill", exit, InnoSetupExitCodes.Describe(exit), still);
 
     private void Fail(RpcdUpdateStatus current, string? oldVersion, string error, int? installerExitCode = null, string? installerLog = null) =>
         Set(current with
@@ -929,8 +928,8 @@ public static class RpcdGitHubRelease
     public const string AgentMsiPrefix = "RemotePCDiagnostics.Agent-";
     public const string AgentMsiSuffix = "-win-x64.msi";
     public const string AgentMsiArm64Suffix = "-win-arm64.msi";
-    public const string AgentMsiMissing = "The release has no Agent MSI (RemotePCDiagnostics.Agent-<version>-win-x64.msi). The update was not installed.";
-    public const string AgentMsiChecksumMissing = "The GitHub release has no SHA-256 checksum for the Agent MSI. The update was not installed.";
+    public static string AgentMsiMissing => Localization.CoreText.L("Update.AgentMsiMissing");
+    public static string AgentMsiChecksumMissing => Localization.CoreText.L("Update.AgentMsiChecksumMissing");
     public const string SetupPrefix = "RemotePCDiagnostics-Setup-";
     /// <summary>The Simulator's per-user Setup (docs/simulation.md), published next to the real one. A simulated PC updates from it.</summary>
     public const string SimulatorSetupPrefix = "RemotePCDiagnostics-Simulator-Setup-";
@@ -1008,7 +1007,7 @@ public static class RpcdGitHubRelease
             return new RpcdReleaseFetch(exact.Choice, null);
 
         return new RpcdReleaseFetch(null,
-            $"RPCD {requested} is not the current {channel} release ({current.Version}). Older rolling builds are replaced when a newer one is published.");
+            Localization.CoreText.L("Update.NotCurrentRelease", requested, channel, current.Version));
     }
 
     public static bool InstalledMatches(string? installed, string target, string? oldVersion)
@@ -1031,7 +1030,7 @@ public static class RpcdGitHubRelease
     {
         var appText = string.IsNullOrWhiteSpace(appVersion) ? "unknown" : appVersion.Trim();
         var agentText = string.IsNullOrWhiteSpace(agentVersion) ? "unknown" : agentVersion.Trim();
-        return $"RPCD {appText} is installed, but the agent service is {agentText} instead of {target}.";
+        return Localization.CoreText.L("Update.AgentVersionMismatch", appText, agentText, target);
     }
 
     /// <summary>
@@ -1049,7 +1048,7 @@ public static class RpcdGitHubRelease
         // The waiting process refreshes its status every WaitHeartbeat. One that stopped doing so ended (an agent restart).
         if (status is { Terminal: false, Stage: RpcdUpdateStages.Waiting } && utcNow - status.UpdatedUtc > RpcdUpdateSession.WaitStale)
         {
-            const string error = "The agent restarted while the update was waiting for the PC to be free. Nothing was installed. Ask for the update again.";
+            var error = Localization.CoreText.L("Update.AgentRestartedWhileWaiting");
             return status with { Stage = RpcdUpdateStages.Failed, Terminal = true, Error = error, Detail = error, UpdatedUtc = utcNow };
         }
         if (status.Terminal || status.Stage is not (RpcdUpdateStages.Installing or RpcdUpdateStages.Relaunching))
@@ -1084,9 +1083,9 @@ public static class RpcdGitHubRelease
                 if ((status.InstallerExitCode is int setup && setup != 0) || (status.AgentMsiExitCode is int msi && msi != 0))
                 {
                     var which = status.AgentMsiExitCode is int bad && bad != 0
-                        ? $"The Agent MSI exited with code {bad}."
-                        : $"The installer exited with code {status.InstallerExitCode} ({InnoSetupExitCodes.Describe(status.InstallerExitCode ?? 0)}).";
-                    var error = $"{which} Remote PC Diagnostics was not updated to {target}.";
+                        ? Localization.CoreText.L("Update.AgentMsiExitedWithCode", bad)
+                        : Localization.CoreText.L("Update.InstallerExitedWithCode", status.InstallerExitCode, InnoSetupExitCodes.Describe(status.InstallerExitCode ?? 0));
+                    var error = Localization.CoreText.L("Update.NotUpdatedToTarget", which, target);
                     return status with
                     {
                         Stage = RpcdUpdateStages.Failed,
@@ -1112,7 +1111,7 @@ public static class RpcdGitHubRelease
                 if (utcNow - status.UpdatedUtc <= giveUp)
                     return status;
                 var missing = status.InstallerExitCode is null
-                    ? "Setup's exit code was not recorded. The update is not marked succeeded."
+                    ? Localization.CoreText.L("Update.SetupExitNotRecorded")
                     : Localization.CoreText.L("Update.AgentResultUnknown");
                 return status with
                 {
@@ -1128,8 +1127,8 @@ public static class RpcdGitHubRelease
                 ? AppVersionComparer.Normalize(installedAgentVersion) ?? installedAgentVersion
                 : status.AgentVersion;
             var detail = status.UpdateAgent
-                ? $"RPCD {installedVersion} is installed (was {status.OldVersion ?? "unknown"}). The agent service is {agentNow}. The app is reconnecting."
-                : $"RPCD {installedVersion} is installed (was {status.OldVersion ?? "unknown"}). The app is reconnecting.";
+                ? Localization.CoreText.L("Update.InstalledWithAgentReconnecting", installedVersion, status.OldVersion ?? "unknown", agentNow)
+                : Localization.CoreText.L("Update.InstalledReconnecting", installedVersion, status.OldVersion ?? "unknown");
             return status with
             {
                 Stage = RpcdUpdateStages.Succeeded,
@@ -1180,9 +1179,9 @@ public static class RpcdGitHubRelease
         var parts = new List<string>
         {
             status.SleptMinutes is > 0
-                ? $"The installer did not finish after {limitText} awake in {status.Stage} (PC slept {status.SleptMinutes} min)."
-                : $"The installer did not finish after {limitText} in {status.Stage}.",
-            $"Remote PC Diagnostics is still {still} (target {target}).",
+                ? Localization.CoreText.L("Update.InstallerDidNotFinishSlept", limitText, status.Stage, status.SleptMinutes)
+                : Localization.CoreText.L("Update.InstallerDidNotFinish", limitText, status.Stage),
+            Localization.CoreText.L("Update.StillVersionTarget", still, target),
         };
         if (!string.IsNullOrWhiteSpace(installedAgentVersion))
             parts.Add($"Agent service: {AppVersionComparer.Normalize(installedAgentVersion) ?? installedAgentVersion.Trim()}.");
@@ -1224,17 +1223,17 @@ public static class RpcdGitHubRelease
             using var doc = JsonDocument.Parse(json);
             var root = doc.RootElement;
             if (root.ValueKind != JsonValueKind.Object)
-                return new RpcdReleaseFetch(null, "The GitHub release was not a JSON object.");
+                return new RpcdReleaseFetch(null, Localization.CoreText.L("Update.ReleaseNotJson"));
             if (root.TryGetProperty("message", out var message) && root.TryGetProperty("documentation_url", out _))
             {
-                return new RpcdReleaseFetch(null, "GitHub did not return that release.");
+                return new RpcdReleaseFetch(null, Localization.CoreText.L("Update.GitHubNoRelease"));
             }
 
             var tag = root.TryGetProperty("tag_name", out var tagEl) ? tagEl.GetString() : fallbackTag;
             var notes = root.TryGetProperty("body", out var bodyEl) ? bodyEl.GetString() : null;
             var releaseUrl = root.TryGetProperty("html_url", out var html) ? html.GetString() : null;
             if (!root.TryGetProperty("assets", out var assets) || assets.ValueKind != JsonValueKind.Array)
-                return new RpcdReleaseFetch(null, "The GitHub release did not list any files.");
+                return new RpcdReleaseFetch(null, Localization.CoreText.L("Update.ReleaseNoFiles"));
 
             var x64Exes = new List<(string Name, string Url)>();
             var arm64Exes = new List<(string Name, string Url)>();
@@ -1279,14 +1278,13 @@ public static class RpcdGitHubRelease
 
             if (exeUrl is null || exeName is null)
                 return new RpcdReleaseFetch(null, setupPrefix == SetupPrefix
-                    ? "The release has no production installer (RemotePCDiagnostics-Setup-<version>). An update installs that Setup on every PC, "
-                        + "TestShop PCs too; the TestShop bundle is only for a first install."
+                    ? Localization.CoreText.L("Update.NoProductionInstaller")
                     : setupPrefix == AppDebPrefix
-                        ? $"The release has no {AppDebPrefix}<version>{x64Suffix} (the Linux app package), so this Linux PC can't be updated from it. Nothing was installed."
-                        : $"The release has no {setupPrefix}<version>{x64Suffix}, so this simulated PC can't be updated from it. Nothing was installed.",
+                        ? Localization.CoreText.L("Update.NoLinuxAppPackage", AppDebPrefix, x64Suffix)
+                        : Localization.CoreText.L("Update.NoSimulatorPackage", setupPrefix, x64Suffix),
                     MissingFile: true);
             if (!AppVersionComparer.IsTrustedDownloadUrl(exeUrl))
-                return new RpcdReleaseFetch(null, "Refusing to download the installer from a URL that is not the official GitHub release.");
+                return new RpcdReleaseFetch(null, Localization.CoreText.L("Update.UntrustedInstallerUrl"));
             var shaName = exeName + ".sha256";
             if (!shaByName.TryGetValue(shaName, out var shaUrl))
                 return new RpcdReleaseFetch(null, AppUpdateInstaller.MissingChecksumMessage, MissingFile: true);
@@ -1296,14 +1294,14 @@ public static class RpcdGitHubRelease
             var filenameVersion = FilenameVersion(exeName, setupPrefix);
             var version = ParseBuildVersion(notes) ?? filenameVersion ?? AppVersionComparer.Normalize(tag);
             if (version is null)
-                return new RpcdReleaseFetch(null, "The GitHub release did not name an RPCD version.");
+                return new RpcdReleaseFetch(null, Localization.CoreText.L("Update.ReleaseNoVersion"));
 
             var (msiUrl, msiSha, msiError) = ChooseAgentMsi(agentMsi, shaByName, version, filenameVersion);
             return new RpcdReleaseFetch(new RpcdReleaseChoice(version, tag ?? "", exeUrl, shaUrl, releaseUrl, filenameVersion, msiUrl, msiSha, msiError), null);
         }
         catch (JsonException)
         {
-            return new RpcdReleaseFetch(null, "The GitHub release could not be read.");
+            return new RpcdReleaseFetch(null, Localization.CoreText.L("Update.ReleaseUnreadable"));
         }
     }
 
@@ -1390,7 +1388,7 @@ public static class RpcdGitHubRelease
             if (sawMissingSha)
                 return (null, null, AgentMsiChecksumMissing);
             if (sawUntrusted)
-                return (null, null, "Refusing to download the Agent MSI from a URL that is not the official GitHub release.");
+                return (null, null, Localization.CoreText.L("Update.UntrustedAgentMsiUrl"));
             return (null, null, AgentMsiMissing);
         }
 
@@ -1419,7 +1417,7 @@ public static class RpcdGitHubRelease
         if (pick is null && trusted.Count == 1)
             pick = trusted[0];
         if (pick is null)
-            return (null, null, $"The release lists more than one Agent MSI and none matches {version}. The update was not installed.");
+            return (null, null, Localization.CoreText.L("Update.MultipleAgentMsisNoMatch", version));
         return (pick.Value.Url, pick.Value.Sha, null);
     }
 
@@ -1459,18 +1457,18 @@ public static class RpcdGitHubRelease
         }
         catch (HttpRequestException ex)
         {
-            return new RpcdReleaseFetch(null, "Could not reach the official GitHub release. " + ex.Message);
+            return new RpcdReleaseFetch(null, Localization.CoreText.L("Update.CouldNotReachGitHub", ex.Message));
         }
 
         using (response)
         {
             if (response.StatusCode == HttpStatusCode.NotFound)
-                return new RpcdReleaseFetch(null, "GitHub did not return that release.");
+                return new RpcdReleaseFetch(null, Localization.CoreText.L("Update.GitHubNoRelease"));
             var body = await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
             if (!response.IsSuccessStatusCode)
-                return new RpcdReleaseFetch(null, $"Could not read the official GitHub release ({(int)response.StatusCode}).");
+                return new RpcdReleaseFetch(null, Localization.CoreText.L("Update.CouldNotReadGitHubStatus", (int)response.StatusCode));
             if (body.Length > 2 * 1024 * 1024)
-                return new RpcdReleaseFetch(null, "The GitHub release description was larger than expected.");
+                return new RpcdReleaseFetch(null, Localization.CoreText.L("Update.GitHubDescriptionTooLarge"));
             return Parse(body, fallbackTag: null, RuntimeInformation.OSArchitecture, setupPrefix);
         }
     }
@@ -1504,7 +1502,7 @@ public static class RpcdUpdateSeal
     }
 
     /// <summary>Tail of the failure stored when the new files are on disk and the service is not running.</summary>
-    public const string ServiceNotRunning = "is installed, but the Remote PC Diagnostics Agent service is not running.";
+    public static string ServiceNotRunning => Localization.CoreText.L("Update.ServiceNotRunning");
 
     /// <summary>
     /// Turns <c>installing</c> into a terminal stage once the target version is on disk.
@@ -1540,7 +1538,7 @@ public static class RpcdUpdateSeal
         if (!serviceRunning
             || status.Stage != RpcdUpdateStages.Failed
             || status.Error is null
-            || !status.Error.Contains(ServiceNotRunning, StringComparison.Ordinal)
+            || !Localization.CoreText.Says(status.Error, "Update.ServiceNotRunning")
             || !RpcdGitHubRelease.InstalledMatches(installedVersion, status.NewVersion ?? "", status.OldVersion))
             return status;
         var version = AppVersionComparer.Normalize(installedVersion) ?? installedVersion;
@@ -1550,7 +1548,7 @@ public static class RpcdUpdateSeal
             Terminal = true,
             NewVersion = version,
             Error = null,
-            Detail = $"RPCD {version} is installed (was {status.OldVersion ?? "unknown"}). The app is reconnecting.",
+            Detail = Localization.CoreText.L("Update.InstalledReconnecting", version, status.OldVersion ?? "unknown"),
             UpdatedUtc = utcNow,
         };
     }

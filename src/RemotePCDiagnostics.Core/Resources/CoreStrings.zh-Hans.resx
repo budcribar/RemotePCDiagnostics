@@ -10367,4 +10367,709 @@
   <data name="Core.Diag.StressStoppedOverheated" xml:space="preserve">
     <value>压力测试已停止：电脑在 {0} 测试期间过热，其余测试未运行。</value>
   </data>
+  <data name="Bios.ApprovalRequired" xml:space="preserve">
+    <value>安装 BIOS 更新之前需要操作员的明确批准。</value>
+  </data>
+  <data name="Bios.AcPowerRequired" xml:space="preserve">
+    <value>安装 BIOS 更新之前必须连接交流电源。</value>
+  </data>
+  <data name="Bios.BatteryTooLow" xml:space="preserve">
+    <value>电池电量为 {0}%；安装 BIOS 更新之前至少需要 {1}%。</value>
+  </data>
+  <data name="Bios.BitLockerStateUnknown" xml:space="preserve">
+    <value>无法读取系统驱动器的 BitLocker 状态，且已禁用暂停功能。如果已开启 BitLocker，刷写后电脑将要求输入恢复密钥。</value>
+  </data>
+  <data name="Bios.DownloadUrlMustUseHttps" xml:space="preserve">
+    <value>BIOS 更新下载 URL 必须使用 HTTPS。</value>
+  </data>
+  <data name="Bios.HashVerificationDisabled" xml:space="preserve">
+    <value>SHA-256 哈希验证已禁用；执行前仍将强制执行固定的 Authenticode 签名验证。</value>
+  </data>
+  <data name="Bios.NoProviderForMaker" xml:space="preserve">
+    <value>未为 {0} 注册 BIOS 更新提供程序。</value>
+  </data>
+  <data name="Bios.ProviderCannotCheckLatest" xml:space="preserve">
+    <value>{0} BIOS 提供程序不支持检查最新版本。</value>
+  </data>
+  <data name="Bios.CheckFailed" xml:space="preserve">
+    <value>{0} BIOS 更新检查失败：{1}</value>
+  </data>
+  <data name="Bios.AlreadyUpToDate" xml:space="preserve">
+    <value>BIOS 已是最新版本。</value>
+  </data>
+  <data name="Bios.NoInstallableUpdate" xml:space="preserve">
+    <value>没有可安装的 BIOS 更新。</value>
+  </data>
+  <data name="Bios.NoProviderForHardware" xml:space="preserve">
+    <value>未为此硬件注册 BIOS 更新提供程序。</value>
+  </data>
+  <data name="Bios.ProviderCannotInstall" xml:space="preserve">
+    <value>{0} BIOS 提供程序不支持自动安装。</value>
+  </data>
+  <data name="Bios.AcerCheckOnly" xml:space="preserve">
+    <value>Acer BIOS 提供程序仅支持检查，不支持自动安装。请从 Acer 支持网站手动下载经过验证的 BIOS 安装包。</value>
+  </data>
+  <data name="Bios.AsusCheckOnly" xml:space="preserve">
+    <value>ASUS BIOS 提供程序仅支持检查，不支持自动安装。请手动下载经过验证的 BIOS 安装包，并通过 ASUS EZ Flash 刷写。</value>
+  </data>
+  <data name="Bios.MsiCheckOnly" xml:space="preserve">
+    <value>MSI BIOS 提供程序仅支持检查，不支持自动安装。请手动下载经过验证的 BIOS 安装包，并通过 MSI M-Flash 刷写。</value>
+  </data>
+  <data name="Bios.VendorCatalogOnlyBeta" xml:space="preserve">
+    <value>“{1}”的 {0} BIOS 目录中仅包含测试版/预发布版 BIOS 条目。</value>
+  </data>
+  <data name="Bios.VendorNoMatchingUpdates" xml:space="preserve">
+    <value>未找到适用于“{1}”的匹配 {0} 系统 BIOS 更新。</value>
+  </data>
+  <data name="Bios.MsiNoCompatibleUpdates" xml:space="preserve">
+    <value>未找到适用于“{0}”的兼容 MSI 系统 BIOS 更新。</value>
+  </data>
+  <data name="Bios.VendorUpToDate" xml:space="preserve">
+    <value>{0} BIOS 已是最新版本（{1}）。</value>
+  </data>
+  <data name="Bios.VendorUpdateAvailable" xml:space="preserve">
+    <value>{2} 有可用的 {0} BIOS 更新 {1}。</value>
+  </data>
+  <data name="Bios.SuspendingBitLocker" xml:space="preserve">
+    <value>正在将 {0} 上的 BitLocker 暂停 1 次重启...</value>
+  </data>
+  <data name="Bios.BitLockerSuspended" xml:space="preserve">
+    <value>已将 {0} 上的 BitLocker 暂停 1 次重启。</value>
+  </data>
+  <data name="Bios.BitLockerRequiresAdminOrAgent" xml:space="preserve">
+    <value>暂停 {0} 上的 BitLocker 需要管理员权限或已连接的 Agent。{1}</value>
+  </data>
+  <data name="Bios.BitLockerSuspendAgentFailed" xml:space="preserve">
+    <value>通过 Agent 暂停 {0} 上的 BitLocker 失败：{1} {2}</value>
+  </data>
+  <data name="Bios.BitLockerSuspendFailedBlocked" xml:space="preserve">
+    <value>无法暂停 {0} 上的 BitLocker（{1}），且 BitLocker 可能处于开启状态。为避免电脑要求输入 BitLocker 恢复密钥，BIOS 更新未启动。请暂停 {0} 上的 BitLocker 后重试。</value>
+  </data>
+  <data name="Bios.SuspendBitLockerRequiresAdmin" xml:space="preserve">
+    <value>暂停 BitLocker 需要管理员权限（或提升权限的 Agent 服务）。{0}</value>
+  </data>
+  <data name="Bios.InstallerRequiresAdmin" xml:space="preserve">
+    <value>运行 BIOS 安装程序“{0}”需要管理员权限（或提升权限的 Agent 服务）。{1}</value>
+  </data>
+  <data name="Bios.AgentCouldNotRunInstaller" xml:space="preserve">
+    <value>提升权限的 Agent 无法运行 BIOS 安装程序“{0}”：{1} {2}</value>
+  </data>
+  <data name="Bios.AgentRefusedInstall" xml:space="preserve">
+    <value>提升权限的 Agent 拒绝或不支持 BIOS 安装。请更新 Remote PC Diagnostics 后重试。</value>
+  </data>
+  <data name="Bios.InstallerTimedOut" xml:space="preserve">
+    <value>BIOS 安装程序“{0}”在提升权限的 Agent 中运行 {1} 秒后超时。</value>
+  </data>
+  <data name="Bios.InstallerNotExecuted" xml:space="preserve">
+    <value>提升权限的 Agent 无法执行 BIOS 安装程序“{0}”。</value>
+  </data>
+  <data name="Bios.InstallerCompleted" xml:space="preserve">
+    <value>BIOS {0} 安装完成（退出代码={1}）。</value>
+  </data>
+  <data name="Bios.InstallerFailedExitCode" xml:space="preserve">
+    <value>BIOS 安装程序“{0}”失败，退出代码 {1}。</value>
+  </data>
+  <data name="Bios.StagedForReboot" xml:space="preserve">
+    <value>BIOS {0} 已准备就绪，将在下次重启时应用。</value>
+  </data>
+  <data name="Bios.InstallationCompleted" xml:space="preserve">
+    <value>BIOS {0} 安装完成。</value>
+  </data>
+  <data name="Bios.PackageUrlNotAllowed" xml:space="preserve">
+    <value>不允许使用该 BIOS 安装包 URL：{0}</value>
+  </data>
+  <data name="Bios.Sha256Failed" xml:space="preserve">
+    <value>下载的 BIOS 安装包未通过 SHA-256 验证。</value>
+  </data>
+  <data name="Bios.AuthenticodeFailed" xml:space="preserve">
+    <value>下载的 BIOS 安装包未通过 Authenticode 签名验证。</value>
+  </data>
+  <data name="Bios.DownloadFailedHttp" xml:space="preserve">
+    <value>下载失败，HTTP {0}（{1}）。</value>
+  </data>
+  <data name="Bios.PackageSizeExceedsLimit" xml:space="preserve">
+    <value>安装包大小（{0} 字节）超出了最大允许限制（{1} 字节）。</value>
+  </data>
+  <data name="Bios.DownloadedExceedsLimit" xml:space="preserve">
+    <value>下载的安装包超出了最大允许大小（{0} 字节）。</value>
+  </data>
+  <data name="Bios.DownloadedEmpty" xml:space="preserve">
+    <value>下载的安装包为空（0 字节）。</value>
+  </data>
+  <data name="Bios.DownloadNetworkError" xml:space="preserve">
+    <value>下载安装包时出现网络错误：{0}</value>
+  </data>
+  <data name="Bios.DownloadSocketError" xml:space="preserve">
+    <value>下载安装包时出现套接字错误：{0}</value>
+  </data>
+  <data name="Bios.DownloadIoError" xml:space="preserve">
+    <value>下载安装包时出现 I/O 错误：{0}</value>
+  </data>
+  <data name="Bios.DownloadTimedOut" xml:space="preserve">
+    <value>安装包下载超时。</value>
+  </data>
+  <data name="Bios.UnableToReachCatalog" xml:space="preserve">
+    <value>无法连接到 {0} BIOS 目录：{1}</value>
+  </data>
+  <data name="Bios.CatalogTimedOut" xml:space="preserve">
+    <value>{0} BIOS 目录请求超时。</value>
+  </data>
+  <data name="Bios.UnableToDetermineModel" xml:space="preserve">
+    <value>无法确定有效的 {0} 型号或主板产品标识符：{1}</value>
+  </data>
+  <data name="Bios.DellNoDownloadUrl" xml:space="preserve">
+    <value>Dell BIOS 更新目标不包含下载 URL，且未配置 Dell Command | Update CLI。</value>
+  </data>
+  <data name="Bios.DellMissingSku" xml:space="preserve">
+    <value>Dell SystemSku（4 位十六进制系统 ID）缺失或无效；无法查询 Dell BIOS 目录。</value>
+  </data>
+  <data name="Bios.DellCatalogUnreadable" xml:space="preserve">
+    <value>Dell BIOS 目录内容不包含可读的 XML。</value>
+  </data>
+  <data name="Bios.DellCatalogUnsafeUrl" xml:space="preserve">
+    <value>Dell BIOS 目录条目包含不安全或不允许的下载 URL。</value>
+  </data>
+  <data name="Bios.DellNoUpdateForSku" xml:space="preserve">
+    <value>目录中未找到适用于 SystemSku {0} 的 Dell BIOS 更新。</value>
+  </data>
+  <data name="Bios.DellDcuNoApplicable" xml:space="preserve">
+    <value>Dell Command | Update 未报告适用的 BIOS 更新。</value>
+  </data>
+  <data name="Bios.DellDcuNoApplicableReported" xml:space="preserve">
+    <value>Dell Command | Update 未报告任何适用的 BIOS 更新。</value>
+  </data>
+  <data name="Bios.DellDcuApplying" xml:space="preserve">
+    <value>正在通过 Dell Command | Update CLI 应用 Dell BIOS 更新...</value>
+  </data>
+  <data name="Bios.DellDcuAlreadyUpToDate" xml:space="preserve">
+    <value>Dell Command | Update 报告 BIOS 已是最新版本。</value>
+  </data>
+  <data name="Bios.FrameworkMissingId" xml:space="preserve">
+    <value>无法确定有效的 Framework 硬件标识符：{0}</value>
+  </data>
+  <data name="Bios.FrameworkUntrustedUrls" xml:space="preserve">
+    <value>“{0}”的 Framework 固件目录中仅包含不受信任或不支持的下载 URL。</value>
+  </data>
+  <data name="Bios.FrameworkOnlyBeta" xml:space="preserve">
+    <value>仅找到适用于“{0}”的测试版或开发版 Framework 固件条目。</value>
+  </data>
+  <data name="Bios.FrameworkNoRelease" xml:space="preserve">
+    <value>未找到适用于“{0}”的匹配 Framework BIOS/UEFI 固件版本。</value>
+  </data>
+  <data name="Bios.FrameworkCompetingUntrusted" xml:space="preserve">
+    <value>“{0}”的 Framework 固件目录包含竞争版本的不受信任下载 URL。</value>
+  </data>
+  <data name="Bios.FrameworkNoDownloadUrl" xml:space="preserve">
+    <value>Framework BIOS 更新目标未指定下载 URL。</value>
+  </data>
+  <data name="Bios.FrameworkInvalidPackageType" xml:space="preserve">
+    <value>Framework BIOS 安装包必须是 .cab 固件胶囊或 .exe 更新程序。</value>
+  </data>
+  <data name="Bios.FrameworkDownloadFailed" xml:space="preserve">
+    <value>Framework BIOS 安装包下载或验证失败。</value>
+  </data>
+  <data name="Bios.FrameworkInstallingCapsule" xml:space="preserve">
+    <value>正在通过 pnputil.exe 安装 Framework UEFI 固件胶囊...</value>
+  </data>
+  <data name="Bios.HpMissingSystemId" xml:space="preserve">
+    <value>HP BIOS 更新查询需要在 BoardProduct（或 SystemSku）中包含有效的 4 位十六进制 HP SystemId。</value>
+  </data>
+  <data name="Bios.HpCatalogUnreadable" xml:space="preserve">
+    <value>无法将 SystemId {0} 的 HP BIOS 目录内容提取为有效的 XML 或 CAB。</value>
+  </data>
+  <data name="Bios.HpNoDownloadUrl" xml:space="preserve">
+    <value>HP BIOS 更新目标不包含下载 URL。</value>
+  </data>
+  <data name="Bios.HpCatalogDisallowedUrl" xml:space="preserve">
+    <value>SystemId {0} 的 HP BIOS 目录返回了不允许的下载 URL。</value>
+  </data>
+  <data name="Bios.HpNoRelease" xml:space="preserve">
+    <value>目录中未找到适用于 SystemId {0} 的 HP BIOS 版本。</value>
+  </data>
+  <data name="Bios.LenovoUnknownInstallCommand" xml:space="preserve">
+    <value>在电脑旁无人的情况下，Remote PC Diagnostics 无法安装此 Lenovo BIOS 安装包，因此未做任何更改。请使用 Lenovo Vantage 或 Lenovo System Update 安装此更新。</value>
+  </data>
+  <data name="Bios.LenovoMissingMtm" xml:space="preserve">
+    <value>无法从 SMBIOS Model 或 SystemSku 确定有效的 4 字符 Lenovo 机器类型型号（MTM）。</value>
+  </data>
+  <data name="Bios.LenovoNoPackageInCatalog" xml:space="preserve">
+    <value>Lenovo 目录中未列出适用于 MTM {0} 的 BIOS/UEFI 更新包。</value>
+  </data>
+  <data name="Bios.LenovoNoDescriptorUrl" xml:space="preserve">
+    <value>MTM {0} 的 Lenovo 目录 BIOS 条目未指定有效的描述符 URL。</value>
+  </data>
+  <data name="Bios.LenovoUnsafeInstallerUrl" xml:space="preserve">
+    <value>Lenovo BIOS 描述符指定了不安全或不允许的安装程序 URL。</value>
+  </data>
+  <data name="Bios.LenovoNoConsistentFamily" xml:space="preserve">
+    <value>未找到适用于 MTM {0} 且 BIOS 系列一致的 Lenovo BIOS 安装包。</value>
+  </data>
+  <data name="Bios.LenovoNoMatchingFamily" xml:space="preserve">
+    <value>未找到适用于 MTM {1} 且匹配系列“{0}”的 Lenovo BIOS 安装包。</value>
+  </data>
+  <data name="Bios.LenovoNoValidRelease" xml:space="preserve">
+    <value>MTM {0} 的 Lenovo BIOS 描述符不包含有效的 BIOS 版本。</value>
+  </data>
+  <data name="Bios.LenovoNoDownloadUrl" xml:space="preserve">
+    <value>Lenovo BIOS 更新目标未指定下载 URL。</value>
+  </data>
+  <data name="Bios.SurfaceHyperVUnsupported" xml:space="preserve">
+    <value>Microsoft Surface 固件提供程序不支持 Hyper-V 虚拟机。</value>
+  </data>
+  <data name="Bios.SurfaceMissingId" xml:space="preserve">
+    <value>无法确定有效的 Microsoft Surface 型号标识符：{0}</value>
+  </data>
+  <data name="Bios.SurfaceUntrustedUrls" xml:space="preserve">
+    <value>“{0}”的 Microsoft Surface 固件目录中仅包含不受信任或非 MSI 下载 URL。</value>
+  </data>
+  <data name="Bios.SurfaceOnlyBeta" xml:space="preserve">
+    <value>仅找到适用于“{0}”的测试版或预发布版 Surface 固件条目。</value>
+  </data>
+  <data name="Bios.SurfaceNoMsiRelease" xml:space="preserve">
+    <value>目录中未找到适用于“{0}”的 Microsoft Surface 固件 MSI 版本。</value>
+  </data>
+  <data name="Bios.SurfaceCompetingUntrusted" xml:space="preserve">
+    <value>“{0}”的 Microsoft Surface 固件目录包含竞争版本的不受信任或非 MSI 下载 URL。</value>
+  </data>
+  <data name="Bios.SurfaceNoDownloadUrl" xml:space="preserve">
+    <value>Microsoft Surface 固件更新目标未指定下载 URL。</value>
+  </data>
+  <data name="Bios.SurfaceMustBeMsi" xml:space="preserve">
+    <value>Microsoft Surface 固件安装程序必须是 .msi 安装包。</value>
+  </data>
+  <data name="Bios.SurfaceDownloadFailed" xml:space="preserve">
+    <value>Microsoft Surface 固件安装包下载或验证失败。</value>
+  </data>
+  <data name="Bios.SurfaceRunningMsi" xml:space="preserve">
+    <value>正在运行 Microsoft Surface 固件 MSI 安装程序...</value>
+  </data>
+  <data name="Bios.MsiMissingId" xml:space="preserve">
+    <value>无法确定有效的 MSI 主板或型号标识符：{0}</value>
+  </data>
+  <data name="Bios.MsiEndpointFailedValidation" xml:space="preserve">
+    <value>MSI BIOS 目录终结点 URL 未通过安全验证。</value>
+  </data>
+  <data name="Bios.WuStaleCacheNoScan" xml:space="preserve">
+    <value>Windows Update 尚未报告已完成的扫描，且联机检查未能完成，因此此电脑可能缺少固件更新。请运行 Windows Update，然后重试检查。</value>
+  </data>
+  <data name="Bios.WuStaleCacheDays" xml:space="preserve">
+    <value>Windows Update 上次检查更新是在 {0} 天前，且联机检查未能完成，因此此电脑可能缺少固件更新。请运行 Windows Update，然后重试检查。</value>
+  </data>
+  <data name="Bios.WuUefiOnly" xml:space="preserve">
+    <value>Windows Update 固件更新仅在 UEFI 系统上受支持。</value>
+  </data>
+  <data name="Bios.WuNoPending" xml:space="preserve">
+    <value>通过 Windows Update 未找到待处理的 UEFI 固件更新。</value>
+  </data>
+  <data name="Bios.WuAlreadyUpToDate" xml:space="preserve">
+    <value>UEFI 固件已是最新版本。</value>
+  </data>
+  <data name="Bios.WuCouldNotReach" xml:space="preserve">
+    <value>Windows Update 无法连接到更新服务：{0}</value>
+  </data>
+  <data name="Bios.WuSearchFailed" xml:space="preserve">
+    <value>Windows Update 代理搜索失败：{0}</value>
+  </data>
+  <data name="Bios.WuSearchTimedOut" xml:space="preserve">
+    <value>Windows Update 代理搜索超时。</value>
+  </data>
+  <data name="Bios.WuUnavailable" xml:space="preserve">
+    <value>Windows Update 代理不可用：{0}</value>
+  </data>
+  <data name="Bios.WuCheckFailed" xml:space="preserve">
+    <value>Windows Update 固件检查失败：{0}</value>
+  </data>
+  <data name="Bios.WuInvalidGuid" xml:space="preserve">
+    <value>Windows Update BIOS 目标需要有效的非空规范 GUID PackageId。</value>
+  </data>
+  <data name="Bios.WuRequiresAdmin" xml:space="preserve">
+    <value>通过 Windows Update 安装 UEFI 固件更新需要管理员权限（或提升权限的 Agent 服务）。{0}</value>
+  </data>
+  <data name="Bios.WuInstalling" xml:space="preserve">
+    <value>正在通过 Windows Update 安装 UEFI 固件更新 {0}...</value>
+  </data>
+  <data name="Bios.WuInstallFailed" xml:space="preserve">
+    <value>Windows Update 固件安装失败：{0}</value>
+  </data>
+  <data name="Bios.WuAgentInstallFailed" xml:space="preserve">
+    <value>提升权限的 Agent 执行 Windows Update 固件安装失败：{0} {1}</value>
+  </data>
+  <data name="Bios.WuNoOutcome" xml:space="preserve">
+    <value>Windows Update 未返回安装结果。</value>
+  </data>
+  <data name="Bios.WuInstallFailedResultCode" xml:space="preserve">
+    <value>Windows Update 固件安装失败（结果代码 {0}）。</value>
+  </data>
+  <data name="Driver.DellNoSystemId" xml:space="preserve">
+    <value>这台 Dell 电脑未报告其系统 ID。</value>
+  </data>
+  <data name="Driver.HpNoSystemId" xml:space="preserve">
+    <value>这台 HP 电脑未报告其 4 字符系统 ID。</value>
+  </data>
+  <data name="Driver.LenovoNoMachineType" xml:space="preserve">
+    <value>这台 Lenovo 电脑未报告其机器类型。</value>
+  </data>
+  <data name="Driver.CantReadPcDrivers" xml:space="preserve">
+    <value>无法读取此电脑的驱动程序以与 {0} 的目录进行比较。</value>
+  </data>
+  <data name="Driver.CantReachCatalog" xml:space="preserve">
+    <value>无法连接到 {0} 的驱动程序目录。</value>
+  </data>
+  <data name="Driver.CatalogUnreadable" xml:space="preserve">
+    <value>无法读取 {0} 的驱动程序目录。</value>
+  </data>
+  <data name="Driver.CatalogHttpStatus" xml:space="preserve">
+    <value>{0} 的目录返回了 {1}。</value>
+  </data>
+  <data name="Driver.HpNoCatalogForModel" xml:space="preserve">
+    <value>HP 没有适用于此型号的驱动程序目录（系统 ID {0}）。</value>
+  </data>
+  <data name="Driver.LenovoNoCatalogForModel" xml:space="preserve">
+    <value>Lenovo 没有适用于此型号的驱动程序目录（机器类型 {0}）。</value>
+  </data>
+  <data name="Driver.LenovoCantReadDescriptions" xml:space="preserve">
+    <value>无法读取 Lenovo 的安装包说明。</value>
+  </data>
+  <data name="Driver.CatalogTimedOut" xml:space="preserve">
+    <value>{0} 的目录响应超时。</value>
+  </data>
+  <data name="Driver.CantReadVendorCatalog" xml:space="preserve">
+    <value>无法读取 {0} 的驱动程序目录。</value>
+  </data>
+  <data name="Driver.UnsupportedPackageOrUrl" xml:space="preserve">
+    <value>不支持的厂商、安装包 ID 或下载 URL。</value>
+  </data>
+  <data name="Driver.UnsafeStagedPath" xml:space="preserve">
+    <value>暂存的驱动程序路径是不安全的符号链接、重解析点或目录。</value>
+  </data>
+  <data name="Driver.DownloadHttpError" xml:space="preserve">
+    <value>{0} 下载服务器返回了 HTTP {1}。</value>
+  </data>
+  <data name="Driver.RedirectNotExe" xml:space="preserve">
+    <value>重定向的 {0} 下载目标不是可执行文件（.exe）。</value>
+  </data>
+  <data name="Driver.PackageExceedsMaxMb" xml:space="preserve">
+    <value>安装包超出了最大允许大小（{0} MB）。</value>
+  </data>
+  <data name="Driver.PackageExceededMaxMb" xml:space="preserve">
+    <value>安装包已超出最大允许大小（{0} MB）。</value>
+  </data>
+  <data name="Driver.DownloadedZeroBytes" xml:space="preserve">
+    <value>从 {0} 下载了 0 字节。</value>
+  </data>
+  <data name="Driver.AuthenticodeFailed" xml:space="preserve">
+    <value>{0} 安装包 {1} 未通过 Authenticode 签名验证。</value>
+  </data>
+  <data name="Driver.DownloadFailed" xml:space="preserve">
+    <value>无法下载 {0} 驱动程序包：{1}</value>
+  </data>
+  <data name="Driver.InvalidInstallParams" xml:space="preserve">
+    <value>无效的厂商、安装包 ID、设备或 SHA-256 哈希。</value>
+  </data>
+  <data name="Driver.StagedPackageNotFound" xml:space="preserve">
+    <value>未找到暂存的安装包“{0}”。</value>
+  </data>
+  <data name="Driver.AuthenticodeFailedBeforeRun" xml:space="preserve">
+    <value>运行 {0} 安装包 {1} 前未通过 Authenticode 签名验证。</value>
+  </data>
+  <data name="Driver.LenovoExtractorTimedOut" xml:space="preserve">
+    <value>Lenovo 驱动程序解压程序在 {0} 分钟后超时。</value>
+  </data>
+  <data name="Driver.LenovoExtractorExitCode" xml:space="preserve">
+    <value>Lenovo 驱动程序解压程序已退出，退出代码 {0}。</value>
+  </data>
+  <data name="Driver.LenovoNoInfFiles" xml:space="preserve">
+    <value>Lenovo 安装包 {0} 未解压出可安装的 .inf 驱动程序文件。请通过 Lenovo Vantage 或 Lenovo System Update 安装。</value>
+  </data>
+  <data name="Driver.UnpackTimedOut" xml:space="preserve">
+    <value>解压 {0} 在 {1} 分钟后超时。</value>
+  </data>
+  <data name="Driver.NoInfUnpacked" xml:space="preserve">
+    <value>未能从 {0} 解压出 .inf 文件。</value>
+  </data>
+  <data name="Driver.InstallerTimedOut" xml:space="preserve">
+    <value>{0} 安装程序在 {1} 分钟后超时。</value>
+  </data>
+  <data name="Driver.InstallerExitCode" xml:space="preserve">
+    <value>{0} 安装程序已退出，退出代码 {1}。</value>
+  </data>
+  <data name="Driver.CouldNotRunInstaller" xml:space="preserve">
+    <value>无法运行 {0} 驱动程序安装程序：{1}</value>
+  </data>
+  <data name="Driver.PnpUtilTimedOut" xml:space="preserve">
+    <value>Windows 驱动程序安装（pnputil）在 {0} 分钟后超时。</value>
+  </data>
+  <data name="Driver.PnpUtilDeviceSetupFailed" xml:space="preserve">
+    <value>驱动程序已安装，但 Windows 无法重新设置该设备（pnputil 退出代码 {0}）。</value>
+  </data>
+  <data name="Driver.PnpUtilExitCode" xml:space="preserve">
+    <value>Windows 驱动程序安装（pnputil）已退出，退出代码 {0}。</value>
+  </data>
+  <data name="Driver.RanInstallerStillProblem" xml:space="preserve">
+    <value>已运行 {0} 安装程序（{1}），但设备仍报告存在问题（代码 {2}）。未执行强制 INF 重新安装（{3}）。</value>
+  </data>
+  <data name="Update.DownloadingFile" xml:space="preserve">
+    <value>正在下载 {0}...</value>
+  </data>
+  <data name="Update.RetryingDownload" xml:space="preserve">
+    <value>正在重试下载 {0}（第 {1}/{2} 次尝试）...</value>
+  </data>
+  <data name="Update.CheckFailed" xml:space="preserve">
+    <value>更新检查失败。</value>
+  </data>
+  <data name="Update.AlreadyUpToDate" xml:space="preserve">
+    <value>Remote PC Diagnostics 已是最新版本。</value>
+  </data>
+  <data name="Update.StoreBackendUnavailable" xml:space="preserve">
+    <value>Microsoft Store 更新后端不可用。</value>
+  </data>
+  <data name="Update.HelperUnavailable" xml:space="preserve">
+    <value>提升权限的更新助手不可用。</value>
+  </data>
+  <data name="Update.InstallingViaAgent" xml:space="preserve">
+    <value>正在通过提升权限的代理下载并安装更新...</value>
+  </data>
+  <data name="Update.HelperDisconnected" xml:space="preserve">
+    <value>提升权限的更新助手已断开连接。</value>
+  </data>
+  <data name="Update.WaitingDetail" xml:space="preserve">
+    <value>正在等待 Remote PC Diagnostics 完成当前操作（检查、修复、撤销、服务工作流、压力测试或基准测试）。完成后将开始更新。</value>
+  </data>
+  <data name="Update.ApprovalRequired" xml:space="preserve">
+    <value>在此电脑上更新 Remote PC Diagnostics 之前，需要技术人员批准。</value>
+  </data>
+  <data name="Update.AlreadyInProgress" xml:space="preserve">
+    <value>RPCD 更新已在进行中。</value>
+  </data>
+  <data name="Update.InvalidChannel" xml:space="preserve">
+    <value>通道必须为 stable 或 prerelease。</value>
+  </data>
+  <data name="Update.InvalidVersion" xml:space="preserve">
+    <value>版本号格式必须类似 1.2.0 或 1.2.0-ci.996.1。</value>
+  </data>
+  <data name="Update.CheckingRelease" xml:space="preserve">
+    <value>正在检查官方 GitHub 发布版本...</value>
+  </data>
+  <data name="Update.StillBusyTimeout" xml:space="preserve">
+    <value>Remote PC Diagnostics 在 {0} 分钟后仍处于忙碌状态，因此未启动更新。请在空闲时重试。</value>
+  </data>
+  <data name="Update.CancelledWhileWaiting" xml:space="preserve">
+    <value>更新在等待期间已取消。未安装任何内容。</value>
+  </data>
+  <data name="Update.CancelledBeforeInstall" xml:space="preserve">
+    <value>在安装程序更改 Remote PC Diagnostics 之前已取消更新。仍保留先前版本。</value>
+  </data>
+  <data name="Update.NoInstallerPublished" xml:space="preserve">
+    <value>未发布任何 RPCD 安装程序。</value>
+  </data>
+  <data name="Update.CannotTellAgentInstalled" xml:space="preserve">
+    <value>无法确定是否已安装代理服务。更新未安装。{0}</value>
+  </data>
+  <data name="Update.CannotCompareVersions" xml:space="preserve">
+    <value>无法确定 {0} 是否比 {1} 更新。未安装任何内容。</value>
+  </data>
+  <data name="Update.InstalledNewerThanPublished" xml:space="preserve">
+    <value>RPCD {0} 比已发布的 {1} 更新。</value>
+  </data>
+  <data name="Update.AlreadyUpToDateOnChannel" xml:space="preserve">
+    <value>RPCD {0} 在 {1} 通道上已是最新版本（{2}）。</value>
+  </data>
+  <data name="Update.NoVerifiedAgentMsiShort" xml:space="preserve">
+    <value>此发布版本没有经过验证的 Agent MSI。</value>
+  </data>
+  <data name="Update.NoVerifiedAgentMsi" xml:space="preserve">
+    <value>此发布版本没有经过验证的 Agent MSI。更新未安装。</value>
+  </data>
+  <data name="Update.DownloadingFromGitHub" xml:space="preserve">
+    <value>正在从 GitHub 下载 RPCD {0}...</value>
+  </data>
+  <data name="Update.AgentMsiVerifyFailed" xml:space="preserve">
+    <value>无法验证 Agent MSI。更新未安装。</value>
+  </data>
+  <data name="Update.InstalledWithAgentReconnecting" xml:space="preserve">
+    <value>已安装 RPCD {0}（原为 {1}）。代理服务版本为 {2}。应用正在重新连接。</value>
+  </data>
+  <data name="Update.InstalledReconnecting" xml:space="preserve">
+    <value>已安装 RPCD {0}（原为 {1}）。应用正在重新连接。</value>
+  </data>
+  <data name="Update.AgentMsiExitNotRecorded" xml:space="preserve">
+    <value>未记录 Agent MSI 的退出代码。更新未标记为成功。</value>
+  </data>
+  <data name="Update.AgentMsiFailedTarget" xml:space="preserve">
+    <value>Agent MSI 已退出，退出代码 {0}。Remote PC Diagnostics 未更新至 {1}。</value>
+  </data>
+  <data name="Update.InstallerFinishedStillOld" xml:space="preserve">
+    <value>安装程序已完成，但 Remote PC Diagnostics 仍为 {0}。仍保留先前版本。</value>
+  </data>
+  <data name="Update.ReleaseFile404" xml:space="preserve">
+    <value>下载时某个发布文件返回了 404。</value>
+  </data>
+  <data name="Update.InstallerFailedWithStill" xml:space="preserve">
+    <value>安装程序已退出，退出代码 {0}（{1}）。Remote PC Diagnostics 未更改，仍为 {2}。</value>
+  </data>
+  <data name="Update.AgentMsiMissing" xml:space="preserve">
+    <value>此发布版本缺少 Agent MSI（RemotePCDiagnostics.Agent-&lt;version&gt;-win-x64.msi）。更新未安装。</value>
+  </data>
+  <data name="Update.AgentMsiChecksumMissing" xml:space="preserve">
+    <value>GitHub 发布版本缺少 Agent MSI 的 SHA-256 校验和。更新未安装。</value>
+  </data>
+  <data name="Update.NotCurrentRelease" xml:space="preserve">
+    <value>RPCD {0} 不是当前的 {1} 发布版本（{2}）。发布新版本后，旧的滚动构建将被替换。</value>
+  </data>
+  <data name="Update.AgentVersionMismatch" xml:space="preserve">
+    <value>已安装 RPCD {0}，但代理服务版本为 {1} 而非 {2}。</value>
+  </data>
+  <data name="Update.AgentRestartedWhileWaiting" xml:space="preserve">
+    <value>在等待电脑空闲期间代理已重启。未安装任何内容。请重新请求更新。</value>
+  </data>
+  <data name="Update.AgentMsiExitedWithCode" xml:space="preserve">
+    <value>Agent MSI 已退出，退出代码 {0}。</value>
+  </data>
+  <data name="Update.InstallerExitedWithCode" xml:space="preserve">
+    <value>安装程序已退出，退出代码 {0}（{1}）。</value>
+  </data>
+  <data name="Update.NotUpdatedToTarget" xml:space="preserve">
+    <value>{0} Remote PC Diagnostics 未更新至 {1}。</value>
+  </data>
+  <data name="Update.SetupExitNotRecorded" xml:space="preserve">
+    <value>未记录安装程序的退出代码。更新未标记为成功。</value>
+  </data>
+  <data name="Update.InstallerDidNotFinishSlept" xml:space="preserve">
+    <value>安装程序在 {1} 阶段唤醒运行 {0} 后仍未完成（电脑休眠了 {2} 分钟）。</value>
+  </data>
+  <data name="Update.InstallerDidNotFinish" xml:space="preserve">
+    <value>安装程序在 {1} 阶段运行 {0} 后仍未完成。</value>
+  </data>
+  <data name="Update.StillVersionTarget" xml:space="preserve">
+    <value>Remote PC Diagnostics 仍为 {0}（目标 {1}）。</value>
+  </data>
+  <data name="Update.ReleaseNotJson" xml:space="preserve">
+    <value>GitHub 发布响应不是 JSON 对象。</value>
+  </data>
+  <data name="Update.GitHubNoRelease" xml:space="preserve">
+    <value>GitHub 未返回该发布版本。</value>
+  </data>
+  <data name="Update.ReleaseNoFiles" xml:space="preserve">
+    <value>GitHub 发布版本未列出任何文件。</value>
+  </data>
+  <data name="Update.NoProductionInstaller" xml:space="preserve">
+    <value>此发布版本没有正式版安装程序（RemotePCDiagnostics-Setup-&lt;version&gt;）。更新会在每台电脑（包括 TestShop 电脑）上安装该 Setup；TestShop 安装包仅用于首次安装。</value>
+  </data>
+  <data name="Update.NoLinuxAppPackage" xml:space="preserve">
+    <value>此发布版本缺少 {0}&lt;version&gt;{1}（Linux 应用包），因此无法从该版本更新此 Linux 电脑。未安装任何内容。</value>
+  </data>
+  <data name="Update.NoSimulatorPackage" xml:space="preserve">
+    <value>此发布版本缺少 {0}&lt;version&gt;{1}，因此无法从该版本更新此模拟电脑。未安装任何内容。</value>
+  </data>
+  <data name="Update.UntrustedInstallerUrl" xml:space="preserve">
+    <value>拒绝从非官方 GitHub 发布的 URL 下载安装程序。</value>
+  </data>
+  <data name="Update.ReleaseNoVersion" xml:space="preserve">
+    <value>GitHub 发布版本未指定 RPCD 版本号。</value>
+  </data>
+  <data name="Update.ReleaseUnreadable" xml:space="preserve">
+    <value>无法读取 GitHub 发布信息。</value>
+  </data>
+  <data name="Update.UntrustedAgentMsiUrl" xml:space="preserve">
+    <value>拒绝从非官方 GitHub 发布的 URL 下载 Agent MSI。</value>
+  </data>
+  <data name="Update.MultipleAgentMsisNoMatch" xml:space="preserve">
+    <value>此发布版本列出了多个 Agent MSI，且均与 {0} 不匹配。更新未安装。</value>
+  </data>
+  <data name="Update.CouldNotReachGitHub" xml:space="preserve">
+    <value>无法连接到官方 GitHub 发布。{0}</value>
+  </data>
+  <data name="Update.CouldNotReadGitHubStatus" xml:space="preserve">
+    <value>无法读取官方 GitHub 发布（{0}）。</value>
+  </data>
+  <data name="Update.GitHubDescriptionTooLarge" xml:space="preserve">
+    <value>GitHub 发布说明超出了预期大小。</value>
+  </data>
+  <data name="Update.ServiceNotRunning" xml:space="preserve">
+    <value>已安装，但 Remote PC Diagnostics Agent 服务未运行。</value>
+  </data>
+  <data name="Update.InnoExit0" xml:space="preserve">
+    <value>安装程序已完成。</value>
+  </data>
+  <data name="Update.InnoExit1" xml:space="preserve">
+    <value>安装程序初始化失败。静默安装时，如果应用程序仍在运行、命令行无效或无法创建 /LOG 文件，会出现此情况。</value>
+  </data>
+  <data name="Update.InnoExit2" xml:space="preserve">
+    <value>在安装开始前已取消安装程序。</value>
+  </data>
+  <data name="Update.InnoExit3" xml:space="preserve">
+    <value>安装程序在准备下一步时遇到严重错误（包括内存不足）。</value>
+  </data>
+  <data name="Update.InnoExit4" xml:space="preserve">
+    <value>安装程序在复制文件时遇到严重错误。</value>
+  </data>
+  <data name="Update.InnoExit5" xml:space="preserve">
+    <value>安装程序在安装过程中被取消，或在错误对话框中选择了中止。</value>
+  </data>
+  <data name="Update.InnoExit6" xml:space="preserve">
+    <value>安装程序已被调试器终止。</value>
+  </data>
+  <data name="Update.InnoExit7" xml:space="preserve">
+    <value>安装程序在“准备安装”阶段停止，未更改此电脑。</value>
+  </data>
+  <data name="Update.InnoExit8" xml:space="preserve">
+    <value>安装程序需要重启才能继续，但启动时指定了 /NORESTART。</value>
+  </data>
+  <data name="Update.InnoExitMinus1" xml:space="preserve">
+    <value>安装程序未启动。</value>
+  </data>
+  <data name="Update.InnoExitUnexpected" xml:space="preserve">
+    <value>安装程序返回了意外的退出代码。</value>
+  </data>
+  <data name="Update.AgentNoStartupTasks" xml:space="preserve">
+    <value>此 Agent 无法列出计划任务。请更新 Agent。</value>
+  </data>
+  <data name="Update.AgentCannotStartHere" xml:space="preserve">
+    <value>无法从此处启动 Agent。</value>
+  </data>
+  <data name="Update.AgentDidNotStart" xml:space="preserve">
+    <value>Agent 未能启动。请重启此电脑，或在 Windows 服务中启动“Remote PC Diagnostics Agent”。</value>
+  </data>
+  <data name="Update.AgentIsRunning" xml:space="preserve">
+    <value>Agent 正在运行。</value>
+  </data>
+  <data name="Update.AgentServiceNotStopped" xml:space="preserve">
+    <value>Agent 服务未停止。</value>
+  </data>
+  <data name="Update.ConnectedToAgent" xml:space="preserve">
+    <value>已连接到 Remote PC Diagnostics Agent。</value>
+  </data>
+  <data name="Update.AgentAdminRepairsOnly" xml:space="preserve">
+    <value>Agent 正在运行，但仅限管理员执行修复。</value>
+  </data>
+  <data name="Update.NoHelperInStoreEdition" xml:space="preserve">
+    <value>此电脑未安装 Remote PC Diagnostics Agent。Microsoft Store 应用本身不会使用管理员权限。</value>
+  </data>
+  <data name="Update.AdminModeAlreadyActive" xml:space="preserve">
+    <value>管理员修复模式已处于激活状态。</value>
+  </data>
+  <data name="Update.AdminHelperNotFound" xml:space="preserve">
+    <value>未在“{0}”找到管理员修复助手可执行文件。</value>
+  </data>
+  <data name="Update.AdminApprovalCancelled" xml:space="preserve">
+    <value>管理员批准已取消。标准用户诊断仍可使用。</value>
+  </data>
+  <data name="Update.CouldNotStartAdminMode" xml:space="preserve">
+    <value>无法启动管理员修复模式：{0}</value>
+  </data>
+  <data name="Update.AdminHelperDidNotConnect" xml:space="preserve">
+    <value>管理员修复模式助手未连接：{0}</value>
+  </data>
+  <data name="Update.AdminModeEnabled" xml:space="preserve">
+    <value>管理员修复模式已启用。深度系统修复已解锁。</value>
+  </data>
+  <data name="Update.NoWindowTrayTip" xml:space="preserve">
+    <value>Remote PC Diagnostics：您的门店正在检查此电脑。点击打开。</value>
+  </data>
+  <data name="Update.RelaunchingShopSession" xml:space="preserve">
+    <value>正在重新启动进入远程门店会话“{0}”…</value>
+  </data>
+  <data name="Update.PreviewModeConfigured" xml:space="preserve">
+    <value>预览模式：已保存中继 {0} 和门店代码“{1}”。Desktop Host 将使用 {2} 启动。</value>
+  </data>
 </root>

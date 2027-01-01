@@ -155,7 +155,7 @@ public sealed partial class DellBiosUpdateProvider : IBiosUpdateProvider
 
         if (!hasDownloadUrl)
         {
-            const string msg = "Dell BIOS update target does not include a download URL and is not configured for Dell Command | Update CLI.";
+            var msg = Localization.CoreText.L("Bios.DellNoDownloadUrl");
             progress?.Report(new BiosInstallProgress(BiosInstallStage.Failed, 0, msg));
             return BiosInstallResult.Failed(msg, request.Current?.Version, request.Target?.LatestVersion);
         }
@@ -172,7 +172,7 @@ public sealed partial class DellBiosUpdateProvider : IBiosUpdateProvider
         {
             return BiosLatestInfo.Unsupported(
                 VendorId,
-                "Dell SystemSku (4-hex system ID) is missing or invalid; cannot query the Dell BIOS catalog.");
+                Localization.CoreText.L("Bios.DellMissingSku"));
         }
 
         if (!BiosProviderHttp.TryValidateHttpsUrl(_catalogUrl, AllowedHostSuffixes, out _, out var catalogUrlErr))
@@ -212,7 +212,7 @@ public sealed partial class DellBiosUpdateProvider : IBiosUpdateProvider
             {
                 return BiosLatestInfo.Failed(
                     VendorId,
-                    "Dell BIOS catalog payload did not contain readable XML.");
+                    Localization.CoreText.L("Bios.DellCatalogUnreadable"));
             }
 
             var doc = BiosArchiveAndXml.ParseXmlSafe(xmlText);
@@ -310,12 +310,12 @@ public sealed partial class DellBiosUpdateProvider : IBiosUpdateProvider
             {
                 return BiosLatestInfo.Failed(
                     VendorId,
-                    "Dell BIOS catalog entry contained an unsafe or disallowed download URL.");
+                    Localization.CoreText.L("Bios.DellCatalogUnsafeUrl"));
             }
 
             return BiosLatestInfo.Unsupported(
                 VendorId,
-                $"No Dell BIOS update found in catalog for SystemSku {systemSku}.");
+                Localization.CoreText.L("Bios.DellNoUpdateForSku", systemSku));
         }
 
         var best = SelectNewestCandidate(candidates);
@@ -400,7 +400,7 @@ public sealed partial class DellBiosUpdateProvider : IBiosUpdateProvider
                     providerId: VendorId,
                     latestVersion: current.Version,
                     releaseDate: current.ReleaseDate,
-                    message: "Dell Command | Update reported no applicable BIOS updates.",
+                    message: Localization.CoreText.L("Bios.DellDcuNoApplicable"),
                     metadata: dcuMeta);
             }
 
@@ -505,7 +505,7 @@ public sealed partial class DellBiosUpdateProvider : IBiosUpdateProvider
                 providerId: VendorId,
                 latestVersion: current.Version,
                 releaseDate: current.ReleaseDate,
-                message: "No applicable BIOS updates were reported by Dell Command | Update.",
+                message: Localization.CoreText.L("Bios.DellDcuNoApplicableReported"),
                 metadata: dcuMeta);
         }
 
@@ -603,7 +603,7 @@ public sealed partial class DellBiosUpdateProvider : IBiosUpdateProvider
         if (bitLocker.BlocksInstall)
         {
             var msg = bitLocker.Message
-                ?? $"Administrator rights (or the elevated Agent service) are required to suspend BitLocker. {ElevationService.AdminRepairHint}";
+                ?? Localization.CoreText.L("Bios.SuspendBitLockerRequiresAdmin", ElevationService.AdminRepairHint);
             progress?.Report(new BiosInstallProgress(BiosInstallStage.Failed, 0, msg));
             return BiosInstallResult.Failed(msg, prev, target, exitCode: SystemCommandRunner.AgentFailedExitCode);
         }
@@ -611,7 +611,7 @@ public sealed partial class DellBiosUpdateProvider : IBiosUpdateProvider
         progress?.Report(new BiosInstallProgress(
             BiosInstallStage.Installing,
             0,
-            "Applying Dell BIOS update via Dell Command | Update CLI..."));
+            Localization.CoreText.L("Bios.DellDcuApplying")));
 
         var agentRequest = new BiosAgentInstallRequest(
             VendorId: VendorId,
@@ -643,7 +643,7 @@ public sealed partial class DellBiosUpdateProvider : IBiosUpdateProvider
                 BitLockerSuspended: result.BitLockerSuspended,
                 PreviousVersion: result.PreviousVersion,
                 TargetVersion: result.TargetVersion,
-                Message: "Dell Command | Update reported that BIOS is already up to date.",
+                Message: Localization.CoreText.L("Bios.DellDcuAlreadyUpToDate"),
                 ExitCode: DcuNoUpdatesExitCode,
                 LogTail: result.LogTail);
             progress?.Report(new BiosInstallProgress(BiosInstallStage.Completed, 100, upToDate.Message));

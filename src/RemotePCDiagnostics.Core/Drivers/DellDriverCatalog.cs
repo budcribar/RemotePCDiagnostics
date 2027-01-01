@@ -27,9 +27,9 @@ public sealed class DellDriverCatalog(HttpClient? http = null, SystemCommandRunn
     public async Task<VendorDriverScan> ScanAsync(BiosSystemIdentity system, IDriverInventory pc, CancellationToken ct)
     {
         if (!BiosVendorIdentity.TryExtractFourHex(system.SystemSku, out var sku))
-            return VendorDriverScan.Failed(Vendor, "This Dell PC doesn't report its system ID.");
+            return VendorDriverScan.Failed(Vendor, Localization.CoreText.L("Driver.DellNoSystemId"));
         var drivers = await pc.ReadDriversAsync(ct).ConfigureAwait(false);
-        if (drivers is null) return VendorDriverScan.Failed(Vendor, "Couldn't read this PC's drivers to compare with Dell's catalog.");
+        if (drivers is null) return VendorDriverScan.Failed(Vendor, Localization.CoreText.L("Driver.CantReadPcDrivers", "Dell"));
 
         var arm64 = system.Architecture.Contains("arm64", StringComparison.OrdinalIgnoreCase);
         var win11 = BiosVendorIdentity.IsWindows11(system.OsVersion);
@@ -49,10 +49,10 @@ public sealed class DellDriverCatalog(HttpClient? http = null, SystemCommandRunn
                 : await FetchModelCatalogXmlAsync(sku, win11, arm64, reason => failureReason = reason, ct).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
-        catch (Exception) { return VendorDriverScan.Failed(Vendor, "Couldn't reach Dell's driver catalog."); }
+        catch (Exception) { return VendorDriverScan.Failed(Vendor, Localization.CoreText.L("Driver.CantReachCatalog", "Dell")); }
 
         if (string.IsNullOrWhiteSpace(modelXml))
-            return VendorDriverScan.Failed(Vendor, failureReason ?? "Dell's driver catalog couldn't be read.");
+            return VendorDriverScan.Failed(Vendor, failureReason ?? Localization.CoreText.L("Driver.CatalogUnreadable", "Dell"));
 
         using var reader = new StringReader(modelXml);
         var (updates, allPackages, compared) = EvaluateCatalog(reader, sku, drivers, win11, arm64);
@@ -68,7 +68,7 @@ public sealed class DellDriverCatalog(HttpClient? http = null, SystemCommandRunn
                 HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
             if (!response.IsSuccessStatusCode)
             {
-                onError($"Dell's catalog answered {(int)response.StatusCode}.");
+                onError(Localization.CoreText.L("Driver.CatalogHttpStatus", "Dell", (int)response.StatusCode));
                 return null;
             }
             var payload = await BiosProviderHttp.ReadBoundedBytesAsync(response.Content, MaxCatalogBytes, "Dell driver catalog", ct).ConfigureAwait(false);
@@ -77,12 +77,12 @@ public sealed class DellDriverCatalog(HttpClient? http = null, SystemCommandRunn
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
         catch (Exception)
         {
-            onError("Couldn't reach Dell's driver catalog.");
+            onError(Localization.CoreText.L("Driver.CantReachCatalog", "Dell"));
             return null;
         }
         if (string.IsNullOrWhiteSpace(xml))
         {
-            onError("Dell's driver catalog couldn't be read.");
+            onError(Localization.CoreText.L("Driver.CatalogUnreadable", "Dell"));
             return null;
         }
         return FilterCatalogForModel(xml, sku, win11, arm64);

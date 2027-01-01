@@ -226,11 +226,11 @@ public sealed class VendorDriverUpdates(IBiosSystemProbe probe, IEnumerable<IVen
             return scan;
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
-        catch (OperationCanceledException) { return VendorDriverScan.Failed(catalog.Vendor, $"{catalog.Vendor}'s catalog took too long to answer."); }
+        catch (OperationCanceledException) { return VendorDriverScan.Failed(catalog.Vendor, Localization.CoreText.L("Driver.CatalogTimedOut", catalog.Vendor)); }
         catch (Exception ex)
         {
             log?.Warn($"Vendor drivers: {catalog.Vendor} scan failed: {ex.Message}");
-            return VendorDriverScan.Failed(catalog.Vendor, $"Couldn't read {catalog.Vendor}'s driver catalog.");
+            return VendorDriverScan.Failed(catalog.Vendor, Localization.CoreText.L("Driver.CantReadVendorCatalog", catalog.Vendor));
         }
     }
 

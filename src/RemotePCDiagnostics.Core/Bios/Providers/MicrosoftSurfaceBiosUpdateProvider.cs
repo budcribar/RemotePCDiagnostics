@@ -218,7 +218,7 @@ public sealed partial class MicrosoftSurfaceBiosUpdateProvider : IBiosUpdateProv
             return RedactLatestInfo(
                 BiosLatestInfo.Unsupported(
                     VendorId,
-                    "Hyper-V virtual machines are not supported by the Microsoft Surface firmware provider."),
+                    Localization.CoreText.L("Bios.SurfaceHyperVUnsupported")),
                 serial);
         }
 
@@ -227,7 +227,7 @@ public sealed partial class MicrosoftSurfaceBiosUpdateProvider : IBiosUpdateProv
             return RedactLatestInfo(
                 BiosLatestInfo.Unsupported(
                     VendorId,
-                    $"Unable to determine a valid Microsoft Surface model identifier: {reason}"),
+                    Localization.CoreText.L("Bios.SurfaceMissingId", reason)),
                 serial);
         }
 
@@ -316,7 +316,7 @@ public sealed partial class MicrosoftSurfaceBiosUpdateProvider : IBiosUpdateProv
                     return RedactLatestInfo(
                         BiosLatestInfo.Failed(
                             VendorId,
-                            $"Microsoft Surface firmware catalog for '{modelToken}' contained only untrusted or non-MSI download URLs."),
+                            Localization.CoreText.L("Bios.SurfaceUntrustedUrls", modelToken)),
                         serial);
                 }
 
@@ -325,14 +325,14 @@ public sealed partial class MicrosoftSurfaceBiosUpdateProvider : IBiosUpdateProv
                     return RedactLatestInfo(
                         BiosLatestInfo.Unsupported(
                             VendorId,
-                            $"Only beta or pre-release Surface firmware entries were found for '{modelToken}'."),
+                            Localization.CoreText.L("Bios.SurfaceOnlyBeta", modelToken)),
                         serial);
                 }
 
                 return RedactLatestInfo(
                     BiosLatestInfo.Unsupported(
                         VendorId,
-                        $"No Microsoft Surface firmware MSI release was found in the catalog for '{modelToken}'."),
+                        Localization.CoreText.L("Bios.SurfaceNoMsiRelease", modelToken)),
                     serial);
             }
 
@@ -367,7 +367,7 @@ public sealed partial class MicrosoftSurfaceBiosUpdateProvider : IBiosUpdateProv
                         return RedactLatestInfo(
                             BiosLatestInfo.Failed(
                                 VendorId,
-                                $"Microsoft Surface firmware catalog for '{modelToken}' contained an untrusted or non-MSI download URL for a competing release."),
+                                Localization.CoreText.L("Bios.SurfaceCompetingUntrusted", modelToken)),
                             serial);
                     }
                 }
@@ -436,7 +436,7 @@ public sealed partial class MicrosoftSurfaceBiosUpdateProvider : IBiosUpdateProv
 
         if (request.Target is null || string.IsNullOrWhiteSpace(request.Target.DownloadUrl))
         {
-            const string msg = "Microsoft Surface firmware update target does not specify a download URL.";
+            var msg = Localization.CoreText.L("Bios.SurfaceNoDownloadUrl");
             redactingProgress?.Report(new BiosInstallProgress(BiosInstallStage.Failed, 0, msg));
             return BiosInstallResult.Failed(msg, prev, target);
         }
@@ -452,7 +452,7 @@ public sealed partial class MicrosoftSurfaceBiosUpdateProvider : IBiosUpdateProv
         var urlExt = Path.GetExtension(downloadUri.AbsolutePath);
         if (!string.IsNullOrEmpty(urlExt) && !urlExt.Equals(".msi", StringComparison.OrdinalIgnoreCase))
         {
-            const string msg = "Microsoft Surface firmware installer must be an .msi package.";
+            var msg = Localization.CoreText.L("Bios.SurfaceMustBeMsi");
             LogWarn(msg, serial);
             redactingProgress?.Report(new BiosInstallProgress(BiosInstallStage.Failed, 0, msg));
             return BiosInstallResult.Failed(msg, prev, target);
@@ -501,7 +501,7 @@ public sealed partial class MicrosoftSurfaceBiosUpdateProvider : IBiosUpdateProv
             if (!verified.Succeeded || string.IsNullOrWhiteSpace(verified.FilePath))
             {
                 var err = RedactText(
-                    verified.ErrorMessage ?? "Microsoft Surface firmware package download or verification failed.",
+                    verified.ErrorMessage ?? Localization.CoreText.L("Bios.SurfaceDownloadFailed"),
                     serial);
                 redactingProgress?.Report(new BiosInstallProgress(BiosInstallStage.Failed, 0, err));
                 return BiosInstallResult.Failed(err, prev, target);
@@ -532,7 +532,7 @@ public sealed partial class MicrosoftSurfaceBiosUpdateProvider : IBiosUpdateProv
             {
                 var msg = RedactText(
                     bitLocker.Message
-                    ?? $"Administrator rights (or the elevated Agent service) are required to suspend BitLocker. {ElevationService.AdminRepairHint}",
+                    ?? Localization.CoreText.L("Bios.SuspendBitLockerRequiresAdmin", ElevationService.AdminRepairHint),
                     serial);
                 redactingProgress?.Report(new BiosInstallProgress(BiosInstallStage.Failed, 0, msg));
                 return BiosInstallResult.Failed(msg, prev, target, exitCode: SystemCommandRunner.AgentFailedExitCode);
@@ -560,7 +560,7 @@ public sealed partial class MicrosoftSurfaceBiosUpdateProvider : IBiosUpdateProv
             redactingProgress?.Report(new BiosInstallProgress(
                 BiosInstallStage.Installing,
                 50,
-                "Running Microsoft Surface firmware MSI installer..."));
+                Localization.CoreText.L("Bios.SurfaceRunningMsi")));
 
             var result = await BiosInstallerRunner.RunInstallerAsync(
                 bridge: agentBridge,

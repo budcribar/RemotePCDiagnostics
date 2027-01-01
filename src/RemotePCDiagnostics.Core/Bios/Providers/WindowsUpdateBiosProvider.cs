@@ -175,13 +175,10 @@ public sealed partial class WindowsUpdateBiosProvider : IBiosUpdateProvider
     /// <summary>Set on the result when only an old local cache could be searched, so a vendor provider falling back here still shows why.</summary>
     internal const string StaleCacheMetadataKey = "windowsUpdateCacheStale";
 
-    internal static string StaleCacheMessage(DateTimeOffset lastScan, DateTimeOffset now)
-    {
-        var when = lastScan == DateTimeOffset.MinValue
-            ? "Windows Update hasn't reported a finished scan"
-            : $"Windows Update last checked for updates {Math.Max(0, (int)(now - lastScan).TotalDays)} days ago";
-        return $"{when}, and an online check couldn't finish, so this PC may be missing a firmware update. Run Windows Update, then check again.";
-    }
+    internal static string StaleCacheMessage(DateTimeOffset lastScan, DateTimeOffset now) =>
+        lastScan == DateTimeOffset.MinValue
+            ? Localization.CoreText.L("Bios.WuStaleCacheNoScan")
+            : Localization.CoreText.L("Bios.WuStaleCacheDays", Math.Max(0, (int)(now - lastScan).TotalDays));
     private readonly SystemCommandRunner? _commands;
     private readonly IElevatedCommandBridge? _elevatedBridge;
     private readonly Func<bool>? _isProcessElevated;
@@ -272,7 +269,7 @@ public sealed partial class WindowsUpdateBiosProvider : IBiosUpdateProvider
             return RedactLatestInfo(
                 BiosLatestInfo.Unsupported(
                     VendorId,
-                    "Windows Update firmware updates are only supported on UEFI systems."),
+                    Localization.CoreText.L("Bios.WuUefiOnly")),
                 serial);
         }
 
@@ -325,7 +322,7 @@ public sealed partial class WindowsUpdateBiosProvider : IBiosUpdateProvider
                         providerId: VendorId,
                         latestVersion: current.HasVersion ? current.Version : null,
                         releaseDate: current.ReleaseDate,
-                        message: "No pending UEFI firmware updates were found via Windows Update."),
+                        message: Localization.CoreText.L("Bios.WuNoPending")),
                     serial);
             }
 
@@ -375,7 +372,7 @@ public sealed partial class WindowsUpdateBiosProvider : IBiosUpdateProvider
                     providerId: VendorId,
                     latestVersion: winner.EffectiveVersion ?? (current.HasVersion ? current.Version : null),
                     releaseDate: u.ReleaseDate ?? current.ReleaseDate,
-                    message: "UEFI firmware is already up to date.",
+                    message: Localization.CoreText.L("Bios.WuAlreadyUpToDate"),
                     metadata: metadata),
                 serial);
         }
@@ -397,33 +394,33 @@ public sealed partial class WindowsUpdateBiosProvider : IBiosUpdateProvider
             if (IsOfflineWuaHResult(comEx.HResult))
             {
                 return RedactLatestInfo(
-                    BiosLatestInfo.Offline(VendorId, $"Windows Update could not reach the update service: {described}"),
+                    BiosLatestInfo.Offline(VendorId, Localization.CoreText.L("Bios.WuCouldNotReach", described)),
                     serial);
             }
 
             return RedactLatestInfo(
-                BiosLatestInfo.Unavailable(VendorId, $"Windows Update Agent search failed: {described}"),
+                BiosLatestInfo.Unavailable(VendorId, Localization.CoreText.L("Bios.WuSearchFailed", described)),
                 serial);
         }
         catch (Exception ex) when (ex is TimeoutException or OperationCanceledException)
         {
             LogWarn("Windows Update Agent search timed out.", serial);
             return RedactLatestInfo(
-                BiosLatestInfo.Offline(VendorId, "Windows Update Agent search timed out."),
+                BiosLatestInfo.Offline(VendorId, Localization.CoreText.L("Bios.WuSearchTimedOut")),
                 serial);
         }
         catch (Exception ex) when (ex is UnauthorizedAccessException or InvalidOperationException)
         {
             LogWarn($"Windows Update Agent unavailable: {ex.Message}", serial);
             return RedactLatestInfo(
-                BiosLatestInfo.Unavailable(VendorId, $"Windows Update Agent is unavailable: {ex.Message}"),
+                BiosLatestInfo.Unavailable(VendorId, Localization.CoreText.L("Bios.WuUnavailable", ex.Message)),
                 serial);
         }
         catch (Exception ex)
         {
             LogWarn($"Windows Update firmware check failed: {ex.Message}", serial);
             return RedactLatestInfo(
-                BiosLatestInfo.Failed(VendorId, $"Windows Update firmware check failed: {ex.Message}"),
+                BiosLatestInfo.Failed(VendorId, Localization.CoreText.L("Bios.WuCheckFailed", ex.Message)),
                 serial);
         }
     }
@@ -442,7 +439,7 @@ public sealed partial class WindowsUpdateBiosProvider : IBiosUpdateProvider
         // 1. Strict canonical 36-char "D" GUID validation FIRST (0 BitLocker / 0 WUA / 0 bridge calls on failure).
         if (request.Target is null || !TryParseStrictUpdateId(request.Target.PackageId, out var updateId))
         {
-            const string msg = "Windows Update BIOS target requires a valid non-empty canonical GUID PackageId.";
+            var msg = Localization.CoreText.L("Bios.WuInvalidGuid");
             redactingProgress?.Report(new BiosInstallProgress(BiosInstallStage.Failed, 0, msg));
             return BiosInstallResult.Failed(msg, prev, target);
         }
@@ -455,7 +452,7 @@ public sealed partial class WindowsUpdateBiosProvider : IBiosUpdateProvider
 
         if (!elevated && effectiveBridge is not { IsConnected: true })
         {
-            var msg = $"Administrator rights (or the elevated Agent service) are required to install UEFI firmware updates via Windows Update. {ElevationService.AdminRepairHint}";
+            var msg = Localization.CoreText.L("Bios.WuRequiresAdmin", ElevationService.AdminRepairHint);
             LogWarn(msg, serial);
             redactingProgress?.Report(new BiosInstallProgress(BiosInstallStage.Failed, 0, msg));
             return BiosInstallResult.Failed(msg, prev, target, exitCode: SystemCommandRunner.AgentFailedExitCode);
@@ -474,7 +471,7 @@ public sealed partial class WindowsUpdateBiosProvider : IBiosUpdateProvider
         if (bitLocker.BlocksInstall)
         {
             var rawMsg = bitLocker.Message
-                ?? $"Administrator rights (or the elevated Agent service) are required to suspend BitLocker. {ElevationService.AdminRepairHint}";
+                ?? Localization.CoreText.L("Bios.SuspendBitLockerRequiresAdmin", ElevationService.AdminRepairHint);
             var msg = RedactText(rawMsg, serial);
             redactingProgress?.Report(new BiosInstallProgress(BiosInstallStage.Failed, 0, msg));
             return BiosInstallResult.Failed(msg, prev, target, exitCode: SystemCommandRunner.AgentFailedExitCode);
@@ -485,7 +482,7 @@ public sealed partial class WindowsUpdateBiosProvider : IBiosUpdateProvider
         redactingProgress?.Report(new BiosInstallProgress(
             BiosInstallStage.Installing,
             0,
-            RedactText($"Installing UEFI firmware update {displayTarget} via Windows Update...", serial)));
+            RedactText(Localization.CoreText.L("Bios.WuInstalling", displayTarget), serial)));
 
         BiosWuaInstallOutcome? outcome;
         if (elevated)
@@ -500,7 +497,7 @@ public sealed partial class WindowsUpdateBiosProvider : IBiosUpdateProvider
             }
             catch (Exception ex)
             {
-                var msg = RedactText($"Windows Update firmware installation failed: {AgentWindowsUpdate.Describe(ex)}", serial);
+                var msg = RedactText(Localization.CoreText.L("Bios.WuInstallFailed", AgentWindowsUpdate.Describe(ex)), serial);
                 LogWarn(msg, serial);
                 redactingProgress?.Report(new BiosInstallProgress(BiosInstallStage.Failed, 0, msg));
                 return new BiosInstallResult(
@@ -543,7 +540,7 @@ public sealed partial class WindowsUpdateBiosProvider : IBiosUpdateProvider
             catch (Exception ex)
             {
                 var msg = RedactText(
-                    $"Elevated Agent Windows Update firmware installation failed: {ex.Message} {ElevationService.AdminRepairHint}",
+                    Localization.CoreText.L("Bios.WuAgentInstallFailed", ex.Message, ElevationService.AdminRepairHint),
                     serial);
                 LogWarn(msg, serial);
                 redactingProgress?.Report(new BiosInstallProgress(BiosInstallStage.Failed, 0, msg));
@@ -562,7 +559,7 @@ public sealed partial class WindowsUpdateBiosProvider : IBiosUpdateProvider
         // 5. Map BiosWuaInstallOutcome cleanly while ALWAYS preserving bitLocker.Suspended.
         if (outcome is null)
         {
-            const string nullMsg = "Windows Update returned no installation outcome.";
+            var nullMsg = Localization.CoreText.L("Bios.WuNoOutcome");
             redactingProgress?.Report(new BiosInstallProgress(BiosInstallStage.Failed, 0, nullMsg));
             return new BiosInstallResult(
                 Succeeded: false,
@@ -580,7 +577,7 @@ public sealed partial class WindowsUpdateBiosProvider : IBiosUpdateProvider
         if (outcome.Succeeded && outcome.RebootRequired)
         {
             var msg = string.IsNullOrWhiteSpace(sanitizedOutcomeMsg)
-                ? $"BIOS {displayTarget} is staged and will be applied on the next restart."
+                ? Localization.CoreText.L("Bios.StagedForReboot", displayTarget)
                 : sanitizedOutcomeMsg;
             redactingProgress?.Report(new BiosInstallProgress(BiosInstallStage.RebootRequired, 100, msg));
             return BiosInstallResult.StagedForReboot(prev, target, bitLocker.Suspended, msg, outcome.ResultCode);
@@ -589,7 +586,7 @@ public sealed partial class WindowsUpdateBiosProvider : IBiosUpdateProvider
         if (outcome.Succeeded)
         {
             var msg = string.IsNullOrWhiteSpace(sanitizedOutcomeMsg)
-                ? $"BIOS {displayTarget} installation completed."
+                ? Localization.CoreText.L("Bios.InstallationCompleted", displayTarget)
                 : sanitizedOutcomeMsg;
             redactingProgress?.Report(new BiosInstallProgress(BiosInstallStage.Completed, 100, msg));
             return new BiosInstallResult(
@@ -604,7 +601,7 @@ public sealed partial class WindowsUpdateBiosProvider : IBiosUpdateProvider
         }
 
         var failMsg = string.IsNullOrWhiteSpace(sanitizedOutcomeMsg)
-            ? $"Windows Update firmware installation failed (result code {outcome.ResultCode})."
+            ? Localization.CoreText.L("Bios.WuInstallFailedResultCode", outcome.ResultCode)
             : sanitizedOutcomeMsg;
         redactingProgress?.Report(new BiosInstallProgress(BiosInstallStage.Failed, 0, failMsg));
         return new BiosInstallResult(
