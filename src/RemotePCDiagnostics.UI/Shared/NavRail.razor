@@ -1,6 +1,9 @@
+@using Microsoft.Extensions.DependencyInjection
 @using RemotePCDiagnostics.Core.Checks
+@using RemotePCDiagnostics.Core.Workflow
 @inherits StoreAwareComponent
 @inject AppServices App
+@inject IServiceProvider Services
 @{
     var checkResults = Diagnostics.Modules
         .Where(m => m.IncludeInRunAll || m is RemotePCDiagnostics.Core.Areas.IWindowsIntegrityOrchestrator)
@@ -9,10 +12,30 @@
         .ToList();
     var errorCount = checkResults.Count(r => r.Status == DiagnosticStatus.Error);
     var warningCount = checkResults.Count(r => r.Status == DiagnosticStatus.Warning);
+
+    var wf = _workflow;
+    var wfStage = wf?.State.Stage;
+    var serviceWaiting = App.BenchQa?.WaitingFor is { Length: > 0 };
+    var serviceReview = !serviceWaiting && wfStage == WorkflowStage.Review;
+    var serviceRunning = !serviceWaiting && !serviceReview && (wf?.Busy == true || wf?.State.IsRunning == true || App.BenchQa?.IsRunning == true);
 }
 <nav id="main-navigation" class="rail" aria-label="@L("Nav.Main")" @onclick="HandleNavClick">
     <NavLink title="@L("Nav.Dashboard")" href="dashboard" Match="NavLinkMatch.All" data-testid="nav-dashboard"><Icon Name="dash" /><span class="nav-text">@L("Nav.Dashboard")</span></NavLink>
-    <NavLink title="@L("Nav.Workflow")" href="workflow" data-testid="nav-workflow"><Icon Name="play" /><span class="nav-text">@L("Nav.Workflow")</span></NavLink>
+    <NavLink title="@L("Nav.Workflow")" href="workflow" data-testid="nav-workflow">
+        <Icon Name="play" /><span class="nav-text">@L("Nav.Workflow")</span>
+        @if (serviceWaiting)
+        {
+            <span class="nav-badges"><span class="nav-badge nav-badge-warn" data-testid="nav-workflow-badge" data-status="waiting" title="@L("Nav.ServiceWaiting")">@L("Nav.ServiceWaiting")</span></span>
+        }
+        else if (serviceReview)
+        {
+            <span class="nav-badges"><span class="nav-badge nav-badge-info" data-testid="nav-workflow-badge" data-status="review" title="@L("Nav.ServiceReview")">@L("Nav.ServiceReview")</span></span>
+        }
+        else if (serviceRunning)
+        {
+            <span class="nav-badges"><span class="nav-badge nav-badge-info" data-testid="nav-workflow-badge" data-status="running" title="@L("Nav.ServiceRunning")">@L("Nav.ServiceRunning")</span></span>
+        }
+    </NavLink>
     <NavLink title="@L("Nav.Checks")" href="checks" data-testid="nav-checks">
         <Icon Name="dash" /><span class="nav-text">@L("Nav.Checks")</span>
         @if (errorCount > 0 || warningCount > 0)
@@ -43,6 +66,32 @@
 
 @code {
     [Parameter] public EventCallback OnNavigate { get; set; }
+
+    private WorkflowService? _workflow;
+    private bool _navDisposed;
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        _workflow = Services.GetService<WorkflowService>();
+        if (_workflow is not null) _workflow.Changed += OnServiceChanged;
+        if (App.BenchQa is { } qa) qa.Changed += OnServiceChanged;
+    }
+
+    private void OnServiceChanged()
+    {
+        if (_navDisposed) return;
+        try { _ = InvokeAsync(() => { if (!_navDisposed) StateHasChanged(); }); }
+        catch { }
+    }
+
+    public override void Dispose()
+    {
+        _navDisposed = true;
+        if (_workflow is not null) _workflow.Changed -= OnServiceChanged;
+        if (App.BenchQa is { } qa) qa.Changed -= OnServiceChanged;
+        base.Dispose();
+    }
 
     private Task HandleNavClick() => OnNavigate.HasDelegate ? OnNavigate.InvokeAsync() : Task.CompletedTask;
 }

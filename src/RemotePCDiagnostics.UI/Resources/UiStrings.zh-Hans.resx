@@ -6093,6 +6093,27 @@
   <data name="Service.PresetCoversBenchmark" xml:space="preserve">
     <value>性能基准测试</value>
   </data>
+  <data name="Nav.ServiceRunning" xml:space="preserve">
+    <value>运行中</value>
+  </data>
+  <data name="Nav.ServiceWaiting" xml:space="preserve">
+    <value>等待您的操作</value>
+  </data>
+  <data name="Nav.ServiceReview" xml:space="preserve">
+    <value>审核</value>
+  </data>
+  <data name="Service.WaitingForBanner" xml:space="preserve">
+    <value>服务正在等待：{0}</value>
+  </data>
+  <data name="Service.GoToWaitingTest" xml:space="preserve">
+    <value>前往测试</value>
+  </data>
+  <data name="Service.BackToService" xml:space="preserve">
+    <value>返回服务</value>
+  </data>
+  <data name="Service.WaitingAnswered" xml:space="preserve">
+    <value>测试已完成 — 服务正在继续。</value>
+  </data>
   <data name="Service.SaveToPc" xml:space="preserve">
     <value>保存到此电脑</value>
   </data>

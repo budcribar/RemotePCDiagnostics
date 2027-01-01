@@ -1,0 +1,106 @@
+@using Microsoft.Extensions.DependencyInjection
+@using RemotePCDiagnostics.Core.Workflow
+@inject AppServices App
+@inject DiagnosticsService Diagnostics
+@inject NavigationManager Nav
+@inject IServiceProvider Services
+@implements IDisposable
+@* App-wide banner shown whenever a service/QA run is waiting on a person (links to the waiting test, then switches to
+   "Back to service" once answered), or when the user opened a check's Details from Service step 2 (?from=service). *@
+@{
+    var relative = Nav.ToBaseRelativePath(Nav.Uri);
+    var onWorkflow = WorkflowService.IsWorkflowRoute(relative);
+    var waitingFor = App.BenchQa?.WaitingFor is { Length: > 0 } w ? w : null;
+    if (waitingFor is not null) _wasWaitingFor = waitingFor;
+    else if (onWorkflow || !IsServiceActive()) _wasWaitingFor = null;
+
+    var fromService = !onWorkflow && HasFromServiceQuery(Nav.Uri);
+}
+@if (!onWorkflow && waitingFor is not null)
+{
+    var testName = TestNames.ForCertItem(waitingFor, Diagnostics.Catalog);
+    var target = BenchQaRunner.InteractivePageFor(waitingFor) ?? "workflow";
+    var onInteractive = relative.StartsWith("interactive", StringComparison.OrdinalIgnoreCase);
+    <section class="banner banner-warn service-waiting-banner" role="status" aria-live="polite" data-testid="service-waiting-banner" data-state="waiting" data-step="@waitingFor">
+        <span class="banner-icon"><Icon Name="play" Size="18" /></span>
+        <div class="banner-text">
+            <div class="banner-title">@L("Service.WaitingForBanner", testName)</div>
+        </div>
+        <div class="banner-actions">
+            @if (!onInteractive)
+            {
+                <a class="btn btn-primary" href="@target" data-testid="service-waiting-open">@L("Service.GoToWaitingTest")</a>
+            }
+            <a class="btn btn-outline" href="workflow" data-testid="service-waiting-back">@L("Service.BackToService")</a>
+        </div>
+    </section>
+}
+else if (!onWorkflow && _wasWaitingFor is not null)
+{
+    <section class="banner banner-ok service-waiting-banner" role="status" aria-live="polite" data-testid="service-waiting-banner" data-state="answered">
+        <span class="banner-icon"><Icon Name="play" Size="18" /></span>
+        <div class="banner-text">
+            <div class="banner-title">@L("Service.WaitingAnswered")</div>
+        </div>
+        <div class="banner-actions">
+            <a class="btn btn-primary" href="workflow" data-testid="service-waiting-back">@L("Service.BackToService")</a>
+        </div>
+    </section>
+}
+else if (fromService)
+{
+    <div class="service-return-bar" data-testid="service-return-bar">
+        <a class="btn btn-outline" href="workflow" data-testid="back-to-service-link">← @L("Service.BackToService")</a>
+    </div>
+}
+
+@code {
+    private WorkflowService? _workflow;
+    private string? _wasWaitingFor;
+    private bool _disposed;
+
+    protected override void OnInitialized()
+    {
+        _workflow = Services.GetService<WorkflowService>();
+        if (_workflow is not null) _workflow.Changed += OnStateChanged;
+        if (App.BenchQa is { } qa) qa.Changed += OnStateChanged;
+        Nav.LocationChanged += OnLocationChanged;
+    }
+
+    private bool IsServiceActive()
+    {
+        if (App.BenchQa is { IsRunning: true }) return true;
+        if (_workflow is null) return false;
+        return _workflow.Busy || _workflow.State.Stage is not (WorkflowStage.Idle or WorkflowStage.Cancelled or WorkflowStage.Failed);
+    }
+
+    private static bool HasFromServiceQuery(string uri)
+    {
+        var qIndex = uri.IndexOf('?');
+        if (qIndex < 0) return false;
+        var query = uri[(qIndex + 1)..];
+        foreach (var part in query.Split('&', StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (string.Equals(part, "from=service", StringComparison.OrdinalIgnoreCase))
+                return true;
+        }
+        return false;
+    }
+
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e) => OnStateChanged();
+
+    private void OnStateChanged()
+    {
+        if (_disposed) return;
+        try { _ = InvokeAsync(() => { if (!_disposed) StateHasChanged(); }); }
+        catch { }
+    }
+
+    public void Dispose()
+    {
+        _disposed = true;
+        if (_workflow is not null) _workflow.Changed -= OnStateChanged;
+        if (App.BenchQa is { } qa) qa.Changed -= OnStateChanged;
+        Nav.LocationChanged -= OnLocationChanged;
+    }
+}

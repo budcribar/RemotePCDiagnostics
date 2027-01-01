@@ -318,8 +318,14 @@ else
         </div>
     };
 
-    private string DetailsOf(string testId) => TestCatalog.Find(testId) is { } t
-        && BenchQaRunner.InteractivePageFor(TestCatalog.EffectiveCertItemId(t)) is { } interactive ? interactive : $"module/{Uri.EscapeDataString(testId)}";
+    private string DetailsOf(string testId)
+    {
+        var baseUrl = TestCatalog.Find(testId) is { } t
+            && BenchQaRunner.InteractivePageFor(TestCatalog.EffectiveCertItemId(t)) is { } interactive
+            ? interactive
+            : $"module/{Uri.EscapeDataString(testId)}";
+        return baseUrl.Contains('?', StringComparison.Ordinal) ? $"{baseUrl}&from=service" : $"{baseUrl}?from=service";
+    }
 
     // ---- step 1 again, to look back ----
 

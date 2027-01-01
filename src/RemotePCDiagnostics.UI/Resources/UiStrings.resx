@@ -6114,6 +6114,27 @@
   <data name="Service.PresetCoversBenchmark" xml:space="preserve">
     <value>performance benchmark</value>
   </data>
+  <data name="Nav.ServiceRunning" xml:space="preserve">
+    <value>Running</value>
+  </data>
+  <data name="Nav.ServiceWaiting" xml:space="preserve">
+    <value>Waiting for you</value>
+  </data>
+  <data name="Nav.ServiceReview" xml:space="preserve">
+    <value>Review</value>
+  </data>
+  <data name="Service.WaitingForBanner" xml:space="preserve">
+    <value>Service is waiting for: {0}</value>
+  </data>
+  <data name="Service.GoToWaitingTest" xml:space="preserve">
+    <value>Go to test</value>
+  </data>
+  <data name="Service.BackToService" xml:space="preserve">
+    <value>Back to service</value>
+  </data>
+  <data name="Service.WaitingAnswered" xml:space="preserve">
+    <value>Test answered — service is continuing.</value>
+  </data>
   <data name="Service.SaveToPc" xml:space="preserve">
     <value>Save to this PC</value>
   </data>

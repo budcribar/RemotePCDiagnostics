@@ -70,16 +70,23 @@
         string qaSub;
         if (qaRunning && App.BenchQa is { } qa)
         {
-            var progressLabel = qa.RunItemIds.Count > 0
-                ? L("Qa.RunningProgress", qa.CompletedItems, qa.RunItemIds.Count)
-                : null;
-            qaSub = (progressLabel, !string.IsNullOrWhiteSpace(qa.Status)) switch
+            if (qa.WaitingFor is { Length: > 0 } qaWaitingFor)
             {
-                ({ } p, true) => $"{p} · {qa.Status}",
-                ({ } p, false) => p,
-                (null, true) => qa.Status!,
-                (null, false) => $"{CoreText.L("Status.RunningWord")}…",
-            };
+                qaSub = L("Service.WaitingForBanner", TestNames.ForCertItem(qaWaitingFor, Diagnostics.Catalog));
+            }
+            else
+            {
+                var progressLabel = qa.RunItemIds.Count > 0
+                    ? L("Qa.RunningProgress", qa.CompletedItems, qa.RunItemIds.Count)
+                    : null;
+                qaSub = (progressLabel, !string.IsNullOrWhiteSpace(qa.Status)) switch
+                {
+                    ({ } p, true) => $"{p} · {qa.Status}",
+                    ({ } p, false) => p,
+                    (null, true) => qa.Status!,
+                    (null, false) => $"{CoreText.L("Status.RunningWord")}…",
+                };
+            }
         }
         else
         {
@@ -239,17 +246,23 @@
     @if (wfShow && workflowSvc is not null && wfState is not null)
     {
         var wfDone = !wfActive && wfState.Stage == WorkflowStage.Done;
+        var wfWaitingFor = !wfDone && App.BenchQa?.WaitingFor is { Length: > 0 } w ? w : null;
         var wfPillText = wfDone
             ? L("Common.Done")
-            : wfState.Stage switch
-            {
-                WorkflowStage.Review => L("Workflow.StepReview"),
-                WorkflowStage.RestartBefore or WorkflowStage.RestartAfter =>
-                    workflowSvc.RestartRemainingSeconds is { } wfSecs
-                        ? $"{L("Workflow.CaptionRestarting")} ({L("Pane.SecondsLeft", wfSecs)})"
-                        : L("Workflow.CaptionRestarting"),
-                _ => CoreText.L("Status.RunningWord"),
-            };
+            : wfWaitingFor is not null
+                ? L("Nav.ServiceWaiting")
+                : wfState.Stage switch
+                {
+                    WorkflowStage.Review => L("Workflow.StepReview"),
+                    WorkflowStage.RestartBefore or WorkflowStage.RestartAfter =>
+                        workflowSvc.RestartRemainingSeconds is { } wfSecs
+                            ? $"{L("Workflow.CaptionRestarting")} ({L("Pane.SecondsLeft", wfSecs)})"
+                            : L("Workflow.CaptionRestarting"),
+                    _ => CoreText.L("Status.RunningWord"),
+                };
+        var wfSubText = wfWaitingFor is not null
+            ? L("Service.WaitingForBanner", TestNames.ForCertItem(wfWaitingFor, Diagnostics.Catalog))
+            : FormatWorkflowSubtitle(workflowSvc, wfState, benchmarkSvc);
         <section class="card dash-sum-card @(wfActive ? "is-running" : "")" data-testid="dashboard-summary-workflow">
             <div class="dash-sum-head">
                 <div class="dash-sum-top">
@@ -267,6 +280,10 @@
                         {
                             <span class="dash-sum-pill dash-sum-pill-ok" data-testid="dashboard-pill-ok-workflow">@wfPillText</span>
                         }
+                        else if (wfWaitingFor is not null)
+                        {
+                            <span class="dash-sum-pill dash-sum-pill-warn" data-testid="dashboard-pill-waiting-workflow">@wfPillText</span>
+                        }
                         else
                         {
                             <span class="dash-sum-pill dash-sum-pill-info" data-testid="dashboard-pill-running-workflow">@wfPillText</span>
@@ -274,7 +291,7 @@
                     </div>
                     <a class="qa-open-link" href="workflow" title="@L("Nav.Workflow")" aria-label="@L("Nav.Workflow")" data-testid="dashboard-workflow-open">→</a>
                 </div>
-                <p class="dash-sum-sub" data-testid="dashboard-workflow-sub">@FormatWorkflowSubtitle(workflowSvc, wfState, benchmarkSvc)</p>
+                <p class="dash-sum-sub" data-testid="dashboard-workflow-sub">@wfSubText</p>
             </div>
         </section>
     }

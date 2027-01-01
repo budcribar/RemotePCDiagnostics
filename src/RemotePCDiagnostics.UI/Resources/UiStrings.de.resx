@@ -6093,6 +6093,27 @@
   <data name="Service.PresetCoversBenchmark" xml:space="preserve">
     <value>Leistungs-Benchmark</value>
   </data>
+  <data name="Nav.ServiceRunning" xml:space="preserve">
+    <value>Läuft</value>
+  </data>
+  <data name="Nav.ServiceWaiting" xml:space="preserve">
+    <value>Wartet auf Sie</value>
+  </data>
+  <data name="Nav.ServiceReview" xml:space="preserve">
+    <value>Prüfen</value>
+  </data>
+  <data name="Service.WaitingForBanner" xml:space="preserve">
+    <value>Service wartet auf: {0}</value>
+  </data>
+  <data name="Service.GoToWaitingTest" xml:space="preserve">
+    <value>Zum Test</value>
+  </data>
+  <data name="Service.BackToService" xml:space="preserve">
+    <value>Zurück zum Service</value>
+  </data>
+  <data name="Service.WaitingAnswered" xml:space="preserve">
+    <value>Test beantwortet – der Service läuft weiter.</value>
+  </data>
   <data name="Service.SaveToPc" xml:space="preserve">
     <value>Auf diesem PC speichern</value>
   </data>
