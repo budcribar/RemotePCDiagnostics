@@ -30,8 +30,8 @@ public sealed record EdidInfo(
 
     /// <summary>Plain words for a damaged EDID; null when it is fine.</summary>
     public string? Problem =>
-        !HeaderValid ? "The monitor's identity (EDID) is damaged: it doesn't start the way EDID must"
-        : !ChecksumValid ? "The monitor's identity (EDID) failed its checksum"
+        !HeaderValid ? Localization.CoreText.L("Core.Display.EdidBadHeader")
+        : !ChecksumValid ? Localization.CoreText.L("Core.Display.EdidBadChecksum")
         : null;
 
     /// <summary>The screen's diagonal in inches, from the size in the EDID; null when the EDID gives none (a projector, say).</summary>

@@ -26,7 +26,7 @@ public sealed class AgentMemoryDiagnosticSource(SystemCommandRunner commands) : 
         var r = await commands.RunAgentScriptAsync(AgentScripts.Of(AgentScripts.MemoryDiagnostic, [.. args]), TimeSpan.FromMinutes(1), ct).ConfigureAwait(false);
         if (SystemCommandRunner.AgentFailure(r) is { } noAgent) return MemoryDiagnosticReply.Failed(noAgent, noAgent: true);
         if (r is null) return MemoryDiagnosticReply.Failed("The Agent didn't answer in time.");
-        if (r.ExitCode != 0) return MemoryDiagnosticReply.Failed(r.StdErr.Trim() is { Length: > 0 } why ? why : $"The Agent's memory test request failed (exit code {r.ExitCode}).");
+        if (r.ExitCode != 0) return MemoryDiagnosticReply.Failed(r.StdErr.Trim() is { Length: > 0 } why ? why : Localization.CoreText.L("Core.Stress.MemAgentFailed", r.ExitCode));
         return MemoryDiagnosticAnswer.Parse(r.StdOut) is { } answer ? new(answer, null) : MemoryDiagnosticReply.Failed("The Agent's answer couldn't be read.");
     }
 }
@@ -44,8 +44,8 @@ public sealed record OfflineMemoryResult(OfflineMemoryOutcome Outcome, DateTimeO
     public string Headline => Outcome == OfflineMemoryOutcome.NoErrors ? "No errors found" : "Hardware problems were detected";
 
     public string Explanation => Outcome == OfflineMemoryOutcome.NoErrors
-        ? "Windows' boot memory test checked this PC's memory before Windows started and found no problems."
-        : "Windows' boot memory test found faulty memory. Faulty memory causes crashes and lost work: have the memory checked or replaced.";
+        ? Localization.CoreText.L("Core.Stress.MemBootNoErrors")
+        : Localization.CoreText.L("Core.Stress.MemBootErrors");
 
     /// <summary>
     /// The result an event reports. Windows writes event 1201 (older versions 1101) for no errors and 1202 (1102) when it found errors;
@@ -121,8 +121,8 @@ public sealed class OfflineMemoryDiagnostic(IMemoryDiagnosticSource source, Wind
     public static readonly TimeSpan ResultGrace = TimeSpan.FromMinutes(20);
 
     /// <summary>Shown when Fast Startup is enabled (Shut down + power on skips the boot test; Restart is required).</summary>
-    public static readonly OfflineMemoryWarning FastStartupWarning = new("fast-startup",
-        "Fast Startup is on, so Shut down and then turning the PC on skips the test. Use Restart.", false);
+    public static OfflineMemoryWarning FastStartupWarning => new("fast-startup",
+        Localization.CoreText.L("Core.Stress.MemFastStartupWarn"), false);
 
     private readonly SemaphoreSlim _gate = new(1, 1);
     private OfflineMemoryState _state = OfflineMemoryState.Initial;
@@ -258,7 +258,7 @@ public sealed class OfflineMemoryDiagnostic(IMemoryDiagnosticSource source, Wind
         if (a?.FastStartup == true && when == OfflineMemoryWhen.NextRestart)
             list.Add(FastStartupWarning);
         if (mix == OfflineMemoryMix.Extended)
-            list.Add(new("extended-long", "The extended test can take several hours on a PC with a lot of memory. Keep it plugged in.", false));
+            list.Add(new("extended-long", Localization.CoreText.L("Core.Stress.MemExtendedWarn"), false));
         return list;
     }
 
@@ -277,7 +277,7 @@ public sealed class OfflineMemoryDiagnostic(IMemoryDiagnosticSource source, Wind
             if (reply.Answer is null)
             {
                 var failed = Evaluate(await source.RunAsync(["status"], ct).ConfigureAwait(false), _state.LastResult, null) with
-                    { Error = reply.Error, Message = "The boot memory test couldn't be set: " + reply.Error };
+                    { Error = reply.Error, Message = Localization.CoreText.L("Core.Stress.MemCouldNotSet", reply.Error) };
                 Set(failed);
                 return failed;
             }
@@ -288,7 +288,7 @@ public sealed class OfflineMemoryDiagnostic(IMemoryDiagnosticSource source, Wind
         }
         finally { _gate.Release(); }
 
-        string message = "The boot memory test is set for the next time Windows restarts.";
+        string message = Localization.CoreText.L("Core.Stress.MemScheduledNextRestart");
         if (when == OfflineMemoryWhen.Now)
         {
             var r = remediation?.Invoke();
@@ -297,11 +297,10 @@ public sealed class OfflineMemoryDiagnostic(IMemoryDiagnosticSource source, Wind
             if (restart is { Success: true })
             {
                 _restartScheduledUtc = Now;
-                message = "The PC restarts in 60 seconds and runs the memory test before Windows starts. It restarts again by itself when the test is done, "
-                    + "and this app shows the result after sign-in.";
+                message = Localization.CoreText.L("Core.Stress.MemRestarting60s");
             }
             else
-                message = "The test is set for the next restart, but the restart couldn't be scheduled"
+                message = Localization.CoreText.L("Core.Stress.MemRestartNotScheduled")
                     + (restart?.Message is { Length: > 0 } why ? ": " + why : ".") + " Restart the PC to run it.";
         }
         var state = Evaluate(reply, _state.LastResult, message);
@@ -324,8 +323,8 @@ public sealed class OfflineMemoryDiagnostic(IMemoryDiagnosticSource source, Wind
         {
             var reply = await source.RunAsync(["cancel"], ct).ConfigureAwait(false);
             var state = reply.Answer is null
-                ? _state with { Error = reply.Error, Message = "The boot memory test couldn't be taken off: " + reply.Error }
-                : Evaluate(reply, _state.LastResult, "The boot memory test won't run." + note);
+                ? _state with { Error = reply.Error, Message = Localization.CoreText.L("Core.Stress.MemCouldNotCancel", reply.Error) }
+                : Evaluate(reply, _state.LastResult, Localization.CoreText.L("Core.Stress.MemCancelled") + note);
             Set(state);
             return state;
         }

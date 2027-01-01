@@ -43,7 +43,7 @@ public static class AudioServices
             // Stopping the Endpoint Builder stops Windows Audio with it.
             if (StopOne(EndpointBuilder, host) is { } stopAll) return stopAll;
             if (host.State(AudioSrv) != ServiceState.Stopped && !host.WaitFor(AudioSrv, ServiceState.Stopped, Wait))
-                return "Windows Audio didn't stop within 15 seconds.";
+                return Localization.CoreText.L("Core.Audio.ServiceDidNotStop");
         }
         foreach (var name in Names)
         {

@@ -9,8 +9,9 @@ public interface ISensorProvider
 }
 
 /// <summary>Used where no hardware provider is registered (non-Windows, tests).</summary>
-public sealed class UnavailableSensorProvider(string reason = "Sensor provider not available on this platform") : ISensorProvider
+public sealed class UnavailableSensorProvider(string? reason = null) : ISensorProvider
 {
-    public ModuleAvailability CheckAvailability() => ModuleAvailability.Unavailable(reason);
-    public SensorSnapshot Read() => throw new PlatformNotSupportedException(reason);
+    private string Reason => reason ?? Localization.CoreText.L("Core.Sensor.ProviderUnavailable");
+    public ModuleAvailability CheckAvailability() => ModuleAvailability.Unavailable(Reason);
+    public SensorSnapshot Read() => throw new PlatformNotSupportedException(Reason);
 }

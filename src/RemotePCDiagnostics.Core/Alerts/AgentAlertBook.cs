@@ -265,7 +265,7 @@ public sealed class AgentAlertBook
                 && _state.Alerts.Count(a => a.Kind != AlertKinds.TooMany && now - a.FirstSeenUtc < TimeSpan.FromDays(1)) >= MaxNewPerDay)
             {
                 var tooMany = new AlertSignal(AlertKinds.TooMany, AlertLevel.Warning, "", "",
-                    $"This PC raised more than {MaxNewPerDay} alerts in a day; the latest was {signal.Kind}.",
+                    Localization.CoreText.L("Core.Alert.TooManyPerDay", MaxNewPerDay, signal.Kind),
                     [new AlertFactItem("latest_kind", signal.Kind)]);
                 var existing = _state.Alerts.FindLastIndex(a => a.IsOpen && a.SameKey(AlertKinds.TooMany, ""));
                 if (existing >= 0)

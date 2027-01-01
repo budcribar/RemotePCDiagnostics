@@ -142,7 +142,7 @@ public sealed class WifiDropTracker
             AlertLevel.Warning,
             key,
             "Wi-Fi network",
-            $"Wi-Fi dropped {list.Count} times in the last {windowMinutes} minutes.",
+            Localization.CoreText.L("Core.Alert.WifiDrops", list.Count, windowMinutes),
             facts,
             source);
     }
@@ -246,7 +246,7 @@ public sealed class WifiLevelTracker
                     AlertLevel.Warning,
                     instanceId,
                     "Wi-Fi signal",
-                    $"Wi-Fi signal has been weak ({dbm} dBm, below {settings.WifiWeakSignalDbm} dBm) for {_weakConsecutive} consecutive readings.",
+                    Localization.CoreText.L("Core.Alert.WifiWeak", dbm, settings.WifiWeakSignalDbm, _weakConsecutive),
                     facts), instanceId);
             }
             return (LevelDecision.None, null, instanceId);

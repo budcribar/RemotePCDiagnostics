@@ -404,7 +404,7 @@ public static class HistoryQuery
                 var recheckText = rechecks == 1 ? "re-checked once" : $"re-checked {rechecks} times";
                 var note = !string.Equals(first.Summary, latest.Summary, StringComparison.Ordinal)
                     ? $"Initial audit ({first.LocalTime.ToString("t", CultureInfo.InvariantCulture)}): {first.Summary} ({recheckText})"
-                    : $"Re-checked {rechecks} {(rechecks == 1 ? "time" : "times")} in this session";
+                    : rechecks == 1 ? Localization.CoreText.L("Core.History.RecheckedOne") : Localization.CoreText.L("Core.History.RecheckedMany", rechecks);
 
                 var existingDetails = latest.Details is { Count: > 0 } d ? d : [];
                 var updatedDetails = new List<string>(existingDetails.Count + 1) { note };

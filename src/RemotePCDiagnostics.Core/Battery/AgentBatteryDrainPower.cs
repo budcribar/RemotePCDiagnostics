@@ -70,7 +70,7 @@ public sealed class AgentBatteryDrainPower(IPowerPlanValues plan, string journal
     /// <summary>How long the test's settings stay without a renew (the app renews every 30 s).</summary>
     public static readonly TimeSpan Lease = TimeSpan.FromMinutes(3);
     public const int ShutdownDelaySeconds = 60;
-    public const string ShutdownMessage = "Remote PC Diagnostics: the battery test reached 5 %. This PC shuts down in 1 minute.";
+    public static string ShutdownMessage => Localization.CoreText.L("Core.Battery.ShutdownMessage");
 
     private static readonly Guid SubSleep = new("238c9fa8-0aad-41ed-83f4-97be242c8f20");
     private static readonly Guid SubVideo = new("7516b95f-f776-4464-8c53-06167f40cc99");
@@ -139,13 +139,13 @@ public sealed class AgentBatteryDrainPower(IPowerPlanValues plan, string journal
     {
         // Already applied (asked again, or a second run started while one runs): keep the journal's old values, renew the lease.
         if (ReadJournal() is { } existing) return Renewed(existing);
-        if (plan.ActiveScheme() is not { } scheme) return WindowsAgentNativeOps.Failed("Windows didn't say which power plan is active.");
+        if (plan.ActiveScheme() is not { } scheme) return WindowsAgentNativeOps.Failed(Localization.CoreText.L("Core.Battery.ActivePlanUnknown"));
 
         var previous = Settings.ToDictionary(Key, s => plan.ReadDc(scheme, s.Subgroup, s.Setting));
         var at = Now();
         var journal = new Journal(scheme, previous, at, at + Lease);
         // The old values are on disk before the first one changes: whatever happens next, they can be put back.
-        if (!WriteJournal(journal)) return WindowsAgentNativeOps.Failed("The Agent couldn't save the power settings before changing them, so it left them as they are.");
+        if (!WriteJournal(journal)) return WindowsAgentNativeOps.Failed(Localization.CoreText.L("Core.Battery.SavePowerSettingsFailed"));
 
         var items = new List<BatteryDrainPowerAnswer.Item>();
         var failed = new List<string>();
@@ -163,7 +163,7 @@ public sealed class AgentBatteryDrainPower(IPowerPlanValues plan, string journal
     }
 
     private ProcessResult RenewLease() =>
-        ReadJournal() is { } j ? Renewed(j) : WindowsAgentNativeOps.Failed("The drain test's power settings aren't in place (they were put back).");
+        ReadJournal() is { } j ? Renewed(j) : WindowsAgentNativeOps.Failed(Localization.CoreText.L("Core.Battery.DrainSettingsNotInPlace"));
 
     private ProcessResult Renewed(Journal j)
     {

@@ -47,7 +47,7 @@ public sealed class LhmSensorProvider(
             EnsureOpen();
             // Our own readers (GPU, drives, thermal zone) still work when LHM can't open.
             return _openError is null || _gpuSources.Length > 0 || driveTemperatures is not null || _zones is not null
-                ? ModuleAvailability.Available : ModuleAvailability.Unavailable("Temperature monitoring couldn't start on this PC.");
+                ? ModuleAvailability.Available : ModuleAvailability.Unavailable(Localization.CoreText.L("Core.Sensor.TempMonitorStartFailed"));
         }
     }
 
@@ -98,9 +98,9 @@ public sealed class LhmSensorProvider(
             if (first) _logger?.Info($"CPU sensor driver (PawnIO, needed by LHM 0.9.5+ for Ryzen/Intel CPU temperatures): {driver.Detail}");
             var cpuNote = CpuTemperatureFallback.Note(list, driver.Available);
             // Only when nothing at all could be read and LHM didn't open is the check unable to start.
-            if (_openError is not null && !list.Any(r => r.HasData)) throw new InvalidOperationException("Temperature monitoring couldn't start on this PC.");
+            if (_openError is not null && !list.Any(r => r.HasData)) throw new InvalidOperationException(Localization.CoreText.L("Core.Sensor.TempMonitorStartFailed"));
             var elevated = IsElevated();
-            return new SensorSnapshot(list, elevated, elevated ? null : "Some readings need administrator rights and may be missing.", cpuNote);
+            return new SensorSnapshot(list, elevated, elevated ? null : Localization.CoreText.L("Core.Sensor.SomeReadingsNeedAdmin"), cpuNote);
         }
     }
 

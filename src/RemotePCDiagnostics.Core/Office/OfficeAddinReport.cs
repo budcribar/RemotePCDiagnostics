@@ -18,7 +18,7 @@ public static class OfficeAddinReport
 
     public static AreaReport Build(OfficeAddinReading r, OutlookDataFiles files, DateTimeOffset now)
     {
-        if (r.Error is not null) return AreaReport.Unreadable("Couldn't read the Office settings on this PC.");
+        if (r.Error is not null) return AreaReport.Unreadable(Localization.CoreText.L("Core.Office.SettingsUnreadable"));
         if (r.Apps.Count == 0) return AreaReport.NoSuchHardware(Localization.CoreText.L("Summary.OfficeNotInstalled"));
 
         var cards = new List<AreaCard> { AddinsCard(r) };
@@ -42,7 +42,7 @@ public static class OfficeAddinReport
         var starting = addins.Count(a => a.Load == AddinLoad.AtStart);
         var meta = string.Join(", ", r.Apps);
         if (addins.Count == 0)
-            return new("office-addins", title, AreaLevel.Ok, "No add-ins", meta, [], [], EmptyText: "No COM add-ins are installed in Office.");
+            return new("office-addins", title, AreaLevel.Ok, "No add-ins", meta, [], [], EmptyText: Localization.CoreText.L("Core.Office.NoComAddins"));
 
         var headline = slow.Count switch
         {
@@ -51,11 +51,11 @@ public static class OfficeAddinReport
             _ => $"{slow.Count} slow add-ins",
         };
         var outlookMs = addins.Where(a => a.App == OfficeAddins.Outlook && a.Load == AddinLoad.AtStart).Sum(a => a.MedianMs ?? 0);
-        if (outlookMs > 0) meta = $"Outlook spends {(outlookMs < 100 ? "" : "about ")}{OfficeAddins.Seconds(outlookMs)} loading add-ins each time it opens";
+        if (outlookMs > 0) meta = Localization.CoreText.L(outlookMs < 100 ? "Core.Office.OutlookLoadTimeExact" : "Core.Office.OutlookLoadTimeApprox", OfficeAddins.Seconds(outlookMs));
 
         return new("office-addins", title, slow.Count > 0 ? AreaLevel.Warning : AreaLevel.Ok, headline, meta,
             ["Add-in", "App", "Loads", "Load time"], addins.Select(Row).ToList(),
-            Note: slow.Count > 0 ? "Turning an add-in off removes its buttons and features from that app. The program it belongs to stays installed." : null,
+            Note: slow.Count > 0 ? Localization.CoreText.L("Core.Office.DisableAddinNote") : null,
             PreserveRowOrder: true);
     }
 
@@ -66,7 +66,7 @@ public static class OfficeAddinReport
         var detail = new List<string> { $"Add-in ID: {a.ProgId}." };
         if (a.LoadTimesMs.Count > 0) detail.Add($"Last load times: {string.Join(", ", a.LoadTimesMs.Select(OfficeAddins.Seconds))}.");
         else if (a.Load == AddinLoad.AtStart) detail.Add($"{a.App} hasn't recorded a load time for it.");
-        if (a.KeptOn) detail.Add($"Someone chose to always keep it on, so {a.App} won't turn it off by itself when it's slow.");
+        if (a.KeptOn) detail.Add(Localization.CoreText.L("Core.Office.AddinKeptOn", a.App));
         return new(a.IsSlow ? AreaLevel.Warning : a.Load == AddinLoad.Off ? AreaLevel.Neutral : AreaLevel.Ok,
             [a.Name, a.App, loads, a.MedianMs is { } ms ? OfficeAddins.Seconds(ms) : "Not recorded"],
             SortKeys: [null, null, ((int)a.Load).ToString(CultureInfo.InvariantCulture), (a.MedianMs ?? -1).ToString("D8", CultureInfo.InvariantCulture)],
@@ -85,7 +85,7 @@ public static class OfficeAddinReport
         if (files.Files.Count == 0)
             return files.Error is null
                 ? new(id, title, AreaLevel.Ok, "None", "", [], [], EmptyText: "Outlook keeps no mail files in its usual folders on this PC.")
-                : new(id, title, AreaLevel.Neutral, "Couldn't be listed", "", [], [], EmptyText: "Outlook's data files couldn't be listed.");
+                : new(id, title, AreaLevel.Neutral, "Couldn't be listed", "", [], [], EmptyText: Localization.CoreText.L("Core.Office.FilesListFailed"));
 
         var rows = new List<AreaRow>();
         string? worst = null;
@@ -96,14 +96,14 @@ public static class OfficeAddinReport
             if (InUse(f, now))
             {
                 var limit = HardwareInventory.FormatBytes(r.DataFileLimitBytes);
-                if (f.Bytes >= r.DataFileLimitBytes * NearLimit) problem = $"Almost at Outlook's {limit} limit. When it's full, Outlook stops adding mail to it. Archive or delete old mail.";
-                else if (f is { IsArchive: true, OnNetwork: true }) problem = "It's in a network folder. Microsoft doesn't support that: it is slow and can damage the file. Move it to this PC.";
+                if (f.Bytes >= r.DataFileLimitBytes * NearLimit) problem = Localization.CoreText.L("Core.Office.FileNearLimit", limit);
+                else if (f is { IsArchive: true, OnNetwork: true }) problem = Localization.CoreText.L("Core.Office.FileOnNetwork");
                 else if (f.Bytes >= LargeMailboxBytes) problem = f.IsArchive
-                    ? "Very large. Outlook can pause while it works with it. Split it, or close it in Outlook when it isn't needed."
-                    : "Very large. Outlook can pause while it works with it. Keeping fewer months of mail offline makes it smaller.";
+                    ? Localization.CoreText.L("Core.Office.ArchiveVeryLarge")
+                    : Localization.CoreText.L("Core.Office.MailboxVeryLarge");
             }
             if (problem is not null)
-                worst ??= f is { IsArchive: true, OnNetwork: true } && f.Bytes < LargeMailboxBytes ? "Outlook archive in a network folder"
+                worst ??= f is { IsArchive: true, OnNetwork: true } && f.Bytes < LargeMailboxBytes ? Localization.CoreText.L("Core.Office.ArchiveOnNetworkHeadline")
                     : $"{(f.IsArchive ? "Outlook archive" : "Outlook mailbox copy")} is {size}";
             rows.Add(new(problem is null ? AreaLevel.Ok : AreaLevel.Warning,
                 [f.Name, f.IsArchive ? "Archive (.pst)" : "Mailbox copy (.ost)", size, f.LastWrite.ToLocalTime().ToString("d", CultureInfo.CurrentCulture)],
@@ -119,7 +119,7 @@ public static class OfficeAddinReport
     {
         const string id = "outlook-cache", title = "Outlook offline settings";
         if (!c.Cached)
-            return new(id, title, AreaLevel.Neutral, "Mail isn't kept on this PC", "Cached Exchange Mode is off", ["Setting", "Value"],
+            return new(id, title, AreaLevel.Neutral, Localization.CoreText.L("Core.Office.MailNotCached"), "Cached Exchange Mode is off", ["Setting", "Value"],
                 [new(AreaLevel.Neutral, ["Cached Exchange Mode", "Off"], Detail: "Outlook asks the mail server for everything, so it is only as fast as the connection.")]);
 
         // Outlook downloads shared folders unless told not to, so the settings alone are normal. They matter once the mailbox copy is large.
@@ -128,12 +128,12 @@ public static class OfficeAddinReport
         {
             new(AreaLevel.Ok, ["Cached Exchange Mode", "On"]),
             new(large && c.KeepsAllMail ? AreaLevel.Warning : AreaLevel.Ok, ["Mail kept offline", Window(c)],
-                Detail: c.KeepsAllMail ? "The whole mailbox is copied to this PC. In Outlook: File > Account Settings > Account Settings > Change > Mail to keep offline." : null),
+                Detail: c.KeepsAllMail ? Localization.CoreText.L("Core.Office.WholeMailboxDetail") : null),
             new(large && c.SharedFolders == true ? AreaLevel.Warning : AreaLevel.Ok, ["Download shared folders", c.SharedFolders == true ? "On" : "Off"],
-                Detail: c.SharedFolders == true ? "Other people's mailboxes this account can open are copied to this PC too. In Outlook: File > Account Settings > Account Settings > Change > More Settings > Advanced." : null),
+                Detail: c.SharedFolders == true ? Localization.CoreText.L("Core.Office.SharedFoldersDetail") : null),
         };
         if (c.HeadersOnly)
-            rows.Add(new(AreaLevel.Warning, ["Download headers only", "On (set by your organization)"], Detail: "Outlook fetches each message when it's opened, which feels slow, and search misses the text of messages."));
+            rows.Add(new(AreaLevel.Warning, ["Download headers only", "On (set by your organization)"], Detail: Localization.CoreText.L("Core.Office.HeadersOnlyDetail")));
 
         var heavy = new List<string>();
         if (large && c.KeepsAllMail) heavy.Add("the whole mailbox");

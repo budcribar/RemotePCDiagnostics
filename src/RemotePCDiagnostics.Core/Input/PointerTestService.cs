@@ -193,7 +193,7 @@ public sealed class PointerTestService : IDisposable
     /// <summary>The person says the current step doesn't work on their device.</summary>
     public void FailStep() => EndStep(PointerStepState.Failed, "The person said it doesn't work.");
 
-    private const string NoWheelReason = "A 2-button mouse has no wheel.";
+    private static string NoWheelReason => Localization.CoreText.L("Core.Input.TwoButtonNoWheel");
 
     /// <summary>The device has no middle button. On a mouse (<see cref="CanBeTwoButton"/>) that also means no wheel: Scroll is left out.</summary>
     public void SetNoMiddleButton(bool none)
@@ -209,7 +209,7 @@ public sealed class PointerTestService : IDisposable
                     Steps = _current.Steps.Select(s => s switch
                     {
                         { Step: PointerStep.Scroll, State: PointerStepState.Pending } when none => s with { State = PointerStepState.NotSupported, Reason = NoWheelReason },
-                        { Step: PointerStep.Scroll, State: PointerStepState.NotSupported, Reason: NoWheelReason } when !none => s with { State = PointerStepState.Pending, Reason = null },
+                        { Step: PointerStep.Scroll, State: PointerStepState.NotSupported } when !none && s.Reason == NoWheelReason => s with { State = PointerStepState.Pending, Reason = null },
                         _ => s,
                     }).ToList(),
                 };

@@ -85,11 +85,11 @@ public sealed record AiTokensRunIdentity(AiAcceleratorKind Accelerator, string P
     {
         static bool Same(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
         if (!Same(before.Precision, after.Precision))
-            return $"Different precision ({before.Precision} before vs {after.Precision} after), so the two can't be compared.";
+            return Localization.CoreText.L("Core.Bench.AiDiffPrecision", before.Precision, after.Precision);
         if (!Same(before.Provider, after.Provider))
-            return $"Different Windows ML provider ({before.Provider} before vs {after.Provider} after), so the two can't be compared.";
+            return Localization.CoreText.L("Core.Bench.AiDiffProvider", before.Provider, after.Provider);
         if (before.DeviceId is { } b && after.DeviceId is { } a && !Same(b, a))
-            return "Measured on a different chip before and after, so the two can't be compared.";
+            return Localization.CoreText.L("Core.Bench.AiDiffChip");
         return null;
     }
 }

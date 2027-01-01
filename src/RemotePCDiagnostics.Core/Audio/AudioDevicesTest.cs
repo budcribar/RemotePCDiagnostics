@@ -165,7 +165,7 @@ public static class AudioDevicesTest
         if (!e.IsActive)
         {
             var hint = e.IsDisplayAudio && e.State != AudioEndpointState.Disabled
-                ? "Connect a monitor or TV with speakers to this port, then check again."
+                ? Localization.CoreText.L("Core.Audio.HintConnectDisplaySpeakers")
                 : e.Reconnect;
             IReadOnlyList<AreaAction>? on = policy && e.State == AudioEndpointState.Disabled
                 ? [new AreaAction(RemediationKind.EnableAudioEndpoint, $"Turn on {e.Name}", e.Id, e.Name)]
@@ -176,7 +176,7 @@ public static class AudioDevicesTest
         if (e.Muted == true) actions.Add(new AreaAction(RemediationKind.UnmuteAudioEndpoint, "Unmute", e.Id, e.Name));
         if (e.Volume is { } v && v < (output ? LowOutputVolume : LowInputVolume))
             actions.Add(new AreaAction(RemediationKind.RaiseAudioVolume, output ? "Raise volume to 50%" : "Raise level to 80%", e.Id, e.Name));
-        var hintActive = e.IsDisplayAudio ? "Sound goes to the monitor or TV: it needs speakers, and its own volume up." : null;
+        var hintActive = e.IsDisplayAudio ? Localization.CoreText.L("Core.Audio.HintDisplayAudioActive") : null;
         return new(e.Id, e.Name, e.Flow, kind, e.State, e.IsDefault, e.Muted, e.Volume, AudioDeviceOutcome.NotTested, NotTested, Hint: hintActive,
             Actions: actions.Count > 0 ? actions : null);
     }
@@ -205,14 +205,14 @@ public static class AudioDevicesTest
             return row with
             {
                 Outcome = AudioDeviceOutcome.Failed, Result = NoSignal,
-                Hint = row.Muted == true ? "It's muted. Unmute it and record again."
-                    : row.Volume is { } v && v < LowInputVolume ? "Its level is very low. Raise it and record again."
-                    : "Nothing was picked up. Check the cable or switch on the headset, and that no other app holds the microphone.",
+                Hint = row.Muted == true ? Localization.CoreText.L("Core.Audio.HintMicMuted")
+                    : row.Volume is { } v && v < LowInputVolume ? Localization.CoreText.L("Core.Audio.HintMicLow")
+                    : Localization.CoreText.L("Core.Audio.HintMicNoSignal"),
             };
         if (level.LevelDbfs < LowLevelDbfs)
-            return row with { Outcome = AudioDeviceOutcome.Warning, Result = "Very low level", Hint = "Speak closer to the microphone, or raise its level." };
+            return row with { Outcome = AudioDeviceOutcome.Warning, Result = "Very low level", Hint = Localization.CoreText.L("Core.Audio.HintSpeakCloser") };
         if (level.Clipped)
-            return row with { Outcome = AudioDeviceOutcome.Warning, Result = "Too loud (clipping)", Hint = "Speak a little further away, or lower its level." };
+            return row with { Outcome = AudioDeviceOutcome.Warning, Result = "Too loud (clipping)", Hint = Localization.CoreText.L("Core.Audio.HintSpeakFurther") };
         return row with { Outcome = AudioDeviceOutcome.Passed, Result = "Picked up sound", Hint = null };
     }
 
@@ -223,15 +223,15 @@ public static class AudioDevicesTest
         return heard switch
         {
             SoundCheckAnswer.Both => row with { Heard = heard, Outcome = AudioDeviceOutcome.Passed, Result = mono ? "Heard (one channel)" : "Heard on both sides", Hint = null },
-            SoundCheckAnswer.OnlyLeft => row with { Heard = heard, Outcome = AudioDeviceOutcome.Failed, Result = "Only the left side was heard",
-                Hint = "The right speaker, earbud or cable may be faulty, or the balance may be set. The Sound check pane lists the balance fix." },
-            SoundCheckAnswer.OnlyRight => row with { Heard = heard, Outcome = AudioDeviceOutcome.Failed, Result = "Only the right side was heard",
-                Hint = "The left speaker, earbud or cable may be faulty, or the balance may be set. The Sound check pane lists the balance fix." },
+            SoundCheckAnswer.OnlyLeft => row with { Heard = heard, Outcome = AudioDeviceOutcome.Failed, Result = Localization.CoreText.L("Core.Audio.ResultOnlyLeft"),
+                Hint = Localization.CoreText.L("Core.Audio.HintOnlyLeft") },
+            SoundCheckAnswer.OnlyRight => row with { Heard = heard, Outcome = AudioDeviceOutcome.Failed, Result = Localization.CoreText.L("Core.Audio.ResultOnlyRight"),
+                Hint = Localization.CoreText.L("Core.Audio.HintOnlyRight") },
             _ => row with { Heard = heard, Outcome = AudioDeviceOutcome.Failed, Result = "Not heard",
-                Hint = row.Muted == true ? "It's muted. Unmute it and play again."
-                    : row.Volume is { } v && v < LowOutputVolume ? "Its volume is very low. Raise it and play again."
+                Hint = row.Muted == true ? Localization.CoreText.L("Core.Audio.HintSpeakerMuted")
+                    : row.Volume is { } v && v < LowOutputVolume ? Localization.CoreText.L("Core.Audio.HintSpeakerLow")
                     : row.Kind.StartsWith("HDMI", StringComparison.Ordinal) ? "Check the monitor or TV has speakers and its own volume is up."
-                    : "Use Can't hear sound on the Sound check pane to find the cause." },
+                    : Localization.CoreText.L("Core.Audio.HintUseCantHearSound") },
         };
     }
 
@@ -239,8 +239,8 @@ public static class AudioDevicesTest
     public static (DiagnosticStatus Status, string Message) Outcome(AudioDevicesReport r)
     {
         var testable = r.Devices.Count(d => d.Testable);
-        if (r.Devices.Count == 0) return (DiagnosticStatus.Error, r.Notice ?? "No speakers or microphones were found.");
-        if (testable == 0) return (DiagnosticStatus.Error, "No speaker or microphone is turned on and connected. Turn one on or plug one in.");
+        if (r.Devices.Count == 0) return (DiagnosticStatus.Error, r.Notice ?? Localization.CoreText.L("Core.Audio.NoDevicesFound"));
+        if (testable == 0) return (DiagnosticStatus.Error, Localization.CoreText.L("Core.Audio.NoActiveDevice"));
         var failed = r.Devices.Where(d => d.Outcome == AudioDeviceOutcome.Failed).ToList();
         var warned = r.Devices.Where(d => d.Outcome == AudioDeviceOutcome.Warning).ToList();
         var left = r.Untested;

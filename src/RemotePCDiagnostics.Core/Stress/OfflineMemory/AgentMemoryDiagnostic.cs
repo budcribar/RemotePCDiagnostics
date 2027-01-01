@@ -131,7 +131,7 @@ public static class AgentMemoryDiagnostic
                     if (saved is { Restored: false }) RestoreTestMix(bcd, saved.PreviousTestMix);
                     Delete(statePath);
                     if (IsScheduled(bcd) == true)
-                        return WindowsAgentNativeOps.Failed("Windows still has the memory test set for the next start: " + Why(removed));
+                        return WindowsAgentNativeOps.Failed(Localization.CoreText.L("Core.Stress.MemStillScheduled", Why(removed)));
                     return Answer(bcd, machine, statePath);
 
                 case "clear":
@@ -145,17 +145,17 @@ public static class AgentMemoryDiagnostic
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
         {
-            return WindowsAgentNativeOps.Failed("The memory test request couldn't be saved: " + ex.Message);
+            return WindowsAgentNativeOps.Failed(Localization.CoreText.L("Core.Stress.MemRequestSaveFailed", ex.Message));
         }
     }
 
     private static ProcessResult Schedule(IBootConfig bcd, IMemoryDiagnosticMachine machine, string statePath, OfflineMemoryMix mix, DateTimeOffset now)
     {
         if (Safe(machine.HasBootMemoryTest) == false)
-            return WindowsAgentNativeOps.Failed("This version of Windows has no boot memory test.");
+            return WindowsAgentNativeOps.Failed(Localization.CoreText.L("Core.Stress.MemNoBootTest"));
         var enumerated = bcd.Run(["/enum", MemDiagId, "/v"]);
         if (enumerated.ExitCode != 0)
-            return WindowsAgentNativeOps.Failed("This PC's boot manager has no Windows memory test: " + Why(enumerated));
+            return WindowsAgentNativeOps.Failed(Localization.CoreText.L("Core.Stress.MemNoBootManagerEntry", Why(enumerated)));
 
         // A request of ours still open keeps the test mix it found first, so cancelling puts back what was there before any of ours.
         var open = Read(statePath);
@@ -169,7 +169,7 @@ public static class AgentMemoryDiagnostic
         {
             RestoreTestMix(bcd, previous);
             Delete(statePath);
-            return WindowsAgentNativeOps.Failed($"Windows didn't take the {MixArg(mix)} test: " + Why(set));
+            return WindowsAgentNativeOps.Failed(Localization.CoreText.L("Core.Stress.MemMixRefused", MixArg(mix), Why(set)));
         }
 
         var added = bcd.Run(["/bootsequence", MemDiagId, "/addfirst"]);
@@ -177,7 +177,7 @@ public static class AgentMemoryDiagnostic
         {
             RestoreTestMix(bcd, previous);
             Delete(statePath);
-            return WindowsAgentNativeOps.Failed("Windows didn't set the memory test for the next start: " + Why(added));
+            return WindowsAgentNativeOps.Failed(Localization.CoreText.L("Core.Stress.MemScheduleFailed", Why(added)));
         }
         return Answer(bcd, machine, statePath);
     }

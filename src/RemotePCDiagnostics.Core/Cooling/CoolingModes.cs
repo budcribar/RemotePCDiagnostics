@@ -39,7 +39,7 @@ public sealed record CoolingModesAnswer(IReadOnlyList<CoolingModeGroup> Groups, 
 public sealed record CoolingModesReply(CoolingModesAnswer? Answer, string? Error, bool NoAgent = false)
 {
     public bool Ok => Answer is not null;
-    public const string TooOldText = "The Agent on this PC is too old to switch thermal modes. Update RPCD, then run the test again.";
+    public static string TooOldText => Localization.CoreText.L("Core.Cool.AgentTooOld");
 
     public static CoolingModesReply Failed(string why, bool noAgent = false) => new(null, why, noAgent);
 
@@ -130,13 +130,13 @@ public sealed class AgentCoolingModes(IReadOnlyList<IThermalModeSetting> setting
                         var ok = RestoreAll();
                         return Answer(new(ReadAll(), Restored: ok));
                     default:
-                        return new(1, "", "That isn't a thermal mode request.");
+                        return new(1, "", Localization.CoreText.L("Core.Cool.NotThermalRequest"));
                 }
             }
             catch (Exception ex) when (ex is not OutOfMemoryException)
             {
                 log.Warn($"[cooling] {string.Join(' ', action.Args())} failed: {ex}");
-                return new(1, "", "The thermal mode couldn't be read or changed: " + ex.Message.Trim());
+                return new(1, "", Localization.CoreText.L("Core.Cool.ThermalModeError", ex.Message.Trim()));
             }
         }
     }
@@ -173,7 +173,7 @@ public sealed class AgentCoolingModes(IReadOnlyList<IThermalModeSetting> setting
         if (setting?.Read() is not { } now) return new(1, "", "This PC has no such thermal setting.");
         var option = now.Options.FirstOrDefault(o => string.Equals(o.Id, id, StringComparison.OrdinalIgnoreCase));
         if (option is null) return new(1, "", $"\"{id}\" isn't a mode this setting lists.");
-        if (!Journal()) return new(1, "", "The current thermal modes couldn't be saved first, so nothing was changed.");
+        if (!Journal()) return new(1, "", Localization.CoreText.L("Core.Cool.ThermalSaveFailed"));
         var why = string.Equals(now.Current, option.Id, StringComparison.OrdinalIgnoreCase) ? null : setting.Set(option.Id);
         if (why is null) WaitToShow(setting, option.Id);
         log.Info($"[cooling] set {kind} to {option.Name} ({option.Id}): {why ?? "done"}");

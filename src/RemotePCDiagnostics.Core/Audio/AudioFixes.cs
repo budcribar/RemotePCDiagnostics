@@ -199,20 +199,20 @@ public sealed class AudioFixService(IAudioEndpointControl? control, ICapturePriv
         e.Flow == AudioFlow.Input && e.Probe == AudioProbeOutcome.TimedOut
         && state.Endpoints.Any(o => o.Flow == AudioFlow.Output && o.IsDefault && o.Probe == AudioProbeOutcome.Ok);
 
-    private const string AppsMayNeedRestart = " Apps that were playing or recording sound may need to be restarted.";
+    private static string AppsMayNeedRestart => Localization.CoreText.L("Core.Audio.FixAppsMayNeedRestart");
 
     /// <summary>The Windows Audio service fixes: start and restart through the Agent's audio_services script, the start type through the Agent too.</summary>
     private async Task<Outcome> ServicesAsync(RemediationKind kind, string actor, CancellationToken ct)
     {
-        if (agent is null) return Outcome.Fail("Windows Audio can only be started by the Agent, which isn't connected. " + ElevationService.AdminRepairHint);
+        if (agent is null) return Outcome.Fail(Localization.CoreText.L("Core.Audio.FixNeedsAgent") + ElevationService.AdminRepairHint);
         async Task<string?> Script(string verb)
         {
             var r = await agent(AgentScripts.Of(AgentScripts.AudioServices, verb), ct).ConfigureAwait(false);
             return r switch
             {
                 { ExitCode: 0 } => null,
-                null => "The Agent didn't answer in time. " + ElevationService.AdminRepairHint,
-                _ => SystemCommandRunner.AgentFailure(r) ?? (r.StdErr is { Length: > 0 } e ? e.Trim() : "The Agent couldn't change Windows Audio."),
+                null => Localization.CoreText.L("Core.Audio.FixAgentTimedOut") + ElevationService.AdminRepairHint,
+                _ => SystemCommandRunner.AgentFailure(r) ?? (r.StdErr is { Length: > 0 } e ? e.Trim() : Localization.CoreText.L("Core.Audio.FixAgentFailed")),
             };
         }
         async Task<bool?> StillNotAnswering()
@@ -231,13 +231,13 @@ public sealed class AudioFixService(IAudioEndpointControl? control, ICapturePriv
                 if (await Script(AudioServices.Restart).ConfigureAwait(false) is { } restartFailed) return Outcome.Fail(restartFailed);
                 if (await StillNotAnswering().ConfigureAwait(false) != true) return new(true, "Restarted Windows Audio." + AppsMayNeedRestart, []);
                 // Windows Audio came back but the devices still don't answer: the Endpoint Builder under it is hung too.
-                if (await Script(AudioServices.RestartAll).ConfigureAwait(false) is { } allFailed) return Outcome.Fail("Restarted Windows Audio, but the sound devices still didn't answer, and restarting the Endpoint Builder failed: " + allFailed);
+                if (await Script(AudioServices.RestartAll).ConfigureAwait(false) is { } allFailed) return Outcome.Fail(Localization.CoreText.L("Core.Audio.FixEndpointBuilderFailed", allFailed));
                 return await StillNotAnswering().ConfigureAwait(false) == true
-                    ? Outcome.Fail("Restarted Windows Audio and its Endpoint Builder, but the sound devices still don't answer. Restart the PC.")
-                    : new(true, "Restarted Windows Audio and its Endpoint Builder." + AppsMayNeedRestart, []);
+                    ? Outcome.Fail(Localization.CoreText.L("Core.Audio.FixStillNotAnswering"))
+                    : new(true, Localization.CoreText.L("Core.Audio.FixRestartedBoth") + AppsMayNeedRestart, []);
 
             case RemediationKind.SetAudioServicesAutomatic:
-                if (services is null) return Outcome.Fail("Service start-up types can't be changed in this session.");
+                if (services is null) return Outcome.Fail(Localization.CoreText.L("Core.Audio.FixServiceStartUnavailable"));
                 var records = new List<ChangeRecord>();
                 try
                 {
@@ -246,7 +246,7 @@ public sealed class AudioFixService(IAudioEndpointControl? control, ICapturePriv
                         var was = services.StartType(name);
                         if (was != "Disabled") continue;
                         services.SetStartType(name, "Automatic");
-                        if (services.StartType(name) != "Automatic") return new(false, $"Windows didn't keep {AudioServices.Label(name)} on Automatic (a policy may set it).", records);
+                        if (services.StartType(name) != "Automatic") return new(false, Localization.CoreText.L("Core.Audio.FixServiceNotKeptAuto", AudioServices.Label(name)), records);
                         records.Add(ChangeRecord.New(ChangeKind.ServiceStartType, name, was, $"{AudioServices.Label(name)} start-up type set to Automatic (was Disabled)", actor));
                     }
                 }
@@ -255,19 +255,19 @@ public sealed class AudioFixService(IAudioEndpointControl? control, ICapturePriv
                     log.Warn($"[audio-fix] start type: {ex.Message}");
                     return new(false, AdminRequiredException.MessageOr(ex, $"Windows refused the change: {ex.Message}"), records);
                 }
-                if (records.Count == 0 && services.StartType(AudioServices.AudioSrv) is null) return Outcome.Fail("Windows Audio isn't installed on this PC.");
-                var set = records.Count == 0 ? "Neither Windows Audio service was disabled." : $"Set {string.Join(" and ", records.Select(r => AudioServices.Label(r.Target)))} to Automatic.";
+                if (records.Count == 0 && services.StartType(AudioServices.AudioSrv) is null) return Outcome.Fail(Localization.CoreText.L("Core.Audio.FixNotInstalled"));
+                var set = records.Count == 0 ? Localization.CoreText.L("Core.Audio.FixNeitherDisabled") : $"Set {string.Join(" and ", records.Select(r => AudioServices.Label(r.Target)))} to Automatic.";
                 return await Script(AudioServices.Start).ConfigureAwait(false) is { } startFailed
                     ? new(false, $"{set} Starting Windows Audio failed: {startFailed}", records)
                     : new(true, $"{set} Windows Audio is running.", records);
         }
-        return Outcome.Fail("That isn't a Windows Audio fix.");
+        return Outcome.Fail(Localization.CoreText.L("Core.Audio.FixNotAudioFix"));
     }
 
     private Outcome Run(AreaAction a, string actor)
     {
         if (control is null) return Outcome.Fail("Sound devices can't be changed in this session.");
-        if (NeedsPolicyConfig(a.Kind) && !control.CanChangeSettings) return Outcome.Fail("Windows doesn't let this app change that sound setting on this PC. Use Sound settings instead.");
+        if (NeedsPolicyConfig(a.Kind) && !control.CanChangeSettings) return Outcome.Fail(Localization.CoreText.L("Core.Audio.FixPolicyBlocked"));
         ChangeRecord Rec(ChangeKind k, string target, string? prev, string label) => ChangeRecord.New(k, target, prev, label, actor);
         try
         {
@@ -278,7 +278,7 @@ public sealed class AudioFixService(IAudioEndpointControl? control, ICapturePriv
                     if (!AudioTargets.IsEndpointId(a.Target)) return Outcome.Fail("That isn't a sound device.");
                     var name = NameOf(a, a.Target);
                     var was = control.GetMute(a.Target);
-                    if (was is null) return Outcome.Fail($"Couldn't read whether {name} is muted (it may have been unplugged).");
+                    if (was is null) return Outcome.Fail(Localization.CoreText.L("Core.Audio.FixReadMuteFailed", name));
                     if (was == false) return new(true, $"{name} isn't muted.", []);
                     control.SetMute(a.Target, false);
                     if (control.GetMute(a.Target) != false) return Outcome.Fail($"{name} is still muted: something on the PC muted it again.");
@@ -290,12 +290,12 @@ public sealed class AudioFixService(IAudioEndpointControl? control, ICapturePriv
                     var name = NameOf(a, a.Target);
                     var to = AudioTargets.FlowOf(a.Target) == AudioFlow.Input ? InputLevel : OutputLevel;
                     var was = control.GetVolume(a.Target);
-                    if (was is null) return Outcome.Fail($"Couldn't read the volume of {name} (it may have been unplugged).");
+                    if (was is null) return Outcome.Fail(Localization.CoreText.L("Core.Audio.FixReadVolumeFailed", name));
                     if (was >= to) return new(true, $"{name} is already at {Pct(was.Value)}.", []);
                     control.SetVolume(a.Target, to);
                     if (control.GetVolume(a.Target) is not { } now || Math.Abs(now - to) > 0.02)
-                        return Outcome.Fail($"The volume of {name} didn't stay at {Pct(to)}: the sound driver's own app may be setting it.");
-                    return new(true, $"Raised {name} from {Pct(was.Value)} to {Pct(to)}.",
+                        return Outcome.Fail(Localization.CoreText.L("Core.Audio.FixVolumeNotKept", name, Pct(to)));
+                    return new(true, Localization.CoreText.L("Core.Audio.FixRaisedVolume", name, Pct(was.Value), Pct(to)),
                         [Rec(ChangeKind.AudioEndpoint, $"{a.Target}|{AudioTargets.Volume}", was.Value.ToString("0.000", CultureInfo.InvariantCulture), $"{name} volume raised to {Pct(to)} (was {Pct(was.Value)})")]);
                 }
                 case RemediationKind.EvenAudioBalance:
@@ -303,13 +303,13 @@ public sealed class AudioFixService(IAudioEndpointControl? control, ICapturePriv
                     if (!AudioTargets.IsEndpointId(a.Target)) return Outcome.Fail("That isn't a sound device.");
                     var name = NameOf(a, a.Target);
                     var was = control.GetChannelLevels(a.Target);
-                    if (was is null) return Outcome.Fail($"Couldn't read the left and right levels of {name}.");
+                    if (was is null) return Outcome.Fail(Localization.CoreText.L("Core.Audio.FixReadBalanceFailed", name));
                     var even = EvenLevels(was);
-                    if (even.SequenceEqual(was)) return new(true, $"Left and right are already even on {name}.", []);
+                    if (even.SequenceEqual(was)) return new(true, Localization.CoreText.L("Core.Audio.FixBalanceAlreadyEven", name), []);
                     control.SetChannelLevels(a.Target, even);
                     if (control.GetChannelLevels(a.Target) is not { } now || now.Zip(even).Any(p => Math.Abs(p.First - p.Second) > 0.02))
-                        return Outcome.Fail($"The balance of {name} didn't stay even: the sound driver's own app may be setting it.");
-                    return new(true, $"Evened out the balance of {name} (left {Pct(was[0])}, right {Pct(was[1])} before).",
+                        return Outcome.Fail(Localization.CoreText.L("Core.Audio.FixBalanceNotKept", name));
+                    return new(true, Localization.CoreText.L("Core.Audio.FixBalanceEvened", name, Pct(was[0]), Pct(was[1])),
                         [Rec(ChangeKind.AudioEndpoint, $"{a.Target}|{AudioTargets.Balance}", LevelsText(was), $"{name} balance evened out (was left {Pct(was[0])}, right {Pct(was[1])})")]);
                 }
                 case RemediationKind.SetDefaultAudioEndpoint:
@@ -328,7 +328,7 @@ public sealed class AudioFixService(IAudioEndpointControl? control, ICapturePriv
                         if (string.Equals(prev, id, StringComparison.OrdinalIgnoreCase)) continue;
                         control.SetDefault(id, role);
                         if (!string.Equals(control.GetDefault(flow, role), id, StringComparison.OrdinalIgnoreCase))
-                            return new(false, $"Windows didn't make {name} the default.", records);
+                            return new(false, Localization.CoreText.L("Core.Audio.FixNotMadeDefault", name), records);
                         records.Add(Rec(ChangeKind.AudioEndpoint, $"{id}|{AudioTargets.DefaultPrefix}{role}", prev,
                             $"{name} is the default {(flow == AudioFlow.Input ? "microphone" : "output")}{(role == AudioEndpointInfo.Communications ? " for calls" : "")}"));
                     }
@@ -352,10 +352,10 @@ public sealed class AudioFixService(IAudioEndpointControl? control, ICapturePriv
                     var name = NameOf(a, a.Target);
                     var was = control.GetFormat(a.Target);
                     var oem = control.GetOemFormat(a.Target);
-                    if (oem is null) return Outcome.Fail($"The driver of {name} doesn't say what its default format is.");
+                    if (oem is null) return Outcome.Fail(Localization.CoreText.L("Core.Audio.FixNoDefaultFormat", name));
                     if (was is not null && was.AsSpan().SequenceEqual(oem)) return new(true, $"{name} already uses the driver's default format.", []);
                     control.SetFormat(a.Target, oem);
-                    if (control.GetFormat(a.Target) is not { } now || !now.AsSpan().SequenceEqual(oem)) return Outcome.Fail($"Windows didn't keep the default format on {name}.");
+                    if (control.GetFormat(a.Target) is not { } now || !now.AsSpan().SequenceEqual(oem)) return Outcome.Fail(Localization.CoreText.L("Core.Audio.FixFormatNotKept", name));
                     var text = AudioFormatText.FromWaveFormatEx(oem);
                     return new(true, $"{name} uses the driver's default format again{(text is null ? "" : $" ({text})")}.",
                         was is null ? [] : [Rec(ChangeKind.AudioEndpoint, $"{a.Target}|{AudioTargets.Format}", Convert.ToBase64String(was),
@@ -367,18 +367,18 @@ public sealed class AudioFixService(IAudioEndpointControl? control, ICapturePriv
                     var name = NameOf(a, id);
                     var disable = rest == AudioTargets.Off;
                     var was = control.GetEnhancementsDisabled(id) ?? false;
-                    if (was == disable) return new(true, $"Audio enhancements are already {(disable ? "off" : "on")} for {name}.", []);
+                    if (was == disable) return new(true, Localization.CoreText.L(disable ? "Core.Audio.FixEnhancementsAlreadyOff" : "Core.Audio.FixEnhancementsAlreadyOn", name), []);
                     control.SetEnhancementsDisabled(id, disable);
-                    if (control.GetEnhancementsDisabled(id) != disable) return Outcome.Fail($"Windows didn't keep audio enhancements {(disable ? "off" : "on")} for {name}.");
+                    if (control.GetEnhancementsDisabled(id) != disable) return Outcome.Fail(Localization.CoreText.L(disable ? "Core.Audio.FixEnhancementsNotKeptOff" : "Core.Audio.FixEnhancementsNotKeptOn", name));
                     return new(true, $"Turned audio enhancements {(disable ? "off" : "on")} for {name}.",
                         [Rec(ChangeKind.AudioEndpoint, $"{id}|{AudioTargets.SysFx}", was ? "true" : "false", $"Audio enhancements turned {(disable ? "off" : "on")} for {name}")]);
                 }
                 case RemediationKind.UnmuteAudioSession:
                 {
-                    if (!AudioTargets.TrySplit(a.Target, out var id, out var process) || !AgentScripts.IsProcessName(process)) return Outcome.Fail("That isn't an app on a sound device.");
+                    if (!AudioTargets.TrySplit(a.Target, out var id, out var process) || !AgentScripts.IsProcessName(process)) return Outcome.Fail(Localization.CoreText.L("Core.Audio.FixNotAppOnDevice"));
                     var changed = control.SetSessionMute(id, process, false);
                     if (changed == 0) return Outcome.Fail($"{process} isn't playing sound anymore.");
-                    return new(true, $"Unmuted {process} in the Volume mixer.", [Rec(ChangeKind.AudioSession, $"{id}|{process}", "true", $"{process} unmuted in the Volume mixer")]);
+                    return new(true, Localization.CoreText.L("Core.Audio.FixUnmutedSession", process), [Rec(ChangeKind.AudioSession, $"{id}|{process}", "true", $"{process} unmuted in the Volume mixer")]);
                 }
             }
         }
@@ -398,7 +398,7 @@ public sealed class AudioFixService(IAudioEndpointControl? control, ICapturePriv
     private async Task<Outcome> AllowPrivacyAsync(string capability, string actor, CancellationToken ct)
     {
         if (!CapturePrivacy.IsCapability(capability)) return Outcome.Fail("That isn't a privacy switch this app changes.");
-        if (privacy is null) return Outcome.Fail("Privacy settings can't be changed in this session.");
+        if (privacy is null) return Outcome.Fail(Localization.CoreText.L("Core.Audio.FixPrivacyUnavailable"));
         var thing = CapturePrivacy.Thing(capability);
         var records = new List<ChangeRecord>();
         try
@@ -411,11 +411,11 @@ public sealed class AudioFixService(IAudioEndpointControl? control, ICapturePriv
                 {
                     if (agent is null) return new(false, $"{thing} access for this device needs the Agent, which isn't connected.", records);
                     var r = await agent(AgentScripts.Of(AgentScripts.CapturePrivacySet, capability, CapturePrivacy.Allow), ct).ConfigureAwait(false);
-                    if (r is not { ExitCode: 0 }) return new(false, SystemCommandRunner.AgentFailure(r) ?? $"Couldn't turn on {thing.ToLowerInvariant()} access for this device (the Agent isn't connected).", records);
+                    if (r is not { ExitCode: 0 }) return new(false, SystemCommandRunner.AgentFailure(r) ?? Localization.CoreText.L("Core.Audio.FixPrivacyAgentFailed", thing.ToLowerInvariant()), records);
                 }
                 else privacy.Write(root, capability, np, CapturePrivacy.Allow);
                 if (!string.Equals(privacy.Read(root, capability, np), CapturePrivacy.Allow, StringComparison.OrdinalIgnoreCase))
-                    return new(false, $"Windows didn't keep {CapturePrivacy.SwitchName(root, np, thing)} on (an organization policy may set it).", records);
+                    return new(false, Localization.CoreText.L("Core.Audio.FixPrivacyNotKept", CapturePrivacy.SwitchName(root, np, thing)), records);
                 records.Add(ChangeRecord.New(ChangeKind.CapturePrivacy, CapturePrivacy.JournalTarget(root, capability, np), was,
                     $"{CapturePrivacy.SwitchName(root, np, thing)} turned on", actor));
             }
@@ -437,27 +437,27 @@ public sealed class AudioFixService(IAudioEndpointControl? control, ICapturePriv
         if (c.Kind == ChangeKind.CapturePrivacy)
         {
             if (!CapturePrivacy.TryParseJournalTarget(c.Target, out var root, out var cap, out var np) || !CapturePrivacy.IsValue(c.Previous))
-                return Fail("That privacy switch wasn't recorded, so it was left as is.");
+                return Fail(Localization.CoreText.L("Core.Audio.UndoPrivacyNotRecorded"));
             var name = CapturePrivacy.SwitchName(root, np, CapturePrivacy.Thing(cap));
             if (root == RegistryRoot.LocalMachine)
             {
                 if (agent is null) return Fail("The Agent isn't connected.");
                 var r = await agent(AgentScripts.Of(AgentScripts.CapturePrivacySet, cap, c.Previous ?? ""), ct).ConfigureAwait(false);
-                return r is { ExitCode: 0 } ? Ok($"{name} put back.") : Fail(SystemCommandRunner.AgentFailure(r) ?? "Windows didn't allow putting it back.");
+                return r is { ExitCode: 0 } ? Ok($"{name} put back.") : Fail(SystemCommandRunner.AgentFailure(r) ?? Localization.CoreText.L("Core.Audio.UndoPrivacyRefused"));
             }
             if (privacy is null) return Fail("Not available.");
             privacy.Write(root, cap, np, c.Previous);
             return Ok($"{name} put back.");
         }
         if (control is null) return Fail("Sound devices can't be changed in this session.");
-        if (!AudioTargets.TrySplit(c.Target, out var id, out var what)) return Fail("The sound device wasn't recorded, so it was left as is.");
+        if (!AudioTargets.TrySplit(c.Target, out var id, out var what)) return Fail(Localization.CoreText.L("Core.Audio.UndoDeviceNotRecorded"));
         return await Task.Run(() =>
         {
             var state = control.State(id);
             if (c.Kind == ChangeKind.AudioSession)
             {
-                if (!AgentScripts.IsProcessName(what)) return Fail("The app wasn't recorded, so it was left as is.");
-                return state is null ? Gone("The sound device isn't on this PC anymore.")
+                if (!AgentScripts.IsProcessName(what)) return Fail(Localization.CoreText.L("Core.Audio.UndoAppNotRecorded"));
+                return state is null ? Gone(Localization.CoreText.L("Core.Audio.UndoDeviceGone"))
                     : control.SetSessionMute(id, what, true) > 0 ? Ok($"{what} muted again.") : Gone($"{what} isn't running anymore; nothing to mute.");
             }
             if (c.Kind != ChangeKind.AudioEndpoint) return Fail("Unknown change.");
@@ -478,11 +478,11 @@ public sealed class AudioFixService(IAudioEndpointControl? control, ICapturePriv
                     control.SetChannelLevels(id, old);
                     return Ok($"{name} balance put back.");
                 case AudioTargets.State:
-                    if (!control.CanChangeSettings) return Fail("Windows doesn't let this app change that sound setting on this PC.");
+                    if (!control.CanChangeSettings) return Fail(Localization.CoreText.L("Core.Audio.FixPolicyBlockedShort"));
                     control.SetEnabled(id, false);
                     return Ok($"{name} turned off again.");
                 case AudioTargets.Format:
-                    if (!control.CanChangeSettings) return Fail("Windows doesn't let this app change that sound setting on this PC.");
+                    if (!control.CanChangeSettings) return Fail(Localization.CoreText.L("Core.Audio.FixPolicyBlockedShort"));
                     byte[] fmt;
                     try { fmt = Convert.FromBase64String(c.Previous ?? ""); } catch (FormatException) { return Fail("The old format wasn't recorded."); }
                     if (AudioFormatText.FromWaveFormatEx(fmt) is null) return Fail("The old format wasn't recorded.");
@@ -490,20 +490,20 @@ public sealed class AudioFixService(IAudioEndpointControl? control, ICapturePriv
                     catch (Exception ex) { return Fail($"{name} doesn't accept its old format anymore ({ex.Message}); the driver's default was kept."); }
                     return Ok($"{name} back to {AudioFormatText.FromWaveFormatEx(fmt)}.");
                 case AudioTargets.SysFx:
-                    if (!control.CanChangeSettings) return Fail("Windows doesn't let this app change that sound setting on this PC.");
+                    if (!control.CanChangeSettings) return Fail(Localization.CoreText.L("Core.Audio.FixPolicyBlockedShort"));
                     control.SetEnhancementsDisabled(id, c.Previous == "true");
                     return Ok($"Audio enhancements {(c.Previous == "true" ? "off" : "on")} again for {name}.");
             }
             if (what.StartsWith(AudioTargets.DefaultPrefix, StringComparison.Ordinal) && what[AudioTargets.DefaultPrefix.Length..] is var role && AudioTargets.Roles.Contains(role))
             {
-                if (!control.CanChangeSettings) return Fail("Windows doesn't let this app change that sound setting on this PC.");
-                if (!AudioTargets.IsEndpointId(c.Previous)) return Gone("There was no default device before, so the new one was kept.");
+                if (!control.CanChangeSettings) return Fail(Localization.CoreText.L("Core.Audio.FixPolicyBlockedShort"));
+                if (!AudioTargets.IsEndpointId(c.Previous)) return Gone(Localization.CoreText.L("Core.Audio.UndoNoPrevDefault"));
                 var prevName = control.Name(c.Previous!) ?? "The previous device";
                 if (control.State(c.Previous!) != AudioEndpointState.Active) return Gone($"{prevName} isn't connected anymore, so {name} stays the default.");
                 control.SetDefault(c.Previous!, role);
                 return Ok($"{prevName} is the default again{(role == AudioEndpointInfo.Communications ? " for calls" : "")}.");
             }
-            return Fail("That sound setting wasn't recorded, so it was left as is.");
+            return Fail(Localization.CoreText.L("Core.Audio.UndoSettingNotRecorded"));
         }, ct).ConfigureAwait(false);
     }
 }

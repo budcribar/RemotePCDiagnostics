@@ -22,7 +22,7 @@ public sealed class DriveSelfTestModule(
     public static readonly TimeSpan DefaultPollEvery = TimeSpan.FromSeconds(5);
     /// <summary>Status reads in a row that may fail before a drive's test is reported as lost.</summary>
     public const int MaxFailedPolls = 6;
-    public const string NeedsAgentText = "Needs the Agent: the drive's self-test needs administrator rights, which only the Agent has. Install the Agent (or turn on Admin Repair Mode) and run it again.";
+    public static string NeedsAgentText => Localization.CoreText.L("Core.Storage.SelfTestNeedsAgent");
 
     private readonly TimeSpan _pollEvery = pollEvery ?? DefaultPollEvery;
     private readonly Func<TimeSpan, CancellationToken, Task> _delay = delay ?? ((t, c) => Task.Delay(t, c));
@@ -90,7 +90,7 @@ public sealed class DriveSelfTestModule(
             LastDrives = drives;
             if (drives.Count == 0)
             {
-                var none = "Windows reported no drives to test.";
+                var none = Localization.CoreText.L("Core.Storage.SelfTestNoDrives");
                 return new AreaReport([], none, DiagnosticStatus.Warning) { CouldNotRunReason = none };
             }
             if (!drives.Any(d => d.Supported))
@@ -104,7 +104,7 @@ public sealed class DriveSelfTestModule(
                 targets = drives.Where(d => d.Supported).ToList();
             if (targets.Count == 0)
             {
-                var none = "None of the chosen drives can run a self-test.";
+                var none = Localization.CoreText.L("Core.Storage.SelfTestNoneChosenSupported");
                 return new AreaReport(drives.Select(d => Card(d, null, kind)).ToList(), none, DiagnosticStatus.Warning) { CouldNotRunReason = none };
             }
 
@@ -274,24 +274,24 @@ public sealed class DriveSelfTestModule(
 
         if (!d.Supported)
             return new(id, d.Label, AreaLevel.Neutral, "Not supported: " + d.Unsupported, meta, columns, rows,
-                EmptyText: "The drive keeps no self-test log that Windows can read.");
+                EmptyText: Localization.CoreText.L("Core.Storage.SelfTestNoLogEmpty"));
 
         if (run is null)
         {
             var level = earlierFailure is null ? AreaLevel.Neutral : AreaLevel.Warning;
-            var headline = earlierFailure is null ? "Not tested this time" : $"Not tested this time; its log shows a failed {earlierFailure.TestName.ToLowerInvariant()} self-test at {Hours(earlierFailure)}";
-            return new(id, d.Label, level, headline, meta, columns, rows, EmptyText: "No self-test has run on this drive yet.");
+            var headline = earlierFailure is null ? "Not tested this time" : Localization.CoreText.L("Core.Storage.SelfTestEarlierFailureHeadline", earlierFailure.TestName.ToLowerInvariant(), Hours(earlierFailure));
+            return new(id, d.Label, level, headline, meta, columns, rows, EmptyText: Localization.CoreText.L("Core.Storage.SelfTestNeverRunEmpty"));
         }
 
         var what = run.FollowingOther ? "self-test (started earlier)" : Kind(kind) + " self-test";
         if (run.StartError is { } startError)
-            return new(id, d.Label, AreaLevel.Warning, $"Couldn't start the {what}: {startError}", meta, columns, rows, Note: "Run the test again; if it keeps failing, the drive's controller may not pass the command through.");
+            return new(id, d.Label, AreaLevel.Warning, $"Couldn't start the {what}: {startError}", meta, columns, rows, Note: Localization.CoreText.L("Core.Storage.SelfTestStartErrorNote"));
         if (run.Lost)
-            return new(id, d.Label, AreaLevel.Warning, run.StoppedAfter is { } after ? $"The {what} was only at {run.Now.PercentDone ?? 0}% after {FormatMinutes(after.TotalMinutes)} and was stopped" : $"The {what} didn't report finishing; run it again", meta, columns, rows,
-                Note: "Some drives stop testing themselves while they are busy. Run the test again when the PC is idle. Drive health shows whether the drive has reported any problems.")
+            return new(id, d.Label, AreaLevel.Warning, run.StoppedAfter is { } after ? Localization.CoreText.L("Core.Storage.SelfTestLostStopped", what, run.Now.PercentDone ?? 0, FormatMinutes(after.TotalMinutes)) : Localization.CoreText.L("Core.Storage.SelfTestLostNoFinish", what), meta, columns, rows,
+                Note: Localization.CoreText.L("Core.Storage.SelfTestLostNote"))
             { RunCheck = new AreaCheckLink(ModuleSlugs.DriveHealth, "Check drive health") };
         if (thisRun is null)
-            return new(id, d.Label, AreaLevel.Warning, $"The {what} ended without a result in the drive's log; run it again", meta, columns, rows);
+            return new(id, d.Label, AreaLevel.Warning, Localization.CoreText.L("Core.Storage.SelfTestNoResult", what), meta, columns, rows);
 
         var o = thisRun.Outcome;
         if (SelfTestDecoder.IsFailure(o))
@@ -299,15 +299,15 @@ public sealed class DriveSelfTestModule(
             var lba = thisRun.FailingLba is { } l ? $" at LBA {l.ToString(CultureInfo.InvariantCulture)}" : "";
             var seg = thisRun.Segment is { } sg ? $" (segment {sg})" : "";
             return new(id, d.Label, AreaLevel.Error, $"{Cap(what)} failed: {SelfTestDecoder.Describe(o).Replace("Failed: ", "").Replace("Failed ", "").ToLowerInvariant()}{seg}{lba}", meta, columns, rows,
-                Note: "The drive found a fault in itself. Back up this drive now, then replace it. Drive health shows its SMART details.")
+                Note: Localization.CoreText.L("Core.Storage.SelfTestFaultNote"))
             { RunCheck = new AreaCheckLink(ModuleSlugs.DriveHealth, "Check drive health") };
         }
         if (SelfTestDecoder.IsInterrupted(o) || o == SelfTestOutcome.Unknown)
             return new(id, d.Label, AreaLevel.Warning, $"{Cap(what)} {(o == SelfTestOutcome.Unknown ? "ended with an unknown result code" : SelfTestDecoder.Describe(o).ToLowerInvariant())}; run it again",
-                meta, columns, rows, Note: o == SelfTestOutcome.InterruptedByReset ? "A restart, sleep, or the drive being reset stops a self-test. Keep the PC on and awake while it runs." : null);
+                meta, columns, rows, Note: o == SelfTestOutcome.InterruptedByReset ? Localization.CoreText.L("Core.Storage.SelfTestInterruptedNote") : null);
         if (earlierFailure is not null)
             return new(id, d.Label, AreaLevel.Warning, $"{Cap(what)} passed, but the drive's log shows a failed {earlierFailure.TestName.ToLowerInvariant()} self-test at {Hours(earlierFailure)}",
-                meta, columns, rows, Note: "An earlier failure can mean the fault comes and goes. Back up the drive and run the extended test.")
+                meta, columns, rows, Note: Localization.CoreText.L("Core.Storage.SelfTestEarlierFailureNote"))
             { RunCheck = new AreaCheckLink(ModuleSlugs.DriveHealth, "Check drive health") };
         return new(id, d.Label, AreaLevel.Ok, $"{Cap(what)} passed: completed without error", meta, columns, rows);
     }

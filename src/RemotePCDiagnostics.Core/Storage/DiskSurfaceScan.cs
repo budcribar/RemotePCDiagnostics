@@ -466,7 +466,7 @@ public sealed class DiskSurfaceScanner(IDiskBlockDevice device, DiskScanOptions 
 
     private void Gone(int error)
     {
-        lock (_gate) _error = $"The disk stopped answering ({DiskReadErrors.Text(error)}, error {error}).";
+        lock (_gate) _error = Localization.CoreText.L("Core.Storage.DiskStoppedAnswering", DiskReadErrors.Text(error), error);
     }
 
     private (int Error, double Ms) Timed(long offset, int length)

@@ -49,7 +49,7 @@ public sealed class PhysicalInputGate : IDisposable
     /// <summary>Input is checked against Windows' hardware input.</summary>
     public bool Verified => _monitor is { UnavailableReason: null };
 
-    public string? UnverifiedReason => _monitor is null ? "Input can't be checked on this computer." : _monitor.UnavailableReason;
+    public string? UnverifiedReason => _monitor is null ? Localization.CoreText.L("Core.Input.CantCheckHere") : _monitor.UnavailableReason;
 
     /// <summary>A remote session is connected. Without verification, input then never counts.</summary>
     public bool RemoteSessionActive { get; set; }

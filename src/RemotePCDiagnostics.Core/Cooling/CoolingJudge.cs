@@ -91,11 +91,11 @@ public static class CoolingJudge
         var columns = new[] { "Measure", "Value" };
         var limit = Limit(tjMax, r);
         var temps = idle.Where(s => s.CpuC is not null).ToList();
-        var basis = tjMax is { } tj ? $"Tj max {C(tj)} reported by the CPU" : $"Tj max not reported, {C(r.DefaultTjMaxC)} assumed";
-        var meta = $"Limit {C(limit)} ({basis}) · low load is under {Pct(r.LowLoadPercent)}";
+        var basis = tjMax is { } tj ? Localization.CoreText.L("Core.Cool.TjMaxReported", C(tj)) : Localization.CoreText.L("Core.Cool.TjMaxAssumed", C(r.DefaultTjMaxC));
+        var meta = Localization.CoreText.L("Core.Cool.IdleMeta", C(limit), basis, Pct(r.LowLoadPercent));
         if (temps.Count == 0)
-            return new(IdleCard, title, AreaLevel.Neutral, "Not supported: this PC reports no CPU temperature", meta, columns, [],
-                EmptyText: "Without a CPU temperature the heat at low load can't be judged.");
+            return new(IdleCard, title, AreaLevel.Neutral, Localization.CoreText.L("Core.Cool.NoCpuTempHeadline"), meta, columns, [],
+                EmptyText: Localization.CoreText.L("Core.Cool.NoCpuTempEmpty"));
 
         var low = temps.Where(s => LowLoad(s, r)).ToList();
         var typical = Median(low.Select(s => s.CpuC!.Value));
@@ -112,18 +112,18 @@ public static class CoolingJudge
             Row(AreaLevel.Neutral, "Watched for", Secs(idle.Count * r.SampleEvery.TotalSeconds)),
         };
         if (approximate) rows.Add(Row(AreaLevel.Neutral, "Temperature source", Localization.OsTerminology.Adapt("Windows thermal zone (an estimate)")));
-        var note = approximate ? Localization.OsTerminology.Adapt("The CPU temperature is Windows' thermal zone estimate, which can read a few degrees off the chip.") : null;
+        var note = approximate ? Localization.CoreText.L("Core.Cool.ThermalZoneNote") : null;
 
         if (hotFor >= r.HotForSeconds)
-            return new(IdleCard, title, AreaLevel.Error, $"Hot at low load: above {C(limit)} for {Secs(hotFor)} while the CPU was under {Pct(r.LowLoadPercent)} busy (hottest {C(hottest)})",
-                meta, columns, rows, Note: "A CPU this hot without work points to cooling: blocked vents, dust in the fan or heatsink, a fan that doesn't spin, or dried thermal paste.");
+            return new(IdleCard, title, AreaLevel.Error, Localization.CoreText.L("Core.Cool.HotAtLowLoad", C(limit), Secs(hotFor), Pct(r.LowLoadPercent), C(hottest)),
+                meta, columns, rows, Note: Localization.CoreText.L("Core.Cool.HotAtLowLoadNote"));
         if (typical is null)
-            return new(IdleCard, title, AreaLevel.Warning, $"Too busy to judge: the CPU stayed busy the whole time (average {Pct(avgLoad)}), so its low-load heat couldn't be judged; close other apps and run it again",
+            return new(IdleCard, title, AreaLevel.Warning, Localization.CoreText.L("Core.Cool.TooBusyToJudge", Pct(avgLoad)),
                 meta, columns, rows, Note: note);
         if (hotSamples > 0 || typical >= limit - r.WarmMarginC)
-            return new(IdleCard, title, AreaLevel.Warning, $"Runs warm at low load: typically {C(typical.Value)}, limit {C(limit)}" + (hotSamples > 0 ? $"; above it for {Secs(hotFor)}" : ""),
-                meta, columns, rows, Note: note ?? "Check that the vents aren't blocked and the PC isn't on a soft surface.");
-        return new(IdleCard, title, AreaLevel.Ok, $"Passed: typically {C(typical.Value)} at low load (limit {C(limit)})", meta, columns, rows, Note: note);
+            return new(IdleCard, title, AreaLevel.Warning, Localization.CoreText.L("Core.Cool.WarmAtLowLoad", C(typical.Value), C(limit)) + (hotSamples > 0 ? $"; above it for {Secs(hotFor)}" : ""),
+                meta, columns, rows, Note: note ?? Localization.CoreText.L("Core.Cool.WarmAtLowLoadNote"));
+        return new(IdleCard, title, AreaLevel.Ok, Localization.CoreText.L("Core.Cool.IdlePassed", C(typical.Value), C(limit)), meta, columns, rows, Note: note);
     }
 
     /// <summary>Fan response: did the fans speed up and the temperature level off under load.</summary>
@@ -162,47 +162,47 @@ public static class CoolingJudge
         if (peakFan is not { } loadPeakFan)
         {
             if (stoppedAtC is { } stopNoFan)
-                return new(FansCard, title, AreaLevel.Warning, $"Runs hot under load: the CPU reached {C(stopNoFan)} and the load was stopped early (no fan readings were reported)",
-                    meta, columns, rows, Note: "The cooling couldn't keep up with a full load. Clean the vents and heatsink, check the thermal paste, and listen for the fan.");
+                return new(FansCard, title, AreaLevel.Warning, Localization.CoreText.L("Core.Cool.LoadHotNoFan", C(stopNoFan)),
+                    meta, columns, rows, Note: Localization.CoreText.L("Core.Cool.LoadHotNoFanNote"));
             // Many laptops (ARM ones especially) don't report fan speed at all: that's a missing sensor, not a cooling fault.
-            return new(FansCard, title, AreaLevel.Neutral, $"No fan readings: this PC reports no fan speed, so the fan response can't be checked ({heat})",
-                meta, columns, rows, Note: "Listen for the fan getting louder under load, or check it in the maker's own tool or BIOS.");
+            return new(FansCard, title, AreaLevel.Neutral, Localization.CoreText.L("Core.Cool.NoFanReadings", heat),
+                meta, columns, rows, Note: Localization.CoreText.L("Core.Cool.NoFanReadingsNote"));
         }
 
         var allZero = loadFans.All(v => v <= 0);
         if (allZero && ((climbed && hotEnoughForFan) || !hasTemp))
-            return new(FansCard, title, AreaLevel.Error, $"Fan not responding: it read 0 RPM the whole time while {heat}", meta, columns, rows,
-                Note: "The fan may be stuck, unplugged or failed. Check it spins; a laptop that runs without its fan will slow down and can shut down hot.");
+            return new(FansCard, title, AreaLevel.Error, Localization.CoreText.L("Core.Cool.FanZeroRpm", heat), meta, columns, rows,
+                Note: Localization.CoreText.L("Core.Cool.FanZeroRpmNote"));
         if (idleFan is not { } idleRpm)
         {
             if (stoppedAtC is { } stopNoIdle)
-                return new(FansCard, title, AreaLevel.Warning, $"Runs hot under load: fans reached {Rpm(loadPeakFan)} (no low-load fan reading to compare), but the CPU reached {C(stopNoIdle)} and the load was stopped early",
-                    meta, columns, rows, Note: "The cooling couldn't keep up with a full load. Clean the vents and heatsink; check the thermal paste.");
-            return new(FansCard, title, AreaLevel.Warning, $"No low-load fan reading: fans reached {Rpm(loadPeakFan)} under load ({heat}), so the fan rise couldn't be checked",
+                return new(FansCard, title, AreaLevel.Warning, Localization.CoreText.L("Core.Cool.LoadHotNoIdleFan", Rpm(loadPeakFan), C(stopNoIdle)),
+                    meta, columns, rows, Note: Localization.CoreText.L("Core.Cool.LoadHotCleanNote"));
+            return new(FansCard, title, AreaLevel.Warning, Localization.CoreText.L("Core.Cool.NoIdleFanReading", Rpm(loadPeakFan), heat),
                 meta, columns, rows);
         }
 
         var rose = idleRpm <= 0 ? loadPeakFan > 0 : loadPeakFan >= idleRpm * r.FanRiseRatio;
         if (!rose && climbed && hotEnoughForFan)
-            return new(FansCard, title, AreaLevel.Error, $"Fan not responding: it stayed at about {Rpm(loadPeakFan)} while {heat}", meta, columns, rows,
-                Note: "The fan didn't speed up for the heat. It may be failing, or the PC's fan control isn't working. Check the maker's BIOS fan settings, then the fan.");
+            return new(FansCard, title, AreaLevel.Error, Localization.CoreText.L("Core.Cool.FanFlatHot", Rpm(loadPeakFan), heat), meta, columns, rows,
+                Note: Localization.CoreText.L("Core.Cool.FanFlatHotNote"));
         if (!rose && !hasTemp)
-            return new(FansCard, title, AreaLevel.Warning, $"Fans didn't speed up: about {Rpm(loadPeakFan)} under load, and no CPU temperature was readable to compare", meta, columns, rows);
+            return new(FansCard, title, AreaLevel.Warning, Localization.CoreText.L("Core.Cool.FanFlatNoTemp", Rpm(loadPeakFan)), meta, columns, rows);
         if (!rose)
         {
             if (stoppedAtC is { } stopFlat)
-                return new(FansCard, title, AreaLevel.Warning, $"Runs hot under load: the CPU reached {C(stopFlat)} and the load was stopped early (fan stayed at about {Rpm(loadPeakFan)})",
-                    meta, columns, rows, Note: "The cooling couldn't keep up with a full load. Clean the vents and heatsink; check the thermal paste.");
-            return new(FansCard, title, AreaLevel.Ok, $"Passed: {heat}, little enough that the fans didn't need to speed up", meta, columns, rows);
+                return new(FansCard, title, AreaLevel.Warning, Localization.CoreText.L("Core.Cool.LoadHotFanFlat", C(stopFlat), Rpm(loadPeakFan)),
+                    meta, columns, rows, Note: Localization.CoreText.L("Core.Cool.LoadHotCleanNote"));
+            return new(FansCard, title, AreaLevel.Ok, Localization.CoreText.L("Core.Cool.FanPassedCool", heat), meta, columns, rows);
         }
 
         var fanText = idleRpm > 0 ? $"fans rose from {Rpm(idleRpm)} to {Rpm(loadPeakFan)}" : $"fans started and reached {Rpm(loadPeakFan)}";
         if (stoppedAtC is { } s2)
-            return new(FansCard, title, AreaLevel.Warning, $"Runs hot under load: {fanText}, but the CPU reached {C(s2)} and the load was stopped early", meta, columns, rows,
-                Note: "The fans respond, but the cooling can't keep up with a full load. Clean the vents and heatsink; check the thermal paste.");
+            return new(FansCard, title, AreaLevel.Warning, Localization.CoreText.L("Core.Cool.LoadHotFanResponded", fanText, C(s2)), meta, columns, rows,
+                Note: Localization.CoreText.L("Core.Cool.LoadHotFanRespondedNote"));
         if (endRise is { } rise && rise > r.SettledRiseC && climbed)
-            return new(FansCard, title, AreaLevel.Warning, $"Still heating: {fanText}, but the CPU hadn't leveled off by the end of the load (+{rise.ToString("0.#", CultureInfo.InvariantCulture)} °C in the last {Secs(r.SettleSeconds)})",
-                meta, columns, rows, Note: "Healthy cooling levels the temperature off within a minute or so of full load.");
+            return new(FansCard, title, AreaLevel.Warning, Localization.CoreText.L("Core.Cool.StillHeating", fanText, rise.ToString("0.#", CultureInfo.InvariantCulture), Secs(r.SettleSeconds)),
+                meta, columns, rows, Note: Localization.CoreText.L("Core.Cool.StillHeatingNote"));
         var levelText = double.IsNaN(peakTemp) ? "" : $" and the CPU leveled off at {C(peakTemp)}";
         return new(FansCard, title, AreaLevel.Ok, $"Passed: {fanText}{levelText}", meta, columns, rows);
     }
@@ -210,10 +210,10 @@ public static class CoolingJudge
     /// <summary>The maker's fan control: no maker this app knows lets Windows apps set fan speeds, so it is reported, not run.</summary>
     public static AreaCard FanControl(string? maker) =>
         new(FanControlCard, "Fan speed control", AreaLevel.Neutral,
-            Localization.OsTerminology.Adapt($"Not supported: {(maker is { Length: > 0 } ? maker + " doesn't" : "this PC's maker doesn't")} let Windows apps set the fan speed, so the 20% to 100% steps weren't run"),
-            "Fan steps need the maker's fan control", ["Measure", "Value"], [], EmptyText: "Fan response under load shows how the fans follow the heat on their own.");
+            Localization.CoreText.L("Core.Cool.FanControlNotSupported", maker is { Length: > 0 } ? maker : "this PC's maker"),
+            "Fan steps need the maker's fan control", ["Measure", "Value"], [], EmptyText: Localization.CoreText.L("Core.Cool.FanControlEmpty"));
 
-    private const string NoSwitchNote = "This PC has no fans-at-max switch that Windows apps can use. That says nothing about the fans themselves: Fan response under load shows how they follow the heat.";
+    private static string NoSwitchNote => Localization.CoreText.L("Core.Cool.NoFanMaxSwitchNote");
 
     /// <summary>
     /// The maker's "fans at max" switch (HP Omen and Victus), run with the CPU idle after the cool-down: the fans should speed up well past
@@ -235,20 +235,20 @@ public static class CoolingJudge
         double? peak = maxFans.Count == 0 ? null : maxFans.Max();
         var rows = new List<AreaRow>
         {
-            Row(readBack ? AreaLevel.Ok : AreaLevel.Neutral, setting, readBack ? "Set and read back" : "Didn't read back as set: stays automatic"),
+            Row(readBack ? AreaLevel.Ok : AreaLevel.Neutral, setting, readBack ? "Set and read back" : Localization.CoreText.L("Core.Cool.StaysAutomatic")),
             Row(AreaLevel.Neutral, "Fan speed before", baseline is { } b ? Rpm(b) : "Not reported"),
             Row(AreaLevel.Neutral, "Fastest fan speed at max", peak is { } p ? Rpm(p) : "Not reported"),
         };
         if (loadPeakFan is { } lp) rows.Add(Row(AreaLevel.Neutral, "Fastest under full CPU load", Rpm(lp)));
         if (!readBack)
-            return new(FanControlCard, title, AreaLevel.Neutral, "Not switchable here: HP's BIOS takes the fans-at-max request but stays on automatic", meta, columns, rows,
+            return new(FanControlCard, title, AreaLevel.Neutral, Localization.CoreText.L("Core.Cool.HpFanMaxNotSwitchable"), meta, columns, rows,
                 Note: NoSwitchNote);
         if (peak is not { } top)
-            return new(FanControlCard, title, AreaLevel.Ok, "Passed: the fans were set to max and back (this PC reports no fan speed, so listen for them getting louder)", meta, columns, rows);
+            return new(FanControlCard, title, AreaLevel.Ok, Localization.CoreText.L("Core.Cool.FanMaxPassedNoRpm"), meta, columns, rows);
         if (baseline is { } b0 && b0 > 0 ? top >= b0 * r.FanRiseRatio : top > 0)
-            return new(FanControlCard, title, AreaLevel.Ok, baseline is { } b1 ? $"Passed: fans went from {Rpm(b1)} to {Rpm(top)} at max" : $"Passed: fans reached {Rpm(top)} at max", meta, columns, rows);
-        return new(FanControlCard, title, AreaLevel.Warning, $"Fans didn't speed up at max: about {Rpm(top)}{(baseline is { } b2 ? $", from {Rpm(b2)}" : "")}", meta, columns, rows,
-            Note: "Set to full speed, the fans should get much faster and louder. Check the fans aren't blocked or failing, and that OMEN Gaming Hub isn't overriding them.");
+            return new(FanControlCard, title, AreaLevel.Ok, baseline is { } b1 ? Localization.CoreText.L("Core.Cool.FanMaxPassedFromTo", Rpm(b1), Rpm(top)) : Localization.CoreText.L("Core.Cool.FanMaxPassedReached", Rpm(top)), meta, columns, rows);
+        return new(FanControlCard, title, AreaLevel.Warning, Localization.CoreText.L("Core.Cool.FanMaxDidNotSpeedUp", Rpm(top), baseline is { } b2 ? $", from {Rpm(b2)}" : ""), meta, columns, rows,
+            Note: Localization.CoreText.L("Core.Cool.FanMaxDidNotSpeedUpNote"));
     }
 
     /// <summary>The temperature-and-load chart's points, one per <see cref="CoolingRules.ChartEverySeconds"/> (widened when needed to fit <see cref="AreaReportExport.MaxRowsPerCard"/>).</summary>
@@ -274,7 +274,7 @@ public static class CoolingJudge
         var hottest = samples.Where(s => s.CpuC is not null).Select(s => s.CpuC!.Value).DefaultIfEmpty(double.NaN).Max();
         return new(SamplesCard, "Temperature and load", AreaLevel.Neutral,
             double.IsNaN(hottest) ? $"No CPU temperature: {samples.Count} samples" : $"Hottest {C(hottest)}: {samples.Count} samples",
-            $"One row every {stride} s: CPU °C, CPU load %, fastest fan RPM", ["Seconds", "Phase", "CPU °C", "CPU load %", "Fan RPM"], rows,
+            Localization.CoreText.L("Core.Cool.SamplesMeta", stride), ["Seconds", "Phase", "CPU °C", "CPU load %", "Fan RPM"], rows,
             PreserveRowOrder: true);
     }
 

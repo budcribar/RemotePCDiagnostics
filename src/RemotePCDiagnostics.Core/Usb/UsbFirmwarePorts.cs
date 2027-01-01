@@ -68,14 +68,14 @@ public static class UsbFirmwarePorts
         var manufacturer = reg.Rows?.Select(r => r.Str("SystemManufacturer")).FirstOrDefault(s => s.Length > 0);
         var maker = Maker(manufacturer);
         if (maker is null)
-            return new(null, [], manufacturer is null ? "The PC maker couldn't be read." : $"Reading BIOS settings isn't supported on {manufacturer.Trim()} PCs (only HP, Lenovo and Dell).");
+            return new(null, [], manufacturer is null ? Localization.CoreText.L("Core.Usb.BiosMakerUnreadable") : Localization.CoreText.L("Core.Usb.BiosUnsupportedMaker", manufacturer.Trim()));
         var (ns, sql) = maker switch { "HP" => (HpNamespace, HpSql), "Lenovo" => (LenovoNamespace, LenovoSql), _ => (DellNamespace, DellSql) };
         var q = await wmi.QueryAsync(ns, sql, ct).ConfigureAwait(false);
         if (!q.Success)
         {
             var needsAgent = q.Error?.Contains(AgentWmiSource.NotConnected, StringComparison.Ordinal) == true
                 || q.Error?.Contains("Access denied", StringComparison.OrdinalIgnoreCase) == true;
-            return new(maker, [], needsAgent ? "Needs the Agent: BIOS settings can only be read with administrator rights."
+            return new(maker, [], needsAgent ? Localization.CoreText.L("Core.Usb.BiosNeedsAgent")
                 : $"{maker}'s BIOS settings couldn't be read: {q.Error}", needsAgent);
         }
         var settings = maker switch

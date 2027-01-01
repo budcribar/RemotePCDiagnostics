@@ -37,21 +37,21 @@ public static class SelfTestDecoder
 
         if (BusReason(bus) is { } busWhy) return Unsupported(busWhy);
         if (protocol == SelfTestProtocol.None)
-            return Unsupported(a.Error is { Length: > 0 } e ? "The drive couldn't be asked for a self-test: " + e : Localization.CoreText.L("SelfTest.ConnectionBlocks"), a.Error);
+            return Unsupported(a.Error is { Length: > 0 } e ? Localization.CoreText.L("Core.Storage.SelfTestCantAsk", e) : Localization.CoreText.L("SelfTest.ConnectionBlocks"), a.Error);
         return protocol == SelfTestProtocol.Ata ? DecodeAta(a, model, bus) : DecodeNvme(a, model, bus);
     }
 
     /// <summary>Why a drive on <paramref name="bus"/> can't run a self-test from Windows, or null when its bus can.</summary>
     public static string? BusReason(string bus) => bus.ToLowerInvariant() switch
     {
-        "usb" => "The drive is connected over USB: the USB bridge doesn't pass the drive's self-test commands through. Connect it internally (SATA or M.2) to test it.",
-        "raid" => "The drive is behind a RAID controller (or Intel RST in RAID mode), which doesn't pass self-test commands to the drive. Use the RAID vendor's tool.",
-        "virtual" or "filebackedvirtual" => "This is a virtual disk (a VHD or a virtual machine's disk), which has no self-test.",
-        "spaces" => "This is a Storage Spaces virtual disk. Test the physical drives in the pool instead.",
-        "iscsi" or "fibre" or "fibrechannel" => "This is a network or SAN disk; test it from the storage system.",
+        "usb" => Localization.CoreText.L("Core.Storage.SelfTestBusUsb"),
+        "raid" => Localization.CoreText.L("Core.Storage.SelfTestBusRaid"),
+        "virtual" or "filebackedvirtual" => Localization.CoreText.L("Core.Storage.SelfTestBusVirtual"),
+        "spaces" => Localization.CoreText.L("Core.Storage.SelfTestBusSpaces"),
+        "iscsi" or "fibre" or "fibrechannel" => Localization.CoreText.L("Core.Storage.SelfTestBusNetwork"),
         "sd" or "mmc" => Localization.CoreText.L("SelfTest.MemoryCard"),
         "1394" or "ssa" => Localization.CoreText.L("SelfTest.ConnectionBlocks"),
-        "ufs" => "UFS storage has no ATA or NVMe self-test that Windows passes through.",
+        "ufs" => Localization.CoreText.L("Core.Storage.SelfTestBusUfs"),
         _ => null,
     };
 
@@ -91,7 +91,7 @@ public static class SelfTestDecoder
         var page = Bytes(a.SelfTestLog, NvmeLogBytes);
         if (page is null)
             return new(a.Disk, model, bus, SelfTestProtocol.Nvme,
-                "Windows didn't return the drive's self-test log" + (a.Error is { Length: > 0 } e2 ? $" ({e2})" : "") + ". Windows 10 version 1903 or later is needed.",
+                Localization.CoreText.L("Core.Storage.SelfTestNoNvmeLog", a.Error is { Length: > 0 } e2 ? $" ({e2})" : ""),
                 null, null, null, null, [], ReadError: a.Error);
         var current = (page[0] & 0x0F) switch { 1 => SelfTestKind.Short, 2 => SelfTestKind.Extended, 0 => (SelfTestKind?)null, _ => null };
         var running = (page[0] & 0x0F) != 0;
@@ -199,15 +199,15 @@ public static class SelfTestDecoder
         SelfTestOutcome.Passed => "Completed without error",
         SelfTestOutcome.InProgress => "In progress",
         SelfTestOutcome.AbortedByHost => "Aborted by an abort command",
-        SelfTestOutcome.InterruptedByReset => "Interrupted by a reset or restart",
+        SelfTestOutcome.InterruptedByReset => Localization.CoreText.L("Core.Storage.SelfTestDescInterruptedReset"),
         SelfTestOutcome.AbortedOther => "Aborted before it finished",
         SelfTestOutcome.FatalError => "Fatal or unknown error",
-        SelfTestOutcome.FailedUnknownElement => "Failed (the drive didn't say which part)",
+        SelfTestOutcome.FailedUnknownElement => Localization.CoreText.L("Core.Storage.SelfTestDescFailedUnknown"),
         SelfTestOutcome.FailedElectrical => "Failed: electrical element",
         SelfTestOutcome.FailedServo => "Failed: servo or seek element",
         SelfTestOutcome.FailedRead => "Failed: read element",
         SelfTestOutcome.FailedHandlingDamage => "Failed: handling damage",
-        SelfTestOutcome.FailedSegment => "Failed: one or more test segments",
+        SelfTestOutcome.FailedSegment => Localization.CoreText.L("Core.Storage.SelfTestDescFailedSegment"),
         _ => "Unknown result code",
     };
 

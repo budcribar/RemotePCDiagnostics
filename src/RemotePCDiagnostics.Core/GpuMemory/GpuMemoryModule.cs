@@ -167,7 +167,7 @@ public sealed class GpuMemoryModule(
             }
             catch (Exception ex)
             {
-                var why = "The graphics chips couldn't be listed: " + ex.Message;
+                var why = Localization.CoreText.L("Core.GpuMem.ListFailed", ex.Message);
                 LogWarn("GPU memory: " + why);
                 return new AreaReport([], why, DiagnosticStatus.Error) { CouldNotRunReason = why };
             }
@@ -178,8 +178,8 @@ public sealed class GpuMemoryModule(
             {
                 // Windows names the Basic Render Driver; Linux has no such adapter, so the reason is the missing driver instead.
                 var why = Localization.OsTerminology.IsNonWindows
-                    ? "Not supported: no graphics chip with a usable driver was found. Install or update the graphics driver and try again."
-                    : "Not supported: Windows made no graphics chip available to this app (Basic Render Driver or Remote Desktop only)";
+                    ? Localization.CoreText.L("Core.GpuMem.NotSupportedNonWin")
+                    : Localization.CoreText.L("Core.GpuMem.NotSupportedWin");
                 return new AreaReport([], why, DiagnosticStatus.Warning) { NotOnThisPc = true };
             }
 
@@ -293,7 +293,7 @@ public sealed class GpuMemoryModule(
             ],
         };
         if (results.All(r => r.Outcome == GpuMemoryOutcome.CouldNotRun))
-            return report with { Status = DiagnosticStatus.Error, CouldNotRunReason = "No graphics chip could be tested: " + string.Join(" · ", results.Select(r => $"{r.Adapter.Name}: {r.Reason}")) };
+            return report with { Status = DiagnosticStatus.Error, CouldNotRunReason = Localization.CoreText.L("Core.GpuMem.NoneTested", string.Join(" · ", results.Select(r => $"{r.Adapter.Name}: {r.Reason}"))) };
         return report;
     }
 
@@ -312,12 +312,12 @@ public sealed class GpuMemoryModule(
         return r.Outcome switch
         {
             GpuMemoryOutcome.Passed when r.TestedFraction < GpuMemoryPlan.WarnBelowFraction =>
-                $"No errors, but only {tested} ({share} of {Mb(r.MemoryBytes)}) could be tested; close other apps and games and run it again",
+                Localization.CoreText.L("Core.GpuMem.PartialTested", tested, share, Mb(r.MemoryBytes)),
             GpuMemoryOutcome.Passed => $"Passed: {tested} ({share}) tested, {Plural(r.Passes, "pass", "passes")}, no errors",
             GpuMemoryOutcome.ErrorsFound => $"Failed: {Plural((int)Math.Min(r.Errors, int.MaxValue), "wrong value")} in {tested} of graphics memory",
-            GpuMemoryOutcome.DriverReset => "Failed: the graphics driver stopped responding during the test (device removed)",
-            GpuMemoryOutcome.Hung => "Failed: the graphics chip stopped responding during the test",
-            GpuMemoryOutcome.Overheated => $"Stopped early: the PC got too hot ({Plural(r.Passes, "pass", "passes")} finished, no errors so far)",
+            GpuMemoryOutcome.DriverReset => Localization.CoreText.L("Core.GpuMem.DriverResetHeadline"),
+            GpuMemoryOutcome.Hung => Localization.CoreText.L("Core.GpuMem.HungHeadline"),
+            GpuMemoryOutcome.Overheated => Localization.CoreText.L("Core.GpuMem.OverheatedHeadline", Plural(r.Passes, "pass", "passes")),
             GpuMemoryOutcome.Cancelled => "Cancelled",
             GpuMemoryOutcome.NotSupported => "Not supported: " + r.Reason,
             _ => "Couldn't test: " + r.Reason,
@@ -340,14 +340,13 @@ public sealed class GpuMemoryModule(
         {
             GpuMemoryOutcome.ErrorsFound => Localization.CoreText.L("GpuMemory.ErrorsFound")
                 + (r.Errors > r.FirstErrors.Count ? " " + Localization.CoreText.L("GpuMemory.FirstErrorsListed", r.FirstErrors.Count) : ""),
-            GpuMemoryOutcome.DriverReset => $"Windows reset the graphics driver while its memory was being tested ({r.Reason}). Update the graphics driver and run it again; "
-                + "if it keeps happening, the graphics hardware may be faulty. Crashes & unexpected restarts shows the driver resets Windows logged.",
-            GpuMemoryOutcome.Hung => "A test step never finished. Restart the PC, update the graphics driver and run it again.",
-            GpuMemoryOutcome.Overheated => "The test stopped to protect the PC. Check that the fans spin and the vents aren't blocked, then run it again.",
+            GpuMemoryOutcome.DriverReset => Localization.CoreText.L("Core.GpuMem.DriverResetNote", r.Reason),
+            GpuMemoryOutcome.Hung => Localization.CoreText.L("Core.GpuMem.HungNote"),
+            GpuMemoryOutcome.Overheated => Localization.CoreText.L("Core.GpuMem.OverheatedNote"),
             _ => null,
         };
         var card = new AreaCard(id, r.Adapter.Name, level, Headline(r), meta, columns, rows,
-            EmptyText: r.Outcome == GpuMemoryOutcome.Passed ? "Every value read back matched what was written." : "No wrong values were found.", Note: note, PreserveRowOrder: true);
+            EmptyText: r.Outcome == GpuMemoryOutcome.Passed ? Localization.CoreText.L("Core.GpuMem.PassedEmpty") : "No wrong values were found.", Note: note, PreserveRowOrder: true);
         return r.Outcome is GpuMemoryOutcome.DriverReset or GpuMemoryOutcome.Hung
             ? card with { RunCheck = new AreaCheckLink(ModuleSlugs.Crashes, "Check graphics driver crashes") }
             : card;
@@ -357,7 +356,7 @@ public sealed class GpuMemoryModule(
     {
         var parts = new List<string>
         {
-            r.Adapter.Integrated ? $"Built-in graphics (shares the PC's memory, up to {Mb(r.MemoryBytes)} tested)" : $"{Mb(r.MemoryBytes)} dedicated memory",
+            r.Adapter.Integrated ? Localization.CoreText.L("Core.GpuMem.IntegratedMeta", Mb(r.MemoryBytes)) : $"{Mb(r.MemoryBytes)} dedicated memory",
             $"{Kind(r.Mode)} test",
         };
         if (r.TestedBytes > 0) parts.Add($"{Mb(r.TestedBytes)} tested in {Plural(r.Blocks, "block")}");

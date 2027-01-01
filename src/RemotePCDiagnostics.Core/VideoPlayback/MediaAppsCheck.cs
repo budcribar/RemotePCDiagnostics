@@ -95,9 +95,7 @@ public sealed class MediaAppsCheck(IVideoPlaybackSource source, IStressClock? cl
         var own = known?.Advice ?? MediaAppCatalog.GenericAdvice;
         if (!noAv1Decoder || known?.Browser != true) return own;
         var decodes = hardwareDecodeFormats is { Count: > 0 } f ? $" (it decodes {MediaAppCatalog.JoinAnd(f)})" : "";
-        return $"This graphics chip can't decode AV1{decodes}, and YouTube and many other sites send AV1, so the browser decodes it on the processor "
-            + "even with graphics acceleration on. To move it to the chip, block AV1 with a browser extension such as enhanced-h264ify and reload "
-            + $"the video. If that doesn't help: {own}";
+        return Localization.CoreText.L("Core.Video.NoAv1Advice", decodes, own);
     }
 
     public static MediaAppVerdict Verdict(bool playing, bool videoApp, double cpuPercentOfCore, double decodePercent, bool enginesAvailable) =>
@@ -117,40 +115,38 @@ public sealed record MediaApp(string ExeName, string DisplayName, bool Video, st
 /// <summary>Apps people play video in, with the setting that moves decoding to the graphics chip. Matched on the exe name (no extension).</summary>
 public static class MediaAppCatalog
 {
-    public const string GenericAdvice = "Turn on hardware acceleration (or hardware decoding) in this app's settings, update the graphics driver, and restart the app.";
-    private const string Chromium = "Turn on \"Use graphics acceleration when available\" in Settings > System, restart the browser, and update the graphics driver.";
+    public static string GenericAdvice => Localization.CoreText.L("Core.Video.AdviceGeneric");
+    private static string Chromium => Localization.CoreText.L("Core.Video.AdviceChromium");
 
-    public static readonly IReadOnlyList<MediaApp> Apps =
+    public static IReadOnlyList<MediaApp> Apps =>
     [
         new("chrome", "Google Chrome", true, Chromium, "chrome"),
-        new("msedge", "Microsoft Edge", true, "Turn on \"Use graphics acceleration when available\" in Settings > System and performance, restart Edge, and update the graphics driver.", "msedge"),
-        new("firefox", "Firefox", true, "In Settings > General > Performance, untick \"Use recommended performance settings\" and tick \"Use hardware acceleration when available\", then restart Firefox.", "firefox", "308046B0AF4A39CB"),
+        new("msedge", "Microsoft Edge", true, Localization.CoreText.L("Core.Video.AdviceEdge"), "msedge"),
+        new("firefox", "Firefox", true, Localization.CoreText.L("Core.Video.AdviceFirefox"), "firefox", "308046B0AF4A39CB"),
         new("brave", "Brave", true, Chromium, "brave"),
-        new("opera", "Opera", true, "Turn on \"Use hardware acceleration when available\" in Settings > System, then restart Opera.", "opera"),
+        new("opera", "Opera", true, Localization.CoreText.L("Core.Video.AdviceOpera"), "opera"),
         new("vivaldi", "Vivaldi", true, Chromium, "vivaldi"),
-        new("vlc", "VLC media player", true, "In Tools > Preferences > Input / Codecs, set Hardware-accelerated decoding to Automatic (or Direct3D11), then restart VLC.", "vlc"),
-        new("Microsoft.Media.Player", "Media Player", true, "Media Player decodes on the graphics chip when the driver allows it: update the graphics driver, and install the HEVC or AV1 extension from the Store if the video uses it.", "Microsoft.ZuneMusic", "Microsoft.Media.Player"),
-        new("Video.UI", "Movies & TV", true, "Update the graphics driver; Movies & TV decodes on the graphics chip when the driver supports the video's format.", "Microsoft.ZuneVideo"),
+        new("vlc", "VLC media player", true, Localization.CoreText.L("Core.Video.AdviceVlc"), "vlc"),
+        new("Microsoft.Media.Player", "Media Player", true, Localization.CoreText.L("Core.Video.AdviceMediaPlayer"), "Microsoft.ZuneMusic", "Microsoft.Media.Player"),
+        new("Video.UI", "Movies & TV", true, Localization.CoreText.L("Core.Video.AdviceMoviesTv"), "Microsoft.ZuneVideo"),
         new("wmplayer", "Windows Media Player (legacy)", true, "Update the graphics driver, or play the video in Media Player instead.", "wmplayer"),
-        new("mpc-hc64", "MPC-HC", true, "In View > Options > Internal Filters > Video Decoder, choose a hardware decoder (D3D11 or DXVA2 native).", "mpc-hc64"),
-        new("mpc-hc", "MPC-HC", true, "In View > Options > Internal Filters > Video Decoder, choose a hardware decoder (D3D11 or DXVA2 native).", "mpc-hc"),
-        new("mpc-be64", "MPC-BE", true, "In View > Options > Internal Filters > Video Decoder, turn on hardware acceleration (D3D11).", "mpc-be64"),
-        new("PotPlayerMini64", "PotPlayer", true, "In Preferences > Video > Video Codec/Filter, choose the built-in DXVA (or D3D11) video codec.", "PotPlayerMini64"),
+        new("mpc-hc64", "MPC-HC", true, Localization.CoreText.L("Core.Video.AdviceMpcHc"), "mpc-hc64"),
+        new("mpc-hc", "MPC-HC", true, Localization.CoreText.L("Core.Video.AdviceMpcHc"), "mpc-hc"),
+        new("mpc-be64", "MPC-BE", true, Localization.CoreText.L("Core.Video.AdviceMpcBe"), "mpc-be64"),
+        new("PotPlayerMini64", "PotPlayer", true, Localization.CoreText.L("Core.Video.AdvicePotPlayer"), "PotPlayerMini64"),
         new("mpv", "mpv", true, "Add hwdec=auto-safe to mpv.conf.", "mpv"),
-        new("kodi", "Kodi", true, "In Settings > Player > Videos, turn on \"Allow hardware acceleration - DXVA2\".", "kodi"),
-        new("Plex", "Plex", true, "In Settings > Advanced (Player), turn on hardware decoding, then restart Plex.", "Plex"),
-        new("Spotify", "Spotify", true, "In Settings > Compatibility, turn on \"Enable hardware acceleration\", then restart Spotify.", "Spotify"),
-        new("ms-teams", "Microsoft Teams", true, "In Settings > General, make sure \"Disable GPU hardware acceleration\" is off (if shown), then restart Teams.", "MSTeams", "ms-teams"),
-        new("Teams", "Microsoft Teams (classic)", true, "In Settings > General, untick \"Disable GPU hardware acceleration\", then restart Teams.", "Teams"),
-        new("Zoom", "Zoom", true, "In Settings > Video > Advanced, turn on hardware acceleration for receiving video.", "Zoom"),
-        new("Discord", "Discord", true, "In Settings > Advanced, turn on Hardware Acceleration, and in Voice & Video turn on hardware acceleration (H.264).", "Discord"),
+        new("kodi", "Kodi", true, Localization.CoreText.L("Core.Video.AdviceKodi"), "kodi"),
+        new("Plex", "Plex", true, Localization.CoreText.L("Core.Video.AdvicePlex"), "Plex"),
+        new("Spotify", "Spotify", true, Localization.CoreText.L("Core.Video.AdviceSpotify"), "Spotify"),
+        new("ms-teams", "Microsoft Teams", true, Localization.CoreText.L("Core.Video.AdviceTeams"), "MSTeams", "ms-teams"),
+        new("Teams", "Microsoft Teams (classic)", true, Localization.CoreText.L("Core.Video.AdviceTeamsClassic"), "Teams"),
+        new("Zoom", "Zoom", true, Localization.CoreText.L("Core.Video.AdviceZoom"), "Zoom"),
+        new("Discord", "Discord", true, Localization.CoreText.L("Core.Video.AdviceDiscord"), "Discord"),
         new("WWAHost", "Store web app (Netflix and similar)", true, "Update the graphics driver; this app decodes on the graphics chip when the driver allows it."),
     ];
 
-    private static readonly Dictionary<string, MediaApp> ByExe = Apps.GroupBy(a => a.ExeName, StringComparer.OrdinalIgnoreCase)
-        .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
-
-    public static MediaApp? Find(string exeName) => ByExe.GetValueOrDefault(exeName);
+    public static MediaApp? Find(string exeName) =>
+        Apps.FirstOrDefault(a => string.Equals(a.ExeName, exeName, StringComparison.OrdinalIgnoreCase));
 
     public static readonly IReadOnlySet<string> Browsers = new HashSet<string>(["chrome", "msedge", "firefox", "brave", "opera", "vivaldi"], StringComparer.OrdinalIgnoreCase);
 

@@ -67,15 +67,15 @@ public static class UsbPortStatus
     /// <summary>Plain words for a failing status.</summary>
     public static string Describe(string status) => status switch
     {
-        FailedEnumeration => "Windows couldn't identify the device (failed enumeration)",
-        GeneralFailure => "The port reported a general failure",
-        Overcurrent => "The device drew too much power (over-current)",
-        NotEnoughPower => "Not enough power on this port for the device",
-        NotEnoughBandwidth => "Not enough USB bandwidth for the device",
+        FailedEnumeration => Localization.CoreText.L("Core.Usb.StatusFailedEnum"),
+        GeneralFailure => Localization.CoreText.L("Core.Usb.StatusGeneralFailure"),
+        Overcurrent => Localization.CoreText.L("Core.Usb.StatusOvercurrent"),
+        NotEnoughPower => Localization.CoreText.L("Core.Usb.StatusNotEnoughPower"),
+        NotEnoughBandwidth => Localization.CoreText.L("Core.Usb.StatusNotEnoughBandwidth"),
         NestedTooDeeply => "Too many hubs chained together",
-        InLegacyHub => "A fast device behind an older hub",
+        InLegacyHub => Localization.CoreText.L("Core.Usb.StatusLegacyHub"),
         Reset => "The port is resetting",
-        Enumerating => "The device is still being set up",
+        Enumerating => Localization.CoreText.L("Core.Usb.StatusEnumerating"),
         Connected => "Connected",
         NoDevice => "Empty",
         _ => status,
@@ -123,7 +123,7 @@ public sealed record UsbSnapshot(IReadOnlyList<UsbNode> Nodes, string? Error = n
     {
         if (string.IsNullOrWhiteSpace(json)) return Unavailable("No USB answer.");
         try { return JsonSerializer.Deserialize<UsbSnapshot>(json, Json) is { } s ? s with { Nodes = s.Nodes ?? [] } : Unavailable("No USB answer."); }
-        catch (JsonException ex) { return Unavailable("The USB answer couldn't be read: " + ex.Message); }
+        catch (JsonException ex) { return Unavailable(Localization.CoreText.L("Core.Usb.AnswerUnreadable", ex.Message)); }
     }
 }
 
@@ -136,7 +136,7 @@ public interface IUsbTreeSource
 /// <summary>No USB tree here (CI, non-Windows).</summary>
 public sealed class NullUsbTreeSource : IUsbTreeSource
 {
-    public Task<UsbSnapshot> ReadAsync(CancellationToken ct = default) => Task.FromResult(UsbSnapshot.Unavailable("USB devices can't be read here."));
+    public Task<UsbSnapshot> ReadAsync(CancellationToken ct = default) => Task.FromResult(UsbSnapshot.Unavailable(Localization.CoreText.L("Core.Usb.UnavailableHere")));
 }
 
 /// <summary>This PC's USB tree, read in this process (<see cref="Platform.WindowsUsbTreeReader"/>).</summary>
@@ -144,10 +144,10 @@ public sealed class WindowsUsbTreeSource(ILogger? log = null) : IUsbTreeSource
 {
     public Task<UsbSnapshot> ReadAsync(CancellationToken ct = default)
     {
-        if (!OperatingSystem.IsWindows()) return Task.FromResult(UsbSnapshot.Unavailable("USB devices can only be read on Windows."));
+        if (!OperatingSystem.IsWindows()) return Task.FromResult(UsbSnapshot.Unavailable(Localization.CoreText.L("Core.Usb.WindowsOnly")));
         return Task.Run(() =>
         {
-            if (!OperatingSystem.IsWindows()) return UsbSnapshot.Unavailable("USB devices can only be read on Windows.");
+            if (!OperatingSystem.IsWindows()) return UsbSnapshot.Unavailable(Localization.CoreText.L("Core.Usb.WindowsOnly"));
             try { return Platform.WindowsUsbTreeReader.Read(ct); }
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
             catch (Exception ex)

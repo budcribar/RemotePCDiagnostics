@@ -471,7 +471,7 @@ public static class StorageCleanupEngine
             try { return isAppRunning(a); } catch (Exception) { return true; } // can't tell: treat as open
         }).ToList();
         if (running.Count > 0)
-            return new(c.Id, false, 0, 0, 0, $"Skipped: {c.AppLabel} is open, so nothing was deleted. Close it and run this again.", running);
+            return new(c.Id, false, 0, 0, 0, Localization.CoreText.L("Core.Storage.CleanSkippedAppOpen", c.AppLabel), running);
 
         IReadOnlyList<string> allowed;
         IReadOnlyList<StorageTarget> targets;

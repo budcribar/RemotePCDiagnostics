@@ -55,7 +55,7 @@ public sealed class CoolingTestModule(
     IStressClock? clock = null) : CancellableAreaModuleBase(log), IDiagnosticModule, IStressLengthFollower // IDiagnosticModule relisted so IncludeInRunAll below reimplements it
 {
     public const string ModuleName = ModuleSlugs.Cooling;
-    public const string NeedsAgentText = "Needs the Agent: switching thermal modes needs administrator rights, which only the Agent has.";
+    public static string NeedsAgentText => Localization.CoreText.L("Core.Cool.NeedsAgent");
     /// <summary>Samples at the start with neither a CPU temperature nor a fan before the test gives up (nothing to judge).</summary>
     public const int ProbeSamples = 3;
 
@@ -139,7 +139,7 @@ public sealed class CoolingTestModule(
         }
 
         // Phase 1: low load. Load is the PC's own (the test adds none), so a hot CPU here is a cooling problem, not a workload.
-        progress.ReportStep(0, (int)total, "Watching the CPU's heat at low load…");
+        progress.ReportStep(0, (int)total, Localization.CoreText.L("Core.Cool.ProgressWatchingIdle"));
         var idle = new List<CoolingSample>();
         var idleEnd = IdleFor.TotalSeconds;
         while (true)
@@ -148,7 +148,7 @@ public sealed class CoolingTestModule(
             idle.Add(s);
             if (idle.Count == ProbeSamples && idle.All(x => x.CpuC is null && x.FanRpm is null))
                 return new AreaReport([], Localization.CoreText.L("Summary.CoolingUnavailable"), DiagnosticStatus.Warning) { NotOnThisPc = true };
-            Report($"Heat at low load: {Clock(s.At)} of {Clock(idleEnd)}", s);
+            Report(Localization.CoreText.L("Core.Cool.ProgressIdle", Clock(s.At), Clock(idleEnd)), s);
             if (s.At >= idleEnd - 1e-6) break;
             await clk.DelayAsync(_r.SampleEvery, ct).ConfigureAwait(false);
         }
@@ -175,7 +175,7 @@ public sealed class CoolingTestModule(
                     await clk.DelayAsync(_r.SampleEvery, ct).ConfigureAwait(false);
                     var s = await Take(CoolingRules.Load).ConfigureAwait(false);
                     load.Add(s);
-                    Report($"Fan response under full load: {Clock(s.At - idleLastAt)} of {Clock(_r.LoadFor.TotalSeconds)}", s);
+                    Report(Localization.CoreText.L("Core.Cool.ProgressLoad", Clock(s.At - idleLastAt), Clock(_r.LoadFor.TotalSeconds)), s);
                     if (s.CpuC is { } c && c >= stopAbove) { stoppedAt = c; LogWarn($"[cooling] load stopped at {c:0.0}°C (limit {stopAbove:0})"); break; }
                     if (s.At >= loadEnd - 1e-6) break;
                 }
@@ -190,7 +190,7 @@ public sealed class CoolingTestModule(
         {
             await clk.DelayAsync(_r.SampleEvery, ct).ConfigureAwait(false);
             var s = await Take(CoolingRules.Cool).ConfigureAwait(false);
-            Report($"Cooling down: {Clock(s.At - coolStart)} of {Clock(_r.CoolFor.TotalSeconds)}", s);
+            Report(Localization.CoreText.L("Core.Cool.ProgressCool", Clock(s.At - coolStart), Clock(_r.CoolFor.TotalSeconds)), s);
             if (s.At >= coolEnd - 1e-6) break;
         }
 
@@ -231,7 +231,7 @@ public sealed class CoolingTestModule(
         var columns = new[] { "Setting", "Mode", "Result" };
         if (listed.NoAgent)
             return new(CoolingJudge.ModesCard, title, AreaLevel.Neutral, "Skipped: " + NeedsAgentText, Localization.OsTerminology.Adapt("Windows power mode and the maker's thermal profile"), columns, [],
-                EmptyText: "Install the Agent (or turn on Admin Repair Mode) and run the test again to switch them.");
+                EmptyText: Localization.CoreText.L("Core.Cool.InstallAgentToSwitch"));
         if (!listed.Ok)
             return new(CoolingJudge.ModesCard, title, AreaLevel.Warning, "Couldn't read the thermal modes: " + listed.Error, "", columns, []);
 
@@ -261,7 +261,7 @@ public sealed class CoolingTestModule(
                 touched();
                 var w = await source.ModesAsync([CoolingModesAction.Set, CoolingModes.WindowsKind, balanced.Id], ct).ConfigureAwait(false);
                 if (w.Ok && w.Answer!.SetError is null)
-                    rows.Add(new(AreaLevel.Neutral, [windows.Title, balanced.Name, $"Set first, so the {group.Title} isn't held by Best performance"]));
+                    rows.Add(new(AreaLevel.Neutral, [windows.Title, balanced.Name, Localization.CoreText.L("Core.Cool.SetBalancedFirst", group.Title)]));
             }
             var took = 0;
             var groupFailed = new List<(string Option, string Why, AreaRow Row)>();
@@ -279,7 +279,7 @@ public sealed class CoolingTestModule(
                     groupFailed.Add((option.Name, why, new(AreaLevel.Warning, [group.Title, option.Name, "Couldn't set: " + why])));
                 }
                 else if (!string.Equals(back, option.Id, StringComparison.OrdinalIgnoreCase))
-                    groupFailed.Add((option.Name, $"reads {group.NameOf(back)}", new(AreaLevel.Warning, [group.Title, option.Name, $"Didn't read back as set: reads {group.NameOf(back)}"])));
+                    groupFailed.Add((option.Name, $"reads {group.NameOf(back)}", new(AreaLevel.Warning, [group.Title, option.Name, Localization.CoreText.L("Core.Cool.DidNotReadBack", group.NameOf(back))])));
                 else
                 {
                     rows.Add(new(AreaLevel.Ok, [group.Title, option.Name, string.Equals(option.Id, original, StringComparison.OrdinalIgnoreCase) ? "Already set" : "Set and read back"]));
@@ -303,16 +303,16 @@ public sealed class CoolingTestModule(
         }
         foreach (var (kind, seen) in seenWithWindows)
             if (seen.Count > 1 && groups.FirstOrDefault(g => g.Kind == kind) is { } follower)
-                notes.Add($"The {follower.Title} changed with the Windows power mode ({string.Join(", ", seen.Select(follower.NameOf))}), so it follows that setting.");
+                notes.Add(Localization.CoreText.L("Core.Cool.FollowsWindowsPowerMode", follower.Title, string.Join(", ", seen.Select(follower.NameOf))));
 
         var restored = true;
         if (switched + failed.Count + stuck.Count > 0)
         {
             restored = await RestoreAsync().ConfigureAwait(false);
             onRestored();
-            rows.Add(new(restored ? AreaLevel.Ok : AreaLevel.Warning, ["All", "Before the test", restored ? "Put back" : "Couldn't be put back; the Agent tries again when it next starts"]));
+            rows.Add(new(restored ? AreaLevel.Ok : AreaLevel.Warning, ["All", "Before the test", restored ? "Put back" : Localization.CoreText.L("Core.Cool.RestoreRetryLater")]));
         }
-        if (!restored) notes.Add("The modes in use before the test couldn't all be put back. Check Settings, System, Power (Power mode) and the maker's app.");
+        if (!restored) notes.Add(Localization.CoreText.L("Core.Cool.RestoreFailedNote"));
         if (stuck.Count > 0)
             notes.Add(Localization.CoreText.L("Cooling.StuckSettingNote"));
 
@@ -321,7 +321,7 @@ public sealed class CoolingTestModule(
         // A mode that won't switch is worth a look (firmware, the maker's app), but it isn't a cooling fault: a warning at most.
         if (failed.Count > 0)
             return new(CoolingJudge.ModesCard, title, AreaLevel.Warning, "Profile won't set: " + string.Join(", ", failed), meta, columns, rows,
-                Note: string.Join(" ", ["A thermal mode that won't set (or reads back as another) points to the maker's firmware or its service. Update the BIOS and the maker's app.", .. notes]), PreserveRowOrder: true);
+                Note: string.Join(" ", [Localization.CoreText.L("Core.Cool.ModeFailedNote"), .. notes]), PreserveRowOrder: true);
         if (tookTotal == 0)
             return new(CoolingJudge.ModesCard, title, AreaLevel.Neutral,
                 stuck.Count > 0 ? "Not switchable here: " + string.Join("; ", stuck) + " whatever is set" : Localization.OsTerminology.Adapt("Not supported: no thermal mode on this PC can be switched from Windows"),
@@ -357,7 +357,7 @@ public sealed class CoolingTestModule(
                     await clk.DelayAsync(_r.SampleEvery, ct).ConfigureAwait(false);
                     var s = await take(CoolingRules.FanMax).ConfigureAwait(false);
                     atMax.Add(s);
-                    report($"Fans at max: {Clock((clk.Elapsed - start).TotalSeconds)} of {Clock(_r.FanMaxFor.TotalSeconds)}", s);
+                    report(Localization.CoreText.L("Core.Cool.ProgressFanMax", Clock((clk.Elapsed - start).TotalSeconds), Clock(_r.FanMaxFor.TotalSeconds)), s);
                 }
             }
         }

@@ -1278,7 +1278,7 @@ public sealed class BenchmarkService(BenchmarkRunner runner, IBenchmarkStore sto
             var completed = afterRun.Completed;
             var appliedCount = outcomes.Count(o => o.Succeeded);
             Message = completed
-                ? $"Experiment complete: applied {appliedCount} of {outcomes.Count} improvements and captured Before → After."
+                ? Localization.CoreText.L("Core.Bench.ExperimentComplete", appliedCount, outcomes.Count)
                 : "Stopped during After benchmark.";
             return FinishExperiment(settings.Goal, beforeRun, afterRun, outcomes, completed, completed ? null : "Stopped during After benchmark.");
         }
@@ -1308,8 +1308,8 @@ public sealed class BenchmarkService(BenchmarkRunner runner, IBenchmarkStore sto
             if (imp.RequiresDevDrive && createdDevDriveRoot is null && imp.Action.Target.Contains(BenchmarkImprovements.NewDevDriveToken, StringComparison.Ordinal))
             {
                 var reason = devDriveFailed
-                    ? "Skipped because creating the persistent Dev Drive failed."
-                    : "Skipped because no Dev Drive is mounted.";
+                    ? Localization.CoreText.L("Core.Bench.SkippedDevDriveFailed")
+                    : Localization.CoreText.L("Core.Bench.SkippedNoDevDrive");
                 outcomes.Add(new(imp.Id, imp.Title, Succeeded: false, Skipped: true, reason));
                 continue;
             }
@@ -1331,8 +1331,8 @@ public sealed class BenchmarkService(BenchmarkRunner runner, IBenchmarkStore sto
         if (!string.IsNullOrWhiteSpace(afterBuildWorkRoot))
         {
             var effectiveRoot = DevDrivePackageCaches.NormalizeDriveRoot(afterBuildWorkRoot);
-            outcomes.Add(new("devdrive:use-existing", $"Use Dev Drive ({effectiveRoot}) for After build",
-                Succeeded: true, Skipped: false, $"Running After build on existing Dev Drive {effectiveRoot}."));
+            outcomes.Add(new("devdrive:use-existing", Localization.CoreText.L("Core.Bench.UseDevDriveAfterTitle", effectiveRoot),
+                Succeeded: true, Skipped: false, Localization.CoreText.L("Core.Bench.UseDevDriveAfterDetail", effectiveRoot)));
             return effectiveRoot;
         }
 
@@ -1367,7 +1367,7 @@ public sealed class BenchmarkService(BenchmarkRunner runner, IBenchmarkStore sto
         Raise();
         var installAction = new AreaAction(RemediationKind.InstallDotNetSdk, $"Install {sdkName}", pkgId, sdkName);
         var res = await apply(installAction, ct).ConfigureAwait(false);
-        outcomes.Add(new(sdkId, $"Install & run After on {sdkName}", res.Success, Skipped: false, res.Message));
+        outcomes.Add(new(sdkId, Localization.CoreText.L("Core.Bench.InstallRunAfterSdk", sdkName), res.Success, Skipped: false, res.Message));
         if (!res.Success)
             return null;
 

@@ -107,7 +107,7 @@ public static class DeviceSensorTypes
         DeviceSensorKind.Gyrometer => "Motion and rotation",
         DeviceSensorKind.Compass or DeviceSensorKind.Magnetometer => "Heading (maps)",
         DeviceSensorKind.AmbientLight => "Auto-brightness",
-        DeviceSensorKind.Proximity or DeviceSensorKind.HumanPresence => "Wake on approach, lock on leave",
+        DeviceSensorKind.Proximity or DeviceSensorKind.HumanPresence => Localization.CoreText.L("Core.Sensor.PresenceUse"),
         DeviceSensorKind.HingeAngle => "Tablet and tent modes",
         DeviceSensorKind.Location => "Location",
         _ => "",

@@ -146,7 +146,7 @@ public sealed class AgentDiskScans(Func<int, IDiskBlockDevice> open, Func<int, I
     {
         lock (_gate)
         {
-            if (!_jobs.TryGetValue(disk, out var job)) return WindowsAgentNativeOps.Failed($"No surface scan of disk {disk} has run.");
+            if (!_jobs.TryGetValue(disk, out var job)) return WindowsAgentNativeOps.Failed(Localization.CoreText.L("Core.Storage.NoSurfaceScanRun", disk));
             job.LastAsked = Now();
             return Answer(job.Final ?? job.Scanner.Snapshot());
         }
@@ -157,7 +157,7 @@ public sealed class AgentDiskScans(Func<int, IDiskBlockDevice> open, Func<int, I
         Job? job;
         lock (_gate)
         {
-            if (!_jobs.TryGetValue(disk, out job)) return WindowsAgentNativeOps.Failed($"No surface scan of disk {disk} has run.");
+            if (!_jobs.TryGetValue(disk, out job)) return WindowsAgentNativeOps.Failed(Localization.CoreText.L("Core.Storage.NoSurfaceScanRun", disk));
             if (job.Final is null && !job.CtsDisposed) job.Cts.Cancel();
         }
         // The scanner stops between blocks; one block is a second at worst, a bad one with retries a little longer.

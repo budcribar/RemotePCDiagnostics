@@ -362,7 +362,7 @@ public sealed partial class WorkflowService(
                 ResumeTaskCreated = true, ResumeTaskRemoved = null, Restarts = [], RestartAborted = false,
                 Outcomes = [], ChangesTracked = journal is not null, ReportPath = null, ReportHtml = null, Speed = null,
             });
-            if (measures) Note("Reusing saved Intake baseline benchmark — applying selected fixes without a pre-fix restart.");
+            if (measures) Note(Localization.CoreText.L("Core.Workflow.ReuseIntakeBaseline"));
             Event(LogLevel.Information, $"Service workflow started ({(measures ? "reusing saved baseline benchmark" : "no benchmark")})\r\nActor: {Actor}\r\nFixes approved: {State.Approved.Count} of {State.Fixes.Count}\r\nWindows signs back in after restarts: {(signsIn ? "yes" : "no, someone signs in")}");
             return (null, true);
         }
@@ -373,7 +373,7 @@ public sealed partial class WorkflowService(
             Outcomes = [], ChangesTracked = journal is not null, ReportPath = null, ReportHtml = null, Speed = null,
         });
         Event(LogLevel.Information, $"Service workflow started\r\nActor: {Actor}\r\nFixes approved: {State.Approved.Count} of {State.Fixes.Count}\r\nWindows signs back in after restarts: {(signsIn ? "yes" : "no, someone signs in")}");
-        return (await RestartAsync("Restarting so the before benchmark starts from a fresh boot.", ct).ConfigureAwait(false), false);
+        return (await RestartAsync(Localization.CoreText.L("Core.Workflow.RestartBeforeBenchmark"), ct).ConfigureAwait(false), false);
     }
 
     private async Task<string?> RestartAsync(string why, CancellationToken ct)
@@ -381,7 +381,7 @@ public sealed partial class WorkflowService(
         Note(why);
         var asked = Clock.GetUtcNow();
         Save(s => s with { RestartRequestedUtc = asked });
-        var ok = await sys.RestartAsync(RestartDelay, "Remote PC Diagnostics: restarting to continue the service workflow. Please save your work.", ct).ConfigureAwait(false);
+        var ok = await sys.RestartAsync(RestartDelay, Localization.CoreText.L("Core.Workflow.RestartShutdownNotice"), ct).ConfigureAwait(false);
         Save(s => s with { Restarts = [.. s.Restarts, new WorkflowRestart(why, asked, ok)] });
         if (ok)
         {
@@ -391,7 +391,7 @@ public sealed partial class WorkflowService(
         }
         var restartErr = OperatingSystem.IsWindows() || Simulation.SimulationMode.IsOn
             ? "Windows didn't accept the restart."
-            : "This computer didn't accept the restart.";
+            : Localization.CoreText.L("Core.Workflow.ComputerRefusedRestart");
         await FailAsync(restartErr, ct).ConfigureAwait(false);
         return restartErr;
     }
@@ -746,11 +746,11 @@ public sealed partial class WorkflowService(
     {
         ct.ThrowIfCancellationRequested();
         Rescan = new(m.DisplayName, number, count, DateTimeOffset.UtcNow, null);
-        Note($"Checking again after the restart ({number} of {count}): {m.DisplayName}. This can take several minutes…");
+        Note(Localization.CoreText.L("Core.Workflow.RescanAfterRestart", number, count, m.DisplayName));
         var progress = CheckProgressExtensions.Create(cp =>
         {
             if (Rescan is { } now) Rescan = now with { Message = cp.Message };
-            Status = $"Checking again after the restart ({number} of {count}): {m.DisplayName}: {cp.Message}";
+            Status = Localization.CoreText.L("Core.Workflow.RescanAfterRestartProgress", number, count, m.DisplayName, cp.Message);
             Raise();
         });
         DiagnosticResult r;
@@ -956,20 +956,20 @@ public sealed partial class WorkflowService(
     /// </summary>
     public Task<string> UndoFixAsync(UndoService undo, string fixId, CancellationToken ct = default)
     {
-        if (!CanQueueChangeAfterRun) return Task.FromResult("Wait until the service workflow has finished.");
+        if (!CanQueueChangeAfterRun) return Task.FromResult(Localization.CoreText.L("Core.Workflow.WaitUntilFinished"));
         var owner = State.Outcomes.FirstOrDefault(o => o.FixId == fixId && !o.Skipped);
-        if (owner is null) return Task.FromResult("That fix isn't part of this service.");
+        if (owner is null) return Task.FromResult(Localization.CoreText.L("Core.Workflow.FixNotPartOfService"));
         if (ReportItems.Undoable(owner).Count == 0)
             return Task.FromResult(owner.Changes?.Any(c => c.UndoneUtc is not null) == true ? Localization.CoreText.L("Undo.AlreadyUndone") : Localization.CoreText.L("Undo.FixCantBeUndone"));
-        if (journal is { IsLoaded: false }) return Task.FromResult("The undo list is kept by the Agent. Turn on Admin Repair Mode, then try again.");
+        if (journal is { IsLoaded: false }) return Task.FromResult(Localization.CoreText.L("Core.Workflow.UndoNeedsAgent"));
 
         return EnqueuePostRunChangeAsync(fixId, async token =>
         {
             var current = State.Outcomes.FirstOrDefault(o => o.FixId == fixId && !o.Skipped);
-            if (current is null) return (false, "That fix isn't part of this service.", null);
+            if (current is null) return (false, Localization.CoreText.L("Core.Workflow.FixNotPartOfService"), null);
             var pending = ReportItems.Undoable(current);
             if (pending.Count == 0) return (false, Localization.CoreText.L("Undo.AlreadyUndone"), null);
-            if (journal is { IsLoaded: false }) return (false, "The undo list is kept by the Agent. Turn on Admin Repair Mode, then try again.", null);
+            if (journal is { IsLoaded: false }) return (false, Localization.CoreText.L("Core.Workflow.UndoNeedsAgent"), null);
 
             var undone = 0;
             string? failure = null;
@@ -1010,17 +1010,17 @@ public sealed partial class WorkflowService(
     /// </summary>
     public Task<string> RedoFixAsync(string fixId, CancellationToken ct = default)
     {
-        if (!CanQueueChangeAfterRun) return Task.FromResult("Wait until the service workflow has finished.");
+        if (!CanQueueChangeAfterRun) return Task.FromResult(Localization.CoreText.L("Core.Workflow.WaitUntilFinished"));
         var outcome = State.Outcomes.FirstOrDefault(o => o.FixId == fixId);
         var fix = State.Fixes.FirstOrDefault(f => f.Id == fixId);
-        if (outcome is null || fix is null || !ReportItems.CanReapply(State, outcome)) return Task.FromResult("Undo this fix first, then it can be redone.");
+        if (outcome is null || fix is null || !ReportItems.CanReapply(State, outcome)) return Task.FromResult(Localization.CoreText.L("Core.Workflow.UndoBeforeRedo"));
 
         return EnqueuePostRunChangeAsync(fixId, async token =>
         {
             var currentOutcome = State.Outcomes.FirstOrDefault(o => o.FixId == fixId);
             var currentFix = State.Fixes.FirstOrDefault(f => f.Id == fixId);
             if (currentOutcome is null || currentFix is null || !ReportItems.CanReapply(State, currentOutcome))
-                return (false, "Undo this fix first, then it can be redone.", null);
+                return (false, Localization.CoreText.L("Core.Workflow.UndoBeforeRedo"), null);
 
             IReadOnlyList<MemorySuggestion> fresh = [];
             if (currentFix.Source == FixSource.Memory && memory is not null)
@@ -1046,7 +1046,7 @@ public sealed partial class WorkflowService(
                 done.AddRange(added.Select(c => c.JournalId.ToString("N")));
                 return (true, o.Message, done);
             }
-            var why = o.Success ? (o.Skipped ? o.Message : "Nothing needed changing: it's already set.") : o.Message;
+            var why = o.Success ? (o.Skipped ? o.Message : Localization.CoreText.L("Core.Workflow.NothingNeededChanging")) : o.Message;
             Note($"Couldn't redo \"{currentFix.Title}\": {why}");
             return (false, why, null);
         }, ct);
@@ -1062,7 +1062,7 @@ public sealed partial class WorkflowService(
         lock (_gate)
         {
             if (_workflowBusy || _state.StartedUtc is null || _state.Stage is not (WorkflowStage.Done or WorkflowStage.Cancelled or WorkflowStage.Failed))
-                return Task.FromResult("Wait until the service workflow has finished.");
+                return Task.FromResult(Localization.CoreText.L("Core.Workflow.WaitUntilFinished"));
             if (string.Equals(_activeChangeKey, key, StringComparison.OrdinalIgnoreCase))
                 return Task.FromResult("Already running.");
             if (_changeQueue.Any(x => string.Equals(x.Key, key, StringComparison.OrdinalIgnoreCase)))
@@ -1192,7 +1192,7 @@ public sealed partial class WorkflowService(
             try { removed = await sys.RemoveResumeAsync(ct).ConfigureAwait(false); }
             catch (Exception ex) { Log("remove resume task: " + ex.Message); removed = false; }
             Save(s => s with { ResumeTaskRemoved = removed });
-            if (!removed) Note($"Couldn't remove the scheduled task \"{ResumeTaskName}\". Delete it in Task Scheduler.");
+            if (!removed) Note(Localization.CoreText.L("Core.Workflow.RemoveTaskFailed", ResumeTaskName));
         }
     }
 

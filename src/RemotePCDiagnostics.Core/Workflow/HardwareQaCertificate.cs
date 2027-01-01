@@ -107,7 +107,7 @@ public sealed record QaBenchmarkSummary(
         var singleClean = cleanBoot ?? (single.Get(BenchmarkKind.BootTime)?.Median is not null);
         return new QaBenchmarkSummary(
             Mode: "final_only",
-            Headline: singleClean ? "Verified post-service performance · clean boot" : "Verified post-service performance",
+            Headline: singleClean ? Localization.CoreText.L("Core.Workflow.CertPostServiceCleanBoot") : "Verified post-service performance",
             OverallPercent: null,
             CleanBoot: singleClean,
             Metrics: singleMetrics);
@@ -1592,7 +1592,7 @@ public static class HardwareQaCertificate
             return new HardwareQaItem("disk-speed", label, DiagnosticStatus.NotRun, Localization.CoreText.L("Cert.NotRun"));
         if (r.Report() is DiskSpeedReport dr && dr.SequentialReadMBps is { } sr && dr.SequentialWriteMBps is { } sw)
             return new HardwareQaItem("disk-speed", label, r.Status,
-                $"Seq read {sr:0} MB/s · Seq write {sw:0} MB/s · {dr.DataErrors} data errors", r.Cancelled);
+                Localization.CoreText.L("Core.Workflow.CertDiskSpeedSummary", sr.ToString("0"), sw.ToString("0"), dr.DataErrors), r.Cancelled);
         return new HardwareQaItem("disk-speed", label, r.Status, r.Message, r.Cancelled);
     }
 

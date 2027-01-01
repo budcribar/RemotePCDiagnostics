@@ -26,8 +26,8 @@ public sealed record UsbPortCheckReport(IReadOnlyList<UsbArrival> Arrivals, IRea
 /// <summary>The interactive USB port check: its result for each state, and how it notices devices arriving.</summary>
 public static class UsbPortCheck
 {
-    public const string WaitingMessage = "Plug a USB stick or mouse into each port in turn, then press Finish.";
-    public const string AskMessage = "Did every device work? Choose Yes or No.";
+    public static string WaitingMessage => Localization.CoreText.L("Core.Usb.PortCheckWaiting");
+    public static string AskMessage => Localization.CoreText.L("Core.Usb.PortCheckAsk");
 
     /// <summary>How often the tree is read while watching.</summary>
     public static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(1);
@@ -42,13 +42,13 @@ public static class UsbPortCheck
         string Ports() => ports == 1 ? "1 port" : $"{ports} ports";
         if (r.Watching) return (DiagnosticStatus.Running, ports == 0 ? WaitingMessage : $"{Ports()} tested so far. Keep going, then press Finish.");
         if (r.EveryDeviceWorked is null) return (DiagnosticStatus.Warning, ports == 0 ? "No device was plugged in. " + AskMessage : $"{Ports()} tested. " + AskMessage);
-        if (r.EveryDeviceWorked == false) return (DiagnosticStatus.Error, $"Failed: the person reported a port or device that didn't work ({Ports()} tested).");
-        if (broken > 0) return (DiagnosticStatus.Error, $"Failed: {broken} of {Ports()} had a device that didn't start.");
+        if (r.EveryDeviceWorked == false) return (DiagnosticStatus.Error, Localization.CoreText.L("Core.Usb.PortCheckFailedUser", Ports()));
+        if (broken > 0) return (DiagnosticStatus.Error, Localization.CoreText.L("Core.Usb.PortCheckFailedBroken", broken, Ports()));
         if (slow > 0 || r.Drops.Count > 0)
             return (DiagnosticStatus.Warning, $"Passed with warnings: {Ports()} tested"
                 + (slow > 0 ? $", {slow} at USB 2 speed with a USB 3 device" : "")
                 + (r.Drops.Count > 0 ? $", {r.Drops.Count} dock or hub dropped several devices at once" : "") + ".");
-        return ports == 0 ? (DiagnosticStatus.Warning, "No port was tested.") : (DiagnosticStatus.Ok, $"Passed: {Ports()} tested, every device worked.");
+        return ports == 0 ? (DiagnosticStatus.Warning, "No port was tested.") : (DiagnosticStatus.Ok, Localization.CoreText.L("Core.Usb.PortCheckPassed", Ports()));
     }
 
     public static DiagnosticResult ToResult(UsbPortCheckReport r)

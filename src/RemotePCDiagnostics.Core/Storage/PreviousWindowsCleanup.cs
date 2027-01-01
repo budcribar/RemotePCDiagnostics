@@ -39,9 +39,9 @@ public static class PreviousWindowsCleanup
         Func<bool> handlerPresent, Func<long?> freeBytes, ILogger? log, CancellationToken ct)
     {
         if (!Directory.Exists(folder))
-            return StorageCleanResult.NotRun(id, "There's no previous Windows installation on this PC.");
+            return StorageCleanResult.NotRun(id, Localization.CoreText.L("Core.Storage.NoPreviousWindows"));
         if (agent is not { IsConnected: true })
-            return StorageCleanResult.NotRun(id, "Removing the previous Windows installation needs the Agent. " + ElevationService.AdminRepairHint);
+            return StorageCleanResult.NotRun(id, Localization.CoreText.L("Core.Storage.PrevWinNeedsAgent") + ElevationService.AdminRepairHint);
         if (!handlerPresent())
             return StorageCleanResult.NotRun(id, "Windows' own cleanup for previous installations isn't on this PC, so nothing was removed. "
                 + "Remove it from Settings > System > Storage > Temporary files.");
@@ -51,7 +51,7 @@ public static class PreviousWindowsCleanup
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             log.Warn($"[storage] {id}: couldn't select the Previous Installations cleanup: {ex.Message}");
-            return StorageCleanResult.NotRun(id, ex is AdminRequiredException ? ex.Message : "The Agent couldn't set up Windows' cleanup: " + ex.Message);
+            return StorageCleanResult.NotRun(id, ex is AdminRequiredException ? ex.Message : Localization.CoreText.L("Core.Storage.PrevWinSetupFailed", ex.Message));
         }
 
         ProcessResult? run;
@@ -68,7 +68,7 @@ public static class PreviousWindowsCleanup
         }
 
         if (run is null)
-            return StorageCleanResult.NotRun(id, "The Agent couldn't run Windows' Disk Cleanup. It may be too old for this; update RPCD and try again.");
+            return StorageCleanResult.NotRun(id, Localization.CoreText.L("Core.Storage.PrevWinCleanmgrFailed"));
 
         var after = freeBytes();
         var freed = before is { } b && after is { } a ? Math.Max(0, a - b) : 0;
@@ -77,12 +77,11 @@ public static class PreviousWindowsCleanup
 
         var size = StorageCleanupEngine.SizeText(freed);
         if (gone)
-            return new(id, true, 0, freed, 0, freed > 0 ? $"Windows removed the previous Windows installation and freed {size}." : "Windows removed the previous Windows installation.");
+            return new(id, true, 0, freed, 0, freed > 0 ? Localization.CoreText.L("Core.Storage.PrevWinRemovedFreed", size) : Localization.CoreText.L("Core.Storage.PrevWinRemoved"));
         if (run.TimedOut)
-            return new(id, true, 0, freed, 1, $"Windows' Disk Cleanup was still running after {Timeout.TotalMinutes:0} minutes{(freed > 0 ? $" (it had freed {size})" : "")}. "
-                + "Run it again to finish removing Windows.old.");
+            return new(id, true, 0, freed, 1, Localization.CoreText.L("Core.Storage.PrevWinTimeout", Timeout.TotalMinutes.ToString("0"), freed > 0 ? $" (it had freed {size})" : ""));
         return new(id, true, 0, freed, 1, freed > 0
-            ? $"Windows' Disk Cleanup freed {size}, but part of Windows.old is still there. Restart the PC and run it again to remove the rest."
-            : "Windows' Disk Cleanup didn't remove Windows.old. Restart the PC and try again, or remove it from Settings > System > Storage > Temporary files.");
+            ? Localization.CoreText.L("Core.Storage.PrevWinPartial", size)
+            : Localization.CoreText.L("Core.Storage.PrevWinNotRemoved"));
     }
 }

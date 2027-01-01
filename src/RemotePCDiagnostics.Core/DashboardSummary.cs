@@ -36,7 +36,7 @@ public sealed class DashboardSummary
         if (stress.Count > 1 && stress.Count == stressTotal) parts.Add("stress tests");
         else parts.AddRange(stress.Select(m => Lower(m.DisplayName)));
         parts.AddRange(notRun.Where(m => !m.IsStress).Select(m => Lower(m.DisplayName)));
-        return $"On-demand tests not run: {notRun.Count} ({JoinList(parts)})";
+        return CoreText.L("Core.Dashboard.OnDemandNotRun", notRun.Count, JoinList(parts));
     }
 
     /// <summary>Hint shown after the note when the stress suite would run the missing tests.</summary>

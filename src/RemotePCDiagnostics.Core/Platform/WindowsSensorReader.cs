@@ -49,13 +49,13 @@ public static class WindowsSensorReader
     {
         ISensorManager manager;
         try { manager = (ISensorManager)new SensorManagerClass(); }
-        catch (COMException ex) { return DeviceSensorSnapshot.Unavailable($"The Windows Sensor API isn't available (0x{ex.HResult:X8})."); }
+        catch (COMException ex) { return DeviceSensorSnapshot.Unavailable(Localization.CoreText.L("Core.Platform.SensorApiUnavailable", ex.HResult.ToString("X8"))); }
         try
         {
             var category = CategoryAll;
             var hr = manager.GetSensorsByCategory(ref category, out var collection);
             if (hr == HResultNotFound) return new([]);
-            if (hr < 0) return DeviceSensorSnapshot.Unavailable($"Windows couldn't list the sensors (0x{hr:X8}).");
+            if (hr < 0) return DeviceSensorSnapshot.Unavailable(Localization.CoreText.L("Core.Platform.SensorListFailed", hr.ToString("X8")));
             if (collection is null) return new([]);
             try
             {

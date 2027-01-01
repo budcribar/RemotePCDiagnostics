@@ -113,7 +113,7 @@ public sealed class BenchmarkRunner(IBenchmarkProbes probes, ILogger? log = null
         try
         {
             if (settings.IsEnabled(BenchmarkKind.IdleCpu) || settings.IsEnabled(BenchmarkKind.Paging))
-                await Step($"Measuring background activity while idle ({settings.IdleSample.TotalSeconds:0} s)…", async () =>
+                await Step(Localization.CoreText.L("Core.Bench.StepIdle", settings.IdleSample.TotalSeconds.ToString("0")), async () =>
                 {
                     IdleSample? idle = null; string? note = null;
                     try { idle = await probes.SampleIdleAsync(settings.IdleSample, ct).ConfigureAwait(false); }
@@ -124,7 +124,7 @@ public sealed class BenchmarkRunner(IBenchmarkProbes probes, ILogger? log = null
 
             // Right after the quiet idle sample and before anything this app starts (inventory queries, programs) adds to memory use.
             if (Benchmarks.IdleResourceKinds.Any(settings.IsEnabled))
-                await Step($"Measuring memory in use and background processes ({settings.ResourceSampleSeconds:0} s)…", async () =>
+                await Step(Localization.CoreText.L("Core.Bench.StepIdleResources", settings.ResourceSampleSeconds.ToString("0")), async () =>
                 {
                     var (memory, processes, note) = await SampleIdleResourcesAsync(settings, ct).ConfigureAwait(false);
                     if (settings.IsEnabled(BenchmarkKind.MemoryUsedMb)) list.Add(new(BenchmarkKind.MemoryUsedMb, memory, memory.Count == 0 ? note : null));
@@ -132,7 +132,7 @@ public sealed class BenchmarkRunner(IBenchmarkProbes probes, ILogger? log = null
                 });
 
             if (Benchmarks.ResourceSnapshotKinds.Any(settings.IsEnabled))
-                await Step("Measuring disk space and background inventory…", async () =>
+                await Step(Localization.CoreText.L("Core.Bench.StepSnapshot"), async () =>
                 {
                     SystemResourceSnapshot? snap = null; string? note = null;
                     try { snap = await probes.ReadResourceSnapshotAsync(ct).ConfigureAwait(false); }
@@ -155,7 +155,7 @@ public sealed class BenchmarkRunner(IBenchmarkProbes probes, ILogger? log = null
                 await Step("Timing website lookups…", async () => list.Add(await DnsAsync(settings.Runs, ct).ConfigureAwait(false)));
 
             if (settings.IsEnabled(BenchmarkKind.ProgramStart))
-                await Step("Timing how fast Windows programs start…", async () => list.Add(await ProgramsAsync(settings.Runs, ct).ConfigureAwait(false)));
+                await Step(Localization.CoreText.L("Core.Bench.StepProgramStart"), async () => list.Add(await ProgramsAsync(settings.Runs, ct).ConfigureAwait(false)));
 
             int? minPerfLimit = null;
             string? minPerfPowerSource = null;
@@ -268,7 +268,7 @@ public sealed class BenchmarkRunner(IBenchmarkProbes probes, ILogger? log = null
                 });
 
             if (settings.IsEnabled(BenchmarkKind.DeveloperCSharp))
-                await Step("Running C# clean build benchmark (cold & warm)…", async () =>
+                await Step(Localization.CoreText.L("Core.Bench.StepCSharpBuild"), async () =>
                 {
                     DeveloperBuildResult? res = null; string? note = null;
                     try { res = await probes.RunDeveloperCSharpAsync(includeAntivirusComparison: false, progress, ct, settings.TargetDotNetSdkMajor, settings.BuildWorkRoot, settings.CustomSolutionPath).ConfigureAwait(false); }
@@ -280,7 +280,7 @@ public sealed class BenchmarkRunner(IBenchmarkProbes probes, ILogger? log = null
                 });
 
             if (settings.IsEnabled(BenchmarkKind.AiGpuTokens))
-                await Step("Measuring AI tokens/sec on GPU (Windows ML)…", async () =>
+                await Step(Localization.CoreText.L("Core.Bench.StepAiGpu"), async () =>
                 {
                     AiTokensBenchmarkResult? res = null; string? note = null;
                     try { res = await probes.RunAiTokensAsync(AiAcceleratorKind.Gpu, settings.AiTokensPhaseBudget, ct).ConfigureAwait(false); }
@@ -292,7 +292,7 @@ public sealed class BenchmarkRunner(IBenchmarkProbes probes, ILogger? log = null
                 });
 
             if (settings.IsEnabled(BenchmarkKind.AiNpuTokens))
-                await Step("Measuring AI tokens/sec on NPU (Windows ML)…", async () =>
+                await Step(Localization.CoreText.L("Core.Bench.StepAiNpu"), async () =>
                 {
                     AiTokensBenchmarkResult? res = null; string? note = null;
                     try { res = await probes.RunAiTokensAsync(AiAcceleratorKind.Npu, settings.AiTokensPhaseBudget, ct).ConfigureAwait(false); }
@@ -373,8 +373,8 @@ public sealed class BenchmarkRunner(IBenchmarkProbes probes, ILogger? log = null
         {
             chosen = bootsSince is { } since ? usable.Where(b => b.Time > since).ToList() : usable.Take(BootsBefore).ToList();
             empty = bootsSince is not null
-                ? "Windows hasn't recorded the start-up after the restart yet (it does a few minutes after sign-in)"
-                : newestFirst.Count == 0 ? "Windows hasn't recorded any start-up times on this PC" : "only start-ups right after Windows updates are recorded, and those aren't typical";
+                ? Localization.CoreText.L("Core.Bench.BootNotRecordedYet")
+                : newestFirst.Count == 0 ? Localization.CoreText.L("Core.Bench.BootNoneRecorded") : "only start-ups right after Windows updates are recorded, and those aren't typical";
         }
         else
         {

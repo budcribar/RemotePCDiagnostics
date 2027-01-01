@@ -32,8 +32,8 @@ public sealed record DisplayOutputCheckReport(IReadOnlyList<DisplayArrival> Arri
 /// <summary>The interactive video output check: its result for each state, and how it notices monitors arriving.</summary>
 public static class DisplayOutputCheck
 {
-    public const string WaitingMessage = "Plug a monitor into each video port in turn (HDMI, DisplayPort, USB-C, VGA, the dock's), then press Finish.";
-    public const string AskMessage = "Did the picture appear on each? Answer Yes or No for every port.";
+    public static string WaitingMessage => Localization.CoreText.L("Core.Display.OutputWaiting");
+    public static string AskMessage => Localization.CoreText.L("Core.Display.OutputAsk");
 
     public static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(1);
     public static readonly TimeSpan MaxWatch = TimeSpan.FromMinutes(15);
@@ -60,11 +60,11 @@ public static class DisplayOutputCheck
         var low = r.Arrivals.Count(a => a.BelowNative);
         var flaps = r.Arrivals.Count(a => a.Flapping);
         if (edid > 0 || low > 0 || flaps > 0)
-            return (DiagnosticStatus.Warning, $"Passed with warnings: {Ports(ports)} showed a picture"
+            return (DiagnosticStatus.Warning, Localization.CoreText.L("Core.Display.OutputPassedWarn", Ports(ports))
                 + (edid > 0 ? $", {edid} with a missing or damaged EDID" : "")
                 + (low > 0 ? $", {low} below the monitor's native resolution" : "")
                 + (flaps > 0 ? $", {flaps} dropped and came back" : "") + ".");
-        return (DiagnosticStatus.Ok, $"Passed: {Ports(ports)} tested, the picture appeared on each.");
+        return (DiagnosticStatus.Ok, Localization.CoreText.L("Core.Display.OutputPassed", Ports(ports)));
     }
 
     public static DiagnosticResult ToResult(DisplayOutputCheckReport r)

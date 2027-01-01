@@ -216,18 +216,18 @@ public sealed record NetworkTestReport(
     };
 
     public string Explanation => Outcome is NetworkTestOutcome.Stable or NetworkTestOutcome.SomeLoss or NetworkTestOutcome.Unstable && Internet.Sent > 0 && Internet.Received == 0
-        ? "Your PC can reach the internet, but this network blocks the checks used to measure how steady the connection is, so only speed and adapter errors were measured."
+        ? Localization.CoreText.L("Core.Stress.NetBlockedChecks")
         : Outcome switch
     {
-        NetworkTestOutcome.Stable => "Your connection stayed steady for the whole test.",
-        NetworkTestOutcome.SomeLoss => "A few messages didn't make it through. You may notice brief hiccups in video calls or games.",
-        NetworkTestOutcome.Unstable => "Your connection dropped out or slowed down a lot during the test. Try moving closer to the router, using a cable, or restarting the router.",
+        NetworkTestOutcome.Stable => Localization.CoreText.L("Core.Stress.NetStable"),
+        NetworkTestOutcome.SomeLoss => Localization.CoreText.L("Core.Stress.NetSomeLoss"),
+        NetworkTestOutcome.Unstable => Localization.CoreText.L("Core.Stress.NetUnstable"),
         NetworkTestOutcome.NoInternet => HasGateway && Gateway.Received > 0
-            ? "Your PC can reach the router, but not the internet. Try restarting the router, or contact your internet provider."
-            : "Your PC isn't connected to a network. Check Wi-Fi or the network cable.",
+            ? Localization.CoreText.L("Core.Stress.NetRouterOnly")
+            : Localization.CoreText.L("Core.Stress.NetDisconnected"),
         NetworkTestOutcome.StoppedByUser => "The test was stopped before it finished.",
         NetworkTestOutcome.Overheated => "The test stopped early to protect your PC. Make sure the PC has good airflow.",
-        _ => "Something went wrong while testing the connection. Please try again.",
+        _ => Localization.CoreText.L("Core.Stress.NetErrorExplain"),
     };
 
     public static string Ms(double? v) => v is { } x ? $"{x:0} ms" : "—";

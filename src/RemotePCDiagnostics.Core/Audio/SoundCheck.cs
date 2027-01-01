@@ -27,7 +27,7 @@ public sealed record SoundCheckStep(string CardId, AreaRow Row)
 public static class SoundCheck
 {
     public const string OutputCard = "audio-output", ServicesCard = "audio-services";
-    public const string WaitingMessage = "Did you hear the sound on the left, then the right? Choose what you heard.";
+    public static string WaitingMessage => Localization.CoreText.L("Core.Audio.SoundCheckWaiting");
 
     /// <summary>The test sound: a short 880 Hz chime per side, at the capped test level.</summary>
     public const double ChimeHz = 880;
@@ -36,10 +36,10 @@ public static class SoundCheck
 
     public static (DiagnosticStatus Status, string Message) Outcome(SoundCheckReport r) => r.Answer switch
     {
-        SoundCheckAnswer.Both => (DiagnosticStatus.Ok, "Passed: the sound was heard on the left and the right."),
-        SoundCheckAnswer.OnlyLeft => (DiagnosticStatus.Error, "Only the left side was heard. The right speaker, earbud or cable may be faulty, or the balance or mono audio may be set."),
-        SoundCheckAnswer.OnlyRight => (DiagnosticStatus.Error, "Only the right side was heard. The left speaker, earbud or cable may be faulty, or the balance or mono audio may be set."),
-        SoundCheckAnswer.Nothing => (DiagnosticStatus.Error, "No sound was heard. Use Can't hear sound to find the cause."),
+        SoundCheckAnswer.Both => (DiagnosticStatus.Ok, Localization.CoreText.L("Core.Audio.SoundCheckBoth")),
+        SoundCheckAnswer.OnlyLeft => (DiagnosticStatus.Error, Localization.CoreText.L("Core.Audio.SoundCheckOnlyLeft")),
+        SoundCheckAnswer.OnlyRight => (DiagnosticStatus.Error, Localization.CoreText.L("Core.Audio.SoundCheckOnlyRight")),
+        SoundCheckAnswer.Nothing => (DiagnosticStatus.Error, Localization.CoreText.L("Core.Audio.SoundCheckNothing")),
         _ => (DiagnosticStatus.Warning, WaitingMessage),
     };
 

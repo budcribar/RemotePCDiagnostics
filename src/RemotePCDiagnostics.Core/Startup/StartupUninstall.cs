@@ -10,7 +10,7 @@ namespace RemotePCDiagnostics.Core.Startup;
 /// </summary>
 public static class StartupUninstall
 {
-    public const string NotAllowed = "This isn't a program this app can uninstall.";
+    public static string NotAllowed => Localization.CoreText.L("Core.Startup.UninstallNotAllowed");
     public const string InstalledAppsUri = "ms-settings:appsfeatures";
 
     /// <summary>Text that says a startup entry belongs to a program: part of its name, command or place.</summary>
@@ -48,7 +48,7 @@ public static class StartupUninstall
     {
         if (AppRemoval.ProgramById(target) is not { } p) return new(false, NotAllowed);
         if (sys is null) return new(false, "Programs can't be uninstalled here.");
-        if (await Task.Run(sys.ReadRemovableApps, ct).ConfigureAwait(false) is not { } info) return new(false, "Couldn't read the installed programs, so nothing was changed.");
+        if (await Task.Run(sys.ReadRemovableApps, ct).ConfigureAwait(false) is not { } info) return new(false, Localization.CoreText.L("Core.Startup.UninstallReadFailed"));
         var entries = info.Programs.Where(e => AppRemoval.CommandFor(p, e) is not null).ToList();
         if (entries.Count == 0) return new(false, $"{p.Label} is no longer installed.");
 
