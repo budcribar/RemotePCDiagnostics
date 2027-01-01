@@ -135,9 +135,7 @@ public sealed class DismScanHealthModule(SystemCommandRunner commands) : Windows
     /// Shown on a corrupt store when no Windows image is on this PC's drives: Repair from Windows Update fails with 0x800F0915 when Windows
     /// Update lacks the files, and the only other source is an image, so say how to get the repair-from-image button.
     /// </summary>
-    public const string NoImageRowText = "No Windows image (install.wim or install.esd) was found on this PC's drives. If Repair from Windows Update fails "
-        + "because the repair files are missing (0x800F0915), mount a Windows ISO of the same version and edition as this PC, "
-        + "then run this check again to get a Repair from image button.";
+    public static string NoImageRowText => Localization.CoreText.L("Repair.NoImageFound");
 
     protected override void AddStatusRows(List<AreaRow> rows, DiagnosticStatus status)
     {

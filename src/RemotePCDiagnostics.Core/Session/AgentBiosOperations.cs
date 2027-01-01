@@ -662,10 +662,8 @@ public sealed partial class AgentBiosOperations : IAgentBiosOperations
         }
     }
 
-    internal const string HpFlasherNotFound =
-        "Couldn't unpack the HP SoftPaq to find its BIOS flasher, so nothing was flashed. Install this BIOS update with HP Support Assistant or HP Image Assistant.";
-    internal const string LenovoFlasherNotFound =
-        "Couldn't unpack the Lenovo BIOS package to find its flasher, so it wasn't run again. Restart the PC and check the BIOS version: if the package applied the update itself, it shows there. Otherwise install it with Lenovo Vantage or Lenovo System Update.";
+    internal static string HpFlasherNotFound => Localization.CoreText.L("Bios.HpFlasherNotFound");
+    internal static string LenovoFlasherNotFound => Localization.CoreText.L("Bios.LenovoFlasherNotFound");
 
     /// <summary>
     /// A vendor package that ran only to unpack itself and gave no flasher: a failed install (never run a second time). Executed is
@@ -819,7 +817,7 @@ public sealed partial class AgentBiosOperations : IAgentBiosOperations
                 Succeeded: false,
                 ResultCode: AgentWindowsUpdate.FailedCode,
                 RebootRequired: false,
-                Message: $"Windows Update is still installing firmware update {updateId:D} after {clampedTimeout.TotalSeconds:F0}s. It may finish and be applied at the next restart; asking again waits for this same install.");
+                Message: Localization.CoreText.L("Bios.WindowsUpdateStillInstalling", updateId.ToString("D"), clampedTimeout.TotalSeconds.ToString("F0", System.Globalization.CultureInfo.InvariantCulture)));
         }
         catch (Exception ex)
         {

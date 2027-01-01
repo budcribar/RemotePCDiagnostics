@@ -283,7 +283,7 @@ public sealed class WifiLevelTracker
                     AlertLevel.Warning,
                     instanceId,
                     "Router",
-                    $"Default gateway did not answer while connected to Wi-Fi for {_routerUnreachableConsecutive} consecutive readings.",
+                    Localization.CoreText.L("Alert.RouterUnreachable", _routerUnreachableConsecutive),
                     facts), instanceId);
             }
             return (LevelDecision.None, null, instanceId);

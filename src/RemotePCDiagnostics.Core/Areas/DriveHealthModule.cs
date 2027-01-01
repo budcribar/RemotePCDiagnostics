@@ -92,7 +92,7 @@ public sealed class DriveHealthModule(IDriveSource drives, IRetrimHistory? retri
     /// <summary>The instance used when the drive list itself can't be read, so the failure is still reported as a run.</summary>
     public const string AllDrivesKey = "all";
     /// <summary>Explains which temperature Windows reports, so it can be matched with Temperatures &amp; fans.</summary>
-    public const string TemperatureDetail = "The drive's overall temperature as Windows reports it (NVMe composite). Temperatures & fans shows the same overall value and, when one runs hotter, the drive's hottest internal sensor (often the controller).";
+    public static string TemperatureDetail => Localization.CoreText.L("Drive.TemperatureDetail");
     /// <summary>A drive read this recent is reused by the next drive of the same run.</summary>
     public static readonly TimeSpan ReuseReadFor = TimeSpan.FromSeconds(20);
     /// <summary>"Optimize / Retrim SSD" is offered only when a volume of the SSD wasn't retrimmed in this long (or the date is unknown).</summary>

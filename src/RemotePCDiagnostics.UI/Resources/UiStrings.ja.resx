@@ -91,7 +91,7 @@
     <value>制限モード</value>
   </data>
   <data name="Topbar.RestrictedModeTooltip" xml:space="preserve">
-    <value>エージェント未接続です。低レベルのハードウェアセンサーとシステム修復にはエージェントが必要です。</value>
+    <value>エージェントが接続されていません。温度センサーと修復にはエージェントが必要です。</value>
   </data>
   <data name="Topbar.UpdateAvailable" xml:space="preserve">
     <value>アップデートあり</value>
@@ -154,7 +154,7 @@
     <value>オペレーティングシステム</value>
   </data>
   <data name="About.Arch" xml:space="preserve">
-    <value>プロセスアーキテクチャ</value>
+    <value>アプリのアーキテクチャ (x64 または ARM64)</value>
   </data>
   <data name="About.OverviewVideos" xml:space="preserve">
     <value>紹介ビデオ</value>
@@ -211,13 +211,13 @@
     <value>現在ビデオを読み込めません（インターネット接続を確認するか、下の製品ページをご覧ください）。</value>
   </data>
   <data name="Promo.NoMp4" xml:space="preserve">
-    <value>お使いのブラウザーは埋め込み MP4 再生に対応していません。</value>
+    <value>この動画はここでは再生できません。</value>
   </data>
   <data name="Dashboard.ThisPc" xml:space="preserve">
     <value>この PC</value>
   </data>
   <data name="Dashboard.QueryingHardware" xml:space="preserve">
-    <value>ハードウェアを取得中…</value>
+    <value>この PC のハードウェアを読み取っています…</value>
   </data>
   <data name="Dashboard.HardwareInventory" xml:space="preserve">
     <value>ハードウェア一覧 →</value>
@@ -316,7 +316,7 @@
     <value>バックグラウンド警告は検出されていません。</value>
   </data>
   <data name="Dashboard.HealthMonitorActive" xml:space="preserve">
-    <value>バックグラウンド監視とイベントログ監視が有効です。</value>
+    <value>バックグラウンドで問題を監視しています。</value>
   </data>
   <data name="Dashboard.Watch" xml:space="preserve">
     <value>視聴</value>
@@ -559,10 +559,10 @@
     <value>この更新プログラムは Microsoft Store からダウンロード・インストールされます。完了するとアプリは終了します。</value>
   </data>
   <data name="UpdateDialog.SilentExplainer" xml:space="preserve">
-    <value>エージェントが更新をダウンロードし、SHA-256 を検証して UAC なしでインストールし、アプリを再起動します。</value>
+    <value>更新プログラムを自動でダウンロード、確認、インストールし、アプリを再起動します。</value>
   </data>
   <data name="UpdateDialog.UacExplainer" xml:space="preserve">
-    <value>Windows が管理者の承認を求めます。その後エージェントが更新をダウンロードし、SHA-256 を検証してからインストールします。</value>
+    <value>Windows が管理者の承認を求めた後、更新プログラムをダウンロード、確認、インストールします。</value>
   </data>
   <data name="UpdateDialog.ReleaseNotes" xml:space="preserve">
     <value>GitHub でリリースノートを見る</value>
@@ -589,7 +589,7 @@
     <value>（{0} モジュール）</value>
   </data>
   <data name="About.ModulePluginsDesc" xml:space="preserve">
-    <value>modules フォルダーにインストールされたモジュール。署名済みのみアプリ内で実行されます。</value>
+    <value>この PC に追加でインストールされたモジュールです。署名済みモジュールはアプリ内で実行され、未署名モジュールがアプリ内で実行されることはありません。</value>
   </data>
   <data name="About.ColModule" xml:space="preserve">
     <value>モジュール</value>
@@ -616,16 +616,16 @@
     <value>（{1} 件中 {0} 件読み込み済み）</value>
   </data>
   <data name="About.BuiltInModulesDesc" xml:space="preserve">
-    <value>アプリに同梱される専用 DLL モジュール（アプリ横の builtin-modules フォルダー）。</value>
+    <value>アプリに付属するモジュールです。</value>
   </data>
   <data name="About.UnsignedModules" xml:space="preserve">
     <value>未署名モジュール</value>
   </data>
   <data name="About.RunUnsignedInUserMode" xml:space="preserve">
-    <value>未署名モジュールをユーザーモードで実行</value>
+    <value>未署名モジュールを制限付きの権限で実行する</value>
   </data>
   <data name="About.UnsignedModulesDesc" xml:space="preserve">
-    <value>未署名モジュールは管理者権限のない別プロセスで実行され、PC を変更できません。次回起動時に反映されます。この PC 上からのみ変更できます。</value>
+    <value>未署名モジュールは制限付きの権限で別に実行され、この PC を変更できません。次回のアプリ起動時に反映されます。この PC の前にいる人だけが変更できます。</value>
   </data>
   <data name="SecurityAudit.StartAudit" xml:space="preserve">
     <value>監査を開始</value>
@@ -961,10 +961,10 @@
     <value>サービスレポートをポータルにアップロードできませんでした: {0}</value>
   </data>
   <data name="Workflow.PublishPaymentRequired" xml:space="preserve">
-    <value>ショップのサブスクリプションまたは試用版が無効です（402 Payment Required）。ポータルの /shop ページで請求を更新してください。</value>
+    <value>ショップのプランが有効ではありません。ポータルのショップページで更新してください。</value>
   </data>
   <data name="Workflow.PublishUnauthorized" xml:space="preserve">
-    <value>ショップ API キーがポータルに拒否されました（401 Unauthorized）。ショップ ポータルでキーを確認してください。</value>
+    <value>ポータルがショップの API キーを受け付けませんでした。ショップ ポータルでキーを確認してください。</value>
   </data>
   <data name="Workflow.Publishing" xml:space="preserve">
     <value>公開中…</value>
@@ -1207,7 +1207,7 @@
     <value>自動変更は適用されません。</value>
   </data>
   <data name="Bench.ManualModeSuffix" xml:space="preserve">
-    <value>をクリックすると、ベースラインに対して変更後の計測を直接実行します。</value>
+    <value>をクリックすると、もう一度計測してベースラインと比較します。</value>
   </data>
   <data name="Bench.NameBaselinePlaceholder" xml:space="preserve">
     <value>このベースラインに名前を付ける…</value>
@@ -1345,7 +1345,7 @@
     <value>変更を元に戻す…</value>
   </data>
   <data name="Bench.UnmountedDevDrive" xml:space="preserve">
-    <value>Dev Drive が検出されましたが、ドライブ文字が割り当てられていません。ビルドやパッケージキャッシュに使用するには、Windows の設定 → システム → ストレージ → ディスクとボリューム → プロパティ でドライブ文字（例: D:）を割り当ててください。</value>
+    <value>Dev Drive が見つかりましたが、ドライブ文字がありません。Windows の設定 &gt; システム &gt; 記憶域 &gt; ディスクとボリューム &gt; プロパティ で割り当ててください（例: D:）。</value>
   </data>
   <data name="Bench.UploadToAdmin" xml:space="preserve">
     <value>ポータルにアップロード</value>
@@ -1504,7 +1504,7 @@
     <value>詳細</value>
   </data>
   <data name="History.EmptyNoEventLog" xml:space="preserve">
-    <value>Windows イベント ログが利用できないか、まだ結果がありません。エージェントがアプリのイベント ソースを登録できるよう、管理者修復モードを一度オンにしてください。</value>
+    <value>Windows のイベントログにはまだ履歴がありません。管理者修復モードを一度オンにすると設定されます。</value>
   </data>
   <data name="History.EmptyResults" xml:space="preserve">
     <value>まだ結果はありません。チェックまたはテストが完了するとここに表示されます。</value>
@@ -1720,16 +1720,16 @@
     <value>ライブ測定値とコントロールは下に表示されます。</value>
   </data>
   <data name="Interactive.Keyboard.SummaryStats" xml:space="preserve">
-    <value>{0}個の固有キー、最大{1}キー同時押し</value>
+    <value>{0} 個のキーを確認、同時押しは最大 {1} 個</value>
   </data>
   <data name="Interactive.Keyboard.SummaryDefault" xml:space="preserve">
-    <value>キースイッチとNKRO同時押しロールオーバーをテスト</value>
+    <value>すべてのキーを押し、複数のキーを同時に押します</value>
   </data>
   <data name="Interactive.Display.SummaryStats" xml:space="preserve">
     <value>{0}種類のカラーパターン、{1}点タッチ</value>
   </data>
   <data name="Interactive.Display.SummaryDefault" xml:space="preserve">
-    <value>純黒・白・RGB・均一性を検査</value>
+    <value>不良ピクセルや色ムラを確認します</value>
   </data>
   <data name="Interactive.Pointer.SummaryStats" xml:space="preserve">
     <value>{0}: {2}ステップ中{1}ステップ合格</value>
@@ -1819,7 +1819,7 @@
     <value>スピーカー出力からマイク入力への自動検証</value>
   </data>
   <data name="Interactive.SpeakerToMic.Description" xml:space="preserve">
-    <value>スピーカーから短い1 kHzトーンを再生しながらマイクで収音し、スピーカー出力とマイク入力を自動で検証します。</value>
+    <value>スピーカーから短い音を鳴らし、マイクに聞こえるか確認します。</value>
   </data>
   <data name="Interactive.SpeakerToMic.StatusRunning" xml:space="preserve">
     <value>テストトーンを再生して収音中…</value>
@@ -1855,10 +1855,10 @@
     <value>マイクをモニター中…</value>
   </data>
   <data name="Interactive.MicToSpeaker.SummaryDefault" xml:space="preserve">
-    <value>ハウリング防止付きでマイク音声をスピーカーからライブ再生</value>
+    <value>マイクの音をスピーカーで聞きます</value>
   </data>
   <data name="Interactive.MicToSpeaker.Description" xml:space="preserve">
-    <value>PCの前にいる人が話して自分の声をライブ（または半二重録音再生）で確認できるよう、マイク音声をスピーカーから再生します。音量制限と自動ハウリング防止機能付きです。</value>
+    <value>マイクの音をスピーカーから流し、PC の前にいる人が自分の声を聞けるようにします。音量は制限され、ハウリングが始まると停止します。</value>
   </data>
   <data name="Interactive.MicToSpeaker.StatusRunningHalfDuplex" xml:space="preserve">
     <value>録音してから再生します…今話してください。</value>
@@ -2176,7 +2176,7 @@
     <value>LANケーブルまたはループバックプラグで有線ポートをテスト</value>
   </data>
   <data name="Interactive.Ethernet.Description" xml:space="preserve">
-    <value>ポートと接続するものを選択して開始を押してください。RPCDは最大{0}分間待機します。ネットワークケーブルの場合はこのPC自身のアドレスとDHCPサーバーへpingし、速度とデュプレックスを確認します。ループバックプラグの場合は{1}個のテストフレームを送信し、同じポートに戻ることを確認します。PCの設定は変更されません。</value>
+    <value>ポートと接続するものを選び、［開始］を押してください。{0} 分以内に接続します。ネットワークケーブルの場合は、接続とその速度を確認します。ループバックプラグの場合は、{1} 個のテストメッセージを送信し、戻ってくるか確認します。PC の設定は変更しません。</value>
   </data>
   <data name="Interactive.Ethernet.RemoteDisabledTitle" xml:space="preserve">
     <value>対話型テストは実機上でローカル実行する必要があります</value>
@@ -2233,7 +2233,7 @@
     <value>{0}: {2}回中{1}回応答</value>
   </data>
   <data name="Interactive.Ethernet.TestFrames" xml:space="preserve">
-    <value>テストフレーム: 送信 {0}、出力カウント {1}、受信カウント {2}</value>
+    <value>テストメッセージ: 送信 {0}、送出 {1}、受信 {2}</value>
   </data>
   <data name="Interactive.UsbPorts.SummaryDefault" xml:space="preserve">
     <value>各USBポートにデバイスを接続して速度を確認</value>
@@ -2611,7 +2611,7 @@
     <value>ワークロード</value>
   </data>
   <data name="Mod1.NpuTest.WorkloadValue" xml:space="preserve">
-    <value>{0} × {0} float32 行列乗算、{1} 秒</value>
+    <value>{0} × {0} 計算テスト、{1} 秒</value>
   </data>
   <data name="Mod1.NpuTest.CpuReferenceHeader" xml:space="preserve">
     <value>CPU リファレンス</value>
@@ -2629,13 +2629,13 @@
     <value>NPU をテストしています…</value>
   </data>
   <data name="Mod1.NpuTest.ProgressWorkload" xml:space="preserve">
-    <value>{0} 秒の行列乗算ワークロード</value>
+    <value>{0} 秒の計算テスト</value>
   </data>
   <data name="Mod1.NpuTest.VerdictPass" xml:space="preserve">
     <value>合格</value>
   </data>
   <data name="Mod1.NpuTest.VerdictSmokeOnly" xml:space="preserve">
-    <value>合格（スモークテスト）</value>
+    <value>合格（基本テストのみ）</value>
   </data>
   <data name="Mod1.NpuTest.VerdictNoAdapter" xml:space="preserve">
     <value>ドライバー正常</value>
@@ -2650,7 +2650,7 @@
     <value>タイムアウト</value>
   </data>
   <data name="Mod1.NpuTest.VerdictMismatch" xml:space="preserve">
-    <value>結果の不一致</value>
+    <value>計算結果が誤っています</value>
   </data>
   <data name="Mod1.NpuTest.VerdictSlow" xml:space="preserve">
     <value>低速</value>
@@ -2671,7 +2671,7 @@
     <value>{0} 回実行 · 各 {1} ms · 初回 {2} ms</value>
   </data>
   <data name="Mod1.NpuTest.FactRunsWithError" xml:space="preserve">
-    <value>{0} 回実行 · 各 {1} ms · 初回 {2} ms · 最大誤差 {3}</value>
+    <value>{0} 回実行 · 各 {1} ms · 初回 {2} ms · 最大の誤差 {3}</value>
   </data>
   <data name="Mod1.NpuTest.FactRanOn" xml:space="preserve">
     <value>実行先: {0}</value>
@@ -2758,13 +2758,13 @@
     <value>ハウリングが検出されました。</value>
   </data>
   <data name="Mod2.Audio.HalfDuplexLabel" xml:space="preserve">
-    <value>半二重（再生してから録音）</value>
+    <value>1 つずつ（同時には行いません）</value>
   </data>
   <data name="Mod2.Audio.Microphone" xml:space="preserve">
     <value>マイク</value>
   </data>
   <data name="Mod2.Audio.RunAgainHalfDuplex" xml:space="preserve">
-    <value>半二重でもう一度実行</value>
+    <value>1 つずつ、もう一度実行</value>
   </data>
   <data name="Mod2.Audio.Speaker" xml:space="preserve">
     <value>スピーカー</value>
@@ -2860,7 +2860,7 @@
     <value>聞こえた</value>
   </data>
   <data name="Mod2.MicToSpeaker.Intro" xml:space="preserve">
-    <value>マイクの音声をスピーカーから流し、PC の前にいる人が話して自分の声を聞けるようにします。音量は制限されており、ハウリングが始まると自動で停止します。アプリはマイクの音量を測定しますが、聞こえたかどうかの確認は PC の前の人が行います。リモートセッションでは PC の音は聞こえないため、現地の方に確認してください。</value>
+    <value>マイクの音をスピーカーから流し、PC の前にいる人が自分の声を聞けるようにします。音量は制限され、ハウリングが始まると停止します。リモートセッションでは PC の音は聞こえないため、その場にいる人に確認してください。</value>
   </data>
   <data name="Mod2.MicToSpeaker.MicrophoneLevel" xml:space="preserve">
     <value>マイクレベル</value>
@@ -3172,10 +3172,10 @@
     <value>最大 {0} GHz</value>
   </data>
   <data name="Mod2.SpeakerToMic.HalfDuplexTooltip" xml:space="preserve">
-    <value>テスト音を 2 回再生し、スピーカー出力とマイクを別々に録音します。同時処理に対応していない PC 向けです。</value>
+    <value>音を 2 回鳴らし、スピーカーとマイクを 1 つずつ録音します。同時に両方を行えない PC 向けです。</value>
   </data>
   <data name="Mod2.SpeakerToMic.Intro" xml:space="preserve">
-    <value>スピーカーから短い 1 kHz のテスト音（音量制限・フェードイン／アウト付き）を再生しながら、マイクで集音し、Windows がスピーカーに送る音声も録音します。その後、テスト音がスピーカー出力とマイクに届いたかを確認します。リモートセッションでは音は聞こえませんが、結果は PC 上で測定されます。</value>
+    <value>短い音を鳴らし、スピーカーとマイクに届いているか確認します。リモートセッションでは音は聞こえませんが、PC が測定します。</value>
   </data>
   <data name="Mod2.SpeakerToMic.KeepMicUnobstructed" xml:space="preserve">
     <value>マイクをふさがないようにしてください</value>
@@ -3184,10 +3184,10 @@
     <value>マイクが聞き取った音声</value>
   </data>
   <data name="Mod2.SpeakerToMic.ModeFullDuplex" xml:space="preserve">
-    <value>全二重（再生と録音を同時に実行）</value>
+    <value>再生と録音を同時に行う</value>
   </data>
   <data name="Mod2.SpeakerToMic.ModeHalfDuplex" xml:space="preserve">
-    <value>半二重（1 回ずつ録音）</value>
+    <value>1 つずつ録音する</value>
   </data>
   <data name="Mod2.SpeakerToMic.NoTone" xml:space="preserve">
     <value>テスト音なし</value>
@@ -3199,10 +3199,10 @@
     <value>このドライバーではサポートされていません</value>
   </data>
   <data name="Mod2.SpeakerToMic.PeakRms" xml:space="preserve">
-    <value>ピーク {0} · RMS {1}</value>
+    <value>最大 {0} · 平均 {1}</value>
   </data>
   <data name="Mod2.SpeakerToMic.PeakRmsClipping" xml:space="preserve">
-    <value>ピーク {0} · RMS {1} · クリッピング</value>
+    <value>最大 {0} · 平均 {1} · 音が大きすぎて歪んでいます</value>
   </data>
   <data name="Mod2.SpeakerToMic.ProgressFullDuplex" xml:space="preserve">
     <value>テスト音を再生して集音中…</value>
@@ -3232,7 +3232,7 @@
     <value>テスト音を検出</value>
   </data>
   <data name="Mod2.SpeakerToMic.ToneNoiseSnr" xml:space="preserve">
-    <value>テスト音 {0} · ノイズ {1} · SNR {2} dB</value>
+    <value>テスト音 {0} · 周囲の雑音 {1} · 差 {2} dB</value>
   </data>
   <data name="Mod2.Webcam.BlackFrozenOverexposed" xml:space="preserve">
     <value>黒画 / フリーズ / 露出過多</value>
@@ -3262,7 +3262,7 @@
     <value>{1} 秒で {0} 枚 · {2} fps</value>
   </data>
   <data name="Mod2.Webcam.Intro" xml:space="preserve">
-    <value>カメラを数秒間（最大 1280×720、30 fps）開き、フレームレート、停止、明るさ、コントラスト、黒画・フリーズ・露出過多を自動チェックします。カメラが対応する形式や制御項目の一覧表示、使用中のカメラを占有しているアプリの特定、IR（Windows Hello）カメラの単独テストも行います。ローカルテストでは小さなライブプレビューが表示されます。フレームはテスト対象 PC のメモリ内にのみ保持されます。カメラのライトが一時的に点灯します。</value>
+    <value>カメラを数秒間開き、フレームレート、フリーズ、明るさ、コントラストを確認します。Windows Hello カメラもテストし、カメラを使用中のアプリを表示します。画像はこの PC に残ります。カメラのランプが短時間点灯します。</value>
   </data>
   <data name="Mod2.Webcam.Length" xml:space="preserve">
     <value>長さ</value>
@@ -3286,10 +3286,10 @@
     <value>停止 {0} 回 · ドロップ約 {1} フレーム · 最長間隔 {2} ms</value>
   </data>
   <data name="Pane.BenchQaCardSubtitle" xml:space="preserve">
-    <value>1ページの購入者向けQR証明書に反映される技術者向けの簡易確認</value>
+    <value>技術者による簡単な確認です。QA 証明書に印刷されます</value>
   </data>
   <data name="Pane.BenchQaCardTitle" xml:space="preserve">
-    <value>インタラクティブ検証QA：キーボードとディスプレイ</value>
+    <value>実機テスト: キーボードと画面</value>
   </data>
   <data name="Pane.DisplayBlankConfirmNo" xml:space="preserve">
     <value>いいえ、画面が暗いままです</value>
@@ -3331,7 +3331,7 @@
     <value>色正常</value>
   </data>
   <data name="Pane.DisplayDescription" xml:space="preserve">
-    <value>純黒、純白、RGBサブピクセル、50%グレーの均一性を全画面で確認して、常時点灯・ドット抜け・圧迫痕・バックライト漏れをチェックします。その後、赤のみ・緑のみ・青のみで描かれた3つの数字を入力します。見えない数字がある色チャンネルは不合格となります。テストは接続されたすべての画面で順番に実行されます。タッチスクリーンは複数指の同時接触数を自動で記録します。</value>
+    <value>画面を単色で塗りつぶします。点灯したままのピクセルや欠けたピクセル、明るい縁、圧迫跡を確認してください。その後、赤・緑・青で表示された数字を入力します。接続された画面を順番にテストし、タッチスクリーンでは指の本数を数えます。</value>
   </data>
   <data name="Pane.DisplayExit" xml:space="preserve">
     <value>終了</value>
@@ -3415,13 +3415,13 @@
     <value>動作しない</value>
   </data>
   <data name="Pane.KeyboardActiveCaptureHint" xml:space="preserve">
-    <value>すべての段をなぞり、複数キーの同時押しを確認してください（Tab・Space・Fキーも安全に捕捉されます）。フォーカスを解除するには枠外をクリックします。</value>
+    <value>すべてのキーを押し、次に複数のキーを同時に押し続けてください。Tab、Space、F キーもここでは安全に押せます。枠外をクリックすると終了します。</value>
   </data>
   <data name="Pane.KeyboardActiveCaptureLabel" xml:space="preserve">
     <value>捕捉中：</value>
   </data>
   <data name="Pane.KeyboardCaptureZoneAria" xml:space="preserve">
-    <value>キーボードロールオーバーおよびキーマトリクス捕捉エリア</value>
+    <value>キーボードテストの領域</value>
   </data>
   <data name="Pane.KeyboardFail" xml:space="preserve">
     <value>キーボード不合格</value>
@@ -3433,7 +3433,7 @@
     <value>「{0}」を押すとキーボードが表示されます。すべてのキーを押してください。すべてのキーが点灯すると自動的に合格になります。</value>
   </data>
   <data name="Pane.KeyboardIdleHint" xml:space="preserve">
-    <value>ここをクリックするか「{0}」を押すと、ページをスクロールせずにキー入力と同時押しをテストできます。</value>
+    <value>ここをクリックするか {0} を押すと、キーをテストできます。入力中にページはスクロールしません。</value>
   </data>
   <data name="Pane.KeyboardIgnoredKeysSuffix" xml:space="preserve">
     <value>回は対象外（このPCのキーボード入力ではない）</value>
@@ -3466,10 +3466,10 @@
     <value>メモ付きで合格</value>
   </data>
   <data name="Pane.KeyboardPeakRolloverSuffix" xml:space="preserve">
-    <value>キー最大同時押し</value>
+    <value> キーの同時押し</value>
   </data>
   <data name="Pane.KeyboardTitle" xml:space="preserve">
-    <value>キーボードマトリクス・ロールオーバー（NKRO）</value>
+    <value>キーボード: すべてのキーと同時押し</value>
   </data>
   <data name="Pane.KeyboardUniqueKeysSuffix" xml:space="preserve">
     <value>個のキーを押下</value>
@@ -3490,7 +3490,7 @@
     <value>ダブルクリック 左 {0}、右 {1}、中央 {2}</value>
   </data>
   <data name="Pane.PointerDescription" xml:space="preserve">
-    <value>画面全体でのポインター移動、各ボタン、スクロールとドラッグ、タッチパッドのタップと指操作、タッチスクリーンの全域を確認します。このPC本体のハードウェアからの入力のみが有効なため、リモートセッションからは合格できません。</value>
+    <value>ポインター、各ボタン、スクロール、ドラッグ、タッチパッド、タッチスクリーンを確認します。この PC 自体のマウス、タッチパッド、画面だけが対象のため、リモートセッションからは合格できません。</value>
   </data>
   <data name="Pane.PointerDeviceLabel" xml:space="preserve">
     <value>デバイス</value>
@@ -3529,7 +3529,7 @@
     <value>件の入力は対象外（このデバイスからの入力ではない）</value>
   </data>
   <data name="Pane.PointerInjectedCount" xml:space="preserve">
-    <value>{0}件がソフトウェアによる注入</value>
+    <value>{0} 件はデバイスではなくソフトウェアからの入力です</value>
   </data>
   <data name="Pane.PointerMostFingers" xml:space="preserve">
     <value>最大指本数 {0}</value>
@@ -3757,7 +3757,7 @@
     <value>作業を保存済み：{0} % で PC をシャットダウンする</value>
   </data>
   <data name="Panel.BatteryDrain.Instructions" xml:space="preserve">
-    <value>バッテリー駆動時のみ実行されます。先に充電器を外してください。実行中、エージェントはスリープや画面の減光・消灯を防ぎ、終了後に設定を元に戻します。上の確認がない場合、{0} % で停止しシャットダウンされません。充電器を接続すると最大 {1} 分間一時停止します。最も正確な測定のため満充電から開始してください。</value>
+    <value>先に充電器を外してください。テスト中、エージェントが PC と画面をオンに保ち、終了後に設定を元に戻します。上で作業内容を保存したことを確認していない場合、テストは {0} % で停止し、シャットダウンは行われません。充電器を接続すると最大 {1} 分間一時停止します。最良の結果を得るには満充電から始めてください。</value>
   </data>
   <data name="Panel.BatteryDrain.LiveCharge" xml:space="preserve">
     <value>残量</value>
@@ -3853,7 +3853,7 @@
     <value>拡張</value>
   </data>
   <data name="Panel.GpuMemory.ExtendedMeta" xml:space="preserve">
-    <value>（グラフィックチップあたり約 {0}。移動反転パターンと反復を追加）</value>
+    <value>（グラフィックスチップ 1 つにつき約 {0}。より厳しいテストを追加して繰り返します）</value>
   </data>
   <data name="Panel.GpuMemory.ColGraphicsChip" xml:space="preserve">
     <value>グラフィックチップ</value>
@@ -3919,7 +3919,7 @@
     <value>{0} 本再生中 · {1} / {2}</value>
   </data>
   <data name="Panel.VideoPlayback.LiveDecodeEngine" xml:space="preserve">
-    <value> · 動画デコードエンジン {0}%</value>
+    <value> · 動画チップ使用率 {0}%</value>
   </data>
   <data name="Panel.VideoPlayback.LiveGpuTemp" xml:space="preserve">
     <value> · GPU {0}°C</value>
@@ -4153,7 +4153,7 @@
     <value>未署名のモジュールです。</value>
   </data>
   <data name="Panel.ModuleDetails.UnsignedBody" xml:space="preserve">
-    <value>別プロセスのユーザーモードで実行されます。この PC を変更できず、ワンクリック修復はありません。</value>
+    <value>制限付きの権限でアプリとは別に実行されます。この PC を変更できず、ワンクリック修正もありません。</value>
   </data>
   <data name="Panel.ModuleDetails.UiUnavailable" xml:space="preserve">
     <value>このモジュール専用のページはここでは表示されません：{0}</value>
@@ -4165,28 +4165,28 @@
     <value>収集日時: {0}</value>
   </data>
   <data name="Shared.AppDiagnosis.CollectingAppEvidence" xml:space="preserve">
-    <value>アプリの情報を収集しています。</value>
+    <value>このアプリのクラッシュと更新を読み取っています。</value>
   </data>
   <data name="Shared.AppDiagnosis.Disclaimer" xml:space="preserve">
-    <value>結果は名前で照合されます。更新時期は参考情報であり、クラッシュの原因を特定するものではありません。</value>
+    <value>結果はアプリの名前で照合されます。クラッシュの直前に更新があっても、それが原因とは限りません。</value>
   </data>
   <data name="Shared.AppDiagnosis.EmptyCrashes" xml:space="preserve">
-    <value>過去30日間の最新レポートに一致するインシデントはありません。インストール名と異なる場合は実行ファイル名をお試しください。</value>
+    <value>過去 30 日間、このアプリのクラッシュはありません。プログラムファイルの名前が異なる場合は、その名前でお試しください。</value>
   </data>
   <data name="Shared.AppDiagnosis.EmptyInstalledVersion" xml:space="preserve">
     <value>一致するインストール済みプログラムがありませんでした。Windows に表示されるアプリ名をお試しください。</value>
   </data>
   <data name="Shared.AppDiagnosis.EmptyResourceSnapshot" xml:space="preserve">
-    <value>最新のスナップショットのリソース消費上位に一致するものはありません。アプリは実行中の可能性があります。</value>
+    <value>このアプリは、メモリやプロセッサを最も多く使用しているアプリに含まれていません。実行中の可能性はあります。</value>
   </data>
   <data name="Shared.AppDiagnosis.EmptyWindowsUpdates" xml:space="preserve">
-    <value>最新のインベントリに Windows 更新プログラムは記録されていません。</value>
+    <value>最近の Windows 更新は見つかりませんでした。</value>
   </data>
   <data name="Shared.AppDiagnosis.EnterAppName" xml:space="preserve">
     <value>この情報を照合するには、インストールされているアプリ名を入力してください。</value>
   </data>
   <data name="Shared.AppDiagnosis.EvidenceUnavailable" xml:space="preserve">
-    <value>情報を利用できません。チェックを実行または更新してください。</value>
+    <value>まだ表示するものがありません。チェックを実行または更新してください。</value>
   </data>
   <data name="Shared.AppDiagnosis.ExecutableNameLabel" xml:space="preserve">
     <value>実行ファイル名（任意）</value>
@@ -4213,10 +4213,10 @@
     <value>クラッシュとフリーズ</value>
   </data>
   <data name="Shared.AppDiagnosis.SectionInstalledVersion" xml:space="preserve">
-    <value>インストール済みバージョンとアプリ更新時期</value>
+    <value>インストール済みのバージョンと最終更新</value>
   </data>
   <data name="Shared.AppDiagnosis.SectionResourceSnapshot" xml:space="preserve">
-    <value>リソーススナップショット</value>
+    <value>メモリとプロセッサの使用状況</value>
   </data>
   <data name="Shared.AppDiagnosis.SectionWindowsUpdates" xml:space="preserve">
     <value>最近の Windows 更新プログラム</value>
@@ -4270,7 +4270,7 @@
     <value>処理中… 最大 {0} 秒かかることがあります。</value>
   </data>
   <data name="Shared.SupportChecks.AccessHeading" xml:space="preserve">
-    <value>リソースアクセス診断</value>
+    <value>Web サイトや共有フォルダーを開けませんか?</value>
   </data>
   <data name="Shared.SupportChecks.ActiveDisplayStatus" xml:space="preserve">
     <value>アクティブディスプレイ · {0}</value>
@@ -4303,25 +4303,25 @@
     <value>検出されたデバイス</value>
   </data>
   <data name="Shared.SupportChecks.DeviceInventoryUnavailable" xml:space="preserve">
-    <value>Windows デバイスインベントリを利用できません。</value>
+    <value>Windows のデバイス一覧を読み取れません。</value>
   </data>
   <data name="Shared.SupportChecks.DockDisclaimer" xml:space="preserve">
-    <value>Windows のグループ分けはデバイスの関連付けに役立ちますが、どのデバイスがドックに属するかや、検出されたディスプレイに映像が表示されているかを特定するものではありません。</value>
+    <value>この一覧では、どのデバイスがドックに属しているか、画面に映像が表示されているかは分かりません。</value>
   </data>
   <data name="Shared.SupportChecks.DockHeading" xml:space="preserve">
     <value>外部モニターとドックの検出</value>
   </data>
   <data name="Shared.SupportChecks.DockSubtitle" xml:space="preserve">
-    <value>現在 Windows が認識しているデバイスをスキャンします。再接続チェックを行うには、ドック接続中にベースラインを取得し、ローカルで再接続してから比較してください。</value>
+    <value>Windows が現在認識しているものを表示します。ドックをテストするには、接続した状態で一覧を保存し、取り外してから接続し直して比較してください。</value>
   </data>
   <data name="Shared.SupportChecks.GroupNumber" xml:space="preserve">
     <value>グループ {0}</value>
   </data>
   <data name="Shared.SupportChecks.InvalidResourceUrl" xml:space="preserve">
-    <value>資格情報やクエリ文字列を含まない HTTP/HTTPS URL、またはネットワーク共有パスを入力してください。</value>
+    <value>ユーザー名、パスワード、「?」以降の文字を含まない Web アドレス、またはネットワークフォルダーのパスを入力してください。</value>
   </data>
   <data name="Shared.SupportChecks.InvalidSignInUrl" xml:space="preserve">
-    <value>資格情報やクエリ文字列を含まない HTTP または HTTPS のサインイン URL を入力してください。</value>
+    <value>ユーザー名、パスワード、「?」以降の文字を含まない、サインインページの Web アドレスを入力してください。</value>
   </data>
   <data name="Shared.SupportChecks.MissingSinceBaseline" xml:space="preserve">
     <value>ベースライン以降に見つからないデバイス: {0}</value>
@@ -4330,13 +4330,13 @@
     <value>新たに検出されたデバイス: {0}</value>
   </data>
   <data name="Shared.SupportChecks.NoDevicesReported" xml:space="preserve">
-    <value>一致する接続中のデバイスは報告されませんでした。</value>
+    <value>該当するデバイスは接続されていません。</value>
   </data>
   <data name="Shared.SupportChecks.PcClockUtc" xml:space="preserve">
     <value>PC 時計 (UTC)</value>
   </data>
   <data name="Shared.SupportChecks.ProbeNote" xml:space="preserve">
-    <value>このテストは資格情報なしでこの PC から実行されます。クエリ文字列やサインイントークンを含まない単純な URL を使用してください。</value>
+    <value>テストはこの PC から実行され、サインインは行いません。「?」以降のない単純な Web アドレスを使用してください。</value>
   </data>
   <data name="Shared.SupportChecks.ReportedError" xml:space="preserve">
     <value>報告されたエラー</value>
@@ -4369,7 +4369,7 @@
     <value>利用不可</value>
   </data>
   <data name="Shared.SupportChecks.VerifyLogsNote" xml:space="preserve">
-    <value>このユーザーのサインインや権限については、該当するセッションまたはサービスログで報告されたエラーを確認してください。</value>
+    <value>このユーザーのサインインや権限を確認するには、サービス側のログでエラーを調べてください。</value>
   </data>
   <data name="Shared.SupportChecks.WebSignIn" xml:space="preserve">
     <value>Web サイトまたはアプリケーションのサインイン</value>
@@ -4645,7 +4645,7 @@
     <value>ファイルマネージャーで開く</value>
   </data>
   <data name="Area.CollectingTimeline" xml:space="preserve">
-    <value>共有タイムラインを収集中です。</value>
+    <value>最近のイベントを読み取っています。</value>
   </data>
   <data name="Area.OpenGetHelp" xml:space="preserve">
     <value>Get Helpで開く</value>
@@ -4696,7 +4696,7 @@
     <value>イベントの詳細をコピー</value>
   </data>
   <data name="Area.CollectEvidenceReview" xml:space="preserve">
-    <value>証拠を収集して{0}で確認（{1}件選択）</value>
+    <value>詳細を集めて {0} で確認（{1} 件選択）</value>
   </data>
   <data name="Area.MarkGroupReviewed" xml:space="preserve">
     <value>グループを確認済みにする</value>
@@ -4705,10 +4705,10 @@
     <value>確認が必要なイベントはありません。</value>
   </data>
   <data name="Area.FindRelatedEvidence" xml:space="preserve">
-    <value>関連する証拠を検索</value>
+    <value>関連するイベントを探す</value>
   </data>
   <data name="Area.IncludeTimeline" xml:space="preserve">
-    <value>共有タイムラインに含める</value>
+    <value>タイムラインに追加</value>
   </data>
   <data name="Area.ShowNeedsReview" xml:space="preserve">
     <value>要確認を表示</value>
@@ -4747,10 +4747,10 @@
     <value>ベンチマーク結果をアップロードするには、このブラウザーでPortalにサインインしてください。</value>
   </data>
   <data name="BenchUpload.NotEnrolled" xml:space="preserve">
-    <value>この PC はショップに設定されていないため、自動アップロードできません。ショップ ポータルからこの PC を開き、ベンチマークページで結果をアップロードしてください。</value>
+    <value>この PC はショップに設定されていないため、自動アップロードできません。ショップ ポータルからこの PC を開き、ベンチマークページで「結果をアップロード」を使ってください。</value>
   </data>
   <data name="BenchUpload.ApiKeyRejected" xml:space="preserve">
-    <value>ショップの API キーがポータルに拒否されました。ショップ ポータルでキーを確認してください。</value>
+    <value>ポータルがショップの API キーを受け付けませんでした。ショップ ポータルでキーを確認してください。</value>
   </data>
   <data name="BenchUpload.UploadedManualMany" xml:space="preserve">
     <value>{0}件の結果をアップロードしました。ショップで{1}台のPCを比較できます。</value>
@@ -4816,13 +4816,13 @@
     <value>ショップコード「{0}」が見つからないか、サブスクリプションが無効です</value>
   </data>
   <data name="Layout.ShopInactiveDetail" xml:space="preserve">
-    <value>ポータルはこのショップグループが有効ではないと報告しました。技術者にショップコードの確認またはポータルプランの更新を依頼してください。</value>
+    <value>このショップのプランは有効ではありません。担当の技術者に、ショップコードの確認またはプランの更新を依頼してください。</value>
   </data>
   <data name="Layout.ShopSessionLimitTitle" xml:space="preserve">
     <value>ショップ「{0}」は同時リモートセッションの上限に達しました</value>
   </data>
   <data name="Layout.ShopSessionLimitDetail" xml:space="preserve">
-    <value>このショップのプランで利用可能なリモート技術者枠はすべて使用中です。終了したセッションを閉じるか、プランをアップグレードするようショップに依頼してください。</value>
+    <value>このショップでは、プランの上限までリモートセッションが実行されています。ショップに 1 つ終了してもらうか、上位プランへの変更を依頼してください。</value>
   </data>
   <data name="Layout.ShopUnreachableTitle" xml:space="preserve">
     <value>ポータルでショップ「{0}」を確認できませんでした</value>
@@ -5758,19 +5758,19 @@
     <value>最新</value>
   </data>
   <data name="AreaRow.EffectiveUploadMode" xml:space="preserve">
-    <value>有効なアップロードモード</value>
+    <value>使用中のアップロード設定</value>
   </data>
   <data name="AreaRow.CbsSummary" xml:space="preserve">
     <value>CBS 概要</value>
   </data>
   <data name="AreaRow.CbsFindings" xml:space="preserve">
-    <value>スキャン中の CBS 検出項目</value>
+    <value>Windows の修復ログに記録された問題</value>
   </data>
   <data name="AreaRow.DismSummary" xml:space="preserve">
     <value>DISM 概要</value>
   </data>
   <data name="AreaRow.DismErrors" xml:space="preserve">
-    <value>スキャン中の DISM ログエラー</value>
+    <value>スキャン中の DISM ログのエラー</value>
   </data>
   <data name="AreaRow.Schedule" xml:space="preserve">
     <value>スケジュール</value>
@@ -5875,7 +5875,7 @@
     <value>チェックを記録</value>
   </data>
   <data name="Checks.RecordHelp" xml:space="preserve">
-    <value>Admin が開始します。チェックを実行し、読み取った内容を名前とシリアル番号を除いてショップの Admin に送信します。この PC は何も変更されません。</value>
+    <value>ポータルから開始されます。チェックを実行し、名前とシリアル番号を除いた結果をショップに送信します。この PC は変更されません。</value>
   </data>
   <data name="Checks.RecordLink" xml:space="preserve">
     <value>アップロード リンク</value>
@@ -5908,7 +5908,7 @@
     <value>短時間は空きメモリの一部を 1 分間テストし、拡張は安全な範囲でできるだけ多くのメモリを 5 分間テストします。</value>
   </data>
   <data name="Panel.GpuMemory.LengthFollowsPage" xml:space="preserve">
-    <value>短時間はクイックテストを実行し、拡張はムービングインバージョンと繰り返しを追加します。</value>
+    <value>「短時間」はクイックテストを、「拡張」はより厳しいテストを繰り返し実行します。</value>
   </data>
   <data name="Checks.ModeShortMinutes" xml:space="preserve">
     <value>短時間 (約{0}分)</value>
@@ -6196,7 +6196,7 @@
     <value> · ショップ同期 {0} 件</value>
   </data>
   <data name="Settings.BenignRulesDesc" xml:space="preserve">
-    <value>RPCD を再ビルドせずにカスタムノイズルールを追加してすぐテストできます。変更は次回のエラーログチェックから即座に反映されます。重大なイベントは隠されません。</value>
+    <value>無害とみなす Windows エラーを選択します。変更は次回の Windows エラーログのチェックから反映されます。重大なエラーが非表示になることはありません。</value>
   </data>
   <data name="Settings.BenignRulesFileLabel" xml:space="preserve">
     <value>ファイル:</value>
@@ -6244,7 +6244,7 @@
     <value>JSON を保存</value>
   </data>
   <data name="Settings.BenignReloadDisk" xml:space="preserve">
-    <value>ディスクから再読み込み</value>
+    <value>保存済みのルールを再読み込み</value>
   </data>
   <data name="Settings.BenignColMatch" xml:space="preserve">
     <value>一致条件</value>
@@ -6259,7 +6259,7 @@
     <value>カスタムルールはまだ設定されていません。</value>
   </data>
   <data name="Settings.BenignInvalidEventId" xml:space="preserve">
-    <value>無効なイベント ID「{0}」です。カンマ区切りの整数で入力してください（例: 10010, 10016）。</value>
+    <value>「{0}」は有効なイベント ID ではありません。10010, 10016 のように、数字をカンマで区切って入力してください。</value>
   </data>
   <data name="Settings.BenignMissingFields" xml:space="preserve">
     <value>理由と、少なくとも1つの一致条件（ソース、イベント ID、またはメッセージに含む文字）を入力してください。</value>
@@ -6280,7 +6280,7 @@
     <value>カスタムルール {0} 件を保存しました。エラーログチェックを再実行して確認してください。</value>
   </data>
   <data name="Settings.BenignInvalidJson" xml:space="preserve">
-    <value>無効な JSON です: {0}</value>
+    <value>ルールを読み取れません: {0}</value>
   </data>
   <data name="TestPlan.Preset" xml:space="preserve">
     <value>プリセット</value>
@@ -6487,7 +6487,7 @@
     <value>PC を再起動</value>
   </data>
   <data name="AreaAct.RebootToUefiSetup" xml:space="preserve">
-    <value>UEFI セットアップへ再起動</value>
+    <value>再起動して BIOS 設定を開く</value>
   </data>
   <data name="AreaAct.Restart" xml:space="preserve">
     <value>再起動</value>
@@ -6565,7 +6565,7 @@
     <value>ファン (0〜{0} RPM)</value>
   </data>
   <data name="Control.GiveBackToHost" xml:space="preserve">
-    <value>ホストに操作を戻す</value>
+    <value>PC の前にいる人に操作を返す</value>
   </data>
   <data name="Control.GiveControl" xml:space="preserve">
     <value>操作を渡す</value>
@@ -6577,7 +6577,7 @@
     <value>リモート技術者に操作を渡す</value>
   </data>
   <data name="Control.HostHasControl" xml:space="preserve">
-    <value>ホストが操作中</value>
+    <value>PC の前にいる人が操作中です</value>
   </data>
   <data name="Control.NoOtherUser" xml:space="preserve">
     <value>他のユーザーは接続していません</value>
@@ -6613,7 +6613,7 @@
     <value>リモート技術者が操作中</value>
   </data>
   <data name="Control.WaitingForHost" xml:space="preserve">
-    <value>ホストが操作を渡すのを待機中</value>
+    <value>PC の前にいる人が操作を渡すのを待っています</value>
   </data>
   <data name="Control.You" xml:space="preserve">
     <value>あなた</value>
@@ -6724,7 +6724,7 @@
     <value>IP・ゲートウェイ・DNS・プロキシ</value>
   </data>
   <data name="AreaCard.MemoryCommitments" xml:space="preserve">
-    <value>コミット済みメモリ</value>
+    <value>使用中および予約済みのメモリ</value>
   </data>
   <data name="AreaCard.MemoryInUse" xml:space="preserve">
     <value>使用中のメモリ</value>
@@ -6769,7 +6769,7 @@
     <value>予期しない電源断とリセット</value>
   </data>
   <data name="AreaCard.WheaErrors" xml:space="preserve">
-    <value>ハードウェアエラー (WHEA)</value>
+    <value>ハードウェアエラー</value>
   </data>
   <data name="AreaCard.WindowsDevDrive" xml:space="preserve">
     <value>Windows Dev Drive</value>
@@ -6806,5 +6806,8 @@
   </data>
   <data name="Control.RestartAppTitle" xml:space="preserve">
     <value>Remote PC Diagnostics アプリを再起動します (PC は再起動しません)</value>
+  </data>
+  <data name="AreaRow.CommitLimit" xml:space="preserve">
+    <value>Windows が使用できる最大メモリ（RAM とページファイルの合計）</value>
   </data>
 </root>

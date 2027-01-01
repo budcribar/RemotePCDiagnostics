@@ -40,7 +40,7 @@
     <value>HARDWARE CERTIFICADO APROVADO</value>
   </data>
   <data name="Cert.VerdictPassSub" xml:space="preserve">
-    <value>{0} de {1} subsistemas verificados aprovados sem erros ou avisos.</value>
+    <value>{0} de {1} partes testadas passaram sem erros nem avisos.</value>
   </data>
   <data name="Cert.VerdictNotes" xml:space="preserve">
     <value>APROVADO COM OBSERVAÇÕES</value>
@@ -211,13 +211,13 @@
     <value>Teste de resfriamento</value>
   </data>
   <data name="Module.DismScanHealth" xml:space="preserve">
-    <value>Armazenamento de componentes do Windows (DISM)</value>
+    <value>Arquivos de reparo do Windows (DISM)</value>
   </data>
   <data name="Module.SfcVerifyOnly" xml:space="preserve">
-    <value>Arquivos protegidos do sistema (SFC)</value>
+    <value>Arquivos do sistema do Windows (SFC)</value>
   </data>
   <data name="Module.NpuTest" xml:space="preserve">
-    <value>Teste de NPU (acelerador de IA)</value>
+    <value>Teste do chip de IA (NPU)</value>
   </data>
   <data name="Module.DiskSpace" xml:space="preserve">
     <value>Arquivos e pastas grandes</value>
@@ -382,7 +382,7 @@
     <value>Alternar modos térmicos (e ventoinhas no máximo quando suportado) e restaurar depois</value>
   </data>
   <data name="Mod1.Cooling.Description" xml:space="preserve">
-    <value>Observa a temperatura e a carga da CPU, executa 90 segundos de carga total na CPU e verifica se as ventoinhas aceleram e a temperatura se estabiliza, depois deixa esfriar por 30 segundos. Em sistemas com suporte a controle de ventoinhas por software, as ventoinhas rodam no máximo por 20 segundos em seguida. Falha quando a CPU permanece a até 10 °C do seu Tj max por um minuto com menos de 30 % de uso, ou quando as ventoinhas não aceleram ao aquecer. A carga para cedo perto de Tj max. Feche outros aplicativos primeiro.</value>
+    <value>Verifica o resfriamento: primeiro carga baixa, depois 90 segundos em carga total e, por fim, 30 segundos para esfriar. Falha se o processador estiver muito quente em repouso ou se as ventoinhas não acelerarem sob carga. Se o PC permitir, as ventoinhas também giram na velocidade máxima por 20 segundos. A carga para antes se o processador esquentar demais. Feche os outros apps primeiro.</value>
   </data>
   <data name="Mod1.Cooling.LegendCpuTemp" xml:space="preserve">
     <value>CPU (0 a {0} °C)</value>
@@ -412,7 +412,7 @@
     <value>{0}–{1} % do disco: {2}</value>
   </data>
   <data name="Mod2.DiskSurface.Description" xml:space="preserve">
-    <value>Lê a superfície do disco e nunca grava nele. O modo rápido lê os primeiros, intermediários e últimos setores e 1.000 blocos distribuídos por todo o disco; o modo completo lê todos os blocos em ordem. Blocos mais lentos que 50 ms em um SSD (150 ms em um disco rígido) contam como lentos. O PC permanece ativo durante o processo, e a verificação desacelera na bateria abaixo de 30 % ou quando a unidade esquenta.</value>
+    <value>Lê o disco e nunca grava nele. O modo rápido verifica 1.000 pontos; o completo lê o disco inteiro. Os pontos lentos ou ilegíveis são listados. O PC permanece ativo, e a verificação fica mais lenta quando a bateria está baixa ou a unidade está quente.</value>
   </data>
   <data name="Mod2.DiskSurface.Hours" xml:space="preserve">
     <value>{0} horas</value>
@@ -502,13 +502,13 @@
     <value>Aguardando…</value>
   </data>
   <data name="Bench.StopBeforeAfter" xml:space="preserve">
-    <value>Interrompido antes da etapa final: nenhuma das melhorias selecionadas foi bem-sucedida.</value>
+    <value>Parou antes de medir novamente: nenhuma das melhorias escolhidas funcionou.</value>
   </data>
   <data name="Bench.RestartAfterMessage" xml:space="preserve">
     <value>Reiniciando em 60 segundos. O benchmark final será executado automaticamente alguns minutos após o PC voltar.</value>
   </data>
   <data name="Bench.DevDriveApproval" xml:space="preserve">
-    <value>A comparação do Dev Drive exige aprovação explícita para esta execução.</value>
+    <value>A comparação do Dev Drive precisa da sua aprovação antes desta execução.</value>
   </data>
   <data name="Bench.DevDriveCancelled" xml:space="preserve">
     <value>Comparação do Dev Drive cancelada.</value>
@@ -520,7 +520,7 @@
     <value>A comparação do antivírus não foi concluída.</value>
   </data>
   <data name="Bench.AntivirusApproval" xml:space="preserve">
-    <value>A comparação do antivírus exige aprovação explícita para esta execução.</value>
+    <value>A comparação do antivírus precisa da sua aprovação antes desta execução.</value>
   </data>
   <data name="Bench.WaitForStartup" xml:space="preserve">
     <value>Aguardando {0} minutos para a inicialização estabilizar antes do benchmark {1} ({2} restantes).</value>
@@ -529,7 +529,7 @@
     <value>Interrompido durante o benchmark de comparação.</value>
   </data>
   <data name="Bench.DeveloperRunnerMissing" xml:space="preserve">
-    <value>O executor de benchmark para desenvolvedores não está disponível.</value>
+    <value>O teste de desempenho para desenvolvedores não pode ser executado aqui.</value>
   </data>
   <data name="Bench.RestartSaveFailed" xml:space="preserve">
     <value>O PC não foi reiniciado: não foi possível salvar o benchmark para executá-lo depois. {0}</value>
@@ -547,7 +547,7 @@
     <value>Experimento de benchmark cancelado.</value>
   </data>
   <data name="Bench.StopBeforeComparison" xml:space="preserve">
-    <value>Interrompido antes da comparação: nenhuma das modificações selecionadas foi bem-sucedida.</value>
+    <value>Parou antes da comparação: nenhuma das mudanças escolhidas funcionou.</value>
   </data>
   <data name="Failure.StartupItems" xml:space="preserve">
     <value>Não foi possível verificar o que inicia com o Windows neste PC.</value>
@@ -706,7 +706,7 @@
     <value>Nenhum benchmark foi selecionado.</value>
   </data>
   <data name="Bench.RemediationUnavailable" xml:space="preserve">
-    <value>O serviço de correção não está disponível.</value>
+    <value>Não é possível aplicar correções aqui no momento.</value>
   </data>
   <data name="Bench.ApplyingSelected" xml:space="preserve">
     <value>Aplicando as modificações selecionadas...</value>
@@ -802,10 +802,10 @@
     <value>Ignorada: esta correção não pôde ser executada aqui (a parte do aplicativo que a aplica não está disponível).</value>
   </data>
   <data name="WinMaint.CertTimeFailed" xml:space="preserve">
-    <value>Falha na validação da hora do certificado. O relógio do PC ou o certificado do servidor podem estar desatualizados.</value>
+    <value>Não foi possível verificar a conexão segura. O relógio deste PC pode estar errado.</value>
   </data>
   <data name="WinMaint.ClockUnavailable" xml:space="preserve">
-    <value>Deslocamento do relógio indisponível</value>
+    <value>Não foi possível comparar o relógio deste PC</value>
   </data>
   <data name="WinMaint.ProgressClock" xml:space="preserve">
     <value>Verificando o relógio do PC e o serviço de horário do Windows…</value>
@@ -835,7 +835,7 @@
     <value>Falha na validação do horário do certificado</value>
   </data>
   <data name="WinMaint.SummaryClockWarning" xml:space="preserve">
-    <value>Aviso de deslocamento do relógio</value>
+    <value>O relógio deste PC está errado</value>
   </data>
   <data name="WinMaint.SummaryStaleSync" xml:space="preserve">
     <value>Sincronização de horário com mais de 7 dias</value>
@@ -880,7 +880,7 @@
     <value>O horário do Windows não é sincronizado com êxito há pelo menos 7 dias.</value>
   </data>
   <data name="WinMaint.ReadOnlyTlsNote" xml:space="preserve">
-    <value>Verificação somente de leitura usando validação estrita de certificado TLS no servidor Admin HTTPS.</value>
+    <value>Compara o relógio deste PC com o do portal por uma conexão segura. Nada é alterado.</value>
   </data>
   <data name="WinMaint.ClockTitle" xml:space="preserve">
     <value>Sincronização de relógio e horário</value>
@@ -901,7 +901,7 @@
     <value>Sessão remota não conectada</value>
   </data>
   <data name="Relay.DisconnectedHeading" xml:space="preserve">
-    <value>Desconectado do servidor de retransmissão</value>
+    <value>A conexão com o servidor de suporte remoto foi perdida</value>
   </data>
   <data name="Relay.StatusConnecting" xml:space="preserve">
     <value>Conectando ao servidor…</value>
@@ -916,55 +916,55 @@
     <value>Usuário remoto conectado</value>
   </data>
   <data name="Relay.StatusDisconnected" xml:space="preserve">
-    <value>Desconectado do servidor de retransmissão: {0}</value>
+    <value>A conexão com o servidor de suporte remoto foi perdida: {0}</value>
   </data>
   <data name="Relay.GroupInactiveTitle" xml:space="preserve">
     <value>O código da assistência "{0}" não está ativo</value>
   </data>
   <data name="Relay.GroupInactiveDetail" xml:space="preserve">
-    <value>Este código de assistência não foi encontrado no servidor ou a assinatura/avaliação está inativa. Peça à assistência para verificar o código ou o status da assinatura.</value>
+    <value>Este código de assistência não foi encontrado, ou o plano dela não está ativo. Peça à assistência para verificar o código ou a cobrança.</value>
   </data>
   <data name="Relay.GroupInactiveShort" xml:space="preserve">
-    <value>Este código de assistência não foi encontrado no servidor ou a assinatura/avaliação está inativa.</value>
+    <value>Este código de assistência não foi encontrado, ou o plano dela não está ativo.</value>
   </data>
   <data name="Relay.SessionLimitTitle" xml:space="preserve">
     <value>A assistência "{0}" atingiu o limite de sessões ativas</value>
   </data>
   <data name="Relay.SessionLimitDetail" xml:space="preserve">
-    <value>Todas as vagas simultâneas de suporte remoto deste plano estão em uso. Peça a um técnico para fechar uma sessão inativa ou tente novamente em breve.</value>
+    <value>Esta assistência já está com todas as sessões remotas que o plano permite. Peça para encerrarem uma ou tente novamente em breve.</value>
   </data>
   <data name="Relay.SessionLimitShort" xml:space="preserve">
-    <value>Todas as vagas simultâneas de suporte remoto deste plano estão em uso. Feche uma sessão inativa ou tente novamente em breve.</value>
+    <value>Você já está com todas as sessões remotas que este plano permite. Encerre uma ou tente novamente em breve.</value>
   </data>
   <data name="Relay.CreateDeniedShopTitle" xml:space="preserve">
     <value>Não foi possível iniciar a sessão remota para a assistência "{0}"</value>
   </data>
   <data name="Relay.CreateDeniedShopDetail" xml:space="preserve">
-    <value>O servidor recusou a solicitação de sessão remota. Confirme se o código da assistência está ativo e há vaga disponível, ou reinicie no modo Local.</value>
+    <value>Não foi possível iniciar a sessão remota. Verifique se o código da assistência está ativo e se o plano tem uma sessão livre, ou use o app somente neste PC.</value>
   </data>
   <data name="Relay.CreateDeniedNativeTitle" xml:space="preserve">
-    <value>Não foi possível iniciar a sessão remota no servidor</value>
+    <value>Não foi possível iniciar a sessão remota</value>
   </data>
   <data name="Relay.CreateDeniedNativeDetail" xml:space="preserve">
-    <value>O servidor ({0}) recusou a solicitação de sessão para o grupo "{1}". Verifique o código da assistência ou abra no Modo Local.</value>
+    <value>{0} não aceitou uma sessão para o código de assistência "{1}". Verifique o código ou use o app somente neste PC.</value>
   </data>
   <data name="Relay.DisconnectedRelayTitle" xml:space="preserve">
-    <value>Desconectado do servidor {0}</value>
+    <value>A conexão com {0} foi perdida</value>
   </data>
   <data name="Relay.DisconnectedRelayDetail" xml:space="preserve">
-    <value>A conexão com o servidor de retransmissão foi perdida. Reconectando automaticamente, ou clique em Reconectar agora.</value>
+    <value>A conexão foi perdida. O app continua tentando se reconectar. Clique em Reconectar para tentar agora.</value>
   </data>
   <data name="Relay.DisconnectedNativeDetail" xml:space="preserve">
-    <value>A conexão com o servidor {0} foi perdida. Reconectando automaticamente, ou clique em Reconectar para tentar agora.</value>
+    <value>A conexão com {0} foi perdida. O app continua tentando se reconectar. Clique em Reconectar para tentar agora.</value>
   </data>
   <data name="Relay.CantReachTitle" xml:space="preserve">
-    <value>Não é possível alcançar o servidor {0}</value>
+    <value>Não foi possível acessar {0}</value>
   </data>
   <data name="Relay.CantReachShopDetail" xml:space="preserve">
-    <value>O Remote PC Diagnostics não conseguiu conectar-se a {0} para a assistência "{1}". Verifique a internet e o endereço do servidor, ou execute sem -u= para o modo Local.</value>
+    <value>Não foi possível conectar-se a {0} para a assistência "{1}". Verifique a conexão com a internet ou use o app somente neste PC.</value>
   </data>
   <data name="Relay.CantReachNativeDetail" xml:space="preserve">
-    <value>O Remote PC Diagnostics não conseguiu conectar-se a {0}. Verifique sua conexão com a internet, tente novamente ou abra no Modo Local.</value>
+    <value>Não foi possível conectar-se a {0}. Verifique sua conexão com a internet e tente novamente, ou use o app somente neste PC.</value>
   </data>
   <data name="Relay.FooterMeta" xml:space="preserve">
     <value>Servidor: {0} · Código da assistência: {1}</value>
@@ -979,7 +979,7 @@
     <value>Reconectando em {0}s (tentativa {1})...</value>
   </data>
   <data name="Host.CheckingRelay" xml:space="preserve">
-    <value>Verificando o servidor...</value>
+    <value>Verificando a conexão…</value>
   </data>
   <data name="Host.BtnReconnect" xml:space="preserve">
     <value>Reconectar</value>
@@ -1003,9 +1003,9 @@
     <value>O Agente neste PC não consegue ler a lista de desfazer. Atualize o Remote PC Diagnostics e tente novamente.</value>
   </data>
   <data name="Host.UndoAllFailedMessage" xml:space="preserve">
-    <value>O Remote PC Diagnostics não desfez nenhuma alteração. {0}
+    <value>Nenhuma alteração foi desfeita. {0}
 
-Desfazer alterações requer o Agente, que solicita aprovação de administrador ao iniciar. Execute --undo-all novamente e aprove a solicitação.</value>
+Desfazer exige a aprovação de um administrador. Execute --undo-all novamente e escolha Sim quando o Windows perguntar.</value>
   </data>
   <data name="Host.UndoAllRestartComment" xml:space="preserve">
     <value>Remote PC Diagnostics: reiniciando para concluir a reversão das alterações.</value>
@@ -1083,10 +1083,10 @@ Desfazer alterações requer o Agente, que solicita aprovação de administrador
     <value>Resultado</value>
   </data>
   <data name="Report.MedianFootnote" xml:space="preserve">
-    <value>Os resultados usam a mediana das execuções disponíveis. Variações dentro da faixa normal entre execuções precisam de confirmação e contam como neutras na pontuação geral.</value>
+    <value>Cada resultado é o valor do meio de várias execuções. Uma mudança menor que a diferença normal entre as execuções não conta como mudança na pontuação geral.</value>
   </data>
   <data name="Report.NoMeasureStoppedBefore" xml:space="preserve">
-    <value>Nenhuma medição foi feita: o serviço parou antes da medição inicial.</value>
+    <value>Nada foi medido: o serviço parou antes da primeira medição.</value>
   </data>
   <data name="Report.NoMeasureBeforeFailed" xml:space="preserve">
     <value>A medição inicial não pôde ser feita, portanto não há o que comparar.</value>
@@ -1200,19 +1200,19 @@ Desfazer alterações requer o Agente, que solicita aprovação de administrador
     <value>{0} aprovados · {1} observações · 0 falhas.</value>
   </data>
   <data name="Cert.VerdictAttentionSubOne" xml:space="preserve">
-    <value>1 falha de subsistema detectada durante o QA de bancada.</value>
+    <value>1 parte não passou no teste.</value>
   </data>
   <data name="Cert.VerdictAttentionSubMany" xml:space="preserve">
-    <value>{0} falhas de subsistema detectadas durante o QA de bancada.</value>
+    <value>{0} partes não passaram nos testes.</value>
   </data>
   <data name="Cert.VerdictIntakeSub" xml:space="preserve">
-    <value>{0} de {1} subsistemas verificados até agora — execute todas as verificações e testes de estresse para certificação completa.</value>
+    <value>{0} de {1} partes verificadas até agora. Execute todas as verificações e testes de estresse para concluir o certificado.</value>
   </data>
   <data name="Cert.QrAriaLabel" xml:space="preserve">
     <value>Código QR de verificação QA de hardware {0}</value>
   </data>
   <data name="Cert.QrScanCaption" xml:space="preserve">
-    <value>Escaneie para verificar o número de série e o resumo QA</value>
+    <value>Escaneie para conferir este certificado e o número de série do PC</value>
   </data>
   <data name="Cert.SpecModel" xml:space="preserve">
     <value>Modelo do sistema</value>
@@ -1275,19 +1275,19 @@ Desfazer alterações requer o Agente, que solicita aprovação de administrador
     <value>Não executado</value>
   </data>
   <data name="Cert.NotRunAudio" xml:space="preserve">
-    <value>Não executado (verificação WASAPI sem adaptador)</value>
+    <value>Não executado (teste de alto-falante e microfone)</value>
   </data>
   <data name="Cert.NotRunInteractive" xml:space="preserve">
-    <value>Não executado (verificação interativa de bancada)</value>
+    <value>Não executado (precisa de alguém no PC)</value>
   </data>
   <data name="Cert.CouldNotRunOnPc" xml:space="preserve">
     <value>Não foi possível executar neste PC</value>
   </data>
   <data name="Cert.StabilityReadFailed" xml:space="preserve">
-    <value>Não foi possível ler o histórico de tela azul e WHEA</value>
+    <value>Não foi possível ler o histórico de telas azuis e erros de hardware</value>
   </data>
   <data name="Cert.StabilityClean" xml:space="preserve">
-    <value>Sem telas azuis, perdas inesperadas de energia ou erros de hardware WHEA</value>
+    <value>Sem telas azuis, quedas repentinas de energia ou erros de hardware</value>
   </data>
   <data name="Cert.VerifiedByTech" xml:space="preserve">
     <value>Verificado pelo técnico</value>
@@ -1416,7 +1416,7 @@ Desfazer alterações requer o Agente, que solicita aprovação de administrador
     <value>Build limpo de desenvolvedor (C#)</value>
   </data>
   <data name="Bench.Kind.DeveloperCSharp.Meaning" xml:space="preserve">
-    <value>Build Release limpo cronometrado de uma solução C# fixa (mediana aquecida; menor é melhor)</value>
+    <value>Tempo para compilar do zero um projeto C# de exemplo (menor é melhor)</value>
   </data>
   <data name="Bench.Goal.Browsing" xml:space="preserve">
     <value>Navegação web</value>
@@ -1461,7 +1461,7 @@ Desfazer alterações requer o Agente, que solicita aprovação de administrador
     <value>Bateria descarregando mesmo conectada à tomada (observado no início)</value>
   </data>
   <data name="Bench.CautionAcMaxCpu" xml:space="preserve">
-    <value>O estado máximo configurado do processador na tomada é {0}%</value>
+    <value>O plano de energia limita o processador a {0}% quando ligado à tomada</value>
   </data>
   <data name="Bench.WarnPowerSourceChanged" xml:space="preserve">
     <value>O PC estava {0} antes e {1} depois; isso por si só altera muito os resultados. Execute ambos na tomada para uma comparação justa.</value>
@@ -1539,7 +1539,7 @@ Desfazer alterações requer o Agente, que solicita aprovação de administrador
     <value>{0} Apenas o tipo de inicialização muda; um serviço em execução continua rodando.</value>
   </data>
   <data name="Fix.DisableServiceWhy" xml:space="preserve">
-    <value>{0} Desativa o serviço (Start = 4) para que não possa ser iniciado sob demanda nem redefinir o tipo de inicialização.</value>
+    <value>{0} Desliga o serviço completamente. Nada pode iniciá-lo até que seja ligado novamente.</value>
   </data>
   <data name="Fix.NotOfferedRestart" xml:space="preserve">
     <value>{0}: desnecessário, o serviço reinicia o PC por conta própria.</value>
@@ -1578,7 +1578,7 @@ Desfazer alterações requer o Agente, que solicita aprovação de administrador
     <value>Verificação {0}% concluída</value>
   </data>
   <data name="Integrity.NoExitCode" xml:space="preserve">
-    <value>A verificação não retornou um código de saída</value>
+    <value>A verificação terminou sem resultado</value>
   </data>
   <data name="Integrity.ExitCode" xml:space="preserve">
     <value>Código de saída {0}</value>
@@ -1590,16 +1590,16 @@ Desfazer alterações requer o Agente, que solicita aprovação de administrador
     <value>A verificação de integridade não pôde confirmar um resultado</value>
   </data>
   <data name="Integrity.SfcViolations" xml:space="preserve">
-    <value>O SFC encontrou violações de integridade em arquivos protegidos do sistema.</value>
+    <value>O SFC encontrou arquivos do sistema do Windows danificados.</value>
   </data>
   <data name="Integrity.SfcRepairAction" xml:space="preserve">
     <value>Reparar arquivos do sistema</value>
   </data>
   <data name="Integrity.DismRepairable" xml:space="preserve">
-    <value>O DISM encontrou corrupção reparável no repositório de componentes do Windows.</value>
+    <value>O DISM encontrou arquivos de reparo do Windows danificados que ele pode corrigir.</value>
   </data>
   <data name="Integrity.DismCannotRepair" xml:space="preserve">
-    <value>O DISM encontrou corrupção no repositório de componentes e informa que ele não pode ser reparado.</value>
+    <value>O DISM encontrou arquivos de reparo do Windows danificados que ele não pode corrigir.</value>
   </data>
   <data name="Integrity.DismAnalyzeAction" xml:space="preserve">
     <value>Analisar repositório</value>
@@ -1662,7 +1662,7 @@ Desfazer alterações requer o Agente, que solicita aprovação de administrador
     <value>Não foi possível contatar o Admin ({0}). Tentando novamente…</value>
   </data>
   <data name="Progress.Startup.Keys" xml:space="preserve">
-    <value>Lendo as chaves Run e as tarefas agendadas…</value>
+    <value>Lendo o que inicia com o Windows…</value>
   </data>
   <data name="Progress.Startup.Programs" xml:space="preserve">
     <value>Verificando quem criou cada programa de inicialização…</value>
@@ -1719,10 +1719,10 @@ Desfazer alterações requer o Agente, que solicita aprovação de administrador
     <value>Reunindo arquivos candidatos…</value>
   </data>
   <data name="Progress.Duplicate.Headers" xml:space="preserve">
-    <value>Verificando cabeçalhos de {0} possíveis duplicatas…</value>
+    <value>Comparando o início de {0} arquivos que podem estar duplicados…</value>
   </data>
   <data name="Progress.Duplicate.Hashes" xml:space="preserve">
-    <value>Calculando hashes de confirmação em {0} arquivos…</value>
+    <value>Comparando o conteúdo completo de {0} arquivos…</value>
   </data>
   <data name="Progress.Duplicate.Finish" xml:space="preserve">
     <value>Finalizando a análise de duplicatas…</value>
@@ -1821,7 +1821,7 @@ Desfazer alterações requer o Agente, que solicita aprovação de administrador
     <value>Detectando as cadeias de ferramentas de desenvolvimento instaladas…</value>
   </data>
   <data name="Progress.Dev.Temp" xml:space="preserve">
-    <value>Verificando o espaço livre do volume temporário e o status do Dev Drive…</value>
+    <value>Verificando o espaço livre para arquivos temporários e o Dev Drive…</value>
   </data>
   <data name="Progress.Dev.Defender" xml:space="preserve">
     <value>Verificando o status e as exclusões do Microsoft Defender…</value>
@@ -1845,7 +1845,7 @@ Desfazer alterações requer o Agente, que solicita aprovação de administrador
     <value>Procurando falhas e travamentos de aplicativos…</value>
   </data>
   <data name="Progress.Crashes.Runtime" xml:space="preserve">
-    <value>Verificando detalhes de falhas do runtime .NET…</value>
+    <value>Verificando os detalhes das falhas de aplicativos .NET…</value>
   </data>
   <data name="Progress.Crashes.Bsod" xml:space="preserve">
     <value>Verificando telas azuis e reinicializações inesperadas…</value>
@@ -2103,13 +2103,13 @@ Desfazer alterações requer o Agente, que solicita aprovação de administrador
     <value>Tokens de IA/s (GPU)</value>
   </data>
   <data name="Bench.Kind.AiGpuTokens.Meaning" xml:space="preserve">
-    <value>Velocidade sintética de geração de tokens LLM classe 1B na GPU via Windows ML (maior é melhor)</value>
+    <value>Velocidade com que o chip gráfico executa um pequeno modelo de linguagem de IA (maior é melhor)</value>
   </data>
   <data name="Bench.Kind.AiNpuTokens.Title" xml:space="preserve">
     <value>Tokens de IA/s (NPU)</value>
   </data>
   <data name="Bench.Kind.AiNpuTokens.Meaning" xml:space="preserve">
-    <value>Velocidade sintética de geração de tokens LLM classe 1B na NPU via Windows ML (maior é melhor)</value>
+    <value>Velocidade com que o chip de IA (NPU) executa um pequeno modelo de linguagem de IA (maior é melhor)</value>
   </data>
   <data name="Module.FingerprintReader" xml:space="preserve">
     <value>Teste do leitor de impressão digital</value>
@@ -2190,7 +2190,7 @@ Desfazer alterações requer o Agente, que solicita aprovação de administrador
     <value>o leitor de impressão digital</value>
   </data>
   <data name="Fingerprint.UnknownError" xml:space="preserve">
-    <value>Erro desconhecido do WinBio.</value>
+    <value>O leitor de impressão digital informou um erro desconhecido.</value>
   </data>
   <data name="Fingerprint.Detect.WindowsOnly" xml:space="preserve">
     <value>O teste do leitor de impressão digital está disponível apenas no Windows.</value>
@@ -2208,25 +2208,25 @@ Desfazer alterações requer o Agente, que solicita aprovação de administrador
     <value>Nenhum dado de impressão digital foi capturado pelo sensor.</value>
   </data>
   <data name="Fingerprint.Hr.UnsupportedFactor" xml:space="preserve">
-    <value>A biometria de impressão digital não é suportada pelo Windows Biometric Framework neste PC.</value>
+    <value>O Windows não pode usar este leitor de impressão digital.</value>
   </data>
   <data name="Fingerprint.Hr.InvalidUnit" xml:space="preserve">
     <value>A unidade do sensor de impressão digital não é válida.</value>
   </data>
   <data name="Fingerprint.Hr.CaptureAborted" xml:space="preserve">
-    <value>A captura da impressão digital foi interrompida antes de o toque ser concluído.</value>
+    <value>O teste parou antes de conseguir ler seu dedo.</value>
   </data>
   <data name="Fingerprint.Hr.BadCapture" xml:space="preserve">
     <value>O sensor não conseguiu uma leitura nítida do dedo. Tente tocar o sensor novamente.</value>
   </data>
   <data name="Fingerprint.Hr.InvalidDeviceState" xml:space="preserve">
-    <value>O sensor de impressão digital não está pronto ou está em um estado inválido.</value>
+    <value>O leitor de impressão digital não está pronto. Reinicie o PC e tente novamente.</value>
   </data>
   <data name="Fingerprint.Hr.DeviceBusy" xml:space="preserve">
     <value>O leitor de impressão digital está ocupado por outro aplicativo ou pelo Windows Hello.</value>
   </data>
   <data name="Fingerprint.Hr.ConfigurationFailure" xml:space="preserve">
-    <value>Erro de configuração do Windows Biometric Framework.</value>
+    <value>As configurações de impressão digital do Windows têm um problema.</value>
   </data>
   <data name="Fingerprint.Hr.SensorUnavailable" xml:space="preserve">
     <value>O sensor de impressão digital não está disponível.</value>
@@ -2235,25 +2235,25 @@ Desfazer alterações requer o Agente, que solicita aprovação de administrador
     <value>O sensor de impressão digital relatou uma falha de hardware.</value>
   </data>
   <data name="Fingerprint.Hr.NotActiveConsole" xml:space="preserve">
-    <value>A entrada de impressão digital só funciona na sessão local ativa do console (não via Área de Trabalho Remota ou com a tela bloqueada).</value>
+    <value>O leitor de impressão digital funciona apenas para a pessoa que está no PC, com a tela desbloqueada. Não funciona pela Área de Trabalho Remota.</value>
   </data>
   <data name="Fingerprint.Hr.Disabled" xml:space="preserve">
-    <value>A biometria está desativada por uma política do Windows.</value>
+    <value>A entrada por impressão digital está desativada por uma configuração do Windows ou da organização.</value>
   </data>
   <data name="Fingerprint.Hr.ServiceDisabled" xml:space="preserve">
-    <value>O Serviço de Biometria do Windows (WbioSrvc) está desativado.</value>
+    <value>O serviço de impressão digital do Windows está desativado.</value>
   </data>
   <data name="Fingerprint.Hr.ServiceNotActive" xml:space="preserve">
-    <value>O Serviço de Biometria do Windows (WbioSrvc) não está em execução.</value>
+    <value>O serviço de impressão digital do Windows não está em execução.</value>
   </data>
   <data name="Fingerprint.Hr.RpcUnavailable" xml:space="preserve">
-    <value>Não foi possível contatar o Serviço de Biometria do Windows (WbioSrvc).</value>
+    <value>Não foi possível acessar o serviço de impressão digital do Windows.</value>
   </data>
   <data name="Fingerprint.Hr.AccessDenied" xml:space="preserve">
-    <value>O acesso ao Serviço de Biometria do Windows foi negado.</value>
+    <value>O Windows não permitiu o acesso ao serviço de impressão digital.</value>
   </data>
   <data name="Fingerprint.Hr.Generic" xml:space="preserve">
-    <value>Erro do Windows Biometric Framework ({0}).</value>
+    <value>O Windows informou um erro de impressão digital ({0}).</value>
   </data>
   <data name="Fingerprint.NotOffered" xml:space="preserve">
     <value>O Serviço de Biometria do Windows não oferece este leitor aos aplicativos. Reinicie o PC e tente novamente. Se não resolver, reinstale o driver do leitor.</value>
@@ -2262,10 +2262,10 @@ Desfazer alterações requer o Agente, que solicita aprovação de administrador
     <value>O Gerenciador de Dispositivos relata: {0} — verifique o Gerenciador de Dispositivos e os drivers.</value>
   </data>
   <data name="Fingerprint.Note.ServiceDisabled" xml:space="preserve">
-    <value>O Serviço de Biometria do Windows (WbioSrvc) está desativado — verifique o Gerenciador de Dispositivos e Serviços.</value>
+    <value>O serviço de impressão digital do Windows está desativado. Verifique Gerenciador de Dispositivos e drivers, e Serviços.</value>
   </data>
   <data name="Fingerprint.Note.ServiceStopped" xml:space="preserve">
-    <value>O Serviço de Biometria do Windows (WbioSrvc) está parado — verifique o Gerenciador de Dispositivos e Serviços.</value>
+    <value>O serviço de impressão digital do Windows está parado. Verifique Gerenciador de Dispositivos e drivers, e Serviços.</value>
   </data>
   <data name="Fingerprint.Outcome.PassedTimed" xml:space="preserve">
     <value>Aprovado: toque de impressão digital registrado em {0} após {1} s.</value>
@@ -2481,7 +2481,7 @@ Desfazer alterações requer o Agente, que solicita aprovação de administrador
     <value>{0} em execução · 1 serviço automático parado</value>
   </data>
   <data name="Summary.SfcRebootPending" xml:space="preserve">
-    <value>O SFC não foi executado porque um reparo do sistema aguarda reinicialização. Reinicie o PC e execute o SFC novamente.</value>
+    <value>O Windows precisa ser reiniciado para concluir um reparo anterior. Reinicie o PC e execute esta verificação novamente.</value>
   </data>
   <data name="Summary.SoundNoProblems" xml:space="preserve">
     <value>Nenhum problema de som encontrado</value>
@@ -2604,10 +2604,10 @@ Desfazer alterações requer o Agente, que solicita aprovação de administrador
     <value>Aprovado: {0}, {1}% quadros perdidos, decodificado na GPU</value>
   </data>
   <data name="Summary.EdidProblemOne" xml:space="preserve">
-    <value>1 problema de EDID</value>
+    <value>1 monitor não está se identificando corretamente</value>
   </data>
   <data name="Summary.EdidProblemMany" xml:space="preserve">
-    <value>{0} problemas de EDID</value>
+    <value>{0} monitores não estão se identificando corretamente</value>
   </data>
   <data name="Summary.WakeDeviceOne" xml:space="preserve">
     <value>1 dispositivo de ativação</value>
@@ -2769,7 +2769,7 @@ Desfazer alterações requer o Agente, que solicita aprovação de administrador
     <value>as execuções posteriores variaram {0}%</value>
   </data>
   <data name="Bench.UncertainNote" xml:space="preserve">
-    <value>A mudança está dentro da variação entre as execuções ({0}, {1}). Repita nas mesmas condições para confirmar.</value>
+    <value>Esta mudança é menor que a diferença normal entre as execuções ({0}, {1}). Repita nas mesmas condições para ter certeza.</value>
   </data>
   <data name="Bench.NoBeforeResult" xml:space="preserve">
     <value>sem resultado anterior</value>
@@ -2808,7 +2808,7 @@ Desfazer alterações requer o Agente, que solicita aprovação de administrador
     <value>Limpar arquivos temporários e a Lixeira?</value>
   </data>
   <data name="Fix.Title.FlushDnsAndRenewIp" xml:space="preserve">
-    <value>Limpar cache DNS e renovar endereço IP?</value>
+    <value>Limpar as consultas de sites salvas (DNS) e renovar o endereço de rede deste PC?</value>
   </data>
   <data name="Fix.Title.SetPublicDns" xml:space="preserve">
     <value>Usar DNS da Cloudflare e do Google em {0}?</value>
@@ -2817,16 +2817,16 @@ Desfazer alterações requer o Agente, que solicita aprovação de administrador
     <value>Redefinir DNS para automático (DHCP) em {0}?</value>
   </data>
   <data name="Fix.Title.CleanUpComponentStore" xml:space="preserve">
-    <value>Limpar o repositório de componentes do Windows?</value>
+    <value>Limpar arquivos antigos de atualização do Windows?</value>
   </data>
   <data name="Fix.Title.RepairComponentStore" xml:space="preserve">
-    <value>Reparar o repositório de componentes do Windows (DISM RestoreHealth)?</value>
+    <value>Reparar os arquivos que o Windows usa para se corrigir (DISM)?</value>
   </data>
   <data name="Fix.Title.RepairSystemFiles" xml:space="preserve">
-    <value>Reparar arquivos protegidos do sistema (SFC /scannow)?</value>
+    <value>Reparar os arquivos do sistema do Windows (SFC)?</value>
   </data>
   <data name="Fix.Title.RepairWindowsSystemFiles" xml:space="preserve">
-    <value>Reparar arquivos do sistema (DISM RestoreHealth e depois SFC /scannow)?</value>
+    <value>Reparar os arquivos do sistema do Windows (DISM, depois SFC)?</value>
   </data>
   <data name="Fix.Title.DismRestoreHealth" xml:space="preserve">
     <value>Reparar repositório de componentes do Windows (DISM RestoreHealth)</value>
@@ -2853,16 +2853,16 @@ Desfazer alterações requer o Agente, que solicita aprovação de administrador
     <value>Limitar o carregamento da bateria a cerca de 80%?</value>
   </data>
   <data name="Fix.Title.DisableSystemProxy" xml:space="preserve">
-    <value>Desativar o proxy HTTP do sistema Windows?</value>
+    <value>Desativar a configuração de proxy do Windows?</value>
   </data>
   <data name="Fix.Title.OptimizeSsd" xml:space="preserve">
-    <value>Otimizar / executar TRIM em {0}?</value>
+    <value>Otimizar {0}?</value>
   </data>
   <data name="Fix.Title.EnableStorageSense" xml:space="preserve">
     <value>Ativar o Sensor de Armazenamento do Windows?</value>
   </data>
   <data name="Fix.Title.ResetMaxProcessorState" xml:space="preserve">
-    <value>Definir o estado máximo do processador na tomada para 100%?</value>
+    <value>Deixar o processador funcionar na velocidade máxima quando ligado à tomada?</value>
   </data>
   <data name="Fix.Title.EnlargeRestorePointStorage" xml:space="preserve">
     <value>Dar mais espaço aos pontos de restauração em {0}:?</value>
@@ -2916,7 +2916,7 @@ Desfazer alterações requer o Agente, que solicita aprovação de administrador
     <value>Desativar os recursos online opcionais do Office</value>
   </data>
   <data name="Sec.Pua.Button" xml:space="preserve">
-    <value>Ativar bloqueio de PUA</value>
+    <value>Bloquear aplicativos potencialmente indesejados</value>
   </data>
   <data name="Sec.Pua.Done" xml:space="preserve">
     <value>Bloqueio de aplicativos potencialmente indesejados ativado.</value>
@@ -2934,16 +2934,16 @@ Desfazer alterações requer o Agente, que solicita aprovação de administrador
     <value>Proteção baseada na nuvem ativada.</value>
   </data>
   <data name="Sec.AsrRules.Button" xml:space="preserve">
-    <value>Ativar 5 regras de proteção</value>
+    <value>Ativar 5 regras de proteção extras</value>
   </data>
   <data name="Sec.AsrRules.Done" xml:space="preserve">
-    <value>5 regras de Redução da Superfície de Ataque ativadas.</value>
+    <value>5 regras de proteção extras do Microsoft Defender ativadas.</value>
   </data>
   <data name="Sec.Llmnr.Button" xml:space="preserve">
-    <value>Desativar LLMNR</value>
+    <value>Desativar uma busca antiga de nomes de rede (LLMNR)</value>
   </data>
   <data name="Sec.Llmnr.Done" xml:space="preserve">
-    <value>LLMNR desativado.</value>
+    <value>Busca antiga de nomes de rede (LLMNR) desativada.</value>
   </data>
   <data name="Sec.AutoRun.Button" xml:space="preserve">
     <value>Desativar AutoRun</value>
@@ -2952,40 +2952,40 @@ Desfazer alterações requer o Agente, que solicita aprovação de administrador
     <value>AutoRun desativado em todas as unidades.</value>
   </data>
   <data name="Sec.GuestLogons.Button" xml:space="preserve">
-    <value>Desativar logons de convidado inseguros</value>
+    <value>Bloquear pastas compartilhadas que não pedem senha</value>
   </data>
   <data name="Sec.GuestLogons.Done" xml:space="preserve">
-    <value>Logons de convidado inseguros desativados.</value>
+    <value>Pastas compartilhadas que não pedem senha bloqueadas.</value>
   </data>
   <data name="Sec.NoLmHash.Button" xml:space="preserve">
-    <value>Parar de armazenar hashes de senha LM</value>
+    <value>Parar de armazenar cópias fracas das senhas</value>
   </data>
   <data name="Sec.NoLmHash.Done" xml:space="preserve">
-    <value>Armazenamento de hashes de senha do LAN Manager desativado.</value>
+    <value>O Windows não salvará mais cópias fracas das senhas (hashes LM).</value>
   </data>
   <data name="Sec.SmbPlaintext.Button" xml:space="preserve">
-    <value>Bloquear senhas SMB sem criptografia</value>
+    <value>Não enviar senhas sem proteção a servidores de arquivos</value>
   </data>
   <data name="Sec.SmbPlaintext.Done" xml:space="preserve">
-    <value>Senhas SMB sem criptografia bloqueadas.</value>
+    <value>As senhas não são mais enviadas sem proteção a servidores de arquivos.</value>
   </data>
   <data name="Sec.WDigest.Button" xml:space="preserve">
-    <value>Desativar cache de credenciais WDigest</value>
+    <value>Não manter senhas legíveis na memória</value>
   </data>
   <data name="Sec.WDigest.Done" xml:space="preserve">
-    <value>Cache de credenciais em texto simples do WDigest desativado.</value>
+    <value>O Windows não mantém mais senhas legíveis na memória.</value>
   </data>
   <data name="Sec.PrintNightmareInstall.Button" xml:space="preserve">
     <value>Exigir confirmação de administrador para novos drivers de impressora</value>
   </data>
   <data name="Sec.PrintNightmareInstall.Done" xml:space="preserve">
-    <value>Solicitação de elevação ativada para novas instalações de drivers Point and Print.</value>
+    <value>Novos drivers de impressora de rede agora precisam da aprovação de um administrador.</value>
   </data>
   <data name="Sec.PrintNightmareUpdate.Button" xml:space="preserve">
     <value>Exigir confirmação de administrador para atualizações de drivers de impressora</value>
   </data>
   <data name="Sec.PrintNightmareUpdate.Done" xml:space="preserve">
-    <value>Solicitação de elevação ativada para atualizações de drivers Point and Print.</value>
+    <value>As atualizações de drivers de impressora de rede agora precisam da aprovação de um administrador.</value>
   </data>
   <data name="Sec.FirewallDomain.Button" xml:space="preserve">
     <value>Ativar firewall de Domínio</value>
@@ -2994,10 +2994,10 @@ Desfazer alterações requer o Agente, que solicita aprovação de administrador
     <value>Firewall do Windows ativado (perfil de Domínio).</value>
   </data>
   <data name="Sec.FirewallDomainInbound.Button" xml:space="preserve">
-    <value>Bloquear conexões de entrada (Domínio)</value>
+    <value>Bloquear conexões de entrada em redes de trabalho</value>
   </data>
   <data name="Sec.FirewallDomainInbound.Done" xml:space="preserve">
-    <value>Conexões de entrada não solicitadas bloqueadas (perfil de Domínio).</value>
+    <value>Conexões de entrada bloqueadas em redes de trabalho, exceto as permitidas.</value>
   </data>
   <data name="Sec.FirewallPrivate.Button" xml:space="preserve">
     <value>Ativar firewall Privado</value>
@@ -3006,10 +3006,10 @@ Desfazer alterações requer o Agente, que solicita aprovação de administrador
     <value>Firewall do Windows ativado (perfil Privado).</value>
   </data>
   <data name="Sec.FirewallPrivateInbound.Button" xml:space="preserve">
-    <value>Bloquear conexões de entrada (Privado)</value>
+    <value>Bloquear conexões de entrada em redes privadas</value>
   </data>
   <data name="Sec.FirewallPrivateInbound.Done" xml:space="preserve">
-    <value>Conexões de entrada não solicitadas bloqueadas (perfil Privado).</value>
+    <value>Conexões de entrada bloqueadas em redes privadas, exceto as permitidas.</value>
   </data>
   <data name="Sec.FirewallPublic.Button" xml:space="preserve">
     <value>Ativar firewall Público</value>
@@ -3018,40 +3018,40 @@ Desfazer alterações requer o Agente, que solicita aprovação de administrador
     <value>Firewall do Windows ativado (perfil Público).</value>
   </data>
   <data name="Sec.FirewallPublicInbound.Button" xml:space="preserve">
-    <value>Bloquear conexões de entrada (Público)</value>
+    <value>Bloquear conexões de entrada em redes públicas</value>
   </data>
   <data name="Sec.FirewallPublicInbound.Done" xml:space="preserve">
-    <value>Conexões de entrada não solicitadas bloqueadas (perfil Público).</value>
+    <value>Conexões de entrada bloqueadas em redes públicas, exceto as permitidas.</value>
   </data>
   <data name="Sec.Vbs.Button" xml:space="preserve">
-    <value>Ativar segurança baseada em virtualização</value>
+    <value>Ativar a segurança protegida por hardware</value>
   </data>
   <data name="Sec.Vbs.Done" xml:space="preserve">
-    <value>Segurança baseada em virtualização ativada (é necessário reiniciar o PC para entrar em vigor).</value>
+    <value>Segurança protegida por hardware ativada. Reinicie o PC para concluir.</value>
   </data>
   <data name="Sec.Hvci.Button" xml:space="preserve">
-    <value>Ativar integridade de memória (HVCI)</value>
+    <value>Ativar a integridade da memória</value>
   </data>
   <data name="Sec.Hvci.Done" xml:space="preserve">
-    <value>Integridade de memória (HVCI) ativada (é necessário reiniciar o PC para entrar em vigor).</value>
+    <value>Integridade da memória ativada. Reinicie o PC para concluir.</value>
   </data>
   <data name="Sec.AccountLockout.Button" xml:space="preserve">
-    <value>Definir limite de bloqueio de conta para 10</value>
+    <value>Bloquear contas após 10 senhas erradas</value>
   </data>
   <data name="Sec.AccountLockout.Done" xml:space="preserve">
-    <value>Limite de bloqueio de conta definido para 10 tentativas inválidas.</value>
+    <value>As contas agora são bloqueadas após 10 senhas erradas.</value>
   </data>
   <data name="Sec.ReversibleEncryption.Button" xml:space="preserve">
-    <value>Desativar criptografia reversível de senhas</value>
+    <value>Não armazenar senhas de forma que possam ser decifradas</value>
   </data>
   <data name="Sec.ReversibleEncryption.Done" xml:space="preserve">
-    <value>Armazenamento de senhas com criptografia reversível desativado.</value>
+    <value>As senhas não são mais armazenadas de forma que possam ser decifradas.</value>
   </data>
   <data name="Sec.SmbV1.Button" xml:space="preserve">
-    <value>Desativar suporte a SMBv1</value>
+    <value>Desativar o compartilhamento de arquivos antigo e inseguro (SMBv1)</value>
   </data>
   <data name="Sec.SmbV1.Done" xml:space="preserve">
-    <value>Suporte a SMBv1 desativado (é necessário reiniciar o PC para concluir).</value>
+    <value>Compartilhamento de arquivos antigo e inseguro (SMBv1) desativado. Reinicie o PC para concluir.</value>
   </data>
   <data name="Fix.DonePrefix" xml:space="preserve">
     <value>Concluído: {0}</value>
@@ -3150,7 +3150,7 @@ Desfazer alterações requer o Agente, que solicita aprovação de administrador
     <value>Destaques da pesquisa desativados.</value>
   </data>
   <data name="Fix.Outcome.SearchHighlightsOffPartial" xml:space="preserve">
-    <value>Destaques da pesquisa desativados (o botão desta conta não pôde ser alterado; a política ainda se aplica).</value>
+    <value>Destaques da pesquisa desativados. O botão em Configurações ainda pode parecer ativado.</value>
   </data>
   <data name="Fix.Outcome.TransparencyOff" xml:space="preserve">
     <value>Efeitos de transparência desativados (esta conta).</value>
@@ -3162,7 +3162,7 @@ Desfazer alterações requer o Agente, que solicita aprovação de administrador
     <value>Automático</value>
   </data>
   <data name="Fix.ServiceStart.AutomaticDelayed" xml:space="preserve">
-    <value>Automático (Atraso na Inicialização)</value>
+    <value>Automático (atraso na inicialização)</value>
   </data>
   <data name="Fix.ServiceStart.Manual" xml:space="preserve">
     <value>Manual</value>
@@ -3189,10 +3189,10 @@ Desfazer alterações requer o Agente, que solicita aprovação de administrador
     <value>Arquivos temporários limpos e Lixeira esvaziada.</value>
   </data>
   <data name="Fix.Outcome.FlushedDnsRenewed" xml:space="preserve">
-    <value>Cache DNS limpo e configuração de IP renovada.</value>
+    <value>Consultas de sites salvas (DNS) limpas e endereço de rede renovado.</value>
   </data>
   <data name="Fix.Outcome.FlushedDnsOnly" xml:space="preserve">
-    <value>Cache DNS limpo (renovação de IP não necessária ou IP estático em uso).</value>
+    <value>Consultas de sites salvas (DNS) limpas. O endereço de rede não precisou ser renovado.</value>
   </data>
   <data name="Fix.Outcome.ConfiguredPublicDns" xml:space="preserve">
     <value>{0} configurado para usar os DNS da Cloudflare (1.1.1.1) e do Google (8.8.8.8).</value>
@@ -3222,7 +3222,7 @@ Desfazer alterações requer o Agente, que solicita aprovação de administrador
     <value>{0} ainda estava trabalhando após {1} minutos e por isso foi interrompido. Isso pode acontecer após uma limpeza do repositório de componentes ou uma atualização do Windows. Reinicie o PC e tente novamente.</value>
   </data>
   <data name="Fix.Outcome.ComponentStoreCleanedDone" xml:space="preserve">
-    <value>Repositório de componentes limpo.</value>
+    <value>Arquivos antigos de atualização do Windows removidos.</value>
   </data>
   <data name="Fix.Outcome.ComponentStoreCleaned" xml:space="preserve">
     <value>Repositório de componentes limpo. Reinicie o PC antes de repará-lo novamente.</value>
@@ -3234,7 +3234,7 @@ Desfazer alterações requer o Agente, que solicita aprovação de administrador
     <value>Plano de energia ativo alterado para Equilibrado.</value>
   </data>
   <data name="Fix.Outcome.FastStartupOff" xml:space="preserve">
-    <value>Inicialização Rápida desativada (desligamentos futuros farão uma reinicialização completa).</value>
+    <value>Inicialização rápida desativada. De agora em diante, Desligar desliga o PC completamente.</value>
   </data>
   <data name="Fix.Outcome.SystemProxyOff" xml:space="preserve">
     <value>Proxy HTTP do sistema Windows desativado.</value>
@@ -3375,28 +3375,28 @@ Desfazer alterações requer o Agente, que solicita aprovação de administrador
     <value>{0} não foi iniciado ou não terminou em 30 minutos, portanto não há resultado.</value>
   </data>
   <data name="Integrity.ServicingBusy" xml:space="preserve">
-    <value>{0} não foi executado porque outra operação de manutenção ou reparo está em andamento (por exemplo, {1} ou Windows Update). Execute-o novamente quando ela terminar.</value>
+    <value>{0} não foi executado porque o Windows está ocupado com outro reparo ou atualização (por exemplo, {1} ou Windows Update). Tente novamente quando terminar.</value>
   </data>
   <data name="Integrity.RestartPending" xml:space="preserve">
-    <value>{0} não foi executado porque uma operação de manutenção aguarda reinicialização. Reinicie o PC e execute a verificação novamente.</value>
+    <value>{0} não foi executado porque o Windows precisa ser reiniciado primeiro. Reinicie o PC e execute a verificação novamente.</value>
   </data>
   <data name="Integrity.NeedsAdmin" xml:space="preserve">
     <value>{0} não foi executado porque precisa de privilégios de administrador.</value>
   </data>
   <data name="Integrity.SfcServiceFailed" xml:space="preserve">
-    <value>O SFC não foi executado porque a Proteção de Recursos do Windows não conseguiu iniciar o serviço de reparo (Instalador de Módulos do Windows). Reinicie o PC e tente novamente.</value>
+    <value>O SFC não conseguiu iniciar o serviço do Windows de que precisa. Reinicie o PC e tente novamente.</value>
   </data>
   <data name="Integrity.SfcOperationFailed" xml:space="preserve">
     <value>O SFC não conseguiu fazer a verificação, portanto não há resultado. Execute a verificação do DISM, reinicie e execute o SFC novamente.</value>
   </data>
   <data name="Integrity.NoOutput" xml:space="preserve">
-    <value>{0} terminou sem nenhuma saída (código de saída {1}), portanto não houve verificação. Execute-o novamente; se isso se repetir, veja se {2} ou o Windows Update está em execução.</value>
+    <value>{0} parou sem verificar nada (código {1}). Execute novamente. Se continuar acontecendo, verifique se {2} ou o Windows Update está em execução.</value>
   </data>
   <data name="Integrity.NoScanResult" xml:space="preserve">
-    <value>{0} terminou sem resultado (código de saída {1}). A última mensagem foi: "{2}"</value>
+    <value>{0} terminou sem resultado (código {1}). A última mensagem foi: "{2}"</value>
   </data>
   <data name="Integrity.DismStopped" xml:space="preserve">
-    <value>O DISM parou antes de informar um resultado ({0}).{1} Veja os detalhes do log do DISM abaixo.</value>
+    <value>O DISM parou antes de ter um resultado ({0}).{1} Os detalhes estão abaixo.</value>
   </data>
   <data name="Summary.SoundProblemOne" xml:space="preserve">
     <value>1 problema de som</value>
@@ -3513,22 +3513,22 @@ Desfazer alterações requer o Agente, que solicita aprovação de administrador
     <value>Os arquivos temporários excluídos e os itens da Lixeira esvaziada não podem ser restaurados.</value>
   </data>
   <data name="Repair.StoreDone" xml:space="preserve">
-    <value>Repositório de componentes do Windows reparado. Não é necessário reiniciar.</value>
+    <value>Arquivos de reparo do Windows corrigidos. Não é preciso reiniciar.</value>
   </data>
   <data name="Repair.StoreDoneRestart" xml:space="preserve">
     <value>Repositório de componentes do Windows reparado; uma reinicialização conclui o reparo.</value>
   </data>
   <data name="Repair.SfcDone" xml:space="preserve">
-    <value>O SFC encontrou arquivos corrompidos e os reparou.</value>
+    <value>O SFC encontrou arquivos danificados e os reparou.</value>
   </data>
   <data name="Repair.SfcDoneRestart" xml:space="preserve">
-    <value>O SFC encontrou arquivos corrompidos e os reparou; uma reinicialização conclui o reparo.</value>
+    <value>O SFC encontrou arquivos danificados e os reparou. Reinicie o PC para concluir.</value>
   </data>
   <data name="Repair.SfcClean" xml:space="preserve">
-    <value>O SFC não encontrou violações de integridade.</value>
+    <value>O SFC não encontrou arquivos do sistema danificados.</value>
   </data>
   <data name="Repair.SfcNothing" xml:space="preserve">
-    <value>O SFC terminou e não encontrou nada para reparar (segundo o CBS.log).</value>
+    <value>O SFC terminou e não encontrou nada para reparar.</value>
   </data>
   <data name="Repair.AfterRestart" xml:space="preserve">
     <value>{0} após a reinicialização</value>
@@ -3537,19 +3537,19 @@ Desfazer alterações requer o Agente, que solicita aprovação de administrador
     <value>Aplicativos de inicialização</value>
   </data>
   <data name="Repair.DismWhy" xml:space="preserve">
-    <value>DISM ScanHealth: {0} (verificação {1}).</value>
+    <value>Verificação dos arquivos de reparo do Windows: {0} (verificado {1}).</value>
   </data>
   <data name="Repair.DismNeedsSource" xml:space="preserve">
-    <value>Precisa de uma fonte de reparo: Windows Update (internet) ou uma mídia de instalação correspondente; ainda assim, pode falhar.</value>
+    <value>Precisa da internet (Windows Update) ou de um disco ou imagem de instalação do Windows da mesma versão. Ainda assim, pode falhar.</value>
   </data>
   <data name="Repair.DismTime" xml:space="preserve">
     <value>É executado antes do SFC; pode levar de 10 a 30 minutos.</value>
   </data>
   <data name="Repair.SfcWhy" xml:space="preserve">
-    <value>Verificação do SFC: {0} (verificação {1}).</value>
+    <value>Verificação dos arquivos do sistema: {0} (verificado {1}).</value>
   </data>
   <data name="Repair.SfcAfterDism" xml:space="preserve">
-    <value>É executado após o reparo do DISM para que os arquivos protegidos sejam restaurados do repositório reparado.</value>
+    <value>É executado após o primeiro reparo, para poder usar os arquivos reparados.</value>
   </data>
   <data name="Repair.SfcTime" xml:space="preserve">
     <value>Pode levar de 10 a 20 minutos.</value>
@@ -3586,5 +3586,431 @@ Desfazer alterações requer o Agente, que solicita aprovação de administrador
   </data>
   <data name="Fix.Startup.DoesApp" xml:space="preserve">
     <value>Desativa na lista de aplicativos de inicialização do Windows, como faz o Gerenciador de Tarefas. Nada é excluído nem desinstalado, e continua funcionando quando você o abre. Desfazer ativa novamente.</value>
+  </data>
+  <data name="Cert.StressAppendixDetail" xml:space="preserve">
+    <value>Carga, temperatura e velocidade das ventoinhas registradas durante os testes de estresse</value>
+  </data>
+  <data name="BenchQa.CheckingAll" xml:space="preserve">
+    <value>Verificando o hardware, as unidades, a bateria, os drivers e os erros de hardware…</value>
+  </data>
+  <data name="Repair.NoImageFound" xml:space="preserve">
+    <value>Nenhuma imagem de instalação do Windows foi encontrada neste PC. Se o reparo pelo Windows Update falhar, monte (clique duas vezes) um arquivo ISO do Windows da mesma versão e edição deste PC e execute esta verificação novamente. Um botão para reparar a partir da imagem aparecerá.</value>
+  </data>
+  <data name="Integrity.LogNoFileNamed" xml:space="preserve">
+    <value>O log do Windows não informou o arquivo danificado. As linhas do log estão abaixo.</value>
+  </data>
+  <data name="Integrity.LogRotated" xml:space="preserve">
+    <value>O Windows iniciou um novo log durante a verificação. Os detalhes podem estar nos arquivos de log anteriores.</value>
+  </data>
+  <data name="Integrity.LogMissing" xml:space="preserve">
+    <value>O log de reparo do Windows não existe ou não pode ser aberto.</value>
+  </data>
+  <data name="Fix.Why.RepairComponentStore" xml:space="preserve">
+    <value>Repara os arquivos que o Windows usa para se corrigir.</value>
+  </data>
+  <data name="Fix.How.RepairComponentStore" xml:space="preserve">
+    <value>Usa a ferramenta DISM do Windows. Leva de 10 a 30 minutos e pode baixar arquivos do Windows Update. Não pode ser desfeito.</value>
+  </data>
+  <data name="Fix.How.RepairSystemFiles" xml:space="preserve">
+    <value>Usa a ferramenta SFC do Windows. Leva de 10 a 20 minutos. Não pode ser desfeito.</value>
+  </data>
+  <data name="Fix.How.RepairWindowsSystemFiles" xml:space="preserve">
+    <value>Usa duas ferramentas do Windows: DISM (10–30 minutos) e depois SFC (10–20 minutos). Pode baixar arquivos do Windows Update. Não pode ser desfeito.</value>
+  </data>
+  <data name="Fix.How.CleanUpComponentStore" xml:space="preserve">
+    <value>Remove cópias antigas de arquivos do Windows deixadas por atualizações. Leva de 10 a 30 minutos. Você ainda poderá desinstalar atualizações depois. Se a limpeza deixar arquivos danificados, 'Reparar arquivos do sistema' os corrige. Não pode ser desfeito.</value>
+  </data>
+  <data name="Fix.How.RepairComponentStoreFromImage" xml:space="preserve">
+    <value>Repara o Windows a partir do arquivo de imagem neste PC, em vez da internet. Leva de 10 a 30 minutos. Não pode ser desfeito.</value>
+  </data>
+  <data name="Repair.ImageMissesFiles" xml:space="preserve">
+    <value>A imagem do Windows não tem os arquivos de que este reparo precisa ({0}, {1}), então nada foi reparado. Use um arquivo ISO exatamente da mesma versão e edição do Windows deste PC ou instale a atualização mais recente do Windows e repare pelo Windows Update.</value>
+  </data>
+  <data name="Repair.UpdateMissesFiles" xml:space="preserve">
+    <value>O Windows Update não tem os arquivos de que este reparo precisa ({0}, {1}), então nada foi reparado. Monte (clique duas vezes) um arquivo ISO do Windows da mesma versão e edição deste PC, execute a verificação novamente e escolha reparar a partir dessa imagem, ou instale a atualização mais recente do Windows e tente de novo.</value>
+  </data>
+  <data name="Repair.BlockedByPolicy" xml:space="preserve">
+    <value>As configurações da sua organização bloqueiam o download dos arquivos de reparo (0x800F0907).</value>
+  </data>
+  <data name="Repair.BlockedByWsus" xml:space="preserve">
+    <value>As configurações da sua organização bloqueiam o download dos arquivos de reparo (0x800f0954). Peça à equipe de TI para permitir o Windows Update em reparos ou repare a partir de um arquivo ISO do Windows.</value>
+  </data>
+  <data name="Repair.StoreCorrupt" xml:space="preserve">
+    <value>Os arquivos que o Windows usa para se corrigir estão danificados (0x80073712). O reparo precisa de um arquivo ISO do Windows da mesma versão deste PC.</value>
+  </data>
+  <data name="Repair.SfcCannotFix" xml:space="preserve">
+    <value>O SFC encontrou arquivos danificados e não conseguiu corrigir todos. Execute o reparo do DISM, reinicie e execute o SFC novamente.</value>
+  </data>
+  <data name="Repair.SfcUnconfirmed" xml:space="preserve">
+    <value>O SFC terminou, mas não foi possível confirmar o reparo (código {0}). O log está abaixo.</value>
+  </data>
+  <data name="Power.AcCapNote" xml:space="preserve">
+    <value>O plano de energia limita o processador a {0}% quando ligado à tomada. O modo de energia do Windows, a economia de energia ou o app do fabricante também podem alterar a velocidade.</value>
+  </data>
+  <data name="Fix.How.InstallVendorDriverBatch" xml:space="preserve">
+    <value>Verifica se cada driver é autêntico, instala-o e depois verifica se o dispositivo foi atualizado. Se um falhar, os demais ainda são instalados. Nunca reinicia o PC por conta própria.</value>
+  </data>
+  <data name="Fix.Why.DisableFastStartup" xml:space="preserve">
+    <value>Com a Inicialização rápida, Desligar não desliga o Windows completamente. O PC pode passar semanas sem uma reinicialização de verdade, o que pode causar problemas de drivers.</value>
+  </data>
+  <data name="Fix.How.DisableFastStartup" xml:space="preserve">
+    <value>Desativa a Inicialização rápida, para que cada desligamento encerre o Windows completamente.</value>
+  </data>
+  <data name="Fix.How.DisableTaskWake" xml:space="preserve">
+    <value>Impede que '{0}' desperte o PC. A tarefa ainda é executada quando o PC está ativo. Desfazer permite que ela desperte o PC de novo.</value>
+  </data>
+  <data name="Fix.Why.DisableSystemProxy" xml:space="preserve">
+    <value>O Windows está configurado para enviar o tráfego da internet por um servidor proxy.</value>
+  </data>
+  <data name="Fix.How.DisableSystemProxy" xml:space="preserve">
+    <value>Desativa o proxy para este usuário do Windows, para que navegadores e apps se conectem diretamente à internet.</value>
+  </data>
+  <data name="Fix.Why.FlushDnsAndRenewIp" xml:space="preserve">
+    <value>Limpa as consultas de sites salvas (DNS) e pede ao roteador um novo endereço de rede.</value>
+  </data>
+  <data name="Fix.Why.SetPublicDns" xml:space="preserve">
+    <value>Configura '{0}' para consultar sites com os servidores públicos da Cloudflare (1.1.1.1) e do Google (8.8.8.8).</value>
+  </data>
+  <data name="Fix.How.ResetDhcpDns" xml:space="preserve">
+    <value>Volta a usar os servidores de consulta de sites fornecidos pelo roteador.</value>
+  </data>
+  <data name="Fix.How.RebootPc" xml:space="preserve">
+    <value>Anota quanta memória está em uso e reinicia o PC em 60 segundos. Este app abre novamente após a entrada. Quando o Windows permite, o mesmo usuário é conectado de novo com a tela bloqueada.</value>
+  </data>
+  <data name="Fix.Note.WakeHub" xml:space="preserve">
+    <value>Muitos dispositivos podem estar conectados a este, como teclado, mouse ou dock. Alterá-lo pode desconectá-los. Altere o dispositivo individual em vez deste.</value>
+  </data>
+  <data name="Fix.How.DisableDeviceWake" xml:space="preserve">
+    <value>Impede que este dispositivo desperte o PC. O botão de energia (e a tampa, em um notebook) ainda o despertam. Desfazer permite que o dispositivo desperte o PC de novo.</value>
+  </data>
+  <data name="Fix.How.EnableStorageSense" xml:space="preserve">
+    <value>Ativa o Sensor de Armazenamento e mantém seu agendamento e suas opções. Desfazer o desativa novamente, mas não recupera arquivos que o Windows já excluiu.</value>
+  </data>
+  <data name="Fix.How.ResetMaxProcessorState" xml:space="preserve">
+    <value>Permite que o processador funcione em até 100% no plano de energia atual quando ligado à tomada. Desfazer restaura o limite anterior.</value>
+  </data>
+  <data name="Fix.How.EnableSystemProtection" xml:space="preserve">
+    <value>Ativa a Proteção do Sistema em {0}: com o limite de espaço habitual do Windows. Desfazer a desativa novamente.</value>
+  </data>
+  <data name="Fix.How.ResizeShadowStorage" xml:space="preserve">
+    <value>Permite que os pontos de restauração usem até {0}% de {1}:. Nunca reduz um limite maior, e o espaço só é usado quando necessário. Desfazer restaura o limite anterior.</value>
+  </data>
+  <data name="Fix.How.CreateRestorePoint" xml:space="preserve">
+    <value>Salva um ponto de restauração do Windows em {0}:. Seus arquivos não são alterados.</value>
+  </data>
+  <data name="Fix.Why.InstallBiosUpdate" xml:space="preserve">
+    <value>Baixa a atualização de BIOS do fabricante do PC, verifica se é autêntica e a prepara para instalação.</value>
+  </data>
+  <data name="Fix.How.InstallBiosUpdate" xml:space="preserve">
+    <value>Verifica a energia, a bateria e o BitLocker, pausa o BitLocker por uma reinicialização se estiver ativado e reinicia o PC em 60 segundos para instalar a atualização de BIOS. O app se reconecta após a entrada. Não pode ser desfeito.</value>
+  </data>
+  <data name="Fix.How.StartAudioServices" xml:space="preserve">
+    <value>Inicia os serviços de som do Windows e verifica se estão em execução.</value>
+  </data>
+  <data name="Fix.How.RestartAudioServices" xml:space="preserve">
+    <value>Reinicia os serviços de som do Windows.</value>
+  </data>
+  <data name="Fix.How.RecycleDuplicateFiles" xml:space="preserve">
+    <value>Verifica novamente se cada arquivo é uma cópia exata do que você mantém, logo antes de movê-lo para a Lixeira.</value>
+  </data>
+  <data name="Sec.Asr.Lsass" xml:space="preserve">
+    <value>Impedir que programas roubem senhas da memória do Windows</value>
+  </data>
+  <data name="Sec.Pua.How" xml:space="preserve">
+    <value>Ativa o bloqueio de aplicativos potencialmente indesejados do Microsoft Defender. A opção fica em Segurança do Windows &gt; Controle de aplicativos e do navegador &gt; Proteção baseada em reputação.</value>
+  </data>
+  <data name="Sec.CloudProtection.Why" xml:space="preserve">
+    <value>O Microsoft Defender verifica arquivos suspeitos online, então pode bloquear mais cedo malwares recém-criados.</value>
+  </data>
+  <data name="Sec.Llmnr.How" xml:space="preserve">
+    <value>Desativa a busca antiga de nomes (LLMNR). Sites e nomes de rede normais continuam funcionando.</value>
+  </data>
+  <data name="Sec.AutoRun.How" xml:space="preserve">
+    <value>Desativa a execução automática em todas as unidades. Você ainda pode abrir uma unidade pelo Explorador de Arquivos.</value>
+  </data>
+  <data name="Sec.GuestLogons.How" xml:space="preserve">
+    <value>Desativa pastas compartilhadas sem senha, para que cada uma exija nome de usuário e senha.</value>
+  </data>
+  <data name="Sec.NoLmHash.How" xml:space="preserve">
+    <value>O Windows para de salvar cópias fracas das senhas (hashes LM) na próxima vez que uma senha for alterada.</value>
+  </data>
+  <data name="Sec.WDigest.Why" xml:space="preserve">
+    <value>Um recurso antigo de entrada (WDigest) pode manter senhas legíveis na memória, onde malwares podem roubá-las.</value>
+  </data>
+  <data name="Sec.WDigest.How" xml:space="preserve">
+    <value>Instrui o Windows a não manter senhas legíveis na memória.</value>
+  </data>
+  <data name="Sec.FirewallDomainInbound.How" xml:space="preserve">
+    <value>Configura o Firewall do Windows para bloquear conexões de entrada em redes de trabalho.</value>
+  </data>
+  <data name="Sec.FirewallPrivateInbound.How" xml:space="preserve">
+    <value>Configura o Firewall do Windows para bloquear conexões de entrada em redes privadas.</value>
+  </data>
+  <data name="Sec.FirewallPublicInbound.How" xml:space="preserve">
+    <value>Configura o Firewall do Windows para bloquear conexões de entrada em redes públicas.</value>
+  </data>
+  <data name="Sec.Vbs.Note" xml:space="preserve">
+    <value>Exige reiniciar e ter a virtualização ativada no BIOS do PC.</value>
+  </data>
+  <data name="Sec.Hvci.Why" xml:space="preserve">
+    <value>A integridade da memória impede que malwares coloquem seu próprio código nas partes mais protegidas do Windows.</value>
+  </data>
+  <data name="Sec.Hvci.How" xml:space="preserve">
+    <value>Ativa a integridade da memória. Funciona após reiniciar.</value>
+  </data>
+  <data name="Sec.ReversibleEncryption.How" xml:space="preserve">
+    <value>Altera a configuração de segurança do Windows sobre como as senhas são armazenadas.</value>
+  </data>
+  <data name="Sec.SmbV1.How" xml:space="preserve">
+    <value>Remove do Windows o recurso antigo de compartilhamento de arquivos (SMBv1).</value>
+  </data>
+  <data name="Encrypt.LegacyBios" xml:space="preserve">
+    <value>Este PC inicia em um modo antigo (BIOS legado), então o BitLocker não pode usar o chip de segurança. A unidade precisa ser convertida (MBR2GPT) antes que o PC possa iniciar no modo mais novo (UEFI).</value>
+  </data>
+  <data name="Encrypt.SecureBootLinkNeedsAgent" xml:space="preserve">
+    <value>O Windows não consegue vincular a chave de criptografia à Inicialização Segura, então não ativará a criptografia do dispositivo. O Agente é necessário para descobrir o motivo.</value>
+  </data>
+  <data name="Encrypt.Reason.SecureBootLink" xml:space="preserve">
+    <value>O Windows não consegue vincular a chave de criptografia à Inicialização Segura. Normalmente, a Inicialização Segura está desativada, havia uma dock conectada na inicialização ou o BIOS precisa de atualização.</value>
+  </data>
+  <data name="Encrypt.Reason.HardwareRules" xml:space="preserve">
+    <value>Este PC não foi fabricado para atender às regras do Windows para criptografia automática. Nenhuma configuração muda isso.</value>
+  </data>
+  <data name="Encrypt.Reason.DirectMemory" xml:space="preserve">
+    <value>Uma porta ou dispositivo, como Thunderbolt, pode ler a memória deste PC diretamente, e o Windows não sabe se é seguro. Uma atualização de BIOS normalmente resolve isso.</value>
+  </data>
+  <data name="Encrypt.Reason.Policy" xml:space="preserve">
+    <value>Uma configuração ou sua organização impede que o Windows criptografe por conta própria.</value>
+  </data>
+  <data name="Update.NoChecksum" xml:space="preserve">
+    <value>Não foi possível verificar a segurança da atualização, então ela não foi instalada.</value>
+  </data>
+  <data name="Update.TestVersionMayBeOlder" xml:space="preserve">
+    <value>Este PC tem uma versão de teste ({0}). A versão {2} ({1}) pode ser mais antiga, então nada foi instalado.</value>
+  </data>
+  <data name="Update.InstallingWithAgent" xml:space="preserve">
+    <value>Instalando a versão {0} e o Agente. A conexão com sua assistência e as configurações são mantidas.</value>
+  </data>
+  <data name="Update.Installing" xml:space="preserve">
+    <value>Instalando a versão {0}. A conexão com sua assistência e as configurações são mantidas.</value>
+  </data>
+  <data name="Update.AgentResultUnknown" xml:space="preserve">
+    <value>O instalador terminou, mas não está claro se o Agente foi atualizado. Verifique a versão do Agente.</value>
+  </data>
+  <data name="Bios.CheckingPrerequisites" xml:space="preserve">
+    <value>Verificando a energia, o BitLocker e os direitos de administrador…</value>
+  </data>
+  <data name="Bios.NeedsAgentOrAdmin" xml:space="preserve">
+    <value>Instalar uma atualização de BIOS exige o Agente ou direitos de administrador.</value>
+  </data>
+  <data name="Bios.PowerUnknown" xml:space="preserve">
+    <value>Não foi possível saber se o PC está na tomada. Conecte-o antes de reiniciar.</value>
+  </data>
+  <data name="Bios.BitLockerOn" xml:space="preserve">
+    <value>O BitLocker está ativado. Pause-o primeiro, ou o Windows pode pedir a chave de recuperação após a atualização de BIOS.</value>
+  </data>
+  <data name="Bios.RestartFirst" xml:space="preserve">
+    <value>O PC já precisa ser reiniciado. Reinicie-o antes de iniciar uma atualização de BIOS.</value>
+  </data>
+  <data name="Bios.NoChecksum" xml:space="preserve">
+    <value>O fabricante do PC não forneceu uma soma de verificação para este arquivo. A assinatura digital é verificada antes da execução.</value>
+  </data>
+  <data name="Bios.DownloadLinkUnsafe" xml:space="preserve">
+    <value>O link de download desta atualização de BIOS não passou na verificação de segurança, então não foi usado.</value>
+  </data>
+  <data name="Bios.ListUnreadable" xml:space="preserve">
+    <value>Não foi possível ler a lista de atualizações de BIOS da {0}.</value>
+  </data>
+  <data name="Bios.LinksUnsafe" xml:space="preserve">
+    <value>Os links de download de BIOS da {0} não passaram na verificação de segurança, então não foram usados.</value>
+  </data>
+  <data name="Bios.DellScanFailed" xml:space="preserve">
+    <value>A ferramenta de atualização da Dell não conseguiu verificar atualizações de BIOS (código {0}).</value>
+  </data>
+  <data name="Bios.DellScanTimedOut" xml:space="preserve">
+    <value>A ferramenta de atualização da Dell demorou demais para verificar atualizações de BIOS.</value>
+  </data>
+  <data name="Bios.AgentTooOldBitLocker" xml:space="preserve">
+    <value>O Agente deste PC é antigo demais para pausar o BitLocker. Atualize o Remote PC Diagnostics e tente novamente.</value>
+  </data>
+  <data name="Bios.HpFlasherNotFound" xml:space="preserve">
+    <value>Não foi possível abrir o pacote de BIOS da HP, então nada foi alterado. Instale esta atualização com o HP Support Assistant ou o HP Image Assistant.</value>
+  </data>
+  <data name="Bios.LenovoFlasherNotFound" xml:space="preserve">
+    <value>Não foi possível abrir o pacote de BIOS da Lenovo, então ele não foi executado novamente. Reinicie o PC e verifique a versão do BIOS: se a atualização já foi aplicada, ela aparece ali. Caso contrário, instale-a com o Lenovo Vantage ou o Lenovo System Update.</value>
+  </data>
+  <data name="Bios.WindowsUpdateStillInstalling" xml:space="preserve">
+    <value>O Windows Update ainda está instalando a atualização de BIOS {0} após {1}s. Ela pode terminar na próxima reinicialização; tentar novamente aguarda esta mesma instalação.</value>
+  </data>
+  <data name="Driver.StagedNoDevice" xml:space="preserve">
+    <value>Nada neste PC usa este driver ainda (guardado para depois)</value>
+  </data>
+  <data name="Driver.NotInVendorList" xml:space="preserve">
+    <value>Este driver não corresponde mais à lista da {0} para este PC. Atualize Drivers de dispositivos e tente novamente.</value>
+  </data>
+  <data name="Driver.HashMismatch" xml:space="preserve">
+    <value>O driver baixado foi alterado ou danificado, então não foi instalado.</value>
+  </data>
+  <data name="Driver.ReinstalledStillProblem" xml:space="preserve">
+    <value>O driver da {0} ({1}) foi instalado novamente, mas o dispositivo ainda tem um problema (Código {2}). Reinicie o Windows. Se o problema continuar, o próprio dispositivo pode estar com defeito.</value>
+  </data>
+  <data name="Sleep.ModernStandbyNote" xml:space="preserve">
+    <value>Este PC fica parcialmente ligado durante a suspensão, como um celular. Apps e atualizações podem mantê-lo ocupado, então verifique quanta bateria ele usa em suspensão.</value>
+  </data>
+  <data name="Event.SecureBootBackground" xml:space="preserve">
+    <value>O Windows está substituindo os certificados que protegem a inicialização (Inicialização Segura). O PC ainda inicia normalmente, mas não poderá receber futuras correções de segurança da inicialização até que os novos estejam instalados.</value>
+  </data>
+  <data name="Event.SbatFailed" xml:space="preserve">
+    <value>O Windows não conseguiu atualizar a lista de carregadores de inicialização bloqueados (SBAT) e tenta novamente a cada reinicialização. A Microsoft ainda não tem uma correção; um BIOS mais novo pode ajudar. O PC ainda inicia normalmente.</value>
+  </data>
+  <data name="Net.Ipv6BrokenNote" xml:space="preserve">
+    <value>Este PC tem um endereço de internet de tipo mais novo (IPv6), mas os sites não respondem por ele. Apps e navegadores podem ficar lentos enquanto mudam para o tipo mais antigo (IPv4).</value>
+  </data>
+  <data name="Net.ReachabilityNote" xml:space="preserve">
+    <value>Algumas redes bloqueiam estes testes mesmo quando a internet funciona. Isto mostra a conexão agora, não como estava antes.</value>
+  </data>
+  <data name="Sound.GenericDriverDetail" xml:space="preserve">
+    <value>Este chip de som {0} usa o driver básico do Windows. O driver do fabricante do PC normalmente resolve microfones ausentes e a detecção de fones de ouvido.</value>
+  </data>
+  <data name="Memory.CommitNote" xml:space="preserve">
+    <value>Memória que os apps e o Windows reservaram. Quando falta RAM, o Windows usa o arquivo de paginação no disco, que é mais lento.</value>
+  </data>
+  <data name="Memory.SampledNote" xml:space="preserve">
+    <value>CPU e disco são medidos durante {0} segundos; a % de CPU é do PC inteiro.</value>
+  </data>
+  <data name="Memory.AppsNote" xml:space="preserve">
+    <value>Cada app inclui seus processos auxiliares, como as abas do navegador. Memória é o que ele usa na RAM; memória privada é o que reservou para si.</value>
+  </data>
+  <data name="Uptime.FastStartupOn" xml:space="preserve">
+    <value>A Inicialização rápida está ativada, então Desligar não desliga o Windows completamente. Use Reiniciar para começar do zero.</value>
+  </data>
+  <data name="Alert.RouterUnreachable" xml:space="preserve">
+    <value>O roteador não respondeu {0} vezes seguidas enquanto o Wi-Fi estava conectado.</value>
+  </data>
+  <data name="SelfTest.ConnectionBlocks" xml:space="preserve">
+    <value>A conexão desta unidade não permite que o Windows execute o autoteste.</value>
+  </data>
+  <data name="SelfTest.MemoryCard" xml:space="preserve">
+    <value>Cartões de memória e unidades eMMC não têm autoteste.</value>
+  </data>
+  <data name="SelfTest.NotSupported" xml:space="preserve">
+    <value>Esta unidade não tem autoteste.</value>
+  </data>
+  <data name="Display.NoIdentity" xml:space="preserve">
+    <value>O monitor não se identificou. Muitas vezes a causa é o cabo, um adaptador ou um comutador de monitor.</value>
+  </data>
+  <data name="Display.IdentityBad" xml:space="preserve">
+    <value>As informações do monitor estão ausentes ou danificadas, então o Windows pode escolher a resolução errada. Normalmente o cabo, o adaptador ou o comutador de monitor está com defeito.</value>
+  </data>
+  <data name="Display.IdentityOk" xml:space="preserve">
+    <value>O que cada monitor informa ao PC sobre si mesmo: o nome e a melhor resolução</value>
+  </data>
+  <data name="Graphics.ResetAbout" xml:space="preserve">
+    <value>Quando o chip gráfico para de responder por cerca de 2 segundos, o Windows reinicia o driver. A tela fica preta ou pisca e depois volta.</value>
+  </data>
+  <data name="Nic.AddressBad" xml:space="preserve">
+    <value>Cada placa de rede tem seu próprio endereço de fábrica. Se estiver em branco ou todo em zeros, a memória da placa geralmente está danificada. Substitua a placa de rede ou a placa em que ela está.</value>
+  </data>
+  <data name="Nic.NoResources" xml:space="preserve">
+    <value>O Windows não conseguiu dar à placa os recursos de que ela precisa. Atualize o BIOS, retire e recoloque a placa ou tente outro slot, e desative dispositivos com os quais ela possa entrar em conflito.</value>
+  </data>
+  <data name="Nic.SpeedSettingSlow" xml:space="preserve">
+    <value>A configuração Velocidade e Duplex da placa a mantém lenta. Volte para a negociação automática.</value>
+  </data>
+  <data name="Nic.HalfDuplex" xml:space="preserve">
+    <value>A placa só consegue enviar ou receber, não os dois ao mesmo tempo, então as transferências são lentas. Normalmente a causa é uma configuração de velocidade em uma das pontas ou um hub antigo.</value>
+  </data>
+  <data name="Nic.OwnPingFailed" xml:space="preserve">
+    <value>A placa de rede não respondeu ao teste do próprio PC. Redefina-a ou reinstale o driver.</value>
+  </data>
+  <data name="Support.SecureConnectionFailed" xml:space="preserve">
+    <value>Não foi possível estabelecer uma conexão segura. Verifique o relógio do PC e qualquer software de segurança na rede.</value>
+  </data>
+  <data name="Wifi.SignalNote" xml:space="preserve">
+    <value>Intensidade do ponto de acesso Wi-Fi mais forte. Acima de −67 dBm é boa; abaixo de −75 dBm é fraca.</value>
+  </data>
+  <data name="Crash.HardwareErrorsNote" xml:space="preserve">
+    <value>Falhas de hardware no processador, na memória ou em placas de expansão, conforme informadas ao Windows.</value>
+  </data>
+  <data name="Drive.TemperatureDetail" xml:space="preserve">
+    <value>A temperatura geral da unidade. Temperaturas e ventoinhas também mostra o ponto mais quente, quando ele é maior.</value>
+  </data>
+  <data name="Wifi.WeakNote" xml:space="preserve">
+    <value>Com menos de 50% de sinal, o Wi-Fi pode ficar lento ou cair.</value>
+  </data>
+  <data name="Wifi.NoAddress" xml:space="preserve">
+    <value>Conectado a {0}, mas o roteador não deu a este PC um endereço de rede em {1} segundos. O roteador pode estar cheio ou bloqueando este PC.{2}</value>
+  </data>
+  <data name="Memory.FixedPageFileDetail" xml:space="preserve">
+    <value>Os apps reservaram {0} de {1} ({2}%) da memória que o Windows pode usar. Se ela encher, os apps podem não iniciar. O arquivo de paginação tem tamanho fixo neste PC.</value>
+  </data>
+  <data name="NetUsage.Limitation" xml:space="preserve">
+    <value>Este é o uso de rede passado, não a velocidade atual. Pode não incluir todos os apps e inclui o tráfego dentro da sua própria rede. Uso alto, por si só, não é motivo para parar um app.</value>
+  </data>
+  <data name="Sensors.ApproximateCpuNote" xml:space="preserve">
+    <value>Este PC não informa a temperatura do processador, então esta é uma estimativa do Windows. Aqui o processador e os gráficos são um único chip, por isso mostram o mesmo valor.</value>
+  </data>
+  <data name="Npu.NoAdapter" xml:space="preserve">
+    <value>O driver do chip de IA funciona, mas este teste não pode ser executado neste tipo de chip.</value>
+  </data>
+  <data name="Npu.PeakSuffix" xml:space="preserve">
+    <value>, pico {0} °C</value>
+  </data>
+  <data name="Npu.SmokeOnly" xml:space="preserve">
+    <value>O chip de IA funciona e concluiu {0} execuções de teste (média {1} ms{2}). Este chip não pode executar o teste matemático, então as respostas não foram verificadas.</value>
+  </data>
+  <data name="Npu.Pass" xml:space="preserve">
+    <value>Aprovado: {0} execuções de teste, todas as respostas corretas, {1} bilhões de operações/s ({2} ms cada{3}).</value>
+  </data>
+  <data name="Cooling.StuckSettingNote" xml:space="preserve">
+    <value>Quando uma configuração sempre mostra o mesmo valor, o software ou o BIOS do fabricante do PC está ignorando a mudança. Isso não significa que o resfriamento esteja com defeito.</value>
+  </data>
+  <data name="Battery.DrainNote" xml:space="preserve">
+    <value>Só conta o tempo na bateria. Se o medidor da bateria estiver impreciso, a energia fornecida não corresponderá à carga mostrada.</value>
+  </data>
+  <data name="GpuMemory.ErrorsFound" xml:space="preserve">
+    <value>A memória gráfica não manteve os dados gravados nela. Isso causa falhas e travamentos em jogos e vídeos. Execute o teste novamente. Se falhar de novo, a placa de vídeo (ou a memória do PC, no caso de gráficos integrados) precisa de reparo.</value>
+  </data>
+  <data name="GpuMemory.FirstErrorsListed" xml:space="preserve">
+    <value>Os primeiros {0} valores errados estão listados.</value>
+  </data>
+  <data name="NetTest.IdleNotMeasured" xml:space="preserve">
+    <value>Não foi possível medir o atraso da conexão (esta rede pode bloquear o teste).</value>
+  </data>
+  <data name="NetTest.DownloadNotMeasured" xml:space="preserve">
+    <value>Não foi possível medir bem o suficiente o atraso durante o download.</value>
+  </data>
+  <data name="NetTest.UploadNotMeasured" xml:space="preserve">
+    <value>Não foi possível medir bem o suficiente o atraso durante o upload.</value>
+  </data>
+  <data name="NetTest.TransferNotMeasured" xml:space="preserve">
+    <value>Não foi possível medir bem o suficiente o atraso durante a transferência.</value>
+  </data>
+  <data name="Bench.Improve.DevDriveDetail" xml:space="preserve">
+    <value>Cria um Dev Drive de 50 GB, um tipo de unidade que acelera as compilações.</value>
+  </data>
+  <data name="Bench.Improve.AcCapDetail" xml:space="preserve">
+    <value>Permite que o processador funcione na velocidade máxima quando ligado à tomada.</value>
+  </data>
+  <data name="Cleanup.NuGet" xml:space="preserve">
+    <value>Remove pacotes NuGet antigos baixados (mais de 45 dias) que nenhum projeto deste PC usa. A versão mais recente de cada um é mantida, e os pacotes da sua empresa não são alterados. Uma compilação baixa um pacote novamente se precisar.</value>
+  </data>
+  <data name="Cleanup.Playwright" xml:space="preserve">
+    <value>Remove navegadores de teste antigos que o Playwright baixou e que não mudam há 60 dias. Os testes que precisam deles não funcionarão até que você execute "playwright install" novamente. Desativado por padrão.</value>
+  </data>
+  <data name="Cleanup.OutlookOst" xml:space="preserve">
+    <value>Remove a cópia antiga da caixa de correio do Outlook clássico, sem uso há 60 dias. Seus e-mails ficam no servidor e são baixados novamente se você voltar ao Outlook clássico. Arquivos de arquivamento (.pst) não são alterados. Desativado por padrão.</value>
+  </data>
+  <data name="Cleanup.WindowsUpdate" xml:space="preserve">
+    <value>Remove arquivos de atualização do Windows que já foram instalados. O Windows baixa novos quando precisa.</value>
+  </data>
+  <data name="Cleanup.Browser" xml:space="preserve">
+    <value>Remove arquivos de sites que o {0} salvou e não usa há 60 dias. Cookies, logins, senhas, histórico e favoritos não são alterados.</value>
+  </data>
+  <data name="Service.VsCollectorEffect" xml:space="preserve">
+    <value>Ele não inicia mais com o Windows, mas ainda pode iniciar quando um app precisar. Se estiver em execução agora, continua em execução.</value>
+  </data>
+  <data name="Wsl.ShutdownConfirm" xml:space="preserve">
+    <value>Desligar o Linux neste PC (WSL)? Isso fecha tudo o que está em execução nele, incluindo o Docker, e o trabalho não salvo é perdido. Tarefas do Claude ou do Codex que o usam param até que ele inicie novamente.</value>
   </data>
 </root>

@@ -582,7 +582,7 @@ public static class VendorDriverInstaller
             var expectedBytes = Encoding.ASCII.GetBytes(expectedSha256.Trim().ToLowerInvariant());
             var actualBytes = Encoding.ASCII.GetBytes(actualSha256);
             if (!CryptographicOperations.FixedTimeEquals(actualBytes, expectedBytes))
-                return new ProcessResult(1, "", "Staged driver package hash mismatch; installation aborted.");
+                return new ProcessResult(1, "", Localization.CoreText.L("Driver.HashMismatch"));
 
             var sigVerifier = verifier ?? WinVerifyTrustSignatureVerifier.Instance;
             if (!await sigVerifier.VerifyAuthenticodeAsync(stagedPath, AllowedSignerOrganizations(normVendor), ct).ConfigureAwait(false))
@@ -1094,7 +1094,7 @@ public static class VendorDriverInstaller
         if (forcedInstall)
         {
             return new ProcessResult(1, installed.StdOut,
-                $"Force-reinstalled the {vendor} driver ({packageId}), but the device still reports a problem (Code {problem}). Restart Windows to finish applying it; if Code {problem} remains after a restart, it may point to a hardware, firmware, or Windows device-state issue.");
+                Localization.CoreText.L("Driver.ReinstalledStillProblem", vendor, packageId, problem));
         }
         var why = string.IsNullOrWhiteSpace(forceReason) ? "vendor installer ran instead" : forceReason;
         return new ProcessResult(1, installed.StdOut,

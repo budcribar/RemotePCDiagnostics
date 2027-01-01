@@ -141,7 +141,7 @@ public sealed class ResourceHogsModule(IResourceHogsSource source, TimeSpan? sam
             $"{HardwareInventory.FormatBytes(used)} committed",
             $"{mu.CommitPercent}% of the {HardwareInventory.FormatBytes(limit)} limit · {HardwareInventory.FormatBytes(ram)} RAM",
             ["Detail", "Value"], rows,
-            Note: "Committed memory is what apps and Windows have reserved. It's backed by RAM and, when RAM runs short, by the page file.");
+            Note: global::RemotePCDiagnostics.Core.Localization.CoreText.L("Memory.CommitNote"));
     }
 
     /// <summary>Card listing top-level apps with their helper processes rolled in (process-tree rollup).</summary>
@@ -186,9 +186,8 @@ public sealed class ResourceHogsModule(IResourceHogsSource source, TimeSpan? sam
             : $"{Plural(apps.Count, "app")} · {Plural(processes.Count, "process", "processes")} total";
         return new("apps", "Top apps (with their helper processes)", warn ? AreaLevel.Warning : AreaLevel.Ok, headline, meta, cols, rows,
             EmptyText: "No apps running.",
-            Note: (sampled ? $"CPU and disk are measured over {DefaultSampleWindow.TotalSeconds:0} seconds; CPU % is of the whole PC. " : "")
-                + "Each app includes the helper processes it started (for example browser tabs, or the web views inside an app). "
-                + "Memory is the working set; private memory is what the app has reserved for itself.");
+            Note: (sampled ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Memory.SampledNote", DefaultSampleWindow.TotalSeconds.ToString("0", System.Globalization.CultureInfo.InvariantCulture)) + " " : "")
+                + global::RemotePCDiagnostics.Core.Localization.CoreText.L("Memory.AppsNote"));
     }
 
     /// <summary>The cloud sync apps that are running, a warning when one looks stuck; null when none runs.</summary>
@@ -291,7 +290,7 @@ public sealed class ResourceHogsModule(IResourceHogsSource source, TimeSpan? sam
             var recommendRestart = ShouldRecommendRestart(uptime, processes);
             var level = longUp ? AreaLevel.Warning : AreaLevel.Ok;
             var meta = uptime.FastStartupEnabled == true
-                ? (longUp ? "Fast Startup is on — Shut Down hibernates the kernel; use Restart for a clean reboot" : "Fast Startup is enabled")
+                ? (longUp ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Uptime.FastStartupOn") : "Fast Startup is enabled")
                 : uptime.FastStartupEnabled == false ? "Fast Startup is off (clean shutdowns)" : "Time since last full restart";
             var rows = new List<AreaRow>
             {

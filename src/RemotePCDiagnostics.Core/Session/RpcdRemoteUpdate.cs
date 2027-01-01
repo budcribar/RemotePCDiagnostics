@@ -539,7 +539,7 @@ public sealed class RpcdUpdateSession
                 {
                     // Not a failure: installing a release that doesn't name its build over a CI build could go back in time.
                     var error = !AppVersionComparer.IsCiBuild(target) && AppVersionComparer.IsCiBuild(oldVersion)
-                        ? $"RPCD {oldVersion} is a CI build, and the {channel} release {target} does not say which build it is, so it may be older. Nothing was installed."
+                        ? Localization.CoreText.L("Update.TestVersionMayBeOlder", oldVersion, channel, target)
                             + (channel == "stable" ? " Choose the prerelease channel to get the newest build." : "")
                         : $"Cannot tell whether {target} is newer than {oldVersion}. Nothing was installed.";
                     Set(current with
@@ -666,8 +666,8 @@ public sealed class RpcdUpdateSession
                 OldVersion = oldVersion,
                 NewVersion = target,
                 Detail = updateAgent
-                    ? $"Installing RPCD {target} and the agent service. The previous enrollment, consent, and lifetime settings are kept."
-                    : $"Installing RPCD {target}. The previous enrollment, consent, and lifetime settings are kept.",
+                    ? Localization.CoreText.L("Update.InstallingWithAgent", target)
+                    : Localization.CoreText.L("Update.Installing", target),
                 Percent = 100,
                 UpdatedUtc = installStartedUtc,
             });
@@ -1113,7 +1113,7 @@ public static class RpcdGitHubRelease
                     return status;
                 var missing = status.InstallerExitCode is null
                     ? "Setup's exit code was not recorded. The update is not marked succeeded."
-                    : "Setup finished, but the Agent MSI exit code was not recorded. The update is not marked succeeded.";
+                    : Localization.CoreText.L("Update.AgentResultUnknown");
                 return status with
                 {
                     Stage = RpcdUpdateStages.Failed,

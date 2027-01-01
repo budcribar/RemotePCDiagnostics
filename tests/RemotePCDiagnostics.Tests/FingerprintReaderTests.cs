@@ -157,16 +157,16 @@ public sealed class FingerprintReaderTests
 
     /// <summary>The numbers are from winbio_err.h in the Windows SDK, written out so a wrong constant fails here.</summary>
     [Theory]
-    [InlineData(0x80098001u, "not supported")]
+    [InlineData(0x80098001u, "can't use this fingerprint reader")]
     [InlineData(0x80098004u, "cancelled")]
     [InlineData(0x80098010u, "busy")]
     [InlineData(0x8009802Du, "busy")]
-    [InlineData(0x80098032u, "policy")]
-    [InlineData(0x80098038u, "active local console")]
-    [InlineData(0x80070005u, "denied")]
-    [InlineData(0x80070422u, "WbioSrvc")]
-    [InlineData(0x80070426u, "WbioSrvc")]
-    [InlineData(0x800706BAu, "WbioSrvc")]
+    [InlineData(0x80098032u, "organization setting")]
+    [InlineData(0x80098038u, "the person at the PC")]
+    [InlineData(0x80070005u, "didn't allow access")]
+    [InlineData(0x80070422u, "turned off")]
+    [InlineData(0x80070426u, "isn't running")]
+    [InlineData(0x800706BAu, "Couldn't reach")]
     public async Task Windows_not_letting_the_test_run_is_not_a_failed_reader(uint hresult, string expectedFragment)
     {
         var source = new FakeFingerprintSource([HealthySensor], RunningService)
@@ -189,11 +189,11 @@ public sealed class FingerprintReaderTests
     }
 
     [Theory]
-    [InlineData(0x80098006u, "aborted")]
+    [InlineData(0x80098006u, "stopped before it could read")]
     [InlineData(0x80098008u, "clear reading")]
-    [InlineData(0x8009800Fu, "invalid state")]
+    [InlineData(0x8009800Fu, "isn't ready")]
     [InlineData(0x80098026u, "No fingerprint data")]
-    [InlineData(0x80098033u, "configuration")]
+    [InlineData(0x80098033u, "settings have a problem")]
     [InlineData(0x80098034u, "unavailable")]
     [InlineData(0x80098036u, "hardware failure")]
     public void Sensor_errors_match_the_Windows_SDK_numbers(uint hresult, string expectedFragment)

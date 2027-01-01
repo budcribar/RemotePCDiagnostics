@@ -93,11 +93,11 @@ public sealed record DeviceEncryptionSupport(
         AutoEncryptionReason.FeatureNotAvailable => "This copy of Windows doesn't offer automatic Device encryption.",
         AutoEncryptionReason.WindowsToGo => "Windows is running from a removable drive (Windows To Go), which Device encryption doesn't support.",
         AutoEncryptionReason.TpmNotUsable => "The security chip (TPM) isn't ready for Windows to use. Turn it on, or clear it, in the firmware setup's Security tab, then restart.",
-        AutoEncryptionReason.Pcr7NotSupported => "Windows can't tie the key to Secure Boot (PCR7 binding). Usually Secure Boot is off, a dock or display adapter was plugged in at start-up, or the firmware needs an update.",
-        AutoEncryptionReason.HstiOrModernStandby => "The PC doesn't use Modern Standby and its maker didn't pass Windows' hardware security test (HSTI). That is how the PC was built; no setting changes it.",
-        AutoEncryptionReason.UnallowedDma => "Windows found a port or device that can read memory directly (DMA), such as Thunderbolt or a PCI bridge, that it hasn't been told is safe. A firmware update with Kernel DMA Protection usually fixes it.",
+        AutoEncryptionReason.Pcr7NotSupported => Localization.CoreText.L("Encrypt.Reason.SecureBootLink"),
+        AutoEncryptionReason.HstiOrModernStandby => Localization.CoreText.L("Encrypt.Reason.HardwareRules"),
+        AutoEncryptionReason.UnallowedDma => Localization.CoreText.L("Encrypt.Reason.DirectMemory"),
         AutoEncryptionReason.WinReNotConfigured => "Windows Recovery Environment is turned off. The shop can turn it back on.",
-        AutoEncryptionReason.DisabledByPolicy => "A setting or an organization policy (PreventDeviceEncryption) stops Windows from encrypting on its own.",
+        AutoEncryptionReason.DisabledByPolicy => Localization.CoreText.L("Encrypt.Reason.Policy"),
         _ => WindowsText(reason),
     };
 

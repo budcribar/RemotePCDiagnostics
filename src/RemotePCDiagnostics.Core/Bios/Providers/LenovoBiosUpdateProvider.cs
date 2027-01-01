@@ -238,7 +238,7 @@ public sealed partial class LenovoBiosUpdateProvider : IBiosUpdateProvider
                 {
                     return BiosLatestInfo.Failed(
                         VendorId,
-                        "Lenovo catalog BIOS descriptor URL failed HTTPS/domain validation.");
+                        Localization.CoreText.L("Bios.LinksUnsafe", "Lenovo"));
                 }
 
                 return BiosLatestInfo.Failed(

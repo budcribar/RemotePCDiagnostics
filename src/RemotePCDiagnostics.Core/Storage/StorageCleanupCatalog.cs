@@ -47,12 +47,11 @@ public static class StorageCleanupCatalog
     public static string WindowsOld(StorageScanContext c) => Path.Combine(c.Roots.SystemDrive ?? "C:\\", "Windows.old");
     public static string SoftwareDistributionDownload(StorageScanContext c) => Path.Combine(c.Roots.WindowsFolder ?? "C:\\Windows", "SoftwareDistribution", "Download");
 
-    public static readonly IReadOnlyList<StorageCategory> All =
+    /// <summary>Built on each use, so the texts follow the app's current language.</summary>
+    public static IReadOnlyList<StorageCategory> All =>
     [
         new("storage-nuget", "NuGet download cache & old package versions",
-            "Clears NuGet's download cache and removes older package versions downloaded from nuget.org more than 45 days ago that no project on this PC uses " +
-            "(projects found from Visual Studio, VS Code, Rider and Windows Search). The newest version of each package is kept, and anything from a company feed or " +
-            "local folder is never touched. A build that still needs a removed version downloads it again.",
+            Localization.CoreText.L("Cleanup.NuGet"),
             AutoChecked: true, ["devenv", "MSBuild"], "Visual Studio",
             c => [NuGetHttpCache(c), NuGetPackages(c)],
             (c, ct) =>
@@ -97,8 +96,7 @@ public static class StorageCleanupCatalog
             (c, _) => [StorageTarget.Contents(L(c, "Microsoft", "Copilot", "User Data", "Default", "Cache"))]),
 
         new("storage-playwright", "Playwright test browsers not used for 60 days",
-            "Removes Chromium, Firefox and WebKit copies that Playwright downloaded for automated tests and that haven't changed for 60 days. " +
-            "Tests that need them stop working until \"playwright install\" is run again, so this is opt-in.",
+            Localization.CoreText.L("Cleanup.Playwright"),
             AutoChecked: false, [], "Playwright",
             c => [L(c, "ms-playwright")],
             (c, ct) => [.. StaleEntries(L(c, "ms-playwright"), c.UtcNow - BrowserCacheAge, c.UtcNow, ct, skip: n => n.Equals(".links", StringComparison.OrdinalIgnoreCase))]),
@@ -146,8 +144,7 @@ public static class StorageCleanupCatalog
             (c, _) => [.. AppWebViewCaches(c).Select(r => StorageTarget.Contents(r, c.UtcNow - BrowserCacheAge))]),
 
         new("storage-outlook-ost", "Unused classic Outlook offline mailbox copy (.ost)",
-            "This PC uses the new Outlook, and classic Outlook's offline copy of the mailbox (.ost) hasn't changed for 60 days. The mail stays on the mail server; " +
-            "if classic Outlook is used again it downloads a fresh copy (which can take a while). Personal archive files (.pst) are never touched. Opt-in.",
+            Localization.CoreText.L("Cleanup.OutlookOst"),
             AutoChecked: false, OutlookApps, "Outlook",
             c => [L(c, "Microsoft", "Outlook")],
             (c, ct) => [.. StaleOstFiles(c, ct).Select(f => StorageTarget.OneFile(L(c, "Microsoft", "Outlook"), f))]),
@@ -171,7 +168,7 @@ public static class StorageCleanupCatalog
             MinBytes: 100L << 20),
 
         new("storage-windows-update", "Old Windows Update download files (older than 14 days)",
-            "Removes downloaded installer packages in SoftwareDistribution\\Download that have already finished installing. Windows Update automatically downloads fresh packages when new updates arrive.",
+            Localization.CoreText.L("Cleanup.WindowsUpdate"),
             AutoChecked: true, [], "Windows Update",
             c => [SoftwareDistributionDownload(c)],
             (c, ct) => [.. StaleEntries(SoftwareDistributionDownload(c), c.UtcNow - TimeSpan.FromDays(14), c.UtcNow, ct)],
@@ -180,8 +177,7 @@ public static class StorageCleanupCatalog
 
     private static StorageCategory BrowserCategory(string id, string browser, string[] apps, Func<StorageScanContext, string> userData) => new(
         id, $"Old {browser} website caches (not used for 60 days)",
-        $"Removes offline copies websites stored in {browser} (Service Worker cache) and compiled page scripts (Code Cache) that haven't been used for 60 days, " +
-        "in every profile. Cookies, saved passwords, sign-ins, history and bookmarks aren't touched; websites download what they need again.",
+        Localization.CoreText.L("Cleanup.Browser", browser),
         AutoChecked: true, apps, browser,
         c => [.. BrowserProfiles(userData(c)).SelectMany(p => new[] { Path.Combine(p, "Service Worker", "CacheStorage"), Path.Combine(p, "Code Cache") })],
         (c, ct) => [.. BrowserProfiles(userData(c)).SelectMany(p =>

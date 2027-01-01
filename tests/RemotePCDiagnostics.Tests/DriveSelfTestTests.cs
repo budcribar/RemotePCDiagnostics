@@ -92,7 +92,7 @@ public class DriveSelfTestTests
 
         var none = SelfTestDecoder.Decode(Ata(0, AtaSmart(supported: false), AtaLog()));
         Assert.False(none.Supported);
-        Assert.Contains("doesn't support", none.Unsupported);
+        Assert.Contains("has no self-test", none.Unsupported);
     }
 
     [Fact]

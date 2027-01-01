@@ -232,7 +232,7 @@ public class GranularFixTests
     {
         var svc = Service(new ScriptedLauncher((_, _) => ScriptedLauncher.Ok("")));
         Assert.Contains("Changes nothing", svc.Plan(new(RemediationKind.AnalyzeComponentStore, "Analyze store")).WhatWillHappen);
-        Assert.Contains("/StartComponentCleanup", svc.Plan(new(RemediationKind.CleanUpComponentStore, "Clean up store")).WhatWillHappen);
+        Assert.Contains("left by updates", svc.Plan(new(RemediationKind.CleanUpComponentStore, "Clean up store")).WhatWillHappen);
         Assert.True(svc.Plan(new(RemediationKind.RepairComponentStoreFromImage, "Repair", @"D:\sources\install.wim", @"D:\sources\install.wim")).Allowed);
         Assert.False(svc.Plan(new(RemediationKind.RepairComponentStoreFromImage, "Repair", @"D:\x.txt")).Allowed);
         Assert.True(svc.Plan(new(RemediationKind.InstallUpdate, "Install", "0f9a8a4d-6f0a-4d5e-9f50-3d1b2c3d4e5f", "2026-11 Cumulative Update")).Allowed);

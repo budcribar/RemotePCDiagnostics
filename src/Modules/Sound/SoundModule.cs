@@ -292,7 +292,7 @@ public sealed class SoundModule(IAudioStateSource audio, IServiceSource services
             if (generic.Count == 0) rows.Add(Row(AreaLevel.Ok, "Generic audio driver", NoIssues));
             foreach (var (d, vendor) in generic)
                 rows.Add(Row(AreaLevel.Warning, "Generic audio driver", d.DeviceName,
-                    $"Windows' generic driver is in use for this {vendor} audio chip. The PC maker's driver usually fixes missing microphones, jack detection and enhancements.",
+                    global::RemotePCDiagnostics.Core.Localization.CoreText.L("Sound.GenericDriverDetail", vendor),
                     d.DeviceId, [new AreaAction(RemediationKind.CheckAndInstallDriverUpdates, "Check & install driver updates")]));
         }
 

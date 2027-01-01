@@ -82,7 +82,7 @@ public sealed record BufferbloatResult(
                 Grade: null,
                 IsPartial: false,
                 MeasuredDirection: null,
-                UngradedReason: "Not enough idle baseline latency samples (ICMP may be blocked).",
+                UngradedReason: Localization.CoreText.L("NetTest.IdleNotMeasured"),
                 IdleMedianMs: null,
                 DownloadLoadedMedianMs: dlMedian,
                 UploadLoadedMedianMs: ulMedian,
@@ -116,9 +116,7 @@ public sealed record BufferbloatResult(
                 Grade: GradeForAddedMs(dlAdded.Value),
                 IsPartial: true,
                 MeasuredDirection: "Download",
-                UngradedReason: uploadBudgetExhausted
-                    ? "Upload byte budget was reached before enough loaded probes completed."
-                    : "Not enough qualified loaded probes completed during upload.",
+                UngradedReason: Localization.CoreText.L("NetTest.UploadNotMeasured"),
                 IdleMedianMs: idleMedian,
                 DownloadLoadedMedianMs: dlMedian,
                 UploadLoadedMedianMs: ulMedian,
@@ -135,9 +133,7 @@ public sealed record BufferbloatResult(
                 Grade: GradeForAddedMs(ulAdded.Value),
                 IsPartial: true,
                 MeasuredDirection: "Upload",
-                UngradedReason: downloadBudgetExhausted
-                    ? "Download byte budget was reached before enough loaded probes completed."
-                    : "Not enough qualified loaded probes completed during download.",
+                UngradedReason: Localization.CoreText.L("NetTest.DownloadNotMeasured"),
                 IdleMedianMs: idleMedian,
                 DownloadLoadedMedianMs: dlMedian,
                 UploadLoadedMedianMs: ulMedian,
@@ -152,9 +148,7 @@ public sealed record BufferbloatResult(
             Grade: null,
             IsPartial: false,
             MeasuredDirection: null,
-            UngradedReason: downloadBudgetExhausted || uploadBudgetExhausted
-                ? "Transfer byte budget was reached before enough loaded probes completed."
-                : "Not enough qualified loaded latency probes completed during transfer.",
+            UngradedReason: Localization.CoreText.L("NetTest.TransferNotMeasured"),
             IdleMedianMs: idleMedian,
             DownloadLoadedMedianMs: dlMedian,
             UploadLoadedMedianMs: ulMedian,

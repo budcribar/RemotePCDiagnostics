@@ -32,9 +32,7 @@ public static class WslShutdown
     public static AppUsage? IdleVm(MemorySnapshot s) =>
         s.App(VmProcess) is { MemoryBytes: >= MinVmBytes } vm && Busy(s).Count == 0 ? vm : null;
 
-    public const string Confirm =
-        "Shut down WSL? This closes all running Linux distributions and anything running in them (unsaved work in Linux apps, servers, Docker containers). "
-        + "Any Claude, Claude Code or Codex task using Linux on this PC is interrupted until it starts again.";
+    public static string Confirm => Localization.CoreText.L("Wsl.ShutdownConfirm");
 
     public static MemorySuggestion? Suggest(MemorySnapshot s)
     {

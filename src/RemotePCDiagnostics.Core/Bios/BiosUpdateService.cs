@@ -379,7 +379,7 @@ public sealed class BiosUpdateService : IBiosUpdateService
         if (!provider.Capabilities.CanInstall)
             return BiosInstallResult.Unsupported($"{provider.DisplayName} BIOS provider does not support automated installation.", prev, target);
 
-        progress?.Report(new BiosInstallProgress(BiosInstallStage.CheckingPrerequisites, 0, "Checking power, BitLocker, and elevation prerequisites…"));
+        progress?.Report(new BiosInstallProgress(BiosInstallStage.CheckingPrerequisites, 0, Localization.CoreText.L("Bios.CheckingPrerequisites")));
         var snapshot = await _safetyProbe.ProbeAsync(ct).ConfigureAwait(false);
         var safety = BiosInstallSafetyEvaluator.Evaluate(snapshot, request, provider.Capabilities);
         if (!safety.Passed)

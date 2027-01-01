@@ -37,7 +37,7 @@ public static class SelfTestDecoder
 
         if (BusReason(bus) is { } busWhy) return Unsupported(busWhy);
         if (protocol == SelfTestProtocol.None)
-            return Unsupported(a.Error is { Length: > 0 } e ? "The drive couldn't be asked for a self-test: " + e : "The drive's controller doesn't pass ATA or NVMe commands through.", a.Error);
+            return Unsupported(a.Error is { Length: > 0 } e ? "The drive couldn't be asked for a self-test: " + e : Localization.CoreText.L("SelfTest.ConnectionBlocks"), a.Error);
         return protocol == SelfTestProtocol.Ata ? DecodeAta(a, model, bus) : DecodeNvme(a, model, bus);
     }
 
@@ -49,8 +49,8 @@ public static class SelfTestDecoder
         "virtual" or "filebackedvirtual" => "This is a virtual disk (a VHD or a virtual machine's disk), which has no self-test.",
         "spaces" => "This is a Storage Spaces virtual disk. Test the physical drives in the pool instead.",
         "iscsi" or "fibre" or "fibrechannel" => "This is a network or SAN disk; test it from the storage system.",
-        "sd" or "mmc" => "SD and eMMC storage has no ATA or NVMe self-test.",
-        "1394" or "ssa" => "The drive's bus doesn't pass self-test commands through.",
+        "sd" or "mmc" => Localization.CoreText.L("SelfTest.MemoryCard"),
+        "1394" or "ssa" => Localization.CoreText.L("SelfTest.ConnectionBlocks"),
         "ufs" => "UFS storage has no ATA or NVMe self-test that Windows passes through.",
         _ => null,
     };
@@ -63,7 +63,7 @@ public static class SelfTestDecoder
                 "The drive didn't return its SMART data" + (a.Error is { Length: > 0 } e ? $" ({e})" : "") + ", so its self-test can't be used.",
                 null, null, null, null, [], ReadError: a.Error);
         if ((data[AtaOfflineCapability] & AtaSelfTestSupportedBit) == 0 || (data[AtaOfflineCapability] & AtaOfflineImmediateBit) == 0)
-            return new(a.Disk, model, bus, SelfTestProtocol.Ata, "The drive says it doesn't support the SMART self-test.", null, null, null, null, []);
+            return new(a.Disk, model, bus, SelfTestProtocol.Ata, Localization.CoreText.L("SelfTest.NotSupported"), null, null, null, null, []);
 
         var shortMinutes = data[AtaShortPoll] is var s and > 0 ? s : (int?)null;
         int? extendedMinutes = data[AtaExtendedPoll] == 0xFF
@@ -86,7 +86,7 @@ public static class SelfTestDecoder
                 "The drive's identify data couldn't be read" + (a.Error is { Length: > 0 } e ? $" ({e})" : "") + ", so its self-test can't be used.",
                 null, null, null, null, [], ReadError: a.Error);
         if ((oacs & NvmeOacsSelfTestBit) == 0)
-            return new(a.Disk, model, bus, SelfTestProtocol.Nvme, "The drive says it doesn't support the NVMe Device Self-test.", null, null, null, null, []);
+            return new(a.Disk, model, bus, SelfTestProtocol.Nvme, Localization.CoreText.L("SelfTest.NotSupported"), null, null, null, null, []);
 
         var page = Bytes(a.SelfTestLog, NvmeLogBytes);
         if (page is null)

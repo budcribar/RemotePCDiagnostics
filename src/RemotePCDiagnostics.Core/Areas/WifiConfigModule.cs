@@ -197,7 +197,7 @@ public sealed class WifiConfigModule(SystemCommandRunner commands) : AreaModuleB
     private static string? BuildWifiNote(bool weak, bool warn24Ghz)
     {
         var notes = new List<string>();
-        if (weak) notes.Add("Signal below 50% can cause packet drops, high latency, and reduced throughput.");
+        if (weak) notes.Add(Localization.CoreText.L("Wifi.WeakNote"));
         if (warn24Ghz) notes.Add("Connected on 2.4 GHz, but the same network is visible on 5 or 6 GHz and this Wi-Fi adapter supports it.");
         return notes.Count > 0 ? string.Join(" ", notes) : null;
     }

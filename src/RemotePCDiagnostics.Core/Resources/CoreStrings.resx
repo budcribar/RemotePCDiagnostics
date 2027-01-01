@@ -40,7 +40,7 @@
     <value>CERTIFIED HARDWARE PASS</value>
   </data>
   <data name="Cert.VerdictPassSub" xml:space="preserve">
-    <value>{0} of {1} verified subsystems passed with zero errors or warnings.</value>
+    <value>{0} of {1} parts tested passed with no errors or warnings.</value>
   </data>
   <data name="Cert.VerdictNotes" xml:space="preserve">
     <value>PASSED WITH ADVISORY NOTES</value>
@@ -211,13 +211,13 @@
     <value>Cooling test</value>
   </data>
   <data name="Module.DismScanHealth" xml:space="preserve">
-    <value>Windows component store (DISM)</value>
+    <value>Windows repair files (DISM)</value>
   </data>
   <data name="Module.SfcVerifyOnly" xml:space="preserve">
-    <value>Protected system files (SFC)</value>
+    <value>Windows system files (SFC)</value>
   </data>
   <data name="Module.NpuTest" xml:space="preserve">
-    <value>NPU (AI accelerator) test</value>
+    <value>AI chip (NPU) test</value>
   </data>
   <data name="Module.DiskSpace" xml:space="preserve">
     <value>Large files &amp; folders</value>
@@ -382,7 +382,7 @@
     <value>Switch thermal modes (and fans to max when supported), then put them back</value>
   </data>
   <data name="Mod1.Cooling.Description" xml:space="preserve">
-    <value>Watches the CPU's temperature and load, then runs 90 seconds of full CPU load and checks that the fans speed up and the temperature levels off, then lets it cool for 30 seconds. On systems that support software fan control, it then runs the fans at max for 20 seconds. It fails when the CPU stays within 10 °C of its Tj max for a minute while under 30 % busy, or when the fans don't speed up while it heats. The load stops early near Tj max. Close other apps first.</value>
+    <value>Checks the cooling: low load first, then 90 seconds at full load, then 30 seconds to cool down. Fails if the processor is very hot while idle, or if the fans don't speed up under load. If the PC allows it, the fans also run at full speed for 20 seconds. The load stops early if the processor gets too hot. Close other apps first.</value>
   </data>
   <data name="Mod1.Cooling.LegendCpuTemp" xml:space="preserve">
     <value>CPU (0 to {0} °C)</value>
@@ -412,7 +412,7 @@
     <value>{0}–{1} % of the disk: {2}</value>
   </data>
   <data name="Mod2.DiskSurface.Description" xml:space="preserve">
-    <value>Reads the disk's surface and never writes to it. Quick reads the first, middle and last sectors and 1,000 blocks spread over the whole disk; Full reads every block in order. Blocks slower than 50 ms on an SSD (150 ms on a hard drive) count as slow. The PC stays awake meanwhile, and the scan slows down on battery below 30 % or when the drive runs hot.</value>
+    <value>Reads the disk and never writes to it. Quick checks 1,000 spots; Full reads the whole disk. Slow or unreadable spots are listed. The PC stays awake, and the scan slows down when the battery is low or the drive is hot.</value>
   </data>
   <data name="Mod2.DiskSurface.Hours" xml:space="preserve">
     <value>{0} hours</value>
@@ -502,13 +502,13 @@
     <value>Waiting…</value>
   </data>
   <data name="Bench.StopBeforeAfter" xml:space="preserve">
-    <value>Stopped before the after pass: none of the selected improvements succeeded.</value>
+    <value>Stopped before measuring again: none of the chosen improvements worked.</value>
   </data>
   <data name="Bench.RestartAfterMessage" xml:space="preserve">
     <value>Restarting in 60 seconds. The after benchmark runs by itself a few minutes after the PC is back.</value>
   </data>
   <data name="Bench.DevDriveApproval" xml:space="preserve">
-    <value>Dev Drive comparison requires explicit approval for this run.</value>
+    <value>The Dev Drive comparison needs your OK before this run.</value>
   </data>
   <data name="Bench.DevDriveCancelled" xml:space="preserve">
     <value>Dev Drive comparison cancelled.</value>
@@ -520,7 +520,7 @@
     <value>Antivirus comparison did not complete.</value>
   </data>
   <data name="Bench.AntivirusApproval" xml:space="preserve">
-    <value>Antivirus comparison requires explicit approval for this run.</value>
+    <value>The antivirus comparison needs your OK before this run.</value>
   </data>
   <data name="Bench.WaitForStartup" xml:space="preserve">
     <value>Waiting {0} minutes for start-up to settle before the {1} benchmark ({2} left).</value>
@@ -529,7 +529,7 @@
     <value>Stopped during comparison benchmark.</value>
   </data>
   <data name="Bench.DeveloperRunnerMissing" xml:space="preserve">
-    <value>Developer benchmark runner is not available.</value>
+    <value>The developer benchmark can't run here.</value>
   </data>
   <data name="Bench.RestartSaveFailed" xml:space="preserve">
     <value>The PC was not restarted: the benchmark could not be saved to run afterwards. {0}</value>
@@ -547,7 +547,7 @@
     <value>Benchmark experiment cancelled.</value>
   </data>
   <data name="Bench.StopBeforeComparison" xml:space="preserve">
-    <value>Stopped before comparison: none of the selected modifications succeeded.</value>
+    <value>Stopped before the comparison: none of the chosen changes worked.</value>
   </data>
   <data name="Failure.StartupItems" xml:space="preserve">
     <value>Couldn't check what starts with Windows on this PC.</value>
@@ -706,7 +706,7 @@
     <value>No benchmarks are selected.</value>
   </data>
   <data name="Bench.RemediationUnavailable" xml:space="preserve">
-    <value>Remediation service is not available.</value>
+    <value>Fixes can't be applied here right now.</value>
   </data>
   <data name="Bench.ApplyingSelected" xml:space="preserve">
     <value>Applying selected modifications…</value>
@@ -802,10 +802,10 @@
     <value>Skipped: this fix could not be run here (the part of the app that applies it is not available).</value>
   </data>
   <data name="WinMaint.CertTimeFailed" xml:space="preserve">
-    <value>Certificate time validation failed. The PC clock or server certificate may be out of date.</value>
+    <value>The secure connection couldn't be checked. This PC's clock may be wrong.</value>
   </data>
   <data name="WinMaint.ClockUnavailable" xml:space="preserve">
-    <value>Clock offset unavailable</value>
+    <value>Couldn't compare this PC's clock</value>
   </data>
   <data name="WinMaint.ProgressClock" xml:space="preserve">
     <value>Checking the PC clock and Windows Time service…</value>
@@ -835,7 +835,7 @@
     <value>Certificate time validation failed</value>
   </data>
   <data name="WinMaint.SummaryClockWarning" xml:space="preserve">
-    <value>Clock offset warning</value>
+    <value>This PC's clock is off</value>
   </data>
   <data name="WinMaint.SummaryStaleSync" xml:space="preserve">
     <value>Time sync older than 7 days</value>
@@ -880,7 +880,7 @@
     <value>Windows Time has not synced successfully in at least 7 days.</value>
   </data>
   <data name="WinMaint.ReadOnlyTlsNote" xml:space="preserve">
-    <value>Read-only check using strict TLS certificate validation against the Admin HTTPS server.</value>
+    <value>Compares this PC's clock with the portal's over a secure connection. Nothing is changed.</value>
   </data>
   <data name="WinMaint.ClockTitle" xml:space="preserve">
     <value>Clock &amp; time sync</value>
@@ -901,7 +901,7 @@
     <value>Remote session not connected</value>
   </data>
   <data name="Relay.DisconnectedHeading" xml:space="preserve">
-    <value>Disconnected from relay server</value>
+    <value>Lost the connection to the remote support server</value>
   </data>
   <data name="Relay.StatusConnecting" xml:space="preserve">
     <value>Connecting to server…</value>
@@ -916,55 +916,55 @@
     <value>Remote user connected</value>
   </data>
   <data name="Relay.StatusDisconnected" xml:space="preserve">
-    <value>Disconnected from relay server: {0}</value>
+    <value>Lost the connection to the remote support server: {0}</value>
   </data>
   <data name="Relay.GroupInactiveTitle" xml:space="preserve">
     <value>Shop code "{0}" is not active</value>
   </data>
   <data name="Relay.GroupInactiveDetail" xml:space="preserve">
-    <value>This repair shop code was not found on the relay or its subscription/trial is currently inactive. Ask the shop to verify their shop code or billing status.</value>
+    <value>This shop code wasn't found, or the shop's plan isn't active. Ask the shop to check its code or billing.</value>
   </data>
   <data name="Relay.GroupInactiveShort" xml:space="preserve">
-    <value>This repair shop code was not found on the relay or its subscription/trial is currently inactive.</value>
+    <value>This shop code wasn't found, or the shop's plan isn't active.</value>
   </data>
   <data name="Relay.SessionLimitTitle" xml:space="preserve">
     <value>Shop "{0}" is at its active session limit</value>
   </data>
   <data name="Relay.SessionLimitDetail" xml:space="preserve">
-    <value>All concurrent remote support slots for this shop plan are currently in use. Ask a bench member to close an idle session or try again shortly.</value>
+    <value>This shop is already running as many remote sessions as its plan allows. Ask the shop to close one, or try again soon.</value>
   </data>
   <data name="Relay.SessionLimitShort" xml:space="preserve">
-    <value>All concurrent remote support slots for this plan are currently in use. Close an idle session or try again shortly.</value>
+    <value>You're already running as many remote sessions as this plan allows. Close one, or try again soon.</value>
   </data>
   <data name="Relay.CreateDeniedShopTitle" xml:space="preserve">
     <value>Could not start remote session for shop "{0}"</value>
   </data>
   <data name="Relay.CreateDeniedShopDetail" xml:space="preserve">
-    <value>The relay declined the remote session request. Confirm that the shop code is active and has an open concurrent session slot, or restart in Local mode.</value>
+    <value>The remote session couldn't start. Check that the shop code is active and that the plan has a free session, or use the app on this PC only.</value>
   </data>
   <data name="Relay.CreateDeniedNativeTitle" xml:space="preserve">
-    <value>Could not start remote session on the relay</value>
+    <value>The remote session couldn't start</value>
   </data>
   <data name="Relay.CreateDeniedNativeDetail" xml:space="preserve">
-    <value>The relay ({0}) declined the session request for group "{1}". Verify the shop code or open in Local Mode.</value>
+    <value>{0} didn't accept a session for shop code "{1}". Check the code, or use the app on this PC only.</value>
   </data>
   <data name="Relay.DisconnectedRelayTitle" xml:space="preserve">
-    <value>Disconnected from relay {0}</value>
+    <value>Lost the connection to {0}</value>
   </data>
   <data name="Relay.DisconnectedRelayDetail" xml:space="preserve">
-    <value>The connection to the relay server was lost. Reconnecting automatically with backoff, or click Reconnect now.</value>
+    <value>The connection was lost. The app keeps trying to reconnect. Click Reconnect to try now.</value>
   </data>
   <data name="Relay.DisconnectedNativeDetail" xml:space="preserve">
-    <value>The connection to relay {0} was lost. Reconnecting automatically with backoff, or click Reconnect to retry now.</value>
+    <value>The connection to {0} was lost. The app keeps trying to reconnect. Click Reconnect to try now.</value>
   </data>
   <data name="Relay.CantReachTitle" xml:space="preserve">
-    <value>Can't reach relay {0}</value>
+    <value>Can't reach {0}</value>
   </data>
   <data name="Relay.CantReachShopDetail" xml:space="preserve">
-    <value>Remote PC Diagnostics could not connect to {0} for shop "{1}". Check the internet connection and relay address, or run without -u= for Local mode.</value>
+    <value>Couldn't connect to {0} for shop "{1}". Check the internet connection, or use the app on this PC only.</value>
   </data>
   <data name="Relay.CantReachNativeDetail" xml:space="preserve">
-    <value>Remote PC Diagnostics could not connect to {0}. Check your internet connection, retry, or open in Local Mode.</value>
+    <value>Couldn't connect to {0}. Check your internet connection and try again, or use the app on this PC only.</value>
   </data>
   <data name="Relay.FooterMeta" xml:space="preserve">
     <value>Relay: {0} · Shop code: {1}</value>
@@ -979,7 +979,7 @@
     <value>Reconnecting in {0}s (try {1})...</value>
   </data>
   <data name="Host.CheckingRelay" xml:space="preserve">
-    <value>Checking the relay...</value>
+    <value>Checking the connection…</value>
   </data>
   <data name="Host.BtnReconnect" xml:space="preserve">
     <value>Reconnect</value>
@@ -1003,9 +1003,9 @@
     <value>The Agent on this PC can't read the undo list. Update Remote PC Diagnostics, then try again.</value>
   </data>
   <data name="Host.UndoAllFailedMessage" xml:space="preserve">
-    <value>Remote PC Diagnostics didn't undo any changes. {0}
+    <value>No changes were undone. {0}
 
-Undoing changes needs the Agent, which asks for administrator approval when it starts. Run --undo-all again and approve the prompt.</value>
+Undoing needs administrator approval. Run --undo-all again and choose Yes when Windows asks.</value>
   </data>
   <data name="Host.UndoAllRestartComment" xml:space="preserve">
     <value>Remote PC Diagnostics: restarting to finish undoing changes.</value>
@@ -1083,10 +1083,10 @@ Undoing changes needs the Agent, which asks for administrator approval when it s
     <value>Result</value>
   </data>
   <data name="Report.MedianFootnote" xml:space="preserve">
-    <value>Results use the median of the available runs. Changes within the full run-to-run range need confirmation and count as neutral in the overall score.</value>
+    <value>Each result is the middle value of several runs. A change smaller than the normal difference between runs counts as no change in the overall score.</value>
   </data>
   <data name="Report.NoMeasureStoppedBefore" xml:space="preserve">
-    <value>No measurements were taken: the service stopped before the before measurement.</value>
+    <value>Nothing was measured: the service stopped before the first measurement.</value>
   </data>
   <data name="Report.NoMeasureBeforeFailed" xml:space="preserve">
     <value>The before measurement couldn't be taken, so there's nothing to compare.</value>
@@ -1200,19 +1200,19 @@ Undoing changes needs the Agent, which asks for administrator approval when it s
     <value>{0} passed · {1} advisory notes · 0 failures.</value>
   </data>
   <data name="Cert.VerdictAttentionSubOne" xml:space="preserve">
-    <value>1 subsystem failure detected during bench QA.</value>
+    <value>1 part failed its test.</value>
   </data>
   <data name="Cert.VerdictAttentionSubMany" xml:space="preserve">
-    <value>{0} subsystem failures detected during bench QA.</value>
+    <value>{0} parts failed their tests.</value>
   </data>
   <data name="Cert.VerdictIntakeSub" xml:space="preserve">
-    <value>{0} of {1} subsystems checked so far — run full checks + stress suite for complete certification.</value>
+    <value>{0} of {1} parts checked so far. Run all checks and stress tests to complete the certificate.</value>
   </data>
   <data name="Cert.QrAriaLabel" xml:space="preserve">
     <value>Hardware QA verification QR code {0}</value>
   </data>
   <data name="Cert.QrScanCaption" xml:space="preserve">
-    <value>Scan to verify hardware serial &amp; QA digest</value>
+    <value>Scan to check this certificate and the PC's serial number</value>
   </data>
   <data name="Cert.SpecModel" xml:space="preserve">
     <value>System model</value>
@@ -1275,19 +1275,19 @@ Undoing changes needs the Agent, which asks for administrator approval when it s
     <value>Not run</value>
   </data>
   <data name="Cert.NotRunAudio" xml:space="preserve">
-    <value>Not run (dongle-free WASAPI check)</value>
+    <value>Not run (speaker and microphone test)</value>
   </data>
   <data name="Cert.NotRunInteractive" xml:space="preserve">
-    <value>Not run (interactive bench check)</value>
+    <value>Not run (needs someone at the PC)</value>
   </data>
   <data name="Cert.CouldNotRunOnPc" xml:space="preserve">
     <value>Couldn't run on this PC</value>
   </data>
   <data name="Cert.StabilityReadFailed" xml:space="preserve">
-    <value>Couldn't read blue screen and WHEA history</value>
+    <value>Couldn't read the history of blue screens and hardware errors</value>
   </data>
   <data name="Cert.StabilityClean" xml:space="preserve">
-    <value>No BSODs, unexpected power losses, or WHEA hardware errors</value>
+    <value>No blue screens, sudden power losses or hardware errors</value>
   </data>
   <data name="Cert.VerifiedByTech" xml:space="preserve">
     <value>Verified by technician</value>
@@ -1416,7 +1416,7 @@ Undoing changes needs the Agent, which asks for administrator approval when it s
     <value>Developer clean build (C#)</value>
   </data>
   <data name="Bench.Kind.DeveloperCSharp.Meaning" xml:space="preserve">
-    <value>Timed clean Release build of a pinned C# solution (warm median; lower is better)</value>
+    <value>Time to build a sample C# project from scratch (lower is better)</value>
   </data>
   <data name="Bench.Goal.Browsing" xml:space="preserve">
     <value>Web browsing</value>
@@ -1461,7 +1461,7 @@ Undoing changes needs the Agent, which asks for administrator approval when it s
     <value>Battery discharging while plugged in (observed at run start)</value>
   </data>
   <data name="Bench.CautionAcMaxCpu" xml:space="preserve">
-    <value>Configured maximum processor state on AC is {0}%</value>
+    <value>The power plan limits the processor to {0}% when plugged in</value>
   </data>
   <data name="Bench.WarnPowerSourceChanged" xml:space="preserve">
     <value>The PC was {0} before and {1} after; that alone changes results a lot. Run both plugged in for a fair comparison.</value>
@@ -1539,7 +1539,7 @@ Undoing changes needs the Agent, which asks for administrator approval when it s
     <value>{0} Only the startup type changes; a running service is left running.</value>
   </data>
   <data name="Fix.DisableServiceWhy" xml:space="preserve">
-    <value>{0} Disables the service (Start = 4) so it cannot be started on demand or reset its own startup type.</value>
+    <value>{0} Turns the service off completely. Nothing can start it until it is turned back on.</value>
   </data>
   <data name="Fix.NotOfferedRestart" xml:space="preserve">
     <value>{0}: not needed, the service restarts the PC itself.</value>
@@ -1578,7 +1578,7 @@ Undoing changes needs the Agent, which asks for administrator approval when it s
     <value>Scan {0}% complete</value>
   </data>
   <data name="Integrity.NoExitCode" xml:space="preserve">
-    <value>Scan did not return an exit code</value>
+    <value>The scan ended without a result</value>
   </data>
   <data name="Integrity.ExitCode" xml:space="preserve">
     <value>Exit code {0}</value>
@@ -1590,16 +1590,16 @@ Undoing changes needs the Agent, which asks for administrator approval when it s
     <value>Integrity scan could not confirm a result</value>
   </data>
   <data name="Integrity.SfcViolations" xml:space="preserve">
-    <value>SFC found integrity violations in protected system files.</value>
+    <value>SFC found damaged Windows system files.</value>
   </data>
   <data name="Integrity.SfcRepairAction" xml:space="preserve">
     <value>Repair system files</value>
   </data>
   <data name="Integrity.DismRepairable" xml:space="preserve">
-    <value>DISM found repairable corruption in the Windows component store.</value>
+    <value>DISM found damaged Windows repair files that it can fix.</value>
   </data>
   <data name="Integrity.DismCannotRepair" xml:space="preserve">
-    <value>DISM found component store corruption and reports that the store cannot be repaired.</value>
+    <value>DISM found damaged Windows repair files that it can't fix.</value>
   </data>
   <data name="Integrity.DismAnalyzeAction" xml:space="preserve">
     <value>Analyze store</value>
@@ -1662,7 +1662,7 @@ Undoing changes needs the Agent, which asks for administrator approval when it s
     <value>Couldn't reach Admin ({0}). Trying again…</value>
   </data>
   <data name="Progress.Startup.Keys" xml:space="preserve">
-    <value>Reading the Run keys and scheduled tasks…</value>
+    <value>Reading what starts with Windows…</value>
   </data>
   <data name="Progress.Startup.Programs" xml:space="preserve">
     <value>Checking who made each startup program…</value>
@@ -1719,10 +1719,10 @@ Undoing changes needs the Agent, which asks for administrator approval when it s
     <value>Gathering candidate files…</value>
   </data>
   <data name="Progress.Duplicate.Headers" xml:space="preserve">
-    <value>Checking headers for {0} potential duplicates…</value>
+    <value>Comparing the start of {0} files that may be duplicates…</value>
   </data>
   <data name="Progress.Duplicate.Hashes" xml:space="preserve">
-    <value>Calculating confirmation hashes on {0} files…</value>
+    <value>Comparing the full contents of {0} files…</value>
   </data>
   <data name="Progress.Duplicate.Finish" xml:space="preserve">
     <value>Finalizing duplicate analysis…</value>
@@ -1821,7 +1821,7 @@ Undoing changes needs the Agent, which asks for administrator approval when it s
     <value>Detecting installed developer toolchains…</value>
   </data>
   <data name="Progress.Dev.Temp" xml:space="preserve">
-    <value>Checking temp volume free space and Dev Drive status…</value>
+    <value>Checking free space for temporary files and the Dev Drive…</value>
   </data>
   <data name="Progress.Dev.Defender" xml:space="preserve">
     <value>Checking Microsoft Defender status and exclusions…</value>
@@ -1845,7 +1845,7 @@ Undoing changes needs the Agent, which asks for administrator approval when it s
     <value>Looking for app crashes and hangs…</value>
   </data>
   <data name="Progress.Crashes.Runtime" xml:space="preserve">
-    <value>Checking .NET runtime crash details…</value>
+    <value>Checking the details of .NET app crashes…</value>
   </data>
   <data name="Progress.Crashes.Bsod" xml:space="preserve">
     <value>Checking for blue screens and unexpected restarts…</value>
@@ -2103,13 +2103,13 @@ Undoing changes needs the Agent, which asks for administrator approval when it s
     <value>AI tokens/sec (GPU)</value>
   </data>
   <data name="Bench.Kind.AiGpuTokens.Meaning" xml:space="preserve">
-    <value>Synthetic 1B-class LLM token generation speed on the GPU via Windows ML (higher is better)</value>
+    <value>How fast the graphics chip runs a small AI language model (higher is better)</value>
   </data>
   <data name="Bench.Kind.AiNpuTokens.Title" xml:space="preserve">
     <value>AI tokens/sec (NPU)</value>
   </data>
   <data name="Bench.Kind.AiNpuTokens.Meaning" xml:space="preserve">
-    <value>Synthetic 1B-class LLM token generation speed on the NPU via Windows ML (higher is better)</value>
+    <value>How fast the AI chip (NPU) runs a small AI language model (higher is better)</value>
   </data>
   <data name="Module.FingerprintReader" xml:space="preserve">
     <value>Fingerprint reader test</value>
@@ -2190,7 +2190,7 @@ Undoing changes needs the Agent, which asks for administrator approval when it s
     <value>the fingerprint reader</value>
   </data>
   <data name="Fingerprint.UnknownError" xml:space="preserve">
-    <value>Unknown WinBio error.</value>
+    <value>The fingerprint reader reported an unknown error.</value>
   </data>
   <data name="Fingerprint.Detect.WindowsOnly" xml:space="preserve">
     <value>Fingerprint reader test is only available on Windows.</value>
@@ -2208,25 +2208,25 @@ Undoing changes needs the Agent, which asks for administrator approval when it s
     <value>No fingerprint data was captured by the sensor.</value>
   </data>
   <data name="Fingerprint.Hr.UnsupportedFactor" xml:space="preserve">
-    <value>Fingerprint biometrics are not supported by the Windows Biometric Framework on this PC.</value>
+    <value>Windows can't use this fingerprint reader.</value>
   </data>
   <data name="Fingerprint.Hr.InvalidUnit" xml:space="preserve">
     <value>The fingerprint sensor unit is not valid.</value>
   </data>
   <data name="Fingerprint.Hr.CaptureAborted" xml:space="preserve">
-    <value>Fingerprint capture was aborted before a touch could complete.</value>
+    <value>The test stopped before it could read your finger.</value>
   </data>
   <data name="Fingerprint.Hr.BadCapture" xml:space="preserve">
     <value>The sensor could not get a clear reading of the finger. Try touching the sensor again.</value>
   </data>
   <data name="Fingerprint.Hr.InvalidDeviceState" xml:space="preserve">
-    <value>The fingerprint sensor is not ready or is in an invalid state.</value>
+    <value>The fingerprint reader isn't ready. Restart the PC and try again.</value>
   </data>
   <data name="Fingerprint.Hr.DeviceBusy" xml:space="preserve">
     <value>The fingerprint reader is busy with another app or Windows Hello.</value>
   </data>
   <data name="Fingerprint.Hr.ConfigurationFailure" xml:space="preserve">
-    <value>Windows Biometric Framework configuration error.</value>
+    <value>Windows' fingerprint settings have a problem.</value>
   </data>
   <data name="Fingerprint.Hr.SensorUnavailable" xml:space="preserve">
     <value>The fingerprint sensor is unavailable.</value>
@@ -2235,25 +2235,25 @@ Undoing changes needs the Agent, which asks for administrator approval when it s
     <value>The fingerprint sensor reported a hardware failure.</value>
   </data>
   <data name="Fingerprint.Hr.NotActiveConsole" xml:space="preserve">
-    <value>Fingerprint input only works in the active local console session (not over Remote Desktop or while the screen is locked).</value>
+    <value>The fingerprint reader works only for the person at the PC, with the screen unlocked. It doesn't work over Remote Desktop.</value>
   </data>
   <data name="Fingerprint.Hr.Disabled" xml:space="preserve">
-    <value>Biometrics are disabled by Windows policy.</value>
+    <value>Fingerprint sign-in is turned off by a Windows or organization setting.</value>
   </data>
   <data name="Fingerprint.Hr.ServiceDisabled" xml:space="preserve">
-    <value>The Windows Biometric Service (WbioSrvc) is disabled.</value>
+    <value>The Windows fingerprint service is turned off.</value>
   </data>
   <data name="Fingerprint.Hr.ServiceNotActive" xml:space="preserve">
-    <value>The Windows Biometric Service (WbioSrvc) is not running.</value>
+    <value>The Windows fingerprint service isn't running.</value>
   </data>
   <data name="Fingerprint.Hr.RpcUnavailable" xml:space="preserve">
-    <value>Could not reach the Windows Biometric Service (WbioSrvc).</value>
+    <value>Couldn't reach the Windows fingerprint service.</value>
   </data>
   <data name="Fingerprint.Hr.AccessDenied" xml:space="preserve">
-    <value>Access to the Windows Biometric Service was denied.</value>
+    <value>Windows didn't allow access to the fingerprint service.</value>
   </data>
   <data name="Fingerprint.Hr.Generic" xml:space="preserve">
-    <value>Windows Biometric Framework error ({0}).</value>
+    <value>Windows reported a fingerprint error ({0}).</value>
   </data>
   <data name="Fingerprint.NotOffered" xml:space="preserve">
     <value>Windows' biometric service doesn't offer this reader to apps. Restart the PC and try again. If that doesn't help, reinstall the reader's driver.</value>
@@ -2262,10 +2262,10 @@ Undoing changes needs the Agent, which asks for administrator approval when it s
     <value>Device Manager reports {0} — check Device Manager &amp; drivers.</value>
   </data>
   <data name="Fingerprint.Note.ServiceDisabled" xml:space="preserve">
-    <value>The Windows Biometric Service (WbioSrvc) is disabled — check Device Manager &amp; drivers and Services.</value>
+    <value>The Windows fingerprint service is turned off. Check Device Manager &amp; drivers and Services.</value>
   </data>
   <data name="Fingerprint.Note.ServiceStopped" xml:space="preserve">
-    <value>The Windows Biometric Service (WbioSrvc) is stopped — check Device Manager &amp; drivers and Services.</value>
+    <value>The Windows fingerprint service is stopped. Check Device Manager &amp; drivers and Services.</value>
   </data>
   <data name="Fingerprint.Outcome.PassedTimed" xml:space="preserve">
     <value>Passed: fingerprint touch registered on {0} after {1} s.</value>
@@ -2481,7 +2481,7 @@ Undoing changes needs the Agent, which asks for administrator approval when it s
     <value>{0} running · 1 automatic service not running</value>
   </data>
   <data name="Summary.SfcRebootPending" xml:space="preserve">
-    <value>SFC did not run because a system repair is waiting for a restart. Restart the PC, then run SFC again.</value>
+    <value>Windows needs a restart to finish an earlier repair. Restart the PC, then run this check again.</value>
   </data>
   <data name="Summary.SoundNoProblems" xml:space="preserve">
     <value>No sound problems found</value>
@@ -2604,10 +2604,10 @@ Undoing changes needs the Agent, which asks for administrator approval when it s
     <value>Passed: {0}, {1}% of frames dropped, decoded on the graphics chip</value>
   </data>
   <data name="Summary.EdidProblemOne" xml:space="preserve">
-    <value>1 EDID problem</value>
+    <value>1 monitor isn't identifying itself correctly</value>
   </data>
   <data name="Summary.EdidProblemMany" xml:space="preserve">
-    <value>{0} EDID problems</value>
+    <value>{0} monitors aren't identifying themselves correctly</value>
   </data>
   <data name="Summary.WakeDeviceOne" xml:space="preserve">
     <value>1 wake device</value>
@@ -2769,7 +2769,7 @@ Undoing changes needs the Agent, which asks for administrator approval when it s
     <value>after runs varied by {0}%</value>
   </data>
   <data name="Bench.UncertainNote" xml:space="preserve">
-    <value>The change is within how much the runs varied ({0}, {1}). Repeat under the same conditions to confirm.</value>
+    <value>This change is smaller than the normal difference between runs ({0}, {1}). Run it again under the same conditions to be sure.</value>
   </data>
   <data name="Bench.NoBeforeResult" xml:space="preserve">
     <value>no before result</value>
@@ -2808,7 +2808,7 @@ Undoing changes needs the Agent, which asks for administrator approval when it s
     <value>Clean up temporary files &amp; Trash?</value>
   </data>
   <data name="Fix.Title.FlushDnsAndRenewIp" xml:space="preserve">
-    <value>Flush DNS cache &amp; renew IP address?</value>
+    <value>Clear cached website lookups (DNS) and refresh this PC's network address?</value>
   </data>
   <data name="Fix.Title.SetPublicDns" xml:space="preserve">
     <value>Use Cloudflare &amp; Google DNS on {0}?</value>
@@ -2817,16 +2817,16 @@ Undoing changes needs the Agent, which asks for administrator approval when it s
     <value>Reset DNS to automatic (DHCP) on {0}?</value>
   </data>
   <data name="Fix.Title.CleanUpComponentStore" xml:space="preserve">
-    <value>Clean up the Windows component store?</value>
+    <value>Clean up old Windows update files?</value>
   </data>
   <data name="Fix.Title.RepairComponentStore" xml:space="preserve">
-    <value>Repair the Windows component store (DISM RestoreHealth)?</value>
+    <value>Repair the files Windows uses to fix itself (DISM)?</value>
   </data>
   <data name="Fix.Title.RepairSystemFiles" xml:space="preserve">
-    <value>Repair protected system files (SFC /scannow)?</value>
+    <value>Repair Windows system files (SFC)?</value>
   </data>
   <data name="Fix.Title.RepairWindowsSystemFiles" xml:space="preserve">
-    <value>Repair system files (DISM RestoreHealth, then SFC /scannow)?</value>
+    <value>Repair Windows system files (DISM, then SFC)?</value>
   </data>
   <data name="Fix.Title.DismRestoreHealth" xml:space="preserve">
     <value>Repair Windows component store (DISM RestoreHealth)</value>
@@ -2853,16 +2853,16 @@ Undoing changes needs the Agent, which asks for administrator approval when it s
     <value>Limit battery charging to about 80%?</value>
   </data>
   <data name="Fix.Title.DisableSystemProxy" xml:space="preserve">
-    <value>Disable Windows system HTTP proxy?</value>
+    <value>Turn off the Windows proxy setting?</value>
   </data>
   <data name="Fix.Title.OptimizeSsd" xml:space="preserve">
-    <value>Optimize / Retrim {0}?</value>
+    <value>Optimize {0}?</value>
   </data>
   <data name="Fix.Title.EnableStorageSense" xml:space="preserve">
     <value>Turn on Windows Storage Sense?</value>
   </data>
   <data name="Fix.Title.ResetMaxProcessorState" xml:space="preserve">
-    <value>Set maximum processor state on AC to 100%?</value>
+    <value>Let the processor run at full speed when plugged in?</value>
   </data>
   <data name="Fix.Title.EnlargeRestorePointStorage" xml:space="preserve">
     <value>Give restore points more room on {0}:?</value>
@@ -2916,7 +2916,7 @@ Undoing changes needs the Agent, which asks for administrator approval when it s
     <value>Turn off Office's optional online extras</value>
   </data>
   <data name="Sec.Pua.Button" xml:space="preserve">
-    <value>Turn on PUA blocking</value>
+    <value>Block potentially unwanted apps</value>
   </data>
   <data name="Sec.Pua.Done" xml:space="preserve">
     <value>Turned on potentially unwanted app blocking.</value>
@@ -2934,16 +2934,16 @@ Undoing changes needs the Agent, which asks for administrator approval when it s
     <value>Turned on cloud-delivered protection.</value>
   </data>
   <data name="Sec.AsrRules.Button" xml:space="preserve">
-    <value>Turn on 5 protection rules</value>
+    <value>Turn on 5 extra protection rules</value>
   </data>
   <data name="Sec.AsrRules.Done" xml:space="preserve">
-    <value>Turned on 5 Attack Surface Reduction rules.</value>
+    <value>Turned on 5 extra Microsoft Defender protection rules.</value>
   </data>
   <data name="Sec.Llmnr.Button" xml:space="preserve">
-    <value>Turn off LLMNR</value>
+    <value>Turn off an old network name lookup (LLMNR)</value>
   </data>
   <data name="Sec.Llmnr.Done" xml:space="preserve">
-    <value>Turned off LLMNR.</value>
+    <value>Turned off the old network name lookup (LLMNR).</value>
   </data>
   <data name="Sec.AutoRun.Button" xml:space="preserve">
     <value>Turn off AutoRun</value>
@@ -2952,40 +2952,40 @@ Undoing changes needs the Agent, which asks for administrator approval when it s
     <value>Turned off AutoRun for all drives.</value>
   </data>
   <data name="Sec.GuestLogons.Button" xml:space="preserve">
-    <value>Turn off insecure guest logons</value>
+    <value>Block shared folders that need no password</value>
   </data>
   <data name="Sec.GuestLogons.Done" xml:space="preserve">
-    <value>Turned off insecure guest logons.</value>
+    <value>Blocked shared folders that need no password.</value>
   </data>
   <data name="Sec.NoLmHash.Button" xml:space="preserve">
-    <value>Stop storing LM password hashes</value>
+    <value>Stop storing weak copies of passwords</value>
   </data>
   <data name="Sec.NoLmHash.Done" xml:space="preserve">
-    <value>Disabled storing LAN Manager password hashes.</value>
+    <value>Windows will no longer save weak copies of passwords (LM hashes).</value>
   </data>
   <data name="Sec.SmbPlaintext.Button" xml:space="preserve">
-    <value>Block unencrypted SMB passwords</value>
+    <value>Don't send passwords unprotected to file servers</value>
   </data>
   <data name="Sec.SmbPlaintext.Done" xml:space="preserve">
-    <value>Blocked unencrypted SMB passwords.</value>
+    <value>Passwords are no longer sent unprotected to file servers.</value>
   </data>
   <data name="Sec.WDigest.Button" xml:space="preserve">
-    <value>Disable WDigest credential caching</value>
+    <value>Don't keep readable passwords in memory</value>
   </data>
   <data name="Sec.WDigest.Done" xml:space="preserve">
-    <value>Disabled WDigest plaintext credential caching.</value>
+    <value>Windows no longer keeps readable passwords in memory.</value>
   </data>
   <data name="Sec.PrintNightmareInstall.Button" xml:space="preserve">
     <value>Require admin prompt for new printer drivers</value>
   </data>
   <data name="Sec.PrintNightmareInstall.Done" xml:space="preserve">
-    <value>Required elevation prompt for new Point and Print driver installs.</value>
+    <value>New network printer drivers now need an administrator's OK.</value>
   </data>
   <data name="Sec.PrintNightmareUpdate.Button" xml:space="preserve">
     <value>Require admin prompt for printer driver updates</value>
   </data>
   <data name="Sec.PrintNightmareUpdate.Done" xml:space="preserve">
-    <value>Required elevation prompt for Point and Print driver updates.</value>
+    <value>Network printer driver updates now need an administrator's OK.</value>
   </data>
   <data name="Sec.FirewallDomain.Button" xml:space="preserve">
     <value>Turn on Domain firewall</value>
@@ -2994,10 +2994,10 @@ Undoing changes needs the Agent, which asks for administrator approval when it s
     <value>Turned on Windows Firewall (Domain profile).</value>
   </data>
   <data name="Sec.FirewallDomainInbound.Button" xml:space="preserve">
-    <value>Block inbound connections (Domain)</value>
+    <value>Block incoming connections on work networks</value>
   </data>
   <data name="Sec.FirewallDomainInbound.Done" xml:space="preserve">
-    <value>Blocked unsolicited inbound connections (Domain profile).</value>
+    <value>Blocked incoming connections on work networks, unless allowed.</value>
   </data>
   <data name="Sec.FirewallPrivate.Button" xml:space="preserve">
     <value>Turn on Private firewall</value>
@@ -3006,10 +3006,10 @@ Undoing changes needs the Agent, which asks for administrator approval when it s
     <value>Turned on Windows Firewall (Private profile).</value>
   </data>
   <data name="Sec.FirewallPrivateInbound.Button" xml:space="preserve">
-    <value>Block inbound connections (Private)</value>
+    <value>Block incoming connections on private networks</value>
   </data>
   <data name="Sec.FirewallPrivateInbound.Done" xml:space="preserve">
-    <value>Blocked unsolicited inbound connections (Private profile).</value>
+    <value>Blocked incoming connections on private networks, unless allowed.</value>
   </data>
   <data name="Sec.FirewallPublic.Button" xml:space="preserve">
     <value>Turn on Public firewall</value>
@@ -3018,40 +3018,40 @@ Undoing changes needs the Agent, which asks for administrator approval when it s
     <value>Turned on Windows Firewall (Public profile).</value>
   </data>
   <data name="Sec.FirewallPublicInbound.Button" xml:space="preserve">
-    <value>Block inbound connections (Public)</value>
+    <value>Block incoming connections on public networks</value>
   </data>
   <data name="Sec.FirewallPublicInbound.Done" xml:space="preserve">
-    <value>Blocked unsolicited inbound connections (Public profile).</value>
+    <value>Blocked incoming connections on public networks, unless allowed.</value>
   </data>
   <data name="Sec.Vbs.Button" xml:space="preserve">
-    <value>Enable Virtualization-based security</value>
+    <value>Turn on hardware-protected security</value>
   </data>
   <data name="Sec.Vbs.Done" xml:space="preserve">
-    <value>Enabled Virtualization-based security (PC reboot required to take effect).</value>
+    <value>Turned on hardware-protected security. Restart the PC to finish.</value>
   </data>
   <data name="Sec.Hvci.Button" xml:space="preserve">
-    <value>Enable Memory integrity (HVCI)</value>
+    <value>Turn on Memory integrity</value>
   </data>
   <data name="Sec.Hvci.Done" xml:space="preserve">
-    <value>Enabled Memory integrity (HVCI) (PC reboot required to take effect).</value>
+    <value>Turned on Memory integrity. Restart the PC to finish.</value>
   </data>
   <data name="Sec.AccountLockout.Button" xml:space="preserve">
-    <value>Set account lockout threshold to 10</value>
+    <value>Lock accounts after 10 wrong passwords</value>
   </data>
   <data name="Sec.AccountLockout.Done" xml:space="preserve">
-    <value>Set account lockout threshold to 10 invalid attempts.</value>
+    <value>Accounts now lock after 10 wrong passwords.</value>
   </data>
   <data name="Sec.ReversibleEncryption.Button" xml:space="preserve">
-    <value>Turn off reversible password encryption</value>
+    <value>Don't store passwords in a form that can be decoded</value>
   </data>
   <data name="Sec.ReversibleEncryption.Done" xml:space="preserve">
-    <value>Turned off storing passwords with reversible encryption.</value>
+    <value>Passwords are no longer stored in a form that can be decoded.</value>
   </data>
   <data name="Sec.SmbV1.Button" xml:space="preserve">
-    <value>Disable SMBv1 support</value>
+    <value>Turn off old, unsafe file sharing (SMBv1)</value>
   </data>
   <data name="Sec.SmbV1.Done" xml:space="preserve">
-    <value>Disabled SMBv1 support (PC reboot required to complete).</value>
+    <value>Turned off old, unsafe file sharing (SMBv1). Restart the PC to finish.</value>
   </data>
   <data name="Fix.DonePrefix" xml:space="preserve">
     <value>Done: {0}</value>
@@ -3150,7 +3150,7 @@ Undoing changes needs the Agent, which asks for administrator approval when it s
     <value>Search highlights turned off.</value>
   </data>
   <data name="Fix.Outcome.SearchHighlightsOffPartial" xml:space="preserve">
-    <value>Search highlights turned off (this account's Settings toggle couldn't be changed; the policy still applies).</value>
+    <value>Search highlights turned off. The switch in Settings may still look on.</value>
   </data>
   <data name="Fix.Outcome.TransparencyOff" xml:space="preserve">
     <value>Transparency effects turned off (this account).</value>
@@ -3162,7 +3162,7 @@ Undoing changes needs the Agent, which asks for administrator approval when it s
     <value>Automatic</value>
   </data>
   <data name="Fix.ServiceStart.AutomaticDelayed" xml:space="preserve">
-    <value>AutomaticDelayed</value>
+    <value>Automatic (delayed start)</value>
   </data>
   <data name="Fix.ServiceStart.Manual" xml:space="preserve">
     <value>Manual</value>
@@ -3189,10 +3189,10 @@ Undoing changes needs the Agent, which asks for administrator approval when it s
     <value>Cleaned temporary files and emptied the Recycle Bin.</value>
   </data>
   <data name="Fix.Outcome.FlushedDnsRenewed" xml:space="preserve">
-    <value>Flushed DNS cache and renewed IP configuration.</value>
+    <value>Cleared cached website lookups (DNS) and refreshed the network address.</value>
   </data>
   <data name="Fix.Outcome.FlushedDnsOnly" xml:space="preserve">
-    <value>Flushed DNS cache (IP lease renewal wasn't needed or uses static IP).</value>
+    <value>Cleared cached website lookups (DNS). The network address didn't need refreshing.</value>
   </data>
   <data name="Fix.Outcome.ConfiguredPublicDns" xml:space="preserve">
     <value>Configured {0} to use Cloudflare (1.1.1.1) and Google (8.8.8.8) DNS.</value>
@@ -3222,7 +3222,7 @@ Undoing changes needs the Agent, which asks for administrator approval when it s
     <value>{0} was still working after {1} minutes, so it was stopped. This can happen after a component store cleanup or a Windows update. Restart the PC and try again.</value>
   </data>
   <data name="Fix.Outcome.ComponentStoreCleanedDone" xml:space="preserve">
-    <value>Component store cleaned up.</value>
+    <value>Old Windows update files cleaned up.</value>
   </data>
   <data name="Fix.Outcome.ComponentStoreCleaned" xml:space="preserve">
     <value>Component store cleaned up. Restart the PC before repairing the store again.</value>
@@ -3234,7 +3234,7 @@ Undoing changes needs the Agent, which asks for administrator approval when it s
     <value>Switched active power plan to Balanced.</value>
   </data>
   <data name="Fix.Outcome.FastStartupOff" xml:space="preserve">
-    <value>Turned off Fast Startup (future shutdowns will perform a full reset).</value>
+    <value>Turned off Fast Startup. From now on, Shut down turns the PC off completely.</value>
   </data>
   <data name="Fix.Outcome.SystemProxyOff" xml:space="preserve">
     <value>Disabled the Windows system HTTP proxy.</value>
@@ -3375,28 +3375,28 @@ Undoing changes needs the Agent, which asks for administrator approval when it s
     <value>{0} did not start or did not finish within 30 minutes, so no scan result is available.</value>
   </data>
   <data name="Integrity.ServicingBusy" xml:space="preserve">
-    <value>{0} did not run because another servicing or repair operation is running (for example {1} or Windows Update). Run it again when that has finished.</value>
+    <value>{0} didn't run because Windows is busy with another repair or update (for example {1} or Windows Update). Try again when that is done.</value>
   </data>
   <data name="Integrity.RestartPending" xml:space="preserve">
-    <value>{0} did not run because a servicing operation is waiting for a restart. Restart the PC, then run the scan again.</value>
+    <value>{0} didn't run because Windows needs a restart first. Restart the PC, then run the scan again.</value>
   </data>
   <data name="Integrity.NeedsAdmin" xml:space="preserve">
     <value>{0} did not run because it needs administrator rights.</value>
   </data>
   <data name="Integrity.SfcServiceFailed" xml:space="preserve">
-    <value>SFC did not run because Windows Resource Protection could not start its repair service (Windows Modules Installer). Restart the PC and try again.</value>
+    <value>SFC couldn't start the Windows service it needs. Restart the PC and try again.</value>
   </data>
   <data name="Integrity.SfcOperationFailed" xml:space="preserve">
     <value>SFC could not perform the scan, so no result is available. Run the DISM check, restart, then run SFC again.</value>
   </data>
   <data name="Integrity.NoOutput" xml:space="preserve">
-    <value>{0} ended without any output (exit code {1}), so no scan took place. Run it again; if this repeats, check whether {2} or Windows Update is running.</value>
+    <value>{0} stopped without scanning anything (code {1}). Run it again. If it keeps happening, check whether {2} or Windows Update is running.</value>
   </data>
   <data name="Integrity.NoScanResult" xml:space="preserve">
-    <value>{0} ended without a scan result (exit code {1}). Its last message was: "{2}"</value>
+    <value>{0} ended without a result (code {1}). Its last message was: "{2}"</value>
   </data>
   <data name="Integrity.DismStopped" xml:space="preserve">
-    <value>DISM stopped before it could report a result ({0}).{1} See the DISM log details below.</value>
+    <value>DISM stopped before it had a result ({0}).{1} The details are below.</value>
   </data>
   <data name="Summary.SoundProblemOne" xml:space="preserve">
     <value>1 sound problem</value>
@@ -3513,22 +3513,22 @@ Undoing changes needs the Agent, which asks for administrator approval when it s
     <value>Deleted temporary files and emptied Recycle Bin items cannot be restored.</value>
   </data>
   <data name="Repair.StoreDone" xml:space="preserve">
-    <value>Windows component store repaired. No restart needed.</value>
+    <value>Windows repair files fixed. No restart needed.</value>
   </data>
   <data name="Repair.StoreDoneRestart" xml:space="preserve">
     <value>Windows component store repaired; a restart finishes the repair.</value>
   </data>
   <data name="Repair.SfcDone" xml:space="preserve">
-    <value>SFC found corrupt files and repaired them (repaired).</value>
+    <value>SFC found damaged files and repaired them.</value>
   </data>
   <data name="Repair.SfcDoneRestart" xml:space="preserve">
-    <value>SFC found corrupt files and repaired them (repaired; a restart completes it).</value>
+    <value>SFC found damaged files and repaired them. Restart the PC to finish.</value>
   </data>
   <data name="Repair.SfcClean" xml:space="preserve">
-    <value>SFC did not find any integrity violations.</value>
+    <value>SFC found no damaged system files.</value>
   </data>
   <data name="Repair.SfcNothing" xml:space="preserve">
-    <value>SFC finished and found nothing to repair (from CBS.log).</value>
+    <value>SFC finished and found nothing to repair.</value>
   </data>
   <data name="Repair.AfterRestart" xml:space="preserve">
     <value>{0} after the restart</value>
@@ -3537,19 +3537,19 @@ Undoing changes needs the Agent, which asks for administrator approval when it s
     <value>Startup apps</value>
   </data>
   <data name="Repair.DismWhy" xml:space="preserve">
-    <value>DISM ScanHealth: {0} (scan {1}).</value>
+    <value>Windows repair files check: {0} (checked {1}).</value>
   </data>
   <data name="Repair.DismNeedsSource" xml:space="preserve">
-    <value>Needs a repair source: Windows Update (internet) or matching installation media; it may still fail.</value>
+    <value>Needs the internet (Windows Update) or a Windows installation disc or image of the same version. It may still fail.</value>
   </data>
   <data name="Repair.DismTime" xml:space="preserve">
     <value>Runs before SFC; can take 10–30 minutes.</value>
   </data>
   <data name="Repair.SfcWhy" xml:space="preserve">
-    <value>SFC verify-only: {0} (scan {1}).</value>
+    <value>System files check: {0} (checked {1}).</value>
   </data>
   <data name="Repair.SfcAfterDism" xml:space="preserve">
-    <value>Runs after the DISM repair so protected files are restored from the repaired store.</value>
+    <value>Runs after the first repair, so it can use the repaired files.</value>
   </data>
   <data name="Repair.SfcTime" xml:space="preserve">
     <value>Can take 10–20 minutes.</value>
@@ -3586,5 +3586,431 @@ Undoing changes needs the Agent, which asks for administrator approval when it s
   </data>
   <data name="Fix.Startup.DoesApp" xml:space="preserve">
     <value>Turns it off in Windows' startup apps list, as Task Manager does. Nothing is deleted or uninstalled, and it still works when you open it. Undo turns it back on.</value>
+  </data>
+  <data name="Cert.StressAppendixDetail" xml:space="preserve">
+    <value>Load, temperature and fan speed recorded during the stress tests</value>
+  </data>
+  <data name="BenchQa.CheckingAll" xml:space="preserve">
+    <value>Checking the hardware, drives, battery, drivers and hardware errors…</value>
+  </data>
+  <data name="Repair.NoImageFound" xml:space="preserve">
+    <value>No Windows installation image was found on this PC. If Repair from Windows Update fails, mount (double-click) a Windows ISO file of the same version and edition as this PC, then run this check again. A Repair from image button then appears.</value>
+  </data>
+  <data name="Integrity.LogNoFileNamed" xml:space="preserve">
+    <value>The Windows log didn't name the damaged file. The log lines are below.</value>
+  </data>
+  <data name="Integrity.LogRotated" xml:space="preserve">
+    <value>Windows started a new log during the scan. The older log files may have the details.</value>
+  </data>
+  <data name="Integrity.LogMissing" xml:space="preserve">
+    <value>The Windows repair log is missing or can't be opened.</value>
+  </data>
+  <data name="Fix.Why.RepairComponentStore" xml:space="preserve">
+    <value>Repairs the files Windows uses to fix itself.</value>
+  </data>
+  <data name="Fix.How.RepairComponentStore" xml:space="preserve">
+    <value>Uses Windows' DISM tool. Takes 10–30 minutes and may download files from Windows Update. Can't be undone.</value>
+  </data>
+  <data name="Fix.How.RepairSystemFiles" xml:space="preserve">
+    <value>Uses Windows' SFC tool. Takes 10–20 minutes. Can't be undone.</value>
+  </data>
+  <data name="Fix.How.RepairWindowsSystemFiles" xml:space="preserve">
+    <value>Uses two Windows tools, DISM (10–30 minutes) then SFC (10–20 minutes). It may download files from Windows Update. Can't be undone.</value>
+  </data>
+  <data name="Fix.How.CleanUpComponentStore" xml:space="preserve">
+    <value>Removes old copies of Windows files left by updates. Takes 10–30 minutes. You can still uninstall updates afterwards. If the cleanup leaves damaged files, 'Repair system files' fixes them. Can't be undone.</value>
+  </data>
+  <data name="Fix.How.RepairComponentStoreFromImage" xml:space="preserve">
+    <value>Repairs Windows from the image file on this PC instead of the internet. Takes 10–30 minutes. Can't be undone.</value>
+  </data>
+  <data name="Repair.ImageMissesFiles" xml:space="preserve">
+    <value>The Windows image doesn't have the files this repair needs ({0}, {1}), so nothing was repaired. Use an ISO file of exactly this PC's Windows version and edition, or install the latest Windows update and repair from Windows Update.</value>
+  </data>
+  <data name="Repair.UpdateMissesFiles" xml:space="preserve">
+    <value>Windows Update doesn't have the files this repair needs ({0}, {1}), so nothing was repaired. Mount (double-click) a Windows ISO file of the same version and edition as this PC, run the check again, then choose Repair from that image—or install the latest Windows update and try again.</value>
+  </data>
+  <data name="Repair.BlockedByPolicy" xml:space="preserve">
+    <value>Your organization's settings block the download of repair files (0x800F0907).</value>
+  </data>
+  <data name="Repair.BlockedByWsus" xml:space="preserve">
+    <value>Your organization's settings block the download of repair files (0x800f0954). Ask your IT team to allow Windows Update for repairs, or repair from a Windows ISO file.</value>
+  </data>
+  <data name="Repair.StoreCorrupt" xml:space="preserve">
+    <value>The files Windows uses to fix itself are damaged (0x80073712). The repair needs a Windows ISO file of the same version as this PC.</value>
+  </data>
+  <data name="Repair.SfcCannotFix" xml:space="preserve">
+    <value>SFC found damaged files and couldn't fix all of them. Run the DISM repair, restart, then run SFC again.</value>
+  </data>
+  <data name="Repair.SfcUnconfirmed" xml:space="preserve">
+    <value>SFC finished, but the repair couldn't be confirmed (code {0}). The log is below.</value>
+  </data>
+  <data name="Power.AcCapNote" xml:space="preserve">
+    <value>The power plan limits the processor to {0}% when plugged in. Windows' power mode, Energy Saver or the PC maker's app can also change its speed.</value>
+  </data>
+  <data name="Fix.How.InstallVendorDriverBatch" xml:space="preserve">
+    <value>Checks that each driver is genuine, installs it, then checks that the device updated. If one fails, the rest still install. It never restarts the PC by itself.</value>
+  </data>
+  <data name="Fix.Why.DisableFastStartup" xml:space="preserve">
+    <value>With Fast Startup, Shut down doesn't turn Windows off completely. The PC can run for weeks without a real restart, which can cause driver problems.</value>
+  </data>
+  <data name="Fix.How.DisableFastStartup" xml:space="preserve">
+    <value>Turns off Fast Startup, so every Shut down turns Windows off completely.</value>
+  </data>
+  <data name="Fix.How.DisableTaskWake" xml:space="preserve">
+    <value>Stops '{0}' from waking the PC. The task still runs when the PC is awake. Undo lets it wake the PC again.</value>
+  </data>
+  <data name="Fix.Why.DisableSystemProxy" xml:space="preserve">
+    <value>Windows is set to send internet traffic through a proxy server.</value>
+  </data>
+  <data name="Fix.How.DisableSystemProxy" xml:space="preserve">
+    <value>Turns the proxy off for this Windows user, so browsers and apps connect to the internet directly.</value>
+  </data>
+  <data name="Fix.Why.FlushDnsAndRenewIp" xml:space="preserve">
+    <value>Clears cached website lookups (DNS) and asks the router for a fresh network address.</value>
+  </data>
+  <data name="Fix.Why.SetPublicDns" xml:space="preserve">
+    <value>Sets '{0}' to look up websites with the public servers of Cloudflare (1.1.1.1) and Google (8.8.8.8).</value>
+  </data>
+  <data name="Fix.How.ResetDhcpDns" xml:space="preserve">
+    <value>Goes back to the website lookup servers that the router provides.</value>
+  </data>
+  <data name="Fix.How.RebootPc" xml:space="preserve">
+    <value>Notes how much memory is in use, then restarts the PC in 60 seconds. This app opens again after sign-in. Where Windows allows it, the same user is signed back in with the screen locked.</value>
+  </data>
+  <data name="Fix.Note.WakeHub" xml:space="preserve">
+    <value>Many devices can be plugged into this one, such as a keyboard, mouse or dock. Changing it can disconnect them. Change the single device instead.</value>
+  </data>
+  <data name="Fix.How.DisableDeviceWake" xml:space="preserve">
+    <value>Stops this one device from waking the PC. The power button (and the lid on a laptop) still wake it. Undo lets the device wake the PC again.</value>
+  </data>
+  <data name="Fix.How.EnableStorageSense" xml:space="preserve">
+    <value>Turns on Storage Sense and keeps your schedule and choices. Undo turns it back off, but can't bring back files Windows has already deleted.</value>
+  </data>
+  <data name="Fix.How.ResetMaxProcessorState" xml:space="preserve">
+    <value>Lets the processor run at up to 100% on the current power plan when plugged in. Undo puts the old limit back.</value>
+  </data>
+  <data name="Fix.How.EnableSystemProtection" xml:space="preserve">
+    <value>Turns on System Protection on {0}: with Windows' usual space limit. Undo turns it back off.</value>
+  </data>
+  <data name="Fix.How.ResizeShadowStorage" xml:space="preserve">
+    <value>Lets restore points use up to {0}% of {1}:. It never lowers a bigger limit, and the space is used only when needed. Undo puts the old limit back.</value>
+  </data>
+  <data name="Fix.How.CreateRestorePoint" xml:space="preserve">
+    <value>Saves a Windows restore point on {0}:. Your own files aren't touched.</value>
+  </data>
+  <data name="Fix.Why.InstallBiosUpdate" xml:space="preserve">
+    <value>Downloads the PC maker's BIOS update, checks that it is genuine and gets it ready to install.</value>
+  </data>
+  <data name="Fix.How.InstallBiosUpdate" xml:space="preserve">
+    <value>Checks the power, battery and BitLocker, pauses BitLocker for one restart if it is on, then restarts the PC in 60 seconds to install the BIOS update. The app reconnects after sign-in. Can't be undone.</value>
+  </data>
+  <data name="Fix.How.StartAudioServices" xml:space="preserve">
+    <value>Starts the Windows sound services and checks that they are running.</value>
+  </data>
+  <data name="Fix.How.RestartAudioServices" xml:space="preserve">
+    <value>Restarts the Windows sound services.</value>
+  </data>
+  <data name="Fix.How.RecycleDuplicateFiles" xml:space="preserve">
+    <value>Checks again that each file is an exact copy of the one you keep, right before moving it to the Recycle Bin.</value>
+  </data>
+  <data name="Sec.Asr.Lsass" xml:space="preserve">
+    <value>Stop programs from stealing passwords out of Windows' memory</value>
+  </data>
+  <data name="Sec.Pua.How" xml:space="preserve">
+    <value>Turns on Microsoft Defender's blocking of potentially unwanted apps. The switch is in Windows Security &gt; App &amp; browser control &gt; Reputation-based protection.</value>
+  </data>
+  <data name="Sec.CloudProtection.Why" xml:space="preserve">
+    <value>Microsoft Defender checks suspicious files online, so it can block brand-new malware sooner.</value>
+  </data>
+  <data name="Sec.Llmnr.How" xml:space="preserve">
+    <value>Turns off the old name lookup (LLMNR). Websites and normal network names keep working.</value>
+  </data>
+  <data name="Sec.AutoRun.How" xml:space="preserve">
+    <value>Turns off AutoRun on all drives. You can still open a drive yourself in File Explorer.</value>
+  </data>
+  <data name="Sec.GuestLogons.How" xml:space="preserve">
+    <value>Turns off shared folders without a password, so each one needs a user name and password.</value>
+  </data>
+  <data name="Sec.NoLmHash.How" xml:space="preserve">
+    <value>Windows stops saving weak copies of passwords (LM hashes) the next time a password is changed.</value>
+  </data>
+  <data name="Sec.WDigest.Why" xml:space="preserve">
+    <value>An old sign-in feature (WDigest) can keep readable passwords in memory, where malware can steal them.</value>
+  </data>
+  <data name="Sec.WDigest.How" xml:space="preserve">
+    <value>Tells Windows not to keep readable passwords in memory.</value>
+  </data>
+  <data name="Sec.FirewallDomainInbound.How" xml:space="preserve">
+    <value>Sets Windows Firewall to block incoming connections on work networks.</value>
+  </data>
+  <data name="Sec.FirewallPrivateInbound.How" xml:space="preserve">
+    <value>Sets Windows Firewall to block incoming connections on private networks.</value>
+  </data>
+  <data name="Sec.FirewallPublicInbound.How" xml:space="preserve">
+    <value>Sets Windows Firewall to block incoming connections on public networks.</value>
+  </data>
+  <data name="Sec.Vbs.Note" xml:space="preserve">
+    <value>Needs a restart, and virtualization turned on in the PC's BIOS.</value>
+  </data>
+  <data name="Sec.Hvci.Why" xml:space="preserve">
+    <value>Memory integrity stops malware from putting its own code into the most protected parts of Windows.</value>
+  </data>
+  <data name="Sec.Hvci.How" xml:space="preserve">
+    <value>Turns on Memory integrity. It works after a restart.</value>
+  </data>
+  <data name="Sec.ReversibleEncryption.How" xml:space="preserve">
+    <value>Changes the Windows security setting for how passwords are stored.</value>
+  </data>
+  <data name="Sec.SmbV1.How" xml:space="preserve">
+    <value>Removes the old file sharing feature (SMBv1) from Windows.</value>
+  </data>
+  <data name="Encrypt.LegacyBios" xml:space="preserve">
+    <value>This PC starts in an old mode (legacy BIOS), so BitLocker can't use its security chip. The drive has to be converted (MBR2GPT) before the PC can start in the newer mode (UEFI).</value>
+  </data>
+  <data name="Encrypt.SecureBootLinkNeedsAgent" xml:space="preserve">
+    <value>Windows can't link the encryption key to Secure Boot, so it won't turn on Device encryption. The Agent is needed to find out why.</value>
+  </data>
+  <data name="Encrypt.Reason.SecureBootLink" xml:space="preserve">
+    <value>Windows can't link the encryption key to Secure Boot. Usually Secure Boot is off, a dock was plugged in at start-up, or the BIOS needs an update.</value>
+  </data>
+  <data name="Encrypt.Reason.HardwareRules" xml:space="preserve">
+    <value>This PC wasn't built to meet Windows' rules for automatic encryption. No setting changes that.</value>
+  </data>
+  <data name="Encrypt.Reason.DirectMemory" xml:space="preserve">
+    <value>A port or device, such as Thunderbolt, can read this PC's memory directly, and Windows doesn't know that it is safe. A BIOS update usually fixes this.</value>
+  </data>
+  <data name="Encrypt.Reason.Policy" xml:space="preserve">
+    <value>A setting or your organization stops Windows from encrypting by itself.</value>
+  </data>
+  <data name="Update.NoChecksum" xml:space="preserve">
+    <value>The update couldn't be checked for safety, so it wasn't installed.</value>
+  </data>
+  <data name="Update.TestVersionMayBeOlder" xml:space="preserve">
+    <value>This PC has a test version ({0}). The {1} release {2} may be older, so nothing was installed.</value>
+  </data>
+  <data name="Update.InstallingWithAgent" xml:space="preserve">
+    <value>Installing version {0} and the Agent. Your shop connection and settings are kept.</value>
+  </data>
+  <data name="Update.Installing" xml:space="preserve">
+    <value>Installing version {0}. Your shop connection and settings are kept.</value>
+  </data>
+  <data name="Update.AgentResultUnknown" xml:space="preserve">
+    <value>The installer finished, but it isn't clear whether the Agent was updated. Check the Agent's version.</value>
+  </data>
+  <data name="Bios.CheckingPrerequisites" xml:space="preserve">
+    <value>Checking the power, BitLocker and administrator rights…</value>
+  </data>
+  <data name="Bios.NeedsAgentOrAdmin" xml:space="preserve">
+    <value>Installing a BIOS update needs the Agent or administrator rights.</value>
+  </data>
+  <data name="Bios.PowerUnknown" xml:space="preserve">
+    <value>Couldn't tell whether the PC is plugged in. Plug it in before you restart.</value>
+  </data>
+  <data name="Bios.BitLockerOn" xml:space="preserve">
+    <value>BitLocker is on. Pause BitLocker first, or Windows may ask for the recovery key after the BIOS update.</value>
+  </data>
+  <data name="Bios.RestartFirst" xml:space="preserve">
+    <value>The PC already needs a restart. Restart it before you start a BIOS update.</value>
+  </data>
+  <data name="Bios.NoChecksum" xml:space="preserve">
+    <value>The PC maker gave no checksum for this file. Its digital signature is checked before it runs.</value>
+  </data>
+  <data name="Bios.DownloadLinkUnsafe" xml:space="preserve">
+    <value>The download link for this BIOS update didn't pass the safety check, so it wasn't used.</value>
+  </data>
+  <data name="Bios.ListUnreadable" xml:space="preserve">
+    <value>The BIOS update list from {0} couldn't be read.</value>
+  </data>
+  <data name="Bios.LinksUnsafe" xml:space="preserve">
+    <value>The BIOS download links from {0} didn't pass the safety check, so they weren't used.</value>
+  </data>
+  <data name="Bios.DellScanFailed" xml:space="preserve">
+    <value>Dell's update tool couldn't check for BIOS updates (code {0}).</value>
+  </data>
+  <data name="Bios.DellScanTimedOut" xml:space="preserve">
+    <value>Dell's update tool took too long to check for BIOS updates.</value>
+  </data>
+  <data name="Bios.AgentTooOldBitLocker" xml:space="preserve">
+    <value>The Agent on this PC is too old to pause BitLocker. Update Remote PC Diagnostics, then try again.</value>
+  </data>
+  <data name="Bios.HpFlasherNotFound" xml:space="preserve">
+    <value>HP's BIOS package couldn't be opened, so nothing was changed. Install this update with HP Support Assistant or HP Image Assistant.</value>
+  </data>
+  <data name="Bios.LenovoFlasherNotFound" xml:space="preserve">
+    <value>Lenovo's BIOS package couldn't be opened, so it wasn't run again. Restart the PC and check the BIOS version: if the update was already applied, it shows there. Otherwise install it with Lenovo Vantage or Lenovo System Update.</value>
+  </data>
+  <data name="Bios.WindowsUpdateStillInstalling" xml:space="preserve">
+    <value>Windows Update is still installing BIOS update {0} after {1}s. It may finish at the next restart; trying again waits for this same install.</value>
+  </data>
+  <data name="Driver.StagedNoDevice" xml:space="preserve">
+    <value>Nothing on this PC uses this driver yet (kept for later)</value>
+  </data>
+  <data name="Driver.NotInVendorList" xml:space="preserve">
+    <value>This driver no longer matches {0}'s list for this PC. Refresh Device drivers and try again.</value>
+  </data>
+  <data name="Driver.HashMismatch" xml:space="preserve">
+    <value>The downloaded driver was changed or damaged, so it wasn't installed.</value>
+  </data>
+  <data name="Driver.ReinstalledStillProblem" xml:space="preserve">
+    <value>The {0} driver ({1}) was installed again, but the device still has a problem (Code {2}). Restart Windows. If the problem stays, the device itself may be faulty.</value>
+  </data>
+  <data name="Sleep.ModernStandbyNote" xml:space="preserve">
+    <value>This PC stays partly on while asleep, like a phone. Apps and updates can keep it busy, so check how much battery it uses asleep.</value>
+  </data>
+  <data name="Event.SecureBootBackground" xml:space="preserve">
+    <value>Windows is replacing the certificates that protect start-up (Secure Boot). The PC still starts normally, but it can't get future start-up security fixes until the new ones are in place.</value>
+  </data>
+  <data name="Event.SbatFailed" xml:space="preserve">
+    <value>Windows couldn't update its list of blocked boot loaders (SBAT) and tries again at every restart. Microsoft has no fix yet; a newer BIOS may help. The PC still starts normally.</value>
+  </data>
+  <data name="Net.Ipv6BrokenNote" xml:space="preserve">
+    <value>This PC has a newer type of internet address (IPv6), but websites don't answer over it. Apps and browsers may be slow while they switch to the older type (IPv4).</value>
+  </data>
+  <data name="Net.ReachabilityNote" xml:space="preserve">
+    <value>Some networks block these tests even when the internet works. This shows the connection now, not how it was earlier.</value>
+  </data>
+  <data name="Sound.GenericDriverDetail" xml:space="preserve">
+    <value>This {0} sound chip uses Windows' basic driver. The PC maker's driver usually fixes missing microphones and headphone detection.</value>
+  </data>
+  <data name="Memory.CommitNote" xml:space="preserve">
+    <value>Memory that apps and Windows have reserved. When RAM runs short, Windows uses the slower page file on the disk.</value>
+  </data>
+  <data name="Memory.SampledNote" xml:space="preserve">
+    <value>CPU and disk are measured over {0} seconds; CPU % is of the whole PC.</value>
+  </data>
+  <data name="Memory.AppsNote" xml:space="preserve">
+    <value>Each app includes its helper processes, such as browser tabs. Memory is what it uses in RAM; private memory is what it has reserved for itself.</value>
+  </data>
+  <data name="Uptime.FastStartupOn" xml:space="preserve">
+    <value>Fast Startup is on, so Shut down doesn't turn Windows off completely. Use Restart for a fresh start.</value>
+  </data>
+  <data name="Alert.RouterUnreachable" xml:space="preserve">
+    <value>The router didn't answer {0} times in a row while Wi-Fi was connected.</value>
+  </data>
+  <data name="SelfTest.ConnectionBlocks" xml:space="preserve">
+    <value>This drive's connection doesn't let Windows run its self-test.</value>
+  </data>
+  <data name="SelfTest.MemoryCard" xml:space="preserve">
+    <value>Memory cards and eMMC drives have no self-test.</value>
+  </data>
+  <data name="SelfTest.NotSupported" xml:space="preserve">
+    <value>This drive has no self-test.</value>
+  </data>
+  <data name="Display.NoIdentity" xml:space="preserve">
+    <value>The monitor didn't identify itself. Often the cable, an adapter or a monitor switch is the cause.</value>
+  </data>
+  <data name="Display.IdentityBad" xml:space="preserve">
+    <value>The monitor's information is missing or damaged, so Windows may pick the wrong resolution. Usually the cable, adapter or monitor switch is bad.</value>
+  </data>
+  <data name="Display.IdentityOk" xml:space="preserve">
+    <value>What each monitor tells the PC about itself: its name and best resolution</value>
+  </data>
+  <data name="Graphics.ResetAbout" xml:space="preserve">
+    <value>When the graphics chip stops answering for about 2 seconds, Windows restarts its driver. The screen goes black or flickers and comes back.</value>
+  </data>
+  <data name="Nic.AddressBad" xml:space="preserve">
+    <value>Every network card has its own address from the factory. If it is blank or all zeros, the card's memory is usually damaged. Replace the card, or the board it's on.</value>
+  </data>
+  <data name="Nic.NoResources" xml:space="preserve">
+    <value>Windows couldn't give the card the resources it needs. Update the BIOS, take the card out and put it back or try another slot, and turn off devices it may clash with.</value>
+  </data>
+  <data name="Nic.SpeedSettingSlow" xml:space="preserve">
+    <value>The card's Speed &amp; Duplex setting keeps it slow. Set it back to Auto Negotiation.</value>
+  </data>
+  <data name="Nic.HalfDuplex" xml:space="preserve">
+    <value>The card can only send or receive, not both at once, so transfers are slow. Usually a speed setting at one end or an old hub is the cause.</value>
+  </data>
+  <data name="Nic.OwnPingFailed" xml:space="preserve">
+    <value>The network card didn't answer the PC's own test. Reset it or reinstall its driver.</value>
+  </data>
+  <data name="Support.SecureConnectionFailed" xml:space="preserve">
+    <value>A secure connection couldn't be made. Check the PC's clock and any security software on the network.</value>
+  </data>
+  <data name="Wifi.SignalNote" xml:space="preserve">
+    <value>Strength of the strongest Wi-Fi access point. Above −67 dBm is good, below −75 dBm is weak.</value>
+  </data>
+  <data name="Crash.HardwareErrorsNote" xml:space="preserve">
+    <value>Hardware faults in the processor, memory or expansion cards, as reported to Windows.</value>
+  </data>
+  <data name="Drive.TemperatureDetail" xml:space="preserve">
+    <value>The drive's overall temperature. Temperatures &amp; fans also shows its hottest spot, when that is hotter.</value>
+  </data>
+  <data name="Wifi.WeakNote" xml:space="preserve">
+    <value>Below 50% signal, Wi-Fi can be slow or drop out.</value>
+  </data>
+  <data name="Wifi.NoAddress" xml:space="preserve">
+    <value>Connected to {0}, but the router didn't give this PC a network address within {1} seconds. The router may be full or blocking this PC.{2}</value>
+  </data>
+  <data name="Memory.FixedPageFileDetail" xml:space="preserve">
+    <value>Apps have reserved {0} of {1} ({2}%) of the memory Windows can use. If it fills up, apps may not start. The page file has a fixed size on this PC.</value>
+  </data>
+  <data name="NetUsage.Limitation" xml:space="preserve">
+    <value>This is past network use, not the current speed. It may not cover every app, and it includes traffic inside your own network. High use alone is no reason to stop an app.</value>
+  </data>
+  <data name="Sensors.ApproximateCpuNote" xml:space="preserve">
+    <value>This PC doesn't share its processor's temperature, so this is an estimate from Windows. The processor and graphics are one chip here, so they show the same value.</value>
+  </data>
+  <data name="Npu.NoAdapter" xml:space="preserve">
+    <value>The AI chip's driver works, but this test can't run on this kind of chip.</value>
+  </data>
+  <data name="Npu.PeakSuffix" xml:space="preserve">
+    <value>, peak {0}°C</value>
+  </data>
+  <data name="Npu.SmokeOnly" xml:space="preserve">
+    <value>The AI chip works and finished {0} test runs (average {1} ms{2}). This chip can't run the math test, so its answers weren't checked.</value>
+  </data>
+  <data name="Npu.Pass" xml:space="preserve">
+    <value>Passed: {0} test runs, all answers right, {1} billion math ops/sec ({2} ms each{3}).</value>
+  </data>
+  <data name="Cooling.StuckSettingNote" xml:space="preserve">
+    <value>When a setting always reads the same, the PC maker's software or BIOS is ignoring the change. That doesn't mean the cooling is faulty.</value>
+  </data>
+  <data name="Battery.DrainNote" xml:space="preserve">
+    <value>Only time on battery counts. If the battery gauge is off, the energy delivered won't match the charge it shows.</value>
+  </data>
+  <data name="GpuMemory.ErrorsFound" xml:space="preserve">
+    <value>The graphics memory didn't keep the data written to it. That causes crashes and freezes in games and video. Run the test again. If it fails again, the graphics card (or the PC's memory, for built-in graphics) needs repair.</value>
+  </data>
+  <data name="GpuMemory.FirstErrorsListed" xml:space="preserve">
+    <value>The first {0} wrong values are listed.</value>
+  </data>
+  <data name="NetTest.IdleNotMeasured" xml:space="preserve">
+    <value>The connection delay couldn't be measured (this network may block the test).</value>
+  </data>
+  <data name="NetTest.DownloadNotMeasured" xml:space="preserve">
+    <value>The delay during the download couldn't be measured well enough.</value>
+  </data>
+  <data name="NetTest.UploadNotMeasured" xml:space="preserve">
+    <value>The delay during the upload couldn't be measured well enough.</value>
+  </data>
+  <data name="NetTest.TransferNotMeasured" xml:space="preserve">
+    <value>The delay during the transfer couldn't be measured well enough.</value>
+  </data>
+  <data name="Bench.Improve.DevDriveDetail" xml:space="preserve">
+    <value>Creates a 50 GB Dev Drive, a kind of drive that makes builds faster.</value>
+  </data>
+  <data name="Bench.Improve.AcCapDetail" xml:space="preserve">
+    <value>Lets the processor run at full speed when plugged in.</value>
+  </data>
+  <data name="Cleanup.NuGet" xml:space="preserve">
+    <value>Removes old downloaded NuGet packages (over 45 days) that no project on this PC uses. The newest version of each is kept, and your company's own packages aren't touched. A build downloads a package again if it needs it.</value>
+  </data>
+  <data name="Cleanup.Playwright" xml:space="preserve">
+    <value>Removes old test browsers that Playwright downloaded and that haven't changed for 60 days. Tests that need them won't run until you run "playwright install" again. Off by default.</value>
+  </data>
+  <data name="Cleanup.OutlookOst" xml:space="preserve">
+    <value>Removes classic Outlook's old copy of the mailbox, unused for 60 days. Your mail stays on the mail server and downloads again if you go back to classic Outlook. Archive files (.pst) aren't touched. Off by default.</value>
+  </data>
+  <data name="Cleanup.WindowsUpdate" xml:space="preserve">
+    <value>Removes Windows update files that are already installed. Windows downloads new ones when it needs them.</value>
+  </data>
+  <data name="Cleanup.Browser" xml:space="preserve">
+    <value>Removes website files that {0} saved and hasn't used for 60 days. Cookies, sign-ins, passwords, history and bookmarks aren't touched.</value>
+  </data>
+  <data name="Service.VsCollectorEffect" xml:space="preserve">
+    <value>It no longer starts with Windows, but it can still start when an app needs it. If it is running now, it keeps running.</value>
+  </data>
+  <data name="Wsl.ShutdownConfirm" xml:space="preserve">
+    <value>Shut down Linux on this PC (WSL)? This closes everything running in it, including Docker, and unsaved work is lost. Claude or Codex tasks that use it stop until it starts again.</value>
   </data>
 </root>

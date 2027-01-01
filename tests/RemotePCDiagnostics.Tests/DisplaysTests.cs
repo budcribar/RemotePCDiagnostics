@@ -138,7 +138,7 @@ public class DisplaysTests
         var none = Build(Desk(Monitor(noEdid: true)));
         Assert.Equal(DiagnosticStatus.Warning, none.Status);
         Assert.Equal("1 monitor with a missing or damaged EDID", Card(none, "edid").Headline);
-        Assert.Contains("no EDID", Card(none, "displays").Rows.Single(x => x.Values[0] == "DELL U2720Q").Values[7]);
+        Assert.Contains("didn't identify itself", Card(none, "displays").Rows.Single(x => x.Values[0] == "DELL U2720Q").Values[7]);
 
         var damaged = Build(Desk(Monitor(edid: DellEdid(breakChecksum: true))));
         Assert.Contains("checksum", Card(damaged, "edid").Rows.Single(x => x.Level == AreaLevel.Warning).Values[4]);

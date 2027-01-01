@@ -63,7 +63,7 @@
               "Temperature",
               "38°C"
             ],
-            "detail": "The drive's overall temperature as Windows reports it (NVMe composite). Temperatures & fans shows the same overall value and, when one runs hotter, the drive's hottest internal sensor (often the controller)."
+            "detail": "The drive's overall temperature. Temperatures & fans also shows its hottest spot, when that is hotter."
           },
           {
             "level": "Neutral",

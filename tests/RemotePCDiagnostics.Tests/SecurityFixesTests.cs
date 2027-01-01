@@ -139,7 +139,7 @@ public class SecurityFixesTests
             Assert.Equal("Security", x.Area);
             Assert.Equal(RemotePCDiagnostics.Core.Changes.UndoSupport.Full, x.Undo);
         });
-        Assert.Equal("Turn on PUA blocking", fixes.Single(x => x.Id.EndsWith(":pua")).Title);
+        Assert.Equal("Block potentially unwanted apps", fixes.Single(x => x.Id.EndsWith(":pua")).Title);
     }
 
     [Fact]

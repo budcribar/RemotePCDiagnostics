@@ -122,7 +122,7 @@ public static class WifiConnect
                 $"Couldn't connect to {ssid} within {ConnectWindow.TotalSeconds:0} seconds. Check the password; if it is right and other devices connect, the Wi-Fi card or its driver may be faulty.{restore}"),
             WifiConnectOutcome.ConnectRefused => (DiagnosticStatus.Error, $"Windows refused to connect to {ssid} (WLAN error {r.ErrorCode}).{restore}"),
             WifiConnectOutcome.NoAddress => (DiagnosticStatus.Error,
-                $"Connected to {ssid}, but no IP address or router came within {AddressWindow.TotalSeconds:0} seconds. The router's DHCP may be full or blocking this PC.{restore}"),
+                Localization.CoreText.L("Wifi.NoAddress", ssid, AddressWindow.TotalSeconds.ToString("0", System.Globalization.CultureInfo.InvariantCulture), restore)),
             WifiConnectOutcome.NoAdapter => (DiagnosticStatus.Warning, "Not supported: no Wi-Fi adapter with its radio on. Run the Network check to see why."),
             WifiConnectOutcome.NoNetwork => (DiagnosticStatus.Warning, "Pick a network to connect to: this PC isn't on Wi-Fi now."),
             _ => (DiagnosticStatus.Warning, $"{ssid} has no saved profile on this PC. Type its password to test it (enterprise networks need a saved profile)."),

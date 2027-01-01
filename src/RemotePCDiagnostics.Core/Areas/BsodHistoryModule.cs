@@ -317,7 +317,7 @@ public sealed class BsodHistoryModule(SystemCommandRunner commands, Func<IReadOn
             ["When", "Severity", "Details"],
             wheaEvents.Select(e => WheaRow(e, e.Time >= cutoff)).ToList(),
             EmptyText: $"No WHEA hardware error events were recorded in the last {Days} days.",
-            Note: "WHEA-Logger records CPU core/cache, memory, and PCIe hardware faults reported directly by the processor or chipset.");
+            Note: Localization.CoreText.L("Crash.HardwareErrorsNote"));
     }
 
     private static AreaCard BuildMinidumpsCard(IReadOnlyList<MinidumpFile> dmpList, List<WinEvent> bsods) =>

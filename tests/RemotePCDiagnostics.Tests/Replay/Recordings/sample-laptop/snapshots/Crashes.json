@@ -79,7 +79,7 @@
         ],
         "rows": [],
         "emptyText": "No WHEA hardware error events were recorded in the last 30 days.",
-        "note": "WHEA-Logger records CPU core/cache, memory, and PCIe hardware faults reported directly by the processor or chipset.",
+        "note": "Hardware faults in the processor, memory or expansion cards, as reported to Windows.",
         "preserveRowOrder": false
       },
       {
@@ -460,7 +460,7 @@
         ],
         "rows": [],
         "emptyText": "No WHEA hardware error events were recorded in the last 30 days.",
-        "note": "WHEA-Logger records CPU core/cache, memory, and PCIe hardware faults reported directly by the processor or chipset.",
+        "note": "Hardware faults in the processor, memory or expansion cards, as reported to Windows.",
         "preserveRowOrder": false
       },
       {
@@ -508,7 +508,7 @@
         ],
         "rows": [],
         "emptyText": "No graphics driver resets or graphics blue screens in the last 30 days.",
-        "note": "Windows resets the graphics driver when the GPU stops responding for about 2 seconds (Event 4101, a TDR); the screen goes black or flickers and comes back. Current graphics driver: AMD Radeon(TM) Graphics 31.0.24027.1012 (1 Aug 2025).",
+        "note": "When the graphics chip stops answering for about 2 seconds, Windows restarts its driver. The screen goes black or flickers and comes back. Current graphics driver: AMD Radeon(TM) Graphics 31.0.24027.1012 (1 Aug 2025).",
         "preserveRowOrder": false,
         "eventCount": 0,
         "windowDays": 30,
