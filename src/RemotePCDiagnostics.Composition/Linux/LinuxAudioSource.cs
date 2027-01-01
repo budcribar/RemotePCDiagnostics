@@ -44,7 +44,7 @@ public sealed partial class LinuxAudioStateSource(LinuxSystemFiles? files = null
         if (alsa.Count > 0)
             return new AudioState(alsa, [], CanChangeSettings: false);
 
-        return AudioState.Unavailable("No PipeWire/PulseAudio server or ALSA sound cards were found.");
+        return AudioState.Unavailable(global::RemotePCDiagnostics.Core.Localization.CoreText.L("Linux.Audio.NoDevices"));
     }
 
     private async Task<string?> RunTextAsync(string tool, IReadOnlyList<string> args, CancellationToken ct)
@@ -327,7 +327,7 @@ public sealed class LinuxAudioIo(IAudioStateSource stateSource, SystemCommandRun
         if (played.Count > 0)
             await PlayWavAsync(request.OutputId, played.ToArray(), sampleRate, channels: 1, ct).ConfigureAwait(false);
         return new MonitorResult(sampleRate, false, stoppedEarly,
-            request.HalfDuplex ? null : "On Linux the microphone is recorded first, then played back.");
+            request.HalfDuplex ? null : global::RemotePCDiagnostics.Core.Localization.CoreText.L("Linux.Audio.RecordThenPlayNote"));
     }
 
     private async Task PlayWavAsync(string? outputId, float[] samples, int sampleRate, int channels, CancellationToken ct)

@@ -64,9 +64,9 @@ internal sealed class WindowsMlAiTokensRunner(INpuIo npu, ILogger? log = null) :
     private AiTokensBenchmarkResult? RunCore(AiAcceleratorKind target, TimeSpan phaseBudget, CancellationToken ct)
     {
         if (!HasWindowsMl)
-            return new AiTokensBenchmarkResult(target, Succeeded: false, Note: "Requires Windows 11 24H2 or newer (Windows ML).");
+            return new AiTokensBenchmarkResult(target, Succeeded: false, Note: global::RemotePCDiagnostics.Core.Localization.CoreText.L("Host.AiTokens.RequiresWin11"));
         if (target == AiAcceleratorKind.Gpu && !HasHardwareGpu())
-            return new AiTokensBenchmarkResult(target, Succeeded: false, Note: "No hardware GPU adapter found (software renderer only).");
+            return new AiTokensBenchmarkResult(target, Succeeded: false, Note: global::RemotePCDiagnostics.Core.Localization.CoreText.L("Host.AiTokens.NoHardwareGpu"));
 
         ct.ThrowIfCancellationRequested();
         try
@@ -86,7 +86,7 @@ internal sealed class WindowsMlAiTokensRunner(INpuIo npu, ILogger? log = null) :
             if (candidates.Count == 0)
             {
                 var label = target == AiAcceleratorKind.Npu ? "NPU" : "GPU";
-                return new AiTokensBenchmarkResult(target, Succeeded: false, Note: $"No Windows ML {label} execution provider found on this PC.");
+                return new AiTokensBenchmarkResult(target, Succeeded: false, Note: global::RemotePCDiagnostics.Core.Localization.CoreText.L("Host.AiTokens.NoProvider", label));
             }
 
             var budgetMs = Math.Max(1000, (int)phaseBudget.TotalMilliseconds);
@@ -169,7 +169,7 @@ internal sealed class WindowsMlAiTokensRunner(INpuIo npu, ILogger? log = null) :
                 }
             }
 
-            return new AiTokensBenchmarkResult(target, Succeeded: false, Note: lastError ?? "Windows ML could not run the AI token benchmark.");
+            return new AiTokensBenchmarkResult(target, Succeeded: false, Note: lastError ?? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Host.AiTokens.RunFailed"));
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {

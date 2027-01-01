@@ -26,11 +26,11 @@ public sealed class LinuxSecurityAuditModule(LinuxSystemFiles files, SystemComma
     {
         try
         {
-            progress?.Report("Checking firewall, updates, encryption and confinement…");
+            progress?.Report(global::RemotePCDiagnostics.Core.Localization.CoreText.L("Linux.SecurityAudit.ProgressBasics"));
             var security = new LinuxSecurityCheck(files, commands, Logger);
             var basics = await security.ReadFactsAsync(ct).ConfigureAwait(false);
 
-            progress?.Report("Checking kernel, network, SSH and account settings…");
+            progress?.Report(global::RemotePCDiagnostics.Core.Localization.CoreText.L("Linux.SecurityAudit.ProgressHardening"));
             var findings = BuildFindings(files, basics);
             var report = new SecurityAuditReport(findings, InEssentials: SecurityAuditOverlap.ListedIn(essentials?.Invoke()));
             return new DiagnosticResult(Name, report.Status, report.Summary, DateTimeOffset.UtcNow, report);

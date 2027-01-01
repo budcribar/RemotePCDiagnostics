@@ -38,7 +38,7 @@ public sealed class LinuxSoundCheck(LinuxSystemFiles files, SystemCommandRunner?
         var warnings = new List<string>();
         if (outputs.Count == 0) warnings.Add("No audio output devices found");
         if (defaultOut?.Muted == true) warnings.Add($"Default output ({defaultOut.Name}) is muted");
-        if (defaultOut?.Volume is < 0.05) warnings.Add($"Default output volume is very low ({Math.Round(defaultOut.Volume.Value * 100)}%)");
+        if (defaultOut?.Volume is < 0.05) warnings.Add(global::RemotePCDiagnostics.Core.Localization.CoreText.L("Linux.Sound.LowVolume", Math.Round(defaultOut.Volume.Value * 100)));
         if (defaultIn?.Muted == true) warnings.Add($"Default microphone ({defaultIn.Name}) is muted");
 
         var cards = new List<AreaCard>

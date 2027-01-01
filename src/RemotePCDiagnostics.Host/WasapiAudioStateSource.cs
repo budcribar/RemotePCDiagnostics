@@ -67,7 +67,7 @@ public sealed class WasapiAudioStateSource(ILogger? log = null, TimeSpan? probeT
         catch (Exception ex)
         {
             Warn("read failed: " + ex);
-            return AudioState.Unavailable("Windows didn't list the audio devices: " + ex.Message);
+            return AudioState.Unavailable(global::RemotePCDiagnostics.Core.Localization.CoreText.L("Host.Audio.ListFailed", ex.Message));
         }
     }, ct);
 

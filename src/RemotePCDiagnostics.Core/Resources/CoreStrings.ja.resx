@@ -4013,4 +4013,412 @@
   <data name="Wsl.ShutdownConfirm" xml:space="preserve">
     <value>この PC の Linux (WSL) をシャットダウンしますか? Docker を含め、実行中のものはすべて終了し、保存していない作業は失われます。Linux を使用している Claude や Codex のタスクは、再び起動するまで停止します。</value>
   </data>
+  <data name="Linux.Bios.Failed" xml:space="preserve">
+    <value>BIOS およびファームウェアの詳細を読み取れませんでした。</value>
+  </data>
+  <data name="Linux.Journal.PartialNotice" xml:space="preserve">
+    <value>このユーザー自身のログエントリのみ読み取れました。システムログ全体を確認するには、ユーザーを adm グループに追加（sudo usermod -aG adm &lt;user&gt;）してからサインインし直してください。</value>
+  </data>
+  <data name="Linux.Crashes.Failed" xml:space="preserve">
+    <value>クラッシュ履歴を読み取れませんでした。</value>
+  </data>
+  <data name="Linux.KernelLogUnreadable" xml:space="preserve">
+    <value>カーネルログを読み取れませんでした。</value>
+  </data>
+  <data name="Linux.SystemLogUnreadable" xml:space="preserve">
+    <value>システムログを読み取れませんでした。</value>
+  </data>
+  <data name="Linux.Crashes.NoCrashesDays" xml:space="preserve">
+    <value>過去 {0} 日間にクラッシュはありません</value>
+  </data>
+  <data name="Linux.DiskSurface.Running" xml:space="preserve">
+    <value>{0} 台のディスクでサンプリング表面読み取りを実行しています…</value>
+  </data>
+  <data name="Linux.DiskSurface.PermissionMeta" xml:space="preserve">
+    <value>生のブロック読み取りには root Agent または &apos;disk&apos; グループへの所属が必要です</value>
+  </data>
+  <data name="Linux.DiskSurface.UnreadableSectors" xml:space="preserve">
+    <value>表面スキャン中に読み取り不能なセクタが検出されました</value>
+  </data>
+  <data name="Linux.DiskSurface.SlowRegions" xml:space="preserve">
+    <value>表面スキャン中に低速なディスク領域が検出されました</value>
+  </data>
+  <data name="Linux.DiskSurface.NeedsPermission" xml:space="preserve">
+    <value>表面スキャンには root または disk グループの権限が必要です</value>
+  </data>
+  <data name="Linux.DiskSurface.ReadErrorOffset" xml:space="preserve">
+    <value>オフセット {0} で読み取りエラー: {1}</value>
+  </data>
+  <data name="Linux.DiskSurface.ReadErrorBlock" xml:space="preserve">
+    <value>ブロック {0} で読み取りエラー: {1}</value>
+  </data>
+  <data name="Linux.Displays.GpuHungReset" xml:space="preserve">
+    <value>グラフィックスドライバーが GPU のハングを検出し、リセットしました</value>
+  </data>
+  <data name="Linux.Displays.GpuReset" xml:space="preserve">
+    <value>グラフィックスドライバーが GPU をリセットしました</value>
+  </data>
+  <data name="Linux.Displays.GpuPartReset" xml:space="preserve">
+    <value>グラフィックスドライバーが GPU の一部をリセットしました</value>
+  </data>
+  <data name="Linux.Displays.NvidiaXid" xml:space="preserve">
+    <value>NVIDIA ドライバーが GPU エラー (Xid) を報告しました</value>
+  </data>
+  <data name="Linux.Displays.FlipTimeout" xml:space="preserve">
+    <value>グラフィックスドライバーで画面更新がタイムアウトしました</value>
+  </data>
+  <data name="Linux.Displays.NoResets" xml:space="preserve">
+    <value>カーネルにグラフィックスのハングやリセットは記録されていません。</value>
+  </data>
+  <data name="Linux.DriveSelfTest.Failed" xml:space="preserve">
+    <value>ドライブのセルフテストログを読み取れませんでした。</value>
+  </data>
+  <data name="Linux.DriveSelfTest.ReadingLogs" xml:space="preserve">
+    <value>{0} 台のドライブの SMART セルフテストログを読み取っています…</value>
+  </data>
+  <data name="Linux.DriveSelfTest.InstallSmartmontools" xml:space="preserve">
+    <value>ドライブのセルフテストを読み取るには smartmontools をインストールしてください</value>
+  </data>
+  <data name="Linux.DriveSelfTest.RootRequired" xml:space="preserve">
+    <value>SMART セルフテストログを読み取るには root 権限が必要です。</value>
+  </data>
+  <data name="Linux.DriveSelfTest.RootOrAgentMeta" xml:space="preserve">
+    <value>SMART セルフテストログには root または Agent のアクセス権限が必要です</value>
+  </data>
+  <data name="Linux.DriveSelfTest.FailureDetected" xml:space="preserve">
+    <value>ドライブのセルフテストまたは SMART 正常性の異常が検出されました</value>
+  </data>
+  <data name="Linux.DriveSelfTest.InstallSmartctlSummary" xml:space="preserve">
+    <value>ドライブのセルフテストを読み取るには smartmontools (smartctl) をインストールしてください</value>
+  </data>
+  <data name="Linux.DriveSelfTest.RootSummary" xml:space="preserve">
+    <value>SMART セルフテストを読み取るには root / Agent 権限で実行してください</value>
+  </data>
+  <data name="Linux.Drivers.NomodesetHint" xml:space="preserve">
+    <value>&apos;nomodeset&apos; 付きで起動されているためグラフィックスドライバーが無効になっています（/etc/default/grub から &apos;nomodeset&apos; を削除して update-grub を実行してください）。</value>
+  </data>
+  <data name="Linux.Drivers.InstallFirmwareHint" xml:space="preserve">
+    <value>推奨ドライバーおよび linux-firmware をインストールすると解決する場合があります。</value>
+  </data>
+  <data name="Linux.Drivers.KernelLogUnreadable" xml:space="preserve">
+    <value>カーネルログを読み取れなかったため、ファームウェアの問題は確認されませんでした。</value>
+  </data>
+  <data name="Linux.EventLog.Failed" xml:space="preserve">
+    <value>システムログ (journalctl) を読み取れませんでした。</value>
+  </data>
+  <data name="Linux.EventLog.NoErrorsBenign" xml:space="preserve">
+    <value>過去 {0} 日間にエラーはありません · {1} 件は無害の可能性あり</value>
+  </data>
+  <data name="Linux.EventLog.NoBenign" xml:space="preserve">
+    <value>既知の無害な起動・ファームウェア・デスクトップメッセージはありません。</value>
+  </data>
+  <data name="Linux.EventLog.BenignNote" xml:space="preserve">
+    <value>通常はアプリや安定性に影響しない、既知の無害な Linux カーネル、ファームウェア、デスクトップのメッセージです。</value>
+  </data>
+  <data name="Linux.Gpu.Detecting" xml:space="preserve">
+    <value>Linux のグラフィックスアダプターとレンダードライバーを検出しています…</value>
+  </data>
+  <data name="Linux.Gpu.Probing" xml:space="preserve">
+    <value>OpenGL/Vulkan アクセラレーションと GPU テレメトリを確認しています…</value>
+  </data>
+  <data name="Linux.Gpu.VulkanNotDetected" xml:space="preserve">
+    <value>未検出（確認するには vulkan-tools をインストールしてください）</value>
+  </data>
+  <data name="Linux.Gpu.CardMeta" xml:space="preserve">
+    <value>DRM アダプター、3D スタック、温度テレメトリ</value>
+  </data>
+  <data name="Linux.GpuMemory.Failed" xml:space="preserve">
+    <value>グラフィックスメモリのテレメトリを読み取れませんでした。</value>
+  </data>
+  <data name="Linux.GpuMemory.Reading" xml:space="preserve">
+    <value>GPU ビデオメモリ (VRAM) テレメトリを読み取っています…</value>
+  </data>
+  <data name="Linux.GpuMemory.NoEccErrors" xml:space="preserve">
+    <value>未修正の VRAM ECC エラーは報告されていません</value>
+  </data>
+  <data name="Linux.GpuMemory.NoTelemetry" xml:space="preserve">
+    <value>GPU ビデオメモリのテレメトリは利用できません</value>
+  </data>
+  <data name="Linux.GpuMemory.EccErrorsDetected" xml:space="preserve">
+    <value>未修正の GPU メモリ (ECC) エラーが検出されました</value>
+  </data>
+  <data name="Linux.SecurityAudit.ProgressBasics" xml:space="preserve">
+    <value>ファイアウォール、更新、暗号化、およびアプリの隔離設定を確認しています…</value>
+  </data>
+  <data name="Linux.SecurityAudit.ProgressHardening" xml:space="preserve">
+    <value>カーネル、ネットワーク、SSH、およびアカウント設定を確認しています…</value>
+  </data>
+  <data name="Linux.Security.Failed" xml:space="preserve">
+    <value>セキュリティ設定を読み取れませんでした。</value>
+  </data>
+  <data name="Linux.Security.FirewallHint" xml:space="preserve">
+    <value>有効にするには次を実行してください: sudo ufw enable（Fedora の場合は「ファイアウォール設定」）。</value>
+  </data>
+  <data name="Linux.Security.EncryptionHint" xml:space="preserve">
+    <value>システムディスクが暗号化されていません。ノート PC を手にした人は誰でもファイルを読み取れます。暗号化は Linux のインストール時に選択します。</value>
+  </data>
+  <data name="Linux.Security.SecureBootOffHint" xml:space="preserve">
+    <value>ファームウェア設定で Secure Boot がオフになっています。一部のドライバー（NVIDIA 製など）はオフのほうがインストールしやすくなります。</value>
+  </data>
+  <data name="Linux.Security.ClockHint" xml:space="preserve">
+    <value>時刻がずれていると、HTTPS サイト、2FA コード、サインインが正常に機能しません。</value>
+  </data>
+  <data name="Linux.Security.AllFine" xml:space="preserve">
+    <value>ファイアウォール、更新、暗号化は正常です</value>
+  </data>
+  <data name="Linux.Services.Failed" xml:space="preserve">
+    <value>サービス (systemctl) を読み取れませんでした。</value>
+  </data>
+  <data name="Linux.Services.EmptyText" xml:space="preserve">
+    <value>systemd が起動したすべてのサービスは正常です。</value>
+  </data>
+  <data name="Linux.SleepWake.Failed" xml:space="preserve">
+    <value>スリープ設定を読み取れませんでした。</value>
+  </data>
+  <data name="Linux.SleepWake.DeepSleep" xml:space="preserve">
+    <value>ディープスリープ (S3): スリープ中の消費電力が最小</value>
+  </data>
+  <data name="Linux.SleepWake.NoSleep" xml:space="preserve">
+    <value>このコンピューターではカーネルがスリープを提供していません</value>
+  </data>
+  <data name="Linux.Sound.LowVolume" xml:space="preserve">
+    <value>既定の出力音量が非常に低くなっています ({0}%)</value>
+  </data>
+  <data name="Linux.Usb.Failed" xml:space="preserve">
+    <value>USB ポートおよびデバイスを読み取れませんでした。</value>
+  </data>
+  <data name="Linux.Usb.SpeedDowngraded" xml:space="preserve">
+    <value>USB 3 デバイスが USB 2 速度で動作しています</value>
+  </data>
+  <data name="Linux.Video.Failed" xml:space="preserve">
+    <value>ビデオ再生機能を確認できませんでした。</value>
+  </data>
+  <data name="Linux.Video.Probing" xml:space="preserve">
+    <value>VA-API とハードウェアビデオデコーダーを確認しています…</value>
+  </data>
+  <data name="Linux.Video.ProcessedFrames" xml:space="preserve">
+    <value>60 枚の 1080p フレームを {0} 秒で処理しました</value>
+  </data>
+  <data name="Linux.Audio.NoDevices" xml:space="preserve">
+    <value>PipeWire/PulseAudio サーバーも ALSA サウンドカードも見つかりませんでした。</value>
+  </data>
+  <data name="Linux.Audio.RecordThenPlayNote" xml:space="preserve">
+    <value>Linux では、まずマイクを録音してから再生します。</value>
+  </data>
+  <data name="Linux.Cooling.ReadOnlyNote" xml:space="preserve">
+    <value>Linux プラットフォームのサーマルプロファイルは root 権限なしでは読み取り専用です。</value>
+  </data>
+  <data name="Linux.Cooling.NotExposed" xml:space="preserve">
+    <value>この PC は Linux で切り替え可能な ACPI サーマルプロファイルを公開していません。</value>
+  </data>
+  <data name="Linux.Cooling.UnprivilegedFailed" xml:space="preserve">
+    <value>非特権の Linux セッションからサーマルプロファイルを切り替えることはできません。</value>
+  </data>
+  <data name="Linux.DiskScan.FailedExitCode" xml:space="preserve">
+    <value>表面スキャンに失敗しました（終了コード {0}）。</value>
+  </data>
+  <data name="Linux.Display.NoDrmOutputs" xml:space="preserve">
+    <value>/sys/class/drm に DRM ディスプレイ出力が見つかりませんでした。</value>
+  </data>
+  <data name="Linux.Display.NoVideoOutputs" xml:space="preserve">
+    <value>/sys/class/drm からビデオ出力が報告されていません。</value>
+  </data>
+  <data name="Linux.DriveSelfTest.NoCommandRunner" xml:space="preserve">
+    <value>このホストではコマンドランナーを利用できません。</value>
+  </data>
+  <data name="Linux.DriveSelfTest.DiskDisconnected" xml:space="preserve">
+    <value>ディスク {0} はすでに接続されていません。</value>
+  </data>
+  <data name="Linux.DriveSelfTest.MissingKind" xml:space="preserve">
+    <value>セルフテストの種類（短時間または拡張）が指定されていません。</value>
+  </data>
+  <data name="Linux.DriveSelfTest.RootAgentRequired" xml:space="preserve">
+    <value>ドライブのセルフテストを実行するには root 権限（Agent）が必要です。</value>
+  </data>
+  <data name="Linux.DriveSelfTest.RootTheAgentRequired" xml:space="preserve">
+    <value>ドライブのセルフテストを実行するには root 権限（Agent）が必要です。</value>
+  </data>
+  <data name="Linux.DriveSelfTest.NoProtocolSupport" xml:space="preserve">
+    <value>このドライブは ATA または NVMe セルフテストのサポートを報告していません。</value>
+  </data>
+  <data name="Linux.DriveSelfTest.NoNvmeSelfTest" xml:space="preserve">
+    <value>この NVMe ドライブは Device Self-test コマンドをサポートしていません。</value>
+  </data>
+  <data name="Linux.Drive.NoUdisksNotice" xml:space="preserve">
+    <value>ドライブの正常性は udisks2 から取得しますが、このコンピューターでは実行されていないためドライブ一覧のみ読み取りました。</value>
+  </data>
+  <data name="Linux.Gpu.EglOnlyLinux" xml:space="preserve">
+    <value>EGL コンピュートは Linux でのみ利用できます。</value>
+  </data>
+  <data name="Linux.Gpu.EglNotInstalled" xml:space="preserve">
+    <value>EGL/GLES3 ライブラリ (libEGL.so.1, libGLESv2.so.2) がインストールされていません。</value>
+  </data>
+  <data name="Linux.Gpu.GlesSymbolMissing" xml:space="preserve">
+    <value>GLES 3.1 コンピュートシンボル &apos;{0}&apos; を利用できません。</value>
+  </data>
+  <data name="Linux.Gpu.EglInitFailed" xml:space="preserve">
+    <value>どの EGL ディスプレイでも OpenGL ES 3.1 コンピュートを初期化できませんでした。</value>
+  </data>
+  <data name="Linux.Gpu.EglContextFailed" xml:space="preserve">
+    <value>{0} で OpenGL ES 3.1 コンテキストを作成できませんでした (EGL 0x{1})。</value>
+  </data>
+  <data name="Linux.Gpu.MapBufferFailed" xml:space="preserve">
+    <value>GPU 出力バッファーのマップに失敗しました (GL 0x{0})。</value>
+  </data>
+  <data name="Linux.GpuMemory.GlesSymbolMissing" xml:space="preserve">
+    <value>GLES 3.1 コンピュートシンボル &apos;{0}&apos; を利用できないため、グラフィックスメモリをテストできません。</value>
+  </data>
+  <data name="Linux.GpuMemory.NoEglDisplay" xml:space="preserve">
+    <value>利用可能な EGL ディスプレイがないため、グラフィックスメモリをテストできません。</value>
+  </data>
+  <data name="Linux.GpuMemory.SoftwareOnly" xml:space="preserve">
+    <value>ソフトウェアレンダラー ({0}) のみ利用可能なため、グラフィックスメモリをテストできません。</value>
+  </data>
+  <data name="Linux.GpuMemory.EglOpenFailed" xml:space="preserve">
+    <value>どの EGL ディスプレイでもグラフィックスメモリを開けませんでした。</value>
+  </data>
+  <data name="Linux.GpuMemory.EglContextFailed" xml:space="preserve">
+    <value>{0} で OpenGL ES 3.1 コンテキストを作成できませんでした。</value>
+  </data>
+  <data name="Linux.Inventory.NoDmiDetails" xml:space="preserve">
+    <value>ファームウェアのコンピューター情報 (/sys/class/dmi/id) はこのコンピューターにありません。</value>
+  </data>
+  <data name="Linux.Inventory.NoBiosDetails" xml:space="preserve">
+    <value>ファームウェアの BIOS 詳細はこのコンピューターにありません。</value>
+  </data>
+  <data name="Linux.Sensors.NoSensors" xml:space="preserve">
+    <value>このコンピューターのカーネルは温度センサーを報告していません（/sys/class/hwmon が空です）。</value>
+  </data>
+  <data name="Linux.Usb.NoControllers" xml:space="preserve">
+    <value>/sys/bus/usb/devices に USB コントローラーが見つかりませんでした。</value>
+  </data>
+  <data name="Linux.Usb.NoDevices" xml:space="preserve">
+    <value>/sys/bus/usb/devices に USB デバイスが見つかりませんでした。</value>
+  </data>
+  <data name="Linux.NotAvailable" xml:space="preserve">
+    <value>このコンピューターではまだ利用できません。</value>
+  </data>
+  <data name="Host.AiHandoff.Copied" xml:space="preserve">
+    <value>プロンプトをクリップボードにコピーしました。AI アシスタントに貼り付けてください。</value>
+  </data>
+  <data name="Host.AiHandoff.CopiedFocused" xml:space="preserve">
+    <value>プロンプトをクリップボードにコピーし、{0} を前面に表示しました。Ctrl+V で貼り付けてください。</value>
+  </data>
+  <data name="Host.AiHandoff.CopiedOpened" xml:space="preserve">
+    <value>プロンプトをクリップボードにコピーし、{0} を開きました。Ctrl+V で貼り付けてください。</value>
+  </data>
+  <data name="Host.AiHandoff.CopiedOpenManually" xml:space="preserve">
+    <value>プロンプトをクリップボードにコピーしました。{0} を開いて Ctrl+V で貼り付けてください。</value>
+  </data>
+  <data name="Host.AiHandoff.OpenedPreFilled" xml:space="preserve">
+    <value>プロンプトを入力した状態で {0} を開きました（クリップボードにもコピー済み）。</value>
+  </data>
+  <data name="Host.AiHandoff.CopiedPasteInto" xml:space="preserve">
+    <value>プロンプトをクリップボードにコピーしました。{0} に貼り付けてください。</value>
+  </data>
+  <data name="Host.Webcam.SharedModeNote" xml:space="preserve">
+    <value>別のアプリがカメラを使用中だったため、そのアプリの解像度で共有モードとして読み取りました。</value>
+  </data>
+  <data name="Host.Storage.CleanupNotAllowed" xml:space="preserve">
+    <value>そのクリーンアップはこのアプリでは実行できません。</value>
+  </data>
+  <data name="Host.Storage.WindowsOldViaAgent" xml:space="preserve">
+    <value>Windows.old はファイル単位ではなく、Agent 経由で Windows のディスククリーンアップを使用して削除されます。</value>
+  </data>
+  <data name="Host.StoreUpdate.NotManaged" xml:space="preserve">
+    <value>このインストールは Microsoft Store で管理されていません。</value>
+  </data>
+  <data name="Host.StoreUpdate.UpToDate" xml:space="preserve">
+    <value>Remote PC Diagnostics は Microsoft Store で既に最新です。</value>
+  </data>
+  <data name="Host.StoreUpdate.LowBattery" xml:space="preserve">
+    <value>バッテリー残量が少なすぎるため、Microsoft Store の更新をインストールできません。</value>
+  </data>
+  <data name="Host.StoreUpdate.WifiRequired" xml:space="preserve">
+    <value>この更新をダウンロードするには、Microsoft Store で従量制課金ではない Wi-Fi 接続が必要です。</value>
+  </data>
+  <data name="Host.Audio.LevelRestored" xml:space="preserve">
+    <value>{0} は {1} の状態でした。テストのために変更し、終了後に元に戻しました。</value>
+  </data>
+  <data name="Host.Audio.LevelRestoreFailed" xml:space="preserve">
+    <value>{0} は {1} の状態でした。テストのために変更しましたが、元に戻せませんでした。</value>
+  </data>
+  <data name="Host.Audio.ListFailed" xml:space="preserve">
+    <value>Windows がオーディオデバイスを一覧表示しませんでした: {0}</value>
+  </data>
+  <data name="Host.Benchmark.NoChromiumBrowser" xml:space="preserve">
+    <value>サポートされている Chromium ブラウザー（Edge、Chrome、Brave、Opera）が見つかりませんでした。</value>
+  </data>
+  <data name="Host.Benchmark.NoSpeedometerAssets" xml:space="preserve">
+    <value>Speedometer 3 のアセットは利用できません。</value>
+  </data>
+  <data name="Host.DevEnv.DevDriveQueryFailed" xml:space="preserve">
+    <value>Dev Drive の状態を取得できませんでした。</value>
+  </data>
+  <data name="Host.Memory.ProgressBrowsers" xml:space="preserve">
+    <value>ブラウザー設定とバックグラウンドモードを確認しています…</value>
+  </data>
+  <data name="Host.Memory.ProgressPageFile" xml:space="preserve">
+    <value>ページファイルとメモリスロットを確認しています…</value>
+  </data>
+  <data name="Host.Memory.ProgressStartup" xml:space="preserve">
+    <value>スタートアップアプリ、Windows 設定、削除可能なアプリを確認しています…</value>
+  </data>
+  <data name="Host.Memory.DefaultPrinterDenied" xml:space="preserve">
+    <value>Windows により既定のプリンターの変更が許可されませんでした。</value>
+  </data>
+  <data name="Host.Memory.PageFileUnreadable" xml:space="preserve">
+    <value>保存されたページファイル設定を読み取れません。</value>
+  </data>
+  <data name="Host.Memory.TempFilesTitle" xml:space="preserve">
+    <value>一時ファイル（24 時間以上前の %TEMP%）</value>
+  </data>
+  <data name="Host.Memory.TempFilesDescription" xml:space="preserve">
+    <value>%LOCALAPPDATA%\Temp 内の不要なインストーラーおよびアプリの一時ファイルを削除します（ストレージチェックの「一時ファイルをクリーンアップ」修復）。</value>
+  </data>
+  <data name="Host.Memory.WslShutDown" xml:space="preserve">
+    <value>WSL をシャットダウンしました。すべての Linux ディストリビューションが終了しました。次回使用時に再び起動します。</value>
+  </data>
+  <data name="Host.Memory.WslShutDownFailed" xml:space="preserve">
+    <value>WSL をシャットダウンできませんでした（インストールされていないか、使用中の可能性があります）。</value>
+  </data>
+  <data name="Host.Memory.BuildServersShutDown" xml:space="preserve">
+    <value>ビルドサーバーをシャットダウンしました（次回のビルド時に再起動します）。</value>
+  </data>
+  <data name="Host.Memory.BuildServersShutDownFailed" xml:space="preserve">
+    <value>ビルドサーバーをシャットダウンできませんでした。</value>
+  </data>
+  <data name="Host.AiTokens.RequiresWin11" xml:space="preserve">
+    <value>Windows 11 24H2 以降（Windows ML）が必要です。</value>
+  </data>
+  <data name="Host.AiTokens.NoHardwareGpu" xml:space="preserve">
+    <value>ハードウェア GPU アダプターが見つかりません（ソフトウェアレンダラーのみ）。</value>
+  </data>
+  <data name="Host.AiTokens.NoProvider" xml:space="preserve">
+    <value>この PC に Windows ML {0} 実行プロバイダーが見つかりませんでした。</value>
+  </data>
+  <data name="Host.AiTokens.RunFailed" xml:space="preserve">
+    <value>Windows ML で AI トークンベンチマークを実行できませんでした。</value>
+  </data>
+  <data name="Host.Npu.D3D12ComputeShader" xml:space="preserve">
+    <value>Direct3D 12 コンピュートシェーダー（機能レベル 1_0_CORE）</value>
+  </data>
+  <data name="Host.Npu.D3D12BufferCopy" xml:space="preserve">
+    <value>Direct3D 12 機能レベル 1_0_GENERIC: バッファーコピー検証済み、コンピュートシェーダーなし</value>
+  </data>
+  <data name="Host.Screen.BlankRefused" xml:space="preserve">
+    <value>Windows が画面のオフを拒否しました（エラー {0}）。</value>
+  </data>
+  <data name="Host.Legacy.ToolMissing" xml:space="preserve">
+    <value>診断ツールが見つかりませんでした。アプリを再インストールしてください。</value>
+  </data>
+  <data name="Host.Legacy.DriveListOnlyNotice" xml:space="preserve">
+    <value>Windows がこの PC のドライブの正常性を報告しなかったため、ドライブ一覧のみ表示されています。</value>
+  </data>
+  <data name="Host.ModuleHost.LoadFailed" xml:space="preserve">
+    <value>モジュールを読み込めませんでした: {0}: {1}</value>
+  </data>
+  <data name="Host.ModuleHost.NotPerDevice" xml:space="preserve">
+    <value>このモジュールはデバイス単位では実行されません</value>
+  </data>
 </root>

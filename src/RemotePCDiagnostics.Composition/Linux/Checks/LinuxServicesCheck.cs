@@ -13,7 +13,7 @@ public sealed class LinuxServicesCheck(LinuxSystemFiles files, SystemCommandRunn
     public override string Name => ModuleSlugs.Services;
     public override Guid Id => ModuleIds.Services;
     public override string DisplayName => global::RemotePCDiagnostics.Core.Localization.CoreText.ModuleName(Name, "Services");
-    protected override string FailedMessage => "The services (systemctl) couldn't be read.";
+    protected override string FailedMessage => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Linux.Services.Failed");
 
     private static readonly string[] ListArgs = ["list-units", "--state=failed", "--all", "--no-legend", "--plain", "--no-pager"];
 
@@ -91,7 +91,7 @@ public sealed class LinuxServicesCheck(LinuxSystemFiles files, SystemCommandRunn
         var rows = system.Select(u => Row(u, "System")).Concat(user.Select(u => Row(u, "Yours"))).ToList();
         var card = new AreaCard("failed", "Failed services", rows.Count > 0 ? AreaLevel.Warning : AreaLevel.Ok,
             rows.Count == 0 ? "No failed services" : AreaModuleBase.Plural(rows.Count, "service") + " failed",
-            runningCount is { } n ? $"{n} running" : "", ["Service", "Description", "Whose", "State"], rows, EmptyText: "Every service systemd started is fine.");
+            runningCount is { } n ? $"{n} running" : "", ["Service", "Description", "Whose", "State"], rows, EmptyText: global::RemotePCDiagnostics.Core.Localization.CoreText.L("Linux.Services.EmptyText"));
         var summary = rows.Count == 0 ? "All services are fine" + (runningCount is { } r ? $" · {r} running" : "") : AreaModuleBase.Plural(rows.Count, "service") + " failed";
         return new AreaReport([card], summary, AreaReport.Worst([card.Level]));
     }

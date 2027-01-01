@@ -45,7 +45,7 @@ public static class LinuxJournal
     /// <summary>journalctl's hint when it shows only this user's own entries.</summary>
     public const string PartialHint = "not seeing messages from other users and the system";
 
-    public const string PartialNotice = "Only this user's own log entries could be read. Add the user to the adm group (sudo usermod -aG adm <user>, then sign in again) so the whole system log is checked.";
+    public static string PartialNotice => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Linux.Journal.PartialNotice");
 
     /// <summary>Parses journalctl's one-JSON-object-per-line output; malformed lines are skipped.</summary>
     public static IReadOnlyList<JournalEntry> Parse(string output)

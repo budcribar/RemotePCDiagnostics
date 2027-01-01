@@ -14,7 +14,7 @@ public sealed class LinuxEventLogCheck(LinuxSystemFiles files, SystemCommandRunn
     public override string Name => ModuleSlugs.EventLog;
     public override Guid Id => ModuleIds.EventLog;
     public override string DisplayName => global::RemotePCDiagnostics.Core.Localization.CoreText.ModuleName(Name, "System error log");
-    protected override string FailedMessage => "The system log (journalctl) couldn't be read.";
+    protected override string FailedMessage => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Linux.EventLog.Failed");
 
     public const string NoJournal = "No journal files were found";
     public const string NoLogMessage = "This computer keeps no system log (the systemd journal isn't running), so errors can't be checked.";
@@ -62,7 +62,7 @@ public sealed class LinuxEventLogCheck(LinuxSystemFiles files, SystemCommandRunn
         if (real.Count == 0 && benign.Count == 0)
             summary = $"No errors in the last {Days} days";
         else if (real.Count == 0)
-            summary = $"No errors in the last {Days} days · {benign.Count} likely benign";
+            summary = global::RemotePCDiagnostics.Core.Localization.CoreText.L("Linux.EventLog.NoErrorsBenign", Days, benign.Count);
         else
             summary = $"{AreaModuleBase.Plural(real.Count, "error")} in the last {Days} days"
                 + (critical > 0 ? $" · {critical} critical" : "")
@@ -107,8 +107,8 @@ public sealed class LinuxEventLogCheck(LinuxSystemFiles files, SystemCommandRunn
         }).ToList();
         var headline = rows.Count == 0 ? "None" : AreaModuleBase.Plural(entries.Count, "event");
         return new AreaCard("benign", "Likely benign", AreaLevel.Ok, headline, $"Last {Days} days", Columns, rows,
-            EmptyText: "No known benign boot, firmware, or desktop messages.",
-            Note: "Known harmless Linux kernel, firmware, and desktop messages that usually don't affect apps or stability.")
+            EmptyText: global::RemotePCDiagnostics.Core.Localization.CoreText.L("Linux.EventLog.NoBenign"),
+            Note: global::RemotePCDiagnostics.Core.Localization.CoreText.L("Linux.EventLog.BenignNote"))
             { EventCount = entries.Count, WindowDays = Days };
     }
 

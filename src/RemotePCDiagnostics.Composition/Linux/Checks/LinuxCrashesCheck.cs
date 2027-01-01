@@ -16,7 +16,7 @@ public sealed class LinuxCrashesCheck(LinuxSystemFiles files, SystemCommandRunne
     public override string Name => ModuleSlugs.Crashes;
     public override Guid Id => ModuleIds.Crashes;
     public override string DisplayName => global::RemotePCDiagnostics.Core.Localization.CoreText.ModuleName(Name, "Crashes");
-    protected override string FailedMessage => "The crash history couldn't be read.";
+    protected override string FailedMessage => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Linux.Crashes.Failed");
 
     /// <summary>Kernel log text that means the kernel itself failed, and what to call it.</summary>
     public static readonly (string Text, string Kind)[] KernelFailures =
@@ -86,7 +86,7 @@ public sealed class LinuxCrashesCheck(LinuxSystemFiles files, SystemCommandRunne
     {
         var cards = new List<AreaCard>();
         if (kernel is null)
-            cards.Add(AreaCard.Failed("kernel", "System crashes", "The kernel log couldn't be read."));
+            cards.Add(AreaCard.Failed("kernel", "System crashes", global::RemotePCDiagnostics.Core.Localization.CoreText.L("Linux.KernelLogUnreadable")));
         else
         {
             var rows = kernel.OrderByDescending(k => k.Time).Select(k => new AreaRow(AreaLevel.Error, [When(k.Time), k.Kind, Short(k.Message)],
@@ -122,7 +122,7 @@ public sealed class LinuxCrashesCheck(LinuxSystemFiles files, SystemCommandRunne
                 $"Last {Days} days", ["When", "App", "Times", "How"], appRows, EmptyText: "No app crashed."));
 
         var kernelCount = kernel?.Count ?? 0;
-        var summary = kernelCount == 0 && appRows.Count == 0 ? $"No crashes in the last {Days} days"
+        var summary = kernelCount == 0 && appRows.Count == 0 ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Linux.Crashes.NoCrashesDays", Days)
             : string.Join(" · ", new[] { kernelCount > 0 ? AreaModuleBase.Plural(kernelCount, "system problem") : null,
                 appRows.Count > 0 ? AreaModuleBase.Plural(appRows.Count, "app") + " crashed" : null }.Where(s => s is not null));
         return new AreaReport(cards, summary, AreaReport.Worst(cards.Select(c => c.ErrorText is not null ? AreaLevel.Warning : c.Level)));

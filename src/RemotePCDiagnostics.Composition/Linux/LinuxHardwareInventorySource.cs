@@ -43,14 +43,14 @@ public sealed class LinuxHardwareInventorySource(LinuxSystemFiles files, SystemC
         var bios = ReadBios();
 
         return new HardwareInventory(
-            Section<SystemInfo>(SystemQuery, system is null ? null : [system], "The firmware's computer details (/sys/class/dmi/id) aren't on this computer."),
+            Section<SystemInfo>(SystemQuery, system is null ? null : [system], global::RemotePCDiagnostics.Core.Localization.CoreText.L("Linux.Inventory.NoDmiDetails")),
             new(CpuQuery, cpus, cpus.Count == 0 && cpuBlocks.Count == 0 ? "/proc/cpuinfo couldn't be read." : null),
             memory,
             new(DiskQuery, disks, null))
         {
             Gpus = new(GpuQuery, gpus, null),
             NetworkAdapters = new(NetworkQuery, nets, null),
-            Bios = Section<BiosInfo>(BiosQuery, bios is null ? null : [bios], "The firmware's BIOS details aren't on this computer."),
+            Bios = Section<BiosInfo>(BiosQuery, bios is null ? null : [bios], global::RemotePCDiagnostics.Core.Localization.CoreText.L("Linux.Inventory.NoBiosDetails")),
         };
     }
 

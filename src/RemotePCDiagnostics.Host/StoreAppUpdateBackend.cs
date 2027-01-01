@@ -45,14 +45,14 @@ internal sealed class StoreAppUpdateBackend : IStoreUpdateBackend
     public async Task<AppUpdateResult> DownloadAndInstallAsync(Action<AppUpdateProgress>? progress = null, CancellationToken ct = default)
     {
         if (!IsPackagedStoreApp)
-            return new AppUpdateResult(false, Error: "This installation is not managed by the Microsoft Store.");
+            return new AppUpdateResult(false, Error: global::RemotePCDiagnostics.Core.Localization.CoreText.L("Host.StoreUpdate.NotManaged"));
 
         try
         {
             var context = CreateStoreContext();
             var updates = await context.GetAppAndOptionalStorePackageUpdatesAsync().AsTask(ct).ConfigureAwait(false);
             if (updates.Count == 0)
-                return new AppUpdateResult(false, Error: "Remote PC Diagnostics is already up to date in the Microsoft Store.");
+                return new AppUpdateResult(false, Error: global::RemotePCDiagnostics.Core.Localization.CoreText.L("Host.StoreUpdate.UpToDate"));
 
             progress?.Invoke(new AppUpdateProgress("downloading", 0, "Downloading update from Microsoft Store..."));
 
@@ -77,9 +77,9 @@ internal sealed class StoreAppUpdateBackend : IStoreUpdateBackend
             {
                 StorePackageUpdateState.Completed => new AppUpdateResult(true, Restarting: true, Message: "Microsoft Store update installed."),
                 StorePackageUpdateState.Canceled => new AppUpdateResult(false, Error: "Microsoft Store update was canceled."),
-                StorePackageUpdateState.ErrorLowBattery => new AppUpdateResult(false, Error: "Battery is too low to install the Microsoft Store update."),
+                StorePackageUpdateState.ErrorLowBattery => new AppUpdateResult(false, Error: global::RemotePCDiagnostics.Core.Localization.CoreText.L("Host.StoreUpdate.LowBattery")),
                 StorePackageUpdateState.ErrorWiFiRecommended or StorePackageUpdateState.ErrorWiFiRequired =>
-                    new AppUpdateResult(false, Error: "Microsoft Store requires an unmetered Wi-Fi connection to download this update."),
+                    new AppUpdateResult(false, Error: global::RemotePCDiagnostics.Core.Localization.CoreText.L("Host.StoreUpdate.WifiRequired")),
                 _ => new AppUpdateResult(false, Error: $"Microsoft Store update failed ({result.OverallState})."),
             };
         }

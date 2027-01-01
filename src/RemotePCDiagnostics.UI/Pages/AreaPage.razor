@@ -52,7 +52,7 @@ else
     var storageSvc = panels.HasFlag(AreaPanels.StorageCleanup) ? App.Memory : null;
     var remActions = App.Remediation;
     <CheckToolbar IconName="@m.Name" Title="@m.DisplayName" TitleTestId="area-title" />
-    <CheckStatusLine TestId="area-status" Status="r.Status" Message="@r.Message" NotRunText="Not run. Press Run selected or Run just this to check."
+    <CheckStatusLine TestId="area-status" Status="r.Status" Message="@r.Message" NotRunText="@L("Area.NotRun")"
                      ActionTestId="area-requery" OnAction="() => Diagnostics.RunAsync(m.Name)" />
     <RunProgress TestId="area-progress" Progress="@(busy ? Diagnostics.GetProgress(m.Name) : null)" />
     @if (!busy && rep?.Notice is { } notice) { <p class="meta" data-testid="area-notice">@notice</p> }

@@ -15,7 +15,7 @@ public sealed class LinuxDriveSelfTestCheck(LinuxSystemFiles files, SystemComman
     public override string Name => ModuleSlugs.DriveSelfTest;
     public override Guid Id => ModuleIds.DriveSelfTest;
     public override string DisplayName => "Drive self-test";
-    protected override string FailedMessage => "Drive self-test logs couldn't be read.";
+    protected override string FailedMessage => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Linux.DriveSelfTest.Failed");
 
     protected override async Task<AreaReport> CollectAsync(IProgress<string>? progress, CancellationToken ct)
     {
@@ -27,7 +27,7 @@ public sealed class LinuxDriveSelfTestCheck(LinuxSystemFiles files, SystemComman
             return new AreaReport([empty], "No physical drives found", DiagnosticStatus.Ok);
         }
 
-        progress?.ReportStep(2, 2, $"Reading SMART self-test logs for {drives.Count} drive(s)…");
+        progress?.ReportStep(2, 2, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Linux.DriveSelfTest.ReadingLogs", drives.Count));
         var cards = new List<AreaCard>();
         var smartctlMissing = false;
         var permissionNeeded = false;
@@ -45,7 +45,7 @@ public sealed class LinuxDriveSelfTestCheck(LinuxSystemFiles files, SystemComman
                 smartctlMissing = true;
                 var installAction = new AreaAction(RemediationKind.InstallLinuxTool, "Install smartmontools", "smartmontools", "smartmontools (smartctl)");
                 cards.Add(new AreaCard("drive-" + drive.Name, label, AreaLevel.Warning, "smartctl not installed",
-                    "Install smartmontools to read drive self-tests", ["Item", "Value"],
+                    global::RemotePCDiagnostics.Core.Localization.CoreText.L("Linux.DriveSelfTest.InstallSmartmontools"), ["Item", "Value"],
                     [new AreaRow(AreaLevel.Warning, ["Self-test status", "smartctl not installed"])],
                     Actions: [installAction]));
                 continue;
@@ -55,9 +55,9 @@ public sealed class LinuxDriveSelfTestCheck(LinuxSystemFiles files, SystemComman
             if (parsed.PermissionDenied || SystemCommandRunner.AgentFailure(res) is not null)
             {
                 permissionNeeded = true;
-                var reason = SystemCommandRunner.AgentFailure(res) ?? parsed.Error ?? "Root privileges are required to read SMART self-test logs.";
+                var reason = SystemCommandRunner.AgentFailure(res) ?? parsed.Error ?? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Linux.DriveSelfTest.RootRequired");
                 cards.Add(new AreaCard("drive-" + drive.Name, label, AreaLevel.Warning, "Needs root privileges",
-                    "SMART self-test logs require root or Agent access", ["Item", "Value"],
+                    global::RemotePCDiagnostics.Core.Localization.CoreText.L("Linux.DriveSelfTest.RootOrAgentMeta"), ["Item", "Value"],
                     [new AreaRow(AreaLevel.Warning, ["Self-test status", "Needs root / Agent privileges"], Detail: reason)]));
                 continue;
             }
@@ -94,11 +94,11 @@ public sealed class LinuxDriveSelfTestCheck(LinuxSystemFiles files, SystemComman
 
         var status = AreaReport.Worst(cards.Select(c => c.Level));
         var summary = status == DiagnosticStatus.Error
-            ? "Drive self-test or SMART health failure detected"
+            ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Linux.DriveSelfTest.FailureDetected")
             : smartctlMissing
-                ? "Install smartmontools (smartctl) to read drive self-tests"
+                ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Linux.DriveSelfTest.InstallSmartctlSummary")
                 : permissionNeeded
-                    ? "Run with root / Agent privileges to read SMART self-tests"
+                    ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Linux.DriveSelfTest.RootSummary")
                     : $"{AreaModuleBase.Plural(drives.Count, "drive")} checked — no self-test failures";
         var couldNotRun = smartctlMissing || permissionNeeded ? summary : null;
         return new AreaReport(cards, summary, status) { CouldNotRunReason = couldNotRun };

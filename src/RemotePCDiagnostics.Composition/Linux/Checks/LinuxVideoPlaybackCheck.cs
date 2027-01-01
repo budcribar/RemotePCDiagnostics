@@ -15,11 +15,11 @@ public sealed class LinuxVideoPlaybackCheck(LinuxSystemFiles files, SystemComman
     public override string Name => ModuleSlugs.VideoPlayback;
     public override Guid Id => ModuleIds.VideoPlayback;
     public override string DisplayName => "Video playback test";
-    protected override string FailedMessage => "Video playback capabilities couldn't be probed.";
+    protected override string FailedMessage => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Linux.Video.Failed");
 
     protected override async Task<AreaReport> CollectAsync(IProgress<string>? progress, CancellationToken ct)
     {
-        progress?.ReportStep(1, 2, "Probing VA-API and hardware video decoders…");
+        progress?.ReportStep(1, 2, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Linux.Video.Probing"));
         var vainfo = await RunAsync("vainfo", [], ct).ConfigureAwait(false);
         var hwaccelsOut = await RunAsync("ffmpeg", ["-hide_banner", "-hwaccels"], ct).ConfigureAwait(false);
 
@@ -50,7 +50,7 @@ public sealed class LinuxVideoPlaybackCheck(LinuxSystemFiles files, SystemComman
                 var rowLevel = benchFps < 30.0 ? AreaLevel.Warning : AreaLevel.Ok;
                 if (rowLevel == AreaLevel.Warning) level = AreaLevel.Warning;
                 rows.Add(new(rowLevel, ["1080p playback throughput", $"{benchFps.Value.ToString("0.#", CultureInfo.InvariantCulture)} fps"],
-                    Detail: $"Processed 60 1080p frames in {sw.Elapsed.TotalSeconds:0.00}s"));
+                    Detail: global::RemotePCDiagnostics.Core.Localization.CoreText.L("Linux.Video.ProcessedFrames", sw.Elapsed.TotalSeconds.ToString("0.00", CultureInfo.CurrentCulture))));
             }
             else if (bench is not null)
             {

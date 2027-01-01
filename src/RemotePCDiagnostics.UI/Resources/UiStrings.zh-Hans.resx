@@ -6903,4 +6903,10 @@
   <data name="AreaRow.CommitLimit" xml:space="preserve">
     <value>Windows 可用的最大内存（RAM 加页面文件）</value>
   </data>
+  <data name="Area.NotRun" xml:space="preserve">
+    <value>尚未运行。请按“运行所选项目”或“仅运行此项”进行检查。</value>
+  </data>
+  <data name="History.SourceLocal" xml:space="preserve">
+    <value>自动修复摘要（已释放的磁盘空间、已节省的系统内存、已应用的更新和设置）以及本地历史日志中过往的检查/测试结果。</value>
+  </data>
 </root>

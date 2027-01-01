@@ -15,7 +15,7 @@ namespace RemotePCDiagnostics.Composition.Unix;
 /// </summary>
 public static class UnixStandIns
 {
-    public const string NotAvailable = "Not available on this computer yet.";
+    public static string NotAvailable => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Linux.NotAvailable");
 
     /// <summary>No Agent: nothing elevated runs (a simulated PC brings its own Agent).</summary>
     public sealed class NoAgent : IElevationContext, IElevatedCommandBridge

@@ -17,7 +17,7 @@ public sealed class LinuxUsbTreeSource(LinuxSystemFiles? files = null) : IUsbTre
     {
         var entries = files.Names("/sys/bus/usb/devices");
         if (entries.Count == 0)
-            return UsbSnapshot.Unavailable("No USB controllers found in /sys/bus/usb/devices.");
+            return UsbSnapshot.Unavailable(global::RemotePCDiagnostics.Core.Localization.CoreText.L("Linux.Usb.NoControllers"));
 
         var rawDevices = new Dictionary<string, RawUsbDevice>(StringComparer.Ordinal);
         foreach (var entry in entries)
@@ -51,7 +51,7 @@ public sealed class LinuxUsbTreeSource(LinuxSystemFiles? files = null) : IUsbTre
         }
 
         if (rawDevices.Count == 0)
-            return UsbSnapshot.Unavailable("No USB devices found in /sys/bus/usb/devices.");
+            return UsbSnapshot.Unavailable(global::RemotePCDiagnostics.Core.Localization.CoreText.L("Linux.Usb.NoDevices"));
 
         var childrenByParent = rawDevices.Values
             .Where(d => d.ParentId is not null)

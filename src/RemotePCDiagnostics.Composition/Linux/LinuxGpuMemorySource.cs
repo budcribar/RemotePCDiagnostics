@@ -126,11 +126,11 @@ public sealed unsafe class LinuxGpuMemorySource(LinuxSystemFiles? files = null) 
             var egl = new EglApi(eglLib);
             var gl = new GlesApi(glesLib, egl);
             if (gl.MissingSymbol is { } missing)
-                throw Cleanup(eglLib, glesLib, $"GLES 3.1 compute symbol '{missing}' is not available, so graphics memory can't be tested.");
+                throw Cleanup(eglLib, glesLib, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Linux.GpuMemory.GlesSymbolMissing", missing));
 
             var candidates = CollectDisplays(egl);
             if (candidates.Count == 0)
-                throw Cleanup(eglLib, glesLib, "No EGL display is available, so graphics memory can't be tested.");
+                throw Cleanup(eglLib, glesLib, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Linux.GpuMemory.NoEglDisplay"));
 
             string? software = null;
             string? last = null;
@@ -142,8 +142,8 @@ public sealed unsafe class LinuxGpuMemorySource(LinuxSystemFiles? files = null) 
                 if (opened.Error is not null) last = opened.Error;
             }
             if (software is not null)
-                throw Cleanup(eglLib, glesLib, $"Only a software renderer is available ({software}), so graphics memory can't be tested.");
-            throw Cleanup(eglLib, glesLib, last ?? "Graphics memory couldn't be opened on any EGL display.");
+                throw Cleanup(eglLib, glesLib, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Linux.GpuMemory.SoftwareOnly", software));
+            throw Cleanup(eglLib, glesLib, last ?? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Linux.GpuMemory.EglOpenFailed"));
         }
         catch (InvalidOperationException) { throw; }
         catch (Exception ex)
@@ -180,7 +180,7 @@ public sealed unsafe class LinuxGpuMemorySource(LinuxSystemFiles? files = null) 
             int* ctxAttribs = stackalloc int[] { EGL_CONTEXT_MAJOR_VERSION, 3, EGL_CONTEXT_MINOR_VERSION, 1, EGL_NONE };
             ctx = egl.CreateContext(dpy, numCfg > 0 ? cfg : 0, 0, ctxAttribs);
             if (ctx == 0 && numCfg > 0) ctx = egl.CreateContext(dpy, 0, 0, ctxAttribs);
-            if (ctx == 0) return new(null, null, $"Could not create an OpenGL ES 3.1 context on {label}.");
+            if (ctx == 0) return new(null, null, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Linux.GpuMemory.EglContextFailed", label));
 
             if (egl.MakeCurrent(dpy, 0, 0, ctx) == 0)
             {

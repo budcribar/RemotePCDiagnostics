@@ -25,7 +25,7 @@ public sealed class LinuxDriveSelfTestSource(LinuxSystemFiles files, SystemComma
             return SelfTestReply.Failed("Missing drive self-test command.");
 
         if (commands is null)
-            return SelfTestReply.Failed("Command runner is unavailable on this host.", noAgent: true);
+            return SelfTestReply.Failed(global::RemotePCDiagnostics.Core.Localization.CoreText.L("Linux.DriveSelfTest.NoCommandRunner"), noAgent: true);
 
         var verb = args[0].Trim().ToLowerInvariant();
         if (verb == "list")
@@ -36,7 +36,7 @@ public sealed class LinuxDriveSelfTestSource(LinuxSystemFiles files, SystemComma
 
         var dev = GetDrive(disk);
         if (dev is null)
-            return SelfTestReply.Failed($"Disk {disk} is no longer connected.");
+            return SelfTestReply.Failed(global::RemotePCDiagnostics.Core.Localization.CoreText.L("Linux.DriveSelfTest.DiskDisconnected", disk));
 
         switch (verb)
         {
@@ -46,7 +46,7 @@ public sealed class LinuxDriveSelfTestSource(LinuxSystemFiles files, SystemComma
             case "start":
             {
                 if (args.Count < 3)
-                    return SelfTestReply.Failed("Missing self-test kind (short or extended).");
+                    return SelfTestReply.Failed(global::RemotePCDiagnostics.Core.Localization.CoreText.L("Linux.DriveSelfTest.MissingKind"));
                 var kindArg = args[2].Trim().ToLowerInvariant();
                 var smartctlKind = kindArg == "extended" ? "long" : "short";
                 var startRes = await RunSmartctlAsync(["-t", smartctlKind, "-j", dev.DevicePath], ct).ConfigureAwait(false);
@@ -82,7 +82,7 @@ public sealed class LinuxDriveSelfTestSource(LinuxSystemFiles files, SystemComma
             if (IsSmartctlMissing(res))
                 return SelfTestReply.Failed("smartmontools (smartctl) isn't installed on this PC. Install smartmontools to run drive self-tests.");
             if (res is null || SystemCommandRunner.AgentFailure(res) is not null)
-                return SelfTestReply.Failed(SystemCommandRunner.AgentFailure(res) ?? "Root privileges (Agent) are required to run drive self-tests.", noAgent: !commands!.HasAdminRights);
+                return SelfTestReply.Failed(SystemCommandRunner.AgentFailure(res) ?? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Linux.DriveSelfTest.RootAgentRequired"), noAgent: !commands!.HasAdminRights);
 
             answers.Add(BuildDriveAnswer(i, d, res.StdOut));
         }
@@ -237,7 +237,7 @@ public sealed class LinuxDriveSelfTestSource(LinuxSystemFiles files, SystemComma
 
             if (permDenied)
                 return new SelfTestDriveState(disk, model, bus, SelfTestProtocol.None,
-                    "Root privileges (the Agent) are required to run drive self-tests.", null, null, null, null, [], ReadError: message);
+                    global::RemotePCDiagnostics.Core.Localization.CoreText.L("Linux.DriveSelfTest.RootTheAgentRequired"), null, null, null, null, [], ReadError: message);
 
             var devType = root.TryGetProperty("device", out var devEl) && devEl.TryGetProperty("protocol", out var protoEl)
                 ? protoEl.GetString() ?? ""
@@ -253,7 +253,7 @@ public sealed class LinuxDriveSelfTestSource(LinuxSystemFiles files, SystemComma
             var protocol = isNvme ? SelfTestProtocol.Nvme : isAta ? SelfTestProtocol.Ata : SelfTestProtocol.None;
             if (protocol == SelfTestProtocol.None)
                 return new SelfTestDriveState(disk, model, bus, SelfTestProtocol.None,
-                    message ?? "This drive doesn't report ATA or NVMe self-test support.", null, null, null, null, [], ReadError: message);
+                    message ?? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Linux.DriveSelfTest.NoProtocolSupport"), null, null, null, null, [], ReadError: message);
 
             var log = new List<SelfTestLogEntry>();
             int? shortMins = null;
@@ -308,7 +308,7 @@ public sealed class LinuxDriveSelfTestSource(LinuxSystemFiles files, SystemComma
                 }
                 else
                 {
-                    unsupported = "This NVMe drive doesn't support the Device Self-test command.";
+                    unsupported = global::RemotePCDiagnostics.Core.Localization.CoreText.L("Linux.DriveSelfTest.NoNvmeSelfTest");
                 }
             }
             else

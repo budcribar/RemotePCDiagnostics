@@ -108,7 +108,7 @@ public sealed partial class WindowsMemorySystem(ILogger? log = null, IAdminSetti
             svcPid.TryGetValue(s.Name, out var pid) ? new ServiceUsage(s, byPid.TryGetValue(pid, out var b) ? b : null, pidCounts[pid]) : new ServiceUsage(s, null))
             .Select(u => AiVmServices.Is(u.Info.Name) ? u with { UsersCanStart = ReadUsersCanStart(u.Info.Name) } : u).ToList();
 
-        progress.ReportStep(2, 4, "Checking browser settings and background mode…");
+        progress.ReportStep(2, 4, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Host.Memory.ProgressBrowsers"));
         var browsers = new List<BrowserInfo>();
         var backgrounds = new List<BrowserBackgroundInfo>();
         foreach (var k in new[] { BrowserKind.Chrome, BrowserKind.Edge })
@@ -121,9 +121,9 @@ public sealed partial class WindowsMemorySystem(ILogger? log = null, IAdminSetti
             backgrounds.Add(ReadBrowserBackground(k, json));
         }
 
-        progress.ReportStep(3, 4, "Checking page file and memory slots…");
+        progress.ReportStep(3, 4, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Host.Memory.ProgressPageFile"));
         var (autoPageFile, slots) = await Task.Run(MemoryProbe.Read, ct).ConfigureAwait(false);
-        progress.ReportStep(4, 4, "Checking startup apps, Windows settings and removable apps…");
+        progress.ReportStep(4, 4, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Host.Memory.ProgressStartup"));
         return new(mem, apps, TimeSpan.FromMilliseconds(Environment.TickCount64), ReadFastStartup(), browsers, ReadVisualStudio(), ReadStartup(), svcUsage, ReadDevices(),
             GetTransparency(), autoPageFile, slots, ReadDefaultBrowser(), ReadFeeds(), ReadHibernate(), ReadOfficeStart(), ReadDefaultPrinter(), ReadOfficePrivacy(), ReadExtensions(ct), backgrounds, ReadRemovableApps());
     }
@@ -378,7 +378,7 @@ public sealed partial class WindowsMemorySystem(ILogger? log = null, IAdminSetti
         if (!PrinterExists(name)) return new(false, $"\"{name}\" isn't installed on this PC.");
         if (SetDefaultPrinterNative(name)) { Log($"Default printer set to {name}"); return new(true, $"{name} is the default printer."); }
         LogWarn($"SetDefaultPrinter({name}) failed: Win32 error {Marshal.GetLastWin32Error()}");
-        return new(false, "Windows didn't allow changing the default printer.");
+        return new(false, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Host.Memory.DefaultPrinterDenied"));
     }
 
     private static string UserDataDir(BrowserKind k) => Path.Combine(LocalAppData, k == BrowserKind.Chrome ? @"Google\Chrome\User Data" : @"Microsoft\Edge\User Data");
@@ -671,7 +671,7 @@ public sealed partial class WindowsMemorySystem(ILogger? log = null, IAdminSetti
     /// <summary>The Agent puts the saved sizes back (it checks they are page files in the journal's format first).</summary>
     public async Task<ActionOutcome> RestorePageFileAsync(string settings, CancellationToken ct)
     {
-        if (PageFileSettings.TryDecode(settings) is null) return new ActionOutcome(false, "The saved page file settings are unreadable.");
+        if (PageFileSettings.TryDecode(settings) is null) return new ActionOutcome(false, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Host.Memory.PageFileUnreadable"));
         var o = await _machine.RestorePageFileAsync(settings, ct).ConfigureAwait(false);
         Log("Restore page file (Agent): " + o.Message);
         return o;
@@ -899,8 +899,8 @@ public sealed partial class WindowsMemorySystem(ILogger? log = null, IAdminSetti
         {
             var tempBytes = StorageCleanupEngine.Measure(StorageTarget.Contents(temp, DateTime.UtcNow.AddHours(-24)), ct).Bytes;
             if (tempBytes > 10L << 20)
-                items.Add(new(StorageCleanupCatalog.TempId, "Temporary files (%TEMP% older than 24 hours)",
-                    "Deletes leftover temporary installer and application files in %LOCALAPPDATA%\\Temp (the \"Clean up temporary files\" fix on the Storage checks).",
+                items.Add(new(StorageCleanupCatalog.TempId, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Host.Memory.TempFilesTitle"),
+                    global::RemotePCDiagnostics.Core.Localization.CoreText.L("Host.Memory.TempFilesDescription"),
                     tempBytes, AutoCheckedByDefault: true));
         }
         return items.OrderByDescending(i => i.SizeBytes).ToList();
@@ -1089,9 +1089,9 @@ public sealed partial class WindowsMemorySystem(ILogger? log = null, IAdminSetti
             Log($"{fileName} {string.Join(' ', args)} exit={p.ExitCode} out={output.Trim()}");
             if (wsl)
                 return p.ExitCode == 0
-                    ? new(true, "WSL shut down: every Linux distribution was closed. Linux starts again the next time it's used.")
-                    : new(false, "WSL didn't shut down (it may not be installed or is busy).");
-            return p.ExitCode == 0 ? new(true, "Build servers shut down (they start again on your next build).") : new(false, "The build servers didn't shut down.");
+                    ? new(true, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Host.Memory.WslShutDown"))
+                    : new(false, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Host.Memory.WslShutDownFailed"));
+            return p.ExitCode == 0 ? new(true, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Host.Memory.BuildServersShutDown")) : new(false, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Host.Memory.BuildServersShutDownFailed"));
         }
         catch (System.ComponentModel.Win32Exception ex)
         {

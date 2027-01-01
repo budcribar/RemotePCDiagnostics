@@ -6903,4 +6903,10 @@
   <data name="AreaRow.CommitLimit" xml:space="preserve">
     <value>Máximo de memória que o Windows pode usar (RAM mais arquivo de paginação)</value>
   </data>
+  <data name="Area.NotRun" xml:space="preserve">
+    <value>Não executado. Pressione Executar selecionados ou Executar apenas este para verificar.</value>
+  </data>
+  <data name="History.SourceLocal" xml:space="preserve">
+    <value>Resumo das correções automatizadas (espaço em disco recuperado, memória do sistema economizada, atualizações e configurações aplicadas) e resultados anteriores de verificações e testes do registro de histórico local.</value>
+  </data>
 </root>

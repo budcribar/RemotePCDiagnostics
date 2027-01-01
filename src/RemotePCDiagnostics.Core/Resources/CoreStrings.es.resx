@@ -4013,4 +4013,412 @@ Para deshacer se necesita la aprobación de un administrador. Ejecute --undo-all
   <data name="Wsl.ShutdownConfirm" xml:space="preserve">
     <value>¿Apagar Linux en este PC (WSL)? Esto cierra todo lo que se ejecuta en él, incluido Docker, y se pierde el trabajo no guardado. Las tareas de Claude o Codex que lo usan se detienen hasta que vuelva a iniciarse.</value>
   </data>
+  <data name="Linux.Bios.Failed" xml:space="preserve">
+    <value>No se pudieron leer los detalles de BIOS y firmware.</value>
+  </data>
+  <data name="Linux.Journal.PartialNotice" xml:space="preserve">
+    <value>Solo se pudieron leer las entradas de registro de este usuario. Agregue al usuario al grupo adm (sudo usermod -aG adm &lt;user&gt; y luego vuelva a iniciar sesión) para comprobar todo el registro del sistema.</value>
+  </data>
+  <data name="Linux.Crashes.Failed" xml:space="preserve">
+    <value>No se pudo leer el historial de bloqueos.</value>
+  </data>
+  <data name="Linux.KernelLogUnreadable" xml:space="preserve">
+    <value>No se pudo leer el registro del kernel.</value>
+  </data>
+  <data name="Linux.SystemLogUnreadable" xml:space="preserve">
+    <value>No se pudo leer el registro del sistema.</value>
+  </data>
+  <data name="Linux.Crashes.NoCrashesDays" xml:space="preserve">
+    <value>Sin bloqueos en los últimos {0} días</value>
+  </data>
+  <data name="Linux.DiskSurface.Running" xml:space="preserve">
+    <value>Ejecutando lectura muestreada de superficie en {0} disco(s)…</value>
+  </data>
+  <data name="Linux.DiskSurface.PermissionMeta" xml:space="preserve">
+    <value>Las lecturas de bloques sin procesar requieren el Agent como root o pertenecer al grupo &apos;disk&apos;</value>
+  </data>
+  <data name="Linux.DiskSurface.UnreadableSectors" xml:space="preserve">
+    <value>Se detectaron sectores ilegibles durante el análisis de superficie</value>
+  </data>
+  <data name="Linux.DiskSurface.SlowRegions" xml:space="preserve">
+    <value>Se detectaron regiones lentas del disco durante el análisis de superficie</value>
+  </data>
+  <data name="Linux.DiskSurface.NeedsPermission" xml:space="preserve">
+    <value>El análisis de superficie necesita permisos de root o del grupo disk</value>
+  </data>
+  <data name="Linux.DiskSurface.ReadErrorOffset" xml:space="preserve">
+    <value>Error de lectura en el desplazamiento {0}: {1}</value>
+  </data>
+  <data name="Linux.DiskSurface.ReadErrorBlock" xml:space="preserve">
+    <value>Error de lectura en el bloque {0}: {1}</value>
+  </data>
+  <data name="Linux.Displays.GpuHungReset" xml:space="preserve">
+    <value>El controlador gráfico detectó que la GPU dejó de responder y la reinició</value>
+  </data>
+  <data name="Linux.Displays.GpuReset" xml:space="preserve">
+    <value>El controlador gráfico reinició la GPU</value>
+  </data>
+  <data name="Linux.Displays.GpuPartReset" xml:space="preserve">
+    <value>El controlador gráfico reinició parte de la GPU</value>
+  </data>
+  <data name="Linux.Displays.NvidiaXid" xml:space="preserve">
+    <value>El controlador de NVIDIA informó de un error de GPU (Xid)</value>
+  </data>
+  <data name="Linux.Displays.FlipTimeout" xml:space="preserve">
+    <value>Se agotó el tiempo de espera de una actualización de pantalla en el controlador gráfico</value>
+  </data>
+  <data name="Linux.Displays.NoResets" xml:space="preserve">
+    <value>El kernel no registró bloqueos ni reinicios gráficos.</value>
+  </data>
+  <data name="Linux.DriveSelfTest.Failed" xml:space="preserve">
+    <value>No se pudieron leer los registros de autoprueba del disco.</value>
+  </data>
+  <data name="Linux.DriveSelfTest.ReadingLogs" xml:space="preserve">
+    <value>Leyendo registros de autoprueba SMART de {0} unidad(es)…</value>
+  </data>
+  <data name="Linux.DriveSelfTest.InstallSmartmontools" xml:space="preserve">
+    <value>Instale smartmontools para leer las autopruebas del disco</value>
+  </data>
+  <data name="Linux.DriveSelfTest.RootRequired" xml:space="preserve">
+    <value>Se requieren privilegios de root para leer los registros de autoprueba SMART.</value>
+  </data>
+  <data name="Linux.DriveSelfTest.RootOrAgentMeta" xml:space="preserve">
+    <value>Los registros de autoprueba SMART requieren acceso root o del Agent</value>
+  </data>
+  <data name="Linux.DriveSelfTest.FailureDetected" xml:space="preserve">
+    <value>Se detectó un fallo en la autoprueba del disco o en el estado SMART</value>
+  </data>
+  <data name="Linux.DriveSelfTest.InstallSmartctlSummary" xml:space="preserve">
+    <value>Instale smartmontools (smartctl) para leer las autopruebas del disco</value>
+  </data>
+  <data name="Linux.DriveSelfTest.RootSummary" xml:space="preserve">
+    <value>Ejecute con privilegios de root / Agent para leer las autopruebas SMART</value>
+  </data>
+  <data name="Linux.Drivers.NomodesetHint" xml:space="preserve">
+    <value>Iniciado con &apos;nomodeset&apos;, lo que desactiva el controlador gráfico (elimine &apos;nomodeset&apos; de /etc/default/grub y ejecute update-grub).</value>
+  </data>
+  <data name="Linux.Drivers.InstallFirmwareHint" xml:space="preserve">
+    <value>Instalar los controladores recomendados y linux-firmware puede resolver esto.</value>
+  </data>
+  <data name="Linux.Drivers.KernelLogUnreadable" xml:space="preserve">
+    <value>No se pudo leer el registro del kernel, por lo que no se comprobaron problemas de firmware.</value>
+  </data>
+  <data name="Linux.EventLog.Failed" xml:space="preserve">
+    <value>No se pudo leer el registro del sistema (journalctl).</value>
+  </data>
+  <data name="Linux.EventLog.NoErrorsBenign" xml:space="preserve">
+    <value>Sin errores en los últimos {0} días · {1} probablemente benignos</value>
+  </data>
+  <data name="Linux.EventLog.NoBenign" xml:space="preserve">
+    <value>No hay mensajes benignos conocidos de arranque, firmware o escritorio.</value>
+  </data>
+  <data name="Linux.EventLog.BenignNote" xml:space="preserve">
+    <value>Mensajes inofensivos conocidos del kernel de Linux, del firmware y del escritorio que normalmente no afectan a las aplicaciones ni a la estabilidad.</value>
+  </data>
+  <data name="Linux.Gpu.Detecting" xml:space="preserve">
+    <value>Detectando adaptadores gráficos de Linux y controladores de renderizado…</value>
+  </data>
+  <data name="Linux.Gpu.Probing" xml:space="preserve">
+    <value>Comprobando aceleración OpenGL/Vulkan y telemetría de GPU…</value>
+  </data>
+  <data name="Linux.Gpu.VulkanNotDetected" xml:space="preserve">
+    <value>No detectado (instale vulkan-tools para comprobarlo)</value>
+  </data>
+  <data name="Linux.Gpu.CardMeta" xml:space="preserve">
+    <value>Adaptadores DRM, pila 3D y telemetría de temperatura</value>
+  </data>
+  <data name="Linux.GpuMemory.Failed" xml:space="preserve">
+    <value>No se pudo leer la telemetría de la memoria gráfica.</value>
+  </data>
+  <data name="Linux.GpuMemory.Reading" xml:space="preserve">
+    <value>Leyendo telemetría de memoria de vídeo de GPU (VRAM)…</value>
+  </data>
+  <data name="Linux.GpuMemory.NoEccErrors" xml:space="preserve">
+    <value>No se informaron errores ECC de VRAM sin corregir</value>
+  </data>
+  <data name="Linux.GpuMemory.NoTelemetry" xml:space="preserve">
+    <value>No hay telemetría de memoria de vídeo de GPU disponible</value>
+  </data>
+  <data name="Linux.GpuMemory.EccErrorsDetected" xml:space="preserve">
+    <value>Se detectaron errores sin corregir en la memoria GPU (ECC)</value>
+  </data>
+  <data name="Linux.SecurityAudit.ProgressBasics" xml:space="preserve">
+    <value>Comprobando firewall, actualizaciones, cifrado y confinamiento…</value>
+  </data>
+  <data name="Linux.SecurityAudit.ProgressHardening" xml:space="preserve">
+    <value>Comprobando configuración del kernel, red, SSH y cuentas…</value>
+  </data>
+  <data name="Linux.Security.Failed" xml:space="preserve">
+    <value>No se pudieron leer los ajustes de seguridad.</value>
+  </data>
+  <data name="Linux.Security.FirewallHint" xml:space="preserve">
+    <value>Actívelo con: sudo ufw enable (o Configuración del cortafuegos en Fedora).</value>
+  </data>
+  <data name="Linux.Security.EncryptionHint" xml:space="preserve">
+    <value>El disco del sistema no está cifrado: cualquiera que tenga el portátil puede leer sus archivos. El cifrado se elige al instalar Linux.</value>
+  </data>
+  <data name="Linux.Security.SecureBootOffHint" xml:space="preserve">
+    <value>Secure Boot está desactivado en la configuración del firmware. Algunos controladores (como los de NVIDIA) son más fáciles de instalar así.</value>
+  </data>
+  <data name="Linux.Security.ClockHint" xml:space="preserve">
+    <value>Un reloj inexacto impide que funcionen sitios HTTPS, códigos 2FA e inicios de sesión.</value>
+  </data>
+  <data name="Linux.Security.AllFine" xml:space="preserve">
+    <value>El firewall, las actualizaciones y el cifrado están bien</value>
+  </data>
+  <data name="Linux.Services.Failed" xml:space="preserve">
+    <value>No se pudieron leer los servicios (systemctl).</value>
+  </data>
+  <data name="Linux.Services.EmptyText" xml:space="preserve">
+    <value>Todos los servicios iniciados por systemd funcionan bien.</value>
+  </data>
+  <data name="Linux.SleepWake.Failed" xml:space="preserve">
+    <value>No se pudo leer la configuración de suspensión.</value>
+  </data>
+  <data name="Linux.SleepWake.DeepSleep" xml:space="preserve">
+    <value>Suspensión profunda (S3): el menor consumo durante la suspensión</value>
+  </data>
+  <data name="Linux.SleepWake.NoSleep" xml:space="preserve">
+    <value>El kernel no ofrece suspensión en este equipo</value>
+  </data>
+  <data name="Linux.Sound.LowVolume" xml:space="preserve">
+    <value>El volumen de salida predeterminado es muy bajo ({0}%)</value>
+  </data>
+  <data name="Linux.Usb.Failed" xml:space="preserve">
+    <value>No se pudieron leer los puertos y dispositivos USB.</value>
+  </data>
+  <data name="Linux.Usb.SpeedDowngraded" xml:space="preserve">
+    <value>Dispositivo USB 3 funcionando a velocidad USB 2</value>
+  </data>
+  <data name="Linux.Video.Failed" xml:space="preserve">
+    <value>No se pudieron comprobar las capacidades de reproducción de vídeo.</value>
+  </data>
+  <data name="Linux.Video.Probing" xml:space="preserve">
+    <value>Comprobando VA-API y decodificadores de vídeo por hardware…</value>
+  </data>
+  <data name="Linux.Video.ProcessedFrames" xml:space="preserve">
+    <value>Se procesaron 60 fotogramas 1080p en {0}s</value>
+  </data>
+  <data name="Linux.Audio.NoDevices" xml:space="preserve">
+    <value>No se encontró ningún servidor PipeWire/PulseAudio ni tarjetas de sonido ALSA.</value>
+  </data>
+  <data name="Linux.Audio.RecordThenPlayNote" xml:space="preserve">
+    <value>En Linux el micrófono se graba primero y luego se reproduce.</value>
+  </data>
+  <data name="Linux.Cooling.ReadOnlyNote" xml:space="preserve">
+    <value>Los perfiles térmicos de la plataforma Linux son de solo lectura sin acceso root.</value>
+  </data>
+  <data name="Linux.Cooling.NotExposed" xml:space="preserve">
+    <value>Este PC no expone perfiles térmicos ACPI conmutables en Linux.</value>
+  </data>
+  <data name="Linux.Cooling.UnprivilegedFailed" xml:space="preserve">
+    <value>El cambio de perfiles térmicos no es compatible desde sesiones de Linux sin privilegios.</value>
+  </data>
+  <data name="Linux.DiskScan.FailedExitCode" xml:space="preserve">
+    <value>Error en el análisis de superficie (código de salida {0}).</value>
+  </data>
+  <data name="Linux.Display.NoDrmOutputs" xml:space="preserve">
+    <value>No se encontraron salidas de pantalla DRM en /sys/class/drm.</value>
+  </data>
+  <data name="Linux.Display.NoVideoOutputs" xml:space="preserve">
+    <value>/sys/class/drm no informó de ninguna salida de vídeo.</value>
+  </data>
+  <data name="Linux.DriveSelfTest.NoCommandRunner" xml:space="preserve">
+    <value>El ejecutor de comandos no está disponible en este equipo.</value>
+  </data>
+  <data name="Linux.DriveSelfTest.DiskDisconnected" xml:space="preserve">
+    <value>El disco {0} ya no está conectado.</value>
+  </data>
+  <data name="Linux.DriveSelfTest.MissingKind" xml:space="preserve">
+    <value>Falta el tipo de autoprueba (corta o extendida).</value>
+  </data>
+  <data name="Linux.DriveSelfTest.RootAgentRequired" xml:space="preserve">
+    <value>Se requieren privilegios de root (Agent) para ejecutar las autopruebas del disco.</value>
+  </data>
+  <data name="Linux.DriveSelfTest.RootTheAgentRequired" xml:space="preserve">
+    <value>Se requieren privilegios de root (el Agent) para ejecutar las autopruebas del disco.</value>
+  </data>
+  <data name="Linux.DriveSelfTest.NoProtocolSupport" xml:space="preserve">
+    <value>Esta unidad no informa compatibilidad con autopruebas ATA o NVMe.</value>
+  </data>
+  <data name="Linux.DriveSelfTest.NoNvmeSelfTest" xml:space="preserve">
+    <value>Esta unidad NVMe no admite el comando Device Self-test.</value>
+  </data>
+  <data name="Linux.Drive.NoUdisksNotice" xml:space="preserve">
+    <value>El estado de los discos proviene de udisks2, que no se está ejecutando en este equipo: solo se leyó la lista de discos.</value>
+  </data>
+  <data name="Linux.Gpu.EglOnlyLinux" xml:space="preserve">
+    <value>El cálculo EGL solo está disponible en Linux.</value>
+  </data>
+  <data name="Linux.Gpu.EglNotInstalled" xml:space="preserve">
+    <value>Las bibliotecas EGL/GLES3 (libEGL.so.1, libGLESv2.so.2) no están instaladas.</value>
+  </data>
+  <data name="Linux.Gpu.GlesSymbolMissing" xml:space="preserve">
+    <value>El símbolo de cálculo GLES 3.1 &apos;{0}&apos; no está disponible.</value>
+  </data>
+  <data name="Linux.Gpu.EglInitFailed" xml:space="preserve">
+    <value>No se pudo inicializar el cálculo OpenGL ES 3.1 en ninguna pantalla EGL.</value>
+  </data>
+  <data name="Linux.Gpu.EglContextFailed" xml:space="preserve">
+    <value>No se pudo crear un contexto OpenGL ES 3.1 en {0} (EGL 0x{1}).</value>
+  </data>
+  <data name="Linux.Gpu.MapBufferFailed" xml:space="preserve">
+    <value>No se pudo asignar el búfer de salida de la GPU (GL 0x{0}).</value>
+  </data>
+  <data name="Linux.GpuMemory.GlesSymbolMissing" xml:space="preserve">
+    <value>El símbolo de cálculo GLES 3.1 &apos;{0}&apos; no está disponible, por lo que no se puede probar la memoria gráfica.</value>
+  </data>
+  <data name="Linux.GpuMemory.NoEglDisplay" xml:space="preserve">
+    <value>No hay ninguna pantalla EGL disponible, por lo que no se puede probar la memoria gráfica.</value>
+  </data>
+  <data name="Linux.GpuMemory.SoftwareOnly" xml:space="preserve">
+    <value>Solo hay un renderizador por software disponible ({0}), por lo que no se puede probar la memoria gráfica.</value>
+  </data>
+  <data name="Linux.GpuMemory.EglOpenFailed" xml:space="preserve">
+    <value>No se pudo abrir la memoria gráfica en ninguna pantalla EGL.</value>
+  </data>
+  <data name="Linux.GpuMemory.EglContextFailed" xml:space="preserve">
+    <value>No se pudo crear un contexto OpenGL ES 3.1 en {0}.</value>
+  </data>
+  <data name="Linux.Inventory.NoDmiDetails" xml:space="preserve">
+    <value>Los detalles del equipo del firmware (/sys/class/dmi/id) no están disponibles en este equipo.</value>
+  </data>
+  <data name="Linux.Inventory.NoBiosDetails" xml:space="preserve">
+    <value>Los detalles del BIOS del firmware no están disponibles en este equipo.</value>
+  </data>
+  <data name="Linux.Sensors.NoSensors" xml:space="preserve">
+    <value>El kernel de este equipo no informa de sensores de temperatura (/sys/class/hwmon está vacío).</value>
+  </data>
+  <data name="Linux.Usb.NoControllers" xml:space="preserve">
+    <value>No se encontraron controladores USB en /sys/bus/usb/devices.</value>
+  </data>
+  <data name="Linux.Usb.NoDevices" xml:space="preserve">
+    <value>No se encontraron dispositivos USB en /sys/bus/usb/devices.</value>
+  </data>
+  <data name="Linux.NotAvailable" xml:space="preserve">
+    <value>Aún no está disponible en este equipo.</value>
+  </data>
+  <data name="Host.AiHandoff.Copied" xml:space="preserve">
+    <value>Indicación copiada al portapapeles. Péguela en su asistente de IA.</value>
+  </data>
+  <data name="Host.AiHandoff.CopiedFocused" xml:space="preserve">
+    <value>Indicación copiada al portapapeles y {0} enfocado: pulse Ctrl+V para pegar.</value>
+  </data>
+  <data name="Host.AiHandoff.CopiedOpened" xml:space="preserve">
+    <value>Indicación copiada al portapapeles y {0} abierto: pulse Ctrl+V para pegar.</value>
+  </data>
+  <data name="Host.AiHandoff.CopiedOpenManually" xml:space="preserve">
+    <value>Indicación copiada al portapapeles. Abra {0} y pulse Ctrl+V para pegar.</value>
+  </data>
+  <data name="Host.AiHandoff.OpenedPreFilled" xml:space="preserve">
+    <value>Se abrió {0} con la indicación ya rellenada (también copiada al portapapeles).</value>
+  </data>
+  <data name="Host.AiHandoff.CopiedPasteInto" xml:space="preserve">
+    <value>Indicación copiada al portapapeles. Péguela en {0}.</value>
+  </data>
+  <data name="Host.Webcam.SharedModeNote" xml:space="preserve">
+    <value>Otra aplicación estaba usando la cámara, por lo que se leyó en modo compartido con la resolución de esa aplicación.</value>
+  </data>
+  <data name="Host.Storage.CleanupNotAllowed" xml:space="preserve">
+    <value>Esta limpieza no es una que esta aplicación pueda ejecutar.</value>
+  </data>
+  <data name="Host.Storage.WindowsOldViaAgent" xml:space="preserve">
+    <value>Windows.old se elimina mediante el Liberador de espacio en disco de Windows a través del Agent, nunca archivo por archivo.</value>
+  </data>
+  <data name="Host.StoreUpdate.NotManaged" xml:space="preserve">
+    <value>Esta instalación no está administrada por Microsoft Store.</value>
+  </data>
+  <data name="Host.StoreUpdate.UpToDate" xml:space="preserve">
+    <value>Remote PC Diagnostics ya está actualizado en Microsoft Store.</value>
+  </data>
+  <data name="Host.StoreUpdate.LowBattery" xml:space="preserve">
+    <value>La batería está demasiado baja para instalar la actualización de Microsoft Store.</value>
+  </data>
+  <data name="Host.StoreUpdate.WifiRequired" xml:space="preserve">
+    <value>Microsoft Store requiere una conexión Wi-Fi sin límite de datos para descargar esta actualización.</value>
+  </data>
+  <data name="Host.Audio.LevelRestored" xml:space="preserve">
+    <value>El dispositivo ({0}) estaba {1}. Se cambió para la prueba y se restauró después.</value>
+  </data>
+  <data name="Host.Audio.LevelRestoreFailed" xml:space="preserve">
+    <value>El dispositivo ({0}) estaba {1}. Se cambió para la prueba y no se pudo restaurar.</value>
+  </data>
+  <data name="Host.Audio.ListFailed" xml:space="preserve">
+    <value>Windows no enumeró los dispositivos de audio: {0}</value>
+  </data>
+  <data name="Host.Benchmark.NoChromiumBrowser" xml:space="preserve">
+    <value>No se encontró ningún navegador Chromium compatible (Edge, Chrome, Brave u Opera).</value>
+  </data>
+  <data name="Host.Benchmark.NoSpeedometerAssets" xml:space="preserve">
+    <value>Los recursos de Speedometer 3 no están disponibles.</value>
+  </data>
+  <data name="Host.DevEnv.DevDriveQueryFailed" xml:space="preserve">
+    <value>No se pudo consultar el estado de Dev Drive.</value>
+  </data>
+  <data name="Host.Memory.ProgressBrowsers" xml:space="preserve">
+    <value>Comprobando ajustes del navegador y modo en segundo plano…</value>
+  </data>
+  <data name="Host.Memory.ProgressPageFile" xml:space="preserve">
+    <value>Comprobando archivo de paginación y ranuras de memoria…</value>
+  </data>
+  <data name="Host.Memory.ProgressStartup" xml:space="preserve">
+    <value>Comprobando aplicaciones de inicio, ajustes de Windows y aplicaciones eliminables…</value>
+  </data>
+  <data name="Host.Memory.DefaultPrinterDenied" xml:space="preserve">
+    <value>Windows no permitió cambiar la impresora predeterminada.</value>
+  </data>
+  <data name="Host.Memory.PageFileUnreadable" xml:space="preserve">
+    <value>No se puede leer la configuración guardada del archivo de paginación.</value>
+  </data>
+  <data name="Host.Memory.TempFilesTitle" xml:space="preserve">
+    <value>Archivos temporales (%TEMP% con más de 24 horas)</value>
+  </data>
+  <data name="Host.Memory.TempFilesDescription" xml:space="preserve">
+    <value>Elimina archivos temporales residuales de instaladores y aplicaciones en %LOCALAPPDATA%\Temp (la reparación «Limpiar archivos temporales» en las comprobaciones de almacenamiento).</value>
+  </data>
+  <data name="Host.Memory.WslShutDown" xml:space="preserve">
+    <value>WSL se apagó: se cerraron todas las distribuciones de Linux. Linux volverá a iniciarse la próxima vez que se use.</value>
+  </data>
+  <data name="Host.Memory.WslShutDownFailed" xml:space="preserve">
+    <value>WSL no se apagó (puede que no esté instalado o esté ocupado).</value>
+  </data>
+  <data name="Host.Memory.BuildServersShutDown" xml:space="preserve">
+    <value>Servidores de compilación detenidos (volverán a iniciarse en su próxima compilación).</value>
+  </data>
+  <data name="Host.Memory.BuildServersShutDownFailed" xml:space="preserve">
+    <value>Los servidores de compilación no se detuvieron.</value>
+  </data>
+  <data name="Host.AiTokens.RequiresWin11" xml:space="preserve">
+    <value>Requiere Windows 11 24H2 o posterior (Windows ML).</value>
+  </data>
+  <data name="Host.AiTokens.NoHardwareGpu" xml:space="preserve">
+    <value>No se encontró ningún adaptador GPU de hardware (solo renderizador por software).</value>
+  </data>
+  <data name="Host.AiTokens.NoProvider" xml:space="preserve">
+    <value>No se encontró ningún proveedor de ejecución Windows ML {0} en este PC.</value>
+  </data>
+  <data name="Host.AiTokens.RunFailed" xml:space="preserve">
+    <value>Windows ML no pudo ejecutar la prueba de rendimiento de tokens de IA.</value>
+  </data>
+  <data name="Host.Npu.D3D12ComputeShader" xml:space="preserve">
+    <value>Sombreador de cálculo Direct3D 12 (nivel de características 1_0_CORE)</value>
+  </data>
+  <data name="Host.Npu.D3D12BufferCopy" xml:space="preserve">
+    <value>Direct3D 12 nivel de características 1_0_GENERIC: copia de búfer verificada, sin sombreadores de cálculo</value>
+  </data>
+  <data name="Host.Screen.BlankRefused" xml:space="preserve">
+    <value>Windows rechazó apagar las pantallas (error {0}).</value>
+  </data>
+  <data name="Host.Legacy.ToolMissing" xml:space="preserve">
+    <value>No se encontró la herramienta de diagnóstico. Vuelva a instalar la aplicación.</value>
+  </data>
+  <data name="Host.Legacy.DriveListOnlyNotice" xml:space="preserve">
+    <value>Windows no informó del estado de las unidades en este PC, por lo que solo se muestra la lista de unidades.</value>
+  </data>
+  <data name="Host.ModuleHost.LoadFailed" xml:space="preserve">
+    <value>No se pudo cargar el módulo: {0}: {1}</value>
+  </data>
+  <data name="Host.ModuleHost.NotPerDevice" xml:space="preserve">
+    <value>Este módulo no se ejecuta por dispositivo</value>
+  </data>
 </root>

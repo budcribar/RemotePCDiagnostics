@@ -6903,4 +6903,10 @@
   <data name="AreaRow.CommitLimit" xml:space="preserve">
     <value>Maximal nutzbarer Speicher für Windows (RAM plus Auslagerungsdatei)</value>
   </data>
+  <data name="Area.NotRun" xml:space="preserve">
+    <value>Nicht ausgeführt. Klicken Sie zum Prüfen auf Ausgewählte ausführen oder Nur diesen ausführen.</value>
+  </data>
+  <data name="History.SourceLocal" xml:space="preserve">
+    <value>Zusammenfassung automatisierter Reparaturen (freigegebener Speicherplatz, gesparter Arbeitsspeicher, angewendete Updates und Einstellungen) sowie früherer Prüf- und Testergebnisse aus dem lokalen Verlaufsprotokoll.</value>
+  </data>
 </root>

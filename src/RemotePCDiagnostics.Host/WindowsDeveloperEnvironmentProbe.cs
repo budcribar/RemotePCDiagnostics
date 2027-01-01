@@ -68,12 +68,12 @@ internal sealed class WindowsDeveloperEnvironmentProbe(
             }
             if (TryIsRefsDrive(drive))
                 return new(true, true, true, null, $"ReFS Dev Drive volume ({drive})");
-            return new(true, false, false, null, "Could not query Dev Drive status.");
+            return new(true, false, false, null, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Host.DevEnv.DevDriveQueryFailed"));
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             log.Info("[dev-env] fsutil devdrv query: " + ex.Message);
-            return new(true, false, false, null, "Could not query Dev Drive status.");
+            return new(true, false, false, null, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Host.DevEnv.DevDriveQueryFailed"));
         }
     }
 

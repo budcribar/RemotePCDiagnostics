@@ -19,16 +19,16 @@ public sealed class LinuxDisplaysCheck(LinuxSystemFiles files, SystemCommandRunn
     protected override string FailedMessage => "The displays couldn't be read.";
 
     /// <summary>Kernel log text a graphics driver writes when the GPU hung or it reset it (i915, xe, amdgpu, nouveau, nvidia), and what to call it.</summary>
-    public static readonly (string Text, string What)[] ResetTexts =
+    public static (string Text, string What)[] ResetTexts =>
     [
-        ("GPU HANG", "The graphics driver found the GPU hung and reset it"),
-        ("ring gfx timeout", "The graphics driver found the GPU hung and reset it"),
-        ("GPU reset", "The graphics driver reset the GPU"),
-        ("GPU recovery", "The graphics driver reset the GPU"),
-        ("Resetting chip", "The graphics driver reset the GPU"),
-        ("engine reset", "The graphics driver reset part of the GPU"),
-        ("NVRM: Xid", "The NVIDIA driver reported a GPU error (Xid)"),
-        ("flip_done timed out", "A screen update timed out in the graphics driver"),
+        ("GPU HANG", global::RemotePCDiagnostics.Core.Localization.CoreText.L("Linux.Displays.GpuHungReset")),
+        ("ring gfx timeout", global::RemotePCDiagnostics.Core.Localization.CoreText.L("Linux.Displays.GpuHungReset")),
+        ("GPU reset", global::RemotePCDiagnostics.Core.Localization.CoreText.L("Linux.Displays.GpuReset")),
+        ("GPU recovery", global::RemotePCDiagnostics.Core.Localization.CoreText.L("Linux.Displays.GpuReset")),
+        ("Resetting chip", global::RemotePCDiagnostics.Core.Localization.CoreText.L("Linux.Displays.GpuReset")),
+        ("engine reset", global::RemotePCDiagnostics.Core.Localization.CoreText.L("Linux.Displays.GpuPartReset")),
+        ("NVRM: Xid", global::RemotePCDiagnostics.Core.Localization.CoreText.L("Linux.Displays.NvidiaXid")),
+        ("flip_done timed out", global::RemotePCDiagnostics.Core.Localization.CoreText.L("Linux.Displays.FlipTimeout")),
     ];
 
     /// <summary>The Windows display driver each Linux graphics driver stands for, so a reset is tied to the right graphics card.</summary>
@@ -69,18 +69,18 @@ public sealed class LinuxDisplaysCheck(LinuxSystemFiles files, SystemCommandRunn
 
     /// <summary>What a reset row says it was: the first matching kernel text, or a plain reset.</summary>
     public static string WhatOf(string message) =>
-        ResetTexts.FirstOrDefault(r => message.Contains(r.Text, StringComparison.OrdinalIgnoreCase)).What ?? "The graphics driver reset the GPU";
+        ResetTexts.FirstOrDefault(r => message.Contains(r.Text, StringComparison.OrdinalIgnoreCase)).What ?? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Linux.Displays.GpuReset");
 
     public static AreaReport Build(DisplaySnapshot snapshot, IReadOnlyList<WinEvent>? resets)
     {
         var report = DisplayAnalysis.Build(snapshot, resets, null);
         var cards = report.Cards.Select(c => c.Id switch
         {
-            "resets" when c.ErrorText is not null => c with { ErrorText = "The kernel log couldn't be read." },
+            "resets" when c.ErrorText is not null => c with { ErrorText = global::RemotePCDiagnostics.Core.Localization.CoreText.L("Linux.KernelLogUnreadable") },
             // Each row's evidence holds the kernel's own line, which says what kind of hang or reset it was.
             "resets" => c with
             {
-                EmptyText = "The kernel logged no graphics hangs or resets.",
+                EmptyText = global::RemotePCDiagnostics.Core.Localization.CoreText.L("Linux.Displays.NoResets"),
                 Rows = c.Rows.Select(r => r.Values.Count > 1 && r.Values[1] == TdrText ? r with { Values = [r.Values[0], WhatOf(r.Detail ?? ""), .. r.Values.Skip(2)] } : r).ToList(),
             },
             _ => c,

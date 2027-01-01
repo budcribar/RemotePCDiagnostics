@@ -64,7 +64,7 @@ public sealed class LinuxDiskScanSource : IDiskScanSource
             var needsAgent = err.Contains("Permission denied", StringComparison.OrdinalIgnoreCase)
                 || err.Contains("root Agent", StringComparison.OrdinalIgnoreCase)
                 || err.Contains("disk group", StringComparison.OrdinalIgnoreCase);
-            return Task.FromResult(new DiskScanAnswer(null, err.Length > 0 ? err : $"Surface scan failed (exit code {pr.ExitCode}).", NeedsAgent: needsAgent));
+            return Task.FromResult(new DiskScanAnswer(null, err.Length > 0 ? err : global::RemotePCDiagnostics.Core.Localization.CoreText.L("Linux.DiskScan.FailedExitCode", pr.ExitCode), NeedsAgent: needsAgent));
         }
         return Task.FromResult(DiskScanStatus.Parse(pr.StdOut) is { } status
             ? DiskScanAnswer.Of(status)

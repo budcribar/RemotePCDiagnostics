@@ -6903,4 +6903,10 @@
   <data name="AreaRow.CommitLimit" xml:space="preserve">
     <value>Most memory Windows can use (RAM plus page file)</value>
   </data>
+  <data name="Area.NotRun" xml:space="preserve">
+    <value>Not run. Press Run selected or Run just this to check.</value>
+  </data>
+  <data name="History.SourceLocal" xml:space="preserve">
+    <value>Summary of automated fixes (disk space reclaimed, system memory saved, updates and settings applied) and past check/test results from the local history log.</value>
+  </data>
 </root>
