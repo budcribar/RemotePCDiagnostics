@@ -6045,6 +6045,27 @@
   <data name="Service.Publish" xml:space="preserve">
     <value>Publicar no portal</value>
   </data>
+  <data name="Nav.ServiceRunning" xml:space="preserve">
+    <value>Em execução</value>
+  </data>
+  <data name="Nav.ServiceWaiting" xml:space="preserve">
+    <value>Aguardando você</value>
+  </data>
+  <data name="Nav.ServiceReview" xml:space="preserve">
+    <value>Revisar</value>
+  </data>
+  <data name="Service.WaitingForBanner" xml:space="preserve">
+    <value>O serviço está aguardando: {0}</value>
+  </data>
+  <data name="Service.GoToWaitingTest" xml:space="preserve">
+    <value>Ir para o teste</value>
+  </data>
+  <data name="Service.BackToService" xml:space="preserve">
+    <value>Voltar ao serviço</value>
+  </data>
+  <data name="Service.WaitingAnswered" xml:space="preserve">
+    <value>Teste respondido — o serviço está continuando.</value>
+  </data>
   <data name="Service.SaveToPc" xml:space="preserve">
     <value>Salvar neste PC</value>
   </data>

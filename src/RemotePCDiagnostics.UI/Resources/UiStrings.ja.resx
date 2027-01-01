@@ -6045,6 +6045,27 @@
   <data name="Service.Publish" xml:space="preserve">
     <value>ポータルに公開</value>
   </data>
+  <data name="Nav.ServiceRunning" xml:space="preserve">
+    <value>実行中</value>
+  </data>
+  <data name="Nav.ServiceWaiting" xml:space="preserve">
+    <value>操作待ち</value>
+  </data>
+  <data name="Nav.ServiceReview" xml:space="preserve">
+    <value>確認</value>
+  </data>
+  <data name="Service.WaitingForBanner" xml:space="preserve">
+    <value>サービスが待機中: {0}</value>
+  </data>
+  <data name="Service.GoToWaitingTest" xml:space="preserve">
+    <value>テストを開く</value>
+  </data>
+  <data name="Service.BackToService" xml:space="preserve">
+    <value>サービスに戻る</value>
+  </data>
+  <data name="Service.WaitingAnswered" xml:space="preserve">
+    <value>テストが完了しました。サービスを続行しています。</value>
+  </data>
   <data name="Service.SaveToPc" xml:space="preserve">
     <value>この PC に保存</value>
   </data>
