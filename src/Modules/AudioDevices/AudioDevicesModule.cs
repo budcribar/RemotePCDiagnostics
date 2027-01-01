@@ -31,21 +31,43 @@ public sealed class AudioDevicesModule(IAudioIo io, ILogger? log = null, IAudioS
             _report = report;
     }
 
+    public IDisposable WatchDevices(Action onChanged) => StateSource?.Watch(onChanged) ?? NoOpDisposable.Instance;
+
+    /// <summary>Re-reads the device list in place (keeping existing results) without entering a Running state.</summary>
+    public async Task<DiagnosticResult> RefreshDevicesAsync(CancellationToken cancellationToken = default)
+    {
+        if (BusyId is not null) return AudioDevicesTest.ToResult(_report);
+        var s = StateSource is null ? null : await SafeReadAsync(cancellationToken).ConfigureAwait(false);
+        if (BusyId is not null) return AudioDevicesTest.ToResult(_report);
+        var report = BuildReport(s);
+        _report = report;
+        var r = AudioDevicesTest.ToResult(report);
+        Raise(r);
+        return r;
+    }
+
     /// <summary>Reads the device list (keeping results of devices still present). Plays and records nothing.</summary>
     protected override async Task<DiagnosticResult> RunCoreAsync(IProgress<string>? progress, CancellationToken ct)
     {
         progress?.Report("Reading the sound devices…");
-        AudioDevicesReport report;
         var s = StateSource is null ? null : await SafeReadAsync(ct).ConfigureAwait(false);
-        if (s is { Available: true }) report = AudioDevicesTest.Build(s, _report);
-        else
-        {
-            var plain = Io.ListDevices();
-            report = AudioDevicesTest.FromDevices(plain, plain.Count == 0 ? s?.Error : global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.AudioDevices.StateUnreadable"));
-        }
+        var report = BuildReport(s);
         _report = report;
         Log($"{Name}: {report.Outputs.Count()} outputs, {report.Inputs.Count()} inputs, {report.Untested} to test");
         return AudioDevicesTest.ToResult(report);
+    }
+
+    private AudioDevicesReport BuildReport(AudioState? s)
+    {
+        if (s is { Available: true }) return AudioDevicesTest.Build(s, _report);
+        var plain = Io.ListDevices();
+        return AudioDevicesTest.FromDevices(plain, plain.Count == 0 ? s?.Error : global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.AudioDevices.StateUnreadable"));
+    }
+
+    private sealed class NoOpDisposable : IDisposable
+    {
+        public static readonly NoOpDisposable Instance = new();
+        public void Dispose() { }
     }
 
     private async Task<AudioState?> SafeReadAsync(CancellationToken ct)

@@ -278,13 +278,16 @@ public class AudioDevicesTests : BunitContext
     private static InteractiveExport.ModuleState New(string slug) => new(DiagnosticResult.NotRun(slug), false);
 
     /// <param name="saved">A result from an earlier app session, saved to and restored from last-results.json before the page opens.</param>
-    private (ResultStore Store, IRenderedComponent<InteractiveTestsPage> Page, DeviceIo Io) Render(AudioState state, AudioDevicesReport? saved = null)
+    private (ResultStore Store, IRenderedComponent<InteractiveTestsPage> Page, DeviceIo Io) Render(AudioState state, AudioDevicesReport? saved = null) =>
+        Render(new FakeAudio(state), saved);
+
+    private (ResultStore Store, IRenderedComponent<InteractiveTestsPage> Page, DeviceIo Io) Render(IAudioStateSource source, AudioDevicesReport? saved = null)
     {
         JSInterop.Mode = JSRuntimeMode.Loose;
         var store = new ResultStore();
         if (saved is not null) SaveAndRestore(saved, store);
         var io = new DeviceIo(Speech(-25));
-        var diagnostics = new DiagnosticsService(store, [new AudioDevicesModule(io, state: new FakeAudio(state))]);
+        var diagnostics = new DiagnosticsService(store, [new AudioDevicesModule(io, state: source)]);
         Services.AddSingleton(store);
         Services.AddSingleton(diagnostics);
         Services.AddSingleton(new ChecksScreenState(diagnostics, store));
@@ -461,9 +464,88 @@ public class AudioDevicesTests : BunitContext
         Assert.Null(failedMic.PeakDbfs);
     }
 
+    [Fact]
+    public void Plugging_in_a_device_updates_the_list_automatically_and_keeps_existing_results()
+    {
+        var source = new MutableAudio(State());
+        var (store, page, _) = Render(source);
+        WaitForRead(store, page);
+        Assert.Null(page.Find($"[data-device-id='{HeadphonesId}']").QuerySelector("[data-testid='audiodevices-play']"));
+
+        // Test Speakers first so we can verify its Pass verdict survives the hot-plug refresh.
+        page.Press($"[data-device-id='{SpkId}'] [data-testid='audiodevices-play']");
+        page.WaitForAssertion(() => page.Find($"[data-device-id='{SpkId}'] [data-testid='audiodevices-answer-both']"));
+        page.Press($"[data-device-id='{SpkId}'] [data-testid='audiodevices-answer-both']");
+        page.WaitForAssertion(() => Assert.Equal("passed", page.Find($"[data-device-id='{SpkId}']").GetAttribute("data-result")));
+
+        var readsBefore = source.ReadCount;
+        // Simulate plugging in headphones: WASAPI typically fires a burst of events.
+        source.Current = new AudioState(
+            State().Endpoints.Select(e => e.Id == HeadphonesId ? e with { State = AudioEndpointState.Active, Volume = 0.6, Muted = false } : e).ToList(), []);
+        source.NotifyChanged();
+        source.NotifyChanged();
+        source.NotifyChanged();
+
+        page.WaitForAssertion(() =>
+        {
+            Assert.NotNull(page.Find($"[data-device-id='{HeadphonesId}']").QuerySelector("[data-testid='audiodevices-play']"));
+            Assert.Equal("passed", page.Find($"[data-device-id='{SpkId}']").GetAttribute("data-result"));
+        }, timeout: TimeSpan.FromSeconds(3));
+        Assert.Equal(readsBefore + 1, source.ReadCount);
+    }
+
+    [Fact]
+    public async Task Device_change_while_playing_is_deferred_until_the_step_finishes()
+    {
+        var source = new MutableAudio(State());
+        var (store, page, io) = Render(source);
+        WaitForRead(store, page);
+
+        var playStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var allowPlayFinish = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        io.PlayGate = async ct =>
+        {
+            playStarted.TrySetResult();
+            await allowPlayFinish.Task.WaitAsync(ct);
+        };
+
+        var playClick = page.InvokeAsync(() => page.Find($"[data-device-id='{SpkId}'] [data-testid='audiodevices-play']").Click());
+        await playStarted.Task.WaitAsync(TimeSpan.FromSeconds(3));
+
+        var readsWhileBusy = source.ReadCount;
+        source.Current = new AudioState(
+            State().Endpoints.Select(e => e.Id == HeadphonesId ? e with { State = AudioEndpointState.Active, Volume = 0.6, Muted = false } : e).ToList(), []);
+        source.NotifyChanged();
+
+        // Wait past the debounce window while playback is still running: must not refresh mid-step.
+        await Task.Delay(500);
+        Assert.Equal(readsWhileBusy, source.ReadCount);
+
+        allowPlayFinish.TrySetResult();
+        await playClick;
+
+        page.WaitForAssertion(() =>
+            Assert.NotNull(page.Find($"[data-device-id='{HeadphonesId}']").QuerySelector("[data-testid='audiodevices-play']")),
+            timeout: TimeSpan.FromSeconds(3));
+    }
+
+    [Fact]
+    public void Switching_to_another_test_stops_watching_audio_devices()
+    {
+        var source = new MutableAudio(State());
+        var (store, page, _) = Render(source);
+        WaitForRead(store, page);
+        Assert.Equal(1, source.WatchCount);
+        Assert.Equal(0, source.DisposedWatchCount);
+
+        page.Press("[data-testid='interactive-row-keyboard']");
+        page.WaitForAssertion(() => Assert.Equal(1, source.DisposedWatchCount));
+    }
+
     private sealed class DeviceIo(float[] recording) : IAudioIo
     {
         public Exception? ThrowOnPlay { get; set; }
+        public Func<CancellationToken, Task>? PlayGate { get; set; }
         public List<PlayChannelRequest> Played { get; } = [];
         public List<RecordRequest> Recorded { get; } = [];
         public List<PlaySamplesRequest> PlayedBack { get; } = [];
@@ -472,11 +554,12 @@ public class AudioDevicesTests : BunitContext
         public bool IsMicrophoneBlockedByPrivacy() => false;
         public Task<PlayCaptureResult> PlayAndCaptureAsync(PlayCaptureRequest r, CancellationToken ct) => throw new NotSupportedException();
         public Task<MonitorResult> MonitorAsync(MonitorRequest r, CancellationToken ct) => throw new NotSupportedException();
-        public Task<int> PlayOnChannelAsync(PlayChannelRequest r, CancellationToken ct)
+        public async Task<int> PlayOnChannelAsync(PlayChannelRequest r, CancellationToken ct)
         {
             if (ThrowOnPlay is { } ex) throw ex;
+            if (PlayGate is { } gate) await gate(ct);
             Played.Add(r);
-            return Task.FromResult(2);
+            return 2;
         }
         public Task<RecordResult> RecordAsync(RecordRequest r, CancellationToken ct)
         {
@@ -494,7 +577,48 @@ public class AudioDevicesTests : BunitContext
 
     private sealed class MutableAudio(AudioState state) : IAudioStateSource
     {
+        private readonly object _lock = new();
+        private readonly List<Action> _listeners = [];
         public AudioState Current { get; set; } = state;
-        public Task<AudioState> ReadAsync(CancellationToken ct = default) => Task.FromResult(Current);
+        public int ReadCount { get; private set; }
+        public int WatchCount { get; private set; }
+        public int DisposedWatchCount { get; private set; }
+
+        public Task<AudioState> ReadAsync(CancellationToken ct = default)
+        {
+            ReadCount++;
+            return Task.FromResult(Current);
+        }
+
+        public IDisposable Watch(Action onChanged)
+        {
+            lock (_lock)
+            {
+                WatchCount++;
+                _listeners.Add(onChanged);
+            }
+            return new Sub(this, onChanged);
+        }
+
+        public void NotifyChanged()
+        {
+            Action[] copy;
+            lock (_lock) copy = _listeners.ToArray();
+            foreach (var l in copy) l();
+        }
+
+        private sealed class Sub(MutableAudio owner, Action cb) : IDisposable
+        {
+            private int _disposed;
+            public void Dispose()
+            {
+                if (Interlocked.Exchange(ref _disposed, 1) != 0) return;
+                lock (owner._lock)
+                {
+                    owner._listeners.Remove(cb);
+                    owner.DisposedWatchCount++;
+                }
+            }
+        }
     }
 }

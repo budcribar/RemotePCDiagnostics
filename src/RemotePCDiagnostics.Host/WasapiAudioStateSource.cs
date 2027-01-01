@@ -249,4 +249,67 @@ public sealed class WasapiAudioStateSource(ILogger? log = null, TimeSpan? probeT
     {
         try { return read(); } catch { return fallback; }
     }
+
+    /// <summary>Subscribes to Core Audio endpoint add/remove/state/default notifications. Dispose the returned handle to unregister.</summary>
+    public IDisposable Watch(Action onChanged)
+    {
+        ArgumentNullException.ThrowIfNull(onChanged);
+        MMDeviceEnumerator? enumerator = null;
+        MMDeviceNotificationClient? client = null;
+        try
+        {
+            enumerator = new MMDeviceEnumerator();
+            client = enumerator.CreateNotificationClient(useSynchronizationContext: false);
+            return new EndpointWatcher(enumerator, client, onChanged);
+        }
+        catch (Exception ex)
+        {
+            try { client?.Dispose(); } catch { }
+            try { enumerator?.Dispose(); } catch { }
+            Warn("endpoint watch failed: " + ex.Message);
+            return NoOpDisposable.Instance;
+        }
+    }
+
+    private sealed class EndpointWatcher : IDisposable
+    {
+        private readonly MMDeviceEnumerator _enumerator;
+        private readonly MMDeviceNotificationClient _client;
+        private readonly Action _onChanged;
+        private int _disposed;
+
+        public EndpointWatcher(MMDeviceEnumerator enumerator, MMDeviceNotificationClient client, Action onChanged)
+        {
+            _enumerator = enumerator;
+            _client = client;
+            _onChanged = onChanged;
+            _client.DeviceAdded += OnNotify;
+            _client.DeviceRemoved += OnNotify;
+            _client.DeviceStateChanged += OnNotify;
+            _client.DefaultDeviceChanged += OnNotify;
+        }
+
+        private void OnNotify(object? sender, EventArgs e)
+        {
+            if (Volatile.Read(ref _disposed) != 0) return;
+            try { _onChanged(); } catch { }
+        }
+
+        public void Dispose()
+        {
+            if (Interlocked.Exchange(ref _disposed, 1) != 0) return;
+            _client.DeviceAdded -= OnNotify;
+            _client.DeviceRemoved -= OnNotify;
+            _client.DeviceStateChanged -= OnNotify;
+            _client.DefaultDeviceChanged -= OnNotify;
+            try { _client.Dispose(); } catch { }
+            try { _enumerator.Dispose(); } catch { }
+        }
+    }
+
+    private sealed class NoOpDisposable : IDisposable
+    {
+        public static readonly NoOpDisposable Instance = new();
+        public void Dispose() { }
+    }
 }

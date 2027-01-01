@@ -110,6 +110,18 @@ public sealed record AudioState(IReadOnlyList<AudioEndpointInfo> Endpoints, IRea
 public interface IAudioStateSource
 {
     Task<AudioState> ReadAsync(CancellationToken ct = default);
+
+    /// <summary>
+    /// Calls <paramref name="onChanged"/> when audio endpoints are added, removed, change state (plugged/unplugged, enabled/disabled),
+    /// or change default. Dispose the returned handle to stop watching. No-op when live notifications aren't supported.
+    /// </summary>
+    IDisposable Watch(Action onChanged) => AudioNoOpWatch.Instance;
+}
+
+internal sealed class AudioNoOpWatch : IDisposable
+{
+    public static readonly AudioNoOpWatch Instance = new();
+    public void Dispose() { }
 }
 
 /// <summary>No Core Audio (CI, non-Windows).</summary>

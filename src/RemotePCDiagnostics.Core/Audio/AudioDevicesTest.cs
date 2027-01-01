@@ -285,4 +285,8 @@ public interface IAudioDevicesTestModule : IAudioTestModule
     DiagnosticResult Reset();
     /// <summary>Seeds the module's in-memory device list from a result restored into <see cref="ResultStore"/> across restarts.</summary>
     void Restore(AudioDevicesReport report) { }
+    /// <summary>Watches for audio devices being plugged in, unplugged, enabled, or disabled. Dispose to stop.</summary>
+    IDisposable WatchDevices(Action onChanged) => AudioNoOpWatch.Instance;
+    /// <summary>Re-reads the device list in place (keeping existing results) without entering a Running state.</summary>
+    Task<DiagnosticResult> RefreshDevicesAsync(CancellationToken cancellationToken = default) => RefreshAsync(null, cancellationToken);
 }
