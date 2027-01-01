@@ -995,6 +995,12 @@ field rpcd.agent.v1.ProcessUsageEntry.6 uint64 kernel_mode_time_100ns
 field rpcd.agent.v1.ProcessUsageEntry.7 uint64 user_mode_time_100ns
 field rpcd.agent.v1.ProcessUsageEntry.8 int32 handle_count
 field rpcd.agent.v1.ProcessUsageEntry.9 int32 thread_count
+field rpcd.agent.v1.PublishReportRequest.1 string payload_json
+field rpcd.agent.v1.PublishReportResponse.1 string outcome
+field rpcd.agent.v1.PublishReportResponse.2 optional string id
+field rpcd.agent.v1.PublishReportResponse.3 optional string url
+field rpcd.agent.v1.PublishReportResponse.4 optional string short_hash
+field rpcd.agent.v1.PublishReportResponse.5 optional string error
 field rpcd.agent.v1.ReadProblem.1 string field
 field rpcd.agent.v1.ReadProblem.2 string error
 field rpcd.agent.v1.ReadStateRequest.1 string name
@@ -1398,6 +1404,8 @@ message rpcd.agent.v1.PowerCfgRequest
 message rpcd.agent.v1.PowerSettingRequest
 message rpcd.agent.v1.PrepareMachineRequest
 message rpcd.agent.v1.ProcessUsageEntry
+message rpcd.agent.v1.PublishReportRequest
+message rpcd.agent.v1.PublishReportResponse
 message rpcd.agent.v1.ReadBatteryInfoRequest
 message rpcd.agent.v1.ReadBiosSettingsRequest
 message rpcd.agent.v1.ReadCrashInfoRequest
@@ -1524,6 +1532,7 @@ rpc rpcd.agent.v1.AgentControl/ManageSystemProtection(rpcd.agent.v1.SystemProtec
 rpc rpcd.agent.v1.AgentControl/ManageVendorDriver(rpcd.agent.v1.VendorDriverRequest) returns (stream rpcd.agent.v1.OperationUpdate)
 rpc rpcd.agent.v1.AgentControl/OptimizeVolumes(rpcd.agent.v1.OptimizeVolumesRequest) returns (stream rpcd.agent.v1.OperationUpdate)
 rpc rpcd.agent.v1.AgentControl/PrepareMachine(rpcd.agent.v1.PrepareMachineRequest) returns (rpcd.agent.v1.OperationOutcome)
+rpc rpcd.agent.v1.AgentControl/PublishReport(rpcd.agent.v1.PublishReportRequest) returns (rpcd.agent.v1.PublishReportResponse)
 rpc rpcd.agent.v1.AgentControl/QueryEventLog(rpcd.agent.v1.EventLogQueryRequest) returns (rpcd.agent.v1.OperationOutcome)
 rpc rpcd.agent.v1.AgentControl/ReadBatteryInfo(rpcd.agent.v1.ReadBatteryInfoRequest) returns (rpcd.agent.v1.BatteryInfoSnapshot)
 rpc rpcd.agent.v1.AgentControl/ReadBiosSettings(rpcd.agent.v1.ReadBiosSettingsRequest) returns (rpcd.agent.v1.BiosSettingsSnapshot)
