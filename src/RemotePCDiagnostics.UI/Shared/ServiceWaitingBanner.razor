@@ -1,7 +1,6 @@
 @using Microsoft.Extensions.DependencyInjection
 @using RemotePCDiagnostics.Core.Workflow
 @inject AppServices App
-@inject DiagnosticsService Diagnostics
 @inject NavigationManager Nav
 @inject IServiceProvider Services
 @implements IDisposable
@@ -18,7 +17,7 @@
 }
 @if (!onWorkflow && waitingFor is not null)
 {
-    var testName = TestNames.ForCertItem(waitingFor, Diagnostics.Catalog);
+    var testName = TestNames.ForCertItem(waitingFor, Services.GetService<DiagnosticsService>()?.Catalog);
     var target = BenchQaRunner.InteractivePageFor(waitingFor) ?? "workflow";
     var onInteractive = relative.StartsWith("interactive", StringComparison.OrdinalIgnoreCase);
     <section class="banner banner-warn service-waiting-banner" role="status" aria-live="polite" data-testid="service-waiting-banner" data-state="waiting" data-step="@waitingFor">
