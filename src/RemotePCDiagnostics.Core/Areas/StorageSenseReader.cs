@@ -21,7 +21,7 @@ public sealed record StorageSenseStatus(
         1 => "Every day",
         7 => "Every week",
         30 => "Every month",
-        0 or null => "During low free disk space (Windows default)",
+        0 or null => Localization.CoreText.L("Area.StorageSense.LowDiskDefault"),
         _ => $"Every {Cadence} days",
     };
 

@@ -48,7 +48,7 @@ public sealed class WindowsRecycleBinDeleter : IRecycleBinDeleter
     {
         if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
         {
-            error = "Recycle Bin deletion is only supported on Windows.";
+            error = Localization.CoreText.L("Area.Duplicates.WindowsOnlyRecycleBin");
             return false;
         }
 
@@ -425,14 +425,14 @@ public sealed class DuplicateFilesModule(
             "Duplicate File Sets",
             groups.Count > 0 ? AreaLevel.Neutral : AreaLevel.Ok,
             headline,
-            groups.Count > 0 ? "Deletions request moving files to the Recycle Bin where supported." : $"Files >= {HardwareInventory.FormatBytes(minSizeBytes)} checked.",
+            groups.Count > 0 ? Localization.CoreText.L("Area.Duplicates.RecycleBinMeta") : $"Files >= {HardwareInventory.FormatBytes(minSizeBytes)} checked.",
             cols,
             rows,
-            EmptyText: $"No duplicate files larger than {HardwareInventory.FormatBytes(minSizeBytes)} were found.",
+            EmptyText: Localization.CoreText.L("Area.Duplicates.NoneFoundLargerThan", HardwareInventory.FormatBytes(minSizeBytes)),
             Actions: cardActions));
 
         string summary = groups.Count > 0
-            ? $"Found {groups.Count} duplicate sets ({totalDuplicateFiles} extra copies, {HardwareInventory.FormatBytes(totalWastedBytes)} wasted space)"
+            ? Localization.CoreText.L("Area.Duplicates.FoundSummary", groups.Count, totalDuplicateFiles, HardwareInventory.FormatBytes(totalWastedBytes))
             : "No duplicate files found";
 
         return new AreaReport(cards, summary, DiagnosticStatus.Ok);
@@ -476,10 +476,14 @@ public sealed class DuplicateFilesModule(
     {
         if (removed == 0)
             return (false, firstError ?? "No duplicate files were deleted.", 0, 0);
-        var noun = removed == 1 ? "duplicate file" : "duplicate files";
+        var freed = HardwareInventory.FormatBytes(freedBytes);
         if (failed > 0)
-            return (true, $"Moved {removed} {noun} to the Recycle Bin ({HardwareInventory.FormatBytes(freedBytes)} freed); {failed} skipped ({firstError}).", freedBytes, removed);
-        return (true, $"Moved {removed} {noun} to the Recycle Bin ({HardwareInventory.FormatBytes(freedBytes)} freed).", freedBytes, removed);
+            return (true, removed == 1
+                ? Localization.CoreText.L("Area.Duplicates.MovedOnePartial", freed, failed, firstError)
+                : Localization.CoreText.L("Area.Duplicates.MovedManyPartial", removed, freed, failed, firstError), freedBytes, removed);
+        return (true, removed == 1
+            ? Localization.CoreText.L("Area.Duplicates.MovedOne", freed)
+            : Localization.CoreText.L("Area.Duplicates.MovedMany", removed, freed), freedBytes, removed);
     }
 
     /// <summary>
@@ -496,7 +500,7 @@ public sealed class DuplicateFilesModule(
 
         if (string.IsNullOrWhiteSpace(survivingPath))
         {
-            error = "Surviving duplicate file path is required for safety validation.";
+            error = Localization.CoreText.L("Area.Duplicates.SurvivingRequired");
             return false;
         }
 
@@ -507,19 +511,19 @@ public sealed class DuplicateFilesModule(
 
             if (string.Equals(fullTarget, fullSurviving, StringComparison.OrdinalIgnoreCase))
             {
-                error = "Target file and surviving duplicate cannot be the same file.";
+                error = Localization.CoreText.L("Area.Duplicates.SameFileError");
                 return false;
             }
 
             if (!File.Exists(fullTarget))
             {
-                error = "File to delete no longer exists.";
+                error = Localization.CoreText.L("Area.Duplicates.TargetMissing");
                 return false;
             }
 
             if (!File.Exists(fullSurviving))
             {
-                error = "Surviving duplicate file no longer exists; aborting deletion to preserve the only remaining copy.";
+                error = Localization.CoreText.L("Area.Duplicates.SurvivingMissing");
                 return false;
             }
 
@@ -528,7 +532,7 @@ public sealed class DuplicateFilesModule(
 
             if (targetInfo.Length != survivingInfo.Length)
             {
-                error = "File sizes no longer match; the target file may have changed since the scan.";
+                error = Localization.CoreText.L("Area.Duplicates.SizeMismatch");
                 return false;
             }
 
@@ -537,13 +541,13 @@ public sealed class DuplicateFilesModule(
 
             if (targetHash is null || survivingHash is null)
             {
-                error = "Could not compute cryptographic hashes to verify duplicate contents.";
+                error = Localization.CoreText.L("Area.Duplicates.HashFailed");
                 return false;
             }
 
             if (!string.Equals(targetHash, survivingHash, StringComparison.OrdinalIgnoreCase))
             {
-                error = "File contents no longer match the surviving copy; the target file may have been modified since the scan.";
+                error = Localization.CoreText.L("Area.Duplicates.ContentMismatch");
                 return false;
             }
 

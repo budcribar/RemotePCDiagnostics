@@ -66,7 +66,7 @@ public sealed record WifiRadioReading(IReadOnlyList<WifiRadioInterface> Interfac
     {
         if (string.IsNullOrWhiteSpace(json)) return Unavailable("No Wi-Fi reading.");
         try { return JsonSerializer.Deserialize<WifiRadioReading>(json, Json) ?? Unavailable("No Wi-Fi reading."); }
-        catch (JsonException ex) { return Unavailable($"The Wi-Fi reading couldn't be read: {ex.Message}"); }
+        catch (JsonException ex) { return Unavailable(Localization.CoreText.L("Area.WifiRadio.ParseError", ex.Message)); }
     }
 
     /// <summary>The reading with network names replaced by "Network 1", "Network 2"… (the same name gets the same number), for recordings.</summary>
@@ -143,7 +143,7 @@ public static class WifiRadio
         if (reading.NotAnswered)
             return [new(RadioCardId, "Wi-Fi radio", AreaLevel.Warning, "Windows didn't answer the Wi-Fi scan", "", [], [], Note: reading.Error ?? WifiRadioReading.NoAnswerText)];
         if (reading.Error is { } error && reading.Interfaces.Count == 0 && reading.ServiceRunning)
-            return [AreaCard.Failed(RadioCardId, "Wi-Fi radio", $"Couldn't read the Wi-Fi radio: {error}")];
+            return [AreaCard.Failed(RadioCardId, "Wi-Fi radio", Localization.CoreText.L("Area.WifiRadio.ReadError", error))];
         if (reading.Interfaces.Count == 0 && problems.Count == 0 && (reading.ServiceRunning || !hasWifiHardware))
             return [];
         return [BuildRadioCard(reading, problems), BuildScanCard(reading)];
@@ -155,7 +155,7 @@ public static class WifiRadio
         foreach (var p in problems)
             rows.Add(new(AreaLevel.Error, ["Driver problem", $"{p.Name}: Device Manager code {p.Code} ({DeviceProblemText(p.Code)})"]));
         if (!reading.ServiceRunning)
-            rows.Add(new(AreaLevel.Error, ["WLAN AutoConfig service", "Not running, so Windows can't use Wi-Fi"]));
+            rows.Add(new(AreaLevel.Error, ["WLAN AutoConfig service", Localization.CoreText.L("Area.WifiRadio.WlanSvcStopped")]));
         if (reading.AirplaneMode is { } airplane)
             rows.Add(new(airplane ? AreaLevel.Warning : AreaLevel.Ok, ["Airplane mode", airplane ? "On" : "Off"]));
         foreach (var i in reading.Interfaces)
@@ -172,7 +172,7 @@ public static class WifiRadio
             if (i.Supports5Ghz is { } dual)
                 rows.Add(new(dual ? AreaLevel.Ok : AreaLevel.Warning, [$"{name}Bands", dual ? "2.4 GHz and 5 GHz" : "2.4 GHz only"]));
             if (i.ScanRefused)
-                rows.Add(new(AreaLevel.Warning, [$"{name}Scanning", "Refused by Windows: turn on Location services and \"Let desktop apps access your location\""]));
+                rows.Add(new(AreaLevel.Warning, [$"{name}Scanning", Localization.CoreText.L("Area.WifiRadio.ScanRefusedRow")]));
         }
 
         var connected = reading.Interfaces.FirstOrDefault(i => i.IsConnected);
@@ -187,7 +187,7 @@ public static class WifiRadio
 
         var (level, headline) = RadioVerdict(reading, problems);
         var note = reading.Interfaces.Any(i => i.ScanRefused)
-            ? "Windows 11 24H2 and later only let apps list Wi-Fi networks when location access is on for desktop apps (Settings > Privacy & security > Location)."
+            ? Localization.CoreText.L("Area.WifiRadio.LocationNote24H2")
             : null;
         return new(RadioCardId, "Wi-Fi radio", level, headline,
             reading.Interfaces.Count == 0 ? "No Wi-Fi adapter is working" : string.Join(" · ", reading.Interfaces.Select(i => i.Description)),
@@ -200,15 +200,15 @@ public static class WifiRadio
 
     private static (AreaLevel, string) RadioVerdict(WifiRadioReading reading, IReadOnlyList<WifiDeviceProblem> problems)
     {
-        if (problems.Count > 0) return (AreaLevel.Error, $"Wi-Fi card has a driver problem (code {problems[0].Code})");
-        if (!reading.ServiceRunning) return (AreaLevel.Error, "The WLAN AutoConfig service isn't running");
+        if (problems.Count > 0) return (AreaLevel.Error, Localization.CoreText.L("Area.WifiRadio.DriverProblem", problems[0].Code));
+        if (!reading.ServiceRunning) return (AreaLevel.Error, Localization.CoreText.L("Area.WifiRadio.ServiceNotRunning"));
         if (reading.Interfaces.Count == 0) return (AreaLevel.Error, "No Wi-Fi adapter is working");
-        if (reading.Interfaces.All(i => i.HardwareOn == false)) return (AreaLevel.Error, "Wi-Fi radio is off by its hardware switch");
+        if (reading.Interfaces.All(i => i.HardwareOn == false)) return (AreaLevel.Error, Localization.CoreText.L("Area.WifiRadio.HardwareOff"));
         if (reading.AirplaneMode == true) return (AreaLevel.Warning, "Airplane mode is on");
-        if (reading.Interfaces.All(i => i.SoftwareOn == false)) return (AreaLevel.Warning, "Wi-Fi is turned off in Windows");
+        if (reading.Interfaces.All(i => i.SoftwareOn == false)) return (AreaLevel.Warning, Localization.CoreText.L("Area.WifiRadio.SoftwareOff"));
         if (reading.Interfaces.All(i => !i.RadioOn)) return (AreaLevel.Warning, "Wi-Fi radio is off");
         if (reading.Interfaces.Any(i => i.Supports5Ghz == false) && reading.Interfaces.All(i => i.Supports5Ghz != true))
-            return (AreaLevel.Warning, "Radio on · 2.4 GHz only");
+            return (AreaLevel.Warning, Localization.CoreText.L("Area.WifiRadio.On24Only"));
         return (AreaLevel.Ok, "Radio on");
     }
 
@@ -239,20 +239,20 @@ public static class WifiRadio
         if (on.Count == 0)
         {
             level = AreaLevel.Neutral;
-            headline = reading.Interfaces.Count == 0 ? "Not scanned: no working Wi-Fi adapter" : "Not scanned: the radio is off";
-            empty = "Turn the Wi-Fi radio on to scan for networks.";
+            headline = reading.Interfaces.Count == 0 ? Localization.CoreText.L("Area.WifiRadio.NotScannedNoAdapter") : Localization.CoreText.L("Area.WifiRadio.NotScannedRadioOff");
+            empty = Localization.CoreText.L("Area.WifiRadio.TurnRadioOnEmpty");
         }
         else if (on.All(i => i.ScanRefused))
         {
             level = AreaLevel.Warning;
-            headline = "Windows refused the Wi-Fi scan (location access)";
-            empty = "Windows lists Wi-Fi networks only to apps allowed to use location. Turn on location for this app in Settings > Privacy & security > Location (and \"Let desktop apps access your location\"), then run the check again.";
+            headline = Localization.CoreText.L("Area.WifiRadio.ScanRefusedHeadline");
+            empty = Localization.CoreText.L("Area.WifiRadio.ScanRefusedEmpty");
         }
         else if (networks.Count == 0)
         {
             level = AreaLevel.Error;
             headline = "No networks found";
-            empty = "The radio is on but saw no Wi-Fi network. If other devices nearby see networks, the Wi-Fi card or its antenna may be faulty.";
+            empty = Localization.CoreText.L("Area.WifiRadio.NoNetworksEmpty");
         }
         else
         {
@@ -262,12 +262,12 @@ public static class WifiRadio
         }
 
         var meta = strongest is { } strong && strong < WeakRssiDbm
-            ? $"The strongest network is weaker than {WeakRssiDbm} dBm: move closer to the router, or the antenna may be loose or damaged"
+            ? Localization.CoreText.L("Area.WifiRadio.StrongestWeakMeta", WeakRssiDbm)
             : crowding is { IsCrowded: true }
-                ? $"Channel {crowding.Channel} ({crowding.Band}) is crowded ({crowding.TotalInterferingNeighbors} nearby): {crowding.Suggestion}"
-                : "Fresh scan · strongest access point per network";
+                ? Localization.CoreText.L("Area.WifiRadio.ChannelCrowdedMeta", crowding.Channel, crowding.Band, crowding.TotalInterferingNeighbors, crowding.Suggestion)
+                : Localization.CoreText.L("Area.WifiRadio.FreshScanMeta");
         var baseNote = networks.Count > MaxNetworksShown
-            ? $"The {MaxNetworksShown} strongest of {networks.Count} networks are shown."
+            ? Localization.CoreText.L("Area.WifiRadio.TopNetworksShownNote", MaxNetworksShown, networks.Count)
             : Localization.CoreText.L("Wifi.SignalNote");
         var scanNote = crowding is { IsCrowded: true }
             ? $"{crowding.Suggestion}. {baseNote}"

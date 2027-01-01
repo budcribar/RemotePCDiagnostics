@@ -75,7 +75,7 @@ public static class ServiceProtection
         var stopped = s.IsStopped;
         // Start is allowed for a stopped protected service (it only brings Windows back to normal); never for drivers or disabled services.
         var canStart = stopped && !s.IsDisabled && !isDriver && !IsSelfComponent(s.Name);
-        return new(canStart, running && !locked, running && !locked, locked, collector ? "Manual-only: change startup type without stopping the collector" : locked ? ProtectedText : null);
+        return new(canStart, running && !locked, running && !locked, locked, collector ? Localization.CoreText.L("Area.ServiceControl.ManualOnlyCollector") : locked ? ProtectedText : null);
     }
 }
 
@@ -195,8 +195,8 @@ public sealed class ServiceActionService(IServiceControlBackend backend, ISessio
     private static string DescribeAction(string label, ServiceAction action) => action switch
     {
         ServiceAction.Start => $"Windows will start {label}.",
-        ServiceAction.Stop => $"Windows will stop {label}. Anything that relies on it may stop working until it is started again or the PC restarts.",
-        _ => $"Windows will stop {label} and then start it again. Anything that relies on it may pause briefly.",
+        ServiceAction.Stop => Localization.CoreText.L("Area.ServiceControl.DescribeStop", label),
+        _ => Localization.CoreText.L("Area.ServiceControl.DescribeRestart", label),
     };
 
     private static string? BuildDependentsWarning(IReadOnlyList<DependentService> deps, ServiceAction action)
@@ -204,14 +204,14 @@ public sealed class ServiceActionService(IServiceControlBackend backend, ISessio
         if (deps.Count == 0) return null;
         var names = string.Join(", ", deps.Select(d => d.Label));
         return action == ServiceAction.Stop
-            ? $"These running services depend on it and will also be stopped: {names}."
-            : $"These running services depend on it and will be stopped and started again: {names}.";
+            ? Localization.CoreText.L("Area.ServiceControl.DependentsStop", names)
+            : Localization.CoreText.L("Area.ServiceControl.DependentsRestart", names);
     }
 
     private static string BuildRefusalMessage(ServiceInfo s, ServiceControlOptions opts, ServiceAction action, bool forExecution = false)
     {
         if (Optimizations.MemorySuggestionEngine.IsVisualStudioCollector(s.Name))
-            return "Only changing the startup type to Manual is offered for the Visual Studio diagnostics collector.";
+            return Localization.CoreText.L("Area.ServiceControl.RefuseVsCollector");
         if (opts.IsProtected)
             return forExecution
                 ? $"{s.Label} is protected by Windows and can't be {Past(action)} from here."
@@ -307,7 +307,7 @@ public sealed class ServiceActionService(IServiceControlBackend backend, ISessio
         {
             Log($"{action} of '{s.Name}' cancelled during {step}");
             var leftStopped = stopped && step == "start";
-            return (new(false, $"Stopped waiting for {s.Label}. Windows may still finish the change in the background.", SafeState(s.Name)),
+            return (new(false, Localization.CoreText.L("Area.ServiceControl.StoppedWaiting", s.Label), SafeState(s.Name)),
                 leftStopped ? deps : [], leftStopped);
         }
         catch (Exception ex)
@@ -322,7 +322,7 @@ public sealed class ServiceActionService(IServiceControlBackend backend, ISessio
         if (await backend.WaitForStateAsync(s.Name, ServiceState.Stopped, Timeout, ct).ConfigureAwait(false))
             return null;
         LogWarn($"Timed out after {Timeout.TotalSeconds:0}s waiting for '{s.Name}' to stop");
-        return new(false, $"Couldn't {verb} {s.Label}: it didn't respond in time.", SafeState(s.Name));
+        return new(false, Localization.CoreText.L("Area.ServiceControl.Timeout", verb, s.Label), SafeState(s.Name));
     }
 
     private async Task<(ServiceActionResult Result, IReadOnlyList<DependentService> StoppedDeps, bool ParentStopped)?> StartAndRecoverDependentsAsync(

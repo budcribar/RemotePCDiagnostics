@@ -82,26 +82,26 @@ public static class ChargerReplug
     /// <summary>At or above this charge a battery that doesn't start charging is full, not faulty.</summary>
     public const int FullPercent = 95;
 
-    public const string PlugInPrompt = "Plug in the charger.";
-    public const string UnplugPrompt = "Unplug the charger now.";
-    public const string PlugBackPrompt = "Plug the charger back in now.";
-    public const string ChargingPrompt = "Checking that the battery starts charging…";
+    public static string PlugInPrompt => Localization.CoreText.L("Area.ChargerReplug.PlugInPrompt");
+    public static string UnplugPrompt => Localization.CoreText.L("Area.ChargerReplug.UnplugPrompt");
+    public static string PlugBackPrompt => Localization.CoreText.L("Area.ChargerReplug.PlugBackPrompt");
+    public static string ChargingPrompt => Localization.CoreText.L("Area.ChargerReplug.ChargingPrompt");
 
     public static (DiagnosticStatus Status, string Message) Outcome(ChargerReplugReport r) => r.Outcome switch
     {
         ReplugOutcome.Passed => (DiagnosticStatus.Ok, r.StartedCharging == true
-            ? "Passed: Windows saw the charger unplugged and plugged back in, and the battery started charging."
-            : "Passed: Windows saw the charger unplugged and plugged back in. The battery is full, so it didn't need to charge."),
+            ? Localization.CoreText.L("Area.ChargerReplug.PassedCharging")
+            : Localization.CoreText.L("Area.ChargerReplug.PassedFull")),
         ReplugOutcome.NotCharging => (DiagnosticStatus.Warning,
-            "Windows saw the charger unplugged and plugged back in, but the battery didn't start charging. A charge limit (such as HP Battery Health Manager or Lenovo Conservation mode) can do this; otherwise the charger or the charging circuit may be faulty."),
+            Localization.CoreText.L("Area.ChargerReplug.NotCharging")),
         ReplugOutcome.NeverPluggedIn => (DiagnosticStatus.Error,
-            $"The charger wasn't plugged in within {PlugInFirstWindow.TotalSeconds:0} seconds. If it was plugged in, the charger, its cable or the PC's charging port may be faulty."),
+            Localization.CoreText.L("Area.ChargerReplug.NeverPluggedIn", PlugInFirstWindow.TotalSeconds)),
         ReplugOutcome.UnplugNotSeen => (DiagnosticStatus.Error,
-            $"Windows didn't see the charger unplugged within {StepWindow.TotalSeconds:0} seconds. If it was unplugged, the PC isn't detecting the power source. Run the test again to retry."),
+            Localization.CoreText.L("Area.ChargerReplug.UnplugNotSeen", StepWindow.TotalSeconds)),
         ReplugOutcome.PlugNotSeen => (DiagnosticStatus.Error,
-            $"Windows didn't see the charger plugged back in within {StepWindow.TotalSeconds:0} seconds. If it was plugged in, the charger, its cable or the PC's charging port may be faulty."),
-        ReplugOutcome.NotReported => (DiagnosticStatus.Warning, "Not supported: Windows doesn't report the power source on this PC."),
-        _ => (DiagnosticStatus.Warning, "Not applicable: this PC has no battery, so it runs on wall power only."),
+            Localization.CoreText.L("Area.ChargerReplug.PlugNotSeen", StepWindow.TotalSeconds)),
+        ReplugOutcome.NotReported => (DiagnosticStatus.Warning, Localization.CoreText.L("Area.ChargerReplug.NotReported")),
+        _ => (DiagnosticStatus.Warning, Localization.CoreText.L("Area.ChargerReplug.NotApplicable")),
     };
 
     public static DiagnosticResult ToResult(ChargerReplugReport r)

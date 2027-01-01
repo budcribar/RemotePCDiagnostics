@@ -228,8 +228,8 @@ public static class NicAddress
         MacProblem.Missing => "No hardware address",
         MacProblem.AllZero => "All zeros",
         MacProblem.AllOnes => "All FF (blank memory)",
-        MacProblem.Multicast => "A group (multicast) address, which a card can't own",
-        MacProblem.Placeholder => "A default placeholder, not a real address",
+        MacProblem.Multicast => Localization.CoreText.L("Area.Nic.MacMulticast"),
+        MacProblem.Placeholder => Localization.CoreText.L("Area.Nic.MacPlaceholder"),
         _ => "Valid",
     };
 }
@@ -321,7 +321,7 @@ public static class NicHardware
         10 => "can't start",
         12 => "can't find enough free resources (a resource conflict)",
         14 => "needs a restart to work",
-        16 => "Windows can't identify all the resources it uses",
+        16 => Localization.CoreText.L("Area.Nic.Problem16"),
         18 => "drivers need to be reinstalled",
         19 => "its registry settings are damaged",
         21 => "is being removed",
@@ -331,13 +331,13 @@ public static class NicHardware
         29 => "is turned off because the firmware didn't give it the resources it needs",
         31 => "isn't working properly",
         32 => "its driver is turned off",
-        33 => "Windows can't work out which resources it needs",
-        34 => "Windows can't work out its settings",
+        33 => Localization.CoreText.L("Area.Nic.Problem33"),
+        34 => Localization.CoreText.L("Area.Nic.Problem34"),
         35 => "the firmware doesn't say how to configure its resources",
         36 => "asks for a PCI interrupt but is set up for an ISA one (an interrupt conflict)",
         37 => "its driver failed to start",
         39 => "its driver is missing or corrupted",
-        43 => "Windows stopped it because it reported problems",
+        43 => Localization.CoreText.L("Area.Nic.Problem43"),
         45 => "isn't connected",
         52 => "its driver isn't signed",
         _ => $"has a problem (code {code})",
@@ -361,7 +361,7 @@ public static class NicHardware
             .OrderBy(a => a.Medium == NicMedium.Ethernet ? 0 : 1).ThenBy(a => a.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
         if (adapters.Count == 0)
             return new AreaCard(CardId, "Adapter hardware", AreaLevel.Neutral, "No network card found", "", ["Adapter", "Check", "Result"], [],
-                EmptyText: "Windows lists no physical network adapter.");
+                EmptyText: Localization.CoreText.L("Area.Nic.NoPhysicalAdapter"));
 
         var rows = new List<AreaRow>();
         var problems = new List<string>();
@@ -399,7 +399,7 @@ public static class NicHardware
                             : null);
                 else if (snapshot.InterruptsRead && IsPci(device.DeviceId) && device.Interrupts.Count == 0)
                     Row(a, AreaLevel.Warning, "Interrupt", "No interrupt assigned",
-                        "A PCI network card needs an interrupt to tell Windows a frame arrived. Device Manager shows none for this one: check its Resources tab.");
+                        Localization.CoreText.L("Area.Nic.NoInterruptDetail"));
                 else
                     Row(a, AreaLevel.Ok, "Device status", device.Interrupts.Count > 0
                         ? $"Working · interrupt {string.Join(", ", device.Interrupts.Select(Irq))}"
@@ -412,7 +412,7 @@ public static class NicHardware
             {
                 unplugged.Add(a.Name);
                 Row(a, AreaLevel.Neutral, "Cable", "No cable plugged in",
-                    "Plug a network cable into this port and run the check again, or use the Ethernet port test on the Interactive tests page.");
+                    Localization.CoreText.L("Area.Nic.NoCableDetail"));
                 continue;
             }
             if (a.Connected is not true) continue;
@@ -426,7 +426,7 @@ public static class NicHardware
                 Row(a, slow ? AreaLevel.Warning : AreaLevel.Ok, "Link speed", slow ? $"{text} on a gigabit card" : text,
                     slow ? forced
                             ? Localization.CoreText.L("Nic.SpeedSettingSlow")
-                            : "The card can run at 1 Gbps or more but agreed a slower link. Usually the cable (a damaged pair, or an old Cat 5 one), the wall socket or the switch port: try another cable and port."
+                            : Localization.CoreText.L("Area.Nic.SlowLinkDetail")
                         : null);
             }
             if (a.FullDuplex is { } full)
@@ -442,7 +442,7 @@ public static class NicHardware
                     var pingLevel = p.Replies == p.Sent ? AreaLevel.Ok : own && p.Replies == 0 ? AreaLevel.Error : p.Replies == 0 ? AreaLevel.Neutral : AreaLevel.Warning;
                     Row(a, pingLevel, $"Ping {p.Target.ToLowerInvariant()}", $"{p.Address} · {p.Replies} of {p.Sent} replied",
                         own && p.Replies == 0 ? Localization.CoreText.L("Nic.OwnPingFailed")
-                        : !own && p.Replies == 0 ? "No reply. Some routers don't answer ping; compare with the Reachability card." : null);
+                        : !own && p.Replies == 0 ? Localization.CoreText.L("Area.Nic.RouterNoPingReply") : null);
                 }
             }
         }
@@ -451,13 +451,12 @@ public static class NicHardware
         var headline = problems.Count > 0 ? string.Join("; ", problems)
             : warnings.Count > 0 ? string.Join("; ", warnings)
             : unplugged.Count > 0 && adapters.All(a => a.Medium != NicMedium.Ethernet || a.Connected == false)
-                ? $"Hardware OK · plug a cable into {string.Join(", ", unplugged)} to test the wired link"
+                ? Localization.CoreText.L("Area.Nic.HardwareOkPlugCable", string.Join(", ", unplugged))
                 : "Hardware OK";
         var meta = $"{AreaModuleBase.Plural(adapters.Count, "adapter")}" + (snapshot.Devices is null ? " · Device Manager not read" : "")
                    + (pings is null ? "" : " · pings live");
         return new AreaCard(CardId, "Adapter hardware", level, headline, meta, ["Adapter", "Check", "Result"], rows,
-            Note: "The hardware address is the one burned into the card, not one software set. Link speed and duplex are what the card agreed with the switch. "
-                  + "To test a port with a loopback plug, or to wait while a cable is plugged in, use the Ethernet port test.",
+            Note: Localization.CoreText.L("Area.Nic.CardNote"),
             PreserveRowOrder: true)
         {
             OpenPage = adapters.Any(a => a.Medium == NicMedium.Ethernet) ? new AreaPageLink(EthernetTestPage, TestNames.ForModule(ModuleSlugs.EthernetPort)) : null,

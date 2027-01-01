@@ -247,7 +247,7 @@ public abstract class WindowsIntegrityModule(SystemCommandRunner commands) : Can
 
     internal static string ReadLogEvidence(string path, long? offset)
     {
-        if (offset is null) return "The log could not be read before the scan.";
+        if (offset is null) return Localization.CoreText.L("Area.Integrity.LogUnreadableBeforeScan");
         try
         {
             using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
@@ -263,7 +263,7 @@ public abstract class WindowsIntegrityModule(SystemCommandRunner commands) : Can
                 System.Text.RegularExpressions.Regex.IsMatch(line, @"(?i)\b(?:corrupt(?:ion|ed)?|missing|error|failed|HRESULT)\b", System.Text.RegularExpressions.RegexOptions.None, TimeSpan.FromSeconds(2))
                 && !line.Contains("No component store corruption", StringComparison.OrdinalIgnoreCase))
                 .Distinct().TakeLast(30).Select(line => line.Length > 500 ? line[..500] + "…" : line).ToList();
-            return findings.Count == 0 ? "No matching details in the log excerpt." : string.Join("\n", findings);
+            return findings.Count == 0 ? Localization.CoreText.L("Area.Integrity.NoMatchingLogDetails") : string.Join("\n", findings);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {

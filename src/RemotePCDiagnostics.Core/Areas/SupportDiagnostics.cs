@@ -75,7 +75,7 @@ public sealed class SupportDiagnostics(IProcessLauncher launcher, SystemCommandR
             {
                 using var client = new TcpClient();
                 await client.ConnectAsync(endpoint.Host, 445, timeoutToken).ConfigureAwait(false);
-                observations.Add(new(probe, "Server port reachable. Share access and credentials were not tested."));
+                observations.Add(new(probe, Localization.CoreText.L("Area.Support.PortReachable")));
             }
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested) { observations.Add(new(probe, "Timed out")); }
@@ -84,7 +84,7 @@ public sealed class SupportDiagnostics(IProcessLauncher launcher, SystemCommandR
             observations.Add(new(probe, ex.HttpRequestError == HttpRequestError.SecureConnectionError
                 ? Localization.CoreText.L("Support.SecureConnectionFailed") : "No HTTP response was received."));
         }
-        catch (SocketException) { observations.Add(new(probe, "Could not connect to the server port")); }
+        catch (SocketException) { observations.Add(new(probe, Localization.CoreText.L("Area.Support.PortUnreachable"))); }
     }
 
     private static async Task ProbeWebAsync(
@@ -96,7 +96,7 @@ public sealed class SupportDiagnostics(IProcessLauncher launcher, SystemCommandR
         if (includeClock)
         {
             var clock = uri.Scheme == "https" && response.Headers.Date is { } serverTime
-                ? $"This PC differs from the HTTPS response time by about {Math.Abs((DateTimeOffset.UtcNow - serverTime).TotalSeconds):0} seconds"
+                ? Localization.CoreText.L("Area.Support.ClockDiff", Math.Abs((DateTimeOffset.UtcNow - serverTime).TotalSeconds))
                 : "No HTTPS response time available";
             observations.Add(new("Clock comparison", clock));
         }
@@ -104,15 +104,15 @@ public sealed class SupportDiagnostics(IProcessLauncher launcher, SystemCommandR
 
     public static string DescribeHttp(HttpStatusCode status) => (int)status switch
     {
-        401 => "HTTP 401. Authentication required or rejected for this anonymous request.",
-        403 => "HTTP 403. The server denied this anonymous request.",
-        405 or 501 => $"HTTP {(int)status}. The server responded but does not support this probe.",
-        >= 200 and < 300 => $"HTTP {(int)status}. The endpoint responded to an anonymous request.",
-        >= 300 and < 400 => $"HTTP {(int)status}. The endpoint redirected the request.",
-        _ => $"HTTP {(int)status}. The server responded with an error."
+        401 => Localization.CoreText.L("Area.Support.Http401"),
+        403 => Localization.CoreText.L("Area.Support.Http403"),
+        405 or 501 => Localization.CoreText.L("Area.Support.HttpUnsupportedProbe", (int)status),
+        >= 200 and < 300 => Localization.CoreText.L("Area.Support.HttpOk", (int)status),
+        >= 300 and < 400 => Localization.CoreText.L("Area.Support.HttpRedirect", (int)status),
+        _ => Localization.CoreText.L("Area.Support.HttpError", (int)status)
     };
 
-    public const string ClockNotSyncedText = "Windows reports that the clock is not synchronized";
+    public static string ClockNotSyncedText => Localization.CoreText.L("Area.Support.ClockNotSynced");
 
     public async Task<IReadOnlyList<SupportObservation>> ReadWindowsSignInAsync(CancellationToken ct)
     {
@@ -128,7 +128,7 @@ public sealed class SupportDiagnostics(IProcessLauncher launcher, SystemCommandR
         {
             var rows = raw is null ? null : WindowsEventLog.Parse(raw, "Security");
             if (rows is not { Count: > 0 })
-                observations.Add(new("Recent Windows logon failures", rows is null ? "Security log unavailable" : "None recorded in the last 24 hours"));
+                observations.Add(new("Recent Windows logon failures", rows is null ? "Security log unavailable" : Localization.CoreText.L("Area.Support.NoLogonFailures24h")));
             else
                 observations.AddRange(rows.Select(e => new SupportObservation("Windows logon failure",
                     $"{WindowsEventLog.FormatTime(e.Time)} · status {Code(e, "Status")} · substatus {Code(e, "SubStatus")}")));
@@ -145,7 +145,7 @@ public sealed class SupportDiagnostics(IProcessLauncher launcher, SystemCommandR
             if (commands is not null)
             {
                 if (!commands.HasAdminRights)
-                    return (false, "Administrator rights (Agent) are required to synchronize the Windows clock.");
+                    return (false, Localization.CoreText.L("Area.Support.ClockSyncNeedsAdmin"));
                 var res = await commands.RunAdminToolAsync(SystemCommandRunner.SystemTool("w32tm.exe"), ["/resync", "/force"], ct).ConfigureAwait(false);
                 if (res is null)
                     return (false, "Couldn't run Windows time sync.");
@@ -212,11 +212,11 @@ public sealed class SupportDiagnostics(IProcessLauncher launcher, SystemCommandR
     public static string DescribeClock(string? output)
     {
         if (FieldAny(output, W32tmLeapKeys) is not { } indicator) return "Synchronization status unavailable";
-        if (indicator.StartsWith("3", StringComparison.Ordinal)) return "Windows reports that the clock is not synchronized";
+        if (indicator.StartsWith("3", StringComparison.Ordinal)) return ClockNotSyncedText;
         var offset = FieldAny(output, W32tmPhaseKeys);
         var token = offset?.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault()?.TrimEnd('s', 'S', '秒').Replace(',', '.');
         return token is not null && double.TryParse(token, NumberStyles.Float, CultureInfo.InvariantCulture, out var seconds) && double.IsFinite(seconds)
-            ? $"Last reported phase offset: {seconds:+0.000;-0.000;0.000} seconds"
+            ? Localization.CoreText.L("Area.Support.ClockPhaseOffset", seconds)
             : "No clock offset reported";
     }
 

@@ -6497,4 +6497,961 @@
   <data name="Opt.Wsl.Note" xml:space="preserve">
     <value>请勿在使用 Linux、Docker 或 AI 编程任务时执行此操作。</value>
   </data>
+  <data name="Area.Battery.ChargeForAnHour" xml:space="preserve">
+    <value>请充电 60 分钟后重新测试。</value>
+  </data>
+  <data name="Area.Battery.LetItCool" xml:space="preserve">
+    <value>电池过热无法测试：请冷却 20 分钟后重新测试。</value>
+  </data>
+  <data name="Area.Battery.Calibrate" xml:space="preserve">
+    <value>校准电池：充电至 100%，拔掉电源使用至低于 5%，然后不拔电源充至 100%，再重新测试。</value>
+  </data>
+  <data name="Area.Battery.DriverFailingAdvice" xml:space="preserve">
+    <value>Windows 电池驱动程序报告此电池即将故障。请备份数据并更换电池。</value>
+  </data>
+  <data name="Area.Battery.CriticalAtCharge" xml:space="preserve">
+    <value>电池在 {0}% 电量时报告严重状态</value>
+  </data>
+  <data name="Area.Battery.CriticalFailingCellAdvice" xml:space="preserve">
+    <value>在仍有电量时报告严重状态的电池通常存在电芯或控制器故障：请更换电池。</value>
+  </data>
+  <data name="Area.Battery.ChargingAndDischarging" xml:space="preserve">
+    <value>同时报告正在充电和正在放电</value>
+  </data>
+  <data name="Area.Battery.TooHotAdvice" xml:space="preserve">
+    <value>请关闭电脑并让其冷却。温度如此高的电池可能会鼓包：如果外壳鼓起或翘起，请立即停止使用。</value>
+  </data>
+  <data name="Area.Battery.TooColdAdvice" xml:space="preserve">
+    <value>请让电脑回暖至室温后再重新测试。</value>
+  </data>
+  <data name="Area.Battery.DeeplyDischarged" xml:space="preserve">
+    <value>深度放电：{0}（设计值 {1}）</value>
+  </data>
+  <data name="Area.Battery.DeeplyDischargedAdvice" xml:space="preserve">
+    <value>电池放电过度导致电压骤降。{0} 如果无法充电，请更换电池。</value>
+  </data>
+  <data name="Area.Battery.VoltageLow" xml:space="preserve">
+    <value>远低于设计值：{0} / {1}</value>
+  </data>
+  <data name="Area.Battery.VoltageLowAdvice" xml:space="preserve">
+    <value>仍有剩余电量但电池组电压如此之低表明电芯故障：请更换电池。</value>
+  </data>
+  <data name="Area.Battery.VoltageHigh" xml:space="preserve">
+    <value>超出设计范围：{0} / {1}</value>
+  </data>
+  <data name="Area.Battery.VoltageHighAdvice" xml:space="preserve">
+    <value>如果电脑或电池发烫，请拔掉充电器，并检查电池和充电器。</value>
+  </data>
+  <data name="Area.Battery.CapacityZero" xml:space="preserve">
+    <value>完全充电容量读数为 0 mWh</value>
+  </data>
+  <data name="Area.Battery.CapacityAboveDesign" xml:space="preserve">
+    <value>完全充电容量高于设计值：{0} / {1} mWh</value>
+  </data>
+  <data name="Area.Battery.ImpossibleStateAdvice" xml:space="preserve">
+    <value>电池控制器报告了互相矛盾的状态。请更新 BIOS 和电池驱动程序；如果问题持续，则电池或其控制器存在故障。</value>
+  </data>
+  <data name="Area.Battery.CorruptCapacityAdvice" xml:space="preserve">
+    <value>电池电量计中的容量数据已损坏。{0} 如果仍然异常，请更新 BIOS 或更换电池。</value>
+  </data>
+  <data name="Area.Battery.GaugeDisagrees" xml:space="preserve">
+    <value>Windows 显示 {0}%，但电池容量显示 {1}%</value>
+  </data>
+  <data name="Area.Battery.ChargingPercentGain" xml:space="preserve">
+    <value>正在充电：{2} 内从 {0}% 充至 {1}%</value>
+  </data>
+  <data name="Area.Battery.ChargingMwhGain" xml:space="preserve">
+    <value>正在充电：{2} 内从 {0} 充至 {1} mWh</value>
+  </data>
+  <data name="Area.Battery.NotCheckedNoCharge" xml:space="preserve">
+    <value>未检查：电池未报告其电量</value>
+  </data>
+  <data name="Area.Battery.HeldAtChargeLimit" xml:space="preserve">
+    <value>保持在 {0}% 充电上限（当前 {1}%）</value>
+  </data>
+  <data name="Area.Battery.HoldingWhilePluggedIn" xml:space="preserve">
+    <value>插电时维持在 {0}%（可能设置了充电上限）</value>
+  </data>
+  <data name="Area.Battery.HoldingAdvice" xml:space="preserve">
+    <value>已插电但在此电量下未充电。充电上限会导致此情况（如 Lenovo 养护模式、Dell 或 HP 电池设置、Windows 智能充电）；如未设置上限，请充电 60 分钟后重测。</value>
+  </data>
+  <data name="Area.Battery.NotChargingNotWatched" xml:space="preserve">
+    <value>在 {0}% 电量下未充电（未监测）</value>
+  </data>
+  <data name="Area.Battery.NotChargingStayed" xml:space="preserve">
+    <value>未充电：插电 {1} 后电量仍停留在 {0}%</value>
+  </data>
+  <data name="Area.Battery.NotChargingAdvice" xml:space="preserve">
+    <value>插电时电池未充入电量。请尝试其他插座和原厂充电器；如果仍无法充电，则电池或充电电路已故障。</value>
+  </data>
+  <data name="Area.Battery.PluggedInDischarging" xml:space="preserve">
+    <value>已插电，但电池正在放电</value>
+  </data>
+  <data name="Area.Battery.DrainingWhilePluggedInWatts" xml:space="preserve">
+    <value>插电时电池仍在耗电（{0:0.0} W）</value>
+  </data>
+  <data name="Area.Battery.DrainingWhilePluggedIn" xml:space="preserve">
+    <value>插电时电池仍在耗电</value>
+  </data>
+  <data name="Area.Battery.DrainingNote" xml:space="preserve">
+    <value>此电脑已插电，但电池仍在掉电。请检查充电器功率或 USB-C 扩展坞——功率不足的适配器会导致严重卡顿。</value>
+  </data>
+  <data name="Area.Battery.LowHealthNote" xml:space="preserve">
+    <value>健康度低于 70% 的电池储电量明显不如新电池，可能需要更换。</value>
+  </data>
+  <data name="Area.Charger.VirtualMachineMeta" xml:space="preserve">
+    <value>这是一台虚拟机，因此没有可测试的充电器</value>
+  </data>
+  <data name="Area.Charger.NoBatteryMeta" xml:space="preserve">
+    <value>此电脑没有电池，因此没有可测试的充电器</value>
+  </data>
+  <data name="Area.Charger.DrainingAt" xml:space="preserve">
+    <value>否，电池正在以 {0} 耗电</value>
+  </data>
+  <data name="Area.Charger.HeldBackTo" xml:space="preserve">
+    <value>插电时被限制在 {0}%</value>
+  </data>
+  <data name="Area.Charger.AdapterNotListed" xml:space="preserve">
+    <value>未列出（部分 USB-C 笔记本电脑无此项）</value>
+  </data>
+  <data name="Area.Charger.StateUnreadableMeta" xml:space="preserve">
+    <value>无法读取电池和电源状态</value>
+  </data>
+  <data name="Area.Charger.OnBatteryNote" xml:space="preserve">
+    <value>请插上充电器后重新运行检查，或在交互式测试中运行充电器插拔测试。</value>
+  </data>
+  <data name="Area.Charger.NotFunctioningNote" xml:space="preserve">
+    <value>设备管理器显示交流电源适配器存在问题。请重启电脑；如果问题仍在，请更新 BIOS 和芯片组驱动程序，然后尝试已知正常的充电器。</value>
+  </data>
+  <data name="Area.Charger.TooSmallMeta" xml:space="preserve">
+    <value>电脑在插电时仍由电池供电</value>
+  </data>
+  <data name="Area.Charger.TooSmallNote" xml:space="preserve">
+    <value>即使插着充电器电池仍在掉电，说明充电器（或 USB-C 扩展坞/线缆）供电不足。请使用符合电脑标签额定功率的原厂充电器。</value>
+  </data>
+  <data name="Area.Charger.BelowRequirementMeta" xml:space="preserve">
+    <value>使用此充电器时电脑降频运行</value>
+  </data>
+  <data name="Area.Charger.BelowRequirementNote" xml:space="preserve">
+    <value>插电时处理器性能受限。通常是因为充电器或 USB-C 扩展坞功率不足，也可能是过热导致。请尝试原厂充电器。</value>
+  </data>
+  <data name="Area.Charger.SlowChargerNote" xml:space="preserve">
+    <value>Windows 报告了慢速充电器。请使用支持 Power Delivery 且功率符合电脑标签要求的 USB-C 充电器和额定线缆。</value>
+  </data>
+  <data name="Area.Charger.DropoutsNote" xml:space="preserve">
+    <value>过去 7 天内充电器在 {0:0} 秒内断开又重连了 {1} 次。插头松动、线缆磨损或充电口老化会导致此问题。</value>
+  </data>
+  <data name="Area.Charger.UsbCIssueMeta" xml:space="preserve">
+    <value>Windows 报告 USB-C 充电存在问题</value>
+  </data>
+  <data name="Area.Charger.UsbCIssueNote" xml:space="preserve">
+    <value>设备管理器中的 USB-C 连接器管理器存在问题，可能导致无法通过 USB-C 充电。请从电脑制造商处更新芯片组和 USB-C (UCSI) 驱动程序。</value>
+  </data>
+  <data name="Area.ChargerReplug.PlugInPrompt" xml:space="preserve">
+    <value>请插上充电器。</value>
+  </data>
+  <data name="Area.ChargerReplug.UnplugPrompt" xml:space="preserve">
+    <value>请现在拔掉充电器。</value>
+  </data>
+  <data name="Area.ChargerReplug.PlugBackPrompt" xml:space="preserve">
+    <value>请现在重新插上充电器。</value>
+  </data>
+  <data name="Area.ChargerReplug.ChargingPrompt" xml:space="preserve">
+    <value>正在检查电池是否开始充电…</value>
+  </data>
+  <data name="Area.ChargerReplug.PassedCharging" xml:space="preserve">
+    <value>通过：Windows 检测到充电器拔出并重新插入，且电池已开始充电。</value>
+  </data>
+  <data name="Area.ChargerReplug.PassedFull" xml:space="preserve">
+    <value>通过：Windows 检测到充电器拔出并重新插入。电池已满，无需充电。</value>
+  </data>
+  <data name="Area.ChargerReplug.NotCharging" xml:space="preserve">
+    <value>Windows 检测到充电器拔出并重新插入，但电池未开始充电。充电上限（如 HP Battery Health Manager 或 Lenovo 养护模式）可能导致此现象；否则可能是充电器或充电电路故障。</value>
+  </data>
+  <data name="Area.ChargerReplug.NeverPluggedIn" xml:space="preserve">
+    <value>{0:0} 秒内未检测到插入充电器。如果已插入，则充电器、线缆或电脑充电口可能存在故障。</value>
+  </data>
+  <data name="Area.ChargerReplug.UnplugNotSeen" xml:space="preserve">
+    <value>{0:0} 秒内 Windows 未检测到拔出充电器。如果已拔出，说明电脑未检测到电源变化。请重新运行测试重试。</value>
+  </data>
+  <data name="Area.ChargerReplug.PlugNotSeen" xml:space="preserve">
+    <value>{0:0} 秒内 Windows 未检测到重新插入充电器。如果已插入，则充电器、线缆或电脑充电口可能存在故障。</value>
+  </data>
+  <data name="Area.ChargerReplug.NotReported" xml:space="preserve">
+    <value>不支持：Windows 在此电脑上未报告电源来源。</value>
+  </data>
+  <data name="Area.ChargerReplug.NotApplicable" xml:space="preserve">
+    <value>不适用：此电脑没有电池，仅使用市电供电。</value>
+  </data>
+  <data name="Area.Power.RangeError" xml:space="preserve">
+    <value>处理器状态必须在 0 到 100% 之间。</value>
+  </data>
+  <data name="Area.Power.PolicyLocked" xml:space="preserve">
+    <value>最大处理器状态受组策略锁定，无法更改。</value>
+  </data>
+  <data name="Area.Power.NotAvailable" xml:space="preserve">
+    <value>当前活动电源方案不支持最大处理器状态。</value>
+  </data>
+  <data name="Area.Power.WriteError" xml:space="preserve">
+    <value>无法更新最大处理器状态（Windows 错误 {0}）。</value>
+  </data>
+  <data name="Area.Power.SetSuccess" xml:space="preserve">
+    <value>已将接通电源时的最大处理器状态设置为 {0}%。</value>
+  </data>
+  <data name="Area.Power.AccessDenied" xml:space="preserve">
+    <value>Windows 拒绝修改当前活动电源方案的权限。{0}</value>
+  </data>
+  <data name="Area.Power.ActivationFailedRestored" xml:space="preserve">
+    <value>激活电源计划失败（错误 {0}）；已恢复原始设置（{1}%）。</value>
+  </data>
+  <data name="Area.Power.ActivationFailedPartial" xml:space="preserve">
+    <value>激活电源计划失败（错误 {0}），回滚后设置停留在 {1}%。</value>
+  </data>
+  <data name="Area.Bsod.DumpPathOnDisk" xml:space="preserve">
+    <value>转储路径：{0}（位于磁盘上）</value>
+  </data>
+  <data name="Area.Bsod.DumpPathMissing" xml:space="preserve">
+    <value>转储路径：{0}（不在转储清单中）</value>
+  </data>
+  <data name="Area.Bsod.EmptyBsods" xml:space="preserve">
+    <value>过去 {0} 天内未记录蓝屏崩溃。</value>
+  </data>
+  <data name="Area.Bsod.EmptyPower" xml:space="preserve">
+    <value>过去 {0} 天内的所有关机和重启均正常。</value>
+  </data>
+  <data name="Area.Bsod.PowerNote" xml:space="preserve">
+    <value>事件 41 发生在电脑断电、长按电源键强制关机，或在 Windows 写入崩溃日志前重置时。</value>
+  </data>
+  <data name="Area.Bsod.EmptyWhea" xml:space="preserve">
+    <value>过去 {0} 天内未记录 WHEA 硬件错误事件。</value>
+  </data>
+  <data name="Area.Bsod.EmptyDumps" xml:space="preserve">
+    <value>在 C:\Windows\Minidump 或 C:\Windows\MEMORY.DMP 中未找到转储文件。</value>
+  </data>
+  <data name="Area.Bsod.DumpsNote" xml:space="preserve">
+    <value>展开转储文件并选择“分析转储”以运行 Windows Debugging Tools。分析过程可能会从 Microsoft 下载公共符号。</value>
+  </data>
+  <data name="Area.Bsod.NoneSummary" xml:space="preserve">
+    <value>过去 {0} 天内无蓝屏或意外重启</value>
+  </data>
+  <data name="Area.CrashDump.InstallHint" xml:space="preserve">
+    <value>请安装 WinDbg (winget install Microsoft.WinDbg) 或 Windows SDK 中的 Debugging Tools for Windows，以进行完整的符号解析堆栈分析。</value>
+  </data>
+  <data name="Area.CrashDump.MissingOrInaccessible" xml:space="preserve">
+    <value>转储文件缺失或无法访问。</value>
+  </data>
+  <data name="Area.CrashDump.AdminRequired" xml:space="preserve">
+    <value>读取此转储文件需要管理员权限。请连接管理员代理或以管理员身份运行 Remote PC Diagnostics，然后重试。</value>
+  </data>
+  <data name="Area.CrashDump.DebuggerFailed" xml:space="preserve">
+    <value>调试器无法启动或未在三分钟内完成。</value>
+  </data>
+  <data name="Area.CrashDump.BugCheckParams" xml:space="preserve">
+    <value>BugCheck 参数：0x{0:x16}, 0x{1:x16}, 0x{2:x16}, 0x{3:x16}</value>
+  </data>
+  <data name="Area.Crashes.BsodReadFailed" xml:space="preserve">
+    <value>无法读取蓝屏和关机历史记录</value>
+  </data>
+  <data name="Area.Crashes.BsodReadFailedDetail" xml:space="preserve">
+    <value>无法在此电脑上读取蓝屏和关机历史记录。</value>
+  </data>
+  <data name="Area.Crashes.GraphicsReadFailed" xml:space="preserve">
+    <value>无法在此电脑上读取显卡驱动程序事件。</value>
+  </data>
+  <data name="Area.Crashes.CauseFailFast" xml:space="preserve">
+    <value>应用检测到问题后自行关闭</value>
+  </data>
+  <data name="Area.Crashes.NoAppCrashesSummary" xml:space="preserve">
+    <value>过去 {0} 天内无应用崩溃</value>
+  </data>
+  <data name="Area.Crashes.NoRecentWithOlder" xml:space="preserve">
+    <value>过去 {0} 天内无崩溃（另有 {1} 条更早记录）</value>
+  </data>
+  <data name="Area.Crashes.TimelineHeader" xml:space="preserve">
+    <value>历史时间线。附近事件仅按时间戳匹配。</value>
+  </data>
+  <data name="Area.Crashes.TimelineLimited" xml:space="preserve">
+    <value>时间线仅限最近 {0} 次事件。</value>
+  </data>
+  <data name="Area.Crashes.TimelineLatencyNote" xml:space="preserve">
+    <value>此查询未收集历史磁盘延迟和等待链测量数据。</value>
+  </data>
+  <data name="Area.Crashes.ServiceEventsTitle" xml:space="preserve">
+    <value>服务启动、依赖项和超时事件</value>
+  </data>
+  <data name="Area.Crashes.SomeLogsUnreadable" xml:space="preserve">
+    <value>部分事件日志无法读取。</value>
+  </data>
+  <data name="Area.Crashes.NoMatchingLogs" xml:space="preserve">
+    <value>在此时间窗口内未找到匹配的日志条目。</value>
+  </data>
+  <data name="Area.Crashes.QueryUnreadable" xml:space="preserve">
+    <value>无法读取此事件查询。</value>
+  </data>
+  <data name="Area.Crashes.NoUpdateEvents" xml:space="preserve">
+    <value>此时间窗口内无 Windows 更新或 MSI 安装程序事件。</value>
+  </data>
+  <data name="Area.Crashes.NearbyEventLine" xml:space="preserve">
+    <value>附近事件 · {0} · {1} {2} · {3}</value>
+  </data>
+  <data name="Area.Crashes.NoMatchingEvents" xml:space="preserve">
+    <value>此时间窗口内无匹配事件。</value>
+  </data>
+  <data name="Area.Crashes.MostCommonCause" xml:space="preserve">
+    <value>最常见原因：{0}（{2} 次崩溃中的 {1} 次）</value>
+  </data>
+  <data name="Area.Crashes.AppVersions" xml:space="preserve">
+    <value>应用版本：{0}</value>
+  </data>
+  <data name="Area.GpuCrash.Live117" xml:space="preserve">
+    <value>显示驱动程序停止响应（实时转储 0x117）</value>
+  </data>
+  <data name="Area.GpuCrash.Live141" xml:space="preserve">
+    <value>图形引擎停止响应（实时转储 0x141）</value>
+  </data>
+  <data name="Area.GpuCrash.Live1A1" xml:space="preserve">
+    <value>桌面停止响应（实时转储 0x1a1）</value>
+  </data>
+  <data name="Area.GpuCrash.LiveKernelDump" xml:space="preserve">
+    <value>图形卡死报告（实时内核转储）</value>
+  </data>
+  <data name="Area.GpuCrash.Empty" xml:space="preserve">
+    <value>过去 {0} 天内无显卡驱动重置或显卡蓝屏。</value>
+  </data>
+  <data name="Area.GpuCrash.StartedAfterUpdate" xml:space="preserve">
+    <value>重置始于 {0} 的显卡驱动程序更新之后。请在设备管理器中回滚驱动程序，或从 GPU 制造商处全新重新安装上一版本。</value>
+  </data>
+  <data name="Area.GpuCrash.StartedAfterUpdateVersion" xml:space="preserve">
+    <value>重置始于 {0}（版本 {1}）的显卡驱动程序更新之后。请在设备管理器中回滚驱动程序，或从 GPU 制造商处全新重新安装上一版本。</value>
+  </data>
+  <data name="Area.GpuCrash.ContinuedAcrossDrivers" xml:space="preserve">
+    <value>不同版本的显卡驱动程序均持续出现重置，这表明问题可能出在显卡硬件而非驱动程序。请运行 GPU 压力测试并留意 GPU 温度。</value>
+  </data>
+  <data name="Area.GpuCrash.BlueScreenNextStep" xml:space="preserve">
+    <value>显卡蓝屏意味着驱动程序无法恢复 GPU。请从 GPU 制造商处全新重新安装显卡驱动程序，然后运行 GPU 压力测试；如果测试失败或 GPU 过热，显卡很可能存在故障。</value>
+  </data>
+  <data name="Area.GpuCrash.RepeatedResetsNextStep" xml:space="preserve">
+    <value>同一驱动程序反复重置：请从 GPU 制造商处全新重新安装显卡驱动程序。如果重置继续，请运行 GPU 压力测试以检查显卡。</value>
+  </data>
+  <data name="Area.GpuCrash.FewResetsNextStep" xml:space="preserve">
+    <value>偶尔重置可能是某个游戏或应用引起的。如果持续发生，请全新重新安装显卡驱动程序，然后运行 GPU 压力测试。</value>
+  </data>
+  <data name="Area.DiskSpace.TargetMissing" xml:space="preserve">
+    <value>目标驱动器或文件夹“{0}”不存在。</value>
+  </data>
+  <data name="Area.DiskSpace.PreviousWindowsNote" xml:space="preserve">
+    <value>这是升级 Windows 后保留的旧版 Windows 安装，以便您回退。请在“磁盘健康与可用空间”页面的“可删除的缓存和残留文件”下使用“以前的 Windows 安装 (Windows.old)”将其移除：这将通过代理运行 Windows 自带的磁盘清理。请勿手动删除其中的文件。Windows 也会在升级约 10 天后自动删除它。</value>
+  </data>
+  <data name="Area.DiskSpace.TopFolderMeta" xml:space="preserve">
+    <value>最大文件夹：{0}（占用磁盘 {1}）</value>
+  </data>
+  <data name="Area.DiskSpace.NoFilesLargerThan" xml:space="preserve">
+    <value>未找到大于 {0} 的文件。</value>
+  </data>
+  <data name="Area.DriveHistory.FirstCheck" xml:space="preserve">
+    <value>此驱动器的首次健康检查记录</value>
+  </data>
+  <data name="Area.DriveHistory.DegradingReadWrite" xml:space="preserve">
+    <value>正在恶化：自 {2:MMM d, yyyy} 以来，读取错误增加 +{0}，写入错误增加 +{1}</value>
+  </data>
+  <data name="Area.DriveHistory.DegradingRead" xml:space="preserve">
+    <value>正在恶化：自 {1:MMM d, yyyy} 以来，未纠正的读取错误增加 +{0}</value>
+  </data>
+  <data name="Area.DriveHistory.DegradingWrite" xml:space="preserve">
+    <value>正在恶化：自 {1:MMM d, yyyy} 以来，未纠正的写入错误增加 +{0}</value>
+  </data>
+  <data name="Area.DriveHistory.DegradingStatus" xml:space="preserve">
+    <value>正在恶化：自 {1:MMM d, yyyy} 以来，Windows 报告的状态从“正常”降至 {0}</value>
+  </data>
+  <data name="Area.DriveHistory.WearIncreased" xml:space="preserve">
+    <value>自 {1:MMM d, yyyy} 以来磨损度增加了 {0}%</value>
+  </data>
+  <data name="Area.DriveHistory.Stable" xml:space="preserve">
+    <value>自 {1:MMM d, yyyy} 以来经过 {0} 次检查保持稳定</value>
+  </data>
+  <data name="Area.DriveHealth.FailingVerdict" xml:space="preserve">
+    <value>即将故障 – 请立即备份您的文件</value>
+  </data>
+  <data name="Area.DriveHealth.HddBootWarning" xml:space="preserve">
+    <value>Windows 安装在机械硬盘上。更换为固态硬盘 (SSD) 是最显著的提速方式。</value>
+  </data>
+  <data name="Area.DriveHealth.NoDrivesFound" xml:space="preserve">
+    <value>未找到可检查的驱动器。</value>
+  </data>
+  <data name="Area.DriveHealth.DegradingVerdict" xml:space="preserve">
+    <value>正在恶化 – 请检查错误并备份文件</value>
+  </data>
+  <data name="Area.DriveHealth.StorageSenseOnPolicy" xml:space="preserve">
+    <value>存储感知已开启（由策略管理）</value>
+  </data>
+  <data name="Area.DriveHealth.StorageSenseOffPolicy" xml:space="preserve">
+    <value>存储感知已关闭（由策略管理）</value>
+  </data>
+  <data name="Area.DriveHealth.StorageSenseOffMeta" xml:space="preserve">
+    <value>自动清理临时文件已关闭</value>
+  </data>
+  <data name="Area.DriveHealth.StorageSensePolicyNote" xml:space="preserve">
+    <value>存储感知由组策略控制，无法在此处更改。</value>
+  </data>
+  <data name="Area.StorageSense.LowDiskDefault" xml:space="preserve">
+    <value>磁盘可用空间不足时（Windows 默认）</value>
+  </data>
+  <data name="Area.Duplicates.WindowsOnlyRecycleBin" xml:space="preserve">
+    <value>仅在 Windows 上支持删除到回收站。</value>
+  </data>
+  <data name="Area.Duplicates.RecycleBinMeta" xml:space="preserve">
+    <value>在支持的情况下，删除操作会请求将文件移至回收站。</value>
+  </data>
+  <data name="Area.Duplicates.NoneFoundLargerThan" xml:space="preserve">
+    <value>未找到大于 {0} 的重复文件。</value>
+  </data>
+  <data name="Area.Duplicates.FoundSummary" xml:space="preserve">
+    <value>找到 {0} 组重复文件（{1} 个多余副本，浪费 {2} 空间）</value>
+  </data>
+  <data name="Area.Duplicates.MovedOne" xml:space="preserve">
+    <value>已将 1 个重复文件移至回收站（释放 {0}）。</value>
+  </data>
+  <data name="Area.Duplicates.MovedMany" xml:space="preserve">
+    <value>已将 {0} 个重复文件移至回收站（释放 {1}）。</value>
+  </data>
+  <data name="Area.Duplicates.MovedOnePartial" xml:space="preserve">
+    <value>已将 1 个重复文件移至回收站（释放 {0}）；跳过 {1} 个（{2}）。</value>
+  </data>
+  <data name="Area.Duplicates.MovedManyPartial" xml:space="preserve">
+    <value>已将 {0} 个重复文件移至回收站（释放 {1}）；跳过 {2} 个（{3}）。</value>
+  </data>
+  <data name="Area.Duplicates.SurvivingRequired" xml:space="preserve">
+    <value>安全验证需要保留副本的文件路径。</value>
+  </data>
+  <data name="Area.Duplicates.SameFileError" xml:space="preserve">
+    <value>目标文件和保留副本不能是同一个文件。</value>
+  </data>
+  <data name="Area.Duplicates.TargetMissing" xml:space="preserve">
+    <value>要删除的文件已不存在。</value>
+  </data>
+  <data name="Area.Duplicates.SurvivingMissing" xml:space="preserve">
+    <value>保留副本已不存在；为保护唯一剩余副本，已中止删除。</value>
+  </data>
+  <data name="Area.Duplicates.SizeMismatch" xml:space="preserve">
+    <value>文件大小不再匹配；目标文件在扫描后可能已被更改。</value>
+  </data>
+  <data name="Area.Duplicates.HashFailed" xml:space="preserve">
+    <value>无法计算加密哈希值以验证重复文件内容。</value>
+  </data>
+  <data name="Area.Duplicates.ContentMismatch" xml:space="preserve">
+    <value>文件内容不再与保留副本一致；目标文件在扫描后可能已被修改。</value>
+  </data>
+  <data name="Area.Dns.WebsiteLookups" xml:space="preserve">
+    <value>网站域名解析：当前 DNS ({0}) {1} · Cloudflare {2} · Google {3}。</value>
+  </data>
+  <data name="Area.Ethernet.NoPort" xml:space="preserve">
+    <value>此电脑上未找到有线网络接口。</value>
+  </data>
+  <data name="Area.Ethernet.NoLoopbackPlug" xml:space="preserve">
+    <value>{1:0} 分钟内未检测到任何设备插入 {0}。请插入环回插头后重新运行测试。如果已插入，则接口或插头未建立链路。</value>
+  </data>
+  <data name="Area.Ethernet.NoCable" xml:space="preserve">
+    <value>{1:0} 分钟内未检测到网线插入 {0}。请插入网线后重新运行测试。如果已插入，请更换网线和交换机端口。</value>
+  </data>
+  <data name="Area.Ethernet.LoopbackPassed" xml:space="preserve">
+    <value>{0} 环回测试通过：{1}。</value>
+  </data>
+  <data name="Area.Ethernet.LoopbackPassedSpeed" xml:space="preserve">
+    <value>{0}（{1}）环回测试通过：{2}。</value>
+  </data>
+  <data name="Area.Ethernet.LoopbackPartialLoss" xml:space="preserve">
+    <value>{0} 上有部分测试帧丢失：{1}。请重新插紧插头后再测；如果仍丢帧，则接口存在故障。</value>
+  </data>
+  <data name="Area.Ethernet.LoopbackNoReturn" xml:space="preserve">
+    <value>测试帧已从 {0} 发出但未返回（{1}）。接口接收端或插头存在故障：请更换插头以确认。</value>
+  </data>
+  <data name="Area.Nic.MacMulticast" xml:space="preserve">
+    <value>组播地址，网卡不能拥有此类地址</value>
+  </data>
+  <data name="Area.Nic.MacPlaceholder" xml:space="preserve">
+    <value>默认占位地址，而非真实地址</value>
+  </data>
+  <data name="Area.Nic.Problem16" xml:space="preserve">
+    <value>Windows 无法识别其使用的所有资源</value>
+  </data>
+  <data name="Area.Nic.Problem33" xml:space="preserve">
+    <value>Windows 无法确定其所需的资源</value>
+  </data>
+  <data name="Area.Nic.Problem34" xml:space="preserve">
+    <value>Windows 无法确定其设置</value>
+  </data>
+  <data name="Area.Nic.Problem43" xml:space="preserve">
+    <value>由于设备报告问题，Windows 已将其停止</value>
+  </data>
+  <data name="Area.Nic.NoPhysicalAdapter" xml:space="preserve">
+    <value>Windows 未列出任何物理网络适配器。</value>
+  </data>
+  <data name="Area.Nic.NoInterruptDetail" xml:space="preserve">
+    <value>PCI 网卡需要中断来通知 Windows 收到数据帧。设备管理器未显示其中断：请检查其“资源”选项卡。</value>
+  </data>
+  <data name="Area.Nic.NoCableDetail" xml:space="preserve">
+    <value>请将网线插入此接口并重新运行检查，或使用交互式测试页面中的以太网接口测试。</value>
+  </data>
+  <data name="Area.Nic.SlowLinkDetail" xml:space="preserve">
+    <value>该网卡支持 1 Gbps 或更高速率，但协商了较低的链路速度。通常是网线（线对损坏或旧款 Cat 5 网线）、墙壁插座或交换机端口问题：请更换网线和端口。</value>
+  </data>
+  <data name="Area.Nic.RouterNoPingReply" xml:space="preserve">
+    <value>无响应。部分路由器不响应 ping；请与“连通性”卡片对比。</value>
+  </data>
+  <data name="Area.Nic.HardwareOkPlugCable" xml:space="preserve">
+    <value>硬件正常 · 请将网线插入 {0} 以测试有线连接</value>
+  </data>
+  <data name="Area.Nic.CardNote" xml:space="preserve">
+    <value>硬件地址是固化在网卡中的地址，而非软件设置的地址。链路速度和双工模式是网卡与交换机协商的结果。如需使用环回插头测试接口或在插线时等待检测，请使用以太网接口测试。</value>
+  </data>
+  <data name="Area.WifiConfig.ReadFailed" xml:space="preserve">
+    <value>无法读取此电脑上的 Wi-Fi 和 IP 网络配置。</value>
+  </data>
+  <data name="Area.WifiConfig.ConnectedNoIp" xml:space="preserve">
+    <value>已连接，但无法读取 IP 详情</value>
+  </data>
+  <data name="Area.WifiConfig.LocationOffMeta" xml:space="preserve">
+    <value>Windows 隐藏了 Wi-Fi 网络详情</value>
+  </data>
+  <data name="Area.WifiConfig.LocationOffEmpty" xml:space="preserve">
+    <value>仅在开启位置服务时，Windows 才会显示 Wi-Fi 网络的名称和频段。如需查看，请在“设置 &gt; 隐私和安全性 &gt; 位置”中开启位置服务，然后重新运行检查。</value>
+  </data>
+  <data name="Area.WifiConfig.NoWifiMeta" xml:space="preserve">
+    <value>台式机 / 仅以太网或无线服务已停止</value>
+  </data>
+  <data name="Area.WifiConfig.SlowLinkNote" xml:space="preserve">
+    <value>Wi-Fi 链路速度低于大多数宽带套餐</value>
+  </data>
+  <data name="Area.WifiConfig.Prefer5Or6GhzNote" xml:space="preserve">
+    <value>当前连接在 2.4 GHz 频段，但同一网络在 5 或 6 GHz 频段也可见且此 Wi-Fi 网卡支持该频段。</value>
+  </data>
+  <data name="Area.WifiConfig.IpReadFailed" xml:space="preserve">
+    <value>无法读取 IP 和 DNS 配置。</value>
+  </data>
+  <data name="Area.WifiConfig.NoIpForConnected" xml:space="preserve">
+    <value>Windows 未返回已连接适配器的 IP 配置。</value>
+  </data>
+  <data name="Area.WifiConfig.NoAdaptersUp" xml:space="preserve">
+    <value>当前没有活动的网络适配器</value>
+  </data>
+  <data name="Area.WifiConfig.ProxyOnNote" xml:space="preserve">
+    <value>系统 HTTP 代理已开启（{0}）——如非预期设置，可能会阻止互联网访问。</value>
+  </data>
+  <data name="Area.WifiConfig.ProxyNoAddress" xml:space="preserve">
+    <value>未设置地址</value>
+  </data>
+  <data name="Area.WifiConfig.VpnActiveNote" xml:space="preserve">
+    <value>VPN / 隧道适配器处于活动状态：{0}（{1}）。</value>
+  </data>
+  <data name="Area.WifiConfig.UsePublicDnsAction" xml:space="preserve">
+    <value>使用 Cloudflare 和 Google DNS（{0:0} ms，当前 {1:0} ms）</value>
+  </data>
+  <data name="Area.WifiConnect.Passed" xml:space="preserve">
+    <value>通过：已在 {1:0.#} 秒内连接到 {0}。{2}{3}。{4}</value>
+  </data>
+  <data name="Area.WifiConnect.WeakSignal" xml:space="preserve">
+    <value>已连接到 {0}，但平均信号为 {1:0} dBm，弱于 {2} dBm。请靠近路由器；如果其他设备在此处信号良好，则天线可能松动或损坏。{3}</value>
+  </data>
+  <data name="Area.WifiConnect.InternetLoss" xml:space="preserve">
+    <value>已连接到 {0} 且路由器有响应，但互联网 ping 丢包率为 {1:0.#}%。Wi-Fi 本身正常；互联网连接或路由器上行链路存在丢包。{2}</value>
+  </data>
+  <data name="Area.WifiConnect.HighLoss" xml:space="preserve">
+    <value>已连接到 {0}，但 Wi-Fi 上的 ping 丢包率为 {1:0.#}%（超过 {2:0}%）。{3}。如果信号较强，则 Wi-Fi 网卡或其驱动程序可能存在故障。{4}</value>
+  </data>
+  <data name="Area.WifiConnect.CouldNotConnect" xml:space="preserve">
+    <value>{1:0} 秒内无法连接到 {0}。请检查密码；如果密码正确且其他设备可以连接，则 Wi-Fi 网卡或其驱动程序可能存在故障。{2}</value>
+  </data>
+  <data name="Area.WifiConnect.ConnectRefused" xml:space="preserve">
+    <value>Windows 拒绝连接到 {0}（WLAN 错误 {1}）。{2}</value>
+  </data>
+  <data name="Area.WifiConnect.NoAdapter" xml:space="preserve">
+    <value>不支持：没有开启无线的 Wi-Fi 适配器。请运行网络检查以查看原因。</value>
+  </data>
+  <data name="Area.WifiConnect.NoNetwork" xml:space="preserve">
+    <value>请选择要连接的网络：此电脑当前未连接 Wi-Fi。</value>
+  </data>
+  <data name="Area.WifiCrowding.Move24Or5" xml:space="preserve">
+    <value>将 2.4 GHz 网络切换至信道 1、6 或 11，或改用 5 GHz</value>
+  </data>
+  <data name="Area.WifiCrowding.Move24" xml:space="preserve">
+    <value>将 2.4 GHz 网络切换至信道 1、6 或 11</value>
+  </data>
+  <data name="Area.WifiCrowding.Switch5OrMove24" xml:space="preserve">
+    <value>切换至 5 GHz 或将 2.4 GHz 网络移至信道 {0}</value>
+  </data>
+  <data name="Area.WifiCrowding.Move24Channel" xml:space="preserve">
+    <value>将 2.4 GHz 网络移至信道 {0}</value>
+  </data>
+  <data name="Area.WifiCrowding.MoveBandLessCrowded" xml:space="preserve">
+    <value>将 {0} 网络移至较不拥挤的信道</value>
+  </data>
+  <data name="Area.WifiRadio.ParseError" xml:space="preserve">
+    <value>无法读取 Wi-Fi 读数：{0}</value>
+  </data>
+  <data name="Area.WifiRadio.ReadError" xml:space="preserve">
+    <value>无法读取 Wi-Fi 无线电状态：{0}</value>
+  </data>
+  <data name="Area.WifiRadio.WlanSvcStopped" xml:space="preserve">
+    <value>未运行，因此 Windows 无法使用 Wi-Fi</value>
+  </data>
+  <data name="Area.WifiRadio.ScanRefusedRow" xml:space="preserve">
+    <value>被 Windows 拒绝：请开启位置服务和“允许桌面应用访问你的位置”</value>
+  </data>
+  <data name="Area.WifiRadio.LocationNote24H2" xml:space="preserve">
+    <value>Windows 11 24H2 及更高版本仅在为桌面应用开启位置访问权限时允许应用列出 Wi-Fi 网络（设置 &gt; 隐私和安全性 &gt; 位置）。</value>
+  </data>
+  <data name="Area.WifiRadio.DriverProblem" xml:space="preserve">
+    <value>Wi-Fi 网卡存在驱动程序问题（代码 {0}）</value>
+  </data>
+  <data name="Area.WifiRadio.ServiceNotRunning" xml:space="preserve">
+    <value>WLAN AutoConfig 服务未运行</value>
+  </data>
+  <data name="Area.WifiRadio.HardwareOff" xml:space="preserve">
+    <value>Wi-Fi 无线电已被硬件开关关闭</value>
+  </data>
+  <data name="Area.WifiRadio.SoftwareOff" xml:space="preserve">
+    <value>Wi-Fi 在 Windows 中已关闭</value>
+  </data>
+  <data name="Area.WifiRadio.On24Only" xml:space="preserve">
+    <value>无线已开启 · 仅支持 2.4 GHz</value>
+  </data>
+  <data name="Area.WifiRadio.NotScannedNoAdapter" xml:space="preserve">
+    <value>未扫描：没有正常工作的 Wi-Fi 适配器</value>
+  </data>
+  <data name="Area.WifiRadio.NotScannedRadioOff" xml:space="preserve">
+    <value>未扫描：无线电已关闭</value>
+  </data>
+  <data name="Area.WifiRadio.TurnRadioOnEmpty" xml:space="preserve">
+    <value>请开启 Wi-Fi 无线电以扫描网络。</value>
+  </data>
+  <data name="Area.WifiRadio.ScanRefusedHeadline" xml:space="preserve">
+    <value>Windows 拒绝了 Wi-Fi 扫描（位置权限）</value>
+  </data>
+  <data name="Area.WifiRadio.ScanRefusedEmpty" xml:space="preserve">
+    <value>Windows 仅向拥有位置权限的应用列出 Wi-Fi 网络。请在“设置 &gt; 隐私和安全性 &gt; 位置”中为本应用开启位置权限（以及“允许桌面应用访问你的位置”），然后重新运行检查。</value>
+  </data>
+  <data name="Area.WifiRadio.NoNetworksEmpty" xml:space="preserve">
+    <value>无线已开启但未发现任何 Wi-Fi 网络。如果附近其他设备可以看到网络，则 Wi-Fi 网卡或其天线可能存在故障。</value>
+  </data>
+  <data name="Area.WifiRadio.StrongestWeakMeta" xml:space="preserve">
+    <value>最强网络信号弱于 {0} dBm：请靠近路由器，或天线可能松动或损坏</value>
+  </data>
+  <data name="Area.WifiRadio.ChannelCrowdedMeta" xml:space="preserve">
+    <value>信道 {0}（{1}）较拥挤（附近 {2} 个）：{3}</value>
+  </data>
+  <data name="Area.WifiRadio.FreshScanMeta" xml:space="preserve">
+    <value>实时扫描 · 每个网络显示信号最强的接入点</value>
+  </data>
+  <data name="Area.WifiRadio.TopNetworksShownNote" xml:space="preserve">
+    <value>共发现 {1} 个网络，仅显示信号最强的 {0} 个。</value>
+  </data>
+  <data name="Area.WlanApi.WindowsOnly" xml:space="preserve">
+    <value>仅在 Windows 上支持读取 Wi-Fi 信息。</value>
+  </data>
+  <data name="Area.Updates.HResultInstaller" xml:space="preserve">
+    <value>安装程序错误（通常与 WinRE 分区或 .NET 有关）</value>
+  </data>
+  <data name="Area.Updates.HResultServicing" xml:space="preserve">
+    <value>服务或组件存储错误（请尝试 DISM / SFC）</value>
+  </data>
+  <data name="Area.Updates.HResultRestartOrInterrupted" xml:space="preserve">
+    <value>需要重启或更新服务已中断</value>
+  </data>
+  <data name="Area.Updates.HResultNetwork" xml:space="preserve">
+    <value>无法访问网络或 Windows 更新服务器</value>
+  </data>
+  <data name="Area.Updates.HResultAppRunning" xml:space="preserve">
+    <value>应用或框架正在运行——请关闭或重启后重试</value>
+  </data>
+  <data name="Area.Updates.HResultFileInUse" xml:space="preserve">
+    <value>文件正被正在运行的应用占用——请关闭或重启后重试</value>
+  </data>
+  <data name="Area.Updates.HResultAnotherInstall" xml:space="preserve">
+    <value>另一项安装正在进行中</value>
+  </data>
+  <data name="Area.Updates.CouldNotAskEmpty" xml:space="preserve">
+    <value>无法向 Windows 查询等待安装的更新。请使用“检查并安装”向 Windows 更新查询。</value>
+  </data>
+  <data name="Area.Updates.NothingWaitingEmpty" xml:space="preserve">
+    <value>Windows 未列出等待中的更新。“检查并安装”会向 Windows 更新检查是否有新更新。</value>
+  </data>
+  <data name="Area.Updates.CheckedOnlineNote" xml:space="preserve">
+    <value>已在 {0} 在线检查 Windows 更新。</value>
+  </data>
+  <data name="Area.Updates.FromLastCheckNote" xml:space="preserve">
+    <value>来自 Windows 上次与 Windows 更新的检查结果。“检查并安装”会重新在线检查。</value>
+  </data>
+  <data name="Area.Updates.RestartToFinishDrivers" xml:space="preserve">
+    <value>请重启 Windows 以完成已安装驱动程序的生效</value>
+  </data>
+  <data name="Area.Updates.CheckedOnlineWu" xml:space="preserve">
+    <value>已在 {0} 通过 Windows 更新在线检查</value>
+  </data>
+  <data name="Area.Updates.CheckedOnlineWuAndVendor" xml:space="preserve">
+    <value>已在 {1} 通过 Windows 更新和 {0} 在线检查</value>
+  </data>
+  <data name="Area.Updates.CheckedWuAndVendor" xml:space="preserve">
+    <value>已通过 Windows 更新和 {0} 检查</value>
+  </data>
+  <data name="Area.Updates.WuCouldNotAskNote" xml:space="preserve">
+    <value>无法查询 Windows 更新：“检查并安装”会重新在线检查。</value>
+  </data>
+  <data name="Area.Updates.WuLastCheckNote" xml:space="preserve">
+    <value>Windows 更新：来自 Windows 上次检查结果。“检查并安装”会重新在线检查。</value>
+  </data>
+  <data name="Area.Updates.NoNewerDriverEither" xml:space="preserve">
+    <value>Windows 更新和 {0} 均未列出更新的驱动程序。“检查并安装”会再次向 Windows 更新查询。</value>
+  </data>
+  <data name="Area.Updates.NoAnswerEither" xml:space="preserve">
+    <value>Windows 更新和 {0} 均未返回关于新驱动程序的响应。“检查并安装”会再次向 Windows 更新查询。</value>
+  </data>
+  <data name="Area.Updates.NoWuVendorFailed" xml:space="preserve">
+    <value>Windows 更新未列出新驱动程序，但无法检查 {0}。“检查并安装”会再次向 Windows 更新查询。</value>
+  </data>
+  <data name="Area.Updates.AlreadyCurrentUses" xml:space="preserve">
+    <value>已是最新：设备正在使用 {0}</value>
+  </data>
+  <data name="Area.Updates.PartlyApplied" xml:space="preserve">
+    <value>部分应用 · 设备驱动：{0} · {1} 软件包：{2}</value>
+  </data>
+  <data name="Area.Updates.DeviceDriverAndPackage" xml:space="preserve">
+    <value>设备驱动：{0} · {1} 软件包：{2}</value>
+  </data>
+  <data name="Area.Updates.WuAlsoOffersDriver" xml:space="preserve">
+    <value>Windows 更新也为此设备提供了驱动程序——请先安装 Windows 更新的版本，然后再检查。</value>
+  </data>
+  <data name="Area.Updates.PendingFileOpsNoNew" xml:space="preserve">
+    <value>没有需要下载的新更新 · 请重启以完成挂起的文件操作</value>
+  </data>
+  <data name="Area.Updates.PendingFileOpsWaiting" xml:space="preserve">
+    <value>Windows 有挂起的文件操作正在等待重启</value>
+  </data>
+  <data name="Area.Updates.WaitingForRestart" xml:space="preserve">
+    <value>Windows 正在等待重启以完成更新安装{0}</value>
+  </data>
+  <data name="Area.Updates.InstallOneOrAll" xml:space="preserve">
+    <value>可逐个安装，或全部一起安装</value>
+  </data>
+  <data name="Area.Updates.AsOfLastCheck" xml:space="preserve">
+    <value>截至 Windows 上次向 Windows 更新检查时</value>
+  </data>
+  <data name="Area.Updates.FailedAttemptsDetail" xml:space="preserve">
+    <value>失败次数（过去 {0} 天）：{1}</value>
+  </data>
+  <data name="Area.Updates.FailedHistoryBlockingNote" xml:space="preserve">
+    <value>来自过去 {0} 天的 Windows 更新历史记录。当前正在运行：{1} —— 在重试前关闭这些应用可能有助于更新完成。</value>
+  </data>
+  <data name="Area.Updates.FailedHistoryNote" xml:space="preserve">
+    <value>来自过去 {0} 天的 Windows 更新历史记录。后续已成功安装的更新不会显示。</value>
+  </data>
+  <data name="Area.Integrity.LogUnreadableBeforeScan" xml:space="preserve">
+    <value>扫描前无法读取日志。</value>
+  </data>
+  <data name="Area.Integrity.NoMatchingLogDetails" xml:space="preserve">
+    <value>日志摘录中没有匹配的详细信息。</value>
+  </data>
+  <data name="Area.Repair.CombinedTitle" xml:space="preserve">
+    <value>修复系统文件 (DISM RestoreHealth + SFC /scannow)</value>
+  </data>
+  <data name="Area.Repair.ImageTitle" xml:space="preserve">
+    <value>从 Windows 映像修复 Windows 组件存储</value>
+  </data>
+  <data name="Area.Repair.DismNoExitCode" xml:space="preserve">
+    <value>DISM 未完成（无退出代码）。{0}</value>
+  </data>
+  <data name="Area.Repair.DismAnalyzeFailed" xml:space="preserve">
+    <value>DISM 无法分析组件存储（退出代码 {0}）。</value>
+  </data>
+  <data name="Area.Repair.CleanupPendingRestart" xml:space="preserve">
+    <value>Windows 正在等待重启以完成早期的更新或修复 (0x800F0806)。请重启电脑后再重新清理。</value>
+  </data>
+  <data name="Area.Repair.DismCleanupFailed" xml:space="preserve">
+    <value>DISM 无法清理组件存储（退出代码 {0}）。请查看输出。</value>
+  </data>
+  <data name="Area.Repair.DismNoFailedPackage" xml:space="preserve">
+    <value>DISM 摘录未指明具体的失败软件包。请查看日志摘录了解上下文。</value>
+  </data>
+  <data name="Area.Repair.MissingPayloadPackage" xml:space="preserve">
+    <value>缺少软件包的修复负载：{0}</value>
+  </data>
+  <data name="Area.Repair.DownloadFailed0906" xml:space="preserve">
+    <value>Windows 无法下载修复文件 (0x800f0906)。请检查网络连接以及能否访问 Windows 更新，然后重试。</value>
+  </data>
+  <data name="Area.Repair.SourcePathMissing" xml:space="preserve">
+    <value>Windows 找不到指定的修复文件或路径 (0x80070002/0x80070003)。请检查修复源路径是否有效且可访问。</value>
+  </data>
+  <data name="Area.Repair.DismFailedWithSummary" xml:space="preserve">
+    <value>DISM 无法修复组件存储（退出代码 {0}）：{1}</value>
+  </data>
+  <data name="Area.Repair.DismFailedSeeLog" xml:space="preserve">
+    <value>DISM 无法修复组件存储（退出代码 {0}）。{1} 请查看 DISM 日志摘录。</value>
+  </data>
+  <data name="Area.Repair.SfcPendingRestart" xml:space="preserve">
+    <value>系统修复正在等待重启；重启后将再次运行 SFC。</value>
+  </data>
+  <data name="Area.Repair.SfcNoExitCode" xml:space="preserve">
+    <value>SFC 未完成（无退出代码）。{0}</value>
+  </data>
+  <data name="Area.Repair.CombinedDismFailed" xml:space="preserve">
+    <value>DISM RestoreHealth 失败（未运行 SFC）：{0}</value>
+  </data>
+  <data name="Area.Repair.ProgressAnalyze" xml:space="preserve">
+    <value>正在分析 Windows 组件存储。这可能需要几分钟。</value>
+  </data>
+  <data name="Area.Repair.ProgressCleanup" xml:space="preserve">
+    <value>正在清理 Windows 组件存储。这可能需要 10–30 分钟。</value>
+  </data>
+  <data name="Area.Repair.ProgressSfc" xml:space="preserve">
+    <value>正在修复受保护的系统文件。这可能需要 10–20 分钟。</value>
+  </data>
+  <data name="Area.Repair.ProgressRestore" xml:space="preserve">
+    <value>正在修复 Windows 组件存储。这可能需要 10–30 分钟。</value>
+  </data>
+  <data name="Area.Repair.RestartRequested" xml:space="preserve">
+    <value>Windows 请求重启以完成操作。</value>
+  </data>
+  <data name="Area.Repair.ImageNotWimOrEsd" xml:space="preserve">
+    <value>该 Windows 映像路径不是此应用可用的 .wim 或 .esd 文件。</value>
+  </data>
+  <data name="Area.Repair.ImageMissing" xml:space="preserve">
+    <value>Windows 映像已不存在。请重新挂载 Windows ISO，重新运行检查，然后再进行修复。</value>
+  </data>
+  <data name="Area.Repair.EditionUnreadable" xml:space="preserve">
+    <value>无法读取此电脑的 Windows 版本。{0}</value>
+  </data>
+  <data name="Area.Repair.ImageUnreadable" xml:space="preserve">
+    <value>无法读取 Windows 映像。它可能已损坏，或不是 Windows 安装映像。</value>
+  </data>
+  <data name="Area.Repair.ImageEditionMismatch" xml:space="preserve">
+    <value>该 Windows 映像不包含 {0} 版本（包含：{1}）。请使用与此电脑相同版本和发行版的映像。</value>
+  </data>
+  <data name="Area.Repair.ImageNoneReadable" xml:space="preserve">
+    <value>均无法读取</value>
+  </data>
+  <data name="Area.Restart.NoticeSetAside" xml:space="preserve">
+    <value>本次重启已暂时关闭 Windows 登录提示，登录后将恢复。{0}</value>
+  </data>
+  <data name="Area.Restart.MustPressOk" xml:space="preserve">
+    <value>重启后必须有人在电脑前按“确定”：Windows 会显示登录提示，在此之前不会自动登录。</value>
+  </data>
+  <data name="Area.Restart.AutoSignIn" xml:space="preserve">
+    <value>Windows 已设置为每次重启后自动登录。</value>
+  </data>
+  <data name="Area.Restart.RefusedSignBackIn" xml:space="preserve">
+    <value>重启后必须有人在电脑前登录：Windows 拒绝了自动重新登录的重启{0}，因此本次为普通重启。</value>
+  </data>
+  <data name="Area.Restart.SignBackInOff" xml:space="preserve">
+    <value>重启后必须有人在电脑前登录：Windows 中已关闭重启后自动重新登录功能。</value>
+  </data>
+  <data name="Area.Restart.AskedToSignBackIn" xml:space="preserve">
+    <value>已请求 Windows 自动重新登录同一用户。如果电脑仍停留在登录界面，则需要有人在现场登录。</value>
+  </data>
+  <data name="Area.ServiceControl.ManualOnlyCollector" xml:space="preserve">
+    <value>仅限手动：更改启动类型而不停止收集器</value>
+  </data>
+  <data name="Area.ServiceControl.DescribeStop" xml:space="preserve">
+    <value>Windows 将停止 {0}。依赖它的功能可能会停止工作，直到重新启动该服务或重启电脑。</value>
+  </data>
+  <data name="Area.ServiceControl.DescribeRestart" xml:space="preserve">
+    <value>Windows 将先停止 {0} 再重新启动它。依赖它的功能可能会短暂暂停。</value>
+  </data>
+  <data name="Area.ServiceControl.DependentsStop" xml:space="preserve">
+    <value>以下正在运行的服务依赖于它，也将一并停止：{0}。</value>
+  </data>
+  <data name="Area.ServiceControl.DependentsRestart" xml:space="preserve">
+    <value>以下正在运行的服务依赖于它，将先停止再重新启动：{0}。</value>
+  </data>
+  <data name="Area.ServiceControl.RefuseVsCollector" xml:space="preserve">
+    <value>对于 Visual Studio 诊断收集器，仅提供将启动类型更改为“手动”。</value>
+  </data>
+  <data name="Area.ServiceControl.StoppedWaiting" xml:space="preserve">
+    <value>已停止等待 {0}。Windows 仍可能在后台完成更改。</value>
+  </data>
+  <data name="Area.ServiceControl.Timeout" xml:space="preserve">
+    <value>无法对 {1} 执行 {0}：未在规定时间内响应。</value>
+  </data>
+  <data name="Area.Services.NoneFound" xml:space="preserve">
+    <value>此电脑上未找到任何服务。</value>
+  </data>
+  <data name="Area.Services.StoppedAutoNote" xml:space="preserve">
+    <value>这些服务设置为自动启动。部分服务仅在需要时运行或在完成任务后停止，因此有少量处于停止状态属于正常现象。</value>
+  </data>
+  <data name="Area.Support.PortReachable" xml:space="preserve">
+    <value>服务器端口可达。未测试共享访问权限和凭据。</value>
+  </data>
+  <data name="Area.Support.PortUnreachable" xml:space="preserve">
+    <value>无法连接到服务器端口</value>
+  </data>
+  <data name="Area.Support.ClockDiff" xml:space="preserve">
+    <value>此电脑与 HTTPS 响应时间相差约 {0:0} 秒</value>
+  </data>
+  <data name="Area.Support.Http401" xml:space="preserve">
+    <value>HTTP 401。此匿名请求需要身份验证或已被拒绝。</value>
+  </data>
+  <data name="Area.Support.Http403" xml:space="preserve">
+    <value>HTTP 403。服务器拒绝了此匿名请求。</value>
+  </data>
+  <data name="Area.Support.HttpUnsupportedProbe" xml:space="preserve">
+    <value>HTTP {0}。服务器已响应，但不支持此探测方式。</value>
+  </data>
+  <data name="Area.Support.HttpOk" xml:space="preserve">
+    <value>HTTP {0}。端点已响应匿名请求。</value>
+  </data>
+  <data name="Area.Support.HttpRedirect" xml:space="preserve">
+    <value>HTTP {0}。端点重定向了该请求。</value>
+  </data>
+  <data name="Area.Support.HttpError" xml:space="preserve">
+    <value>HTTP {0}。服务器返回了错误。</value>
+  </data>
+  <data name="Area.Support.ClockNotSynced" xml:space="preserve">
+    <value>Windows 报告时钟未同步</value>
+  </data>
+  <data name="Area.Support.NoLogonFailures24h" xml:space="preserve">
+    <value>过去 24 小时内无记录</value>
+  </data>
+  <data name="Area.Support.ClockSyncNeedsAdmin" xml:space="preserve">
+    <value>同步 Windows 时钟需要管理员权限（代理）。</value>
+  </data>
+  <data name="Area.Support.ClockPhaseOffset" xml:space="preserve">
+    <value>上次报告的相位偏移：{0:+0.000;-0.000;0.000} 秒</value>
+  </data>
+  <data name="Area.CmdRunner.AgentRunError" xml:space="preserve">
+    <value>代理无法运行 {0}：{1}</value>
+  </data>
+  <data name="Area.CmdRunner.AgentNotRunning" xml:space="preserve">
+    <value>代理未运行 {0}。请检查 Remote PC Diagnostics Agent 服务是否正在运行并已连接。</value>
+  </data>
+  <data name="Area.CmdRunner.AgentChangeFailed" xml:space="preserve">
+    <value>代理无法执行此更改。{0}</value>
+  </data>
+  <data name="Area.Reboot.MemoryDropped" xml:space="preserve">
+    <value>进程内存从 {0} 降至 {1}（释放了约 {2} 内存）</value>
+  </data>
+  <data name="Area.Reboot.MemoryAfter" xml:space="preserve">
+    <value>重启后进程内存为 {0}（重启前为 {1}）</value>
+  </data>
+  <data name="Area.Inventory.Code12" xml:space="preserve">
+    <value>可用资源不足（代码 12）</value>
+  </data>
+  <data name="Area.Inventory.Code24" xml:space="preserve">
+    <value>设备不存在或无法正常工作（代码 24）</value>
+  </data>
+  <data name="Area.Inventory.Code31" xml:space="preserve">
+    <value>无法加载所需驱动程序（代码 31）</value>
+  </data>
+  <data name="Area.Inventory.Code39" xml:space="preserve">
+    <value>驱动程序损坏或缺失（代码 39）</value>
+  </data>
+  <data name="Area.Inventory.Code43" xml:space="preserve">
+    <value>设备报告问题并已停止（代码 43）</value>
+  </data>
+  <data name="Area.Inventory.Code47" xml:space="preserve">
+    <value>已准备好安全移除（代码 47）</value>
+  </data>
+  <data name="Area.Fingerprint.WindowsOnly" xml:space="preserve">
+    <value>Windows 生物识别框架仅在 Windows 上可用。</value>
+  </data>
+  <data name="Area.Fingerprint.WinBioUnavailable" xml:space="preserve">
+    <value>此电脑上不可用 Windows 生物识别框架 (winbio.dll)。</value>
+  </data>
 </root>

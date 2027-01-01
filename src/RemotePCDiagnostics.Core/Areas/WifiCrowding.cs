@@ -171,16 +171,16 @@ public static class WifiCrowding
                 };
                 suggestion = (isNonOrthogonal, fiveGhzAvailable) switch
                 {
-                    (true, true) => "Move the 2.4 GHz network to channel 1, 6, or 11, or switch to 5 GHz",
-                    (true, false) => "Move the 2.4 GHz network to channel 1, 6, or 11",
-                    (false, true) => $"Switch to 5 GHz or move the 2.4 GHz network to channel {otherChannels}",
-                    (false, false) => $"Move the 2.4 GHz network to channel {otherChannels}",
+                    (true, true) => Localization.CoreText.L("Area.WifiCrowding.Move24Or5"),
+                    (true, false) => Localization.CoreText.L("Area.WifiCrowding.Move24"),
+                    (false, true) => Localization.CoreText.L("Area.WifiCrowding.Switch5OrMove24", otherChannels),
+                    (false, false) => Localization.CoreText.L("Area.WifiCrowding.Move24Channel", otherChannels),
                 };
             }
         }
         else if (sameChannel >= CrowdedNeighborThreshold)
         {
-            suggestion = $"Move the {band} network to a less crowded channel";
+            suggestion = Localization.CoreText.L("Area.WifiCrowding.MoveBandLessCrowded", band);
         }
 
         return new WifiCrowdingAnalysis(band, ch, sameChannel, overlapping, suggestion);

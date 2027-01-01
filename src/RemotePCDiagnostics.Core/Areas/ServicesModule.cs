@@ -68,7 +68,7 @@ public sealed class ServicesModule(IServiceSource source, ILogger? log = null) :
 
     public static AreaReport Build(IReadOnlyList<ServiceInfo> all)
     {
-        if (all.Count == 0) return AreaReport.MissingHardware("No services were found on this PC.");
+        if (all.Count == 0) return AreaReport.MissingHardware(Localization.CoreText.L("Area.Services.NoneFound"));
         string[] cols = ["Service", "Status", "Starts", "Runs as"];
         AreaRow Row(ServiceInfo s, AreaLevel l) => new(l, [s.Label, s.FriendlyStatus, s.FriendlyStartType, s.FriendlyAccount], Key: s.Name);
         var byName = all.OrderBy(s => s.Label, StringComparer.CurrentCultureIgnoreCase).ToList();
@@ -84,7 +84,7 @@ public sealed class ServicesModule(IServiceSource source, ILogger? log = null) :
                 string.Join(", ", stoppedAuto.Take(3).Select(s => s.Label)),
                 cols, stoppedAuto.Select(s => Row(s, AreaLevel.Warning)).ToList(),
                 EmptyText: null,
-                Note: "These are set to start automatically. Some only run when needed or stop after finishing their work, so a few stopped ones are normal."),
+                Note: Localization.CoreText.L("Area.Services.StoppedAutoNote")),
             new("running", "Running services", AreaLevel.Ok, AreaModuleBase.Plural(running.Count, "service") + " running",
                 $"Out of {all.Count} installed", cols, running.Select(s => Row(s, AreaLevel.Ok)).ToList()),
             new("disabled", "Disabled services", AreaLevel.Neutral, disabled.Count == 0 ? "None" : AreaModuleBase.Plural(disabled.Count, "service"),

@@ -146,7 +146,7 @@ public sealed class DriveHealthHistoryStore(string? path = null, ILogger? log = 
                 WriteErrorDelta: 0,
                 WearDelta: 0,
                 IsDegrading: false,
-                SummaryText: "First recorded health check for this drive");
+                SummaryText: Localization.CoreText.L("Area.DriveHistory.FirstCheck"));
         }
 
         var prev = prior[0];
@@ -196,16 +196,16 @@ public sealed class DriveHealthHistoryStore(string? path = null, ILogger? log = 
         string currentHealth, DateTimeOffset prevWhen, DateTimeOffset firstWhen, int totalVisits)
     {
         if (readDelta > 0 && writeDelta > 0)
-            return $"Degrading: read errors increased by +{readDelta} and write errors by +{writeDelta} since {prevWhen:MMM d, yyyy}";
+            return Localization.CoreText.L("Area.DriveHistory.DegradingReadWrite", readDelta, writeDelta, prevWhen);
         if (readDelta > 0)
-            return $"Degrading: uncorrected read errors increased by +{readDelta} since {prevWhen:MMM d, yyyy}";
+            return Localization.CoreText.L("Area.DriveHistory.DegradingRead", readDelta, prevWhen);
         if (writeDelta > 0)
-            return $"Degrading: uncorrected write errors increased by +{writeDelta} since {prevWhen:MMM d, yyyy}";
+            return Localization.CoreText.L("Area.DriveHistory.DegradingWrite", writeDelta, prevWhen);
         if (statusDegraded)
-            return $"Degrading: Windows reported status dropped from Healthy to {currentHealth} since {prevWhen:MMM d, yyyy}";
+            return Localization.CoreText.L("Area.DriveHistory.DegradingStatus", currentHealth, prevWhen);
         if (wearDelta >= 5)
-            return $"Wear increased by {wearDelta}% since {prevWhen:MMM d, yyyy}";
-        return $"Stable across {totalVisits} checks since {firstWhen:MMM d, yyyy}";
+            return Localization.CoreText.L("Area.DriveHistory.WearIncreased", wearDelta, prevWhen);
+        return Localization.CoreText.L("Area.DriveHistory.Stable", totalVisits, firstWhen);
     }
 
     private static string FormatHistoryDetail(List<DriveHealthRecord> prior)

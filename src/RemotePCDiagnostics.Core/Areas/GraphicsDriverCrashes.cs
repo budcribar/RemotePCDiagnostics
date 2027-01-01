@@ -54,9 +54,9 @@ public static class GraphicsDriverCrashes
 
     private static string? LiveKernelName(uint code) => code switch
     {
-        0x117 => "Display driver stopped responding (live dump 0x117)",
-        0x141 => "Graphics engine stopped responding (live dump 0x141)",
-        0x1A1 => "Desktop stopped responding (live dump 0x1a1)",
+        0x117 => Localization.CoreText.L("Area.GpuCrash.Live117"),
+        0x141 => Localization.CoreText.L("Area.GpuCrash.Live141"),
+        0x1A1 => Localization.CoreText.L("Area.GpuCrash.Live1A1"),
         _ => null
     };
 
@@ -142,7 +142,7 @@ public static class GraphicsDriverCrashes
     }
 
     /// <summary>One piece of evidence: an event or a dump file.</summary>
-    private sealed record Clue(DateTimeOffset Time, string What, string? Service, string Line, string? ReviewKey, string? DumpPath, bool BlueScreen);
+    private sealed record Clue(DateTimeOffset Time, string What, string? Service, string Line, string? ReviewKey, string? DumpPath, bool BlueScreen, int Priority);
 
     /// <summary>One reset (or graphics blue screen) and the evidence logged for it, newest clue first.</summary>
     public sealed record Incident(DateTimeOffset Time, string What, bool BlueScreen, string? Service, IReadOnlyList<string> Evidence,
@@ -158,22 +158,22 @@ public static class GraphicsDriverCrashes
         {
             var message = e.Message.Length > 0 ? e.Message : e.ShortMessage;
             if (GraphicsBugCheck(e) is { } stop)
-                yield return new(e.Time, BugCheckName(stop)!, null, $"{WindowsEventLog.FormatTime(e.Time)} · Blue screen · {message}", EventReviews.Key(e), null, true);
+                yield return new(e.Time, BugCheckName(stop)!, null, $"{WindowsEventLog.FormatTime(e.Time)} · Blue screen · {message}", EventReviews.Key(e), null, true, 0);
             else if (LiveKernelCode(e) is { } live)
-                yield return new(e.Time, LiveKernelName(live)!, null, $"{WindowsEventLog.FormatTime(e.Time)} · Windows Error Reporting · {e.ShortMessage}", EventReviews.Key(e), null, false);
+                yield return new(e.Time, LiveKernelName(live)!, null, $"{WindowsEventLog.FormatTime(e.Time)} · Windows Error Reporting · {e.ShortMessage}", EventReviews.Key(e), null, false, live == 0x117 ? 1 : live == 0x141 ? 2 : 3);
             else if (e.EventId == 4101 && e.Provider.Equals("Display", StringComparison.OrdinalIgnoreCase))
                 yield return new(e.Time, "Display driver stopped responding and recovered (TDR)", DriverService(e.DataAt(0, "") + " " + e.Message),
-                    $"{WindowsEventLog.FormatTime(e.Time)} · Display 4101 · {e.ShortMessage}", EventReviews.Key(e), null, false);
+                    $"{WindowsEventLog.FormatTime(e.Time)} · Display 4101 · {e.ShortMessage}", EventReviews.Key(e), null, false, 1);
             else if (IsDriverEvent(e))
                 yield return new(e.Time, $"{e.Provider} driver error (Event {e.EventId})", DriverService(e.Provider),
-                    $"{WindowsEventLog.FormatTime(e.Time)} · {e.Provider} {e.EventId} · {e.ShortMessage}", EventReviews.Key(e), null, false);
+                    $"{WindowsEventLog.FormatTime(e.Time)} · {e.Provider} {e.EventId} · {e.ShortMessage}", EventReviews.Key(e), null, false, 3);
         }
         foreach (var r in reports)
         {
             var folder = Path.GetFileName(Path.GetDirectoryName(r.FullPath ?? "") ?? "");
-            yield return new(r.Created, "Graphics hang report (live kernel dump)", DriverService(folder + " " + r.FileName),
+            yield return new(r.Created, Localization.CoreText.L("Area.GpuCrash.LiveKernelDump"), DriverService(folder + " " + r.FileName),
                 $"{WindowsEventLog.FormatTime(r.Created)} · Live kernel report {r.FullPath ?? r.FileName} ({Osquery.HardwareInventory.FormatBytes(r.SizeBytes)})",
-                EventReviews.Key(r), r.FullPath, false);
+                EventReviews.Key(r), r.FullPath, false, 3);
         }
     }
 
@@ -191,8 +191,7 @@ public static class GraphicsDriverCrashes
         }
         return groups.Select(g =>
         {
-            var main = g.FirstOrDefault(c => c.BlueScreen) ?? g.FirstOrDefault(c => c.What.StartsWith("Display driver stopped", StringComparison.Ordinal))
-                ?? g.FirstOrDefault(c => c.What.StartsWith("Display driver", StringComparison.Ordinal) || c.What.StartsWith("Graphics engine", StringComparison.Ordinal)) ?? g[0];
+            var main = g.MinBy(c => c.Priority)!;
             var service = g.Select(c => c.Service).FirstOrDefault(s => s is not null);
             var time = g[^1].Time;
             return new Incident(time, main.What, main.BlueScreen, service, g.OrderBy(c => c.Time).Select(c => c.Line).ToList(),
@@ -250,7 +249,7 @@ public static class GraphicsDriverCrashes
         // The GPU stress test is the next step unless a driver update started the resets (then roll it back first).
         var stress = incidents.Count > 0 && StartedAfter(incidents, installs) is null;
         return new AreaCard(CardId, Title, level, headline, meta, ["When", "What happened", "Driver at the time"], rows,
-            EmptyText: $"No graphics driver resets or graphics blue screens in the last {Days} days.", Note: note)
+            EmptyText: Localization.CoreText.L("Area.GpuCrash.Empty", Days), Note: note)
         {
             EventCount = incidents.Count, WindowDays = Days, RecentEventCount = recent, RecentWindowDays = RecentDays,
             RunCheck = stress ? new AreaCheckLink(ModuleSlugs.GpuStress, "Run GPU stress test") : null
@@ -303,16 +302,16 @@ public static class GraphicsDriverCrashes
         var about = Localization.CoreText.L("Graphics.ResetAbout");
         if (incidents.Count == 0) return about;
         if (StartedAfter(incidents, installs) is { } update)
-            return $"The resets started after the graphics driver update on {WindowsEventLog.FormatTime(update.Time)}"
-                + (update.Version.Length > 0 ? $" (version {update.Version})" : "")
-                + ". Roll the driver back in Device Manager, or do a clean reinstall of the previous version from the GPU maker.";
+            return update.Version.Length > 0
+                ? Localization.CoreText.L("Area.GpuCrash.StartedAfterUpdateVersion", WindowsEventLog.FormatTime(update.Time), update.Version)
+                : Localization.CoreText.L("Area.GpuCrash.StartedAfterUpdate", WindowsEventLog.FormatTime(update.Time));
         var versions = incidents.Select(i => i.Driver).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase).Count();
         if (level == AreaLevel.Error && versions > 1)
-            return "The resets continued across graphics driver versions, which points to the graphics card rather than the driver. Run the GPU stress test and watch GPU temperatures.";
+            return Localization.CoreText.L("Area.GpuCrash.ContinuedAcrossDrivers");
         if (incidents.Any(i => i.BlueScreen))
-            return "A graphics blue screen means the driver couldn't recover the GPU. Do a clean reinstall of the graphics driver from the GPU maker, then run the GPU stress test; if it fails or the GPU overheats, the graphics card is likely failing.";
+            return Localization.CoreText.L("Area.GpuCrash.BlueScreenNextStep");
         return level == AreaLevel.Error
-            ? "Repeated resets with the same driver: do a clean reinstall of the graphics driver from the GPU maker. If the resets continue, run the GPU stress test to check the graphics card."
-            : "A few resets can come from one game or app. If they continue, do a clean reinstall of the graphics driver, then run the GPU stress test.";
+            ? Localization.CoreText.L("Area.GpuCrash.RepeatedResetsNextStep")
+            : Localization.CoreText.L("Area.GpuCrash.FewResetsNextStep");
     }
 }

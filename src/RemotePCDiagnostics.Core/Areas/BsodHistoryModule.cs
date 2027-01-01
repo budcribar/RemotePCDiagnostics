@@ -112,7 +112,9 @@ public sealed class BsodHistoryModule(SystemCommandRunner commands, Func<IReadOn
         {
             code is null ? null : $"Stop code: {code}",
             parameters.Length == 0 ? null : $"Bugcheck parameters: {parameters}",
-            path.Length == 0 ? null : $"Dump path: {path} ({(dumps.Any(d => SameDump(d, path)) ? "on disk" : "not in the dump inventory")})",
+            path.Length == 0 ? null : dumps.Any(d => SameDump(d, path))
+                ? Localization.CoreText.L("Area.Bsod.DumpPathOnDisk", path)
+                : Localization.CoreText.L("Area.Bsod.DumpPathMissing", path),
             report.Length == 0 ? null : $"Report ID: {report}",
             e.Message.Length > 0 ? e.Message : e.ShortMessage
         }.OfType<string>());
@@ -288,7 +290,7 @@ public sealed class BsodHistoryModule(SystemCommandRunner commands, Func<IReadOn
             LatestMeta(bsods),
             ["When", "Type", "Details"],
             bsods.Select(e => BlueScreenRow(e, e.Time >= cutoff, dmpList)).ToList(),
-            EmptyText: $"No blue screen crashes were recorded in the last {Days} days.");
+            EmptyText: Localization.CoreText.L("Area.Bsod.EmptyBsods", Days));
 
     private static AreaCard BuildPowerLossCard(List<WinEvent> powerLosses, IReadOnlyList<DateTimeOffset> incidents, AreaLevel level, DateTimeOffset cutoff) =>
         new("power", "Unexpected power losses & resets", level,
@@ -300,8 +302,8 @@ public sealed class BsodHistoryModule(SystemCommandRunner commands, Func<IReadOn
                 var keys = group.Select(EventReviews.Key).ToList();
                 return group.Select(e => RestartRow(e, e.Time >= cutoff, keys));
             }).ToList(),
-            EmptyText: $"All shutdowns and restarts in the last {Days} days were clean.",
-            Note: "Event 41 happens when the PC loses power, is forced off by holding the power button, or resets before Windows can write a crash log.");
+            EmptyText: Localization.CoreText.L("Area.Bsod.EmptyPower", Days),
+            Note: Localization.CoreText.L("Area.Bsod.PowerNote"));
 
     private static AreaCard BuildWheaCard(List<WinEvent> wheaEvents, int uncorrectedWhea, AreaLevel level, DateTimeOffset cutoff)
     {
@@ -316,7 +318,7 @@ public sealed class BsodHistoryModule(SystemCommandRunner commands, Func<IReadOn
             LatestMeta(wheaEvents),
             ["When", "Severity", "Details"],
             wheaEvents.Select(e => WheaRow(e, e.Time >= cutoff)).ToList(),
-            EmptyText: $"No WHEA hardware error events were recorded in the last {Days} days.",
+            EmptyText: Localization.CoreText.L("Area.Bsod.EmptyWhea", Days),
             Note: Localization.CoreText.L("Crash.HardwareErrorsNote"));
     }
 
@@ -326,14 +328,14 @@ public sealed class BsodHistoryModule(SystemCommandRunner commands, Func<IReadOn
             dmpList.FirstOrDefault() is { } d ? $"Latest: {d.FileName} ({WindowsEventLog.FormatTime(d.Created)})" : @"C:\Windows\Minidump",
             ["When", "File", "Size"],
             dmpList.Select(f => DumpRow(f, bsods)).ToList(),
-            EmptyText: @"No dumps were found in C:\Windows\Minidump or at C:\Windows\MEMORY.DMP.",
-            Note: "Expand a dump and choose Analyze dump to run Windows Debugging Tools. Analysis may download public symbols from Microsoft.");
+            EmptyText: Localization.CoreText.L("Area.Bsod.EmptyDumps"),
+            Note: Localization.CoreText.L("Area.Bsod.DumpsNote"));
 
     private static string LatestMeta(IReadOnlyList<WinEvent> list) =>
         list.FirstOrDefault() is { } e ? $"Latest: {WindowsEventLog.FormatTime(e.Time)}" : $"In the last {Days} days";
 
     /// <summary>The summary when the System log has no blue screen, unexpected restart or WHEA error in the window.</summary>
-    public static readonly string NoneSummary = $"No blue screens or unexpected restarts in the last {Days} days";
+    public static string NoneSummary => Localization.CoreText.L("Area.Bsod.NoneSummary", Days);
 
     private static string BuildSummary(int bsodCount, int powerCount, int incidentCount, int wheaCount, int uncorrectedWhea, int recentBsods, int recentPower, int recentWhea)
     {

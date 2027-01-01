@@ -430,7 +430,7 @@ public sealed class WindowsFingerprintSensorSource(Func<Task<IFingerprintTouchWi
     public async Task<FingerprintTouchAttempt> WaitForTouchAsync(IFingerprintTouchWindow window, TimeSpan timeout, CancellationToken ct)
     {
         if (!OperatingSystem.IsWindows())
-            return new FingerprintTouchAttempt(false, null, 0, "Windows Biometric Framework is only available on Windows.");
+            return new FingerprintTouchAttempt(false, null, 0, Localization.CoreText.L("Area.Fingerprint.WindowsOnly"));
 
         ct.ThrowIfCancellationRequested();
 
@@ -453,7 +453,7 @@ public sealed class WindowsFingerprintSensorSource(Func<Task<IFingerprintTouchWi
         }
         catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException)
         {
-            return new FingerprintTouchAttempt(false, null, 0, "Windows Biometric Framework (winbio.dll) is not available on this PC.");
+            return new FingerprintTouchAttempt(false, null, 0, Localization.CoreText.L("Area.Fingerprint.WinBioUnavailable"));
         }
 
         if (openHr < 0 || rawSession == 0)

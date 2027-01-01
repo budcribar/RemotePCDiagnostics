@@ -48,7 +48,7 @@ public sealed record DriveHealth(
 
     public string Verdict => Level switch
     {
-        AreaLevel.Error => "Failing – back up your files now",
+        AreaLevel.Error => Localization.CoreText.L("Area.DriveHealth.FailingVerdict"),
         AreaLevel.Warning => "Needs attention",
         AreaLevel.Ok => "Healthy",
         _ => "Health not reported",
@@ -355,7 +355,7 @@ public sealed class DriveHealthModule(IDriveSource drives, IRetrimHistory? retri
         return volumes.Count == 1 ? $"{free} free on {volumes[0].Letter}" : $"{free} free on {string.Join(", ", volumes.Take(volumes.Count - 1).Select(v => v.Letter))} and {volumes[^1].Letter}";
     }
 
-    public const string HddBootWarning = "Windows is on a spinning hard drive. An SSD is the single biggest speed-up.";
+    public static string HddBootWarning => Localization.CoreText.L("Area.DriveHealth.HddBootWarning");
 
     internal static char ReadSystemDriveLetter()
     {
@@ -388,7 +388,7 @@ public sealed class DriveHealthModule(IDriveSource drives, IRetrimHistory? retri
         StorageSenseStatus? storageSense = null)
     {
         if (drives.Count == 0)
-            return AreaReport.MissingHardware("No drives were found to check.");
+            return AreaReport.MissingHardware(Localization.CoreText.L("Area.DriveHealth.NoDrivesFound"));
 
         var sysLetter = char.ToUpperInvariant(systemDriveLetter ?? ReadSystemDriveLetter());
         var cards = drives.Select((d, i) => BuildDriveCard(d, i, retrims, timestamp, historyStore, volumes, sysLetter)).ToList();
@@ -449,7 +449,7 @@ public sealed class DriveHealthModule(IDriveSource drives, IRetrimHistory? retri
         if (trend is { IsDegrading: true })
         {
             if (level < AreaLevel.Warning) level = AreaLevel.Warning;
-            verdict = "Degrading – check errors and back up files";
+            verdict = Localization.CoreText.L("Area.DriveHealth.DegradingVerdict");
             reasons.Insert(0, trend.SummaryText);
         }
 
@@ -605,8 +605,8 @@ public sealed class DriveHealthModule(IDriveSource drives, IRetrimHistory? retri
     {
         var level = ss.Enabled ? AreaLevel.Ok : AreaLevel.Neutral;
         var headline = ss.Enabled
-            ? (ss.PolicyControlled ? "Storage Sense is on (managed by policy)" : "Storage Sense is on")
-            : (ss.PolicyControlled ? "Storage Sense is off (managed by policy)" : "Storage Sense is off");
+            ? (ss.PolicyControlled ? Localization.CoreText.L("Area.DriveHealth.StorageSenseOnPolicy") : "Storage Sense is on")
+            : (ss.PolicyControlled ? Localization.CoreText.L("Area.DriveHealth.StorageSenseOffPolicy") : "Storage Sense is off");
         var rows = new List<AreaRow>
         {
             new(level, ["Status", ss.Enabled ? "On" : "Off"]),
@@ -622,10 +622,10 @@ public sealed class DriveHealthModule(IDriveSource drives, IRetrimHistory? retri
             ? new List<AreaAction> { new(RemediationKind.EnableStorageSense, "Turn on Storage Sense", ss.DescribeEffectiveBehavior(), "Windows Storage Sense") }
             : null;
         return new("storage-sense", "Windows Storage Sense", level, headline,
-            ss.Enabled ? ss.CadenceText : "Automatic temp file cleanup is off",
+            ss.Enabled ? ss.CadenceText : Localization.CoreText.L("Area.DriveHealth.StorageSenseOffMeta"),
             ["Detail", "Value"], rows,
             Note: ss.PolicyControlled
-                ? "Storage Sense is controlled by Group Policy and cannot be changed here."
+                ? Localization.CoreText.L("Area.DriveHealth.StorageSensePolicyNote")
                 : ss.Enabled ? null : ss.DescribeEffectiveBehavior(),
             Actions: actions);
     }

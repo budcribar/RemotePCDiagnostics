@@ -111,20 +111,20 @@ public static class WifiConnect
         var pings = r.GatewayPings is { } g ? $" {g.LossPercent:0.#}% of router pings lost" + (g.AverageMs is { } a ? $", {a:0} ms average" : "") : "";
         return r.Outcome switch
         {
-            WifiConnectOutcome.Passed => (DiagnosticStatus.Ok, $"Passed: connected to {ssid} in {r.ConnectSeconds:0.#} s.{pings}{Signal(r)}.{restore}"),
+            WifiConnectOutcome.Passed => (DiagnosticStatus.Ok, Localization.CoreText.L("Area.WifiConnect.Passed", ssid, r.ConnectSeconds, pings, Signal(r), restore)),
             WifiConnectOutcome.WeakSignal => (DiagnosticStatus.Warning,
-                $"Connected to {ssid}, but the signal averaged {r.RssiAverage:0} dBm, weaker than {WifiRadio.WeakRssiDbm} dBm. Move closer to the router; if other devices get a strong signal here, the antenna may be loose or damaged.{restore}"),
+                Localization.CoreText.L("Area.WifiConnect.WeakSignal", ssid, r.RssiAverage, WifiRadio.WeakRssiDbm, restore)),
             WifiConnectOutcome.InternetLoss => (DiagnosticStatus.Warning,
-                $"Connected to {ssid} and the router answered, but {r.InternetPings!.LossPercent:0.#}% of internet pings were lost. The Wi-Fi works; the internet connection or the router's uplink is dropping.{restore}"),
+                Localization.CoreText.L("Area.WifiConnect.InternetLoss", ssid, r.InternetPings!.LossPercent, restore)),
             WifiConnectOutcome.HighLoss => (DiagnosticStatus.Error,
-                $"Connected to {ssid}, but {LinkPings(r)!.LossPercent:0.#}% of pings over the Wi-Fi were lost (more than {MaxLossPercent:0}%).{Signal(r)}. If the signal is strong, the Wi-Fi card or its driver may be faulty.{restore}"),
+                Localization.CoreText.L("Area.WifiConnect.HighLoss", ssid, LinkPings(r)!.LossPercent, MaxLossPercent, Signal(r), restore)),
             WifiConnectOutcome.CouldNotConnect => (DiagnosticStatus.Error,
-                $"Couldn't connect to {ssid} within {ConnectWindow.TotalSeconds:0} seconds. Check the password; if it is right and other devices connect, the Wi-Fi card or its driver may be faulty.{restore}"),
-            WifiConnectOutcome.ConnectRefused => (DiagnosticStatus.Error, $"Windows refused to connect to {ssid} (WLAN error {r.ErrorCode}).{restore}"),
+                Localization.CoreText.L("Area.WifiConnect.CouldNotConnect", ssid, ConnectWindow.TotalSeconds, restore)),
+            WifiConnectOutcome.ConnectRefused => (DiagnosticStatus.Error, Localization.CoreText.L("Area.WifiConnect.ConnectRefused", ssid, r.ErrorCode, restore)),
             WifiConnectOutcome.NoAddress => (DiagnosticStatus.Error,
                 Localization.CoreText.L("Wifi.NoAddress", ssid, AddressWindow.TotalSeconds.ToString("0", System.Globalization.CultureInfo.InvariantCulture), restore)),
-            WifiConnectOutcome.NoAdapter => (DiagnosticStatus.Warning, "Not supported: no Wi-Fi adapter with its radio on. Run the Network check to see why."),
-            WifiConnectOutcome.NoNetwork => (DiagnosticStatus.Warning, "Pick a network to connect to: this PC isn't on Wi-Fi now."),
+            WifiConnectOutcome.NoAdapter => (DiagnosticStatus.Warning, Localization.CoreText.L("Area.WifiConnect.NoAdapter")),
+            WifiConnectOutcome.NoNetwork => (DiagnosticStatus.Warning, Localization.CoreText.L("Area.WifiConnect.NoNetwork")),
             _ => (DiagnosticStatus.Warning, $"{ssid} has no saved profile on this PC. Type its password to test it (enterprise networks need a saved profile)."),
         };
     }
