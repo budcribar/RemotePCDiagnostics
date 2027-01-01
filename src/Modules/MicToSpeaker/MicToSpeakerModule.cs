@@ -10,7 +10,7 @@ public sealed class MicToSpeakerModule(IAudioIo io, ILogger? log = null, IAudioS
     public static readonly TimeSpan[] DurationChoices = [TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(10), TimeSpan.FromSeconds(20), TimeSpan.FromSeconds(30)];
     /// <summary>Mic peak below this = the microphone heard nothing.</summary>
     public const double SilentPeakDbfs = -60;
-    public const string FeedbackRetriedNotice = "Feedback (howling) was detected while playing live, so it was stopped and run again as half-duplex (record, then play back).";
+    public static string FeedbackRetriedNotice => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.MicToSpeaker.FeedbackRetried");
 
     public override string Name => ModuleName;
     public override Guid Id => ModuleIds.MicToSpeaker;
@@ -26,7 +26,7 @@ public sealed class MicToSpeakerModule(IAudioIo io, ILogger? log = null, IAudioS
         if (output is null || input is null)
         {
             var none = new MicToSpeakerReport(output?.Name ?? "None found", input?.Name ?? "None found", AudioMath.SilenceDbfs, AudioMath.SilenceDbfs, duration, Settings.HalfDuplex, false, false, false, false, null,
-                output is null && input is null ? "No speaker and no microphone were found." : output is null ? "No speaker / audio output was found." : "No microphone was found.");
+                output is null && input is null ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.Audio.NoSpeakerAndMic") : output is null ? "No speaker / audio output was found." : "No microphone was found.");
             return new DiagnosticResult<MicToSpeakerReport>(Name, DiagnosticStatus.Warning, AudioVerdicts.MessageOf(AudioVerdict.NoDevice), DateTimeOffset.Now, none);
         }
         if (await PreCheckAsync(output, input, ct).ConfigureAwait(false) is { } blocked)
@@ -43,7 +43,7 @@ public sealed class MicToSpeakerModule(IAudioIo io, ILogger? log = null, IAudioS
             ctl ??= new MonitorController(rate, Gain);
             return ctl.Process(block);
         });
-        progress?.Report(Settings.HalfDuplex ? "Recording, then playing it back…" : "Playing the microphone through the speakers…");
+        progress?.Report(Settings.HalfDuplex ? "Recording, then playing it back…" : global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.MicToSpeaker.PlayingLive"));
         Log($"{Name}: start out='{output.Name}' in='{input.Name}' duration={duration} halfDuplex={Settings.HalfDuplex} gain={AudioMath.ClampMonitorGain(Gain)}");
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
         timeout.CancelAfter(duration * 3 + TimeSpan.FromSeconds(20));
@@ -51,7 +51,7 @@ public sealed class MicToSpeakerModule(IAudioIo io, ILogger? log = null, IAudioS
         try { res = await Io.MonitorAsync(req, timeout.Token).ConfigureAwait(false); }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {
-            return new DiagnosticResult(Name, DiagnosticStatus.Error, "The audio test didn't finish in time. Please try again.", DateTimeOffset.Now);
+            return new DiagnosticResult(Name, DiagnosticStatus.Error, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.Audio.TimedOut"), DateTimeOffset.Now);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -69,7 +69,7 @@ public sealed class MicToSpeakerModule(IAudioIo io, ILogger? log = null, IAudioS
             try { res = await Io.MonitorAsync(req with { HalfDuplex = true }, timeout.Token).ConfigureAwait(false); }
             catch (OperationCanceledException) when (!ct.IsCancellationRequested)
             {
-                return new DiagnosticResult(Name, DiagnosticStatus.Error, "The audio test didn't finish in time. Please try again.", DateTimeOffset.Now);
+                return new DiagnosticResult(Name, DiagnosticStatus.Error, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.Audio.TimedOut"), DateTimeOffset.Now);
             }
             catch (Exception ex) when (ex is not OperationCanceledException) { return Fail(ex, null); }
             retryNote = FeedbackRetriedNotice;
@@ -95,10 +95,10 @@ public sealed class MicToSpeakerModule(IAudioIo io, ILogger? log = null, IAudioS
         {
             { Notice: AudioVerdicts.PrivacyMessage } => (DiagnosticStatus.Error, AudioVerdicts.PrivacyMessage),
             { FeedbackDetected: true } => (DiagnosticStatus.Warning, AudioVerdicts.MessageOf(AudioVerdict.Feedback)),
-            { MicHeardSomething: false } => (DiagnosticStatus.Error, "The microphone picked up no sound. Check that it isn't muted and its level isn't at zero."),
-            { HeardByListener: true } => (DiagnosticStatus.Ok, "Passed: the microphone picked up sound and it was heard through the speakers."),
-            { HeardByListener: false } => (DiagnosticStatus.Error, "The microphone picked up sound, but it wasn't heard through the speakers. Check the speaker, volume and mute."),
-            _ => (DiagnosticStatus.Warning, "The microphone picked up sound. Did you hear it through the speakers? Choose I heard it or I didn't hear it."),
+            { MicHeardSomething: false } => (DiagnosticStatus.Error, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.MicToSpeaker.NoSound")),
+            { HeardByListener: true } => (DiagnosticStatus.Ok, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.MicToSpeaker.Passed")),
+            { HeardByListener: false } => (DiagnosticStatus.Error, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.MicToSpeaker.NotHeard")),
+            _ => (DiagnosticStatus.Warning, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.MicToSpeaker.AskHeard")),
         };
         var awaiting = r.Notice != AudioVerdicts.PrivacyMessage && !r.FeedbackDetected && r.MicHeardSomething && r.HeardByListener is null;
         return new DiagnosticResult<MicToSpeakerReport>(Name, status, msg, DateTimeOffset.Now, r) { AwaitingUser = awaiting };

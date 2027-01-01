@@ -95,7 +95,7 @@ public sealed class WifiConnectModule(IWifiRadioSource radio, IWifiConnector wif
         if (connectedAfter is null) return Report(WifiConnectOutcome.CouldNotConnect, ssid, mode, adapter.Description);
         Log($"{Name}: connected after {connectedAfter.Value.TotalSeconds:0.0} s");
 
-        progress?.Report($"Connected to {ssid}. Waiting for an address…");
+        progress?.Report(global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.WifiConnect.ConnectedWaiting", ssid));
         string? gateway = null;
         if (await WaitAsync(() => (gateway = wifi.Gateway(adapter.Id)) is not null, AddressWindow, ct).ConfigureAwait(false) is null)
             return Report(WifiConnectOutcome.NoAddress, ssid, mode, adapter.Description) with { ConnectSeconds = Secs(connectedAfter) };
@@ -120,7 +120,7 @@ public sealed class WifiConnectModule(IWifiRadioSource radio, IWifiConnector wif
         var rounds = (int)(PingTime / PingInterval);
         for (var i = 0; i < rounds; i++)
         {
-            progress?.Report($"Pinging the router and the internet… {rounds - i} s left");
+            progress?.Report(global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.WifiConnect.Pinging", rounds - i));
             var started = Stopwatch.GetTimestamp();
             var a = _ping(gateway, PingTimeout, ct);
             var b = _ping(InternetHost, PingTimeout, ct);

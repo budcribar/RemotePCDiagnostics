@@ -153,10 +153,10 @@ public sealed class BatteryPowerModule(IBatteryPowerSource source, ILogger? log 
         var limited = s.IsLimited;
         return new("charge-limit", "Battery charge limit", limited ? AreaLevel.Ok : AreaLevel.Neutral,
             limited ? "Charging stops at about 80%" : "Charges to 100%",
-            limited ? "Set in HP's BIOS" : "A PC that stays plugged in wears its battery out faster at 100%",
+            limited ? "Set in HP's BIOS" : global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.Battery.PluggedInWearMeta"),
             ["Detail", "Value"],
             [new(AreaLevel.Neutral, [s.Name, s.CurrentValue]), new(AreaLevel.Neutral, ["Values it can take", string.Join(", ", s.PossibleValues)])],
-            Note: limited ? null : "HP's BIOS can stop charging at about 80%, which keeps a battery that's usually plugged in healthy for longer. It takes effect after a restart.",
+            Note: limited ? null : global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.Battery.HpChargeLimitNote"),
             Actions: limited ? null : [new(RemediationKind.SetHpBatteryChargeLimit, "Limit charging to 80%", Battery.HpBatteryCharge.Target(s.Name, s.LimitValue!), "Battery charge limit")]);
     }
 
@@ -177,7 +177,7 @@ public sealed class BatteryPowerModule(IBatteryPowerSource source, ILogger? log 
     {
         // Linux has power profiles (power-profiles-daemon, platform_profile), not Windows power plans.
         var planWord = powerProfile ? "profile" : "plan";
-        if (batteries is null && powerPlan is null) return AreaReport.Failed("Couldn't read battery and power settings on this PC.");
+        if (batteries is null && powerPlan is null) return AreaReport.Failed(global::RemotePCDiagnostics.Core.Localization.CoreText.L("Failure.BatteryPower"));
         var cards = new List<AreaCard>();
         var parts = new List<string>();
         var metrics = new List<KeyMetric>();
@@ -227,20 +227,20 @@ public sealed class BatteryPowerModule(IBatteryPowerSource source, ILogger? log 
         if (acCap is { } configuredCap)
         {
             var capText = configuredCap < 100
-                ? $"Configured maximum processor state on AC is {configuredCap}%"
+                ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.Battery.AcMaxCpuConfigured", configuredCap)
                 : "100%";
             planRows.Add(new(hasAcCapWarning ? AreaLevel.Warning : AreaLevel.Ok, ["Configured maximum processor state (AC)", capText]));
         }
         if (heldBackOnAc && processorPerf?.PerformanceLimitPercent is { } perfLimit)
         {
-            planRows.Add(new(AreaLevel.Warning, ["Processor performance limit (AC)", $"{perfLimit}% — The processor is being held back while plugged in (weak charger, dock or heat)."]));
+            planRows.Add(new(AreaLevel.Warning, ["Processor performance limit (AC)", perfLimit + "% — " + global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.Battery.HeldBackNote")]));
         }
         planRows.Add(new(AreaLevel.Neutral, ["Impact", isSaver ? "Power saver caps processor clock speeds and can make the PC feel slow." : "Normal processor speed scaling enabled."]));
 
         var planLevel = (isSaver || hasAcCapWarning || heldBackOnAc) ? AreaLevel.Warning : AreaLevel.Ok;
         var planNotes = new List<string>();
         if (heldBackOnAc)
-            planNotes.Add("The processor is being held back while plugged in (weak charger, dock or heat).");
+            planNotes.Add(global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.Battery.HeldBackNote"));
         if (hasAcCapWarning)
             planNotes.Add(global::RemotePCDiagnostics.Core.Localization.CoreText.L("Power.AcCapNote", acCap));
 
@@ -250,11 +250,11 @@ public sealed class BatteryPowerModule(IBatteryPowerSource source, ILogger? log 
         if (hasAcCapWarning && policy?.AcMaxProcessorStateEditable != false)
             planActions.Add(new(RemediationKind.ResetMaxProcessorState, "Set max processor state to 100%", "", "Maximum processor state (AC)"));
         if (hasAcCapWarning && policy?.AcMaxProcessorStateEditable == false)
-            planNotes.Add("This setting is controlled by Group Policy and cannot be edited here.");
+            planNotes.Add(global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.Battery.GroupPolicyNote"));
 
         cards.Add(new("plan", powerProfile ? "Power profile" : "Windows power plan", planLevel, planName,
-            isSaver ? "Power saver reduces CPU speed to save battery"
-                : heldBackOnAc ? "Processor held back while plugged in"
+            isSaver ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.Battery.PowerSaverMeta")
+                : heldBackOnAc ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.Battery.HeldBackMeta")
                 : hasAcCapWarning ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Bench.CautionAcMaxCpu", acCap)
                 : powerProfile ? "Active power profile" : "Active power scheme",
             ["Detail", "Value"],
@@ -267,7 +267,7 @@ public sealed class BatteryPowerModule(IBatteryPowerSource source, ILogger? log 
         {
             cards.Add(new("charge-limit", "Battery charge limit", AreaLevel.Ok,
                 $"Charging stops at {limitPct}%",
-                "Set by firmware / kernel battery charge threshold",
+                global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.Battery.FirmwareChargeThresholdMeta"),
                 ["Detail", "Value"],
                 [new(AreaLevel.Neutral, ["Charge stop threshold", $"{limitPct}%"])]));
         }

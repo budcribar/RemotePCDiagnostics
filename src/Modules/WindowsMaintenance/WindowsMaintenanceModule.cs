@@ -268,7 +268,7 @@ public sealed class WindowsMaintenanceModule(
         var meta = $"{hosts.NonCommentLineCount} active {(hosts.NonCommentLineCount == 1 ? "line" : "lines")} in drivers\\etc\\hosts";
         var rows = custom.Take(50).Select(e => new AreaRow(AreaLevel.Neutral, [e.Hostname, e.Ip])).ToList();
         return new("hosts", "Windows hosts file", level, headline, meta, ["Hostname", "IP address"], rows,
-            EmptyText: custom.Count == 0 ? "Only default localhost entries (or comments) were found." : null,
+            EmptyText: custom.Count == 0 ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.WinMaint.HostsDefaultOnly") : null,
             Note: "Read-only check of %SystemRoot%\\System32\\drivers\\etc\\hosts.");
     }
 
@@ -294,13 +294,13 @@ public sealed class WindowsMaintenanceModule(
             : AreaLevel.Neutral;
 
         var headline = restore.AgentRequired
-            ? "Needs the Agent to read restore points"
+            ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.WinMaint.RestoreNeedsAgent")
             : restore.SystemProtectionEnabled == false
                 ? "System Protection is off"
                 : storageTight
                     ? latest is not null
-                        ? $"Restore point storage limit is small · last: {latest.Description}"
-                        : "No restore points found · storage limit is small"
+                        ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.WinMaint.RestoreTightWithLast", latest.Description)
+                        : global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.WinMaint.RestoreTightNone")
                     : latest is not null
                         ? $"Last restore point: {latest.Description}"
                         : "No restore points found";
@@ -350,7 +350,7 @@ public sealed class WindowsMaintenanceModule(
         {
             var metaParts = new List<string> { $"System Protection: {protText}" };
             if (latestAge is { } ageForMeta)
-                metaParts.Add($"Last restore point {(ageForMeta < TimeSpan.Zero ? "just now" : FormatAge(ageForMeta))}");
+                metaParts.Add(global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.WinMaint.LastRestorePoint", ageForMeta < TimeSpan.Zero ? "just now" : FormatAge(ageForMeta)));
             if (restore.ShadowStorage is { } metaSs)
                 metaParts.Add($"Max storage: {ShadowStorageSize.Describe(metaSs.MaxBytes, metaSs.CapacityBytes)}");
             meta = string.Join(" · ", metaParts);
@@ -373,9 +373,9 @@ public sealed class WindowsMaintenanceModule(
         var headline = dopt.EffectiveMode is { } m ? $"{dopt.Description} (mode {m})" : dopt.Description;
         var summary = dopt.EffectiveMode switch
         {
-            0 or 99 or 100 => "Downloads Windows Updates directly from Microsoft without sharing to other PCs",
-            3 => "Shares Windows Update downloads with PCs on your network and the internet",
-            _ => "Shares Windows Update downloads with other PCs (local network only by default)",
+            0 or 99 or 100 => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.WinMaint.DoptDirect"),
+            3 => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.WinMaint.DoptLanAndInternet"),
+            _ => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.WinMaint.DoptLanDefault"),
         };
         var rows = new List<AreaRow>
         {
@@ -487,8 +487,8 @@ public sealed class WindowsMaintenanceModule(
     {
         0 => "HTTP only (no peering)",
         1 => "PCs on my local network",
-        2 => "PCs on my local network / private group",
-        3 => "PCs on my local network and PCs on the internet",
+        2 => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.WinMaint.DoptMode2"),
+        3 => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.WinMaint.DoptMode3"),
         99 => "Simple download mode (no peering)",
         100 => "Bypass mode (BITS)",
         null => "Default (Windows managed)",
@@ -549,7 +549,7 @@ public sealed class WindowsMaintenanceModule(
         }
 
         if (wmi is null)
-            return new RestorePointsStatus(enabled, null, AgentRequired: true, Note: "Reading restore point history requires the Agent.");
+            return new RestorePointsStatus(enabled, null, AgentRequired: true, Note: global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.WinMaint.RestoreRequiresAgentNote"));
 
         var q = await wmi.QueryAsync(@"root\default", "SELECT SequenceNumber, Description, CreationTime FROM SystemRestore", ct).ConfigureAwait(false);
         if (!q.Success || q.Rows is null)

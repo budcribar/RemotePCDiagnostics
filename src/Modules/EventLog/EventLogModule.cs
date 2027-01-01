@@ -165,7 +165,7 @@ public sealed partial class EventLogModule(SystemCommandRunner commands, bool ex
 
     public static AreaReport Build(IReadOnlyList<WinEvent>? system, IReadOnlyList<WinEvent>? app)
     {
-        if (system is null && app is null) return AreaReport.Failed("Couldn't read the Windows error log on this PC.");
+        if (system is null && app is null) return AreaReport.Failed(global::RemotePCDiagnostics.Core.Localization.CoreText.L("Failure.EventLog"));
         var systemReal = system?.Where(e => !IsBenign(e)).ToList();
         var appReal = app?.Where(e => !IsBenign(e)).ToList();
         var benign = (system ?? []).Concat(app ?? []).Where(IsBenign).OrderByDescending(e => e.Time).ToList();
@@ -180,14 +180,14 @@ public sealed partial class EventLogModule(SystemCommandRunner commands, bool ex
                 critical.Count == 0 ? "None" : AreaModuleBase.Plural(critical.Count, "critical problem"),
                 critical.FirstOrDefault() is { } c ? $"Latest: {SourceOf(c)}, {WindowsEventLog.FormatTime(c.Time)}" : $"In the last {Days} days",
                 Cols, critical.Select(Row).ToList(),
-                Note: "Critical problems often mean Windows shut down or restarted unexpectedly (for example a power loss or a crash)."),
+                Note: global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.EventLog.CriticalNote")),
         };
         AreaCard LogCard(string id, string title, IReadOnlyList<WinEvent>? events, string what) => events is null
             ? AreaCard.Failed(id, title, $"Couldn't read {what}.")
             : new AreaCard(id, title, events.Any(e => e.Level == 1 || (e.Level == 2 && repeated.Contains(Key(e)))) ? AreaLevel.Warning : AreaLevel.Ok,
                 events.Count == 0 ? "No errors" : AreaModuleBase.Plural(events.Count, "error") + (events.Count >= MaxPerLog ? " or more" : ""),
                 $"In the last {Days} days", GroupedCols, GroupedRows(events),
-                Note: "Most PCs log some errors; they only matter if they repeat or match a problem you're seeing. Identical errors are grouped; click a row for the full message.")
+                Note: global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.EventLog.ErrorsNote"))
             {
                 // A BIOS update is the fix for Secure Boot certificate errors: the BIOS check finds and installs it.
                 RunCheck = events.Any(e => KnownEventAdvice.For(e) is { NeedsBiosCheck: true })
@@ -198,7 +198,7 @@ public sealed partial class EventLogModule(SystemCommandRunner commands, bool ex
         cards.Add(new("benign", "Likely benign", AreaLevel.Ok,
             benign.Count == 0 ? "None" : AreaModuleBase.Plural(benign.Count, "event"),
             $"In the last {Days} days", GroupedCols, GroupedRows(benign, benign: true),
-            Note: "Known Windows and .NET log entries that usually don't affect apps or stability. Use \"Mark group as reviewed\" to clear them all at once."));
+            Note: global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.EventLog.BenignNote")));
 
         var groups = all.GroupBy(Key).OrderByDescending(g => g.Count()).ThenByDescending(g => g.Max(e => e.Time)).ToList();
         var top = groups.FirstOrDefault();
@@ -219,10 +219,10 @@ public sealed partial class EventLogModule(SystemCommandRunner commands, bool ex
                     Actions: fixes.Count > 0 ? fixes : null,
                     Detail: detail, EventCopyText: SourceCopyText(g), ReviewKeys: g.Select(EventReviews.Key).ToList());
             }).ToList(),
-            Note: "Click a source to see what it reported."));
+            Note: global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.EventLog.SourcesNote")));
 
         var summary = system is not null && app is not null && all.Count == 0 && benign.Count == 0
-            ? $"No errors in the last {Days} days"
+            ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.EventLog.NoErrorsDays", Days)
             : global::RemotePCDiagnostics.Core.Localization.CoreText.L("Summary.EventLogRange", Days, string.Join(", ", new[]
             {
                 critical.Count > 0 ? AreaModuleBase.Plural(critical.Count, "critical problem") : null,

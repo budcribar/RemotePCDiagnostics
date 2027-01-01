@@ -60,11 +60,13 @@ public sealed record CpuStressReport(
 
     public string Explanation => Outcome switch
     {
-        CpuStressOutcome.Passed => "Your processor ran at full load without mistakes or slowing down.",
-        CpuStressOutcome.Overheated => "The test stopped early to protect your PC. Check that the fans are spinning and the vents aren't blocked.",
-        CpuStressOutcome.StoppedByUser => "The test was stopped before it finished.",
-        CpuStressOutcome.ComputationErrors => "Your processor gave wrong answers under load. This can mean overheating, unstable overclocking or a hardware fault." + (FaultyNote is { } f ? " " + f : ""),
-        CpuStressOutcome.Throttled => $"Your processor got noticeably slower as the test went on{(ThroughputRatio is { } r ? $" (about {(1 - r) * 100:0}% slower)" : "")}. This usually means it's running hot.",
+        CpuStressOutcome.Passed => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.CpuStress.ExplainPassed"),
+        CpuStressOutcome.Overheated => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.CpuStress.ExplainOverheated"),
+        CpuStressOutcome.StoppedByUser => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.Stress.StoppedBeforeFinished"),
+        CpuStressOutcome.ComputationErrors => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.CpuStress.ExplainErrors") + (FaultyNote is { } f ? " " + f : ""),
+        CpuStressOutcome.Throttled => ThroughputRatio is { } r
+            ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.CpuStress.ExplainThrottledPct", $"{(1 - r) * 100:0}")
+            : global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.CpuStress.ExplainThrottled"),
         _ => "",
     };
 
@@ -77,9 +79,9 @@ public sealed record CpuStressReport(
             var bad = Processors?.Where(p => p.Errors > 0).ToList();
             if (bad is not { Count: > 0 }) return null;
             var cores = bad.Select(p => p.Core).Distinct().Count();
-            if (cores == 1) return $"All of them came from {Describe(bad[0])}, which points to that core.";
+            if (cores == 1) return global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.CpuStress.FaultyOneCore", Describe(bad[0]));
             if (cores <= 3) return $"They came from {Join(bad.Select(Describe).ToList())}.";
-            return $"They came from {cores} different cores, which points to heat, power or overclocking rather than one bad core.";
+            return global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.CpuStress.FaultyManyCores", cores);
         }
     }
 

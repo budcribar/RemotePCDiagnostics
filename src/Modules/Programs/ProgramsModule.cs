@@ -74,7 +74,7 @@ public sealed class ProgramsModule(IProgramsSource source, Func<DateOnly>? today
     public static AreaReport Build(IReadOnlyDictionary<string, string>? os, bool osOk, IReadOnlyList<InstalledUpdate>? updates, IReadOnlyList<InstalledProgram>? programs, DateOnly today)
     {
         if (!osOk && updates is null && programs is null)
-            return AreaReport.Failed("Couldn't read installed programs and updates on this PC.");
+            return AreaReport.Failed(global::RemotePCDiagnostics.Core.Localization.CoreText.L("Failure.Programs"));
         var cards = new List<AreaCard>();
         var parts = new List<string>();
 
@@ -105,13 +105,13 @@ public sealed class ProgramsModule(IProgramsSource source, Func<DateOnly>? today
             var headline = updates.Count == 0 ? "No updates found"
                 : latest is null ? AreaModuleBase.Plural(updates.Count, "update") + " installed"
                 : $"Last update {Ago(age!.Value)}";
-            var meta = updates.Count == 0 ? "Run Windows Update to get the latest fixes"
-                : (age > StaleUpdateDays ? $"No updates for over {StaleUpdateDays} days – run Windows Update · " : "") + AreaModuleBase.Plural(updates.Count, "update") + " installed";
+            var meta = updates.Count == 0 ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.Programs.RunWindowsUpdateMeta")
+                : (age > StaleUpdateDays ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.Programs.StaleUpdatesPrefix", StaleUpdateDays) : "") + AreaModuleBase.Plural(updates.Count, "update") + " installed";
             var rows = updates.OrderByDescending(u => u.InstalledOn ?? DateOnly.MinValue)
                 .Select(u => new AreaRow(AreaLevel.Neutral, [u.Id, u.Description, u.InstalledOn is null ? "Unknown" : FormatDate(u.InstalledOn)],
                     [null, null, DateKey(u.InstalledOn)])).ToList();
             cards.Add(new("updates", "Windows updates", level, headline, meta, ["Update", "Type", "Installed"], rows,
-                Note: "Windows lists the main updates here; some feature and driver updates aren't included.",
+                Note: global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.Programs.UpdatesNote"),
                 Actions: [new(RemediationKind.CheckAndInstallWindowsUpdates, "Check & install updates")]));
             parts.Add(updates.Count == 0 ? "no updates found" : latest is null ? AreaModuleBase.Plural(updates.Count, "update") : global::RemotePCDiagnostics.Core.Localization.CoreText.L("Summary.LastUpdate", Ago(age!.Value)));
         }
@@ -125,7 +125,7 @@ public sealed class ProgramsModule(IProgramsSource source, Func<DateOnly>? today
                 .OrderBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
             var recent = list.Where(p => p.InstalledOn is { } d && today.DayNumber - d.DayNumber <= 30).ToList();
             cards.Add(new("programs", "Installed programs", AreaLevel.Ok, AreaModuleBase.Plural(list.Count, "program"),
-                recent.Count > 0 ? $"{recent.Count} installed or updated in the last 30 days" : "None installed in the last 30 days",
+                recent.Count > 0 ? $"{recent.Count} installed or updated in the last 30 days" : global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.Programs.NoneRecent30Days"),
                 ["Program", "Version", "Publisher", "Installed"],
                 list.Select(p => new AreaRow(AreaLevel.Neutral, [p.Name, p.Version, p.Publisher, FormatDate(p.InstalledOn)],
                     [null, null, null, DateKey(p.InstalledOn)])).ToList(),

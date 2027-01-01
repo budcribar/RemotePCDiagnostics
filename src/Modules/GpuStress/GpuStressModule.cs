@@ -65,7 +65,7 @@ public sealed class GpuStressModule(IGpuDeviceFactory factory, ISensorProvider s
 
     protected override StressThermalSeries? DescribeThermalSeries(GpuStressProgress? p) =>
         p is { GpuTemperatureC: null, CpuTemperatureC: not null }
-            ? new("CPU / package °C", 100, "CPU / package limit (100 °C)",
+            ? new("CPU / package °C", 100, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.GpuStress.CpuLimitLabel"),
                 PlannedDurationSeconds: Math.Max(1, (p.Duration).TotalSeconds), UtilizationLabel: LoadLabel)
             : new("GPU °C", 95, "GPU limit (95 °C)", SecondaryLabel: "CPU °C",
                 PlannedDurationSeconds: Math.Max(1, (p?.Duration ?? Duration).TotalSeconds), UtilizationLabel: LoadLabel);

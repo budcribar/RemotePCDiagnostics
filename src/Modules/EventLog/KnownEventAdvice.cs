@@ -27,15 +27,14 @@ public static class KnownEventAdvice
         {
             var what = e.EventId switch
             {
-                1795 => "The PC's firmware refused the update. Windows tries again at the next restart; a BIOS update from the PC maker usually fixes it.",
+                1795 => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.EventAdvice.Tpm1795"),
                 1796 => e.Message.Contains("SBAT", StringComparison.OrdinalIgnoreCase)
                     ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Event.SbatFailed")
-                    : "The update hit an unexpected error. Windows tries again at the next restart; if it keeps failing, update the BIOS.",
+                    : global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.EventAdvice.Tpm1796"),
                 1801 => "The new certificates are ready but not in the firmware yet. Windows keeps trying on its own; if this keeps appearing, "
                     + "a BIOS update from the PC maker usually lets it finish.",
-                1802 => "Windows held the update back on purpose because this PC's firmware has a known problem with it. The fix is a BIOS update from "
-                    + "the PC maker that addresses it; Windows applies the certificates by itself after that.",
-                1803 => "The PC maker hasn't supplied the signed key Windows needs for this model. Only a BIOS update from the PC maker can fix it.",
+                1802 => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.EventAdvice.Tpm1802"),
+                1803 => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.EventAdvice.Tpm1803"),
                 _ => null,
             };
             return what is null ? null : new($"What it means: {SecureBootBackground} {what}", NeedsBiosCheck: true);
@@ -47,12 +46,11 @@ public static class KnownEventAdvice
         {
             var drive = DriveIn(e.Message);
             var what = e.EventId == 36
-                ? "Windows threw away restore points because the space set aside for them hit its limit."
-                : "Windows threw away restore points because their storage couldn't grow fast enough, usually during heavy disk use (an update or a large copy). "
-                  + "A bigger limit makes this less likely.";
+                ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.EventAdvice.VolsnapLimit")
+                : global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.EventAdvice.VolsnapGrow");
             var fix = drive is null ? null
                 : new AreaAction(RemediationKind.EnlargeRestorePointStorage, "Give restore points more room", drive, $"Restore point storage on {drive}");
-            return new($"What it means: {what} Files and apps are not affected, but System Restore has fewer points to go back to.", fix);
+            return new(global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.EventAdvice.VolsnapMeaning", what), fix);
         }
 
         return null;

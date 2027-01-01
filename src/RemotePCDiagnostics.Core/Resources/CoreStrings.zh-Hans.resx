@@ -7454,4 +7454,673 @@
   <data name="Area.Fingerprint.WinBioUnavailable" xml:space="preserve">
     <value>此电脑上不可用 Windows 生物识别框架 (winbio.dll)。</value>
   </data>
+  <data name="Mod.AudioDevices.StateUnreadable" xml:space="preserve">
+    <value>仅列出已连接的设备：无法读取其状态。</value>
+  </data>
+  <data name="Mod.AudioDevices.PlayingLeft" xml:space="preserve">
+    <value>正在 {0} 的左声道播放…</value>
+  </data>
+  <data name="Mod.AudioDevices.PlayingRight" xml:space="preserve">
+    <value>正在 {0} 的右声道播放…</value>
+  </data>
+  <data name="Mod.AudioDevices.OneChannelHint" xml:space="preserve">
+    <value>此设备只有一个声道，因此两次播放的声音相同。</value>
+  </data>
+  <data name="Mod.AudioDevices.PlayFailedHint" xml:space="preserve">
+    <value>无法在此设备上播放测试音频。</value>
+  </data>
+  <data name="Mod.AudioDevices.Recording" xml:space="preserve">
+    <value>正在从 {0} 录音：请说几句话…</value>
+  </data>
+  <data name="Mod.AudioDevices.PlayingBack" xml:space="preserve">
+    <value>正在回放来自 {0} 的录音…</value>
+  </data>
+  <data name="Mod.Battery.PluggedInWearMeta" xml:space="preserve">
+    <value>长期插电使用的电脑若始终保持 100% 电量，会加快电池损耗</value>
+  </data>
+  <data name="Mod.Battery.HpChargeLimitNote" xml:space="preserve">
+    <value>HP 的 BIOS 可在约 80% 电量时停止充电，有助于让经常插电使用的电池保持更长寿命。重启后生效。</value>
+  </data>
+  <data name="Mod.Battery.AcMaxCpuConfigured" xml:space="preserve">
+    <value>接通电源时配置的最大处理器状态为 {0}%</value>
+  </data>
+  <data name="Mod.Battery.HeldBackNote" xml:space="preserve">
+    <value>插电时处理器性能受到限制（可能是充电器功率不足、扩展坞或过热所致）。</value>
+  </data>
+  <data name="Mod.Battery.GroupPolicyNote" xml:space="preserve">
+    <value>此设置由组策略控制，无法在此处编辑。</value>
+  </data>
+  <data name="Mod.Battery.PowerSaverMeta" xml:space="preserve">
+    <value>节能模式会降低 CPU 速度以节省电量</value>
+  </data>
+  <data name="Mod.Battery.HeldBackMeta" xml:space="preserve">
+    <value>插电时处理器受限</value>
+  </data>
+  <data name="Mod.Battery.FirmwareChargeThresholdMeta" xml:space="preserve">
+    <value>由固件/内核电池充电阈值设置</value>
+  </data>
+  <data name="Mod.Bios.ServiceUnavailable" xml:space="preserve">
+    <value>此会话中无法使用 BIOS 更新服务。</value>
+  </data>
+  <data name="Mod.Bios.ManualInstallNote" xml:space="preserve">
+    <value>此厂商不支持自动安装；请从制造商的支持页面下载并安装 BIOS 更新。</value>
+  </data>
+  <data name="Mod.Bios.NoCatalogHeadline" xml:space="preserve">
+    <value>此型号没有自动目录</value>
+  </data>
+  <data name="Mod.Bios.NoCatalogMeta" xml:space="preserve">
+    <value>此硬件没有对应的 {0} 自动 BIOS 目录条目。</value>
+  </data>
+  <data name="Mod.Bios.NoCatalogSummary" xml:space="preserve">
+    <value>BIOS {0}（无厂商自动目录）</value>
+  </data>
+  <data name="Mod.Bios.OfflineHeadline" xml:space="preserve">
+    <value>离线 — 无法检查更新</value>
+  </data>
+  <data name="Mod.Bios.OfflineMeta" xml:space="preserve">
+    <value>无网络连接，无法访问厂商目录。</value>
+  </data>
+  <data name="Mod.Bios.OfflineSummary" xml:space="preserve">
+    <value>BIOS {0}（离线 — 无法检查更新）</value>
+  </data>
+  <data name="Mod.Bios.ProviderUnavailableMeta" xml:space="preserve">
+    <value>无法访问 {0} BIOS 目录。</value>
+  </data>
+  <data name="Mod.Bios.UnknownLatestMeta" xml:space="preserve">
+    <value>无法确定最新的 BIOS 版本。</value>
+  </data>
+  <data name="Mod.Bios.UpdateAvailableSummary" xml:space="preserve">
+    <value>有可用的 BIOS 更新：{0} → {1}{2}</value>
+  </data>
+  <data name="Mod.Stress.StoppedBeforeFinished" xml:space="preserve">
+    <value>测试在完成前已停止。</value>
+  </data>
+  <data name="Mod.CpuStress.ExplainPassed" xml:space="preserve">
+    <value>您的处理器在满负载下运行正常，未出现错误或降频。</value>
+  </data>
+  <data name="Mod.CpuStress.ExplainOverheated" xml:space="preserve">
+    <value>为保护您的电脑，测试已提前停止。请检查风扇是否正常转动以及通风口是否被遮挡。</value>
+  </data>
+  <data name="Mod.CpuStress.ExplainErrors" xml:space="preserve">
+    <value>您的处理器在负载下给出了错误的计算结果。这可能意味着过热、超频不稳定或硬件故障。</value>
+  </data>
+  <data name="Mod.CpuStress.ExplainThrottled" xml:space="preserve">
+    <value>随着测试进行，您的处理器明显变慢。这通常说明温度过高。</value>
+  </data>
+  <data name="Mod.CpuStress.ExplainThrottledPct" xml:space="preserve">
+    <value>随着测试进行，您的处理器明显变慢（约慢了 {0}%）。这通常说明温度过高。</value>
+  </data>
+  <data name="Mod.CpuStress.FaultyOneCore" xml:space="preserve">
+    <value>所有错误均来自 {0}，这指向该核心存在问题。</value>
+  </data>
+  <data name="Mod.CpuStress.FaultyManyCores" xml:space="preserve">
+    <value>这些错误来自 {0} 个不同的核心，更可能与散热、供电或超频有关，而非单个核心损坏。</value>
+  </data>
+  <data name="Mod.DevSetup.SkippedMeta" xml:space="preserve">
+    <value>由于此电脑未检测到任何开发者 SDK 或编译器，已自动跳过。</value>
+  </data>
+  <data name="Mod.DevSetup.ToolchainsEmptyMeta" xml:space="preserve">
+    <value>已安装的编译器和 SDK 会自动显示在此处；未安装的语言将保持隐藏。</value>
+  </data>
+  <data name="Mod.DevSetup.CSharpSdkOldSummary" xml:space="preserve">
+    <value>C# SDK 版本低于全新构建基准测试的要求</value>
+  </data>
+  <data name="Mod.DevSetup.LowDiskMeta" xml:space="preserve">
+    <value>低于全新构建基准测试所需的 {0} GB 最低空间（构建将报告“无法运行”）。</value>
+  </data>
+  <data name="Mod.DevSetup.EnoughDiskMeta" xml:space="preserve">
+    <value>有足够的可用空间用于全新构建基准测试。</value>
+  </data>
+  <data name="Mod.DevSetup.DefenderActiveUnreadable" xml:space="preserve">
+    <value>实时保护已开启（无法读取排除项）</value>
+  </data>
+  <data name="Mod.DevSetup.DefenderInactiveUnreadable" xml:space="preserve">
+    <value>Defender 未启用（无法读取排除项）</value>
+  </data>
+  <data name="Mod.DevSetup.DefenderActiveExclusions" xml:space="preserve">
+    <value>实时保护已开启（{0} 项路径排除，{1} 项进程排除）</value>
+  </data>
+  <data name="Mod.DevSetup.DefenderDevDriveMeta" xml:space="preserve">
+    <value>请在 Dev Drive 上构建：Defender 的性能模式无需添加文件夹排除项即可提供保护。</value>
+  </data>
+  <data name="Mod.DevSetup.DefenderOtherAvMeta" xml:space="preserve">
+    <value>另一个杀毒软件或被动模式正在运行。</value>
+  </data>
+  <data name="Mod.DevSetup.DevDriveUnsupportedHeadline" xml:space="preserve">
+    <value>此 Windows 版本不支持 Dev Drive</value>
+  </data>
+  <data name="Mod.DevSetup.DevDriveUnsupportedMeta" xml:space="preserve">
+    <value>使用 Dev Drive 需要 Windows 11（内部版本 22621.2338 或更高版本）。</value>
+  </data>
+  <data name="Mod.DevSetup.DevDrivePerfModeMeta" xml:space="preserve">
+    <value>此 Dev Drive 已启用 Defender 性能模式。</value>
+  </data>
+  <data name="Mod.DevSetup.DevDriveFormattedMeta" xml:space="preserve">
+    <value>该卷已格式化为 Windows Dev Drive。</value>
+  </data>
+  <data name="Mod.DevSetup.DevDriveNotUsedMeta" xml:space="preserve">
+    <value>未使用 Dev Drive；可选测试可以展示它能带来多少提升。</value>
+  </data>
+  <data name="Mod.DevSetup.OnDevDriveMoveByHand" xml:space="preserve">
+    <value>位于 Dev Drive 上（需手动移动）</value>
+  </data>
+  <data name="Mod.DevSetup.CachesOnDevDriveHeadline" xml:space="preserve">
+    <value>检测到的包缓存均位于 Dev Drive 上</value>
+  </data>
+  <data name="Mod.DevSetup.CachesDevDriveMeta" xml:space="preserve">
+    <value>将纯包缓存移至 Dev Drive 可避免 Defender 开销，且无需添加杀毒排除项。CARGO_HOME 和 GRADLE_USER_HOME 仅作信息展示。</value>
+  </data>
+  <data name="Mod.DevSetup.CachesStandardMeta" xml:space="preserve">
+    <value>在有可用的 Dev Drive 之前，包缓存位于标准卷上。</value>
+  </data>
+  <data name="Mod.DevSetup.LongPathsDetail" xml:space="preserve">
+    <value>启用 LongPathsEnabled 可避免在深层 node_modules / C++ / NuGet 目录中出现 260 字符路径错误。</value>
+  </data>
+  <data name="Mod.DevSetup.SystemSettingsMeta" xml:space="preserve">
+    <value>对 Windows 长路径和 WSL 2 内存配置的只读检查。</value>
+  </data>
+  <data name="Mod.DevSetup.PowerSaverMeta" xml:space="preserve">
+    <value>节能模式会限制构建速度。请切换到“平衡”电源计划以获得可比得分。</value>
+  </data>
+  <data name="Mod.DevSetup.OnBatteryMeta" xml:space="preserve">
+    <value>正在使用电池运行。要获得可比的开发者基准得分，请接通电源。</value>
+  </data>
+  <data name="Mod.DevSetup.PowerReadyMeta" xml:space="preserve">
+    <value>已准备好进行可比的开发者基准测试。</value>
+  </data>
+  <data name="Mod.DeviceDrivers.NoProblemsMeta" xml:space="preserve">
+    <value>没有设备管理器错误或缺失的驱动程序</value>
+  </data>
+  <data name="Mod.DeviceDrivers.NoProblemsEmpty" xml:space="preserve">
+    <value>Windows 未报告存在问题的设备。</value>
+  </data>
+  <data name="Mod.DisplayCheck.ReadFailed" xml:space="preserve">
+    <value>无法读取显示器信息，因此视频输出检查无法跟踪它们：{0}</value>
+  </data>
+  <data name="Mod.EthernetPort.PlugLoopback" xml:space="preserve">
+    <value>请将环回插头插入 {0}…（剩余 {1} 秒）</value>
+  </data>
+  <data name="Mod.EthernetPort.PlugCable" xml:space="preserve">
+    <value>请将网线插入 {0}…（剩余 {1} 秒）</value>
+  </data>
+  <data name="Mod.EthernetPort.LinkUpWaiting" xml:space="preserve">
+    <value>{0} 已建立连接（{1}）。正在等待分配地址…</value>
+  </data>
+  <data name="Mod.EthernetPort.SendingFrames" xml:space="preserve">
+    <value>正在通过环回插头发送 {0} 个测试帧…</value>
+  </data>
+  <data name="Mod.EthernetPort.Pinging" xml:space="preserve">
+    <value>正在 {0} 上对本机地址和 DHCP 服务器执行 ping 测试…</value>
+  </data>
+  <data name="Mod.EventLog.CriticalNote" xml:space="preserve">
+    <value>严重问题通常意味着 Windows 意外关机或重启（例如断电或崩溃）。</value>
+  </data>
+  <data name="Mod.EventLog.ErrorsNote" xml:space="preserve">
+    <value>大多数电脑都会记录一些错误；只有当错误反复出现或与您遇到的问题相符时才需要关注。相同的错误已合并分组；点击某一行可查看完整消息。</value>
+  </data>
+  <data name="Mod.EventLog.BenignNote" xml:space="preserve">
+    <value>已知的 Windows 和 .NET 日志条目，通常不影响应用或系统稳定性。使用“将组标记为已查看”可一次性清除。</value>
+  </data>
+  <data name="Mod.EventLog.SourcesNote" xml:space="preserve">
+    <value>点击某个来源以查看其报告的内容。</value>
+  </data>
+  <data name="Mod.EventLog.NoErrorsDays" xml:space="preserve">
+    <value>过去 {0} 天内没有错误</value>
+  </data>
+  <data name="Mod.EventAdvice.Tpm1795" xml:space="preserve">
+    <value>电脑的固件拒绝了该更新。Windows 会在下次重启时重试；通常安装电脑制造商提供的 BIOS 更新即可解决。</value>
+  </data>
+  <data name="Mod.EventAdvice.Tpm1796" xml:space="preserve">
+    <value>更新遇到意外错误。Windows 会在下次重启时重试；如果持续失败，请更新 BIOS。</value>
+  </data>
+  <data name="Mod.EventAdvice.Tpm1802" xml:space="preserve">
+    <value>由于此电脑的固件存在已知问题，Windows 故意暂缓了该更新。解决方法是安装电脑制造商修复该问题的 BIOS 更新；之后 Windows 会自动应用证书。</value>
+  </data>
+  <data name="Mod.EventAdvice.Tpm1803" xml:space="preserve">
+    <value>电脑制造商尚未提供 Windows 针对此型号所需的签名密钥。只能通过电脑制造商的 BIOS 更新来解决。</value>
+  </data>
+  <data name="Mod.EventAdvice.VolsnapLimit" xml:space="preserve">
+    <value>由于为还原点预留的空间已达上限，Windows 删除了部分还原点。</value>
+  </data>
+  <data name="Mod.EventAdvice.VolsnapGrow" xml:space="preserve">
+    <value>由于通常在磁盘高负载期间（如更新或大文件复制）还原点存储空间无法及时扩展，Windows 删除了部分还原点。提高空间上限可降低发生概率。</value>
+  </data>
+  <data name="Mod.EventAdvice.VolsnapMeaning" xml:space="preserve">
+    <value>含义：{0} 文件和应用不受影响，但系统还原可回退的还原点会变少。</value>
+  </data>
+  <data name="Mod.GpuStress.CpuLimitLabel" xml:space="preserve">
+    <value>CPU / 封装温度上限 (100 °C)</value>
+  </data>
+  <data name="Mod.MemoryTest.LowMemHeadline" xml:space="preserve">
+    <value>无法运行：可用内存不足</value>
+  </data>
+  <data name="Mod.MemoryTest.ExplainPassed" xml:space="preserve">
+    <value>在已测试的内存中未发现问题。</value>
+  </data>
+  <data name="Mod.MemoryTest.ExplainOverheated" xml:space="preserve">
+    <value>为保护您的电脑，测试已提前停止。请确保电脑通风良好。</value>
+  </data>
+  <data name="Mod.MemoryTest.ExplainLowMemory" xml:space="preserve">
+    <value>无法运行内存测试：可用内存不足。请关闭部分程序后重试。这并不表示内存存在故障。</value>
+  </data>
+  <data name="Mod.MemoryTest.ExplainCouldNotRun" xml:space="preserve">
+    <value>无法运行内存测试。这并不表示内存存在故障。</value>
+  </data>
+  <data name="Mod.MemoryTest.ExplainFailed" xml:space="preserve">
+    <value>内存测试未能运行到结束。请关闭部分程序后重试，或使用快速测试。这并不表示内存存在故障。</value>
+  </data>
+  <data name="Mod.MicToSpeaker.FeedbackRetried" xml:space="preserve">
+    <value>实时播放时检测到啸叫（回声反馈），因此已停止并改用半双工模式（先录音，再回放）重新运行。</value>
+  </data>
+  <data name="Mod.MicToSpeaker.PlayingLive" xml:space="preserve">
+    <value>正在通过扬声器播放麦克风声音…</value>
+  </data>
+  <data name="Mod.MicToSpeaker.NoSound" xml:space="preserve">
+    <value>麦克风未拾取到任何声音。请检查麦克风是否静音以及音量是否为零。</value>
+  </data>
+  <data name="Mod.MicToSpeaker.Passed" xml:space="preserve">
+    <value>通过：麦克风已拾取声音，且扬声器中可以听到。</value>
+  </data>
+  <data name="Mod.MicToSpeaker.NotHeard" xml:space="preserve">
+    <value>麦克风已拾取声音，但扬声器中听不到。请检查扬声器、音量和静音设置。</value>
+  </data>
+  <data name="Mod.MicToSpeaker.AskHeard" xml:space="preserve">
+    <value>麦克风已拾取声音。您从扬声器中听到了吗？请选择“我听到了”或“我没听到”。</value>
+  </data>
+  <data name="Mod.Network.LinuxJournalUnreadable" xml:space="preserve">
+    <value>无法读取系统日志（将此用户添加到 &apos;adm&apos; 组可启用系统日志读取）。</value>
+  </data>
+  <data name="Mod.Network.LinuxJournalEmpty" xml:space="preserve">
+    <value>系统日志中未记录近期的网络警告或错误。</value>
+  </data>
+  <data name="Mod.Network.LinuxJournalNote" xml:space="preserve">
+    <value>显示过去 7 天内来自 NetworkManager、systemd-networkd 和 wpa_supplicant 的警告和错误。</value>
+  </data>
+  <data name="Mod.Network.WinLogsReadableMeta" xml:space="preserve">
+    <value>过去 7 天 · 可读取 {0}/{1} 个 Windows 日志</value>
+  </data>
+  <data name="Mod.Network.WinLogsNoMatch" xml:space="preserve">
+    <value>可读取的日志中没有匹配的事件。</value>
+  </data>
+  <data name="Mod.Network.WinLogsNoneReturned" xml:space="preserve">
+    <value>Windows 未返回网络事件历史记录。</value>
+  </data>
+  <data name="Mod.Network.WinLogsNote" xml:space="preserve">
+    <value>显示最新的 50 条事件。配置文件断开可能包含有线或虚拟网络。事件历史取决于已启用的日志和驱动程序支持。</value>
+  </data>
+  <data name="Mod.Network.BrokenIpv6Headline" xml:space="preserve">
+    <value>IPv6 回退异常（IPv6 失败，IPv4 正常）</value>
+  </data>
+  <data name="Mod.Network.NoErrorCountersMeta" xml:space="preserve">
+    <value>此适配器未报告错误计数</value>
+  </data>
+  <data name="Mod.Network.CountersNote" xml:space="preserve">
+    <value>计数自适配器上次启动起累计。少量丢包属于正常现象。</value>
+  </data>
+  <data name="Mod.Npu.CouldNotFinish" xml:space="preserve">
+    <value>此电脑上的 NPU 测试未能完成。请重试。</value>
+  </data>
+  <data name="Mod.Npu.DriverProblem" xml:space="preserve">
+    <value>驱动程序问题：{0}。请重新安装或更新 NPU 驱动程序。</value>
+  </data>
+  <data name="Mod.Npu.TimedOut" xml:space="preserve">
+    <value>NPU 未在规定时间内完成工作负载（驱动程序挂起？）。测试已停止等待。</value>
+  </data>
+  <data name="Mod.Npu.WorkloadFailed" xml:space="preserve">
+    <value>NPU 上的工作负载执行失败。</value>
+  </data>
+  <data name="Mod.Npu.WorkloadFailedDetail" xml:space="preserve">
+    <value>NPU 上的工作负载执行失败：{0}</value>
+  </data>
+  <data name="Mod.Npu.Mismatch" xml:space="preserve">
+    <value>NPU 返回了错误结果（与 CPU 相比最大误差 {0}，上限 {1}）。</value>
+  </data>
+  <data name="Mod.Npu.Slow" xml:space="preserve">
+    <value>NPU 可以工作，但比 CPU 参考值慢 {0} 倍（{1} 毫秒对比 {2} 毫秒）。</value>
+  </data>
+  <data name="Mod.Osquery.ToolMissing" xml:space="preserve">
+    <value>未找到硬件工具。请重新安装应用。</value>
+  </data>
+  <data name="Mod.Osquery.AllFailed" xml:space="preserve">
+    <value>无法读取此电脑的硬件详细信息。</value>
+  </data>
+  <data name="Mod.Browser.SettingsUnreadable" xml:space="preserve">
+    <value>无法读取浏览器设置。</value>
+  </data>
+  <data name="Mod.Browser.CpuVideoMeta" xml:space="preserve">
+    <value>视频将改由处理器播放，这会消耗更多电量并可能导致卡顿</value>
+  </data>
+  <data name="Mod.Browser.AccelerationNote" xml:space="preserve">
+    <value>这是各浏览器自身的设置。即使已开启，若显卡驱动异常或芯片不支持该视频格式解码，浏览器仍可能使用处理器。部分用户会因闪烁或黑屏将其关闭；更新显卡驱动通常可解决此类问题。</value>
+  </data>
+  <data name="Mod.Browser.OffByPolicy" xml:space="preserve">
+    <value>关闭（由本机策略设置）</value>
+  </data>
+  <data name="Mod.Browser.OnVideoDecodeOff" xml:space="preserve">
+    <value>开启，但视频解码已关闭</value>
+  </data>
+  <data name="Mod.Browser.OnByPolicy" xml:space="preserve">
+    <value>开启（由本机策略设置）</value>
+  </data>
+  <data name="Mod.Browser.FirefoxDecodeAdvice" xml:space="preserve">
+    <value>在 Firefox 中打开 about:config，找到 media.hardware-video-decoding.enabled，将其设为 true，然后重启 Firefox。</value>
+  </data>
+  <data name="Mod.Browser.FirefoxAddonsUnreadable" xml:space="preserve">
+    <value>无法读取 Firefox 的扩展程序列表。</value>
+  </data>
+  <data name="Mod.Browser.FirefoxForeignAddon" xml:space="preserve">
+    <value>此项由本机上的其他程序添加，并非从 Firefox 内部安装。</value>
+  </data>
+  <data name="Mod.Browser.FirefoxNoAddons" xml:space="preserve">
+    <value>Firefox 中未安装任何扩展程序。</value>
+  </data>
+  <data name="Mod.Browser.FirefoxAddonsNote" xml:space="preserve">
+    <value>要停用或移除扩展，请在 Firefox 菜单中打开“扩展和主题”。</value>
+  </data>
+  <data name="Mod.Programs.RunWindowsUpdateMeta" xml:space="preserve">
+    <value>请运行 Windows 更新以获取最新修复程序</value>
+  </data>
+  <data name="Mod.Programs.StaleUpdatesPrefix" xml:space="preserve">
+    <value>超过 {0} 天未更新 – 请运行 Windows 更新 · </value>
+  </data>
+  <data name="Mod.Programs.UpdatesNote" xml:space="preserve">
+    <value>Windows 在此处列出主要更新；部分功能更新和驱动程序更新不包含在内。</value>
+  </data>
+  <data name="Mod.Programs.NoneRecent30Days" xml:space="preserve">
+    <value>过去 30 天内无新安装程序</value>
+  </data>
+  <data name="Mod.ResourceHogs.CommitNearLimit" xml:space="preserve">
+    <value>Windows 已接近内存上限。应用可能无法打开或因“内存不足”而崩溃。请关闭不需要的应用或重启电脑。</value>
+  </data>
+  <data name="Mod.ResourceHogs.CommitOverRam" xml:space="preserve">
+    <value>应用预留的内存超过了电脑的物理 RAM，因此 Windows 将一部分保存在磁盘页面文件中。这会降低速度；增加内存或减少打开的应用会有所帮助。</value>
+  </data>
+  <data name="Mod.ResourceHogs.CommitFitsRam" xml:space="preserve">
+    <value>应用预留的内存可完全容纳在物理 RAM 中。</value>
+  </data>
+  <data name="Mod.ResourceHogs.BusiestNow" xml:space="preserve">
+    <value>当前最繁忙：{0}（CPU {1}）· {2}</value>
+  </data>
+  <data name="Mod.ResourceHogs.SyncStuckMeta" xml:space="preserve">
+    <value>当前繁忙，且平均已持续一小时或更久</value>
+  </data>
+  <data name="Mod.ResourceHogs.SyncStuckNote" xml:space="preserve">
+    <value>请打开同步应用，查看是否存在错误或无法同步的文件。非常庞大的首次同步也可能呈现此状态：如果剩余文件数正在减少，请等待其完成；否则请暂停并恢复同步，或退出该应用后重新启动。</value>
+  </data>
+  <data name="Mod.ResourceHogs.SyncNormalNote" xml:space="preserve">
+    <value>持续同步一段时间属于正常现象。仅当应用当前繁忙且平均已持续一小时或更久时，才会报告疑似卡住。如果应用一直繁忙，请稍后重新运行此检查。</value>
+  </data>
+  <data name="Mod.ResourceHogs.DefenderScanNote" xml:space="preserve">
+    <value>在扫描完成前电脑可能会变慢，建议扫描结束后再运行速度测试。Windows 不会显示扫描进度。</value>
+  </data>
+  <data name="Mod.ResourceHogs.MemoryAlmostFull" xml:space="preserve">
+    <value>内存已接近满载，Windows 正在使用速度慢得多的页面文件。关闭不需要的应用会有所帮助（见下方建议）。</value>
+  </data>
+  <data name="Mod.ResourceHogs.FastStartupOffMeta" xml:space="preserve">
+    <value>快速启动已关闭（完全关机）</value>
+  </data>
+  <data name="Mod.ResourceHogs.LongUptimeRecommend" xml:space="preserve">
+    <value>此电脑已 {0} 天未重启。重启可清除卡住的后台进程并应用待处理的更新。</value>
+  </data>
+  <data name="Mod.ResourceHogs.CleanRestartRecommend" xml:space="preserve">
+    <value>执行全新重启将清除累积的后台进程{0}，并在登录后自动恢复此会话。</value>
+  </data>
+  <data name="Mod.ResourceHogs.MemoryGroupedNote" xml:space="preserve">
+    <value>包含多个后台进程的应用（如浏览器）会合并显示。</value>
+  </data>
+  <data name="Mod.ResourceHogs.CpuDiskNote" xml:space="preserve">
+    <value>自每个应用启动以来的累计 CPU 时间和磁盘读写量。</value>
+  </data>
+  <data name="Mod.SecurityAudit.NoAutoFixLinux" xml:space="preserve">
+    <value>无自动修复：请在此电脑上更改设置，然后重新检查</value>
+  </data>
+  <data name="Mod.SleepWake.WakeByUsb" xml:space="preserve">
+    <value>USB 设备，例如键盘或鼠标（通过 {0}）</value>
+  </data>
+  <data name="Mod.SleepWake.WakeUnknown" xml:space="preserve">
+    <value>未知（Windows 未记录唤醒源）</value>
+  </data>
+  <data name="Mod.SleepWake.StatesReadFailed" xml:space="preserve">
+    <value>无法读取此电脑支持的睡眠状态。</value>
+  </data>
+  <data name="Mod.SleepWake.ModernStandby" xml:space="preserve">
+    <value>现代待机（S0 低功耗空闲）</value>
+  </data>
+  <data name="Mod.SleepWake.NoSleepNote" xml:space="preserve">
+    <value>此电脑无法进入睡眠状态。通常是因为缺少显卡驱动、使用了基础显示驱动或固件设置所致；请安装电脑制造商提供的显卡和芯片组驱动程序。</value>
+  </data>
+  <data name="Mod.SleepWake.NoBatterySleepEmpty" xml:space="preserve">
+    <value>过去一周内此电脑未在电池供电时进入睡眠，因此暂无可测量数据。请拔掉电源，让其睡眠一小时或更久，然后重新运行此检查。</value>
+  </data>
+  <data name="Mod.SleepWake.DrainOvernightMeta" xml:space="preserve">
+    <value>8 小时夜间约耗电 {0} · 电池睡眠 {1}，过去 {2} 天</value>
+  </data>
+  <data name="Mod.SleepWake.DrainHighNote" xml:space="preserve">
+    <value>睡眠中的电脑每小时耗电应远低于 {0}。请查看下方可唤醒电脑的设备、唤醒计时器以及阻止睡眠的项目。</value>
+  </data>
+  <data name="Mod.SleepWake.DrainHighNoteWithStudy" xml:space="preserve">
+    <value>睡眠中的电脑每小时耗电应远低于 {0}。请查看下方的设备、唤醒计时器及阻止睡眠的项目；“睡眠期间活动”列出了 Sleep Study 检测到的运行项。</value>
+  </data>
+  <data name="Mod.SleepWake.SleepStudyMeta" xml:space="preserve">
+    <value>Sleep Study，过去 {0} 天内的电池睡眠记录</value>
+  </data>
+  <data name="Mod.SleepWake.SleepStudyNote" xml:space="preserve">
+    <value>这些项目在现代待机期间使电脑部分保持唤醒。请更新或卸载该应用、更新设备驱动程序，或禁止该设备唤醒电脑。</value>
+  </data>
+  <data name="Mod.SleepWake.SleepStudyEmpty" xml:space="preserve">
+    <value>Sleep Study 未发现在电池睡眠期间阻止电脑休眠的项目。</value>
+  </data>
+  <data name="Mod.SleepWake.WakesReadFailed" xml:space="preserve">
+    <value>无法读取睡眠和唤醒事件。</value>
+  </data>
+  <data name="Mod.SleepWake.FailedResumeRow" xml:space="preserve">
+    <value>未能恢复：电脑在睡眠或唤醒过程中重启</value>
+  </data>
+  <data name="Mod.SleepWake.NoWakesEmpty" xml:space="preserve">
+    <value>过去 {0} 天内此电脑未从睡眠中唤醒。</value>
+  </data>
+  <data name="Mod.SleepWake.FailedResumeNote" xml:space="preserve">
+    <value>电脑在睡眠或唤醒时断电或被强制关机。请更新 BIOS、芯片组和显卡驱动程序，并在“崩溃与意外重启”中查看同一时间是否有蓝屏记录。</value>
+  </data>
+  <data name="Mod.SleepWake.UnexpectedWakeNote" xml:space="preserve">
+    <value>唤醒计时器（通常是 Windows 更新或计划任务）或网络适配器在无人使用时唤醒了电脑。这通常是笔记本电脑放包里一夜后发烫或没电的常见原因。</value>
+  </data>
+  <data name="Mod.SleepWake.DevicesReadFailed" xml:space="preserve">
+    <value>无法读取哪些设备可以唤醒此电脑。</value>
+  </data>
+  <data name="Mod.SleepWake.OnlyPowerButtonHeadline" xml:space="preserve">
+    <value>仅电源按钮可唤醒此电脑</value>
+  </data>
+  <data name="Mod.SleepWake.NoWakeDevicesEmpty" xml:space="preserve">
+    <value>没有设备被允许唤醒此电脑。</value>
+  </data>
+  <data name="Mod.SleepWake.WakeDevicesNote" xml:space="preserve">
+    <value>在包中移动的鼠标或网络适配器都可能唤醒睡眠中的电脑。禁止设备唤醒的操作可撤销；电源按钮仍可正常唤醒电脑。</value>
+  </data>
+  <data name="Mod.SleepWake.TimersBatteryNote" xml:space="preserve">
+    <value>要阻止计时器在使用电池时唤醒电脑：控制面板 &gt; 电源选项 &gt; 更改计划设置 &gt; 更改高级电源设置 &gt; 睡眠 &gt; 允许使用唤醒定时器 &gt; 使用电池：禁用。</value>
+  </data>
+  <data name="Mod.SleepWake.TimersTaskNote" xml:space="preserve">
+    <value>禁止计划任务唤醒电脑后，该任务在电脑唤醒状态下仍保持启用，且此操作可撤销。</value>
+  </data>
+  <data name="Mod.SleepWake.TimersMeta" xml:space="preserve">
+    <value>计划任务和应用可以设置唤醒电脑的计时器</value>
+  </data>
+  <data name="Mod.SleepWake.TimersEmpty" xml:space="preserve">
+    <value>没有任何项目请求 Windows 唤醒此电脑。</value>
+  </data>
+  <data name="Mod.SleepWake.BlockersReadFailed" xml:space="preserve">
+    <value>无法读取阻止电脑睡眠的项目。{0}</value>
+  </data>
+  <data name="Mod.SleepWake.NothingBlockingHeadline" xml:space="preserve">
+    <value>没有任何项目阻止电脑进入睡眠</value>
+  </data>
+  <data name="Mod.SleepWake.NothingBlockingEmpty" xml:space="preserve">
+    <value>没有应用、驱动程序或服务请求 Windows 保持唤醒状态。</value>
+  </data>
+  <data name="Mod.SleepWake.BlockersNote" xml:space="preserve">
+    <value>媒体播放、下载、远程会话或保持音频流打开的驱动程序都会阻止电脑按时睡眠。请关闭该应用或结束其任务，然后重新检查。</value>
+  </data>
+  <data name="Mod.SleepWake.WhyDisplay" xml:space="preserve">
+    <value>请求 Windows 保持屏幕常亮</value>
+  </data>
+  <data name="Mod.SleepWake.WhyAwayMode" xml:space="preserve">
+    <value>请求 Windows 熄屏继续运行而不进入睡眠</value>
+  </data>
+  <data name="Mod.SleepWake.WhyExecution" xml:space="preserve">
+    <value>请求在后台继续运行</value>
+  </data>
+  <data name="Mod.SleepWake.WhyLockScreen" xml:space="preserve">
+    <value>请求 Windows 保持显示锁屏界面</value>
+  </data>
+  <data name="Mod.Sound.OutputReadFailed" xml:space="preserve">
+    <value>无法读取此电脑上的声音设备。</value>
+  </data>
+  <data name="Mod.Sound.InputReadFailed" xml:space="preserve">
+    <value>无法读取此电脑上的麦克风。</value>
+  </data>
+  <data name="Mod.Sound.MicPromptText" xml:space="preserve">
+    <value>系统可能正在询问是否允许此应用使用您的麦克风。请先响应提示，然后重新运行检查。</value>
+  </data>
+  <data name="Mod.Sound.LaptopSpeakersMissing" xml:space="preserve">
+    <value>笔记本电脑配有内置扬声器：它们可能已被禁用或缺少驱动程序。</value>
+  </data>
+  <data name="Mod.Sound.NoDefaultDevice" xml:space="preserve">
+    <value>Windows 没有默认的{0}，因此应用可能无法输出声音。</value>
+  </data>
+  <data name="Mod.Sound.LowOutputVolume" xml:space="preserve">
+    <value>此音量下声音极小或静音。</value>
+  </data>
+  <data name="Mod.Sound.BalanceOff" xml:space="preserve">
+    <value>一侧音量远低于另一侧，听起来可能像某个扬声器损坏了。</value>
+  </data>
+  <data name="Mod.Sound.ExclusiveControl" xml:space="preserve">
+    <value>另一个应用独占控制了此设备</value>
+  </data>
+  <data name="Mod.Sound.ExclusiveControlDetail" xml:space="preserve">
+    <value>请关闭可能占用该设备的音乐、录音或游戏应用。</value>
+  </data>
+  <data name="Mod.Sound.DriverProblemDetail" xml:space="preserve">
+    <value>驱动程序可能存在问题：请重启该设备或更新其驱动程序。</value>
+  </data>
+  <data name="Mod.Sound.EnhancementsDetail" xml:space="preserve">
+    <value>厂商的音频增强功能可能会阻止设备打开：请尝试将其关闭。</value>
+  </data>
+  <data name="Mod.Sound.MutedAppsDetail" xml:space="preserve">
+    <value>在音量合成器中取消静音之前，这些应用不会发出声音。</value>
+  </data>
+  <data name="Mod.Sound.BluetoothCallMode" xml:space="preserve">
+    <value>声音正在输出到耳机的通话模式</value>
+  </data>
+  <data name="Mod.Sound.BluetoothCallModeDetail" xml:space="preserve">
+    <value>通话模式为单声道且音质较差。听音乐和看视频请选择耳机的立体声输出。</value>
+  </data>
+  <data name="Mod.Sound.DisplayAudioDetail" xml:space="preserve">
+    <value>仅当显示器或电视自带扬声器时才会出声。如果听不到声音，请选择其他输出设备。</value>
+  </data>
+  <data name="Mod.Sound.MonoAudioDetail" xml:space="preserve">
+    <value>左右声道已混合（辅助功能设置）。</value>
+  </data>
+  <data name="Mod.Sound.TurnedOffChoice" xml:space="preserve">
+    <value>已关闭：请先将其开启。</value>
+  </data>
+  <data name="Mod.Sound.NoSpeakersListed" xml:space="preserve">
+    <value>Windows 未列出任何扬声器或耳机。</value>
+  </data>
+  <data name="Mod.Sound.NoAppIdentified" xml:space="preserve">
+    <value>无法识别具体应用。占用该设备的应用可能不会显示在此处：请关闭音乐、录音或游戏应用。</value>
+  </data>
+  <data name="Mod.Sound.PrivacyConsent" xml:space="preserve">
+    <value>我是此电脑的使用者（或已获得其同意），我希望开启{0}访问权限。</value>
+  </data>
+  <data name="Mod.Sound.ServiceDisabled" xml:space="preserve">
+    <value>该服务已关闭，因此无法播放声音。</value>
+  </data>
+  <data name="Mod.Sound.ServiceHung" xml:space="preserve">
+    <value>该服务正在运行，但在打开声音设备时未响应。</value>
+  </data>
+  <data name="Mod.SoundCheck.NoSpeaker" xml:space="preserve">
+    <value>未找到扬声器或耳机。请使用“听不到声音”功能查找原因。</value>
+  </data>
+  <data name="Mod.Audio.NoSpeakerAndMic" xml:space="preserve">
+    <value>未找到扬声器和麦克风。</value>
+  </data>
+  <data name="Mod.Audio.TimedOut" xml:space="preserve">
+    <value>音频测试未在规定时间内完成。请重试。</value>
+  </data>
+  <data name="Mod.SpeakerToMic.PlayingTone" xml:space="preserve">
+    <value>正在播放测试音并监听…</value>
+  </data>
+  <data name="Mod.SpeakerToMic.RawMicUnsupported" xml:space="preserve">
+    <value>此驱动程序不支持原始麦克风模式，因此 Windows 音效（如回声消除）可能减弱了测试音。</value>
+  </data>
+  <data name="Mod.UsbPortCheck.ReadFailed" xml:space="preserve">
+    <value>无法读取 USB 设备，因此端口检查无法跟踪它们：{0}</value>
+  </data>
+  <data name="Mod.Webcam.TimedOut" xml:space="preserve">
+    <value>摄像头测试未在规定时间内完成。请重试。</value>
+  </data>
+  <data name="Mod.WifiConnect.ConnectedWaiting" xml:space="preserve">
+    <value>已连接到 {0}。正在等待分配地址…</value>
+  </data>
+  <data name="Mod.WifiConnect.Pinging" xml:space="preserve">
+    <value>正在 ping 路由器和互联网… 剩余 {0} 秒</value>
+  </data>
+  <data name="Mod.WinMaint.HostsDefaultOnly" xml:space="preserve">
+    <value>仅找到默认的 localhost 条目（或注释）。</value>
+  </data>
+  <data name="Mod.WinMaint.RestoreNeedsAgent" xml:space="preserve">
+    <value>需要代理程序才能读取还原点</value>
+  </data>
+  <data name="Mod.WinMaint.RestoreTightWithLast" xml:space="preserve">
+    <value>还原点存储上限较小 · 最近：{0}</value>
+  </data>
+  <data name="Mod.WinMaint.RestoreTightNone" xml:space="preserve">
+    <value>未找到还原点 · 存储上限较小</value>
+  </data>
+  <data name="Mod.WinMaint.LastRestorePoint" xml:space="preserve">
+    <value>最近还原点 {0}</value>
+  </data>
+  <data name="Mod.WinMaint.DoptDirect" xml:space="preserve">
+    <value>直接从 Microsoft 下载 Windows 更新，不与其他电脑共享</value>
+  </data>
+  <data name="Mod.WinMaint.DoptLanAndInternet" xml:space="preserve">
+    <value>与您网络中及互联网上的电脑共享 Windows 更新下载</value>
+  </data>
+  <data name="Mod.WinMaint.DoptLanDefault" xml:space="preserve">
+    <value>与其他电脑共享 Windows 更新下载（默认仅限本地网络）</value>
+  </data>
+  <data name="Mod.WinMaint.DoptMode2" xml:space="preserve">
+    <value>本地网络/专用组中的电脑</value>
+  </data>
+  <data name="Mod.WinMaint.DoptMode3" xml:space="preserve">
+    <value>本地网络中的电脑和互联网上的电脑</value>
+  </data>
+  <data name="Mod.WinMaint.RestoreRequiresAgentNote" xml:space="preserve">
+    <value>读取还原点历史记录需要代理程序。</value>
+  </data>
+  <data name="Mod.WinMemTest.Description" xml:space="preserve">
+    <value>安排 Windows 内存诊断在 Windows 启动前测试全部内存，并在重启后报告结果。</value>
+  </data>
+  <data name="Mod.WinMemTest.NotIncludedArm" xml:space="preserve">
+    <value>此电脑上的 Windows 不包含启动内存测试（Arm 版 Windows 未包含该功能）。</value>
+  </data>
+  <data name="Mod.WinMemTest.WindowsOnly" xml:space="preserve">
+    <value>Windows 内存诊断仅在 Windows 上可用。</value>
+  </data>
+  <data name="Mod.WinMemTest.Unavailable" xml:space="preserve">
+    <value>此电脑上无法使用 Windows 内存诊断。</value>
+  </data>
+  <data name="Mod.WinMemTest.ScheduledWaiting" xml:space="preserve">
+    <value>Windows 内存诊断已安排，正在等待结果。</value>
+  </data>
+  <data name="Mod.WinMemTest.NoResultProduced" xml:space="preserve">
+    <value>已安排的 Windows 内存诊断未生成结果。</value>
+  </data>
+  <data name="Mod.WinMemTest.NeedsAgent" xml:space="preserve">
+    <value>需要代理程序才能自动安排启动内存测试。</value>
+  </data>
+  <data name="Mod.WinMemTest.NoneRecordedYet" xml:space="preserve">
+    <value>尚未记录任何 Windows 内存诊断结果。请在下方安排启动测试。</value>
+  </data>
 </root>

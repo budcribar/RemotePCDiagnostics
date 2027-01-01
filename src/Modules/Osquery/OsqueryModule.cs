@@ -6,8 +6,8 @@ namespace RemotePCDiagnostics.Core.Osquery;
 /// WMI through the Agent in the app, osquery in the Store edition without an Agent. The check keeps its old id and name.</summary>
 public sealed class OsqueryModule(IHardwareInventorySource source) : IDiagnosticModule
 {
-    public const string ToolMissingMessage = "The hardware tool wasn't found. Please reinstall the app.";
-    public const string AllFailedMessage = "Couldn't read hardware details on this PC.";
+    public static string ToolMissingMessage => Localization.CoreText.L("Mod.Osquery.ToolMissing");
+    public static string AllFailedMessage => Localization.CoreText.L("Mod.Osquery.AllFailed");
 
     public const string ModuleName = ModuleSlugs.Osquery;
     public string Name => ModuleName;

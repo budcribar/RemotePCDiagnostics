@@ -133,10 +133,10 @@ public sealed class ResourceHogsModule(IResourceHogsSource source, TimeSpan? sam
         else if (mu.PagefileSizeBytes == 0)
             rows.Add(new(AreaLevel.Neutral, ["Page file", "None"]));
         rows.Add(new(high ? AreaLevel.Warning : AreaLevel.Neutral, ["What this means", high
-            ? "Windows is close to its memory limit. Apps may fail to open or crash with \"out of memory\". Close apps you don't need, or restart."
+            ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.ResourceHogs.CommitNearLimit")
             : overRam
-                ? "Apps have reserved more memory than the PC has RAM, so Windows keeps some of it in the page file on disk. That's slower; more RAM or fewer open apps helps."
-                : "Apps' reserved memory fits in RAM."]));
+                ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.ResourceHogs.CommitOverRam")
+                : global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.ResourceHogs.CommitFitsRam")]));
         return new("commit", "Memory commitments", high ? AreaLevel.Warning : AreaLevel.Ok,
             $"{HardwareInventory.FormatBytes(used)} committed",
             $"{mu.CommitPercent}% of the {HardwareInventory.FormatBytes(limit)} limit · {HardwareInventory.FormatBytes(ram)} RAM",
@@ -182,7 +182,7 @@ public sealed class ResourceHogsModule(IResourceHogsSource source, TimeSpan? sam
 
         var headline = topMem is null ? "No apps" : $"{topMem.Name} ({HardwareInventory.FormatBytes(topMem.WorkingSetBytes)})";
         var meta = topMem is null ? "" : topCpu is not null
-            ? $"Busiest now: {topCpu.Name} ({FormatPercent(topCpu.CpuPercent ?? 0)} CPU) · {Plural(apps.Count, "app")}"
+            ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.ResourceHogs.BusiestNow", topCpu.Name, FormatPercent(topCpu.CpuPercent ?? 0), Plural(apps.Count, "app"))
             : $"{Plural(apps.Count, "app")} · {Plural(processes.Count, "process", "processes")} total";
         return new("apps", "Top apps (with their helper processes)", warn ? AreaLevel.Warning : AreaLevel.Ok, headline, meta, cols, rows,
             EmptyText: "No apps running.",
@@ -211,11 +211,11 @@ public sealed class ResourceHogsModule(IResourceHogsSource source, TimeSpan? sam
         var names = string.Join(", ", (stuck.Count > 0 ? stuck : busy).Select(a => a.Name));
         return new("cloud-sync", "Cloud sync", stuck.Count > 0 ? AreaLevel.Warning : AreaLevel.Ok,
             stuck.Count > 0 ? $"{names} may be stuck" : busy.Count > 0 ? $"{names} syncing now" : "Not busy",
-            stuck.Count > 0 ? "Busy now, and on average for an hour or more" : busy.Count > 0 ? "Normal for a while after files change" : Plural(apps.Count, "sync app") + " running",
+            stuck.Count > 0 ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.ResourceHogs.SyncStuckMeta") : busy.Count > 0 ? "Normal for a while after files change" : Plural(apps.Count, "sync app") + " running",
             ["App", "State", "Now", "On average"], rows,
             Note: stuck.Count > 0
-                ? "Open the sync app and look for an error or a file it can't sync. A very large first sync can also look like this: if the number of files left is going down, let it finish. Otherwise pause syncing and resume it, or end the app and start it again."
-                : "Syncing for a while is normal. An app is reported as stuck only when it is busy now and has been on average for an hour or more. Run this check again later if an app stays busy.");
+                ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.ResourceHogs.SyncStuckNote")
+                : global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.ResourceHogs.SyncNormalNote"));
     }
 
     /// <summary>Whether Microsoft Defender is scanning now; null where that isn't asked (Linux). A scan is normal, so it is never a warning.</summary>
@@ -245,7 +245,7 @@ public sealed class ResourceHogsModule(IResourceHogsSource source, TimeSpan? sam
                 rows.Add(new(AreaLevel.Neutral, ["Defender's use now", $"{FormatPercent(use.Sum(r => r.CpuPercent))} CPU, {(disk > 0 ? HardwareInventory.FormatBytes(disk) : "0 B")}/s disk"]));
         }
         return new("defender-scan", title, AreaLevel.Neutral, $"{scan.Kind} running", $"Started {ago} ago", ["Detail", "Value"], rows,
-            Note: "The PC can be slower until the scan is done, so run speed tests afterwards. Windows doesn't say how far the scan is.");
+            Note: global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.ResourceHogs.DefenderScanNote"));
     }
 
     /// <summary>RPCD's own processes (including Linux's 15-char /proc/&lt;pid&gt;/stat truncation) shouldn't flag themselves as a CPU hog while running checks.</summary>
@@ -258,7 +258,7 @@ public sealed class ResourceHogsModule(IResourceHogsSource source, TimeSpan? sam
     public static AreaReport Build(SystemUptimeInfo? uptime, IReadOnlyList<ProcessResourceRow>? processes, MemoryUse? memory = null, bool restartPending = false,
         IReadOnlyDictionary<int, ProcessRate>? rates = null, IReadOnlyList<CloudSyncApp>? sync = null, AreaCard? defenderScan = null)
     {
-        if (uptime is null && processes is null) return AreaReport.Failed("Couldn't read running processes and uptime on this PC.");
+        if (uptime is null && processes is null) return AreaReport.Failed(global::RemotePCDiagnostics.Core.Localization.CoreText.L("Failure.ResourceHogs"));
         var cards = new List<AreaCard>();
         var parts = new List<string>();
 
@@ -274,7 +274,7 @@ public sealed class ResourceHogsModule(IResourceHogsSource source, TimeSpan? sam
                     new(AreaLevel.Neutral, ["Free", HardwareInventory.FormatBytes(mu.AvailableBytes)]),
                     new(AreaLevel.Neutral, ["Usable by Windows", HardwareInventory.FormatBytes(mu.TotalBytes)]),
                     new(high ? AreaLevel.Warning : AreaLevel.Neutral, ["What this means", high
-                        ? "Memory is almost full, so Windows is using the much slower page file. Closing apps you don't need helps (see the suggestions below)."
+                        ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.ResourceHogs.MemoryAlmostFull")
                         : "There's enough free memory."]),
                 ],
                 Note: "\"Usable\" can be less than the installed memory: Windows sets some aside, for example for built-in graphics."));
@@ -291,7 +291,7 @@ public sealed class ResourceHogsModule(IResourceHogsSource source, TimeSpan? sam
             var level = longUp ? AreaLevel.Warning : AreaLevel.Ok;
             var meta = uptime.FastStartupEnabled == true
                 ? (longUp ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Uptime.FastStartupOn") : "Fast Startup is enabled")
-                : uptime.FastStartupEnabled == false ? "Fast Startup is off (clean shutdowns)" : "Time since last full restart";
+                : uptime.FastStartupEnabled == false ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.ResourceHogs.FastStartupOffMeta") : "Time since last full restart";
             var rows = new List<AreaRow>
             {
                 new(level, ["Time since last restart", $"{uptime.Days} days, {uptime.Hours} hours, {uptime.Minutes} minutes"]),
@@ -299,7 +299,7 @@ public sealed class ResourceHogsModule(IResourceHogsSource source, TimeSpan? sam
             };
             if (longUp)
             {
-                rows.Add(new(AreaLevel.Warning, ["Recommendation", $"This PC hasn't been restarted in {uptime.Days} days. Restarting clears stuck background processes and applies pending updates."]));
+                rows.Add(new(AreaLevel.Warning, ["Recommendation", global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.ResourceHogs.LongUptimeRecommend", uptime.Days)]));
             }
             else if (recommendRestart)
             {
@@ -307,7 +307,7 @@ public sealed class ResourceHogsModule(IResourceHogsSource source, TimeSpan? sam
                 var usageDetail = baseline.UsedMemoryBytes > 0
                     ? $" ({HardwareInventory.FormatBytes(baseline.UsedMemoryBytes)} across {baseline.ProcessCount} processes)"
                     : "";
-                rows.Add(new(AreaLevel.Neutral, ["Recommendation", $"A clean restart will clear accumulated background processes{usageDetail} and automatically resume this session after sign-in."]));
+                rows.Add(new(AreaLevel.Neutral, ["Recommendation", global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.ResourceHogs.CleanRestartRecommend", usageDetail)]));
             }
 
             var uptimeActions = new List<AreaAction>();
@@ -350,14 +350,14 @@ public sealed class ResourceHogsModule(IResourceHogsSource source, TimeSpan? sam
                 topMem is null ? "No apps" : $"{topMem.Name} ({HardwareInventory.FormatBytes(topMem.MemoryBytes)})",
                 topMem is null ? "" : $"{Plural(groups.Count, "active app")} · {Plural(processes.Count, "process", "processes")} total",
                 cols, byMem.Select(g => Row(g, true)).ToList(),
-                Note: "Apps with multiple background processes (like browsers) are grouped together."));
+                Note: global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.ResourceHogs.MemoryGroupedNote")));
 
             var topCpu = byCpu.FirstOrDefault();
             cards.Add(new("cpu", "Most CPU & disk activity", AreaLevel.Neutral,
                 topCpu is null ? "No apps" : topCpu.Name,
                 topCpu is null ? "" : $"{FormatCpuTime(topCpu.CpuTimeMs)} CPU time · {HardwareInventory.FormatBytes(topCpu.DiskBytes)} disk I/O",
                 cols, byCpu.Select(g => Row(g)).ToList(),
-                Note: "Cumulative CPU time and disk read/write since each app started."));
+                Note: global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.ResourceHogs.CpuDiskNote")));
 
             if (topMem is not null)
                 parts.Add(global::RemotePCDiagnostics.Core.Localization.CoreText.L("Summary.TopMemory", topMem.Name, HardwareInventory.FormatBytes(topMem.MemoryBytes)));

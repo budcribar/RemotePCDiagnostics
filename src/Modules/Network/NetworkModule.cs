@@ -215,7 +215,7 @@ public sealed class NetworkModule(INetworkSource source, SystemCommandRunner? co
 
         var cards = list.Select((a, i) =>
         {
-            var meta = !a.HasCounters ? "Error counts aren't reported for this adapter"
+            var meta = !a.HasCounters ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.Network.NoErrorCountersMeta")
                 : a.Errors == 0 && a.Drops == 0 ? "No errors"
                 : string.Join(" · ", new[] { a.Errors > 0 ? AreaModuleBase.Plural((int)Math.Min(a.Errors, int.MaxValue), "error") : null,
                                              a.Drops > 0 ? $"{a.Drops:N0} dropped" : null }.Where(x => x is not null));
@@ -239,7 +239,7 @@ public sealed class NetworkModule(INetworkSource source, SystemCommandRunner? co
                 Add("Incoming packets dropped", N(a.DropsIn)); Add("Outgoing packets dropped", N(a.DropsOut));
             }
             return new AreaCard($"nic{i}", a.Name.Length > 0 ? a.Name : $"Adapter {i + 1}", a.Level, head, meta, ["Detail", "Value"], rows,
-                Note: "Counts are since the adapter was last started. A few dropped packets are normal.");
+                Note: global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.Network.CountersNote"));
         }).ToList();
 
         var connected = list.Count(a => a.IsConnected);

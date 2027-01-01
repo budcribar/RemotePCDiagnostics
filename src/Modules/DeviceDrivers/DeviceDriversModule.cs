@@ -131,7 +131,7 @@ public sealed class DeviceDriversModule(IDeviceDriverSource source, SystemComman
 
     public static AreaReport Build(IReadOnlyList<ProblemDevice>? problems, IReadOnlyList<DriverEntry>? drivers)
     {
-        if (problems is null && drivers is null) return AreaReport.Failed("Couldn't check Device Manager and drivers on this PC.");
+        if (problems is null && drivers is null) return AreaReport.Failed(global::RemotePCDiagnostics.Core.Localization.CoreText.L("Failure.DeviceDrivers"));
         var cards = new List<AreaCard>();
         var parts = new List<string>();
 
@@ -162,12 +162,12 @@ public sealed class DeviceDriversModule(IDeviceDriverSource source, SystemComman
             var metaItems = ordered.Take(3).Select(p => $"{p.Name} ({p.FriendlyError})").ToList();
             if (ordered.Count > 3) metaItems.Add($"+{ordered.Count - 3} more");
             if (rows.Any(r => r.Actions is { Count: > 0 })) metaItems.Add("Click to inspect and fix");
-            var meta = ordered.Count == 0 ? "No Device Manager errors or missing drivers"
+            var meta = ordered.Count == 0 ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.DeviceDrivers.NoProblemsMeta")
                 : string.Join(" · ", metaItems);
 
             cards.Add(new("problems", "Device Manager problems", level, headline, meta,
                 ["Device", "Category", "Problem"], rows,
-                EmptyText: "No devices with problems were reported by Windows.",
+                EmptyText: global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.DeviceDrivers.NoProblemsEmpty"),
                 Actions:
                 [
                     new(RemediationKind.CheckAndInstallDriverUpdates, "Check & install driver updates"),

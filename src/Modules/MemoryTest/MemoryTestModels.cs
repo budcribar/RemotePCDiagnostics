@@ -52,19 +52,19 @@ public sealed record MemoryTestReport(
         MemoryTestOutcome.MemoryErrors => "Memory errors found",
         MemoryTestOutcome.StoppedByUser => "Stopped by you",
         MemoryTestOutcome.Overheated => "Stopped: too hot",
-        MemoryTestOutcome.CouldNotRun => LowMemory ? "Couldn't run: not enough free memory" : "Couldn't run the test",
+        MemoryTestOutcome.CouldNotRun => LowMemory ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.MemoryTest.LowMemHeadline") : "Couldn't run the test",
         _ => "Couldn't finish the test",
     };
 
     public string Explanation => Outcome switch
     {
-        MemoryTestOutcome.Passed => "No problems were found in the memory that was tested.",
+        MemoryTestOutcome.Passed => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.MemoryTest.ExplainPassed"),
         MemoryTestOutcome.MemoryErrors => $"{(Errors == 1 ? "One spot" : $"{Errors:N0} spots")} in memory didn't keep the data written to it. Faulty memory can cause crashes and lost work; consider having the memory checked or replaced.",
-        MemoryTestOutcome.StoppedByUser => "The test was stopped before it finished.",
-        MemoryTestOutcome.Overheated => "The test stopped early to protect your PC. Make sure the PC has good airflow.",
+        MemoryTestOutcome.StoppedByUser => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.Stress.StoppedBeforeFinished"),
+        MemoryTestOutcome.Overheated => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.MemoryTest.ExplainOverheated"),
         MemoryTestOutcome.CouldNotRun => LowMemory
-            ? "The memory test couldn't run: not enough free memory. Close some programs and try again. This is not a sign of faulty memory."
-            : "The memory test couldn't run. This is not a sign of faulty memory." + (Notice is null ? "" : $" ({Notice})"),
-        _ => "The memory test couldn't run to the end. Close some programs and try again, or use the Quick test. This is not a sign of faulty memory.",
+            ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.MemoryTest.ExplainLowMemory")
+            : global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.MemoryTest.ExplainCouldNotRun") + (Notice is null ? "" : $" ({Notice})"),
+        _ => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.MemoryTest.ExplainFailed"),
     };
 }

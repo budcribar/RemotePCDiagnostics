@@ -26,7 +26,7 @@ public sealed class BiosFirmwareModule(IBiosUpdateService? bios = null, SystemCo
         {
             return AreaReport.Unreadable("BIOS update service unavailable",
                 [new AreaCard("bios-update", "BIOS update status", AreaLevel.Neutral, "BIOS service unavailable",
-                    "BIOS update service is not available in this session.", ["Property", "Value"], [])]);
+                    global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.Bios.ServiceUnavailable"), ["Property", "Value"], [])]);
         }
 
         progress.ReportStep(1, 2, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.Bios.Current"));
@@ -102,7 +102,7 @@ public sealed class BiosFirmwareModule(IBiosUpdateService? bios = null, SystemCo
             }
             else
             {
-                note = "Automated installation is not supported for this vendor; download and install the BIOS update from the manufacturer's support page.";
+                note = global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.Bios.ManualInstallNote");
             }
         }
 
@@ -179,28 +179,28 @@ public sealed class BiosFirmwareModule(IBiosUpdateService? bios = null, SystemCo
             BiosCheckStatus.UnsupportedHardware => (
                 AreaLevel.Neutral,
                 DiagnosticStatus.Ok,
-                "No automated catalog for this model",
+                global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.Bios.NoCatalogHeadline"),
                 string.IsNullOrWhiteSpace(latest.Message)
-                    ? $"No automated {prov} BIOS catalog entry for this hardware."
+                    ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.Bios.NoCatalogMeta", prov)
                     : latest.Message,
-                $"BIOS {curVer} (no automated vendor catalog)"),
+                global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.Bios.NoCatalogSummary", curVer)),
             BiosCheckStatus.Offline => (
                 AreaLevel.Warning,
                 DiagnosticStatus.Warning,
-                "Offline — couldn't check for updates",
-                string.IsNullOrWhiteSpace(latest.Message) ? "No internet connection to reach the vendor catalog." : latest.Message,
-                $"BIOS {curVer} (offline — couldn't check for updates)"),
+                global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.Bios.OfflineHeadline"),
+                string.IsNullOrWhiteSpace(latest.Message) ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.Bios.OfflineMeta") : latest.Message,
+                global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.Bios.OfflineSummary", curVer)),
             BiosCheckStatus.ProviderUnavailable => (
                 AreaLevel.Warning,
                 DiagnosticStatus.Warning,
                 "Vendor catalog temporarily unavailable",
-                string.IsNullOrWhiteSpace(latest.Message) ? $"Could not reach the {prov} BIOS catalog." : latest.Message,
+                string.IsNullOrWhiteSpace(latest.Message) ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.Bios.ProviderUnavailableMeta", prov) : latest.Message,
                 $"BIOS {curVer} (vendor catalog unavailable)"),
             _ => (
                 AreaLevel.Warning,
                 DiagnosticStatus.Warning,
                 "BIOS update check failed",
-                string.IsNullOrWhiteSpace(latest.Message) ? "Could not determine the latest BIOS version." : latest.Message,
+                string.IsNullOrWhiteSpace(latest.Message) ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.Bios.UnknownLatestMeta") : latest.Message,
                 $"BIOS {curVer} (update check failed)"),
         };
     }
@@ -241,7 +241,7 @@ public sealed class BiosFirmwareModule(IBiosUpdateService? bios = null, SystemCo
             status,
             urgent ? "Critical update available" : "Update available",
             meta,
-            $"BIOS update available: {curVer} → {target}{severityTag}");
+            global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.Bios.UpdateAvailableSummary", curVer, target, severityTag));
     }
 
     private static string FormatFirmwareMode(BiosFirmwareMode mode) => mode switch

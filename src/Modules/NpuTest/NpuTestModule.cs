@@ -125,7 +125,7 @@ public sealed class NpuTestModule(INpuIo io, ILogger? log = null, ISensorProvide
             {
                 ClearLiveOnly();
                 LogError($"{Name}: {ex}");
-                return new DiagnosticResult(Name, DiagnosticStatus.Error, "The NPU test couldn't finish on this PC. Please try again.", DateTimeOffset.Now);
+                return new DiagnosticResult(Name, DiagnosticStatus.Error, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.Npu.CouldNotFinish"), DateTimeOffset.Now);
             }
         }, ct);
 
@@ -553,12 +553,14 @@ public sealed class NpuTestModule(INpuIo io, ILogger? log = null, ISensorProvide
         var tempSuffix = maxTempC is { } mt ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Npu.PeakSuffix", mt.ToString("0", CultureInfo.InvariantCulture)) : "";
         var msg = v switch
         {
-            NpuVerdict.DriverProblem => $"Driver problem: {(d.ProblemCode is { } c and not 0 ? NpuDetection.ProblemText(c) : $"status {d.Status}")}. Reinstall or update the NPU driver.",
+            NpuVerdict.DriverProblem => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.Npu.DriverProblem", d.ProblemCode is { } c and not 0 ? NpuDetection.ProblemText(c) : $"status {d.Status}"),
             NpuVerdict.NoAdapter => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Npu.NoAdapter"),
-            NpuVerdict.TimedOut => "The NPU didn't finish its workload in time (driver hang?). The test stopped waiting.",
-            NpuVerdict.WorkloadFailed => $"The workload failed on the NPU{(detail is { Length: > 0 } ? ": " + detail : ".")}",
-            NpuVerdict.Mismatch => $"The NPU returned wrong results (max error {err:0.####} vs CPU, limit {MaxAbsError}).",
-            NpuVerdict.Slow => $"The NPU works but is {slow:0}× slower than the CPU reference ({RemotePCDiagnostics.Core.History.MeasurementFormat.Significant(res!.AverageMs, CultureInfo.InvariantCulture)} ms vs {RemotePCDiagnostics.Core.History.MeasurementFormat.Significant(cpuMs, CultureInfo.InvariantCulture)} ms).",
+            NpuVerdict.TimedOut => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.Npu.TimedOut"),
+            NpuVerdict.WorkloadFailed => detail is { Length: > 0 }
+                ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.Npu.WorkloadFailedDetail", detail)
+                : global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.Npu.WorkloadFailed"),
+            NpuVerdict.Mismatch => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.Npu.Mismatch", $"{err:0.####}", MaxAbsError),
+            NpuVerdict.Slow => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.Npu.Slow", $"{slow:0}", RemotePCDiagnostics.Core.History.MeasurementFormat.Significant(res!.AverageMs, CultureInfo.InvariantCulture), RemotePCDiagnostics.Core.History.MeasurementFormat.Significant(cpuMs, CultureInfo.InvariantCulture)),
             NpuVerdict.SmokeOnly => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Npu.SmokeOnly", res!.Iterations, RemotePCDiagnostics.Core.History.MeasurementFormat.Significant(res.AverageMs, CultureInfo.InvariantCulture), tempSuffix),
             NpuVerdict.Pass => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Npu.Pass", res!.Iterations, (gflops ?? 0).ToString("0.0", CultureInfo.InvariantCulture), RemotePCDiagnostics.Core.History.MeasurementFormat.Significant(res.AverageMs, CultureInfo.InvariantCulture), tempSuffix),
             _ => "No NPU found.",
