@@ -25,6 +25,11 @@ public sealed class AudioDevicesModule(IAudioIo io, ILogger? log = null, IAudioS
 
     public AudioDevicesReport Report => _report;
     public bool HasRecording(string inputId) { lock (_recordings) return _recordings.ContainsKey(inputId); }
+    public void Restore(AudioDevicesReport report)
+    {
+        if (_report.Devices.Count == 0 && report.Devices.Count > 0)
+            _report = report;
+    }
 
     /// <summary>Reads the device list (keeping results of devices still present). Plays and records nothing.</summary>
     protected override async Task<DiagnosticResult> RunCoreAsync(IProgress<string>? progress, CancellationToken ct)
