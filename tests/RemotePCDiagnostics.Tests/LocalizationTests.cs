@@ -598,7 +598,7 @@ public sealed partial class LocalizationTests
                 "OneDrive", null);
             Assert.StartsWith("OneDrive startet automatisch", startupPlan.WhatItIs);
             Assert.Contains("Rückgängig", startupPlan.WhatWillHappen);
-            Assert.Equal("Autostart von OneDrive mit Windows deaktivieren?", startupPlan.Title);
+            Assert.Equal($"Autostart von OneDrive mit {OsTerminology.CurrentOsName} deaktivieren?", startupPlan.Title);
 
             Assert.Contains("beim nächsten Start", RemotePCDiagnostics.Core.Optimizations.MemoryFeedback.Describe(null, null, deferred: true));
             Assert.True(RemotePCDiagnostics.Core.Optimizations.MemoryFeedback.SaysWhen(

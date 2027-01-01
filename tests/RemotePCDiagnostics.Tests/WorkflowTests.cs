@@ -1838,7 +1838,7 @@ public class WorkflowTests
         var dism = flow.State.RepairFindings.Single(x => x.Id == WindowsRepair.DismId);
         Assert.Equal(DiagnosticStatus.Error, dism.Level);
         Assert.Contains("0x800F081F", dism.Summary, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("Next step", dism.Summary);
+        Assert.Contains("Mount (double-click)", dism.Summary);
         Assert.Contains(dism.Details, d => d.Label == "DISM log excerpt");
         Assert.Equal(DiagnosticStatus.Error, flow.State.RepairFindings.Single(x => x.Id == WindowsRepair.SfcId).Level);
         Assert.Contains("0x800F081F", sys.Report, StringComparison.OrdinalIgnoreCase);
