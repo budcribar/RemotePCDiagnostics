@@ -50,9 +50,10 @@ public class EthernetPortPageTests : BunitContext
     }
 
     [Fact]
-    public async Task Disables_start_button_when_viewed_remotely()
+    public async Task The_technicians_start_hands_control_to_the_pc_and_gets_it_back()
     {
         JSInterop.Mode = JSRuntimeMode.Loose;
+        JSInterop.Setup<string?>("rpdSession.handControlToLocal").SetResult("tech-1");
         var store = new ResultStore();
         var module = new EthernetPortModule(new WmiNicHardwareSource(NicHardwareTests.Wmi(adapters: [NicHardwareTests.Nic(speed: 100_000_000)])),
             new PlugIo(), new NicHardwareTests.StubProbe(), delay: (_, _) => Task.CompletedTask);
@@ -76,7 +77,12 @@ public class EthernetPortPageTests : BunitContext
         }));
 
         var btn = page.Find("[data-testid='ethernet-start-btn']");
-        Assert.True(btn.HasAttribute("disabled"));
-        Assert.Equal("Interactive tests must run locally on the physical machine", btn.GetAttribute("title"));
+        Assert.False(btn.HasAttribute("disabled"));
+        Assert.Contains("person at the PC", btn.GetAttribute("title"));
+
+        page.Press("[data-testid='ethernet-start-btn']");
+        page.WaitForAssertion(() => Assert.Contains(JSInterop.Invocations, i => i.Identifier == "rpdSession.giveControlTo" && Equals(i.Arguments[0], "tech-1")));
+        Assert.Contains(JSInterop.Invocations, i => i.Identifier == "rpdSession.handControlToLocal");
+        Assert.NotEqual(DiagnosticStatus.NotRun, store.Get(ModuleSlugs.EthernetPort).Status);
     }
 }

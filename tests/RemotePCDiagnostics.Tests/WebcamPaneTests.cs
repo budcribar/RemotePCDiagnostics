@@ -130,6 +130,21 @@ public class WebcamPaneTests : BunitContext
     }
 
     [Fact]
+    public async Task A_technicians_start_keeps_control_at_the_pc_until_do_you_see_yourself_is_answered()
+    {
+        var (_, page) = Render(new Io(Vga));
+        JSInterop.Setup<string?>("rpdSession.handControlToLocal").SetResult("tech-1");
+        await page.InvokeAsync(() => page.Instance.OnControlStateChanged(new InteractiveTestsPage.RemoteControlInfo { IsRemoteDisplay = true, HasRemoteSession = true, TechnicianHasControl = true }));
+        await StartAsync(page);
+        page.WaitForAssertion(() => page.Find("[data-testid='webcam-sees-yes']"));
+        Assert.Contains(JSInterop.Invocations, i => i.Identifier == "rpdSession.handControlToLocal");
+        Assert.DoesNotContain(JSInterop.Invocations, i => i.Identifier == "rpdSession.giveControlTo");
+
+        page.Press("[data-testid='webcam-sees-yes']");
+        page.WaitForAssertion(() => Assert.Contains(JSInterop.Invocations, i => i.Identifier == "rpdSession.giveControlTo" && Equals(i.Arguments[0], "tech-1")));
+    }
+
+    [Fact]
     public void A_camera_that_passed_does_not_hide_another_one_that_failed()
     {
         var (store, page) = Render(new Io(Vga));

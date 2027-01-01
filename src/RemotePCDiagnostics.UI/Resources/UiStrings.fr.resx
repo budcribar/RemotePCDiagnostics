@@ -2097,9 +2097,6 @@
   <data name="Interactive.Wifi.Description" xml:space="preserve">
     <value>Choisissez un réseau et appuyez sur Démarrer. RPCD déconnecte le Wi-Fi, se connecte à ce réseau, pingue le routeur et Internet pendant {0} secondes, puis revient au réseau d'origine. Un mot de passe saisi est utilisé une seule fois et n'est jamais enregistré.</value>
   </data>
-  <data name="Interactive.Wifi.RemoteDisabledTitle" xml:space="preserve">
-    <value>La personne devant le PC lance ce test : la session distante peut couper pendant le changement de Wi-Fi</value>
-  </data>
   <data name="Interactive.Wifi.SessionWarning" xml:space="preserve">
     <value>Ce PC accède à Internet uniquement via ce Wi-Fi ; une session distante sera donc coupée environ une minute pendant le test puis se reconnectera automatiquement.</value>
   </data>
@@ -2177,9 +2174,6 @@
   </data>
   <data name="Interactive.Ethernet.Description" xml:space="preserve">
     <value>Choisissez le port et ce que vous allez brancher, puis cliquez sur Démarrer. Vous avez {0} minutes pour le brancher. Avec un câble réseau, le test vérifie la connexion et sa vitesse. Avec une fiche de bouclage, il envoie {1} messages de test et vérifie qu'ils reviennent. Rien n'est modifié sur le PC.</value>
-  </data>
-  <data name="Interactive.Ethernet.RemoteDisabledTitle" xml:space="preserve">
-    <value>Les tests interactifs doivent être exécutés localement sur la machine physique</value>
   </data>
   <data name="Interactive.Ethernet.SessionWarning" xml:space="preserve">
     <value>Ce PC accède à Internet uniquement via ce port ; débrancher son câble coupera donc la session distante jusqu'au rebranchement.</value>

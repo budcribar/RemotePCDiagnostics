@@ -89,8 +89,7 @@ public class InteractiveTestsTests
         var content = File.ReadAllText(pagePath);
 
         // The technician in control can press Start: the tests hand control to the person at the PC (HandToPersonAsync) and give it back.
-        Assert.Contains("Interactive.Ethernet.RemoteDisabledTitle", content); // Ethernet still needs the person at the PC
-        Assert.Contains("Interactive tests must run locally on the physical machine", RemotePCDiagnostics.UI.Localization.UiText.L("Interactive.Ethernet.RemoteDisabledTitle"));
+        Assert.DoesNotContain("RemoteDisabledTitle", content);
         Assert.Contains("disabled=\"@(selectedVisibleIds.Count == 0 || anyRunning)\"", content);
         Assert.Contains("title=\"@(_isRemoteDisplay ? HandOffTitle : null)\"", content);
         Assert.Contains("HandToPersonAsync(\"batch\")", content);

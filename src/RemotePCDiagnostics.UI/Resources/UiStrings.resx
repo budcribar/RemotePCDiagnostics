@@ -2118,9 +2118,6 @@
   <data name="Interactive.Wifi.Description" xml:space="preserve">
     <value>Pick a network and press Start. RPCD disconnects the Wi-Fi, connects to that network, pings the router and the internet for {0} seconds, then goes back to the network the PC was on. A typed password is used once and never saved.</value>
   </data>
-  <data name="Interactive.Wifi.RemoteDisabledTitle" xml:space="preserve">
-    <value>The person at the PC starts this test: the remote session can drop while the Wi-Fi switches</value>
-  </data>
   <data name="Interactive.Wifi.SessionWarning" xml:space="preserve">
     <value>This PC reaches the internet only through this Wi-Fi, so a remote session drops for about a minute while the test runs, and reconnects by itself afterwards.</value>
   </data>
@@ -2198,9 +2195,6 @@
   </data>
   <data name="Interactive.Ethernet.Description" xml:space="preserve">
     <value>Pick the port and what you'll plug in, then press Start. You have {0} minutes to plug it in. With a network cable, it checks the connection and its speed. With a loopback plug, it sends {1} test messages and checks that they come back. Nothing on the PC is changed.</value>
-  </data>
-  <data name="Interactive.Ethernet.RemoteDisabledTitle" xml:space="preserve">
-    <value>Interactive tests must run locally on the physical machine</value>
   </data>
   <data name="Interactive.Ethernet.SessionWarning" xml:space="preserve">
     <value>This PC reaches the internet only through this port, so unplugging its cable drops a remote session until the cable is back in.</value>

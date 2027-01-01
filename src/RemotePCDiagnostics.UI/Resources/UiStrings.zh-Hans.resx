@@ -2097,9 +2097,6 @@
   <data name="Interactive.Wifi.Description" xml:space="preserve">
     <value>选择一个网络并按开始。 RPCD 断开 Wi-Fi，连接到该网络，对路由器和互联网进行 ping 操作 {0} 秒，然后返回到 PC 所在的网络。输入的密码仅使用一次并且永远不会保存。</value>
   </data>
-  <data name="Interactive.Wifi.RemoteDisabledTitle" xml:space="preserve">
-    <value>PC 端人员开始此测试：Wi-Fi 切换时远程会话可能会中断</value>
-  </data>
   <data name="Interactive.Wifi.SessionWarning" xml:space="preserve">
     <value>这台电脑只能通过 Wi-Fi 连接到互联网，因此在测试运行时远程会话会断开大约一分钟，然后会自行重新连接。</value>
   </data>
@@ -2177,9 +2174,6 @@
   </data>
   <data name="Interactive.Ethernet.Description" xml:space="preserve">
     <value>选择端口和要插入的设备，然后按“开始”。您有 {0} 分钟时间插入。使用网线时，会检查连接及其速度。使用回环插头时，会发送 {1} 条测试消息并检查是否返回。不会更改电脑上的任何内容。</value>
-  </data>
-  <data name="Interactive.Ethernet.RemoteDisabledTitle" xml:space="preserve">
-    <value>交互式测试必须在物理机本地运行</value>
   </data>
   <data name="Interactive.Ethernet.SessionWarning" xml:space="preserve">
     <value>这台电脑仅通过此端口访问互联网，因此拔下其电缆会导致远程会话中断，直到电缆重新插入为止。</value>
