@@ -11,7 +11,6 @@ public sealed class AudioDevicesInteractiveTest(InteractiveTestContext page) : I
     private IAudioDevicesTestModule? _attached;
     private IDisposable? _watcher;
     private CancellationTokenSource? _debounceCts;
-    private bool _pendingRefresh;
     private bool _refreshing;
     private long _lastMeterTick;
 
@@ -111,7 +110,6 @@ public sealed class AudioDevicesInteractiveTest(InteractiveTestContext page) : I
             _watcher = null;
             debounce = _debounceCts;
             _debounceCts = null;
-            _pendingRefresh = false;
         }
         try { debounce?.Cancel(); } catch { }
         try { debounce?.Dispose(); } catch { }
@@ -150,55 +148,30 @@ public sealed class AudioDevicesInteractiveTest(InteractiveTestContext page) : I
         catch (OperationCanceledException) { }
     }
 
+    /// <summary>The list can't be read again now: a device plays or records, the devices are being read, or a stress test runs.</summary>
+    private bool RefreshMustWait => _refreshing || BusyId is not null || Running || Diagnostics.IsStressSuiteRunning;
+    private bool RefreshWanted => !Page.Closed && Page.Open == this && !Page.PersonResults.ContainsKey(Slug);
+
+    /// <summary>On the page's thread. While something else is going on it tries again after the next <see cref="WatchDebounce"/>.</summary>
     private async Task RefreshFromWatchAsync(CancellationToken ct)
     {
-        if (ct.IsCancellationRequested || Page.Closed || Page.Open != this || Page.PersonResults.ContainsKey(Slug)) return;
+        if (ct.IsCancellationRequested || !RefreshWanted) return;
+        if (RefreshMustWait) { OnDevicesChanged(); return; }
+        if (Module is not { } m) return;
 
-        bool defer;
-        lock (_watchLock)
-        {
-            defer = _refreshing || BusyId is not null || Running || Diagnostics.IsStressSuiteRunning;
-            if (defer) _pendingRefresh = true;
-            else { _refreshing = true; _pendingRefresh = false; }
-        }
-        if (defer) return;
-
-        var again = false;
+        var awaitedAnswer = AwaitsAnswer;
+        _refreshing = true;
         try
         {
-            if (Module is { } m)
-            {
-                Hydrate(m);
-                await m.RefreshDevicesAsync(ct);
-            }
+            Hydrate(m);
+            await m.RefreshDevicesAsync(() => RefreshWanted && !Running && !Diagnostics.IsStressSuiteRunning, ct);
         }
-        catch (OperationCanceledException) { }
         catch (Exception) { }
-        finally
-        {
-            lock (_watchLock)
-            {
-                _refreshing = false;
-                if (_pendingRefresh && _watcher is not null && !Page.Closed)
-                {
-                    _pendingRefresh = false;
-                    again = true;
-                }
-            }
-        }
+        finally { _refreshing = false; }
 
-        if (again && !Page.Closed && Page.Open == this) OnDevicesChanged();
-    }
-
-    private void FlushPendingRefresh()
-    {
-        bool flush;
-        lock (_watchLock)
-        {
-            flush = _pendingRefresh && _watcher is not null && !Page.Closed;
-            if (flush) _pendingRefresh = false;
-        }
-        if (flush && Page.Open == this) OnDevicesChanged();
+        if (ct.IsCancellationRequested || !RefreshWanted) return; // cancelled: a newer change reads the list again
+        if (RefreshMustWait) OnDevicesChanged(); // something started during the read, so the list wasn't stored
+        else if (awaitedAnswer && !AwaitsAnswer) await ReturnControlIfDoneAsync(); // the last device left to test was unplugged
     }
 
     /// <summary>Check again: the answers and the note are cleared and the devices read again.</summary>
@@ -228,7 +201,6 @@ public sealed class AudioDevicesInteractiveTest(InteractiveTestContext page) : I
             if (r.Cancelled) Store.Set(AudioDevicesTest.ToResult(m.Report));
         });
         await Page.RenderAsync();
-        FlushPendingRefresh();
     }
 
     public void Answer(string id, SoundCheckAnswer answer)

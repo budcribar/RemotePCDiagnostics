@@ -11,6 +11,8 @@ public sealed class AudioDevicesModule(IAudioIo io, ILogger? log = null, IAudioS
     private readonly Dictionary<string, RecordResult> _recordings = new(StringComparer.Ordinal);
     private AudioDevicesReport _report = new([]);
     private string? _busyId;
+    /// <summary>The report is one restored from an earlier app session and the devices haven't been read since.</summary>
+    private bool _fromEarlierSession;
 
     public override string Name => ModuleSlugs.AudioDevices;
     public override Guid Id => ModuleIds.AudioDevices;
@@ -28,22 +30,21 @@ public sealed class AudioDevicesModule(IAudioIo io, ILogger? log = null, IAudioS
     public void Restore(AudioDevicesReport report)
     {
         if (_report.Devices.Count == 0 && report.Devices.Count > 0)
+        {
             _report = report;
+            _fromEarlierSession = true;
+        }
     }
 
     public IDisposable WatchDevices(Action onChanged) => StateSource?.Watch(onChanged) ?? NoOpDisposable.Instance;
 
-    /// <summary>Re-reads the device list in place (keeping existing results) without entering a Running state.</summary>
-    public async Task<DiagnosticResult> RefreshDevicesAsync(CancellationToken cancellationToken = default)
+    public async Task RefreshDevicesAsync(Func<bool> stillWanted, CancellationToken cancellationToken = default)
     {
-        if (BusyId is not null) return AudioDevicesTest.ToResult(_report);
-        var s = StateSource is null ? null : await SafeReadAsync(cancellationToken).ConfigureAwait(false);
-        if (BusyId is not null) return AudioDevicesTest.ToResult(_report);
-        var report = BuildReport(s);
-        _report = report;
-        var r = AudioDevicesTest.ToResult(report);
-        Raise(r);
-        return r;
+        if (StateSource is null || BusyId is not null) return;
+        var s = await SafeReadAsync(cancellationToken); // no ConfigureAwait(false): the rest runs on the page's thread
+        if (s is not { Available: true } || cancellationToken.IsCancellationRequested || BusyId is not null || !stillWanted()) return;
+        _report = BuildReport(s);
+        Raise(AudioDevicesTest.ToResult(_report));
     }
 
     /// <summary>Reads the device list (keeping results of devices still present). Plays and records nothing.</summary>
@@ -59,7 +60,9 @@ public sealed class AudioDevicesModule(IAudioIo io, ILogger? log = null, IAudioS
 
     private AudioDevicesReport BuildReport(AudioState? s)
     {
-        if (s is { Available: true }) return AudioDevicesTest.Build(s, _report);
+        var keepDisconnected = !_fromEarlierSession;
+        _fromEarlierSession = false;
+        if (s is { Available: true }) return AudioDevicesTest.Build(s, _report, keepDisconnected);
         var plain = Io.ListDevices();
         return AudioDevicesTest.FromDevices(plain, plain.Count == 0 ? s?.Error : global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.AudioDevices.StateUnreadable"));
     }
@@ -210,7 +213,7 @@ public sealed class AudioDevicesModule(IAudioIo io, ILogger? log = null, IAudioS
         lock (_recordings) _recordings.Clear();
         _report = _report with
         {
-            Devices = _report.Devices.Select(d => d.Testable
+            Devices = _report.Devices.Where(d => d.Testable || !d.IsTested).Select(d => d.Testable
                 ? d with { Outcome = AudioDeviceOutcome.NotTested, Result = AudioDevicesTest.NotTested, Heard = null, Channels = null, LevelDbfs = null, PeakDbfs = null }
                 : d).ToList(),
         };

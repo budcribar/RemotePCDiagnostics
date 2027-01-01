@@ -542,6 +542,145 @@ public class AudioDevicesTests : BunitContext
         page.WaitForAssertion(() => Assert.Equal(1, source.DisposedWatchCount));
     }
 
+    /// <summary>Speakers, headphones and the built-in microphone, with the headphones in <paramref name="headphones"/> state.</summary>
+    private static AudioState WithHeadphones(AudioEndpointState headphones) => new(State().Endpoints.Where(e => e.Id != HeadsetMicId)
+        .Select(e => e.Id == HeadphonesId ? e with { State = headphones, Volume = 0.6, Muted = false } : e).ToList(), []);
+
+    private static string? ResultOf(IRenderedComponent<InteractiveTestsPage> page, string id) => page.Find($"[data-device-id='{id}']").GetAttribute("data-result");
+
+    private static void PlayAndAnswer(IRenderedComponent<InteractiveTestsPage> page, string id, string answer)
+    {
+        page.Press($"[data-device-id='{id}'] [data-testid='audiodevices-play']");
+        page.WaitForAssertion(() => page.Find($"[data-device-id='{id}'] [data-testid='audiodevices-answer-{answer}']"));
+        page.Press($"[data-device-id='{id}'] [data-testid='audiodevices-answer-{answer}']");
+    }
+
+    private static void RecordMic(IRenderedComponent<InteractiveTestsPage> page)
+    {
+        page.Press($"[data-device-id='{MicId}'] [data-testid='audiodevices-record']");
+        page.WaitForAssertion(() => Assert.Equal("passed", ResultOf(page, MicId)));
+    }
+
+    [Theory]
+    [InlineData(AudioEndpointState.Unplugged)]
+    [InlineData(AudioEndpointState.NotPresent)] // a USB or Bluetooth device: Windows no longer lists it
+    public void Unplugging_a_failed_device_keeps_the_failure_until_check_again(AudioEndpointState gone)
+    {
+        var source = new MutableAudio(WithHeadphones(AudioEndpointState.Active));
+        var (store, page, _) = Render(source);
+        WaitForRead(store, page);
+        PlayAndAnswer(page, SpkId, "both");
+        PlayAndAnswer(page, HeadphonesId, "nothing");
+        RecordMic(page);
+
+        source.Current = WithHeadphones(gone);
+        source.NotifyChanged();
+        page.WaitForAssertion(() => Assert.Empty(page.FindAll($"[data-device-id='{HeadphonesId}'] [data-testid='audiodevices-play']")), TimeSpan.FromSeconds(3));
+        Assert.Equal("failed", ResultOf(page, HeadphonesId));
+        Assert.Equal(DiagnosticStatus.Error, store.Get(ModuleSlugs.AudioDevices).Status);
+
+        source.Current = WithHeadphones(AudioEndpointState.Active);
+        source.NotifyChanged();
+        page.WaitForAssertion(() => page.Find($"[data-device-id='{HeadphonesId}'] [data-testid='audiodevices-play']"), TimeSpan.FromSeconds(3));
+        Assert.Equal("failed", ResultOf(page, HeadphonesId));
+
+        source.Current = WithHeadphones(gone);
+        page.Press("[data-testid='audiodevices-refresh']");
+        page.WaitForAssertion(() => Assert.Equal("nottested", ResultOf(page, SpkId)));
+        page.WaitForAssertion(() => Assert.Empty(page.FindAll("[data-device-id][data-result='failed']")));
+    }
+
+    [Fact]
+    public async Task A_passed_device_that_was_the_only_one_still_passes_after_it_is_unplugged()
+    {
+        var only = State().Endpoints.Single(e => e.Id == SpkId);
+        var source = new MutableAudio(new AudioState([only], []));
+        var m = new AudioDevicesModule(new DeviceIo(Speech(-25)), state: source);
+        await m.RefreshAsync(null);
+        await m.PlayAsync(SpkId);
+        m.Answer(SpkId, SoundCheckAnswer.Both);
+        source.Current = new AudioState([only with { State = AudioEndpointState.Unplugged }], []);
+        await m.RefreshDevicesAsync(() => true);
+        Assert.Equal(DiagnosticStatus.Ok, AudioDevicesTest.ToResult(m.Report).Status);
+        Assert.False(Assert.Single(m.Report.Devices).Testable);
+    }
+
+    [Fact]
+    public async Task A_list_read_that_fails_after_a_device_change_keeps_every_result()
+    {
+        var source = new MutableAudio(State());
+        var m = new AudioDevicesModule(new DeviceIo(Speech(-25)), state: source);
+        await m.RefreshAsync(null);
+        await m.PlayAsync(SpkId);
+        m.Answer(SpkId, SoundCheckAnswer.Both);
+        var before = m.Report;
+        source.Current = AudioState.Unavailable("no");
+        await m.RefreshDevicesAsync(() => true);
+        Assert.Same(before, m.Report);
+    }
+
+    [Fact]
+    public async Task A_verdict_entered_while_the_list_is_read_again_stays()
+    {
+        var source = new MutableAudio(State());
+        var (store, page, _) = Render(source);
+        WaitForRead(store, page);
+        // Only this test ticked, so the page stays on it after the verdict.
+        page.Press("[data-testid='interactive-select-all']");
+        if (page.Find("[data-testid='interactive-select-all']").GetAttribute("aria-checked") == "true") page.Press("[data-testid='interactive-select-all']");
+        page.Press("[data-testid='interactive-row-audiodevices']");
+        var gate = source.Gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var reads = source.ReadCount;
+        source.NotifyChanged();
+        for (var i = 0; i < 60 && source.ReadCount == reads; i++) await Task.Delay(50); // the read draws nothing, so WaitForAssertion would not look again
+        Assert.Equal(reads + 1, source.ReadCount);
+
+        page.Press("[data-testid='audiodevices-fail']");
+        var entered = store.Get(ModuleSlugs.AudioDevices);
+        Assert.NotEmpty(page.FindAll("[data-testid='interactive-audiodevices-pane']"));
+        gate.SetResult();
+        await Task.Delay(300);
+        Assert.Same(entered, store.Get(ModuleSlugs.AudioDevices));
+    }
+
+    [Fact]
+    public async Task A_device_change_during_check_again_shows_once_it_has_finished()
+    {
+        var source = new MutableAudio(WithHeadphones(AudioEndpointState.Unplugged));
+        var (store, page, _) = Render(source);
+        WaitForRead(store, page);
+        var gate = source.Gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var reads = source.ReadCount;
+        page.Press("[data-testid='audiodevices-refresh']");
+        page.WaitForAssertion(() => Assert.Equal(reads + 1, source.ReadCount));
+
+        source.Current = WithHeadphones(AudioEndpointState.Active); // the read going on took its list already
+        source.NotifyChanged();
+        await Task.Delay(500); // past the debounce: the refresh found the test busy
+        Assert.Equal(reads + 1, source.ReadCount);
+        source.Gate = null;
+        gate.SetResult();
+        page.WaitForAssertion(() => page.Find($"[data-device-id='{HeadphonesId}'] [data-testid='audiodevices-play']"), TimeSpan.FromSeconds(3));
+    }
+
+    [Fact]
+    public async Task Unplugging_the_last_untested_device_gives_control_back()
+    {
+        JSInterop.Setup<string?>("rpdSession.handControlToLocal").SetResult("tech-1");
+        var source = new MutableAudio(WithHeadphones(AudioEndpointState.Active));
+        var (store, page, _) = Render(source);
+        WaitForRead(store, page);
+        await page.InvokeAsync(() => page.Instance.OnControlStateChanged(new InteractiveTestsPage.RemoteControlInfo { IsRemoteDisplay = true, HasRemoteSession = true, TechnicianHasControl = true }));
+        int GivenBack() => JSInterop.Invocations.Count(i => i.Identifier == "rpdSession.giveControlTo");
+        PlayAndAnswer(page, SpkId, "both");
+        RecordMic(page);
+        Assert.Equal(0, GivenBack());
+
+        source.Current = WithHeadphones(AudioEndpointState.Unplugged);
+        source.NotifyChanged();
+        page.WaitForAssertion(() => Assert.Equal(1, GivenBack()), TimeSpan.FromSeconds(3));
+    }
+
     private sealed class DeviceIo(float[] recording) : IAudioIo
     {
         public Exception? ThrowOnPlay { get; set; }
@@ -580,6 +719,8 @@ public class AudioDevicesTests : BunitContext
         private readonly object _lock = new();
         private readonly List<Action> _listeners = [];
         public AudioState Current { get; set; } = state;
+        /// <summary>Holds reads back until it completes.</summary>
+        public TaskCompletionSource? Gate { get; set; }
         public int ReadCount { get; private set; }
         public int WatchCount { get; private set; }
         public int DisposedWatchCount { get; private set; }
@@ -587,7 +728,8 @@ public class AudioDevicesTests : BunitContext
         public Task<AudioState> ReadAsync(CancellationToken ct = default)
         {
             ReadCount++;
-            return Task.FromResult(Current);
+            var read = Current;
+            return Gate is { } gate ? gate.Task.ContinueWith(_ => read, TaskScheduler.Default).WaitAsync(ct) : Task.FromResult(read);
         }
 
         public IDisposable Watch(Action onChanged)
