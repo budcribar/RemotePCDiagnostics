@@ -26,10 +26,8 @@ public static class AiVmServices
     public static string AppExe(string serviceName) => IsClaude(serviceName) ? "claude" : "Codex";
 
     public static ServiceCandidate Candidate(string serviceName) => IsClaude(serviceName)
-        ? new("Claude Desktop's VM service (CoworkVMService) starts a background Linux virtual machine that some Claude features use.",
-            "Nothing you'll notice: Claude starts its VM when a feature needs it instead of at every Windows sign-in (the first such task after a restart may take a little longer to begin).")
-        : new("OpenAI Codex's sandbox service (CodexSandboxService) runs the background sandbox Codex uses for its tasks.",
-            "Nothing you'll notice: Codex starts it when it needs it instead of at every Windows sign-in (the first task after a restart may take a little longer to begin).");
+        ? new("Opt.AiVm.ClaudeWhat", "Opt.AiVm.ClaudeLose")
+        : new("Opt.AiVm.CodexWhat", "Opt.AiVm.CodexLose");
 
     /// <summary>Automatic, and a signed-in user may start it (so the app can start it on demand). Unknown = not offered.</summary>
     public static bool Offer(ServiceUsage su) => Is(su.Info.Name) && su.Info.IsAutomatic && su.UsersCanStart == true;
@@ -46,19 +44,19 @@ public static class AiVmServices
             : $"\"{svc.Label}\" ({svc.Name}) is set to start automatically, so OpenAI Codex's background sandbox starts at every Windows sign-in, even on days nobody uses Codex.{mem}";
         var steps = new List<string>
         {
-            "Sets the service to Manual (start only when needed). It doesn't stop the service or the VM now; the change takes effect after the next restart.",
+            Localization.CoreText.L("Opt.AiVm.StepManual"),
             $"{app} starts the service itself when a feature needs it, so the first such task after a restart may take a little longer to begin.",
         };
         var exe = AppExe(svc.Name);
         if ((s.Startup ?? []).Any(e => e.Enabled && e.ExeName.Equals(exe, StringComparison.OrdinalIgnoreCase)))
             steps.Add($"{app} also starts with Windows on this PC, and opening it may start the VM right away. To keep the VM off until it's needed, also stop {app} from starting with Windows.");
-        steps.Add("Undo sets it back to Automatic.");
+        steps.Add(Localization.CoreText.L("Opt.AiVm.StepUndo"));
         return new($"svc-{svc.Name}".ToLowerInvariant(),
-            claude ? "Start Claude's Linux VM only when it's needed" : "Start the Codex sandbox only when it's needed",
+            claude ? Localization.CoreText.L("Opt.AiVm.TitleClaude") : Localization.CoreText.L("Opt.AiVm.TitleCodex"),
             why, null, SuggestionRisk.Low, SuggestionKind.Automated, steps,
             [new(MemoryActionType.SetServiceManual, svc.Name, "Don't start automatically",
                 $"Set \"{svc.Label}\" to start only when {app} needs it (Manual)? Undo sets it back to Automatic.")],
-            "Services", "Takes effect after the next restart.");
+            "Services", Localization.CoreText.L("Opt.TakesEffectRestart"));
     }
 }
 

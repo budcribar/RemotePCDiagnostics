@@ -30,7 +30,10 @@ public static class MemoryFeedback
     public static bool SaysWhen(string? message) =>
         message is not null
         && (System.Text.RegularExpressions.Regex.IsMatch(message, @"\btakes (full )?effect\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase, TimeSpan.FromSeconds(2))
-            || message.Contains(Localization.CoreText.L("Fix.Outcome.TakesFullEffectRestart"), StringComparison.OrdinalIgnoreCase));
+            || message.Contains(Localization.CoreText.L("Fix.Outcome.TakesFullEffectRestart"), StringComparison.OrdinalIgnoreCase)
+            || message.Contains(Localization.CoreText.L("Opt.TakesEffectRestart"), StringComparison.OrdinalIgnoreCase)
+            || message.Contains(Localization.CoreText.L("Opt.TakesEffectNextSignIn"), StringComparison.OrdinalIgnoreCase)
+            || message.Contains(Localization.CoreText.L("Opt.OfficeExtras.Note"), StringComparison.OrdinalIgnoreCase));
 
     /// <summary>Whether an action's effect should show right away (closing/stopping) or only later (settings).</summary>
     public static bool IsDeferred(MemoryActionType t) => t is MemoryActionType.DisableStartup or MemoryActionType.EnableBrowserMemorySaver
@@ -329,7 +332,7 @@ public sealed class MemorySuggestionService(IMemorySystem sys, ServicesModule? s
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             LogWarn("Scan failed: " + ex);
-            ScanError = "Couldn't read what's using memory on this PC.";
+            ScanError = Localization.CoreText.L("Opt.Service.ScanError");
         }
         finally { lock (_gate) _scanning = false; ScanProgress = null; Raise(); }
     }
@@ -366,7 +369,7 @@ public sealed class MemorySuggestionService(IMemorySystem sys, ServicesModule? s
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             LogWarn("Storage scan failed: " + ex);
-            StorageError = "Couldn't measure the caches and leftovers on this PC.";
+            StorageError = Localization.CoreText.L("Opt.Service.StorageScanError");
         }
         finally { ScanningStorage = false; StorageScanProgress = null; _storageGate.Release(); Raise(); }
     }
@@ -471,25 +474,25 @@ public sealed class MemorySuggestionService(IMemorySystem sys, ServicesModule? s
                 MemoryActionType.SetServiceManual or MemoryActionType.SetServiceDisabled => ServiceFamily.UndoStartType(u),
                 MemoryActionType.StopService => await ServiceFamily.UndoStopServiceAsync(u, ct).ConfigureAwait(false),
                 MemoryActionType.DisableWidgets or MemoryActionType.DisableSearchHighlights => Ctx.UndoRegistry(u),
-                MemoryActionType.SkipOfficeStartScreen => Ctx.UndoRegistry(u, $"The start screen is back in {u.Target}. Takes effect the next time each app opens."),
+                MemoryActionType.SkipOfficeStartScreen => Ctx.UndoRegistry(u, Localization.CoreText.L("Opt.OfficeStart.Undone", u.Target)),
                 MemoryActionType.SetPdfDefaultPrinter => Office.UndoPdfDefaultPrinter(u),
-                MemoryActionType.DisableOfficeOptionalExperiences => Ctx.UndoRegistry(u, "Office's optional online extras are back for this account. Takes effect the next time each Office app opens."),
+                MemoryActionType.DisableOfficeOptionalExperiences => Ctx.UndoRegistry(u, Localization.CoreText.L("Opt.OfficeExtras.Undone")),
                 MemoryActionType.BlockBrowserExtension => Browser.UndoExtensionBlock(u),
                 MemoryActionType.StopBrowserBackground => await Browser.UndoBrowserBackgroundAsync(u, ct).ConfigureAwait(false),
                 MemoryActionType.ReduceHibernateFile => await Power.UndoHibernateAsync(u, ct).ConfigureAwait(false),
                 MemoryActionType.AutoManagePageFile => await Power.UndoAutoManagePageFileAsync(u, ct).ConfigureAwait(false),
                 MemoryActionType.IncreasePageFile => await Power.UndoIncreasePageFileAsync(ct).ConfigureAwait(false),
                 MemoryActionType.DisableFastStartup => Power.UndoDisableFastStartup(),
-                MemoryActionType.StopSilentAppInstalls => Ctx.UndoRegistry(u, "Windows may install promoted apps and show suggestions again."),
+                MemoryActionType.StopSilentAppInstalls => Ctx.UndoRegistry(u, Localization.CoreText.L("Opt.App.SilentInstallsUndone")),
                 MemoryActionType.RemoveApp or MemoryActionType.RemoveXboxApps or MemoryActionType.RemoveNarratorAddons => await Apps.UndoAppRemovalAsync(u, ct).ConfigureAwait(false),
                 MemoryActionType.DisableTransparency => Shell.UndoTransparency(u),
-                _ => new(false, "This change can't be undone from here."),
+                _ => new(false, Localization.CoreText.L("Opt.Service.CantUndo")),
             };
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             LogError($"Undo {u.Type} '{u.Target}' failed: {ex}");
-            outcome = new(false, AdminRequiredException.MessageOr(ex, "Windows didn't allow undoing that change."));
+            outcome = new(false, AdminRequiredException.MessageOr(ex, Localization.CoreText.L("Opt.Service.UndoDenied")));
         }
         if (outcome.Success)
         {
@@ -652,6 +655,6 @@ public sealed class MemorySuggestionService(IMemorySystem sys, ServicesModule? s
     {
         if (!MemoryCommandAllowlist.IsAllowedSettingsUri(a.Target)) return new(false, "Not allowed.");
         sys.OpenUri(a.Target);
-        return new(true, "Opened the settings page on this PC.");
+        return new(true, Localization.CoreText.L("Opt.Service.OpenedSettings"));
     }
 }

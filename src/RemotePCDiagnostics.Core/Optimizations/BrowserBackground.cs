@@ -150,7 +150,7 @@ public static class BrowserBackground
     /// </summary>
     public static async Task<(bool Ok, string Message)> RestoreAsync(IBrowserSettings sys, string target, string? previous, CancellationToken ct)
     {
-        if (ParseTarget(target) is not { } kind) return (false, "That browser setting isn't one this app changes, so it was left as is.");
+        if (ParseTarget(target) is not { } kind) return (false, Localization.CoreText.L("Opt.BrowserBg.NotAllowed"));
         if (!TryDecode(previous, out var old)) return (false, "The original setting wasn't recorded.");
         var name = BrowserPrefs.Label(kind);
         if (sys.IsBrowserRunning(kind))
@@ -160,7 +160,7 @@ public static class BrowserBackground
         }
         var json = sys.ReadBrowserLocalState(kind);
         var updated = SetBackgroundMode(json, old);
-        if (updated is null) return (false, $"Couldn't read {name}'s settings file, so it was left as is.");
+        if (updated is null) return (false, Localization.CoreText.L("Opt.BrowserBg.CantReadSettingsLeftAsIs", name));
         sys.WriteBrowserLocalState(kind, updated);
         return TryReadBackgroundMode(sys.ReadBrowserLocalState(kind), out var now) && now == old
             ? (true, $"{name} may run in the background again (\"Continue running background apps\" {(old == false ? "left off" : "back on")}).")

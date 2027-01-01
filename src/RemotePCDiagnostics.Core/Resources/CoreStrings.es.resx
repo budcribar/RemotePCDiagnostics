@@ -5828,4 +5828,673 @@ Para deshacer se necesita la aprobación de un administrador. Ejecute --undo-all
   <data name="Sec.SmbV1.Note" xml:space="preserve">
     <value>Requiere reiniciar el PC para terminar de quitar SMBv1. Los dispositivos NAS o impresoras muy antiguos que solo admitan SMBv1 dejarán de conectarse.</value>
   </data>
+  <data name="Opt.PolicyRefused" xml:space="preserve">
+    <value>(se necesitan permisos de administrador o su organización administra esta configuración). No se cambió nada.</value>
+  </data>
+  <data name="Opt.TakesEffectRestart" xml:space="preserve">
+    <value>Surte efecto después del próximo reinicio.</value>
+  </data>
+  <data name="Opt.TakesEffectNextSignIn" xml:space="preserve">
+    <value>Surte pleno efecto la próxima vez que inicie sesión.</value>
+  </data>
+  <data name="Opt.UndoTakesFullEffectRestart" xml:space="preserve">
+    <value>Deshacer lo vuelve a activar. Surte pleno efecto después de reiniciar.</value>
+  </data>
+  <data name="Opt.AiVm.ClaudeWhat" xml:space="preserve">
+    <value>El servicio de VM de Claude Desktop (CoworkVMService) inicia una máquina virtual Linux en segundo plano que usan algunas funciones de Claude.</value>
+  </data>
+  <data name="Opt.AiVm.ClaudeLose" xml:space="preserve">
+    <value>Nada que usted note: Claude inicia su VM cuando una función la necesita en lugar de hacerlo en cada inicio de sesión de Windows (la primera tarea de este tipo tras reiniciar puede tardar un poco más en empezar).</value>
+  </data>
+  <data name="Opt.AiVm.CodexWhat" xml:space="preserve">
+    <value>El servicio de espacio aislado de OpenAI Codex (CodexSandboxService) ejecuta el espacio aislado en segundo plano que Codex usa para sus tareas.</value>
+  </data>
+  <data name="Opt.AiVm.CodexLose" xml:space="preserve">
+    <value>Nada que usted note: Codex lo inicia cuando lo necesita en lugar de hacerlo en cada inicio de sesión de Windows (la primera tarea tras reiniciar puede tardar un poco más en empezar).</value>
+  </data>
+  <data name="Opt.AiVm.StepManual" xml:space="preserve">
+    <value>Establece el servicio en Manual (iniciar solo cuando sea necesario). No detiene el servicio ni la VM ahora; el cambio surte efecto después del próximo reinicio.</value>
+  </data>
+  <data name="Opt.AiVm.StepUndo" xml:space="preserve">
+    <value>Deshacer lo vuelve a establecer en Automático.</value>
+  </data>
+  <data name="Opt.AiVm.TitleClaude" xml:space="preserve">
+    <value>Iniciar la VM Linux de Claude solo cuando sea necesaria</value>
+  </data>
+  <data name="Opt.AiVm.TitleCodex" xml:space="preserve">
+    <value>Iniciar el espacio aislado de Codex solo cuando sea necesario</value>
+  </data>
+  <data name="Opt.App.RetiredLabel" xml:space="preserve">
+    <value>Microsoft la ha retirado, por lo que puede que no esté disponible para reinstalar</value>
+  </data>
+  <data name="Opt.App.MailCalendarWhat" xml:space="preserve">
+    <value>Correo y Calendario está retirado: Microsoft dejó de darle soporte a finales de 2024 y lo reemplazó por el nuevo Outlook.</value>
+  </data>
+  <data name="Opt.App.MailCalendarLose" xml:space="preserve">
+    <value>Las antiguas aplicaciones Correo y Calendario. El correo y los calendarios permanecen en la cuenta (el nuevo Outlook o un navegador los muestran).</value>
+  </data>
+  <data name="Opt.App.PeopleWhat" xml:space="preserve">
+    <value>Microsoft retiró la aplicación independiente Contactos; los contactos ahora están en Outlook.</value>
+  </data>
+  <data name="Opt.App.PeopleLose" xml:space="preserve">
+    <value>La antigua aplicación Contactos. Los contactos permanecen en la cuenta.</value>
+  </data>
+  <data name="Opt.App.DevHomeLose" xml:space="preserve">
+    <value>El panel de Dev Home (las herramientas de desarrollo en sí no se tocan).</value>
+  </data>
+  <data name="Opt.App.MixedRealityWhat" xml:space="preserve">
+    <value>Microsoft retiró Windows Mixed Reality (visores de RV).</value>
+  </data>
+  <data name="Opt.App.MixedRealityLose" xml:space="preserve">
+    <value>El Portal de realidad mixta para visores de RV de Windows.</value>
+  </data>
+  <data name="Opt.App.JournalWhat" xml:space="preserve">
+    <value>Microsoft Journal es una aplicación de escritura a mano para lápiz digital, y este PC no tiene lápiz.</value>
+  </data>
+  <data name="Opt.App.ClipchampWhat" xml:space="preserve">
+    <value>Clipchamp es el editor de vídeo de Microsoft. Ocupa mucho espacio, principalmente por los archivos de vídeo e IA que guarda.</value>
+  </data>
+  <data name="Opt.App.ClipchampLose" xml:space="preserve">
+    <value>El editor de vídeo Clipchamp y los proyectos guardados solo en su interior.</value>
+  </data>
+  <data name="Opt.App.PowerAutomateWhat" xml:space="preserve">
+    <value>Power Automate (escritorio) graba y ejecuta flujos de automatización. La mayoría de la gente nunca lo abre.</value>
+  </data>
+  <data name="Opt.App.WeatherLose" xml:space="preserve">
+    <value>La aplicación El Tiempo (el tiempo sigue disponible en el navegador).</value>
+  </data>
+  <data name="Opt.App.ToDoLose" xml:space="preserve">
+    <value>La aplicación To Do en este PC. Las listas permanecen en la cuenta de Microsoft (to-do.office.com, Outlook).</value>
+  </data>
+  <data name="Opt.App.GetHelpLose" xml:space="preserve">
+    <value>La aplicación Obtener ayuda; algunos solucionadores de problemas de Configuración la abren.</value>
+  </data>
+  <data name="Opt.App.FeedbackHubWhat" xml:space="preserve">
+    <value>Centro de opiniones envía comentarios e informes de errores a Microsoft.</value>
+  </data>
+  <data name="Opt.App.SolitaireWhat" xml:space="preserve">
+    <value>Microsoft Solitaire Collection: juegos de cartas con anuncios.</value>
+  </data>
+  <data name="Opt.App.SolitaireLose" xml:space="preserve">
+    <value>Los juegos de Solitario (y su progreso guardado en este PC).</value>
+  </data>
+  <data name="Opt.App.DropboxOemWhat" xml:space="preserve">
+    <value>Una oferta de registro de Dropbox preinstalada por el fabricante del PC (no es la aplicación de Dropbox en sí).</value>
+  </data>
+  <data name="Opt.App.DropboxOemLose" xml:space="preserve">
+    <value>La oferta preinstalada de Dropbox. La aplicación real de Dropbox, si está instalada por separado, no se toca.</value>
+  </data>
+  <data name="Opt.App.NarratorOwaLabel" xml:space="preserve">
+    <value>Narrador para Outlook en la Web</value>
+  </data>
+  <data name="Opt.App.NarratorOwaLose" xml:space="preserve">
+    <value>Compatibilidad del Narrador con Outlook en la Web.</value>
+  </data>
+  <data name="Opt.App.XboxTcuiLose" xml:space="preserve">
+    <value>Ventanas emergentes de amigos y perfil de Xbox en juegos.</value>
+  </data>
+  <data name="Opt.App.EdgeGameAssistWhat" xml:space="preserve">
+    <value>Edge Game Assist: un widget de navegador integrado en juegos que Microsoft promociona dentro de Game Bar.</value>
+  </data>
+  <data name="Opt.App.EdgeGameAssistLose" xml:space="preserve">
+    <value>El widget del navegador Edge dentro de Game Bar (Edge en sí no se toca).</value>
+  </data>
+  <data name="Opt.App.LenovoNowWhat" xml:space="preserve">
+    <value>Lenovo Now es la aplicación de promociones y ofertas de Lenovo; el PC, sus controladores y Lenovo Vantage no la necesitan.</value>
+  </data>
+  <data name="Opt.App.LenovoNowLose" xml:space="preserve">
+    <value>La aplicación de ofertas y promociones de Lenovo (Lenovo Vantage, los controladores y la información de garantía son independientes y se conservan).</value>
+  </data>
+  <data name="Opt.App.PowerEngageWhat" xml:space="preserve">
+    <value>Brother PowerENGAGE es un asistente de marketing y encuestas para impresoras. Cada 6 horas su tarea vuelve a ejecutar una reparación de Windows Installer y luego el asistente.</value>
+  </data>
+  <data name="Opt.App.PowerEngageLose" xml:space="preserve">
+    <value>Ofertas y encuestas de Brother PowerENGAGE. La impresión, el escaneo y el controlador de Brother siguen funcionando.</value>
+  </data>
+  <data name="Opt.App.McAfeeWebAdvisorWhat" xml:space="preserve">
+    <value>McAfee WebAdvisor es un complemento de navegador con un servicio en segundo plano que advierte sobre sitios web peligrosos. No es un antivirus.</value>
+  </data>
+  <data name="Opt.App.McAfeeWebAdvisorLose" xml:space="preserve">
+    <value>Las advertencias de sitios web de McAfee. Edge y Chrome tienen las suyas propias, y cualquier antivirus del PC se conserva.</value>
+  </data>
+  <data name="Opt.App.DellSupportAssistWhat" xml:space="preserve">
+    <value>Dell SupportAssist analiza el PC y sugiere actualizaciones y planes de soporte de Dell.</value>
+  </data>
+  <data name="Opt.App.DellSupportAssistLose" xml:space="preserve">
+    <value>Los análisis automáticos, las sugerencias de controladores y las solicitudes de soporte de Dell. Windows Update y dell.com siguen teniendo los controladores.</value>
+  </data>
+  <data name="Opt.App.DellDigitalDeliveryWhat" xml:space="preserve">
+    <value>Dell Digital Delivery descarga el software comprado junto con el PC.</value>
+  </data>
+  <data name="Opt.App.DellDigitalDeliveryLose" xml:space="preserve">
+    <value>La descarga del software comprado con este PC. Lo que ya se instaló permanece.</value>
+  </data>
+  <data name="Opt.App.DellCustomerConnectWhat" xml:space="preserve">
+    <value>Dell Customer Connect muestra encuestas y ofertas de Dell.</value>
+  </data>
+  <data name="Opt.App.HpTouchpointWhat" xml:space="preserve">
+    <value>HP Touchpoint Analytics envía datos de uso y hardware a HP.</value>
+  </data>
+  <data name="Opt.App.HpTouchpointLose" xml:space="preserve">
+    <value>Nada que usted utilice: el PC funciona igual sin él.</value>
+  </data>
+  <data name="Opt.App.HpSupportAssistantWhat" xml:space="preserve">
+    <value>HP Support Assistant busca actualizaciones de HP y muestra mensajes de soporte.</value>
+  </data>
+  <data name="Opt.App.HpSupportAssistantLose" xml:space="preserve">
+    <value>Las comprobaciones de actualizaciones y mensajes de soporte de HP. Windows Update y hp.com siguen teniendo los controladores.</value>
+  </data>
+  <data name="Opt.App.HpJumpStartWhat" xml:space="preserve">
+    <value>HP JumpStart es la aplicación de bienvenida de HP: consejos de configuración, ofertas y registro.</value>
+  </data>
+  <data name="Opt.App.NarratorStepShortcut" xml:space="preserve">
+    <value>Desactiva el atajo Win+Ctrl+Intro que inicia el Narrador por accidente (esta cuenta). El Narrador aún se puede iniciar desde Configuración &gt; Accesibilidad.</value>
+  </data>
+  <data name="Opt.App.NarratorStepLose" xml:space="preserve">
+    <value>Pierde: la compatibilidad adicional del Narrador con Word, Excel, PowerPoint y Outlook.</value>
+  </data>
+  <data name="Opt.App.NarratorStepUndoReinstall" xml:space="preserve">
+    <value>Deshacer vuelve a activar el atajo Win+Ctrl+Intro y reinstala los complementos desde Microsoft Store.</value>
+  </data>
+  <data name="Opt.App.NarratorStepUndoShortcut" xml:space="preserve">
+    <value>Deshacer vuelve a activar el atajo Win+Ctrl+Intro.</value>
+  </data>
+  <data name="Opt.App.NarratorConfirm" xml:space="preserve">
+    <value>¿Quitar los complementos de Office del Narrador? El Narrador permanece, pero pierde su compatibilidad con Office. {0} Se necesitan permisos de administrador.</value>
+  </data>
+  <data name="Opt.App.SizeOnPc" xml:space="preserve">
+    <value>Ocupa {0} en este PC.</value>
+  </data>
+  <data name="Opt.App.FreesUnknown" xml:space="preserve">
+    <value>Libera su espacio en disco (no se pudo medir el tamaño).</value>
+  </data>
+  <data name="Opt.App.StepRemoveForAll" xml:space="preserve">
+    <value>Quita {0} ({1}) para todas las cuentas de este PC e impide que Windows la agregue a cuentas nuevas.</value>
+  </data>
+  <data name="Opt.App.StepUndoReinstall" xml:space="preserve">
+    <value>Deshacer la reinstala desde Microsoft Store para la cuenta que haya iniciado sesión en ese momento (otras cuentas pueden obtenerla en la Store).</value>
+  </data>
+  <data name="Opt.App.RemoveConfirm" xml:space="preserve">
+    <value>¿Quitar {0}? {1} Se necesitan permisos de administrador.</value>
+  </data>
+  <data name="Opt.App.XboxStepSettings" xml:space="preserve">
+    <value>Desactiva Game DVR y la grabación en segundo plano (esta cuenta), configura los servicios de Xbox para que se inicien solo cuando sean necesarios y desactiva la tarea de guardado en la nube de Xbox.</value>
+  </data>
+  <data name="Opt.App.XboxStepLose" xml:space="preserve">
+    <value>Pierde: Game Pass y juegos de Xbox, Game Bar (Win+G), clips de juegos, inicio de sesión de Xbox y guardados en la nube en juegos de PC. Los juegos normales (no de Xbox) siguen funcionando.</value>
+  </data>
+  <data name="Opt.App.XboxStepUndoReinstall" xml:space="preserve">
+    <value>Deshacer vuelve a activar Game DVR, los servicios y la tarea, y reinstala las aplicaciones disponibles en Microsoft Store.</value>
+  </data>
+  <data name="Opt.App.XboxStepUndo" xml:space="preserve">
+    <value>Deshacer vuelve a activar Game DVR, los servicios y la tarea.</value>
+  </data>
+  <data name="Opt.App.XboxConfirm" xml:space="preserve">
+    <value>¿Quitar las aplicaciones de Xbox? Los juegos de Xbox y Game Pass dejarán de funcionar. {0} Se necesitan permisos de administrador.</value>
+  </data>
+  <data name="Opt.App.UninstallConfirm" xml:space="preserve">
+    <value>¿Desinstalar {0}? {1} Se necesitan permisos de administrador.</value>
+  </data>
+  <data name="Opt.App.SilentInstallsWhy" xml:space="preserve">
+    <value>Windows descarga en segundo plano aplicaciones y juegos promocionados de la Store, vuelve a agregar aplicaciones del fabricante y muestra sugerencias en Inicio y consejos. Desactivar esto evita que vuelvan las aplicaciones quitadas.</value>
+  </data>
+  <data name="Opt.App.SilentInstallsStepLose" xml:space="preserve">
+    <value>Pierde: aplicaciones sugeridas en Inicio y consejos de Windows. Las aplicaciones que usted instale no se ven afectadas.</value>
+  </data>
+  <data name="Opt.App.SilentInstallsNote" xml:space="preserve">
+    <value>Se aplica a las aplicaciones que Windows agregaría a partir de ahora.</value>
+  </data>
+  <data name="Opt.AppAgent.UninstallerTimedOut" xml:space="preserve">
+    <value>El desinstalador no terminó a tiempo.</value>
+  </data>
+  <data name="Opt.AppAgent.UninstallerExitCode" xml:space="preserve">
+    <value>El desinstalador finalizó con el código {0}.</value>
+  </data>
+  <data name="Opt.AppAgent.TaskSchedulerTimedOut" xml:space="preserve">
+    <value>El Programador de tareas no respondió a tiempo.</value>
+  </data>
+  <data name="Opt.App.NotAllowed" xml:space="preserve">
+    <value>Esta aplicación no tiene permiso para quitar esa aplicación.</value>
+  </data>
+  <data name="Opt.App.XboxNotInstalled" xml:space="preserve">
+    <value>Las aplicaciones de Xbox ya no están instaladas.</value>
+  </data>
+  <data name="Opt.App.UndoLabelXboxAll" xml:space="preserve">
+    <value>Las aplicaciones de Xbox, Game DVR, los servicios de Xbox y la tarea de guardado en la nube</value>
+  </data>
+  <data name="Opt.App.UndoLabelXboxSettings" xml:space="preserve">
+    <value>Game DVR, los servicios de Xbox y la tarea de guardado en la nube</value>
+  </data>
+  <data name="Opt.App.XboxNotRemoved" xml:space="preserve">
+    <value>No se quitaron las aplicaciones de Xbox (su organización puede protegerlas) y no se cambió nada. {0}</value>
+  </data>
+  <data name="Opt.App.NarratorNotInstalled" xml:space="preserve">
+    <value>Los complementos del Narrador ya no están instalados o el Narrador está en uso.</value>
+  </data>
+  <data name="Opt.App.ChangeNarratorShortcutOff" xml:space="preserve">
+    <value>Atajo Win+Ctrl+Intro del Narrador desactivado para esta cuenta (era {0})</value>
+  </data>
+  <data name="Opt.App.UndoLabelNarratorAll" xml:space="preserve">
+    <value>Los complementos del Narrador y el atajo Win+Ctrl+Intro</value>
+  </data>
+  <data name="Opt.App.NarratorNotRemoved" xml:space="preserve">
+    <value>No se quitaron los complementos del Narrador (Windows puede protegerlos) y no se cambió nada. {0}</value>
+  </data>
+  <data name="Opt.App.NarratorShortcutOff" xml:space="preserve">
+    <value>El atajo Win+Ctrl+Intro ya no inicia el Narrador; deshacer lo vuelve a activar.</value>
+  </data>
+  <data name="Opt.App.SettingsNotKept" xml:space="preserve">
+    <value>Windows no conservó esta configuración (su organización puede administrarla). No se cambió nada.</value>
+  </data>
+  <data name="Opt.App.SettingsTurnedBackOn" xml:space="preserve">
+    <value>La configuración se volvió a activar.</value>
+  </data>
+  <data name="Opt.App.UndoSettingsDenied" xml:space="preserve">
+    <value>Windows no permitió volver a activar todo (se necesitan permisos de administrador).</value>
+  </data>
+  <data name="Opt.BrowserBg.NotAllowed" xml:space="preserve">
+    <value>Esa configuración del navegador no es una que esta aplicación modifique, por lo que se dejó tal cual.</value>
+  </data>
+  <data name="Opt.BrowserBg.CantReadSettingsLeftAsIs" xml:space="preserve">
+    <value>No se pudo leer el archivo de configuración de {0}, por lo que se dejó tal cual.</value>
+  </data>
+  <data name="Opt.BrowserExt.HoneyWhy" xml:space="preserve">
+    <value>Es un complemento de cupones y reembolsos que se ejecuta en cada página de compras que abre.</value>
+  </data>
+  <data name="Opt.BrowserExt.MsnNewTabWhy" xml:space="preserve">
+    <value>Reemplaza la página de nueva pestaña por una fuente de noticias y anuncios de MSN que se carga cada vez que se abre una pestaña.</value>
+  </data>
+  <data name="Opt.BrowserExt.AmazonAssistantWhy" xml:space="preserve">
+    <value>Amazon lo ha descontinuado, por lo que ya no recibe actualizaciones, pero sigue ejecutándose en las páginas que usted visita.</value>
+  </data>
+  <data name="Opt.BrowserExt.AmazonAssistantLoses" xml:space="preserve">
+    <value>comparaciones de precios y ventanas emergentes de ofertas de Amazon</value>
+  </data>
+  <data name="Opt.BrowserExt.NotAllowed" xml:space="preserve">
+    <value>Esa extensión no es una que esta aplicación bloquee, por lo que la lista del navegador se dejó tal cual.</value>
+  </data>
+  <data name="Opt.BrowserExt.LaterEntryExists" xml:space="preserve">
+    <value>Se agregó otra extensión a la lista de bloqueo de {0} después de {1}. Deshaga primero las extensiones bloqueadas más tarde; esta aplicación nunca renumera la lista.</value>
+  </data>
+  <data name="Opt.BrowserExt.RemoveDenied" xml:space="preserve">
+    <value>Windows no quitó {0} de la lista de bloqueo de {1} (se necesitan permisos de administrador).</value>
+  </data>
+  <data name="Opt.BrowserExt.CantReadBlocklist" xml:space="preserve">
+    <value>No se pudo leer la lista de bloqueo de extensiones de {0}; no se cambió nada.</value>
+  </data>
+  <data name="Opt.BrowserBg.IsDefaultNow" xml:space="preserve">
+    <value>Ese navegador es ahora su navegador predeterminado (o no se pudo comprobar), por lo que se dejó tal cual.</value>
+  </data>
+  <data name="Opt.BrowserBg.CantReadSettings" xml:space="preserve">
+    <value>No se pudo leer el archivo de configuración de {0}. No se cambió nada.</value>
+  </data>
+  <data name="Opt.BrowserBg.ChangeStartupBoostOff" xml:space="preserve">
+    <value>Inicio rápido de Microsoft Edge desactivado para todos en este PC (la directiva era {0})</value>
+  </data>
+  <data name="Opt.BrowserBg.StartupBoostNotKept" xml:space="preserve">
+    <value>Windows no conservó la directiva de Inicio rápido {0}</value>
+  </data>
+  <data name="Opt.BrowserBg.StartupBoostOffPart" xml:space="preserve">
+    <value>Inicio rápido desactivado para todos en este PC (Edge mostrará &quot;administrado por tu organización&quot;)</value>
+  </data>
+  <data name="Opt.BrowserBg.UndoStartupBoostDenied" xml:space="preserve">
+    <value>Windows no permitió volver a activar el Inicio rápido (se necesitan permisos de administrador).</value>
+  </data>
+  <data name="Opt.BrowserMem.SettingNotFound" xml:space="preserve">
+    <value>No se encontró la configuración de {0}; use la página de configuración de {1}.</value>
+  </data>
+  <data name="Opt.BrowserMem.RestoreFailed" xml:space="preserve">
+    <value>No se pudo restaurar la configuración de {0} para {1}.</value>
+  </data>
+  <data name="Opt.Printer.NotAllowed" xml:space="preserve">
+    <value>Esa no es una configuración de impresora que esta aplicación modifique, por lo que se dejó tal cual.</value>
+  </data>
+  <data name="Opt.Printer.PreviousNotRecorded" xml:space="preserve">
+    <value>No se registró la impresora predeterminada anterior.</value>
+  </data>
+  <data name="Opt.Svc.WSearchLose" xml:space="preserve">
+    <value>Las búsquedas en el menú Inicio y el Explorador de archivos se vuelven más lentas, y si luego se usa el Outlook clásico en este PC, su búsqueda será lenta o incompleta (Outlook avisa al respecto). Deshacer restablece el tipo de inicio anterior.</value>
+  </data>
+  <data name="Opt.Svc.AdobeArmLose" xml:space="preserve">
+    <value>Solo las comprobaciones de actualizaciones en segundo plano: Acrobat y Reader siguen buscando e instalando actualizaciones al abrirlos.</value>
+  </data>
+  <data name="Opt.Svc.AdobeGenuineLose" xml:space="preserve">
+    <value>Nada que usted note: la comprobación de licencia se realiza al iniciar una aplicación de Adobe.</value>
+  </data>
+  <data name="Opt.Svc.AdobeUpdateLose" xml:space="preserve">
+    <value>Las actualizaciones automáticas de aplicaciones de Creative Cloud hasta que se abra la aplicación Creative Cloud (las aplicaciones siguen actualizándose desde allí).</value>
+  </data>
+  <data name="Opt.Svc.VsCollectorWhat" xml:space="preserve">
+    <value>El recopilador de diagnóstico de Visual Studio admite la generación de perfiles y la recopilación de datos de diagnóstico.</value>
+  </data>
+  <data name="Opt.Svc.ImControllerLose" xml:space="preserve">
+    <value>La configuración de hardware de Lenovo Vantage y las comprobaciones de actualizaciones en segundo plano hasta que deshaga esto.</value>
+  </data>
+  <data name="Opt.Svc.VendorUpdaterLose" xml:space="preserve">
+    <value>Las actualizaciones automáticas de esa aplicación hasta que se vuelva a iniciar (la aplicación aún puede actualizarse al abrirse).</value>
+  </data>
+  <data name="Opt.BrowserBg.ChromeSetting" xml:space="preserve">
+    <value>&quot;Seguir ejecutando aplicaciones en segundo plano al cerrar Google Chrome&quot; (Configuración de Chrome &gt; Sistema)</value>
+  </data>
+  <data name="Opt.BrowserBg.EdgeSetting" xml:space="preserve">
+    <value>&quot;Seguir ejecutando extensiones y aplicaciones en segundo plano cuando Microsoft Edge esté cerrado&quot; (Configuración de Edge &gt; Sistema y rendimiento)</value>
+  </data>
+  <data name="Opt.BrowserBg.StepTurnsOff" xml:space="preserve">
+    <value>Desactiva {0} para esta cuenta de Windows.</value>
+  </data>
+  <data name="Opt.BrowserBg.StepStartupBoost" xml:space="preserve">
+    <value>Desactiva el Inicio rápido para todos en este PC (una directiva de Microsoft Edge), de modo que Edge ya no se inicia en segundo plano al iniciar sesión. Al ser una directiva, Edge mostrará &quot;Su navegador está administrado por su organización&quot; en su menú y configuración; solo afecta a este ajuste, nada más está controlado.</value>
+  </data>
+  <data name="Opt.BrowserBg.StepEndsProcesses" xml:space="preserve">
+    <value>Finaliza ahora los procesos en segundo plano de {0} si se está ejecutando sin ninguna ventana abierta. Nunca se cierra una ventana abierta de {0}; si hay una abierta, ciérrela e inténtelo de nuevo.</value>
+  </data>
+  <data name="Opt.BrowserBg.ConfirmBase" xml:space="preserve">
+    <value>¿Impedir que {0} se ejecute en segundo plano? Seguirá abriéndose con normalidad cuando lo inicie.</value>
+  </data>
+  <data name="Opt.BrowserBg.ConfirmBoost" xml:space="preserve">
+    <value>¿Impedir que {0} se ejecute en segundo plano? Seguirá abriéndose con normalidad cuando lo inicie. Se necesitan permisos de administrador; Edge mostrará &quot;administrado por tu organización&quot;.</value>
+  </data>
+  <data name="Opt.Vs.RestartWhy" xml:space="preserve">
+    <value>Visual Studio está usando {0}{1}. Tiende a crecer durante una sesión larga; reiniciarlo libera memoria.</value>
+  </data>
+  <data name="Opt.Vs.LiveShareTitle" xml:space="preserve">
+    <value>Desactivar Live Share en Visual Studio</value>
+  </data>
+  <data name="Opt.Vs.LiveShareWhy" xml:space="preserve">
+    <value>Live Share está instalado y carga sus propios servicios en segundo plano al iniciar Visual Studio. Si no coedita con otras personas, no lo necesita.</value>
+  </data>
+  <data name="Opt.Vs.ExtensionsTitle" xml:space="preserve">
+    <value>Desactivar las extensiones de Visual Studio que no usa</value>
+  </data>
+  <data name="Opt.BuildServers.Title" xml:space="preserve">
+    <value>Apagar servidores de compilación de .NET inactivos</value>
+  </data>
+  <data name="Opt.BuildServers.Step" xml:space="preserve">
+    <value>Ejecuta &quot;dotnet build-server shutdown&quot;. Se inician de nuevo en su próxima compilación.</value>
+  </data>
+  <data name="Opt.CloseApp.StepSave" xml:space="preserve">
+    <value>Guarde primero su trabajo en ella</value>
+  </data>
+  <data name="Opt.CloseApp.StepClose" xml:space="preserve">
+    <value>Ciérrela desde aquí o desde su ventana</value>
+  </data>
+  <data name="Opt.CloseApp.StepElectron" xml:space="preserve">
+    <value>En su configuración, desactive &quot;Abrir al iniciar sesión&quot; / &quot;Ejecutar al inicio&quot; y &quot;Aceleración de hardware&quot; si no los necesita</value>
+  </data>
+  <data name="Opt.Startup.Step" xml:space="preserve">
+    <value>Equivale a Administrador de tareas &gt; Aplicaciones de arranque &gt; Deshabilitar. Deshacer lo vuelve a activar.</value>
+  </data>
+  <data name="Opt.Restart.Confirm" xml:space="preserve">
+    <value>¿Reiniciar este PC en 60 segundos? Windows avisará primero a la persona que está en el PC; el trabajo sin guardar en aplicaciones abiertas podría perderse. Esta aplicación vuelve a abrirse tras iniciar sesión.</value>
+  </data>
+  <data name="Opt.FastStartup.Confirm" xml:space="preserve">
+    <value>¿Desactivar el Inicio rápido? Cada vez que apague el equipo, Windows se restablecerá por completo (el arranque tardará unos segundos más). Se necesitan permisos de administrador.</value>
+  </data>
+  <data name="Opt.Restart.Title" xml:space="preserve">
+    <value>Reiniciar el PC (Reiniciar, no Apagar)</value>
+  </data>
+  <data name="Opt.Restart.NoteFastStartup" xml:space="preserve">
+    <value>Desactivar el Inicio rápido es un ajuste de energía para todo el PC; reiniciar por sí solo ya libera la memoria.</value>
+  </data>
+  <data name="Opt.PageFile.AutoConfirm" xml:space="preserve">
+    <value>¿Permitir que Windows administre el tamaño del archivo de paginación? Surte efecto después del próximo reinicio. No se conservará el tamaño personalizado actual. Se necesitan permisos de administrador.</value>
+  </data>
+  <data name="Opt.PageFile.CommitDetail" xml:space="preserve">
+    <value>La memoria confirmada es de {0} de un límite de {1} ({2} %). Las aplicaciones pueden fallar al iniciarse si se llena.</value>
+  </data>
+  <data name="Opt.PageFile.IncreaseConfirm" xml:space="preserve">
+    <value>¿Establecer el archivo de paginación de la unidad del sistema en {0}–{1} GB? Surte efecto después del próximo reinicio. Deshacer vuelve a dejarlo administrado por Windows. Se necesitan permisos de administrador.</value>
+  </data>
+  <data name="Opt.Compression.Why" xml:space="preserve">
+    <value>Windows ha comprimido {0} de memoria. Hace esto para que quepa más en la RAM cuando queda poca memoria. No hace falta reparar nada, pero si el PC se nota lento, cerrar aplicaciones que no usa o añadir más RAM ayudará.</value>
+  </data>
+  <data name="Opt.Transparency.Why" xml:space="preserve">
+    <value>Los efectos de transparencia y animación usan un poco de memoria gráfica adicional. Es un ahorro pequeño, pero gratuito.</value>
+  </data>
+  <data name="Opt.Transparency.Step" xml:space="preserve">
+    <value>Equivale a Configuración &gt; Personalización &gt; Colores &gt; Efectos de transparencia: Desactivado (solo esta cuenta). Deshacer lo vuelve a activar.</value>
+  </data>
+  <data name="Opt.Hibernate.StepFastStartup" xml:space="preserve">
+    <value>El Inicio rápido sigue funcionando. La hibernación (y la suspensión híbrida) ya no estarán disponibles.</value>
+  </data>
+  <data name="Opt.Hibernate.StepLaptop" xml:space="preserve">
+    <value>En un portátil: cuando la batería llegue a un nivel crítico, Windows se apagará en lugar de hibernar, por lo que se perderá el trabajo sin guardar, y no pasará de suspensión a hibernación para ahorrar batería.</value>
+  </data>
+  <data name="Opt.Hibernate.StepUndo" xml:space="preserve">
+    <value>Deshacer vuelve a dejarla en tamaño completo (powercfg /h /type full).</value>
+  </data>
+  <data name="Opt.Hibernate.Why" xml:space="preserve">
+    <value>Windows reserva {0} en la unidad del sistema para la hibernación. El Inicio rápido solo necesita aproximadamente la mitad, por lo que se pueden liberar unos {1} de espacio en disco.</value>
+  </data>
+  <data name="Opt.Hibernate.Confirm" xml:space="preserve">
+    <value>¿Reducir hiberfil.sys? La hibernación no estará disponible hasta que deshaga esto. Se necesitan permisos de administrador.</value>
+  </data>
+  <data name="Opt.Widgets.Why" xml:space="preserve">
+    <value>El panel de Widgets en la barra de tareas (tiempo, noticias y el feed de Microsoft Start) sigue ejecutándose en segundo plano aunque nunca se abra.{0}</value>
+  </data>
+  <data name="Opt.Widgets.StepEndProcesses" xml:space="preserve">
+    <value>Finaliza los procesos de Widgets en ejecución para liberar su memoria ahora.</value>
+  </data>
+  <data name="Opt.Widgets.Confirm" xml:space="preserve">
+    <value>¿Desactivar Widgets para todos en este PC? El panel de tiempo y noticias desaparecerá de la barra de tareas (por completo tras reiniciar). Se necesitan permisos de administrador.</value>
+  </data>
+  <data name="Opt.Widgets.GuidedWhy" xml:space="preserve">
+    <value>Widgets se está ejecutando y está usando {0}.</value>
+  </data>
+  <data name="Opt.SearchHighlights.Why" xml:space="preserve">
+    <value>El cuadro de búsqueda descarga imágenes de Bing y búsquedas populares todos los días y las muestra en la barra de tareas y en la ventana de Búsqueda.{0}</value>
+  </data>
+  <data name="Opt.SearchHighlights.StepStillWorks" xml:space="preserve">
+    <value>La búsqueda sigue funcionando, incluidos los resultados web; solo desaparecen los elementos destacados diarios.</value>
+  </data>
+  <data name="Opt.SearchHighlights.Confirm" xml:space="preserve">
+    <value>¿Desactivar los elementos destacados de búsqueda para todos en este PC? Las imágenes de Bing y las búsquedas populares desaparecerán del cuadro de búsqueda. Se necesitan permisos de administrador.</value>
+  </data>
+  <data name="Opt.OfficeStart.StepLose" xml:space="preserve">
+    <value>Pierde las plantillas y la lista de archivos recientes de la pantalla de inicio; los archivos recientes siguen en Archivo &gt; Abrir y las plantillas en Archivo &gt; Nuevo.</value>
+  </data>
+  <data name="Opt.OfficeStart.StepApplies" xml:space="preserve">
+    <value>Se aplica a la cuenta de Windows con la que se ejecuta esta aplicación. Surte efecto la próxima vez que se abra cada aplicación.</value>
+  </data>
+  <data name="Opt.OfficeStart.StepUndo" xml:space="preserve">
+    <value>Deshacer devuelve la pantalla de inicio.</value>
+  </data>
+  <data name="Opt.OfficeStart.Confirm" xml:space="preserve">
+    <value>¿Omitir la pantalla de inicio en {0}? Se abrirán directamente en un documento en blanco. Deshacer devuelve la pantalla de inicio.</value>
+  </data>
+  <data name="Opt.OfficeStart.Note" xml:space="preserve">
+    <value>Surte efecto la próxima vez que se abra Word, Excel o PowerPoint.</value>
+  </data>
+  <data name="Opt.Printer.StepDialog" xml:space="preserve">
+    <value>Los cuadros de impresión comenzarán en {0}: elija &quot;{1}&quot; en la lista de impresoras cuando quiera imprimir en papel. Ctrl+P &gt; Imprimir sin elegir guarda un PDF en lugar de imprimir.</value>
+  </data>
+  <data name="Opt.Printer.StepApplies" xml:space="preserve">
+    <value>Se aplica a la cuenta de Windows con la que se ejecuta esta aplicación. Surte efecto la próxima vez que se abra Word o Excel.</value>
+  </data>
+  <data name="Opt.Printer.Note" xml:space="preserve">
+    <value>Surte efecto la próxima vez que se abra Word o Excel.</value>
+  </data>
+  <data name="Opt.Printer.Confirm" xml:space="preserve">
+    <value>¿Establecer {0} como impresora predeterminada? Deberá elegir &quot;{1}&quot; en el cuadro de impresión para imprimir en papel. Deshacer lo devuelve al estado anterior.</value>
+  </data>
+  <data name="Opt.OfficeExtras.StepGoesAway" xml:space="preserve">
+    <value>Qué desaparece: insertar imágenes en línea, vídeos en línea y modelos 3D, Búsqueda inteligente e Investigador, Mapas 3D y gráficos de mapa en Excel, Inicio rápido de PowerPoint, el tiempo en el calendario de Outlook y obtener complementos desde Office Store (los complementos de la Store pueden dejar de funcionar). Sus botones aparecen deshabilitados o muestran un mensaje.</value>
+  </data>
+  <data name="Opt.OfficeExtras.StepKeepsWorking" xml:space="preserve">
+    <value>Qué sigue funcionando: abrir y guardar archivos en OneDrive y SharePoint, coautoría con otras personas, correo de Outlook, Diseñador, Dictar, Traductor y revisión ortográfica. Copilot no cambia con esto.</value>
+  </data>
+  <data name="Opt.OfficeExtras.StepApplies" xml:space="preserve">
+    <value>Se aplica a la cuenta de Windows con la que se ejecuta esta aplicación. Surte efecto la próxima vez que se abra cada aplicación de Office.</value>
+  </data>
+  <data name="Opt.OfficeExtras.Note" xml:space="preserve">
+    <value>Surte efecto la próxima vez que se abra cada aplicación de Office.</value>
+  </data>
+  <data name="Opt.OfficeExtras.Confirm" xml:space="preserve">
+    <value>¿Desactivar los extras en línea opcionales de Office para esta cuenta? Desaparecerán las imágenes en línea, Búsqueda inteligente, el tiempo en Outlook y la Office Store para complementos; OneDrive, SharePoint y la coautoría siguen funcionando. Deshacer los devuelve.</value>
+  </data>
+  <data name="Opt.BrowserExt.StepManaged" xml:space="preserve">
+    <value>{0} mostrará &quot;Administrado por tu organización&quot; en su menú y configuración. Se debe a esta lista de bloqueo; nada más de {0} está administrado.</value>
+  </data>
+  <data name="Opt.BrowserExt.StepUndo" xml:space="preserve">
+    <value>Deshacer quita la entrada de la lista de bloqueo y {0} vuelve a activar {1} por sí solo (si no lo hace, reinstálelo desde la tienda).</value>
+  </data>
+  <data name="Opt.BrowserExt.Confirm" xml:space="preserve">
+    <value>¿Desactivar {0} en {1} para todos en este PC? No podrá reinstalarse hasta que deshaga esto, y {1} mostrará &quot;Administrado por tu organización&quot;. Se necesitan permisos de administrador.</value>
+  </data>
+  <data name="Opt.BrowserExt.Note" xml:space="preserve">
+    <value>Surte efecto en un minuto o la próxima vez que se inicie {0}.</value>
+  </data>
+  <data name="Opt.Svc.MemUnknown" xml:space="preserve">
+    <value>No se pudo leer su uso de memoria.</value>
+  </data>
+  <data name="Opt.Svc.MemShared" xml:space="preserve">
+    <value>Se ejecuta en un proceso compartido con {0} ({1} en conjunto), por lo que su parte propia no puede medirse con exactitud.</value>
+  </data>
+  <data name="Opt.Svc.SharedNote" xml:space="preserve">
+    <value>Proceso compartido: detenerlo puede mostrar poco o ningún cambio en la memoria libre.</value>
+  </data>
+  <data name="Opt.Service.ScanError" xml:space="preserve">
+    <value>No se pudo leer qué está usando memoria en este PC.</value>
+  </data>
+  <data name="Opt.Service.StorageScanError" xml:space="preserve">
+    <value>No se pudieron medir las cachés y los archivos residuales en este PC.</value>
+  </data>
+  <data name="Opt.OfficeStart.Undone" xml:space="preserve">
+    <value>La pantalla de inicio ha vuelto en {0}. Surte efecto la próxima vez que se abra cada aplicación.</value>
+  </data>
+  <data name="Opt.OfficeExtras.Undone" xml:space="preserve">
+    <value>Los extras en línea opcionales de Office han vuelto para esta cuenta. Surte efecto la próxima vez que se abra cada aplicación de Office.</value>
+  </data>
+  <data name="Opt.App.SilentInstallsUndone" xml:space="preserve">
+    <value>Windows puede volver a instalar aplicaciones promocionadas y mostrar sugerencias.</value>
+  </data>
+  <data name="Opt.Service.CantUndo" xml:space="preserve">
+    <value>Este cambio no se puede deshacer desde aquí.</value>
+  </data>
+  <data name="Opt.Service.UndoDenied" xml:space="preserve">
+    <value>Windows no permitió deshacer ese cambio.</value>
+  </data>
+  <data name="Opt.Service.OpenedSettings" xml:space="preserve">
+    <value>Se abrió la página de configuración en este PC.</value>
+  </data>
+  <data name="Opt.OfficeStart.AlreadyOff" xml:space="preserve">
+    <value>La pantalla de inicio de Office ya está desactivada.</value>
+  </data>
+  <data name="Opt.OfficeStart.NotKept" xml:space="preserve">
+    <value>Windows no conservó la configuración de la pantalla de inicio para {0} (su organización puede administrar la configuración de Office). No se cambió nada.</value>
+  </data>
+  <data name="Opt.Printer.NotNetworkAnymore" xml:space="preserve">
+    <value>La impresora predeterminada ya no es una impresora de red; no se cambió nada.</value>
+  </data>
+  <data name="Opt.Printer.ChangeManageOff" xml:space="preserve">
+    <value>&quot;Permitir que Windows administre mi impresora predeterminada&quot; desactivado para esta cuenta (LegacyDefaultPrinterMode era {0})</value>
+  </data>
+  <data name="Opt.Printer.ModeNotKept" xml:space="preserve">
+    <value>Windows no conservó la configuración de la impresora predeterminada (su organización puede administrar impresoras). No se cambió nada.</value>
+  </data>
+  <data name="Opt.Printer.PdfNotSet" xml:space="preserve">
+    <value>Windows no estableció {0} como impresora predeterminada (su organización puede administrar impresoras). No se cambió nada.</value>
+  </data>
+  <data name="Opt.Printer.ChangeSetPdf" xml:space="preserve">
+    <value>Impresora predeterminada para esta cuenta establecida en {0} (era &quot;{1}&quot;)</value>
+  </data>
+  <data name="Opt.Printer.UndoManageFailed" xml:space="preserve">
+    <value> Pero no se pudo restablecer la configuración &quot;Permitir que Windows administre mi impresora predeterminada&quot;.</value>
+  </data>
+  <data name="Opt.Printer.UndoManageRestored" xml:space="preserve">
+    <value> La configuración &quot;Permitir que Windows administre mi impresora predeterminada&quot; volvió a estar como antes.</value>
+  </data>
+  <data name="Opt.OfficeExtras.AlreadyOff" xml:space="preserve">
+    <value>Los extras en línea opcionales de Office ya están desactivados o los administra su organización.</value>
+  </data>
+  <data name="Opt.OfficeExtras.ChangeOff" xml:space="preserve">
+    <value>Experiencias conectadas opcionales de Office desactivadas para esta cuenta (era {0})</value>
+  </data>
+  <data name="Opt.OfficeExtras.NotKept" xml:space="preserve">
+    <value>Windows no conservó la configuración de Office (su organización puede administrar la configuración de Office). No se cambió nada.</value>
+  </data>
+  <data name="Opt.OfficeExtras.Done" xml:space="preserve">
+    <value>Los extras en línea opcionales de Office están desactivados para esta cuenta (imágenes en línea, Búsqueda inteligente, tiempo de Outlook, Office Store para complementos). OneDrive, SharePoint y la coautoría siguen funcionando. Surte efecto la próxima vez que se abra cada aplicación de Office.</value>
+  </data>
+  <data name="Opt.Hibernate.AlreadyReduced" xml:space="preserve">
+    <value>El archivo de hibernación ya está reducido o desactivado.</value>
+  </data>
+  <data name="Opt.Hibernate.NotShrunk" xml:space="preserve">
+    <value>Windows no redujo el archivo de hibernación; no se cambió nada.</value>
+  </data>
+  <data name="Opt.Hibernate.ChangeShrunk" xml:space="preserve">
+    <value>Archivo de hibernación (hiberfil.sys) reducido al tamaño de Inicio rápido (era tamaño completo)</value>
+  </data>
+  <data name="Opt.PageFile.OriginalNotRecorded" xml:space="preserve">
+    <value>No se registró el tamaño original del archivo de paginación.</value>
+  </data>
+  <data name="Opt.PageFile.InvalidSize" xml:space="preserve">
+    <value>El tamaño solicitado para el archivo de paginación no es válido.</value>
+  </data>
+  <data name="Opt.PageFile.NotEnoughSpace" xml:space="preserve">
+    <value>No hay suficiente espacio libre en {0} para aumentar el archivo de paginación de forma segura.</value>
+  </data>
+  <data name="Opt.PageFile.Increased" xml:space="preserve">
+    <value>Archivo de paginación establecido en {0}–{1} GB en {2}. Surte efecto después del próximo reinicio.</value>
+  </data>
+  <data name="Opt.FastStartup.Unavailable" xml:space="preserve">
+    <value>El control de Inicio rápido no está disponible desde aquí.</value>
+  </data>
+  <data name="Opt.Svc.ManualOnlyOffered" xml:space="preserve">
+    <value>Para este servicio solo se ofrece &quot;iniciar solo cuando sea necesario&quot; (Manual).</value>
+  </data>
+  <data name="Opt.Wsl.NotIdle" xml:space="preserve">
+    <value>WSL no se está ejecutando o Linux está en uso en este momento.</value>
+  </data>
+  <data name="Opt.Wsl.BusyNow" xml:space="preserve">
+    <value>Linux está en uso ahora ({0}), por lo que se dejó WSL en ejecución.</value>
+  </data>
+  <data name="Opt.Svc.NotListed" xml:space="preserve">
+    <value>Ese servicio ya no aparece en la lista.</value>
+  </data>
+  <data name="Opt.CloseApp.IsService" xml:space="preserve">
+    <value>Eso es un servicio en segundo plano, no una aplicación.</value>
+  </data>
+  <data name="Opt.Startup.NotListed" xml:space="preserve">
+    <value>Esa aplicación de inicio ya no aparece en la lista.</value>
+  </data>
+  <data name="Opt.Store.ReinstallFailed" xml:space="preserve">
+    <value>No se pudo reinstalar {0} automáticamente — reinstálelo desde Microsoft Store.</value>
+  </data>
+  <data name="Opt.Store.NotAllowed" xml:space="preserve">
+    <value>Esta aplicación no reinstala esa app, por lo que se dejó tal cual. Reinstálela desde Microsoft Store si es necesario.</value>
+  </data>
+  <data name="Opt.Store.NotShownInstalled" xml:space="preserve">
+    <value>Windows no muestra que haya quedado instalada después</value>
+  </data>
+  <data name="Opt.Store.MayGoAgain" xml:space="preserve">
+    <value>Windows puede volver a quitarla después de su próxima actualización.</value>
+  </data>
+  <data name="Opt.Undo.RegDenied" xml:space="preserve">
+    <value>Windows no permitió volver a activar {0} (su organización puede administrarlo).</value>
+  </data>
+  <data name="Opt.Widgets.PolicyBlocked" xml:space="preserve">
+    <value>Esta versión de Windows bloquea la directiva de Widgets (User Choice Protection), por lo que no se cambió nada. Oculte Widgets en Configuración &gt; Personalización &gt; Barra de tareas.</value>
+  </data>
+  <data name="Opt.Widgets.PolicyNotKept" xml:space="preserve">
+    <value>Windows no conservó la directiva de Widgets {0}</value>
+  </data>
+  <data name="Opt.SearchHighlights.PolicyNotKept" xml:space="preserve">
+    <value>Windows no conservó la directiva de elementos destacados de búsqueda {0}</value>
+  </data>
+  <data name="Opt.Wsl.Title" xml:space="preserve">
+    <value>Apagar la máquina virtual de Linux (WSL) inactiva</value>
+  </data>
+  <data name="Opt.Wsl.Why" xml:space="preserve">
+    <value>El Subsistema de Windows para Linux mantiene su máquina virtual (vmmemWSL) en memoria: está usando {0} ahora mismo y nada en este PC parece estar usando Linux (no hay ninguna ventana o terminal de WSL, Docker ni conexión de VS Code abierta).</value>
+  </data>
+  <data name="Opt.Wsl.StepClaude" xml:space="preserve">
+    <value>Claude Desktop ejecuta su propia máquina virtual de Linux para algunas funciones de Claude (normalmente aparece como vmmem, separada de WSL). Si Claude, Claude Code o Codex está trabajando en una tarea que usa Linux en este PC, apagarla interrumpe esa tarea hasta que vuelva a iniciarse. Deje que termine primero.</value>
+  </data>
+  <data name="Opt.Wsl.StepUndo" xml:space="preserve">
+    <value>Nada que deshacer: Linux vuelve a iniciarse la próxima vez que se abra o una aplicación lo use (el primer inicio tarda unos segundos).</value>
+  </data>
+  <data name="Opt.Wsl.Note" xml:space="preserve">
+    <value>No use esto mientras Linux, Docker o una tarea de programación con IA estén en uso.</value>
+  </data>
 </root>

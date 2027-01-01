@@ -90,7 +90,7 @@ public static class AppRemovalAgent
         var file = command.Msi ? Path.Combine(Environment.SystemDirectory, "msiexec.exe") : command.Path;
         if (!File.Exists(file)) return new(false, "The uninstaller wasn't found.");
         var r = await launcher.RunAsync(file, command.Arguments, UninstallTimeout, ct).ConfigureAwait(false);
-        if (r.TimedOut) return new(false, "The uninstaller didn't finish in time.", ExitCode: -1);
+        if (r.TimedOut) return new(false, Localization.CoreText.L("Opt.AppAgent.UninstallerTimedOut"), ExitCode: -1);
         // msiexec: 0 = done, 3010 = done, restart needed, 1605 = not installed any more.
         var ok = r.ExitCode is 0 or 3010 or 1605;
         // Inno Setup uninstallers (unins000.exe) hand over to a temporary copy and exit at once: wait for the uninstaller file to go.
@@ -99,7 +99,7 @@ public static class AppRemovalAgent
             var until = DateTime.UtcNow + UninstallerGoneWait;
             while (File.Exists(file) && DateTime.UtcNow < until) await Task.Delay(1000, ct).ConfigureAwait(false);
         }
-        return ok ? new(true, ExitCode: r.ExitCode) : new(false, $"The uninstaller ended with code {r.ExitCode}.", ExitCode: r.ExitCode);
+        return ok ? new(true, ExitCode: r.ExitCode) : new(false, Localization.CoreText.L("Opt.AppAgent.UninstallerExitCode", r.ExitCode), ExitCode: r.ExitCode);
     }
 
     /// <summary>
@@ -151,14 +151,14 @@ public static class AppRemovalAgent
                 return new(true, ExitCode: 0, TaskState: nativeState);
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
-            catch (TimeoutException) { return new(false, "Task Scheduler didn't answer in time.", ExitCode: -1); }
+            catch (TimeoutException) { return new(false, Localization.CoreText.L("Opt.AppAgent.TaskSchedulerTimedOut"), ExitCode: -1); }
             catch (Exception ex) { return new(false, ex.Message, ExitCode: 1); }
         }
         var r = await launcher.RunAsync(SystemCommandRunner.PowerShell, SystemCommandRunner.PowerShellArgs(ScheduledTaskAllowlist.SetScript(path!, enabled)), TaskTimeout, ct).ConfigureAwait(false);
         var state = r.ExitCode == 0 && !r.TimedOut
             ? r.StdOut.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).LastOrDefault()
             : null;
-        return string.IsNullOrEmpty(state) ? new(false, r.TimedOut ? "Task Scheduler didn't answer in time." : r.StdErr.Trim(), ExitCode: r.ExitCode)
+        return string.IsNullOrEmpty(state) ? new(false, r.TimedOut ? Localization.CoreText.L("Opt.AppAgent.TaskSchedulerTimedOut") : r.StdErr.Trim(), ExitCode: r.ExitCode)
             : new(true, ExitCode: r.ExitCode, TaskState: state);
     }
 }

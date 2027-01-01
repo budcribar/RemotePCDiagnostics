@@ -15,7 +15,7 @@ internal sealed class OfficeSuggestions(SuggestionContext c)
     internal ActionOutcome SkipOfficeStartScreen(MemorySuggestion s)
     {
         IReadOnlyList<OfficeStartApp> apps = c.Snapshot is { } snap ? OfficeStartScreen.StillOn(snap) : [];
-        if (apps.Count == 0) return new(false, "The Office start screen is already off.");
+        if (apps.Count == 0) return new(false, Localization.CoreText.L("Opt.OfficeStart.AlreadyOff"));
         var done = new List<string>();
         var failed = new List<string>();
         var changed = new List<RegistryUndo.Item>();
@@ -27,7 +27,7 @@ internal sealed class OfficeSuggestions(SuggestionContext c)
             done.Add(app.App);
             if (w.Changed) changed.Add(w.Item);
         }
-        if (done.Count == 0) return new(false, $"Windows didn't keep the start screen setting for {OfficeStartScreen.Join(failed)} (your organization may manage Office settings). Nothing was changed.");
+        if (done.Count == 0) return new(false, Localization.CoreText.L("Opt.OfficeStart.NotKept", OfficeStartScreen.Join(failed)));
         if (changed.Count > 0) c.AddUndo(new(s.Id, "Office start screen", MemoryActionType.SkipOfficeStartScreen, OfficeStartScreen.Join(done), RegistryUndo.Encode(changed)));
         return new(true, $"{OfficeStartScreen.Join(done)} will open straight to a blank document (this account)."
             + (failed.Count > 0 ? $" {OfficeStartScreen.Join(failed)} couldn't be changed (your organization may manage Office settings)." : "")
@@ -43,11 +43,11 @@ internal sealed class OfficeSuggestions(SuggestionContext c)
     {
         var live = c.Sys.ReadDefaultPrinter();
         if (live is not { Offer: true } || !DefaultPrinter.IsSafeName(live.CurrentName))
-            return new(false, live is { HasPrintToPdf: false } ? $"{DefaultPrinter.PdfPrinter} isn't installed on this PC." : "The default printer isn't a network printer any more; nothing was changed.");
+            return new(false, live is { HasPrintToPdf: false } ? $"{DefaultPrinter.PdfPrinter} isn't installed on this PC." : Localization.CoreText.L("Opt.Printer.NotNetworkAnymore"));
         var old = live.CurrentName!;
         var mode = c.SetDword(RegistryAllowlist.LegacyDefaultPrinterMode, 1,
-            was => $"\"Let Windows manage my default printer\" turned off for this account (LegacyDefaultPrinterMode was {was})", restart: false);
-        if (!mode.Ok) return new(false, "Windows didn't keep the default printer setting (your organization may manage printers). Nothing was changed.");
+            was => Localization.CoreText.L("Opt.Printer.ChangeManageOff", was), restart: false);
+        if (!mode.Ok) return new(false, Localization.CoreText.L("Opt.Printer.ModeNotKept"));
         ActionOutcome set;
         try { set = c.Sys.SetDefaultPrinter(DefaultPrinter.PdfPrinter); }
         catch (Exception ex) when (ex is not OperationCanceledException) { c.Log("SetDefaultPrinter: " + ex.Message); set = new(false, "Windows didn't allow changing the default printer."); }
@@ -60,9 +60,9 @@ internal sealed class OfficeSuggestions(SuggestionContext c)
                 try { if (RegistryAllowlist.Restore(c.Sys, mode.Target, mode.Previous, mode.CreatedKey, c.Logger).Ok) c.JournalStore?.RemoveLatest(ChangeKind.RegistryValue, mode.Target); }
                 catch (Exception ex) when (ex is not OperationCanceledException) { c.Log("LegacyDefaultPrinterMode rollback: " + ex.Message); }
             }
-            return new(false, $"Windows didn't make {DefaultPrinter.PdfPrinter} the default printer (your organization may manage printers). Nothing was changed.");
+            return new(false, Localization.CoreText.L("Opt.Printer.PdfNotSet", DefaultPrinter.PdfPrinter));
         }
-        c.Journal(ChangeKind.DefaultPrinter, DefaultPrinter.JournalTarget, old, $"Default printer for this account set to {DefaultPrinter.PdfPrinter} (was \"{old}\")");
+        c.Journal(ChangeKind.DefaultPrinter, DefaultPrinter.JournalTarget, old, Localization.CoreText.L("Opt.Printer.ChangeSetPdf", DefaultPrinter.PdfPrinter, old));
         c.AddUndo(new(s.Id, "Default printer", MemoryActionType.SetPdfDefaultPrinter, old,
             RegistryUndo.Encode(mode.Changed ? new List<RegistryUndo.Item> { mode.Item } : new List<RegistryUndo.Item>())));
         return new(true, $"{DefaultPrinter.PdfPrinter} is now the default printer for this account (was \"{old}\"). When you print, pick \"{old}\" in the print dialog."
@@ -104,9 +104,9 @@ internal sealed class OfficeSuggestions(SuggestionContext c)
             if (printerRestoredNow || remMode.Count < modeItems.Count)
                 c.AddUndo(u with { Target = printer.Ok ? "" : u.Target, Previous = RegistryUndo.Encode(remMode) });
             if (!printer.Ok) return new(false, printer.Message + (modeOk ? "" : " The \"Let Windows manage my default printer\" setting couldn't be put back either."));
-            return new(false, printer.Message + " But the \"Let Windows manage my default printer\" setting couldn't be put back.");
+            return new(false, printer.Message + Localization.CoreText.L("Opt.Printer.UndoManageFailed"));
         }
-        return new(true, printer.Message + " The \"Let Windows manage my default printer\" setting is back as it was.");
+        return new(true, printer.Message + Localization.CoreText.L("Opt.Printer.UndoManageRestored"));
     }
 
     /// <summary>
@@ -115,10 +115,10 @@ internal sealed class OfficeSuggestions(SuggestionContext c)
     /// </summary>
     internal ActionOutcome DisableOfficeOptionalExperiences(MemorySuggestion s)
     {
-        if (c.Snapshot is { } snap && !OfficePrivacy.Offer(snap)) return new(false, "Office's optional online extras are already off or managed by your organization.");
-        var w = c.SetDword(OfficePrivacy.Setting, OfficePrivacy.Disabled, was => $"Office optional connected experiences turned off for this account (was {was})", restart: false);
-        if (!w.Ok) return new(false, "Windows didn't keep the Office setting (your organization may manage Office settings). Nothing was changed.");
+        if (c.Snapshot is { } snap && !OfficePrivacy.Offer(snap)) return new(false, Localization.CoreText.L("Opt.OfficeExtras.AlreadyOff"));
+        var w = c.SetDword(OfficePrivacy.Setting, OfficePrivacy.Disabled, was => Localization.CoreText.L("Opt.OfficeExtras.ChangeOff", was), restart: false);
+        if (!w.Ok) return new(false, Localization.CoreText.L("Opt.OfficeExtras.NotKept"));
         if (w.Changed) c.AddUndo(new(s.Id, "Office optional online extras", MemoryActionType.DisableOfficeOptionalExperiences, "", RegistryUndo.Encode([w.Item])));
-        return new(true, "Office's optional online extras are off for this account (online pictures, Smart Lookup, Outlook weather, the Office Store for add-ins). OneDrive, SharePoint and co-authoring keep working. Takes effect the next time each Office app opens.");
+        return new(true, Localization.CoreText.L("Opt.OfficeExtras.Done"));
     }
 }

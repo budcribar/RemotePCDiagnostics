@@ -5828,4 +5828,673 @@
   <data name="Sec.SmbV1.Note" xml:space="preserve">
     <value>SMBv1 の削除を完了するには PC の再起動が必要です。SMBv1 のみに対応する非常に古い NAS やプリンターは接続できなくなります。</value>
   </data>
+  <data name="Opt.PolicyRefused" xml:space="preserve">
+    <value>（管理者権限が必要か、組織がこの設定を管理しています）。何も変更されていません。</value>
+  </data>
+  <data name="Opt.TakesEffectRestart" xml:space="preserve">
+    <value>次回の再起動後に有効になります。</value>
+  </data>
+  <data name="Opt.TakesEffectNextSignIn" xml:space="preserve">
+    <value>次回のサインイン時に完全に有効になります。</value>
+  </data>
+  <data name="Opt.UndoTakesFullEffectRestart" xml:space="preserve">
+    <value>元に戻すと再びオンになります。再起動後に完全に有効になります。</value>
+  </data>
+  <data name="Opt.AiVm.ClaudeWhat" xml:space="preserve">
+    <value>Claude Desktop の VM サービス (CoworkVMService) は、一部の Claude 機能が使用するバックグラウンド Linux 仮想マシンを起動します。</value>
+  </data>
+  <data name="Opt.AiVm.ClaudeLose" xml:space="preserve">
+    <value>体感上の支障はありません。Windows へのサインインごとではなく、機能が必要としたときに Claude が VM を起動します（再起動後の最初のタスクは開始が少し遅くなる場合があります）。</value>
+  </data>
+  <data name="Opt.AiVm.CodexWhat" xml:space="preserve">
+    <value>OpenAI Codex のサンドボックス サービス (CodexSandboxService) は、Codex がタスクに使用するバックグラウンド サンドボックスを実行します。</value>
+  </data>
+  <data name="Opt.AiVm.CodexLose" xml:space="preserve">
+    <value>体感上の支障はありません。Windows へのサインインごとではなく、必要になったときに Codex が起動します（再起動後の最初のタスクは開始が少し遅くなる場合があります）。</value>
+  </data>
+  <data name="Opt.AiVm.StepManual" xml:space="preserve">
+    <value>サービスを手動（必要時のみ起動）に設定します。今すぐサービスや VM を停止することはなく、次回の再起動後に変更が有効になります。</value>
+  </data>
+  <data name="Opt.AiVm.StepUndo" xml:space="preserve">
+    <value>元に戻すと自動に戻ります。</value>
+  </data>
+  <data name="Opt.AiVm.TitleClaude" xml:space="preserve">
+    <value>Claude の Linux VM を必要時のみ起動する</value>
+  </data>
+  <data name="Opt.AiVm.TitleCodex" xml:space="preserve">
+    <value>Codex サンドボックスを必要時のみ起動する</value>
+  </data>
+  <data name="Opt.App.RetiredLabel" xml:space="preserve">
+    <value>Microsoft により提供終了されているため、再インストールできない場合があります</value>
+  </data>
+  <data name="Opt.App.MailCalendarWhat" xml:space="preserve">
+    <value>メールとカレンダーは提供終了しました。Microsoft は 2024 年末でサポートを終了し、新しい Outlook に置き換えました。</value>
+  </data>
+  <data name="Opt.App.MailCalendarLose" xml:space="preserve">
+    <value>従来のメールおよびカレンダー アプリ。メールと予定はアカウントに保持されます（新しい Outlook やブラウザーで表示できます）。</value>
+  </data>
+  <data name="Opt.App.PeopleWhat" xml:space="preserve">
+    <value>Microsoft は単体の People アプリを終了しました。連絡先は現在 Outlook に統合されています。</value>
+  </data>
+  <data name="Opt.App.PeopleLose" xml:space="preserve">
+    <value>従来の People アプリ。連絡先はアカウントに残ります。</value>
+  </data>
+  <data name="Opt.App.DevHomeLose" xml:space="preserve">
+    <value>Dev Home ダッシュボード（開発者ツール自体は影響を受けません）。</value>
+  </data>
+  <data name="Opt.App.MixedRealityWhat" xml:space="preserve">
+    <value>Microsoft は Windows Mixed Reality（VR ヘッドセット）を終了しました。</value>
+  </data>
+  <data name="Opt.App.MixedRealityLose" xml:space="preserve">
+    <value>Windows VR ヘッドセット用の Mixed Reality ポータル。</value>
+  </data>
+  <data name="Opt.App.JournalWhat" xml:space="preserve">
+    <value>Microsoft Journal はペン用の手書きアプリですが、この PC にはペンがありません。</value>
+  </data>
+  <data name="Opt.App.ClipchampWhat" xml:space="preserve">
+    <value>Clipchamp は Microsoft の動画編集アプリです。保持している動画ファイルや AI ファイルのためサイズが大きくなっています。</value>
+  </data>
+  <data name="Opt.App.ClipchampLose" xml:space="preserve">
+    <value>Clipchamp 動画編集アプリと、その内部のみに保存されたプロジェクト。</value>
+  </data>
+  <data name="Opt.App.PowerAutomateWhat" xml:space="preserve">
+    <value>Power Automate（デスクトップ）は自動化フローを記録・実行しますが、ほとんどの方は開くことがありません。</value>
+  </data>
+  <data name="Opt.App.WeatherLose" xml:space="preserve">
+    <value>天気アプリ（天気情報はブラウザーでも確認できます）。</value>
+  </data>
+  <data name="Opt.App.ToDoLose" xml:space="preserve">
+    <value>この PC 上の To Do アプリ。リストは Microsoft アカウント（to-do.office.com、Outlook）に残ります。</value>
+  </data>
+  <data name="Opt.App.GetHelpLose" xml:space="preserve">
+    <value>問い合わせアプリ（設定の一部のトラブルシューティングツールがこれを開きます）。</value>
+  </data>
+  <data name="Opt.App.FeedbackHubWhat" xml:space="preserve">
+    <value>フィードバック Hub は Microsoft にフィードバックや不具合報告を送信します。</value>
+  </data>
+  <data name="Opt.App.SolitaireWhat" xml:space="preserve">
+    <value>Microsoft Solitaire Collection：広告付きのカードゲームです。</value>
+  </data>
+  <data name="Opt.App.SolitaireLose" xml:space="preserve">
+    <value>ソリティア ゲーム（およびこの PC に保存された進行状況）。</value>
+  </data>
+  <data name="Opt.App.DropboxOemWhat" xml:space="preserve">
+    <value>PC メーカーがプリインストールした Dropbox 登録キャンペーン（Dropbox アプリ本体ではありません）。</value>
+  </data>
+  <data name="Opt.App.DropboxOemLose" xml:space="preserve">
+    <value>プリインストールされた Dropbox のキャンペーン。別途インストールされた正規の Dropbox アプリには影響しません。</value>
+  </data>
+  <data name="Opt.App.NarratorOwaLabel" xml:space="preserve">
+    <value>Outlook on the web 用ナレーター</value>
+  </data>
+  <data name="Opt.App.NarratorOwaLose" xml:space="preserve">
+    <value>ナレーターの Outlook on the web サポート。</value>
+  </data>
+  <data name="Opt.App.XboxTcuiLose" xml:space="preserve">
+    <value>ゲーム内の Xbox フレンドおよびプロフィール ポップアップ。</value>
+  </data>
+  <data name="Opt.App.EdgeGameAssistWhat" xml:space="preserve">
+    <value>Edge Game Assist：Microsoft が Game Bar 内で推奨しているゲーム内ブラウザー ウィジェットです。</value>
+  </data>
+  <data name="Opt.App.EdgeGameAssistLose" xml:space="preserve">
+    <value>Game Bar 内の Edge ブラウザー ウィジェット（Edge 本体には影響しません）。</value>
+  </data>
+  <data name="Opt.App.LenovoNowWhat" xml:space="preserve">
+    <value>Lenovo Now は Lenovo のプロモーション・キャンペーン用アプリです。PC 本体、ドライバー、Lenovo Vantage には不要です。</value>
+  </data>
+  <data name="Opt.App.LenovoNowLose" xml:space="preserve">
+    <value>Lenovo のキャンペーン・プロモーション アプリ（Lenovo Vantage、ドライバー、保証情報は別管理のため残ります）。</value>
+  </data>
+  <data name="Opt.App.PowerEngageWhat" xml:space="preserve">
+    <value>Brother PowerENGAGE はプリンター向けのマーケティング・アンケート補助ツールです。6 時間ごとに Windows インストーラーの修復とツール自体を再実行します。</value>
+  </data>
+  <data name="Opt.App.PowerEngageLose" xml:space="preserve">
+    <value>Brother PowerENGAGE の案内とアンケート。印刷、スキャン、Brother ドライバーは引き続き正常に動作します。</value>
+  </data>
+  <data name="Opt.App.McAfeeWebAdvisorWhat" xml:space="preserve">
+    <value>McAfee WebAdvisor は危険な Web サイトを警告するバックグラウンド サービス付きのブラウザー拡張機能です。ウイルス対策ソフトではありません。</value>
+  </data>
+  <data name="Opt.App.McAfeeWebAdvisorLose" xml:space="preserve">
+    <value>McAfee の Web サイト警告。Edge と Chrome には独自の保護機能があり、PC 上のウイルス対策ソフトはそのまま残ります。</value>
+  </data>
+  <data name="Opt.App.DellSupportAssistWhat" xml:space="preserve">
+    <value>Dell SupportAssist は PC をスキャンし、Dell の更新プログラムやサポート プランを提案します。</value>
+  </data>
+  <data name="Opt.App.DellSupportAssistLose" xml:space="preserve">
+    <value>Dell の自動スキャン、ドライバー提案、サポート依頼機能。ドライバーは引き続き Windows Update や dell.com から入手できます。</value>
+  </data>
+  <data name="Opt.App.DellDigitalDeliveryWhat" xml:space="preserve">
+    <value>Dell Digital Delivery は PC と一緒に購入したソフトウェアをダウンロードします。</value>
+  </data>
+  <data name="Opt.App.DellDigitalDeliveryLose" xml:space="preserve">
+    <value>この PC と一緒に購入したソフトウェアのダウンロード。すでにインストール済みのソフトは残ります。</value>
+  </data>
+  <data name="Opt.App.DellCustomerConnectWhat" xml:space="preserve">
+    <value>Dell Customer Connect は Dell のアンケートや案内を表示します。</value>
+  </data>
+  <data name="Opt.App.HpTouchpointWhat" xml:space="preserve">
+    <value>HP Touchpoint Analytics は使用状況やハードウェア データを HP に送信します。</value>
+  </data>
+  <data name="Opt.App.HpTouchpointLose" xml:space="preserve">
+    <value>普段お使いの機能には影響ありません。なくても PC は同様に動作します。</value>
+  </data>
+  <data name="Opt.App.HpSupportAssistantWhat" xml:space="preserve">
+    <value>HP Support Assistant は HP の更新プログラムを確認し、サポート メッセージを表示します。</value>
+  </data>
+  <data name="Opt.App.HpSupportAssistantLose" xml:space="preserve">
+    <value>HP の更新チェックとサポート メッセージ。ドライバーは引き続き Windows Update や hp.com から入手できます。</value>
+  </data>
+  <data name="Opt.App.HpJumpStartWhat" xml:space="preserve">
+    <value>HP JumpStart は HP のウェルカム アプリです（セットアップのヒント、案内、登録など）。</value>
+  </data>
+  <data name="Opt.App.NarratorStepShortcut" xml:space="preserve">
+    <value>誤ってナレーターを起動する Win+Ctrl+Enter ショートカットをオフにします（このアカウント）。ナレーターは引き続き「設定 &gt; アクセシビリティ」から起動できます。</value>
+  </data>
+  <data name="Opt.App.NarratorStepLose" xml:space="preserve">
+    <value>失われる機能：Word、Excel、PowerPoint、Outlook 向けのナレーター拡張サポート。</value>
+  </data>
+  <data name="Opt.App.NarratorStepUndoReinstall" xml:space="preserve">
+    <value>元に戻すと Win+Ctrl+Enter ショートカットが再びオンになり、Microsoft Store からアドオンが再インストールされます。</value>
+  </data>
+  <data name="Opt.App.NarratorStepUndoShortcut" xml:space="preserve">
+    <value>元に戻すと Win+Ctrl+Enter ショートカットが再びオンになります。</value>
+  </data>
+  <data name="Opt.App.NarratorConfirm" xml:space="preserve">
+    <value>ナレーターの Office アドオンを削除しますか？ナレーター本体は残りますが、Office サポートが失われます。{0} 管理者権限が必要です。</value>
+  </data>
+  <data name="Opt.App.SizeOnPc" xml:space="preserve">
+    <value>この PC 上で {0} を使用しています。</value>
+  </data>
+  <data name="Opt.App.FreesUnknown" xml:space="preserve">
+    <value>ディスク領域を解放します（サイズは測定できませんでした）。</value>
+  </data>
+  <data name="Opt.App.StepRemoveForAll" xml:space="preserve">
+    <value>この PC のすべてのアカウントから {0} ({1}) を削除し、新しいアカウントに Windows が追加しないようにします。</value>
+  </data>
+  <data name="Opt.App.StepUndoReinstall" xml:space="preserve">
+    <value>元に戻すと、その時点でサインインしているアカウント向けに Microsoft Store から再インストールされます（他のアカウントも Store から入手できます）。</value>
+  </data>
+  <data name="Opt.App.RemoveConfirm" xml:space="preserve">
+    <value>{0} を削除しますか？{1} 管理者権限が必要です。</value>
+  </data>
+  <data name="Opt.App.XboxStepSettings" xml:space="preserve">
+    <value>Game DVR とバックグラウンド録画をオフにし（このアカウント）、Xbox サービスを必要時のみ起動するよう設定し、Xbox クラウド セーブ タスクをオフにします。</value>
+  </data>
+  <data name="Opt.App.XboxStepLose" xml:space="preserve">
+    <value>失われる機能：Game Pass や Xbox ゲーム、Win+G の Game Bar、ゲーム クリップ、PC ゲームでの Xbox サインインおよびクラウド セーブ。通常の（Xbox 以外の）ゲームは引き続き動作します。</value>
+  </data>
+  <data name="Opt.App.XboxStepUndoReinstall" xml:space="preserve">
+    <value>元に戻すと Game DVR、サービス、タスクが再びオンになり、Microsoft Store で入手可能なアプリが再インストールされます。</value>
+  </data>
+  <data name="Opt.App.XboxStepUndo" xml:space="preserve">
+    <value>元に戻すと Game DVR、サービス、タスクが再びオンになります。</value>
+  </data>
+  <data name="Opt.App.XboxConfirm" xml:space="preserve">
+    <value>Xbox アプリを削除しますか？Xbox および Game Pass のゲームは動作しなくなります。{0} 管理者権限が必要です。</value>
+  </data>
+  <data name="Opt.App.UninstallConfirm" xml:space="preserve">
+    <value>{0} をアンインストールしますか？{1} 管理者権限が必要です。</value>
+  </data>
+  <data name="Opt.App.SilentInstallsWhy" xml:space="preserve">
+    <value>Windows はプロモーション対象の Store アプリやゲームを自動的にダウンロードし、PC メーカー製アプリを再追加し、スタート メニューにアプリ提案やヒントを表示します。これをオフにすると、削除したアプリの再出現を防げます。</value>
+  </data>
+  <data name="Opt.App.SilentInstallsStepLose" xml:space="preserve">
+    <value>失われる機能：スタート メニューのおすすめアプリや Windows のヒント。ご自身でインストールしたアプリには影響しません。</value>
+  </data>
+  <data name="Opt.App.SilentInstallsNote" xml:space="preserve">
+    <value>今後 Windows が追加しようとするアプリに適用されます。</value>
+  </data>
+  <data name="Opt.AppAgent.UninstallerTimedOut" xml:space="preserve">
+    <value>アンインストーラーが時間内に完了しませんでした。</value>
+  </data>
+  <data name="Opt.AppAgent.UninstallerExitCode" xml:space="preserve">
+    <value>アンインストーラーはコード {0} で終了しました。</value>
+  </data>
+  <data name="Opt.AppAgent.TaskSchedulerTimedOut" xml:space="preserve">
+    <value>タスク スケジューラが時間内に応答しませんでした。</value>
+  </data>
+  <data name="Opt.App.NotAllowed" xml:space="preserve">
+    <value>そのアプリはこのツールで削除できる対象ではありません。</value>
+  </data>
+  <data name="Opt.App.XboxNotInstalled" xml:space="preserve">
+    <value>Xbox アプリはもうインストールされていません。</value>
+  </data>
+  <data name="Opt.App.UndoLabelXboxAll" xml:space="preserve">
+    <value>Xbox アプリ、Game DVR、Xbox サービス、クラウド セーブ タスク</value>
+  </data>
+  <data name="Opt.App.UndoLabelXboxSettings" xml:space="preserve">
+    <value>Game DVR、Xbox サービス、クラウド セーブ タスク</value>
+  </data>
+  <data name="Opt.App.XboxNotRemoved" xml:space="preserve">
+    <value>Xbox アプリは削除されず（組織によって保護されている可能性があります）、何も変更されていません。{0}</value>
+  </data>
+  <data name="Opt.App.NarratorNotInstalled" xml:space="preserve">
+    <value>ナレーターのアドオンはもうインストールされていないか、ナレーターが使用中です。</value>
+  </data>
+  <data name="Opt.App.ChangeNarratorShortcutOff" xml:space="preserve">
+    <value>このアカウントの Win+Ctrl+Enter ナレーター ショートカットをオフにしました（変更前: {0}）</value>
+  </data>
+  <data name="Opt.App.UndoLabelNarratorAll" xml:space="preserve">
+    <value>ナレーターのアドオンと Win+Ctrl+Enter ショートカット</value>
+  </data>
+  <data name="Opt.App.NarratorNotRemoved" xml:space="preserve">
+    <value>ナレーターのアドオンは削除されず（Windows により保護されている可能性があります）、何も変更されていません。{0}</value>
+  </data>
+  <data name="Opt.App.NarratorShortcutOff" xml:space="preserve">
+    <value>Win+Ctrl+Enter ショートカットでナレーターが起動しなくなりました。元に戻すと再びオンになります。</value>
+  </data>
+  <data name="Opt.App.SettingsNotKept" xml:space="preserve">
+    <value>Windows はこれらの設定を保持できませんでした（組織が管理している可能性があります）。何も変更されていません。</value>
+  </data>
+  <data name="Opt.App.SettingsTurnedBackOn" xml:space="preserve">
+    <value>設定を再びオンにしました。</value>
+  </data>
+  <data name="Opt.App.UndoSettingsDenied" xml:space="preserve">
+    <value>Windows がすべてを再びオンにすることを許可しませんでした（管理者権限が必要です）。</value>
+  </data>
+  <data name="Opt.BrowserBg.NotAllowed" xml:space="preserve">
+    <value>そのブラウザー設定はこのアプリが変更する対象ではないため、そのままにしました。</value>
+  </data>
+  <data name="Opt.BrowserBg.CantReadSettingsLeftAsIs" xml:space="preserve">
+    <value>{0} の設定ファイルを読み取れなかったため、そのままにしました。</value>
+  </data>
+  <data name="Opt.BrowserExt.HoneyWhy" xml:space="preserve">
+    <value>開いたすべてのショッピング ページで動作するクーポン・キャッシュバック拡張機能です。</value>
+  </data>
+  <data name="Opt.BrowserExt.MsnNewTabWhy" xml:space="preserve">
+    <value>新しいタブ ページを MSN のニュース・広告フィードに置き換え、タブを開くたびに読み込みます。</value>
+  </data>
+  <data name="Opt.BrowserExt.AmazonAssistantWhy" xml:space="preserve">
+    <value>Amazon により提供終了されており更新されませんが、閲覧するページ上で今も動作しています。</value>
+  </data>
+  <data name="Opt.BrowserExt.AmazonAssistantLoses" xml:space="preserve">
+    <value>Amazon の価格比較およびセール情報のポップアップ</value>
+  </data>
+  <data name="Opt.BrowserExt.NotAllowed" xml:space="preserve">
+    <value>その拡張機能はこのアプリがブロックする対象ではないため、ブラウザーのリストはそのままにしました。</value>
+  </data>
+  <data name="Opt.BrowserExt.LaterEntryExists" xml:space="preserve">
+    <value>{1} の後に別の拡張機能が {0} のブロックリストに追加されています。後からブロックした拡張機能を先に元に戻してください。このアプリはリストの番号を振り直しません。</value>
+  </data>
+  <data name="Opt.BrowserExt.RemoveDenied" xml:space="preserve">
+    <value>Windows が {1} のブロックリストから {0} を削除しませんでした（管理者権限が必要です）。</value>
+  </data>
+  <data name="Opt.BrowserExt.CantReadBlocklist" xml:space="preserve">
+    <value>{0} の拡張機能ブロックリストを読み取れませんでした。何も変更されていません。</value>
+  </data>
+  <data name="Opt.BrowserBg.IsDefaultNow" xml:space="preserve">
+    <value>そのブラウザーは現在既定のブラウザーである（または確認できなかった）ため、そのままにしました。</value>
+  </data>
+  <data name="Opt.BrowserBg.CantReadSettings" xml:space="preserve">
+    <value>{0} の設定ファイルを読み取れませんでした。何も変更されていません。</value>
+  </data>
+  <data name="Opt.BrowserBg.ChangeStartupBoostOff" xml:space="preserve">
+    <value>この PC のすべてのユーザーに対して Microsoft Edge のスタートアップ ブーストをオフにしました（変更前のポリシー: {0}）</value>
+  </data>
+  <data name="Opt.BrowserBg.StartupBoostNotKept" xml:space="preserve">
+    <value>Windows はスタートアップ ブーストのポリシーを保持できませんでした {0}</value>
+  </data>
+  <data name="Opt.BrowserBg.StartupBoostOffPart" xml:space="preserve">
+    <value>この PC のすべてのユーザーでスタートアップ ブーストがオフ（Edge に「組織によって管理されています」と表示されます）</value>
+  </data>
+  <data name="Opt.BrowserBg.UndoStartupBoostDenied" xml:space="preserve">
+    <value>Windows がスタートアップ ブーストを再びオンにすることを許可しませんでした（管理者権限が必要です）。</value>
+  </data>
+  <data name="Opt.BrowserMem.SettingNotFound" xml:space="preserve">
+    <value>{0} の設定が見つかりませんでした。{1} の設定ページを使用してください。</value>
+  </data>
+  <data name="Opt.BrowserMem.RestoreFailed" xml:space="preserve">
+    <value>{1} の {0} 設定を復元できませんでした。</value>
+  </data>
+  <data name="Opt.Printer.NotAllowed" xml:space="preserve">
+    <value>そのプリンター設定はこのアプリが変更する対象ではないため、そのままにしました。</value>
+  </data>
+  <data name="Opt.Printer.PreviousNotRecorded" xml:space="preserve">
+    <value>以前の既定のプリンターが記録されていませんでした。</value>
+  </data>
+  <data name="Opt.Svc.WSearchLose" xml:space="preserve">
+    <value>スタート メニューやエクスプローラーの検索が遅くなり、この PC で後でクラシック Outlook を使用した場合、検索が遅くなったり不完全になったりします（Outlook から警告が表示されます）。元に戻すと以前のスタートアップの種類に戻ります。</value>
+  </data>
+  <data name="Opt.Svc.AdobeArmLose" xml:space="preserve">
+    <value>バックグラウンドでの更新チェックのみ。Acrobat と Reader を開いたときに引き続き更新を確認してインストールします。</value>
+  </data>
+  <data name="Opt.Svc.AdobeGenuineLose" xml:space="preserve">
+    <value>体感上の支障はありません。代わりに Adobe アプリの起動時にライセンス確認が行われます。</value>
+  </data>
+  <data name="Opt.Svc.AdobeUpdateLose" xml:space="preserve">
+    <value>Creative Cloud アプリを開くまでの自動更新（アプリを開けばそこから引き続き更新できます）。</value>
+  </data>
+  <data name="Opt.Svc.VsCollectorWhat" xml:space="preserve">
+    <value>Visual Studio の診断コレクターは、プロファイリングと診断データの収集をサポートします。</value>
+  </data>
+  <data name="Opt.Svc.ImControllerLose" xml:space="preserve">
+    <value>元に戻すまで、Lenovo Vantage のハードウェア設定とバックグラウンド更新チェックが利用できなくなります。</value>
+  </data>
+  <data name="Opt.Svc.VendorUpdaterLose" xml:space="preserve">
+    <value>そのアプリを次に起動するまでの自動更新（アプリを開けば引き続き更新できます）。</value>
+  </data>
+  <data name="Opt.BrowserBg.ChromeSetting" xml:space="preserve">
+    <value>「Google Chrome を閉じた際にバックグラウンド アプリの処理を続行する」（Chrome の設定 &gt; システム）</value>
+  </data>
+  <data name="Opt.BrowserBg.EdgeSetting" xml:space="preserve">
+    <value>「Microsoft Edge が閉じられているときにバックグラウンドの拡張機能およびアプリの実行を続行する」（Edge の設定 &gt; システムとパフォーマンス）</value>
+  </data>
+  <data name="Opt.BrowserBg.StepTurnsOff" xml:space="preserve">
+    <value>この Windows アカウントの {0} をオフにします。</value>
+  </data>
+  <data name="Opt.BrowserBg.StepStartupBoost" xml:space="preserve">
+    <value>この PC のすべてのユーザーに対してスタートアップ ブーストをオフにします（Microsoft Edge のポリシー）。これにより、サインイン時に Edge がバックグラウンドで起動しなくなります。ポリシー設定のため、Edge のメニューと設定に「ブラウザーは組織によって管理されています」と表示されますが、対象はこの設定のみで他に管理される項目はありません。</value>
+  </data>
+  <data name="Opt.BrowserBg.StepEndsProcesses" xml:space="preserve">
+    <value>ウィンドウが開いていない状態で実行中の場合、{0} のバックグラウンド プロセスを今すぐ終了します。開いている {0} ウィンドウを閉じることはありません。開いている場合は閉じてから再試行してください。</value>
+  </data>
+  <data name="Opt.BrowserBg.ConfirmBase" xml:space="preserve">
+    <value>{0} のバックグラウンド実行を停止しますか？起動すれば引き続き通常どおり開きます。</value>
+  </data>
+  <data name="Opt.BrowserBg.ConfirmBoost" xml:space="preserve">
+    <value>{0} のバックグラウンド実行を停止しますか？起動すれば引き続き通常どおり開きます。管理者権限が必要で、Edge に「組織によって管理されています」と表示されます。</value>
+  </data>
+  <data name="Opt.Vs.RestartWhy" xml:space="preserve">
+    <value>Visual Studio は {0} を使用しています{1}。長時間のセッションでメモリ使用量が増えやすいため、再起動するとメモリが解放されます。</value>
+  </data>
+  <data name="Opt.Vs.LiveShareTitle" xml:space="preserve">
+    <value>Visual Studio で Live Share をオフにする</value>
+  </data>
+  <data name="Opt.Vs.LiveShareWhy" xml:space="preserve">
+    <value>Live Share がインストールされており、Visual Studio の起動時に独自のバックグラウンド サービスを読み込みます。他の人と共同編集しない場合は不要です。</value>
+  </data>
+  <data name="Opt.Vs.ExtensionsTitle" xml:space="preserve">
+    <value>使用していない Visual Studio 拡張機能をオフにする</value>
+  </data>
+  <data name="Opt.BuildServers.Title" xml:space="preserve">
+    <value>アイドル状態の .NET ビルド サーバーをシャットダウンする</value>
+  </data>
+  <data name="Opt.BuildServers.Step" xml:space="preserve">
+    <value>「dotnet build-server shutdown」を実行します。次回のビルド時に再び起動します。</value>
+  </data>
+  <data name="Opt.CloseApp.StepSave" xml:space="preserve">
+    <value>まずそのアプリで作業内容を保存してください</value>
+  </data>
+  <data name="Opt.CloseApp.StepClose" xml:space="preserve">
+    <value>ここから、またはアプリのウィンドウから閉じてください</value>
+  </data>
+  <data name="Opt.CloseApp.StepElectron" xml:space="preserve">
+    <value>不要な場合は、そのアプリの設定で「ログイン時に開く」/「起動時に実行」と「ハードウェア アクセラレーション」をオフにしてください</value>
+  </data>
+  <data name="Opt.Startup.Step" xml:space="preserve">
+    <value>「タスク マネージャー &gt; スタートアップ アプリ &gt; 無効」と同じです。元に戻すと再びオンになります。</value>
+  </data>
+  <data name="Opt.Restart.Confirm" xml:space="preserve">
+    <value>この PC を 60 秒後に再起動しますか？Windows が先に PC の前のユーザーに警告を表示します。開いているアプリの未保存の作業は失われる可能性があります。サインイン後にこのアプリが再び開きます。</value>
+  </data>
+  <data name="Opt.FastStartup.Confirm" xml:space="preserve">
+    <value>高速スタートアップをオフにしますか？以降、シャットダウンのたびに Windows が完全にリセットされます（起動に数秒長くかかります）。管理者権限が必要です。</value>
+  </data>
+  <data name="Opt.Restart.Title" xml:space="preserve">
+    <value>PC を再起動する（シャットダウンではなく再起動）</value>
+  </data>
+  <data name="Opt.Restart.NoteFastStartup" xml:space="preserve">
+    <value>高速スタートアップのオフは PC 全体の電源設定です。再起動だけでもメモリはクリアされます。</value>
+  </data>
+  <data name="Opt.PageFile.AutoConfirm" xml:space="preserve">
+    <value>ページング ファイルのサイズを Windows に自動管理させますか？次回の再起動後に有効になります。現在のカスタム サイズは保持されません。管理者権限が必要です。</value>
+  </data>
+  <data name="Opt.PageFile.CommitDetail" xml:space="preserve">
+    <value>コミット済みメモリが上限 {1} のうち {0}（{2}%）に達しています。いっぱいになるとアプリが起動できなくなる場合があります。</value>
+  </data>
+  <data name="Opt.PageFile.IncreaseConfirm" xml:space="preserve">
+    <value>システム ドライブのページング ファイルを {0}–{1} GB に設定しますか？次回の再起動後に有効になります。元に戻すと Windows による管理に戻ります。管理者権限が必要です。</value>
+  </data>
+  <data name="Opt.Compression.Why" xml:space="preserve">
+    <value>Windows が {0} のメモリを圧縮しています。メモリ不足時により多くのデータを RAM に収めるための動作です。修復は不要ですが、PC が遅く感じる場合は使っていないアプリを閉じるか RAM の増設が効果的です。</value>
+  </data>
+  <data name="Opt.Transparency.Why" xml:space="preserve">
+    <value>透明効果やアニメーション効果はわずかに追加のグラフィックス メモリを使用します。節約量は小さいですが手軽に減らせます。</value>
+  </data>
+  <data name="Opt.Transparency.Step" xml:space="preserve">
+    <value>「設定 &gt; 個人用設定 &gt; 色 &gt; 透明効果：オフ」（このアカウントのみ）と同じです。元に戻すと再びオンになります。</value>
+  </data>
+  <data name="Opt.Hibernate.StepFastStartup" xml:space="preserve">
+    <value>高速スタートアップは引き続き動作します。休止状態（およびハイブリッド スリープ）は利用できなくなります。</value>
+  </data>
+  <data name="Opt.Hibernate.StepLaptop" xml:space="preserve">
+    <value>ノート PC の場合：バッテリー残量が極めて少なくなると、休止状態ではなくシャットダウンされるため未保存の作業が失われ、省電力のためのスリープから休止状態への移行も行われなくなります。</value>
+  </data>
+  <data name="Opt.Hibernate.StepUndo" xml:space="preserve">
+    <value>元に戻すと再びフルサイズに戻ります (powercfg /h /type full)。</value>
+  </data>
+  <data name="Opt.Hibernate.Why" xml:space="preserve">
+    <value>Windows は休止状態のためにシステム ドライブ上に {0} を確保しています。高速スタートアップに必要なのはその約半分のため、約 {1} のディスク領域を解放できます。</value>
+  </data>
+  <data name="Opt.Hibernate.Confirm" xml:space="preserve">
+    <value>hiberfil.sys を縮小しますか？元に戻すまで休止状態は利用できなくなります。管理者権限が必要です。</value>
+  </data>
+  <data name="Opt.Widgets.Why" xml:space="preserve">
+    <value>タスク バーのウィジェット ボード（天気、ニュース、Microsoft Start フィード）は一度も開かなくてもバックグラウンドで動作し続けます。{0}</value>
+  </data>
+  <data name="Opt.Widgets.StepEndProcesses" xml:space="preserve">
+    <value>実行中のウィジェット プロセスを終了し、そのメモリを今すぐ解放します。</value>
+  </data>
+  <data name="Opt.Widgets.Confirm" xml:space="preserve">
+    <value>この PC のすべてのユーザーでウィジェットをオフにしますか？天気・ニュース ボードがタスク バーから消えます（再起動後に完全に適用）。管理者権限が必要です。</value>
+  </data>
+  <data name="Opt.Widgets.GuidedWhy" xml:space="preserve">
+    <value>ウィジェットが実行中で、{0} を使用しています。</value>
+  </data>
+  <data name="Opt.SearchHighlights.Why" xml:space="preserve">
+    <value>検索ボックスは毎日 Bing の画像やトレンド検索をダウンロードし、タスク バーや検索ウィンドウに表示します。{0}</value>
+  </data>
+  <data name="Opt.SearchHighlights.StepStillWorks" xml:space="preserve">
+    <value>Web の結果を含め検索機能は引き続き動作します。毎日のハイライト表示のみが消えます。</value>
+  </data>
+  <data name="Opt.SearchHighlights.Confirm" xml:space="preserve">
+    <value>この PC のすべてのユーザーで検索ハイライトをオフにしますか？検索ボックスから Bing の画像やトレンド検索が消えます。管理者権限が必要です。</value>
+  </data>
+  <data name="Opt.OfficeStart.StepLose" xml:space="preserve">
+    <value>スタート画面のテンプレートや最近使ったファイル一覧は表示されなくなりますが、最近使ったファイルは「ファイル &gt; 開く」、テンプレートは「ファイル &gt; 新規」から引き続き利用できます。</value>
+  </data>
+  <data name="Opt.OfficeStart.StepApplies" xml:space="preserve">
+    <value>このアプリを実行している Windows アカウントに適用されます。各アプリを次回開いたときに有効になります。</value>
+  </data>
+  <data name="Opt.OfficeStart.StepUndo" xml:space="preserve">
+    <value>元に戻すとスタート画面が再び表示されます。</value>
+  </data>
+  <data name="Opt.OfficeStart.Confirm" xml:space="preserve">
+    <value>{0} のスタート画面をスキップしますか？空白のドキュメントが直接開きます。元に戻すとスタート画面が戻ります。</value>
+  </data>
+  <data name="Opt.OfficeStart.Note" xml:space="preserve">
+    <value>次回 Word、Excel、または PowerPoint を開いたときに有効になります。</value>
+  </data>
+  <data name="Opt.Printer.StepDialog" xml:space="preserve">
+    <value>印刷ダイアログの初期選択が {0} になります。紙に印刷したいときはプリンター一覧から「{1}」を選んでください。選択せずに Ctrl+P &gt; 印刷を行うと印刷ではなく PDF として保存されます。</value>
+  </data>
+  <data name="Opt.Printer.StepApplies" xml:space="preserve">
+    <value>このアプリを実行している Windows アカウントに適用されます。次回 Word または Excel を開いたときに有効になります。</value>
+  </data>
+  <data name="Opt.Printer.Note" xml:space="preserve">
+    <value>次回 Word または Excel を開いたときに有効になります。</value>
+  </data>
+  <data name="Opt.Printer.Confirm" xml:space="preserve">
+    <value>{0} を既定のプリンターにしますか？紙に印刷するには印刷ダイアログで「{1}」を選ぶ必要があります。元に戻すと以前の設定に戻ります。</value>
+  </data>
+  <data name="Opt.OfficeExtras.StepGoesAway" xml:space="preserve">
+    <value>利用できなくなる機能：オンライン画像・オンライン動画・3D モデルの挿入、スマート検索とリサーチャー、Excel の 3D マップとマップ グラフ、PowerPoint クイックスターター、Outlook 予定表の天気、Office Store からのアドイン取得（Store のアドインが動作しなくなる場合があります）。該当ボタンはグレー表示になるかメッセージが表示されます。</value>
+  </data>
+  <data name="Opt.OfficeExtras.StepKeepsWorking" xml:space="preserve">
+    <value>引き続き動作する機能：OneDrive や SharePoint 上のファイルの開閉・保存、共同編集、Outlook メール、デザイナー、ディクテーション、翻訳、スペル チェック。Copilot には影響しません。</value>
+  </data>
+  <data name="Opt.OfficeExtras.StepApplies" xml:space="preserve">
+    <value>このアプリを実行している Windows アカウントに適用されます。各 Office アプリを次回開いたときに有効になります。</value>
+  </data>
+  <data name="Opt.OfficeExtras.Note" xml:space="preserve">
+    <value>各 Office アプリを次回開いたときに有効になります。</value>
+  </data>
+  <data name="Opt.OfficeExtras.Confirm" xml:space="preserve">
+    <value>このアカウントで Office のオプションのオンライン追加機能をオフにしますか？オンライン画像、スマート検索、Outlook の天気、アドイン用 Office Store が利用できなくなりますが、OneDrive、SharePoint、共同編集は引き続き動作します。元に戻すと復元されます。</value>
+  </data>
+  <data name="Opt.BrowserExt.StepManaged" xml:space="preserve">
+    <value>{0} のメニューと設定に「組織によって管理されています」と表示されますが、対象はこのブロックリストのみで、{0} の他の設定は管理されません。</value>
+  </data>
+  <data name="Opt.BrowserExt.StepUndo" xml:space="preserve">
+    <value>元に戻すとブロックリストの項目が削除され、{0} が自動的に {1} を再びオンにします（戻らない場合はストアから再インストールしてください）。</value>
+  </data>
+  <data name="Opt.BrowserExt.Confirm" xml:space="preserve">
+    <value>この PC のすべてのユーザーに対して {1} の {0} をオフにしますか？元に戻すまで再インストールできなくなり、{1} に「組織によって管理されています」と表示されます。管理者権限が必要です。</value>
+  </data>
+  <data name="Opt.BrowserExt.Note" xml:space="preserve">
+    <value>1 分以内、または次回 {0} を起動したときに有効になります。</value>
+  </data>
+  <data name="Opt.Svc.MemUnknown" xml:space="preserve">
+    <value>メモリ使用量を読み取れませんでした。</value>
+  </data>
+  <data name="Opt.Svc.MemShared" xml:space="preserve">
+    <value>{0} と共有プロセスで実行されているため（合計 {1}）、単独の消費量は正確に測定できません。</value>
+  </data>
+  <data name="Opt.Svc.SharedNote" xml:space="preserve">
+    <value>共有プロセス：停止しても空きメモリの変化はわずか、または見られない場合があります。</value>
+  </data>
+  <data name="Opt.Service.ScanError" xml:space="preserve">
+    <value>この PC でメモリを使用している項目を読み取れませんでした。</value>
+  </data>
+  <data name="Opt.Service.StorageScanError" xml:space="preserve">
+    <value>この PC のキャッシュや不要ファイルを測定できませんでした。</value>
+  </data>
+  <data name="Opt.OfficeStart.Undone" xml:space="preserve">
+    <value>{0} のスタート画面が元に戻りました。各アプリを次回開いたときに有効になります。</value>
+  </data>
+  <data name="Opt.OfficeExtras.Undone" xml:space="preserve">
+    <value>このアカウントの Office オプション オンライン追加機能が元に戻りました。各 Office アプリを次回開いたときに有効になります。</value>
+  </data>
+  <data name="Opt.App.SilentInstallsUndone" xml:space="preserve">
+    <value>Windows がプロモーション アプリのインストールや提案の表示を再び行う場合があります。</value>
+  </data>
+  <data name="Opt.Service.CantUndo" xml:space="preserve">
+    <value>この変更はここからは元に戻せません。</value>
+  </data>
+  <data name="Opt.Service.UndoDenied" xml:space="preserve">
+    <value>Windows がその変更を元に戻すことを許可しませんでした。</value>
+  </data>
+  <data name="Opt.Service.OpenedSettings" xml:space="preserve">
+    <value>この PC で設定ページを開きました。</value>
+  </data>
+  <data name="Opt.OfficeStart.AlreadyOff" xml:space="preserve">
+    <value>Office のスタート画面はすでにオフです。</value>
+  </data>
+  <data name="Opt.OfficeStart.NotKept" xml:space="preserve">
+    <value>Windows は {0} のスタート画面設定を保持できませんでした（組織が Office 設定を管理している可能性があります）。何も変更されていません。</value>
+  </data>
+  <data name="Opt.Printer.NotNetworkAnymore" xml:space="preserve">
+    <value>既定のプリンターはもうネットワーク プリンターではありません。何も変更されていません。</value>
+  </data>
+  <data name="Opt.Printer.ChangeManageOff" xml:space="preserve">
+    <value>このアカウントの「Windows で通常使うプリンターを管理する」をオフにしました（変更前の LegacyDefaultPrinterMode: {0}）</value>
+  </data>
+  <data name="Opt.Printer.ModeNotKept" xml:space="preserve">
+    <value>Windows は既定のプリンター設定を保持できませんでした（組織がプリンターを管理している可能性があります）。何も変更されていません。</value>
+  </data>
+  <data name="Opt.Printer.PdfNotSet" xml:space="preserve">
+    <value>Windows は {0} を既定のプリンターに設定できませんでした（組織がプリンターを管理している可能性があります）。何も変更されていません。</value>
+  </data>
+  <data name="Opt.Printer.ChangeSetPdf" xml:space="preserve">
+    <value>このアカウントの既定のプリンターを {0} に設定しました（変更前: &quot;{1}&quot;）</value>
+  </data>
+  <data name="Opt.Printer.UndoManageFailed" xml:space="preserve">
+    <value> ただし、「Windows で通常使うプリンターを管理する」設定は元に戻せませんでした。</value>
+  </data>
+  <data name="Opt.Printer.UndoManageRestored" xml:space="preserve">
+    <value> 「Windows で通常使うプリンターを管理する」設定は元に戻りました。</value>
+  </data>
+  <data name="Opt.OfficeExtras.AlreadyOff" xml:space="preserve">
+    <value>Office のオプションのオンライン追加機能はすでにオフになっているか、組織によって管理されています。</value>
+  </data>
+  <data name="Opt.OfficeExtras.ChangeOff" xml:space="preserve">
+    <value>このアカウントの Office オプション接続エクスペリエンスをオフにしました（変更前: {0}）</value>
+  </data>
+  <data name="Opt.OfficeExtras.NotKept" xml:space="preserve">
+    <value>Windows は Office の設定を保持できませんでした（組織が Office 設定を管理している可能性があります）。何も変更されていません。</value>
+  </data>
+  <data name="Opt.OfficeExtras.Done" xml:space="preserve">
+    <value>このアカウントの Office オプション オンライン追加機能をオフにしました（オンライン画像、スマート検索、Outlook の天気、アドイン用 Office Store）。OneDrive、SharePoint、共同編集は引き続き動作します。各 Office アプリを次回開いたときに有効になります。</value>
+  </data>
+  <data name="Opt.Hibernate.AlreadyReduced" xml:space="preserve">
+    <value>休止状態ファイルはすでに縮小またはオフになっています。</value>
+  </data>
+  <data name="Opt.Hibernate.NotShrunk" xml:space="preserve">
+    <value>Windows は休止状態ファイルを縮小しませんでした。何も変更されていません。</value>
+  </data>
+  <data name="Opt.Hibernate.ChangeShrunk" xml:space="preserve">
+    <value>休止状態ファイル (hiberfil.sys) を高速スタートアップ用サイズに縮小しました（変更前: フルサイズ）</value>
+  </data>
+  <data name="Opt.PageFile.OriginalNotRecorded" xml:space="preserve">
+    <value>元のページング ファイル サイズが記録されていませんでした。</value>
+  </data>
+  <data name="Opt.PageFile.InvalidSize" xml:space="preserve">
+    <value>指定されたページング ファイル サイズは無効です。</value>
+  </data>
+  <data name="Opt.PageFile.NotEnoughSpace" xml:space="preserve">
+    <value>{0} の空き領域が不足しているため、ページング ファイルを安全に増やせません。</value>
+  </data>
+  <data name="Opt.PageFile.Increased" xml:space="preserve">
+    <value>{2} のページング ファイルを {0}–{1} GB に設定しました。次回の再起動後に有効になります。</value>
+  </data>
+  <data name="Opt.FastStartup.Unavailable" xml:space="preserve">
+    <value>ここからは高速スタートアップを制御できません。</value>
+  </data>
+  <data name="Opt.Svc.ManualOnlyOffered" xml:space="preserve">
+    <value>このサービスでは「必要時のみ起動」（手動）のみが提供されています。</value>
+  </data>
+  <data name="Opt.Wsl.NotIdle" xml:space="preserve">
+    <value>WSL は実行されていないか、Linux が現在使用中です。</value>
+  </data>
+  <data name="Opt.Wsl.BusyNow" xml:space="preserve">
+    <value>Linux が現在使用中（{0}）のため、WSL は実行したままにしました。</value>
+  </data>
+  <data name="Opt.Svc.NotListed" xml:space="preserve">
+    <value>そのサービスはもう一覧にありません。</value>
+  </data>
+  <data name="Opt.CloseApp.IsService" xml:space="preserve">
+    <value>それはアプリではなくバックグラウンド サービスです。</value>
+  </data>
+  <data name="Opt.Startup.NotListed" xml:space="preserve">
+    <value>そのスタートアップ アプリはもう一覧にありません。</value>
+  </data>
+  <data name="Opt.Store.ReinstallFailed" xml:space="preserve">
+    <value>{0} を自動的に再インストールできませんでした — Microsoft Store から再インストールしてください。</value>
+  </data>
+  <data name="Opt.Store.NotAllowed" xml:space="preserve">
+    <value>そのアプリはこのツールが再インストールする対象ではないため、そのままにしました。必要に応じて Microsoft Store から再インストールしてください。</value>
+  </data>
+  <data name="Opt.Store.NotShownInstalled" xml:space="preserve">
+    <value>実行後に Windows 上でインストール済みとして表示されません</value>
+  </data>
+  <data name="Opt.Store.MayGoAgain" xml:space="preserve">
+    <value>次回の Windows 更新後に再び削除される場合があります。</value>
+  </data>
+  <data name="Opt.Undo.RegDenied" xml:space="preserve">
+    <value>Windows が {0} を再びオンにすることを許可しませんでした（組織が管理している可能性があります）。</value>
+  </data>
+  <data name="Opt.Widgets.PolicyBlocked" xml:space="preserve">
+    <value>このバージョンの Windows ではウィジェット ポリシー（User Choice Protection）がブロックされるため、何も変更されていません。代わりに「設定 &gt; 個人用設定 &gt; タスク バー」からウィジェットを非表示にしてください。</value>
+  </data>
+  <data name="Opt.Widgets.PolicyNotKept" xml:space="preserve">
+    <value>Windows はウィジェット ポリシーを保持できませんでした {0}</value>
+  </data>
+  <data name="Opt.SearchHighlights.PolicyNotKept" xml:space="preserve">
+    <value>Windows は検索ハイライト ポリシーを保持できませんでした {0}</value>
+  </data>
+  <data name="Opt.Wsl.Title" xml:space="preserve">
+    <value>アイドル状態の Linux (WSL) 仮想マシンをシャットダウンする</value>
+  </data>
+  <data name="Opt.Wsl.Why" xml:space="preserve">
+    <value>Windows Subsystem for Linux は仮想マシン (vmmemWSL) をメモリに保持しており、現在 {0} を使用していますが、この PC で Linux を使用している様子はありません（WSL ウィンドウやターミナル、Docker、VS Code 接続は開いていません）。</value>
+  </data>
+  <data name="Opt.Wsl.StepClaude" xml:space="preserve">
+    <value>Claude Desktop は一部の Claude 機能用に独自の Linux 仮想マシンを実行しています（通常は WSL とは別に vmmem として表示されます）。Claude、Claude Code、または Codex がこの PC 上で Linux を使うタスクを実行中の場合、シャットダウンすると再起動するまで中断されます。完了を待ってから実行してください。</value>
+  </data>
+  <data name="Opt.Wsl.StepUndo" xml:space="preserve">
+    <value>元に戻す操作は不要です。次回開かれたときやアプリが使用するときに Linux が再び起動します（初回起動には数秒かかります）。</value>
+  </data>
+  <data name="Opt.Wsl.Note" xml:space="preserve">
+    <value>Linux、Docker、または AI コーディング タスクの使用中は実行しないでください。</value>
+  </data>
 </root>

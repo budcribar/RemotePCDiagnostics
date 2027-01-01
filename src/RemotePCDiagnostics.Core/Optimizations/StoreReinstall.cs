@@ -141,7 +141,7 @@ public static class StoreReinstall
         return line is not null && int.TryParse(line["INSTALLED:".Length..], NumberStyles.None, CultureInfo.InvariantCulture, out var n) ? n > 0 : null;
     }
 
-    public static string FailedMessage(string label) => $"Couldn't reinstall {label} automatically — reinstall it from the Microsoft Store.";
+    public static string FailedMessage(string label) => Localization.CoreText.L("Opt.Store.ReinstallFailed", label);
 
     /// <summary>Why winget didn't do it, in plain words ("winget ended with code 0x8A15005E").</summary>
     public static string Reason(WingetResult r) =>
@@ -166,7 +166,7 @@ public static class StoreReinstall
         if (app is null || cmd is null || !IsAllowedCommand(cmd))
         {
             log.Info($"Refused reinstall of '{familyName}' (Store id '{journaledId}'): not on the allowlist");
-            return new(false, "That app isn't one this app reinstalls, so it was left as is. Reinstall it from the Microsoft Store if needed.");
+            return new(false, Localization.CoreText.L("Opt.Store.NotAllowed"));
         }
         if (await sys.IsStorePackageInstalledAsync(app, ct).ConfigureAwait(false) == true)
             return new(true, $"{app.Label} is already installed for the signed-in account.{await KeepAsync().ConfigureAwait(false)}");
@@ -177,7 +177,7 @@ public static class StoreReinstall
 
         var back = await sys.IsStorePackageInstalledAsync(app, ct).ConfigureAwait(false);
         if (back != true)
-            return new(false, $"{FailedMessage(app.Label)} ({(back is null ? "Windows couldn't confirm it's installed" : "Windows doesn't show it installed afterwards")}.)");
+            return new(false, $"{FailedMessage(app.Label)} ({(back is null ? "Windows couldn't confirm it's installed" : Localization.CoreText.L("Opt.Store.NotShownInstalled"))}.)");
         return new(true, Localization.CoreText.L("Undo.Reinstalled", app.Label) + await KeepAsync().ConfigureAwait(false));
 
         // Without this Windows removes the app again at the first sign-in after its next update.
@@ -185,5 +185,5 @@ public static class StoreReinstall
     }
 
     /// <summary>Added when the reinstalled app is still on Windows' list of removed apps.</summary>
-    public const string MayGoAgain = "Windows may remove it again after its next update.";
+    public static string MayGoAgain => Localization.CoreText.L("Opt.Store.MayGoAgain");
 }
