@@ -2097,9 +2097,6 @@
   <data name="Interactive.Wifi.Description" xml:space="preserve">
     <value>ネットワークを選択して開始を押します。RPCDはWi-Fiを切断して選択したネットワークに接続し、ルーターとインターネットへ{0}秒間pingした後、元のネットワークへ戻ります。入力したパスワードは1回のみ使用され保存されません。</value>
   </data>
-  <data name="Interactive.Wifi.RemoteDisabledTitle" xml:space="preserve">
-    <value>Wi-Fi切り替え中にリモートセッションが切断される可能性があるため、このテストはPCの前にいる人が開始します</value>
-  </data>
   <data name="Interactive.Wifi.SessionWarning" xml:space="preserve">
     <value>このPCはこのWi-Fi経由でのみインターネットに接続しているため、テスト中はリモートセッションが約1分間切断され、終了後に自動再接続します。</value>
   </data>
@@ -2177,9 +2174,6 @@
   </data>
   <data name="Interactive.Ethernet.Description" xml:space="preserve">
     <value>ポートと接続するものを選び、［開始］を押してください。{0} 分以内に接続します。ネットワークケーブルの場合は、接続とその速度を確認します。ループバックプラグの場合は、{1} 個のテストメッセージを送信し、戻ってくるか確認します。PC の設定は変更しません。</value>
-  </data>
-  <data name="Interactive.Ethernet.RemoteDisabledTitle" xml:space="preserve">
-    <value>対話型テストは実機上でローカル実行する必要があります</value>
   </data>
   <data name="Interactive.Ethernet.SessionWarning" xml:space="preserve">
     <value>このPCはこのポート経由でのみインターネットに接続しているため、ケーブルを抜くと再度差し込むまでリモートセッションが切断されます。</value>

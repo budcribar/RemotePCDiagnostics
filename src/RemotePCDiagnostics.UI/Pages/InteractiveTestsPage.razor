@@ -956,6 +956,7 @@
                                            HasResult="@(scResult.Status != DiagnosticStatus.NotRun)"
                                            StartTestId="soundcheck-play-btn"
                                            StartDisabled="@Diagnostics.IsStressSuiteRunning"
+                                           StartTitle="@(_isRemoteDisplay ? HandOffTitle : null)"
                                            OnStart="StartSoundCheckOverAsync"
                                            StopTestId="soundcheck-cancel-btn"
                                            OnStop="CancelSoundCheck" />
@@ -1040,7 +1041,7 @@
                                     }
                                 </ul>
                                 <div class="phys-qa-actions">
-                                    <button type="button" class="btn-small" data-testid="soundcheck-help-play" disabled="@(scRunning || Diagnostics.IsStressSuiteRunning)" @onclick="StartSoundCheckAsync">▶ @L("Interactive.SoundCheck.PlayTestSound")</button>
+                                    <button type="button" class="btn-small" data-testid="soundcheck-help-play" title="@(_isRemoteDisplay ? HandOffTitle : null)" disabled="@(scRunning || Diagnostics.IsStressSuiteRunning)" @onclick="StartSoundCheckAsync">▶ @L("Interactive.SoundCheck.PlayTestSound")</button>
                                     @if (_soundHelp == "cant-hear")
                                     {
                                         <button type="button" class="btn-small" data-testid="soundcheck-help-s2m" disabled="@(s2mRunning || Diagnostics.IsStressSuiteRunning)" @onclick="RunSpeakerToMicFromHelpAsync">@L("Interactive.SoundCheck.RunSpeakerToMic")</button>
@@ -1217,8 +1218,8 @@
                                            Running="@wfRunning"
                                            HasResult="@(wfResult.Status != DiagnosticStatus.NotRun)"
                                            StartTestId="wifi-start-btn"
-                                           StartDisabled="@(Diagnostics.IsStressSuiteRunning || _isRemoteDisplay || wfPicked is null || wfCantTest || (wfNeedsPassword && !WifiConnect.IsValidPassphrase(_wifiPassword)))"
-                                           StartTitle="@(_isRemoteDisplay ? L("Interactive.Wifi.RemoteDisabledTitle") : null)"
+                                           StartDisabled="@(Diagnostics.IsStressSuiteRunning || wfPicked is null || wfCantTest || (wfNeedsPassword && !WifiConnect.IsValidPassphrase(_wifiPassword)))"
+                                           StartTitle="@(_isRemoteDisplay ? HandOffTitle : null)"
                                            OnStart="StartWifiAsync"
                                            StopTestId="wifi-cancel-btn"
                                            OnStop="CancelWifi" />
@@ -1294,8 +1295,8 @@
                                            Running="@ethRunning"
                                            HasResult="@(ethResult.Status != DiagnosticStatus.NotRun)"
                                            StartTestId="ethernet-start-btn"
-                                           StartDisabled="@(Diagnostics.IsStressSuiteRunning || EthernetPicked is null || _isRemoteDisplay)"
-                                           StartTitle="@(_isRemoteDisplay ? L("Interactive.Ethernet.RemoteDisabledTitle") : null)"
+                                           StartDisabled="@(Diagnostics.IsStressSuiteRunning || EthernetPicked is null)"
+                                           StartTitle="@(_isRemoteDisplay ? HandOffTitle : null)"
                                            OnStart="StartEthernetAsync"
                                            StopTestId="ethernet-cancel-btn"
                                            OnStop="CancelEthernet" />
@@ -1477,7 +1478,7 @@
                                             <div class="phys-qa-actions">
                                                 @if (d.Testable && flow == AudioFlow.Output)
                                                 {
-                                                    <button type="button" class="btn-small @(d.Channels is null ? "btn-primary" : "")" data-testid="audiodevices-play" disabled="@(adBusyId is not null || Diagnostics.IsStressSuiteRunning)"
+                                                    <button type="button" class="btn-small @(d.Channels is null ? "btn-primary" : "")" data-testid="audiodevices-play" title="@(_isRemoteDisplay ? HandOffTitle : null)" disabled="@(adBusyId is not null || Diagnostics.IsStressSuiteRunning)"
                                                             @onclick="() => PlayDeviceAsync(d.Id)">▶ @(d.Channels is null ? L("Interactive.AudioDevices.Play") : L("Interactive.AudioDevices.PlayAgain"))</button>
                                                     @if (d.Channels is not null && !busy)
                                                     {
@@ -1490,7 +1491,7 @@
                                                 }
                                                 else if (d.Testable)
                                                 {
-                                                    <button type="button" class="btn-small @(d.LevelDbfs is null ? "btn-primary" : "")" data-testid="audiodevices-record" disabled="@(adBusyId is not null || Diagnostics.IsStressSuiteRunning)"
+                                                    <button type="button" class="btn-small @(d.LevelDbfs is null ? "btn-primary" : "")" data-testid="audiodevices-record" title="@(_isRemoteDisplay ? HandOffTitle : null)" disabled="@(adBusyId is not null || Diagnostics.IsStressSuiteRunning)"
                                                             @onclick="() => RecordDeviceAsync(d.Id)">● @(busy ? L("Interactive.AudioDevices.Recording") : d.LevelDbfs is null ? L("Interactive.AudioDevices.Record3s") : L("Interactive.AudioDevices.RecordAgain"))</button>
                                                     @if (adModule?.HasRecording(d.Id) == true)
                                                     {
@@ -1521,7 +1522,7 @@
                         <input data-testid="audiodevices-notes" aria-label="@L("Interactive.AudioDevices.NoteLabel")" value="@_audioDevicesNotes" @oninput="e => _audioDevicesNotes = e.Value?.ToString() ?? string.Empty" maxlength="240" placeholder="@L("Interactive.AudioDevices.NoteLabel")" />
                     </div>
                     <div class="phys-qa-actions">
-                        <button type="button" class="btn-small" data-testid="audiodevices-refresh" disabled="@(adBusyId is not null)" @onclick="CheckAudioDevicesAgainAsync">@L("Interactive.AudioDevices.CheckAgain")</button>
+                        <button type="button" class="btn-small" data-testid="audiodevices-refresh" title="@(_isRemoteDisplay ? HandOffTitle : null)" disabled="@(adBusyId is not null)" @onclick="CheckAudioDevicesAgainAsync">@L("Interactive.AudioDevices.CheckAgain")</button>
                         <button type="button" class="btn-small btn-primary" data-testid="audiodevices-pass" @onclick="() => SetAudioOutcome(ModuleSlugs.AudioDevices, DiagnosticStatus.Ok, _audioDevicesNotes)">@L("Interactive.Audio.Pass")</button>
                         <button type="button" class="btn-small" data-testid="audiodevices-fail" @onclick="() => SetAudioOutcome(ModuleSlugs.AudioDevices, DiagnosticStatus.Error, _audioDevicesNotes)">@L("Interactive.Audio.Fail")</button>
                     </div>
@@ -1878,7 +1879,7 @@
 
     /// <summary>The technician's connection while control is with the PC for a test they started (null: no hand-off).</summary>
     private string? _handOffTechId;
-    /// <summary>Which test gives control back when it ends: pointer, sensors, batch, webcam… (keyboard and display: the PC's button).</summary>
+    /// <summary>Which test gives control back when it ends: pointer, sensors, batch, or the test's id in the list.</summary>
     private string? _handOffTest;
     /// <summary>The PC's window was seen in control after the hand-off (so a later "technician has control" means it came back).</summary>
     private bool _handOffConfirmed;
@@ -1911,6 +1912,27 @@
         _handOffTest = null;
         try { await JS.InvokeVoidAsync("rpdSession.giveControlTo", techId); } catch { }
         if (!_disposed) await InvokeAsync(StateHasChanged);
+    }
+
+    /// <summary>A test's run ended: control goes back now, or once the person has answered (<see cref="PersonFinished"/>) when the test asks them something.</summary>
+    private Task ReturnControlAfterRunAsync(string id) => AwaitsAnswer(id) ? Task.CompletedTask : ReturnControlAsync(id);
+
+    /// <summary>The test's run is over, but its question to the person at the PC (Do you see yourself? What did you hear?) isn't answered yet.</summary>
+    private bool AwaitsAnswer(string id)
+    {
+        switch (id)
+        {
+            case "displayoutputs":
+                return Store.Get(ModuleSlugs.DisplayOutputCheck) is { Cancelled: false, Status: not DiagnosticStatus.Running, Payload: DisplayOutputCheckReport { Unanswered: > 0 } };
+            case "audiodevices":
+                return !_personResults.ContainsKey(ModuleSlugs.AudioDevices) && Store.Get(ModuleSlugs.AudioDevices).Payload is AudioDevicesReport { Untested: > 0 };
+            case "soundcheck":
+                return WaitsForPersonAfterRun(id) && Store.Get(ModuleSlugs.SoundCheck) is { Status: DiagnosticStatus.Warning, Payload: SoundCheckReport { Answer: null } };
+            case "mictospeaker": // without a report (the audio device couldn't be used) there is nothing to ask
+                return WaitsForPersonAfterRun(id) && Store.Get(ModuleSlugs.MicToSpeaker).Payload is MicToSpeakerReport;
+            default:
+                return WaitsForPersonAfterRun(id);
+        }
     }
 
     private Task<bool> HandToPersonForPointerAsync() => HandToPersonAsync("pointer");
@@ -2007,7 +2029,11 @@
     private void SelectTest(string id)
     {
         if (!_isBatchRunning && !string.Equals(_selectedTestId, id, StringComparison.OrdinalIgnoreCase))
+        {
             CancelInteractiveTest(_selectedTestId);
+            // Leaving a test that still waits for an answer ends it. (The battery drain test goes on for hours while other tests run.)
+            if (_selectedTestId is { } left && left != "batterydrain") _ = ReturnControlAsync(left);
+        }
         _selectedTestId = id;
         _tuckedBySelect = true;
         _listTucked = true;
@@ -2101,7 +2127,8 @@
 
     private async Task StartWifiAsync()
     {
-        if (Diagnostics.IsStressSuiteRunning || _isRemoteDisplay) return;
+        if (Diagnostics.IsStressSuiteRunning) return;
+        if (!await HandToPersonAsync("wifi")) return;
         if (GetWifiModule() is { } m)
         {
             m.Settings.InterfaceId = _wifiInterfaceId;
@@ -2109,7 +2136,8 @@
             m.Settings.Password = _wifiPassword.Length > 0 ? _wifiPassword : null;
         }
         _wifiPassword = "";
-        await Diagnostics.RunAsync(ModuleSlugs.WifiConnect);
+        try { await Diagnostics.RunAsync(ModuleSlugs.WifiConnect); }
+        finally { await ReturnControlAsync("wifi"); }
         if (_selectedTestId == "wifi") await ScanWifiAsync();
     }
 
@@ -2123,7 +2151,8 @@
 
     private async Task StartEthernetAsync()
     {
-        if (Diagnostics.IsStressSuiteRunning || _isRemoteDisplay || _disposed) return;
+        if (Diagnostics.IsStressSuiteRunning || _disposed) return;
+        if (!await HandToPersonAsync("ethernet")) return;
         if (!_ethLoaded) await LoadEthernetPortsAsync();
         if (_disposed) return;
         if (GetEthernetModule() is { } m)
@@ -2131,7 +2160,8 @@
             m.Settings.Adapter = EthernetPicked?.Name;
             m.Settings.Mode = _ethMode;
         }
-        await Diagnostics.RunAsync(ModuleSlugs.EthernetPort);
+        try { await Diagnostics.RunAsync(ModuleSlugs.EthernetPort); }
+        finally { await ReturnControlAsync("ethernet"); }
         if (!_disposed && _selectedTestId == "ethernet") await LoadEthernetPortsAsync();
     }
 
@@ -2394,7 +2424,6 @@
     private void OnPhysicalOutcome(string test, PhysicalCheckOutcome outcome)
     {
         if (outcome == PhysicalCheckOutcome.NotRun) return;
-        if (test == "keyboard") _ = InvokeAsync(() => ReturnControlAsync("keyboard"));
         PersonFinished(test);
     }
 
@@ -2404,6 +2433,7 @@
     /// </summary>
     private void PersonFinished(string id)
     {
+        _ = InvokeAsync(() => ReturnControlAsync(id)); // a test started by the technician; Run selected keeps control at the PC until its last test
         if (_isBatchRunning)
         {
             if (_waitingForPerson == id) _personDone?.TrySetResult();
@@ -2501,7 +2531,7 @@
         if (!await HandToPersonAsync("usbports")) return;
         _personResults.Remove(ModuleSlugs.UsbPortCheck);
         await Diagnostics.RunAsync(ModuleSlugs.UsbPortCheck);
-        await ReturnControlAsync("usbports");
+        await ReturnControlAfterRunAsync("usbports");
     }
 
     private void FinishUsbPortCheck() => GetUsbPortCheckModule()?.Finish();
@@ -2538,7 +2568,7 @@
         _personResults.Remove(ModuleSlugs.DisplayOutputCheck);
         _noSignalPort = "";
         await Diagnostics.RunAsync(ModuleSlugs.DisplayOutputCheck);
-        await ReturnControlAsync("displayoutputs");
+        await ReturnControlAfterRunAsync("displayoutputs");
     }
 
     private void FinishDisplayOutputCheck() => GetDisplayOutputCheckModule()?.Finish();
@@ -2556,6 +2586,7 @@
             _personResults[ModuleSlugs.DisplayOutputCheck] = updated;
         else
             _personResults.Remove(ModuleSlugs.DisplayOutputCheck);
+        _ = InvokeAsync(() => ReturnControlAfterRunAsync("displayoutputs"));
     }
 
     /// <summary>Records a port where the person plugged a monitor in and nothing was seen at all.</summary>
@@ -2571,8 +2602,8 @@
             _personResults[ModuleSlugs.DisplayOutputCheck] = updated;
         else
             _personResults.Remove(ModuleSlugs.DisplayOutputCheck);
+        _ = InvokeAsync(() => ReturnControlAfterRunAsync("displayoutputs"));
     }
-
 
     /// <summary>Start: the sound check over from the beginning (there is no Reset button), help and note cleared.</summary>
     private Task StartSoundCheckOverAsync()
@@ -2585,8 +2616,11 @@
     private async Task StartSoundCheckAsync()
     {
         if (Diagnostics.IsStressSuiteRunning) return;
+        if (!await HandToPersonAsync("soundcheck")) return;
+        _personResults.Remove(ModuleSlugs.SoundCheck);
         if (GetSoundCheckModule() is { } m) m.Settings.OutputId = _selectedOutputId;
-        await Diagnostics.RunAsync(ModuleSlugs.SoundCheck);
+        try { await Diagnostics.RunAsync(ModuleSlugs.SoundCheck); }
+        finally { await ReturnControlAfterRunAsync("soundcheck"); }
     }
 
     private void CancelSoundCheck() => GetSoundCheckModule()?.Cancel();
@@ -2711,10 +2745,12 @@
     private async Task DeviceStepAsync(Func<IAudioDevicesTestModule, Task<DiagnosticResult>> step)
     {
         if (_disposed || Diagnostics.IsStressSuiteRunning || GetAudioDevicesModule() is not { BusyId: null } m) return;
+        if (!await HandToPersonAsync("audiodevices")) return;
         HydrateAudioDevicesModule(m);
         _personResults.Remove(ModuleSlugs.AudioDevices);
         var r = await step(m);
         if (r.Cancelled) Store.Set(AudioDevicesTest.ToResult(m.Report));
+        await ReturnControlAfterRunAsync("audiodevices"); // stays at the PC until every device is tested
         if (!_disposed) await InvokeAsync(StateHasChanged);
     }
 
@@ -2730,15 +2766,18 @@
             HydrateAudioDevicesModule(m);
             m.Answer(id, answer);
         }
+        _ = InvokeAsync(() => ReturnControlAfterRunAsync("audiodevices"));
     }
 
     /// <summary>Check again starts the test over (there is no Reset button): the answers and the note are cleared and the devices read again.</summary>
     private async Task CheckAudioDevicesAgainAsync()
     {
+        if (!await HandToPersonAsync("audiodevices")) return;
         _audioDevicesNotes = "";
         _personResults.Remove(ModuleSlugs.AudioDevices);
         if (GetAudioDevicesModule() is { } m) m.Reset();
-        await Diagnostics.RunAsync(ModuleSlugs.AudioDevices);
+        try { await Diagnostics.RunAsync(ModuleSlugs.AudioDevices); }
+        finally { await ReturnControlAfterRunAsync("audiodevices"); }
     }
 
     private static DiagnosticStatus ToStatus(AudioDeviceOutcome o) => o switch
@@ -2786,8 +2825,9 @@
         if (Diagnostics.IsStressSuiteRunning) return;
         if (!await HandToPersonAsync("webcam")) return;
         _webcamNotes = "";
+        _personResults.Remove(ModuleSlugs.Webcam);
         try { await RunWebcamAsync(); }
-        finally { await ReturnControlAsync("webcam"); }
+        finally { await ReturnControlAfterRunAsync("webcam"); }
     }
 
     private async Task RunWebcamAsync()
@@ -2920,8 +2960,9 @@
         if (Diagnostics.IsStressSuiteRunning) return;
         if (!await HandToPersonAsync("mictospeaker")) return;
         _audioNotes = "";
+        _personResults.Remove(ModuleSlugs.MicToSpeaker);
         try { await RunMicToSpeakerAsync(); }
-        finally { await ReturnControlAsync("mictospeaker"); }
+        finally { await ReturnControlAfterRunAsync("mictospeaker"); }
     }
 
     private async Task RunMicToSpeakerAsync()

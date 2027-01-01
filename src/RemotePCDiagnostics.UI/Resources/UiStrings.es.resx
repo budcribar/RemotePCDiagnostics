@@ -2097,9 +2097,6 @@
   <data name="Interactive.Wifi.Description" xml:space="preserve">
     <value>Elige una red y pulsa Iniciar. RPCD desconecta el Wi-Fi, se conecta a esa red, hace ping al router y a internet durante {0} segundos y vuelve a la red en la que estaba el PC. La contraseña introducida se usa una vez y nunca se guarda.</value>
   </data>
-  <data name="Interactive.Wifi.RemoteDisabledTitle" xml:space="preserve">
-    <value>La persona en el PC inicia esta prueba: la sesión remota puede cortarse mientras cambia el Wi-Fi</value>
-  </data>
   <data name="Interactive.Wifi.SessionWarning" xml:space="preserve">
     <value>Este PC accede a internet solo a través de este Wi-Fi, por lo que una sesión remota se cortará aproximadamente un minuto durante la prueba y se reconectará sola después.</value>
   </data>
@@ -2177,9 +2174,6 @@
   </data>
   <data name="Interactive.Ethernet.Description" xml:space="preserve">
     <value>Elija el puerto y lo que va a conectar, y pulse Iniciar. Tiene {0} minutos para conectarlo. Con un cable de red, comprueba la conexión y su velocidad. Con un conector de bucle, envía {1} mensajes de prueba y comprueba que vuelven. No se cambia nada en el PC.</value>
-  </data>
-  <data name="Interactive.Ethernet.RemoteDisabledTitle" xml:space="preserve">
-    <value>Las pruebas interactivas deben ejecutarse localmente en el equipo físico</value>
   </data>
   <data name="Interactive.Ethernet.SessionWarning" xml:space="preserve">
     <value>Este PC accede a internet solo a través de este puerto, por lo que desconectar su cable cortará la sesión remota hasta que vuelvas a conectarlo.</value>

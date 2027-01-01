@@ -2097,9 +2097,6 @@
   <data name="Interactive.Wifi.Description" xml:space="preserve">
     <value>Wählen Sie ein Netzwerk und klicken Sie auf Starten. RPCD trennt das WLAN, verbindet sich mit diesem Netzwerk, pingt Router und Internet {0} Sekunden lang und wechselt dann zum ursprünglichen Netzwerk zurück. Ein eingegebenes Passwort wird einmalig verwendet und nie gespeichert.</value>
   </data>
-  <data name="Interactive.Wifi.RemoteDisabledTitle" xml:space="preserve">
-    <value>Die Person am PC startet diesen Test: Die Remotesitzung kann beim WLAN-Wechsel abbrechen</value>
-  </data>
   <data name="Interactive.Wifi.SessionWarning" xml:space="preserve">
     <value>Dieser PC erreicht das Internet nur über dieses WLAN, sodass eine Remotesitzung während des Tests etwa eine Minute unterbrochen wird und sich danach selbst wieder verbindet.</value>
   </data>
@@ -2177,9 +2174,6 @@
   </data>
   <data name="Interactive.Ethernet.Description" xml:space="preserve">
     <value>Wählen Sie den Anschluss und was Sie einstecken, und klicken Sie dann auf Starten. Sie haben {0} Minuten zum Einstecken. Mit einem Netzwerkkabel werden die Verbindung und ihre Geschwindigkeit geprüft. Mit einem Loopback-Stecker werden {1} Testnachrichten gesendet, und es wird geprüft, ob sie zurückkommen. Am PC wird nichts geändert.</value>
-  </data>
-  <data name="Interactive.Ethernet.RemoteDisabledTitle" xml:space="preserve">
-    <value>Interaktive Tests müssen lokal auf dem physischen Gerät ausgeführt werden</value>
   </data>
   <data name="Interactive.Ethernet.SessionWarning" xml:space="preserve">
     <value>Dieser PC erreicht das Internet nur über diesen Anschluss; das Abziehen des Kabels unterbricht daher eine Remotesitzung, bis es wieder eingesteckt ist.</value>
