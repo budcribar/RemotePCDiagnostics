@@ -689,7 +689,7 @@ public static class HardwareQaCertificate
             string Text(string name) => root.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() ?? "" : "";
             var id = Text("certificateId");
             var hash = Text("verificationHash");
-            if (id.Length == 0 || hash.Length == 0 || !Enum.TryParse<HardwareQaVerdict>(Text("verdict"), out var verdict)) return null;
+            if (id.Length == 0 || hash.Length == 0 || !Enum.TryParse<HardwareQaVerdict>(Text("verdict"), out var verdict) || !Enum.IsDefined(verdict)) return null;
             return new SavedQaCertificate(html, json, id, hash, Text("machineName"), Text("manufacturerModel"), Text("serialNumber"), verdict);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or FormatException or JsonException or InvalidOperationException or ArgumentException or NotSupportedException)

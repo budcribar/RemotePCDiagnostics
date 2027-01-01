@@ -498,7 +498,12 @@ public sealed partial class ShopRelayClient(HttpClient? httpClient = null, ILogg
     {
         var when = generated ?? DateTimeOffset.UtcNow;
         var hash = ComputeSha256Hex(html);
-        var id = BuildIntakeReportId(when, hash);
+        return IntakeReportRequest(BuildIntakeReportId(when, hash), hash, machineName, html, verdict, manufacturerModel, serialNumber);
+    }
+
+    private static ShopReportUploadRequest IntakeReportRequest(
+        string id, string hash, string machineName, string html, string verdict, string? manufacturerModel, string? serialNumber)
+    {
         var resolvedMachine = string.IsNullOrWhiteSpace(machineName) ? Localization.OsTerminology.Adapt("Windows PC") : machineName.Trim();
         var model = string.IsNullOrWhiteSpace(manufacturerModel) ? null : manufacturerModel.Trim();
         var serial = string.IsNullOrWhiteSpace(serialNumber) ? null : serialNumber.Trim();
@@ -518,17 +523,13 @@ public sealed partial class ShopRelayClient(HttpClient? httpClient = null, ILogg
     public static ShopReportUploadRequest CreateIntakeReportRequest(SavedQaCertificate saved)
     {
         ArgumentNullException.ThrowIfNull(saved);
-        return CreateIntakeReportRequest(saved.MachineName, saved.Html, saved.Verdict switch
+        return IntakeReportRequest(saved.CertificateId, saved.VerificationHash, saved.MachineName, saved.Html, saved.Verdict switch
         {
             HardwareQaVerdict.CertifiedPass => "PASS",
             HardwareQaVerdict.PassedWithNotes => "WARN",
             HardwareQaVerdict.AttentionRequired => "ATTENTION",
             _ => "INTAKE",
-        }, manufacturerModel: Reported(saved.ManufacturerModel), serialNumber: Reported(saved.SerialNumber)) with
-        {
-            Id = saved.CertificateId,
-            VerificationHash = saved.VerificationHash,
-        };
+        }, Reported(saved.ManufacturerModel), Reported(saved.SerialNumber));
     }
 
     /// <summary>The certificate exactly as it was saved, under the id and code printed on it.</summary>

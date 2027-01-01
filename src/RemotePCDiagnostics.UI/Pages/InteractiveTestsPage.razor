@@ -1805,8 +1805,8 @@
     /// <summary>A link to a test followed while this page is open already ("Go to test" in the service's banner) opens that test.</summary>
     private void OnLinkFollowed(object? sender, LocationChangedEventArgs e)
     {
-        var uri = new Uri(e.Location);
-        if (_disposed || !string.Equals(Nav.ToBaseRelativePath(e.Location).Split('?', '#')[0], "interactive", StringComparison.OrdinalIgnoreCase)) return;
+        if (_disposed || !Uri.TryCreate(e.Location, UriKind.Absolute, out var uri)
+            || !string.Equals(Nav.ToBaseRelativePath(e.Location).Split('?', '#')[0], "interactive", StringComparison.OrdinalIgnoreCase)) return;
         var test = TestIdForQuery(System.Web.HttpUtility.ParseQueryString(uri.Query)["test"]);
         if (test is null || test == _selectedTestId) return;
         _ = InvokeAsync(() => { if (!_disposed) { SelectTest(test); StateHasChanged(); } });

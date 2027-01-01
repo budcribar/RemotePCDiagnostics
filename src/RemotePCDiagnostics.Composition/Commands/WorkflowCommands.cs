@@ -294,7 +294,8 @@ public sealed class WorkflowCommands(
     /// <summary>A finished service's saved certificate as it is, so the QR code on the saved copy finds the published one; otherwise built now.</summary>
     private ShopReportUploadRequest QaUpload(ShopBranding? branding)
     {
-        if (OwnCertificate(flow.State) && flow.State is { Stage: WorkflowStage.Done, Service.CertificatePath: { } path }
+        var s = flow.State;
+        if (OwnCertificate(s) && s is { Stage: WorkflowStage.Done, Service.CertificatePath: { } path }
             && HardwareQaCertificate.ReadSaved(path) is { } saved)
             return ShopRelayClient.CreateQaCertificateRequest(saved);
         var snapshot = QaSnapshot(branding);

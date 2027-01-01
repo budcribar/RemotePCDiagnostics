@@ -519,6 +519,13 @@ public sealed class ServicePageTests : BunitContext
         Assert.Empty(_ran);
     }
 
+    /// <summary>Removes the folder of saved reports, also when the test failed.</summary>
+    protected override async ValueTask DisposeAsyncCore()
+    {
+        await base.DisposeAsyncCore();
+        if (_sys.Folder.Length > 0 && Directory.Exists(_sys.Folder)) Directory.Delete(_sys.Folder, true);
+    }
+
     private ChecksScreenState _screen = null!;
 
     private IRenderedComponent<ServicePage> Page(WorkflowService flow, IFileSaveDialog? dialog = null, IElevationContext? agent = null)
@@ -674,7 +681,6 @@ public sealed class ServicePageTests : BunitContext
         Assert.Equal(_sys.Saved[certificate], _sys.Saved["picked.html"]);
         cut.WaitForAssertion(() => Assert.Contains("picked.html", cut.Find("[data-testid='wf-message']").TextContent));
         Assert.Empty(JSInterop.Invocations["rpdSession.saveAsFile"]);
-        Directory.Delete(_sys.Folder, true);
     }
 
     [Fact]
@@ -688,7 +694,6 @@ public sealed class ServicePageTests : BunitContext
         Assert.Single(dialog.Asked);
         Assert.Equal(before, _sys.Saved.Count);
         Assert.Empty(cut.FindAll("[data-testid='wf-message']"));
-        Directory.Delete(_sys.Folder, true);
     }
 
     [Fact]
@@ -699,7 +704,6 @@ public sealed class ServicePageTests : BunitContext
         await cut.PressAsync("[data-testid='qa-save-html']");
         Assert.Empty(dialog.Asked);
         Assert.Equal(Path.GetFileName(certificate), Assert.Single(JSInterop.Invocations["rpdSession.saveAsFile"]).Arguments[0]);
-        Directory.Delete(_sys.Folder, true);
     }
 
     [Fact]
@@ -768,7 +772,6 @@ public sealed class ServicePageTests : BunitContext
         File.Delete(path); // gone: built from the results instead
         await cut.PressAsync("[data-testid='publish-intake-report']");
         Assert.StartsWith("IR-", agent.Sent.Last().Id);
-        Directory.Delete(_sys.Folder, true);
     }
 
     [Theory]
@@ -807,7 +810,6 @@ public sealed class ServicePageTests : BunitContext
         // The portal's AI gets the same one.
         var built = (await Portal(flow).ActAsync(new("build_qa"), Xunit.TestContext.Current.CancellationToken)).Message!;
         Assert.Equal(saved.CertificateId, System.Text.Json.JsonSerializer.Deserialize<ShopReportUploadRequest>(built)!.Id);
-        Directory.Delete(_sys.Folder, true);
     }
 
     [Fact]
