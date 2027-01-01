@@ -4013,4 +4013,445 @@
   <data name="Wsl.ShutdownConfirm" xml:space="preserve">
     <value>要关闭此电脑上的 Linux (WSL) 吗？这会关闭其中运行的所有内容（包括 Docker），未保存的工作将丢失。使用它的 Claude 或 Codex 任务会停止，直到它再次启动。</value>
   </data>
+  <data name="Sec.Essentials.FirmwareHint" xml:space="preserve">
+    <value>重启并打开固件（BIOS/UEFI）设置（通常在出现制造商徽标时按 F2、F10、F12 或 Del 键），然后在 Security 或 Boot 选项卡中将 Secure Boot 设为 Enabled。</value>
+  </data>
+  <data name="Sec.Essentials.EncryptNoTpm" xml:space="preserve">
+    <value>此电脑没有可用的安全芯片（TPM）。请在固件设置中开启固件 TPM（AMD fTPM 或 Intel PTT）。</value>
+  </data>
+  <data name="Sec.Essentials.EncryptLegacyBiosHome" xml:space="preserve">
+    <value>此电脑以传统 BIOS 模式启动，无法使用设备加密。</value>
+  </data>
+  <data name="Sec.Essentials.EncryptSecureBootOff" xml:space="preserve">
+    <value>安全启动（Secure Boot）已关闭，因此 Windows 无法将加密与安全芯片绑定。{0}</value>
+  </data>
+  <data name="Sec.Essentials.EncryptAutoBlocked" xml:space="preserve">
+    <value>Windows 不会在此电脑上开启设备加密。{0}</value>
+  </data>
+  <data name="Sec.Essentials.ClockOffBy" xml:space="preserve">
+    <value>电脑时钟偏差 {0:0.#} 秒</value>
+  </data>
+  <data name="Sec.Essentials.ClockWhy" xml:space="preserve">
+    <value>不准确的时钟会导致 HTTPS 证书、Windows 更新、两步验证码和登录失效。</value>
+  </data>
+  <data name="Sec.Essentials.SecureBootOnWhy" xml:space="preserve">
+    <value>只有受信任的已签名启动软件才能在 Windows 之前加载。</value>
+  </data>
+  <data name="Sec.Essentials.SecureBootLegacyWhy" xml:space="preserve">
+    <value>此电脑以传统 BIOS 模式启动，因此无法使用安全启动。</value>
+  </data>
+  <data name="Sec.Essentials.SecureBootUnknownWhy" xml:space="preserve">
+    <value>Windows 未在此电脑上报告安全启动状态。</value>
+  </data>
+  <data name="Sec.Essentials.SecureBoot2023Updated" xml:space="preserve">
+    <value>已更新（2023 CA 与启动管理器）</value>
+  </data>
+  <data name="Sec.Essentials.TpmWhy" xml:space="preserve">
+    <value>TPM 会保护加密密钥和 Windows Hello 登录安全，即使有人拆下硬盘也无法读取。</value>
+  </data>
+  <data name="Sec.Essentials.TpmMissingNote" xml:space="preserve">
+    <value>Windows 11 和设备加密需要 TPM 2.0。2016 年以来的大多数电脑都在处理器中内置了该功能；请在固件设置中开启 AMD fTPM 或 Intel PTT。</value>
+  </data>
+  <data name="Sec.Essentials.Tpm12Note" xml:space="preserve">
+    <value>这是较旧的 TPM 1.2。Windows 11 和设备加密需要 TPM 2.0。</value>
+  </data>
+  <data name="Sec.Essentials.EncryptOffWhy" xml:space="preserve">
+    <value>如果此电脑丢失或被盗，任何拆下硬盘的人都可以读取您的文件。</value>
+  </data>
+  <data name="Sec.Essentials.EncryptOnWhy" xml:space="preserve">
+    <value>如果将此硬盘从电脑中拆下，硬盘上的文件将无法读取。</value>
+  </data>
+  <data name="Sec.Essentials.EncryptTurnOnHome" xml:space="preserve">
+    <value>请在“设置”&gt;“隐私和安全性”&gt;“设备加密”中开启设备加密。恢复密钥将保存到您的 Microsoft 账户。</value>
+  </data>
+  <data name="Sec.Essentials.EncryptTurnOnBitLocker" xml:space="preserve">
+    <value>打开 BitLocker 并选择“启用 BitLocker”。请电脑旁的人员确认管理员提示，随后 Windows 会询问将恢复密钥保存到何处（Microsoft 账户、文件或打印件）。请将其妥善保存在远离电脑的安全位置。</value>
+  </data>
+  <data name="Sec.Essentials.EncryptBitLockerAutoNote" xml:space="preserve">
+    <value>Windows 不会自动加密此电脑，但这不妨碍使用 BitLocker。未自动加密的原因：{0} {1}</value>
+  </data>
+  <data name="Sec.Essentials.AvMultipleNote" xml:space="preserve">
+    <value>同时运行多个实时杀毒软件会拖慢磁盘和浏览器速度，并可能引发冲突。请仅保留一个启用，并卸载或禁用多余的杀毒软件。</value>
+  </data>
+  <data name="Sec.Essentials.AvDefenderProtecting" xml:space="preserve">
+    <value>Microsoft Defender 正在保护此电脑</value>
+  </data>
+  <data name="Sec.Essentials.AvTurnOnRtp" xml:space="preserve">
+    <value>请在“Windows 安全中心”&gt;“病毒和威胁防护”&gt;“管理设置”中开启实时保护。</value>
+  </data>
+  <data name="Sec.Essentials.WindowsSecurityThreatSettings" xml:space="preserve">
+    <value>Windows 安全中心（病毒和威胁防护设置）</value>
+  </data>
+  <data name="Sec.Essentials.AvTamperOffNote" xml:space="preserve">
+    <value>Windows 阻止应用和远程工具更改篡改防护。请让电脑旁的人员打开“Windows 安全中心”&gt;“病毒和威胁防护”&gt;“管理设置”并开启“篡改防护”，以防恶意软件关闭 Defender。</value>
+  </data>
+  <data name="Sec.Essentials.AvUpdateDefinitions" xml:space="preserve">
+    <value>请打开 {0} 并更新病毒定义，以便识别当前威胁。</value>
+  </data>
+  <data name="Sec.Essentials.AvDisabledNote" xml:space="preserve">
+    <value>请打开“Windows 安全中心”&gt;“病毒和威胁防护”并重新开启 Microsoft Defender，或续订/启用您的杀毒软件。</value>
+  </data>
+  <data name="Sec.Essentials.WindowsSecurityThreat" xml:space="preserve">
+    <value>Windows 安全中心（病毒和威胁防护）</value>
+  </data>
+  <data name="Sec.Essentials.AvSnoozedNote" xml:space="preserve">
+    <value>{0} 中的实时保护已暂时暂停。准备好后请恢复保护。</value>
+  </data>
+  <data name="Sec.Essentials.AvStateUnconfirmed" xml:space="preserve">
+    <value>无法确认杀毒软件状态</value>
+  </data>
+  <data name="Sec.Essentials.AvDefenderSettingsUnreadable" xml:space="preserve">
+    <value>Windows 安全中心报告 Microsoft Defender 已开启，但无法在此电脑上读取其设置。</value>
+  </data>
+  <data name="Sec.Essentials.AvNoneNote" xml:space="preserve">
+    <value>请打开“Windows 安全中心”&gt;“病毒和威胁防护”并重新开启 Microsoft Defender，或安装其他杀毒软件。</value>
+  </data>
+  <data name="Sec.Essentials.AvInventoryIncomplete" xml:space="preserve">
+    <value>不完整（部分注册信息无法读取）</value>
+  </data>
+  <data name="Sec.Essentials.AvWhy" xml:space="preserve">
+    <value>具备实时保护的杀毒软件会在恶意软件到达时即刻拦截，防止其运行。</value>
+  </data>
+  <data name="Sec.Essentials.FirewallWhy" xml:space="preserve">
+    <value>防火墙可阻止网络上的其他设备连接到此电脑上的程序。</value>
+  </data>
+  <data name="Sec.Essentials.FirewallOffNote" xml:space="preserve">
+    <value>除非有其他安全软件管理防火墙，否则请在“Windows 安全中心”&gt;“防火墙和网络保护”中将其重新开启。</value>
+  </data>
+  <data name="Sec.Essentials.WindowsSecurityFirewall" xml:space="preserve">
+    <value>Windows 安全中心（防火墙和网络保护）</value>
+  </data>
+  <data name="Sec.Encrypt.FeatureNotAvailable" xml:space="preserve">
+    <value>此版本的 Windows 不提供自动设备加密功能。</value>
+  </data>
+  <data name="Sec.Encrypt.WindowsToGo" xml:space="preserve">
+    <value>Windows 正在从可移动驱动器（Windows To Go）运行，设备加密不支持该模式。</value>
+  </data>
+  <data name="Sec.Encrypt.TpmNotUsable" xml:space="preserve">
+    <value>安全芯片（TPM）尚未准备好供 Windows 使用。请在固件设置的 Security 选项卡中将其开启或清除，然后重启。</value>
+  </data>
+  <data name="Sec.Encrypt.WinReNotConfigured" xml:space="preserve">
+    <value>Windows 恢复环境已关闭。门店可以帮您重新开启。</value>
+  </data>
+  <data name="Sec.LinuxSsh.PermitRootLogin.Why" xml:space="preserve">
+    <value>禁止通过 SSH 使用密码登录 root 账户，同时在已配置的情况下仍允许使用密钥进行管理。</value>
+  </data>
+  <data name="Sec.LinuxSsh.PermitRootLogin.How" xml:space="preserve">
+    <value>将 &apos;PermitRootLogin prohibit-password&apos; 写入 {0}，并在 SSH 服务运行时重新加载该服务。</value>
+  </data>
+  <data name="Sec.LinuxSsh.PermitRootLogin.Done" xml:space="preserve">
+    <value>已限制 SSH root 登录（PermitRootLogin prohibit-password）。</value>
+  </data>
+  <data name="Sec.LinuxSsh.PermitEmptyPasswords.Why" xml:space="preserve">
+    <value>阻止通过 SSH 登录未设置密码的账户。</value>
+  </data>
+  <data name="Sec.LinuxSsh.PermitEmptyPasswords.How" xml:space="preserve">
+    <value>将 &apos;PermitEmptyPasswords no&apos; 写入 {0}，并在 SSH 服务运行时重新加载该服务。</value>
+  </data>
+  <data name="Sec.LinuxSsh.PermitEmptyPasswords.Done" xml:space="preserve">
+    <value>已禁用 SSH 空密码登录（PermitEmptyPasswords no）。</value>
+  </data>
+  <data name="Sec.LinuxSsh.X11Forwarding.Why" xml:space="preserve">
+    <value>关闭通过 SSH 的 X11 显示转发，以减少远程会话的攻击面。</value>
+  </data>
+  <data name="Sec.LinuxSsh.X11Forwarding.How" xml:space="preserve">
+    <value>将 &apos;X11Forwarding no&apos; 写入 {0}，并在 SSH 服务运行时重新加载该服务。</value>
+  </data>
+  <data name="Sec.LinuxSsh.X11Forwarding.Done" xml:space="preserve">
+    <value>已禁用 SSH X11 转发（X11Forwarding no）。</value>
+  </data>
+  <data name="Sec.LinuxSysctl.Aslr.Why" xml:space="preserve">
+    <value>随机化程序和库的内存布局，使内存破坏类攻击更难得逞。</value>
+  </data>
+  <data name="Sec.LinuxSysctl.Aslr.How" xml:space="preserve">
+    <value>立即设置 kernel.randomize_va_space = 2，并将其保存到 /etc/sysctl.d/99-rpcd-hardening.conf。</value>
+  </data>
+  <data name="Sec.LinuxSysctl.Aslr.Done" xml:space="preserve">
+    <value>已启用完整 ASLR（kernel.randomize_va_space = 2）。</value>
+  </data>
+  <data name="Sec.LinuxSysctl.KptrRestrict.Why" xml:space="preserve">
+    <value>防止无特权程序从 /proc 读取内核内存地址。</value>
+  </data>
+  <data name="Sec.LinuxSysctl.KptrRestrict.How" xml:space="preserve">
+    <value>立即设置 kernel.kptr_restrict = 1，并将其保存到 /etc/sysctl.d/99-rpcd-hardening.conf。</value>
+  </data>
+  <data name="Sec.LinuxSysctl.KptrRestrict.Done" xml:space="preserve">
+    <value>已限制内核指针暴露（kernel.kptr_restrict = 1）。</value>
+  </data>
+  <data name="Sec.LinuxSysctl.DmesgRestrict.Why" xml:space="preserve">
+    <value>仅限特权账户读取内核环形缓冲区（dmesg）。</value>
+  </data>
+  <data name="Sec.LinuxSysctl.DmesgRestrict.How" xml:space="preserve">
+    <value>立即设置 kernel.dmesg_restrict = 1，并将其保存到 /etc/sysctl.d/99-rpcd-hardening.conf。</value>
+  </data>
+  <data name="Sec.LinuxSysctl.DmesgRestrict.Done" xml:space="preserve">
+    <value>已限制内核日志访问（kernel.dmesg_restrict = 1）。</value>
+  </data>
+  <data name="Sec.LinuxSysctl.PtraceScope.Why" xml:space="preserve">
+    <value>防止任意进程附加到其他用户进程并检查其内存。</value>
+  </data>
+  <data name="Sec.LinuxSysctl.PtraceScope.How" xml:space="preserve">
+    <value>立即设置 kernel.yama.ptrace_scope = 1，并将其保存到 /etc/sysctl.d/99-rpcd-hardening.conf。</value>
+  </data>
+  <data name="Sec.LinuxSysctl.PtraceScope.Done" xml:space="preserve">
+    <value>已限制进程跟踪（kernel.yama.ptrace_scope = 1）。</value>
+  </data>
+  <data name="Sec.LinuxSysctl.ProtectedHardlinks.Why" xml:space="preserve">
+    <value>阻止用户为自己不拥有或无法读写的其他文件创建硬链接。</value>
+  </data>
+  <data name="Sec.LinuxSysctl.ProtectedHardlinks.How" xml:space="preserve">
+    <value>立即设置 fs.protected_hardlinks = 1，并将其保存到 /etc/sysctl.d/99-rpcd-hardening.conf。</value>
+  </data>
+  <data name="Sec.LinuxSysctl.ProtectedHardlinks.Done" xml:space="preserve">
+    <value>已启用受保护硬链接（fs.protected_hardlinks = 1）。</value>
+  </data>
+  <data name="Sec.LinuxSysctl.ProtectedSymlinks.Why" xml:space="preserve">
+    <value>阻止在 /tmp 等全局可写粘滞目录中跟随不受信任的符号链接。</value>
+  </data>
+  <data name="Sec.LinuxSysctl.ProtectedSymlinks.How" xml:space="preserve">
+    <value>立即设置 fs.protected_symlinks = 1，并将其保存到 /etc/sysctl.d/99-rpcd-hardening.conf。</value>
+  </data>
+  <data name="Sec.LinuxSysctl.ProtectedSymlinks.Done" xml:space="preserve">
+    <value>已启用受保护符号链接（fs.protected_symlinks = 1）。</value>
+  </data>
+  <data name="Sec.LinuxSysctl.SuidDumpable.Why" xml:space="preserve">
+    <value>防止特权（setuid）程序生成核心转储文件，以免将敏感内存数据泄露到磁盘。</value>
+  </data>
+  <data name="Sec.LinuxSysctl.SuidDumpable.How" xml:space="preserve">
+    <value>立即设置 fs.suid_dumpable = 0，并将其保存到 /etc/sysctl.d/99-rpcd-hardening.conf。</value>
+  </data>
+  <data name="Sec.LinuxSysctl.SuidDumpable.Done" xml:space="preserve">
+    <value>已禁用 SUID 核心转储（fs.suid_dumpable = 0）。</value>
+  </data>
+  <data name="Sec.LinuxSysctl.TcpSyncookies.Why" xml:space="preserve">
+    <value>保护 TCP 协议栈免受 SYN 洪水拒绝服务攻击。</value>
+  </data>
+  <data name="Sec.LinuxSysctl.TcpSyncookies.How" xml:space="preserve">
+    <value>立即设置 net.ipv4.tcp_syncookies = 1，并将其保存到 /etc/sysctl.d/99-rpcd-hardening.conf。</value>
+  </data>
+  <data name="Sec.LinuxSysctl.TcpSyncookies.Done" xml:space="preserve">
+    <value>已启用 TCP SYN 洪水防护（net.ipv4.tcp_syncookies = 1）。</value>
+  </data>
+  <data name="Sec.LinuxSysctl.RpFilter.Why" xml:space="preserve">
+    <value>丢弃源 IP 地址伪造且与路由表不匹配的入站数据包。</value>
+  </data>
+  <data name="Sec.LinuxSysctl.RpFilter.How" xml:space="preserve">
+    <value>立即设置 net.ipv4.conf.all.rp_filter = 1 和 net.ipv4.conf.default.rp_filter = 1，并将其保存到 /etc/sysctl.d/99-rpcd-hardening.conf。</value>
+  </data>
+  <data name="Sec.LinuxSysctl.RpFilter.Done" xml:space="preserve">
+    <value>已启用反向路径过滤（rp_filter = 1）。</value>
+  </data>
+  <data name="Sec.LinuxSysctl.Ipv4AcceptRedirects.Why" xml:space="preserve">
+    <value>防止本地网络中不受信任的设备通过 ICMP 重定向篡改此计算机的 IPv4 路由表。</value>
+  </data>
+  <data name="Sec.LinuxSysctl.Ipv4AcceptRedirects.How" xml:space="preserve">
+    <value>立即设置 net.ipv4.conf.all.accept_redirects = 0 和 net.ipv4.conf.default.accept_redirects = 0，并将其保存到 /etc/sysctl.d/99-rpcd-hardening.conf。</value>
+  </data>
+  <data name="Sec.LinuxSysctl.Ipv4SendRedirects.Why" xml:space="preserve">
+    <value>阻止此工作站发送 IPv4 ICMP 路由重定向（仅专用路由器需要）。</value>
+  </data>
+  <data name="Sec.LinuxSysctl.Ipv4SendRedirects.How" xml:space="preserve">
+    <value>立即设置 net.ipv4.conf.all.send_redirects = 0 和 net.ipv4.conf.default.send_redirects = 0，并将其保存到 /etc/sysctl.d/99-rpcd-hardening.conf。</value>
+  </data>
+  <data name="Sec.LinuxSysctl.Ipv4Forward.Why" xml:space="preserve">
+    <value>防止此工作站在网络接口之间转发 IPv4 流量。</value>
+  </data>
+  <data name="Sec.LinuxSysctl.Ipv4Forward.How" xml:space="preserve">
+    <value>立即设置 net.ipv4.ip_forward = 0，并将其保存到 /etc/sysctl.d/99-rpcd-hardening.conf。</value>
+  </data>
+  <data name="Sec.LinuxSysctl.Ipv4Forward.Done" xml:space="preserve">
+    <value>已禁用 IPv4 数据包转发（net.ipv4.ip_forward = 0）。</value>
+  </data>
+  <data name="Sec.LinuxSysctl.Ipv6AcceptRedirects.Why" xml:space="preserve">
+    <value>防止本地网络中不受信任的设备通过 ICMP 重定向篡改此计算机的 IPv6 路由表。</value>
+  </data>
+  <data name="Sec.LinuxSysctl.Ipv6AcceptRedirects.How" xml:space="preserve">
+    <value>立即设置 net.ipv6.conf.all.accept_redirects = 0 和 net.ipv6.conf.default.accept_redirects = 0，并将其保存到 /etc/sysctl.d/99-rpcd-hardening.conf。</value>
+  </data>
+  <data name="Sec.LinuxSysctl.Ipv4SourceRoute.Why" xml:space="preserve">
+    <value>阻止可绕过网络路由控制的传统源路由 IPv4 数据包。</value>
+  </data>
+  <data name="Sec.LinuxSysctl.Ipv4SourceRoute.How" xml:space="preserve">
+    <value>立即设置 net.ipv4.conf.all.accept_source_route = 0 和 net.ipv4.conf.default.accept_source_route = 0，并将其保存到 /etc/sysctl.d/99-rpcd-hardening.conf。</value>
+  </data>
+  <data name="Sec.LinuxSysctl.ErrNotAvailable" xml:space="preserve">
+    <value>此计算机上没有内核设置 &apos;{0}&apos;（{1} 不存在）。</value>
+  </data>
+  <data name="Sec.LinuxSysctl.ErrReadBackMismatch" xml:space="preserve">
+    <value>内核将 &apos;{0}&apos; 保持为 &apos;{1}&apos;，而不是 &apos;{2}&apos;。</value>
+  </data>
+  <data name="Sec.Audit.ExplainPassed" xml:space="preserve">
+    <value>此设置符合推荐值。</value>
+  </data>
+  <data name="Sec.Audit.ExplainWarning" xml:space="preserve">
+    <value>此设置与推荐值不同。风险较低，但建议考虑更改。</value>
+  </data>
+  <data name="Sec.Audit.ExplainFailed" xml:space="preserve">
+    <value>此设置与推荐值不同，会削弱此电脑的安全性。建议考虑更改。</value>
+  </data>
+  <data name="Sec.Audit.ExplainNeedsAdmin" xml:space="preserve">
+    <value>检查此设置需要管理员权限，但本次审计没有该权限。</value>
+  </data>
+  <data name="Sec.Audit.ExplainNotChecked" xml:space="preserve">
+    <value>无法在此电脑上检查此设置。</value>
+  </data>
+  <data name="Sec.Audit.NoResults" xml:space="preserve">
+    <value>审计已完成，但未返回任何结果。</value>
+  </data>
+  <data name="Sec.Audit.SkippedHowOne" xml:space="preserve">
+    <value>要包含此项，请更新此电脑上的 Agent 并重新开始审计。</value>
+  </data>
+  <data name="Sec.Audit.SkippedHowMany" xml:space="preserve">
+    <value>要包含这些项，请更新此电脑上的 Agent 并重新开始审计。</value>
+  </data>
+  <data name="Sec.Audit.ToolMissing" xml:space="preserve">
+    <value>未找到安全审计工具。请重新安装应用。</value>
+  </data>
+  <data name="Sec.Audit.PowerShellMissing" xml:space="preserve">
+    <value>此电脑上没有 Windows PowerShell，因此无法运行安全审计。</value>
+  </data>
+  <data name="Sec.Audit.TimedOut" xml:space="preserve">
+    <value>安全审计用时超过 {0}，已停止。请稍后重试。</value>
+  </data>
+  <data name="Sec.Audit.ProgressAdmin" xml:space="preserve">
+    <value>正在以管理员权限审计安全设置…</value>
+  </data>
+  <data name="Sec.Clock.RightWithoutSync" xml:space="preserve">
+    <value>Windows 自上次启动以来尚未同步时钟，但当前时间准确。</value>
+  </data>
+  <data name="Sec.Clock.NotSynchronized" xml:space="preserve">
+    <value>Windows 报告时钟未同步。</value>
+  </data>
+  <data name="Sec.Clock.LastPhaseOffset" xml:space="preserve">
+    <value>上次报告的相位偏移：{0:+0.000;-0.000;0.000} 秒</value>
+  </data>
+  <data name="Sec.Clock.OffsetTooLarge" xml:space="preserve">
+    <value>时钟偏差为 {0:0.#} 秒（超过 60 秒可能会导致 HTTPS、两步验证和登录失效）。</value>
+  </data>
+  <data name="Sec.Asr.Drivers" xml:space="preserve">
+    <value>阻止滥用存在漏洞的已签名驱动程序</value>
+  </data>
+  <data name="Sec.Asr.ObfuscatedScripts" xml:space="preserve">
+    <value>阻止隐藏其行为的（混淆）脚本</value>
+  </data>
+  <data name="Sec.Asr.OfficeChildProcess" xml:space="preserve">
+    <value>阻止 Office 应用启动其他程序</value>
+  </data>
+  <data name="Sec.Asr.EmailWebmail" xml:space="preserve">
+    <value>阻止电子邮件附件和网页邮件中的程序</value>
+  </data>
+  <data name="Sec.Pua.Why" xml:space="preserve">
+    <value>Microsoft Defender 可以拦截广告软件、浏览器劫持程序以及免费下载中捆绑的垃圾软件。</value>
+  </data>
+  <data name="Sec.Pua.Note" xml:space="preserve">
+    <value>某些下载助手和工具栏可能会被阻止；您可以在“Windows 安全中心”&gt;“保护历史记录”中允许它们。</value>
+  </data>
+  <data name="Sec.NetworkProtection.Why" xml:space="preserve">
+    <value>网络保护可阻止所有应用（不仅是 Edge）连接到已知的钓鱼网站和恶意软件网站。</value>
+  </data>
+  <data name="Sec.NetworkProtection.How" xml:space="preserve">
+    <value>开启 Microsoft Defender 网络保护。</value>
+  </data>
+  <data name="Sec.NetworkProtection.Note" xml:space="preserve">
+    <value>被 Microsoft 评定为危险的网站将在所有浏览器和应用中被阻止。</value>
+  </data>
+  <data name="Sec.CloudProtection.How" xml:space="preserve">
+    <value>开启 Microsoft Defender 云提供的保护（高级 MAPS 报告）。</value>
+  </data>
+  <data name="Sec.CloudProtection.Note" xml:space="preserve">
+    <value>如果篡改防护已开启，Windows 可能需要您在本地的“Windows 安全中心”&gt;“病毒和威胁防护”&gt;“管理设置”中手动开启此项。</value>
+  </data>
+  <data name="Sec.AsrRules.Why" xml:space="preserve">
+    <value>攻击面减少规则可阻止最常见的恶意软件入侵途径：启动程序的 Office 宏、伪装脚本、电子邮件附件和密码窃取。Windows 不会自动开启这些规则。</value>
+  </data>
+  <data name="Sec.AsrRules.Note" xml:space="preserve">
+    <value>极少数情况下可能会阻止某个 Office 加载项或旧脚本工具；发生这种情况时，Windows 安全中心会显示通知。</value>
+  </data>
+  <data name="Sec.Llmnr.Why" xml:space="preserve">
+    <value>LLMNR 是一种在本地网络上按名称查找电脑的旧方式。在公共 Wi-Fi 上，攻击者可能会应答这些查询并窃取您的登录凭据。</value>
+  </data>
+  <data name="Sec.AutoRun.Why" xml:space="preserve">
+    <value>插入 U 盘或光盘时，Windows 可能会自动启动程序，这是恶意软件传播的途径之一。</value>
+  </data>
+  <data name="Sec.GuestLogons.Why" xml:space="preserve">
+    <value>来宾登录允许此电脑无需密码即可打开共享文件夹。同一网络中的攻击者可以伪装成该共享文件夹，并向此电脑发送有害文件。</value>
+  </data>
+  <data name="Sec.GuestLogons.Note" xml:space="preserve">
+    <value>仅允许来宾访问的旧网络驱动器（NAS）在您为其设置密码之前将无法打开。因此默认未勾选此项。</value>
+  </data>
+  <data name="Sec.NoLmHash.Why" xml:space="preserve">
+    <value>较旧的 LAN Manager（LM）密码哈希强度较低，一旦被窃取很快就会被破解。</value>
+  </data>
+  <data name="Sec.SmbPlaintext.Why" xml:space="preserve">
+    <value>向第三方文件服务器发送未加密的密码会使网络上的任何人都能读取您的登录密码。</value>
+  </data>
+  <data name="Sec.SmbPlaintext.How" xml:space="preserve">
+    <value>在 Lanman Workstation 客户端上设置 EnablePlainTextPassword = 0。</value>
+  </data>
+  <data name="Sec.PrintNightmareInstall.Why" xml:space="preserve">
+    <value>允许非管理员从网络打印服务器静默安装打印机驱动程序会使电脑面临 PrintNightmare（CVE-2021-34527）风险。</value>
+  </data>
+  <data name="Sec.PrintNightmareInstall.How" xml:space="preserve">
+    <value>设置 PointAndPrint NoWarningNoElevationOnInstall = 0，使安装新的网络打印机驱动程序时显示安全提示。</value>
+  </data>
+  <data name="Sec.PrintNightmareUpdate.Why" xml:space="preserve">
+    <value>允许在没有提示的情况下静默更新打印机驱动程序会使电脑面临 PrintNightmare（CVE-2021-34527）风险。</value>
+  </data>
+  <data name="Sec.PrintNightmareUpdate.How" xml:space="preserve">
+    <value>设置 PointAndPrint UpdatePromptSettings = 0，使更新网络打印机驱动程序时显示安全提示。</value>
+  </data>
+  <data name="Sec.FirewallDomain.Why" xml:space="preserve">
+    <value>连接到域网络时，Windows 防火墙可阻止不需要的网络流量。</value>
+  </data>
+  <data name="Sec.FirewallDomain.How" xml:space="preserve">
+    <value>为域配置文件开启 Windows 防火墙（EnableFirewall = 1）。</value>
+  </data>
+  <data name="Sec.FirewallDomainInbound.Why" xml:space="preserve">
+    <value>阻止未经请求的入站连接可防止域网络中的其他设备访问此电脑上的服务。</value>
+  </data>
+  <data name="Sec.FirewallPrivate.Why" xml:space="preserve">
+    <value>Windows 防火墙可在家庭和专用网络上保护此电脑免受未经请求的连接。</value>
+  </data>
+  <data name="Sec.FirewallPrivate.How" xml:space="preserve">
+    <value>为专用配置文件开启 Windows 防火墙（EnableFirewall = 1）。</value>
+  </data>
+  <data name="Sec.FirewallPrivateInbound.Why" xml:space="preserve">
+    <value>阻止未经请求的入站连接可防止家庭网络中的其他设备在未经允许的情况下访问此电脑上的服务。</value>
+  </data>
+  <data name="Sec.FirewallPublic.Why" xml:space="preserve">
+    <value>在公共 Wi-Fi 和不受信任的网络上，Windows 防火墙至关重要。</value>
+  </data>
+  <data name="Sec.FirewallPublic.How" xml:space="preserve">
+    <value>为公用配置文件开启 Windows 防火墙（EnableFirewall = 1）。</value>
+  </data>
+  <data name="Sec.FirewallPublicInbound.Why" xml:space="preserve">
+    <value>阻止未经请求的入站连接可防止公共 Wi-Fi 上的陌生人连接到此电脑。</value>
+  </data>
+  <data name="Sec.Vbs.Why" xml:space="preserve">
+    <value>基于虚拟化的安全可将敏感的 Windows 安全功能隔离在受硬件保护的内存区域中。</value>
+  </data>
+  <data name="Sec.Vbs.How" xml:space="preserve">
+    <value>设置 DeviceGuard EnableVirtualizationBasedSecurity = 1。重启电脑后生效。</value>
+  </data>
+  <data name="Sec.Hvci.Note" xml:space="preserve">
+    <value>需要重启电脑。如果安装了较旧的未签名或不兼容驱动程序，Windows 可能会保持内存完整性关闭，直到更新该驱动程序。</value>
+  </data>
+  <data name="Sec.AccountLockout.Why" xml:space="preserve">
+    <value>在多次输错密码后短暂锁定账户，可阻止暴力破解登录尝试。</value>
+  </data>
+  <data name="Sec.AccountLockout.How" xml:space="preserve">
+    <value>将 Windows 账户锁定阈值设为 10 次无效登录尝试（net accounts /lockoutthreshold:10）。</value>
+  </data>
+  <data name="Sec.AccountLockout.Note" xml:space="preserve">
+    <value>连续输入 10 次错误密码后，账户将暂时锁定，之后您才能重试。</value>
+  </data>
+  <data name="Sec.ReversibleEncryption.Why" xml:space="preserve">
+    <value>使用可逆加密存储密码的风险几乎与明文存储密码一样高。</value>
+  </data>
+  <data name="Sec.SmbV1.Why" xml:space="preserve">
+    <value>SMBv1 是一个已有 30 年历史的文件共享协议，曾被 WannaCry 等勒索软件利用。</value>
+  </data>
+  <data name="Sec.SmbV1.Note" xml:space="preserve">
+    <value>需要重启电脑才能完成移除 SMBv1。仅支持 SMBv1 的非常老旧的 NAS 设备或打印机将无法再连接。</value>
+  </data>
 </root>

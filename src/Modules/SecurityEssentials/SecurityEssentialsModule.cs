@@ -1,5 +1,6 @@
 using System.Globalization;
 using RemotePCDiagnostics.Core.Areas;
+using RemotePCDiagnostics.Core.Localization;
 
 namespace RemotePCDiagnostics.Core.Security;
 
@@ -42,7 +43,7 @@ public sealed class SecurityEssentialsModule(ISecurityEssentialsSource source, I
         _ => DriveProtection.Unknown,
     };
 
-    public const string FirmwareHint = "Restart and open the firmware (BIOS/UEFI) setup, usually with F2, F10, F12 or Del at the maker's logo, then set Secure Boot to Enabled on the Security or Boot tab.";
+    public static string FirmwareHint => CoreText.L("Sec.Essentials.FirmwareHint");
 
     /// <summary>Windows' BitLocker Drive Encryption control panel (Turn on BitLocker, back up the recovery key, resume).</summary>
     public const string BitLockerPanelUri = Optimizations.MemoryCommandAllowlist.BitLockerPanelUri;
@@ -55,18 +56,18 @@ public sealed class SecurityEssentialsModule(ISecurityEssentialsSource source, I
     /// </summary>
     public static string? EncryptionBlocker(SecurityFacts f)
     {
-        if (f.Tpm is { Present: false }) return "This PC has no working security chip (TPM). Turn on the firmware TPM (AMD fTPM or Intel PTT) in the firmware setup.";
-        if (f.IsLegacy) return f.IsHome ? "This PC starts in legacy BIOS mode, which can't use Device encryption."
-            : global::RemotePCDiagnostics.Core.Localization.CoreText.L("Encrypt.LegacyBios");
+        if (f.Tpm is { Present: false }) return CoreText.L("Sec.Essentials.EncryptNoTpm");
+        if (f.IsLegacy) return f.IsHome ? CoreText.L("Sec.Essentials.EncryptLegacyBiosHome")
+            : CoreText.L("Encrypt.LegacyBios");
         var reasons = f.AutoEncryptionReasons;
         if (!f.IsHome)
             return reasons?.Contains(AutoEncryptionReason.TpmNotUsable) == true || f.Tpm?.ReadyForStorage == false
                 ? DeviceEncryptionSupport.Explain(AutoEncryptionReason.TpmNotUsable) : null;
-        if (f.SecureBoot == false) return "Secure Boot is off, so Windows can't tie encryption to the security chip. " + FirmwareHint;
+        if (f.SecureBoot == false) return CoreText.L("Sec.Essentials.EncryptSecureBootOff", FirmwareHint);
         if (reasons is { Count: > 0 })
-            return "Windows won't turn on Device encryption on this PC. " + string.Join(" ", reasons.Select(DeviceEncryptionSupport.Explain));
+            return CoreText.L("Sec.Essentials.EncryptAutoBlocked", string.Join(" ", reasons.Select(DeviceEncryptionSupport.Explain)));
         if (reasons is null && f.Tpm is { } t && !t.Pcr7BindingPossible)
-            return global::RemotePCDiagnostics.Core.Localization.CoreText.L("Encrypt.SecureBootLinkNeedsAgent");
+            return CoreText.L("Encrypt.SecureBootLinkNeedsAgent");
         return null;
     }
 
@@ -113,7 +114,7 @@ public sealed class SecurityEssentialsModule(ISecurityEssentialsSource source, I
         {
             true => "PC clock is synchronized",
             false when clock.RightWithoutSync => global::RemotePCDiagnostics.Core.Localization.CoreText.L("WinMaint.ClockWithinFewSeconds"),
-            false when clock.PhaseOffsetSeconds is { } off && Math.Abs(off) >= 60 => $"PC clock is off by {Math.Abs(off):0.#} s",
+            false when clock.PhaseOffsetSeconds is { } off && Math.Abs(off) >= 60 => CoreText.L("Sec.Essentials.ClockOffBy", Math.Abs(off)),
             false => "PC clock is not synchronized",
             _ => "PC clock sync status unknown",
         };
@@ -127,7 +128,7 @@ public sealed class SecurityEssentialsModule(ISecurityEssentialsSource source, I
         };
         if (!string.IsNullOrWhiteSpace(clock.Source))
             rows.Add(Row(AreaLevel.Neutral, "Time source", clock.Source));
-        rows.Add(Means("An inaccurate clock breaks HTTPS certificates, Windows Update, 2FA codes, and sign-in."));
+        rows.Add(Means(CoreText.L("Sec.Essentials.ClockWhy")));
         var actions = clock.Synchronized == false && !clock.RightWithoutSync
             ? new List<AreaAction> { new(RemediationKind.SyncSystemClock, "Sync clock now") }
             : null;
@@ -141,10 +142,10 @@ public sealed class SecurityEssentialsModule(ISecurityEssentialsSource source, I
     {
         var (level, headline, impact) = f.SecureBoot switch
         {
-            true => (AreaLevel.Ok, "Secure Boot is on", "Only trusted, signed startup software can load before Windows."),
+            true => (AreaLevel.Ok, "Secure Boot is on", CoreText.L("Sec.Essentials.SecureBootOnWhy")),
             false => (AreaLevel.Warning, "Secure Boot is off", f.IsHome ? "Malware that loads before Windows (a bootkit) isn't blocked, and Device encryption can't be turned on." : "Malware that loads before Windows (a bootkit) isn't blocked."),
-            null when f.IsLegacy => (AreaLevel.Warning, "Legacy BIOS mode", "This PC starts in legacy BIOS mode, so Secure Boot isn't available."),
-            _ => (AreaLevel.Neutral, "Secure Boot not reported", "Windows didn't report a Secure Boot state on this PC."),
+            null when f.IsLegacy => (AreaLevel.Warning, "Legacy BIOS mode", CoreText.L("Sec.Essentials.SecureBootLegacyWhy")),
+            _ => (AreaLevel.Neutral, "Secure Boot not reported", CoreText.L("Sec.Essentials.SecureBootUnknownWhy")),
         };
         var rows = new List<AreaRow>
         {
@@ -179,7 +180,7 @@ public sealed class SecurityEssentialsModule(ISecurityEssentialsSource source, I
         var status = sbs.UefiCa2023Status?.Trim();
         return sbs.WindowsUefiCa2023Capable switch
         {
-            2 => (AreaLevel.Ok, string.IsNullOrEmpty(status) ? "Updated (2023 CA & boot manager)" : $"{status} (2023 CA & boot manager)"),
+            2 => (AreaLevel.Ok, string.IsNullOrEmpty(status) ? CoreText.L("Sec.Essentials.SecureBoot2023Updated") : $"{status} (2023 CA & boot manager)"),
             1 => (AreaLevel.Neutral, string.IsNullOrEmpty(status) ? "2023 CA in firmware (boot manager pending)" : $"{status} (2023 CA in firmware)"),
             0 => (AreaLevel.Neutral, string.IsNullOrEmpty(status) ? "Not yet in firmware" : $"{status} (not yet in firmware)"),
             _ => string.IsNullOrEmpty(status)
@@ -202,10 +203,10 @@ public sealed class SecurityEssentialsModule(ISecurityEssentialsSource source, I
             if (tpm.ReadyForStorage is { } ready) rows.Add(Row(ready ? AreaLevel.Ok : AreaLevel.Warning, "Ready to protect keys", ready ? "Yes" : "No"));
             if (tpm.Manufacturer is { Length: > 0 } m) rows.Add(Row(AreaLevel.Neutral, "Maker", m));
         }
-        rows.Add(Means("The TPM keeps encryption keys and Windows Hello sign-in safe, even if someone takes the drive out."));
+        rows.Add(Means(CoreText.L("Sec.Essentials.TpmWhy")));
         return new("tpm", "Security chip (TPM)", level, headline, tpm.Present ? tpm.Manufacturer ?? "" : "", Cols, rows,
-            Note: !tpm.Present ? "Windows 11 and Device encryption need a TPM 2.0. Most PCs from 2016 on have one built into the processor; turn on AMD fTPM or Intel PTT in the firmware setup."
-                : !tpm.IsVersion2 ? "This is an older TPM 1.2. Windows 11 and Device encryption need TPM 2.0." : null);
+            Note: !tpm.Present ? CoreText.L("Sec.Essentials.TpmMissingNote")
+                : !tpm.IsVersion2 ? CoreText.L("Sec.Essentials.Tpm12Note") : null);
     }
 
     private static AreaCard EncryptionCard(SecurityFacts f)
@@ -233,8 +234,8 @@ public sealed class SecurityEssentialsModule(ISecurityEssentialsSource source, I
             }),
             Row(AreaLevel.Neutral, "Windows edition", f.IsHome ? "Home (Device encryption)" : f.Edition is { } ed ? $"{ed} (BitLocker)" : "Not reported"),
             Means(prot == DriveProtection.NotProtected
-                ? "If this PC is lost or stolen, anyone who removes the drive can read your files."
-                : "Files on this drive can't be read if the drive is removed from the PC."),
+                ? CoreText.L("Sec.Essentials.EncryptOffWhy")
+                : CoreText.L("Sec.Essentials.EncryptOnWhy")),
         };
         if (prot == DriveProtection.NotProtected)
         {
@@ -260,17 +261,15 @@ public sealed class SecurityEssentialsModule(ISecurityEssentialsSource source, I
     {
         if (f.IsHome)
         {
-            if (blocker is null) return "Turn on Device encryption in Settings > Privacy & security > Device encryption. The recovery key is saved to your Microsoft account.";
+            if (blocker is null) return CoreText.L("Sec.Essentials.EncryptTurnOnHome");
             return reasons is { Count: > 0 } && reasons.All(DeviceEncryptionSupport.OnlyBlocksAutomatic)
                 ? blocker + " Windows Pro could still turn on BitLocker by hand on this PC."
                 : blocker;
         }
         if (blocker is not null) return blocker;
-        const string turnOn = "Open BitLocker and choose Turn on BitLocker. Someone at the PC accepts the administrator prompt, and Windows asks where to save "
-            + "the recovery key (Microsoft account, a file or a printout). Keep it somewhere safe, away from the PC.";
+        var turnOn = CoreText.L("Sec.Essentials.EncryptTurnOnBitLocker");
         return reasons is { Count: > 0 }
-            ? "Windows won't encrypt this PC on its own, but that doesn't stop BitLocker. Why not on its own: "
-              + string.Join(" ", reasons.Select(DeviceEncryptionSupport.Explain)) + " " + turnOn
+            ? CoreText.L("Sec.Essentials.EncryptBitLockerAutoNote", string.Join(" ", reasons.Select(DeviceEncryptionSupport.Explain)), turnOn)
             : turnOn;
     }
 
@@ -291,22 +290,22 @@ public sealed class SecurityEssentialsModule(ISecurityEssentialsSource source, I
         {
             level = AreaLevel.Warning;
             headline = totalActive == 2 ? "Two antivirus programs are fighting" : $"{totalActive} antivirus programs are active";
-            note = "Running more than one real-time antivirus at the same time slows disk and browser activity and can cause conflicts. Keep one active and uninstall or disable the extra one.";
+            note = CoreText.L("Sec.Essentials.AvMultipleNote");
         }
         else if (f.DefenderActive)
         {
             var rtpOff = f.RealTimeProtection == false;
             level = rtpOff ? AreaLevel.Error : f.TamperProtection == false ? AreaLevel.Warning : AreaLevel.Ok;
-            headline = rtpOff ? "Real-time protection is off" : f.TamperProtection == false ? "Tamper Protection is off" : "Microsoft Defender is protecting this PC";
+            headline = rtpOff ? "Real-time protection is off" : f.TamperProtection == false ? "Tamper Protection is off" : CoreText.L("Sec.Essentials.AvDefenderProtecting");
             if (rtpOff)
             {
-                note = "Turn on Real-time protection in Windows Security > Virus & threat protection > Manage settings.";
-                actions = [OpenSettings("Open Windows Security", "windowsdefender://threatsettings", "Windows Security (Virus & threat protection settings)")];
+                note = CoreText.L("Sec.Essentials.AvTurnOnRtp");
+                actions = [OpenSettings("Open Windows Security", "windowsdefender://threatsettings", CoreText.L("Sec.Essentials.WindowsSecurityThreatSettings"))];
             }
             else if (f.TamperProtection == false)
             {
-                note = "Windows blocks apps and remote tools from changing Tamper Protection. Ask the person at this PC to open Windows Security > Virus & threat protection > Manage settings and switch Tamper Protection on, so malware can't switch Defender off.";
-                actions = [OpenSettings("Open Windows Security", "windowsdefender://threatsettings", "Windows Security (Virus & threat protection settings)")];
+                note = CoreText.L("Sec.Essentials.AvTamperOffNote");
+                actions = [OpenSettings("Open Windows Security", "windowsdefender://threatsettings", CoreText.L("Sec.Essentials.WindowsSecurityThreatSettings"))];
             }
         }
         else if (activeThirdParty.Count == 1)
@@ -316,7 +315,7 @@ public sealed class SecurityEssentialsModule(ISecurityEssentialsSource source, I
             {
                 level = AreaLevel.Warning;
                 headline = $"{active.Name} virus definitions are out of date";
-                note = $"Open {active.Name} and update its virus definitions so it recognizes current threats.";
+                note = CoreText.L("Sec.Essentials.AvUpdateDefinitions", active.Name);
             }
             else
             {
@@ -336,19 +335,19 @@ public sealed class SecurityEssentialsModule(ISecurityEssentialsSource source, I
                 headline = confirmedDisabled.State == AntivirusProductState.Expired
                     ? $"{confirmedDisabled.Name} has expired"
                     : $"{confirmedDisabled.Name} is turned off";
-                note = "Open Windows Security > Virus & threat protection and turn Microsoft Defender back on, or renew/enable your antivirus.";
-                actions = [OpenSettings("Open Windows Security", "windowsdefender://threat", "Windows Security (Virus & threat protection)")];
+                note = CoreText.L("Sec.Essentials.AvDisabledNote");
+                actions = [OpenSettings("Open Windows Security", "windowsdefender://threat", CoreText.L("Sec.Essentials.WindowsSecurityThreat"))];
             }
             else if (confirmedSnoozed is not null)
             {
                 level = AreaLevel.Warning;
                 headline = $"{confirmedSnoozed.Name} is snoozed";
-                note = $"Real-time protection in {confirmedSnoozed.Name} is temporarily paused. Resume it when ready.";
+                note = CoreText.L("Sec.Essentials.AvSnoozedNote", confirmedSnoozed.Name);
             }
             else if (unconfirmed.Count > 0)
             {
                 level = AreaLevel.Neutral;
-                headline = "Antivirus state could not be confirmed";
+                headline = CoreText.L("Sec.Essentials.AvStateUnconfirmed");
                 note = $"Registered antivirus ({string.Join(", ", unconfirmed.Select(p => p.Name))}) was found, but Windows Security Center did not confirm whether real-time protection is on.";
             }
             else if (f.DefenderMode is null && products.Any(p => p.IsDefender && p.State == AntivirusProductState.On))
@@ -356,15 +355,15 @@ public sealed class SecurityEssentialsModule(ISecurityEssentialsSource source, I
                 // Windows Security Center says Defender is on, but Defender's own status couldn't be read (its WMI namespace isn't
                 // there): trust Security Center rather than report no antivirus.
                 level = AreaLevel.Ok;
-                headline = "Microsoft Defender is protecting this PC";
-                note = "Windows Security reports Microsoft Defender on. Its settings couldn't be read on this PC.";
+                headline = CoreText.L("Sec.Essentials.AvDefenderProtecting");
+                note = CoreText.L("Sec.Essentials.AvDefenderSettingsUnreadable");
             }
             else if (f.AntivirusInventoryStatus == AntivirusInventoryStatus.Ok || f.DefenderMode is not null)
             {
                 level = AreaLevel.Error;
                 headline = "No active antivirus";
-                note = "Open Windows Security > Virus & threat protection and turn Microsoft Defender back on, or install another antivirus.";
-                actions = [OpenSettings("Open Windows Security", "windowsdefender://threat", "Windows Security (Virus & threat protection)")];
+                note = CoreText.L("Sec.Essentials.AvNoneNote");
+                actions = [OpenSettings("Open Windows Security", "windowsdefender://threat", CoreText.L("Sec.Essentials.WindowsSecurityThreat"))];
             }
             else
             {
@@ -391,10 +390,10 @@ public sealed class SecurityEssentialsModule(ISecurityEssentialsSource source, I
             rows.Add(Row(pLevel, $"Product · {p.Name}", p.FormatState()));
         }
         if (f.AntivirusInventoryStatus == AntivirusInventoryStatus.Incomplete)
-            rows.Add(Row(AreaLevel.Neutral, "Security Center inventory", "Incomplete (some registrations could not be read)"));
+            rows.Add(Row(AreaLevel.Neutral, "Security Center inventory", CoreText.L("Sec.Essentials.AvInventoryIncomplete")));
         if (f.DefenderActive && f.RealTimeProtection is { } rtp) rows.Add(Row(rtp ? AreaLevel.Ok : AreaLevel.Error, "Real-time protection", rtp ? "On" : "Off"));
         if (f.DefenderActive && f.TamperProtection is { } tp) rows.Add(Row(tp ? AreaLevel.Ok : AreaLevel.Warning, "Tamper Protection", tp ? "On" : "Off"));
-        rows.Add(Means("Antivirus with real-time protection blocks malware as it arrives, before it can run."));
+        rows.Add(Means(CoreText.L("Sec.Essentials.AvWhy")));
         return new("antivirus", "Antivirus", level, headline, "", Cols, rows, Note: note, Actions: actions);
     }
 
@@ -405,10 +404,10 @@ public sealed class SecurityEssentialsModule(ISecurityEssentialsSource source, I
         var off = f.Firewall.Where(kv => !kv.Value).Select(kv => kv.Key).ToList();
         var level = off.Count == 0 ? AreaLevel.Ok : off.Any(p => p.Equals("Public", StringComparison.OrdinalIgnoreCase)) ? AreaLevel.Error : AreaLevel.Warning;
         var rows = f.Firewall.Select(kv => Row(kv.Value ? AreaLevel.Ok : AreaLevel.Warning, $"{kv.Key} networks", kv.Value ? "On" : "Off")).ToList();
-        rows.Add(Means("The firewall stops other devices on the network from connecting to programs on this PC."));
+        rows.Add(Means(CoreText.L("Sec.Essentials.FirewallWhy")));
         return new("firewall", "Windows Firewall", level, off.Count == 0 ? "Firewall is on" : $"Firewall is off for {string.Join(" and ", off.Select(p => p.ToLowerInvariant()))} networks", "", Cols, rows,
-            Note: off.Count > 0 ? "Turn it back on in Windows Security > Firewall & network protection, unless another security product manages the firewall." : null,
-            Actions: off.Count > 0 ? [OpenSettings("Open Firewall settings", "windowsdefender://network", "Windows Security (Firewall & network protection)")] : null);
+            Note: off.Count > 0 ? CoreText.L("Sec.Essentials.FirewallOffNote") : null,
+            Actions: off.Count > 0 ? [OpenSettings("Open Firewall settings", "windowsdefender://network", CoreText.L("Sec.Essentials.WindowsSecurityFirewall"))] : null);
     }
 
     private static AreaCard DefenderSettingCard(SecurityFacts f, string id, string key, int? value, string onText, string offText)

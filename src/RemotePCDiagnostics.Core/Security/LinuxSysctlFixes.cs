@@ -19,115 +19,112 @@ public static class LinuxSysctlFixes
 {
     public const string PersistenceFile = "/etc/sysctl.d/99-rpcd-hardening.conf";
 
-    public static readonly IReadOnlyList<LinuxSysctlFix> All =
+    public static IReadOnlyList<LinuxSysctlFix> All =>
     [
         new("LNX-2001", "kernel.randomize_va_space", "Enable full ASLR",
             "Address Space Layout Randomization (kernel.randomize_va_space)",
-            "Randomizes memory layout for programs and libraries so memory-corruption exploits are much harder to pull off.",
-            "Sets kernel.randomize_va_space = 2 immediately and saves it in /etc/sysctl.d/99-rpcd-hardening.conf.",
-            "Enabled full ASLR (kernel.randomize_va_space = 2).",
+            Localization.CoreText.L("Sec.LinuxSysctl.Aslr.Why"),
+            Localization.CoreText.L("Sec.LinuxSysctl.Aslr.How"),
+            Localization.CoreText.L("Sec.LinuxSysctl.Aslr.Done"),
             [("kernel.randomize_va_space", "2")]),
 
         new("LNX-2002", "kernel.kptr_restrict", "Hide kernel pointers",
             "Hide kernel pointers (kernel.kptr_restrict)",
-            "Prevents unprivileged programs from reading kernel memory addresses from /proc.",
-            "Sets kernel.kptr_restrict = 1 immediately and saves it in /etc/sysctl.d/99-rpcd-hardening.conf.",
-            "Restricted kernel pointer exposure (kernel.kptr_restrict = 1).",
+            Localization.CoreText.L("Sec.LinuxSysctl.KptrRestrict.Why"),
+            Localization.CoreText.L("Sec.LinuxSysctl.KptrRestrict.How"),
+            Localization.CoreText.L("Sec.LinuxSysctl.KptrRestrict.Done"),
             [("kernel.kptr_restrict", "1")]),
 
         new("LNX-2003", "kernel.dmesg_restrict", "Restrict kernel log",
             "Restrict kernel log access (kernel.dmesg_restrict)",
-            "Limits reading the kernel ring buffer (dmesg) to privileged accounts.",
-            "Sets kernel.dmesg_restrict = 1 immediately and saves it in /etc/sysctl.d/99-rpcd-hardening.conf.",
-            "Restricted kernel log access (kernel.dmesg_restrict = 1).",
+            Localization.CoreText.L("Sec.LinuxSysctl.DmesgRestrict.Why"),
+            Localization.CoreText.L("Sec.LinuxSysctl.DmesgRestrict.How"),
+            Localization.CoreText.L("Sec.LinuxSysctl.DmesgRestrict.Done"),
             [("kernel.dmesg_restrict", "1")]),
 
         new("LNX-2004", "kernel.yama.ptrace_scope", "Restrict ptrace",
             "Restrict process tracing (kernel.yama.ptrace_scope)",
-            "Prevents arbitrary processes from attaching to and inspecting the memory of other user processes.",
-            "Sets kernel.yama.ptrace_scope = 1 immediately and saves it in /etc/sysctl.d/99-rpcd-hardening.conf.",
-            "Restricted process tracing (kernel.yama.ptrace_scope = 1).",
+            Localization.CoreText.L("Sec.LinuxSysctl.PtraceScope.Why"),
+            Localization.CoreText.L("Sec.LinuxSysctl.PtraceScope.How"),
+            Localization.CoreText.L("Sec.LinuxSysctl.PtraceScope.Done"),
             [("kernel.yama.ptrace_scope", "1")]),
 
         new("LNX-2005", "fs.protected_hardlinks", "Protect hardlinks",
             "Protected hardlinks (fs.protected_hardlinks)",
-            "Blocks users from creating hardlinks to files they do not own or cannot read/write.",
-            "Sets fs.protected_hardlinks = 1 immediately and saves it in /etc/sysctl.d/99-rpcd-hardening.conf.",
-            "Enabled protected hardlinks (fs.protected_hardlinks = 1).",
+            Localization.CoreText.L("Sec.LinuxSysctl.ProtectedHardlinks.Why"),
+            Localization.CoreText.L("Sec.LinuxSysctl.ProtectedHardlinks.How"),
+            Localization.CoreText.L("Sec.LinuxSysctl.ProtectedHardlinks.Done"),
             [("fs.protected_hardlinks", "1")]),
 
         new("LNX-2006", "fs.protected_symlinks", "Protect symlinks",
             "Protected symlinks (fs.protected_symlinks)",
-            "Blocks following untrusted symlinks inside world-writable sticky directories like /tmp.",
-            "Sets fs.protected_symlinks = 1 immediately and saves it in /etc/sysctl.d/99-rpcd-hardening.conf.",
-            "Enabled protected symlinks (fs.protected_symlinks = 1).",
+            Localization.CoreText.L("Sec.LinuxSysctl.ProtectedSymlinks.Why"),
+            Localization.CoreText.L("Sec.LinuxSysctl.ProtectedSymlinks.How"),
+            Localization.CoreText.L("Sec.LinuxSysctl.ProtectedSymlinks.Done"),
             [("fs.protected_symlinks", "1")]),
 
         new("LNX-2007", "fs.suid_dumpable", "Disable SUID core dumps",
             "Disable SUID core dumps (fs.suid_dumpable)",
-            "Prevents privileged (setuid) programs from writing core dumps that could leak sensitive memory to disk.",
-            "Sets fs.suid_dumpable = 0 immediately and saves it in /etc/sysctl.d/99-rpcd-hardening.conf.",
-            "Disabled SUID core dumps (fs.suid_dumpable = 0).",
+            Localization.CoreText.L("Sec.LinuxSysctl.SuidDumpable.Why"),
+            Localization.CoreText.L("Sec.LinuxSysctl.SuidDumpable.How"),
+            Localization.CoreText.L("Sec.LinuxSysctl.SuidDumpable.Done"),
             [("fs.suid_dumpable", "0")]),
 
         new("LNX-3001", "net.ipv4.tcp_syncookies", "Enable SYN cookies",
             "TCP SYN flood protection (net.ipv4.tcp_syncookies)",
-            "Protects the TCP stack from SYN flood denial-of-service attacks.",
-            "Sets net.ipv4.tcp_syncookies = 1 immediately and saves it in /etc/sysctl.d/99-rpcd-hardening.conf.",
-            "Enabled TCP SYN flood protection (net.ipv4.tcp_syncookies = 1).",
+            Localization.CoreText.L("Sec.LinuxSysctl.TcpSyncookies.Why"),
+            Localization.CoreText.L("Sec.LinuxSysctl.TcpSyncookies.How"),
+            Localization.CoreText.L("Sec.LinuxSysctl.TcpSyncookies.Done"),
             [("net.ipv4.tcp_syncookies", "1")]),
 
         new("LNX-3002", "net.ipv4.conf.all.rp_filter", "Enable RP filtering",
             "Reverse path filtering (net.ipv4.conf.all.rp_filter)",
-            "Drops incoming packets with spoofed source IP addresses that don't match the routing table.",
-            "Sets net.ipv4.conf.all.rp_filter = 1 and net.ipv4.conf.default.rp_filter = 1 immediately and saves them in /etc/sysctl.d/99-rpcd-hardening.conf.",
-            "Enabled reverse path filtering (rp_filter = 1).",
+            Localization.CoreText.L("Sec.LinuxSysctl.RpFilter.Why"),
+            Localization.CoreText.L("Sec.LinuxSysctl.RpFilter.How"),
+            Localization.CoreText.L("Sec.LinuxSysctl.RpFilter.Done"),
             [("net.ipv4.conf.all.rp_filter", "1"), ("net.ipv4.conf.default.rp_filter", "1")]),
 
         new("LNX-3003", "net.ipv4.conf.all.accept_redirects", "Ignore IPv4 redirects",
             "Ignore IPv4 ICMP redirects (net.ipv4.conf.all.accept_redirects)",
-            "Prevents untrusted devices on the local network from altering this computer's IPv4 routing table via ICMP redirects.",
-            "Sets net.ipv4.conf.all.accept_redirects = 0 and net.ipv4.conf.default.accept_redirects = 0 immediately and saves them in /etc/sysctl.d/99-rpcd-hardening.conf.",
+            Localization.CoreText.L("Sec.LinuxSysctl.Ipv4AcceptRedirects.Why"),
+            Localization.CoreText.L("Sec.LinuxSysctl.Ipv4AcceptRedirects.How"),
             "Disabled accepting IPv4 ICMP redirects.",
             [("net.ipv4.conf.all.accept_redirects", "0"), ("net.ipv4.conf.default.accept_redirects", "0")]),
 
         new("LNX-3004", "net.ipv4.conf.all.send_redirects", "Disable redirect sending",
             "Disable IPv4 ICMP redirect sending (net.ipv4.conf.all.send_redirects)",
-            "Stops this workstation from sending IPv4 ICMP routing redirects (only needed on dedicated routers).",
-            "Sets net.ipv4.conf.all.send_redirects = 0 and net.ipv4.conf.default.send_redirects = 0 immediately and saves them in /etc/sysctl.d/99-rpcd-hardening.conf.",
+            Localization.CoreText.L("Sec.LinuxSysctl.Ipv4SendRedirects.Why"),
+            Localization.CoreText.L("Sec.LinuxSysctl.Ipv4SendRedirects.How"),
             "Disabled sending IPv4 ICMP redirects.",
             [("net.ipv4.conf.all.send_redirects", "0"), ("net.ipv4.conf.default.send_redirects", "0")]),
 
         new("LNX-3005", "net.ipv4.ip_forward", "Disable IPv4 forwarding",
             "IPv4 packet forwarding disabled (net.ipv4.ip_forward)",
-            "Prevents this workstation from forwarding IPv4 traffic between network interfaces.",
-            "Sets net.ipv4.ip_forward = 0 immediately and saves it in /etc/sysctl.d/99-rpcd-hardening.conf.",
-            "Disabled IPv4 packet forwarding (net.ipv4.ip_forward = 0).",
+            Localization.CoreText.L("Sec.LinuxSysctl.Ipv4Forward.Why"),
+            Localization.CoreText.L("Sec.LinuxSysctl.Ipv4Forward.How"),
+            Localization.CoreText.L("Sec.LinuxSysctl.Ipv4Forward.Done"),
             [("net.ipv4.ip_forward", "0")]),
 
         new("LNX-3006", "net.ipv6.conf.all.accept_redirects", "Ignore IPv6 redirects",
             "Ignore IPv6 ICMP redirects (net.ipv6.conf.all.accept_redirects)",
-            "Prevents untrusted devices on the local network from altering this computer's IPv6 routing table via ICMP redirects.",
-            "Sets net.ipv6.conf.all.accept_redirects = 0 and net.ipv6.conf.default.accept_redirects = 0 immediately and saves them in /etc/sysctl.d/99-rpcd-hardening.conf.",
+            Localization.CoreText.L("Sec.LinuxSysctl.Ipv6AcceptRedirects.Why"),
+            Localization.CoreText.L("Sec.LinuxSysctl.Ipv6AcceptRedirects.How"),
             "Disabled accepting IPv6 ICMP redirects.",
             [("net.ipv6.conf.all.accept_redirects", "0"), ("net.ipv6.conf.default.accept_redirects", "0")]),
 
         new("LNX-3007", "net.ipv4.conf.all.accept_source_route", "Ignore source routing",
             "Ignore IPv4 source-routed packets (net.ipv4.conf.all.accept_source_route)",
-            "Blocks legacy source-routed IPv4 packets that can bypass network routing controls.",
-            "Sets net.ipv4.conf.all.accept_source_route = 0 and net.ipv4.conf.default.accept_source_route = 0 immediately and saves them in /etc/sysctl.d/99-rpcd-hardening.conf.",
+            Localization.CoreText.L("Sec.LinuxSysctl.Ipv4SourceRoute.Why"),
+            Localization.CoreText.L("Sec.LinuxSysctl.Ipv4SourceRoute.How"),
             "Disabled accepting IPv4 source-routed packets.",
             [("net.ipv4.conf.all.accept_source_route", "0"), ("net.ipv4.conf.default.accept_source_route", "0")]),
     ];
 
-    private static readonly Dictionary<string, LinuxSysctlFix> ByKey = All.ToDictionary(f => f.Key, StringComparer.Ordinal);
-    private static readonly Dictionary<string, LinuxSysctlFix> ByFindingId = All.ToDictionary(f => f.FindingId, StringComparer.OrdinalIgnoreCase);
-
     public static LinuxSysctlFix? Find(string? key) =>
-        string.IsNullOrWhiteSpace(key) ? null : ByKey.GetValueOrDefault(key.Trim());
+        string.IsNullOrWhiteSpace(key) ? null : All.FirstOrDefault(f => string.Equals(f.Key, key.Trim(), StringComparison.Ordinal));
 
     public static LinuxSysctlFix? FindByFindingId(string? findingId) =>
-        string.IsNullOrWhiteSpace(findingId) ? null : ByFindingId.GetValueOrDefault(findingId.Trim());
+        string.IsNullOrWhiteSpace(findingId) ? null : All.FirstOrDefault(f => string.Equals(f.FindingId, findingId.Trim(), StringComparison.OrdinalIgnoreCase));
 
     /// <summary>Converts a sysctl key like <c>fs.suid_dumpable</c> to <c>/proc/sys/fs/suid_dumpable</c>.</summary>
     public static string ProcSysPath(string sysctlName, string? root = null)
@@ -143,11 +140,11 @@ public static class LinuxSysctlFixes
         {
             var procPath = ProcSysPath(name, root);
             if (!File.Exists(procPath))
-                return (false, $"Kernel setting '{name}' is not available on this computer ({procPath} does not exist).");
+                return (false, Localization.CoreText.L("Sec.LinuxSysctl.ErrNotAvailable", name, procPath));
             File.WriteAllText(procPath, value + "\n");
             var readBack = File.ReadAllText(procPath).Trim();
             if (!string.Equals(readBack, value, StringComparison.Ordinal))
-                return (false, $"The kernel kept '{name}' as '{readBack}' instead of '{value}'.");
+                return (false, Localization.CoreText.L("Sec.LinuxSysctl.ErrReadBackMismatch", name, readBack, value));
         }
 
         var confPath = string.IsNullOrEmpty(root)

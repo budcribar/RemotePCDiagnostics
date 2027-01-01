@@ -47,10 +47,10 @@ public sealed class SecurityAuditModule : OnDemandModuleBase, IHardwareGatedModu
     public static readonly string RelativeFolder = Path.Combine("tools", "HardeningKitty");
     public const string ManifestFile = "HardeningKitty.psd1";
 
-    public const string ToolMissingMessage = "The security audit tool wasn't found. Please reinstall the app.";
-    public const string PowerShellMissingMessage = "Windows PowerShell isn't available on this PC, so the security audit can't run.";
+    public static string ToolMissingMessage => Localization.CoreText.L("Sec.Audit.ToolMissing");
+    public static string PowerShellMissingMessage => Localization.CoreText.L("Sec.Audit.PowerShellMissing");
     public new const string CancelledMessage = "The security audit was cancelled.";
-    public const string FailedMessage = "The security audit couldn't finish on this PC. Please try again.";
+    public static string FailedMessage => Localization.CoreText.L("Summary.SecurityAuditFailed");
     /// <summary>The finding list HardeningKitty audits against by default (its lists folder), read for the skipped checks' categories.</summary>
     public const string DefaultFindingList = "finding_list_0x6d69636b_machine.csv";
 
@@ -275,7 +275,7 @@ public sealed class SecurityAuditModule : OnDemandModuleBase, IHardwareGatedModu
             var head = pr.StdOut.Length > 2048 ? pr.StdOut[..2048] : pr.StdOut;
             Log($"SecurityAudit: exit={pr.ExitCode} timedOut={pr.TimedOut} inAgent={inAgent} ms={sw.ElapsedMilliseconds} stdout_len={pr.StdOut.Length} stderr=\"{pr.StdErr.Trim()}\" stdout_head=\"{head.Replace("\r", "").Replace("\n", " ")}\"");
             if (pr.TimedOut)
-                return Result(DiagnosticStatus.Error, $"The security audit took longer than {FormatDuration(Timeout)} and was stopped. Please try again later.", null);
+                return Result(DiagnosticStatus.Error, Localization.CoreText.L("Sec.Audit.TimedOut", FormatDuration(Timeout)), null);
 
             if (run.ReportCsv is not { } csv)
             {
@@ -323,7 +323,7 @@ public sealed class SecurityAuditModule : OnDemandModuleBase, IHardwareGatedModu
         var bridge = _o.ElevatedBridge;
         if (bridge is null) return null;
         if (!bridge.IsConnected) return null;
-        progress?.Report("Auditing security settings with administrator rights…");
+        progress?.Report(Localization.CoreText.L("Sec.Audit.ProgressAdmin"));
         Log($"SecurityAudit: running in the Agent, timeout={Timeout}");
         try
         {

@@ -4013,4 +4013,445 @@ Undoing needs administrator approval. Run --undo-all again and choose Yes when W
   <data name="Wsl.ShutdownConfirm" xml:space="preserve">
     <value>Shut down Linux on this PC (WSL)? This closes everything running in it, including Docker, and unsaved work is lost. Claude or Codex tasks that use it stop until it starts again.</value>
   </data>
+  <data name="Sec.Essentials.FirmwareHint" xml:space="preserve">
+    <value>Restart and open the firmware (BIOS/UEFI) setup, usually with F2, F10, F12 or Del at the maker&apos;s logo, then set Secure Boot to Enabled on the Security or Boot tab.</value>
+  </data>
+  <data name="Sec.Essentials.EncryptNoTpm" xml:space="preserve">
+    <value>This PC has no working security chip (TPM). Turn on the firmware TPM (AMD fTPM or Intel PTT) in the firmware setup.</value>
+  </data>
+  <data name="Sec.Essentials.EncryptLegacyBiosHome" xml:space="preserve">
+    <value>This PC starts in legacy BIOS mode, which can&apos;t use Device encryption.</value>
+  </data>
+  <data name="Sec.Essentials.EncryptSecureBootOff" xml:space="preserve">
+    <value>Secure Boot is off, so Windows can&apos;t tie encryption to the security chip. {0}</value>
+  </data>
+  <data name="Sec.Essentials.EncryptAutoBlocked" xml:space="preserve">
+    <value>Windows won&apos;t turn on Device encryption on this PC. {0}</value>
+  </data>
+  <data name="Sec.Essentials.ClockOffBy" xml:space="preserve">
+    <value>PC clock is off by {0:0.#} s</value>
+  </data>
+  <data name="Sec.Essentials.ClockWhy" xml:space="preserve">
+    <value>An inaccurate clock breaks HTTPS certificates, Windows Update, 2FA codes, and sign-in.</value>
+  </data>
+  <data name="Sec.Essentials.SecureBootOnWhy" xml:space="preserve">
+    <value>Only trusted, signed startup software can load before Windows.</value>
+  </data>
+  <data name="Sec.Essentials.SecureBootLegacyWhy" xml:space="preserve">
+    <value>This PC starts in legacy BIOS mode, so Secure Boot isn&apos;t available.</value>
+  </data>
+  <data name="Sec.Essentials.SecureBootUnknownWhy" xml:space="preserve">
+    <value>Windows didn&apos;t report a Secure Boot state on this PC.</value>
+  </data>
+  <data name="Sec.Essentials.SecureBoot2023Updated" xml:space="preserve">
+    <value>Updated (2023 CA &amp; boot manager)</value>
+  </data>
+  <data name="Sec.Essentials.TpmWhy" xml:space="preserve">
+    <value>The TPM keeps encryption keys and Windows Hello sign-in safe, even if someone takes the drive out.</value>
+  </data>
+  <data name="Sec.Essentials.TpmMissingNote" xml:space="preserve">
+    <value>Windows 11 and Device encryption need a TPM 2.0. Most PCs from 2016 on have one built into the processor; turn on AMD fTPM or Intel PTT in the firmware setup.</value>
+  </data>
+  <data name="Sec.Essentials.Tpm12Note" xml:space="preserve">
+    <value>This is an older TPM 1.2. Windows 11 and Device encryption need TPM 2.0.</value>
+  </data>
+  <data name="Sec.Essentials.EncryptOffWhy" xml:space="preserve">
+    <value>If this PC is lost or stolen, anyone who removes the drive can read your files.</value>
+  </data>
+  <data name="Sec.Essentials.EncryptOnWhy" xml:space="preserve">
+    <value>Files on this drive can&apos;t be read if the drive is removed from the PC.</value>
+  </data>
+  <data name="Sec.Essentials.EncryptTurnOnHome" xml:space="preserve">
+    <value>Turn on Device encryption in Settings &gt; Privacy &amp; security &gt; Device encryption. The recovery key is saved to your Microsoft account.</value>
+  </data>
+  <data name="Sec.Essentials.EncryptTurnOnBitLocker" xml:space="preserve">
+    <value>Open BitLocker and choose Turn on BitLocker. Someone at the PC accepts the administrator prompt, and Windows asks where to save the recovery key (Microsoft account, a file or a printout). Keep it somewhere safe, away from the PC.</value>
+  </data>
+  <data name="Sec.Essentials.EncryptBitLockerAutoNote" xml:space="preserve">
+    <value>Windows won&apos;t encrypt this PC on its own, but that doesn&apos;t stop BitLocker. Why not on its own: {0} {1}</value>
+  </data>
+  <data name="Sec.Essentials.AvMultipleNote" xml:space="preserve">
+    <value>Running more than one real-time antivirus at the same time slows disk and browser activity and can cause conflicts. Keep one active and uninstall or disable the extra one.</value>
+  </data>
+  <data name="Sec.Essentials.AvDefenderProtecting" xml:space="preserve">
+    <value>Microsoft Defender is protecting this PC</value>
+  </data>
+  <data name="Sec.Essentials.AvTurnOnRtp" xml:space="preserve">
+    <value>Turn on Real-time protection in Windows Security &gt; Virus &amp; threat protection &gt; Manage settings.</value>
+  </data>
+  <data name="Sec.Essentials.WindowsSecurityThreatSettings" xml:space="preserve">
+    <value>Windows Security (Virus &amp; threat protection settings)</value>
+  </data>
+  <data name="Sec.Essentials.AvTamperOffNote" xml:space="preserve">
+    <value>Windows blocks apps and remote tools from changing Tamper Protection. Ask the person at this PC to open Windows Security &gt; Virus &amp; threat protection &gt; Manage settings and switch Tamper Protection on, so malware can&apos;t switch Defender off.</value>
+  </data>
+  <data name="Sec.Essentials.AvUpdateDefinitions" xml:space="preserve">
+    <value>Open {0} and update its virus definitions so it recognizes current threats.</value>
+  </data>
+  <data name="Sec.Essentials.AvDisabledNote" xml:space="preserve">
+    <value>Open Windows Security &gt; Virus &amp; threat protection and turn Microsoft Defender back on, or renew/enable your antivirus.</value>
+  </data>
+  <data name="Sec.Essentials.WindowsSecurityThreat" xml:space="preserve">
+    <value>Windows Security (Virus &amp; threat protection)</value>
+  </data>
+  <data name="Sec.Essentials.AvSnoozedNote" xml:space="preserve">
+    <value>Real-time protection in {0} is temporarily paused. Resume it when ready.</value>
+  </data>
+  <data name="Sec.Essentials.AvStateUnconfirmed" xml:space="preserve">
+    <value>Antivirus state could not be confirmed</value>
+  </data>
+  <data name="Sec.Essentials.AvDefenderSettingsUnreadable" xml:space="preserve">
+    <value>Windows Security reports Microsoft Defender on. Its settings couldn&apos;t be read on this PC.</value>
+  </data>
+  <data name="Sec.Essentials.AvNoneNote" xml:space="preserve">
+    <value>Open Windows Security &gt; Virus &amp; threat protection and turn Microsoft Defender back on, or install another antivirus.</value>
+  </data>
+  <data name="Sec.Essentials.AvInventoryIncomplete" xml:space="preserve">
+    <value>Incomplete (some registrations could not be read)</value>
+  </data>
+  <data name="Sec.Essentials.AvWhy" xml:space="preserve">
+    <value>Antivirus with real-time protection blocks malware as it arrives, before it can run.</value>
+  </data>
+  <data name="Sec.Essentials.FirewallWhy" xml:space="preserve">
+    <value>The firewall stops other devices on the network from connecting to programs on this PC.</value>
+  </data>
+  <data name="Sec.Essentials.FirewallOffNote" xml:space="preserve">
+    <value>Turn it back on in Windows Security &gt; Firewall &amp; network protection, unless another security product manages the firewall.</value>
+  </data>
+  <data name="Sec.Essentials.WindowsSecurityFirewall" xml:space="preserve">
+    <value>Windows Security (Firewall &amp; network protection)</value>
+  </data>
+  <data name="Sec.Encrypt.FeatureNotAvailable" xml:space="preserve">
+    <value>This copy of Windows doesn&apos;t offer automatic Device encryption.</value>
+  </data>
+  <data name="Sec.Encrypt.WindowsToGo" xml:space="preserve">
+    <value>Windows is running from a removable drive (Windows To Go), which Device encryption doesn&apos;t support.</value>
+  </data>
+  <data name="Sec.Encrypt.TpmNotUsable" xml:space="preserve">
+    <value>The security chip (TPM) isn&apos;t ready for Windows to use. Turn it on, or clear it, in the firmware setup&apos;s Security tab, then restart.</value>
+  </data>
+  <data name="Sec.Encrypt.WinReNotConfigured" xml:space="preserve">
+    <value>Windows Recovery Environment is turned off. The shop can turn it back on.</value>
+  </data>
+  <data name="Sec.LinuxSsh.PermitRootLogin.Why" xml:space="preserve">
+    <value>Stops password-based root logins over SSH while still allowing key-based administration if configured.</value>
+  </data>
+  <data name="Sec.LinuxSsh.PermitRootLogin.How" xml:space="preserve">
+    <value>Writes &apos;PermitRootLogin prohibit-password&apos; to {0} and reloads the SSH service if running.</value>
+  </data>
+  <data name="Sec.LinuxSsh.PermitRootLogin.Done" xml:space="preserve">
+    <value>Restricted SSH root login (PermitRootLogin prohibit-password).</value>
+  </data>
+  <data name="Sec.LinuxSsh.PermitEmptyPasswords.Why" xml:space="preserve">
+    <value>Blocks SSH login to accounts that have no password set.</value>
+  </data>
+  <data name="Sec.LinuxSsh.PermitEmptyPasswords.How" xml:space="preserve">
+    <value>Writes &apos;PermitEmptyPasswords no&apos; to {0} and reloads the SSH service if running.</value>
+  </data>
+  <data name="Sec.LinuxSsh.PermitEmptyPasswords.Done" xml:space="preserve">
+    <value>Disabled empty SSH passwords (PermitEmptyPasswords no).</value>
+  </data>
+  <data name="Sec.LinuxSsh.X11Forwarding.Why" xml:space="preserve">
+    <value>Turns off X11 display forwarding over SSH to reduce attack surface on remote sessions.</value>
+  </data>
+  <data name="Sec.LinuxSsh.X11Forwarding.How" xml:space="preserve">
+    <value>Writes &apos;X11Forwarding no&apos; to {0} and reloads the SSH service if running.</value>
+  </data>
+  <data name="Sec.LinuxSsh.X11Forwarding.Done" xml:space="preserve">
+    <value>Disabled SSH X11 forwarding (X11Forwarding no).</value>
+  </data>
+  <data name="Sec.LinuxSysctl.Aslr.Why" xml:space="preserve">
+    <value>Randomizes memory layout for programs and libraries so memory-corruption exploits are much harder to pull off.</value>
+  </data>
+  <data name="Sec.LinuxSysctl.Aslr.How" xml:space="preserve">
+    <value>Sets kernel.randomize_va_space = 2 immediately and saves it in /etc/sysctl.d/99-rpcd-hardening.conf.</value>
+  </data>
+  <data name="Sec.LinuxSysctl.Aslr.Done" xml:space="preserve">
+    <value>Enabled full ASLR (kernel.randomize_va_space = 2).</value>
+  </data>
+  <data name="Sec.LinuxSysctl.KptrRestrict.Why" xml:space="preserve">
+    <value>Prevents unprivileged programs from reading kernel memory addresses from /proc.</value>
+  </data>
+  <data name="Sec.LinuxSysctl.KptrRestrict.How" xml:space="preserve">
+    <value>Sets kernel.kptr_restrict = 1 immediately and saves it in /etc/sysctl.d/99-rpcd-hardening.conf.</value>
+  </data>
+  <data name="Sec.LinuxSysctl.KptrRestrict.Done" xml:space="preserve">
+    <value>Restricted kernel pointer exposure (kernel.kptr_restrict = 1).</value>
+  </data>
+  <data name="Sec.LinuxSysctl.DmesgRestrict.Why" xml:space="preserve">
+    <value>Limits reading the kernel ring buffer (dmesg) to privileged accounts.</value>
+  </data>
+  <data name="Sec.LinuxSysctl.DmesgRestrict.How" xml:space="preserve">
+    <value>Sets kernel.dmesg_restrict = 1 immediately and saves it in /etc/sysctl.d/99-rpcd-hardening.conf.</value>
+  </data>
+  <data name="Sec.LinuxSysctl.DmesgRestrict.Done" xml:space="preserve">
+    <value>Restricted kernel log access (kernel.dmesg_restrict = 1).</value>
+  </data>
+  <data name="Sec.LinuxSysctl.PtraceScope.Why" xml:space="preserve">
+    <value>Prevents arbitrary processes from attaching to and inspecting the memory of other user processes.</value>
+  </data>
+  <data name="Sec.LinuxSysctl.PtraceScope.How" xml:space="preserve">
+    <value>Sets kernel.yama.ptrace_scope = 1 immediately and saves it in /etc/sysctl.d/99-rpcd-hardening.conf.</value>
+  </data>
+  <data name="Sec.LinuxSysctl.PtraceScope.Done" xml:space="preserve">
+    <value>Restricted process tracing (kernel.yama.ptrace_scope = 1).</value>
+  </data>
+  <data name="Sec.LinuxSysctl.ProtectedHardlinks.Why" xml:space="preserve">
+    <value>Blocks users from creating hardlinks to files they do not own or cannot read/write.</value>
+  </data>
+  <data name="Sec.LinuxSysctl.ProtectedHardlinks.How" xml:space="preserve">
+    <value>Sets fs.protected_hardlinks = 1 immediately and saves it in /etc/sysctl.d/99-rpcd-hardening.conf.</value>
+  </data>
+  <data name="Sec.LinuxSysctl.ProtectedHardlinks.Done" xml:space="preserve">
+    <value>Enabled protected hardlinks (fs.protected_hardlinks = 1).</value>
+  </data>
+  <data name="Sec.LinuxSysctl.ProtectedSymlinks.Why" xml:space="preserve">
+    <value>Blocks following untrusted symlinks inside world-writable sticky directories like /tmp.</value>
+  </data>
+  <data name="Sec.LinuxSysctl.ProtectedSymlinks.How" xml:space="preserve">
+    <value>Sets fs.protected_symlinks = 1 immediately and saves it in /etc/sysctl.d/99-rpcd-hardening.conf.</value>
+  </data>
+  <data name="Sec.LinuxSysctl.ProtectedSymlinks.Done" xml:space="preserve">
+    <value>Enabled protected symlinks (fs.protected_symlinks = 1).</value>
+  </data>
+  <data name="Sec.LinuxSysctl.SuidDumpable.Why" xml:space="preserve">
+    <value>Prevents privileged (setuid) programs from writing core dumps that could leak sensitive memory to disk.</value>
+  </data>
+  <data name="Sec.LinuxSysctl.SuidDumpable.How" xml:space="preserve">
+    <value>Sets fs.suid_dumpable = 0 immediately and saves it in /etc/sysctl.d/99-rpcd-hardening.conf.</value>
+  </data>
+  <data name="Sec.LinuxSysctl.SuidDumpable.Done" xml:space="preserve">
+    <value>Disabled SUID core dumps (fs.suid_dumpable = 0).</value>
+  </data>
+  <data name="Sec.LinuxSysctl.TcpSyncookies.Why" xml:space="preserve">
+    <value>Protects the TCP stack from SYN flood denial-of-service attacks.</value>
+  </data>
+  <data name="Sec.LinuxSysctl.TcpSyncookies.How" xml:space="preserve">
+    <value>Sets net.ipv4.tcp_syncookies = 1 immediately and saves it in /etc/sysctl.d/99-rpcd-hardening.conf.</value>
+  </data>
+  <data name="Sec.LinuxSysctl.TcpSyncookies.Done" xml:space="preserve">
+    <value>Enabled TCP SYN flood protection (net.ipv4.tcp_syncookies = 1).</value>
+  </data>
+  <data name="Sec.LinuxSysctl.RpFilter.Why" xml:space="preserve">
+    <value>Drops incoming packets with spoofed source IP addresses that don&apos;t match the routing table.</value>
+  </data>
+  <data name="Sec.LinuxSysctl.RpFilter.How" xml:space="preserve">
+    <value>Sets net.ipv4.conf.all.rp_filter = 1 and net.ipv4.conf.default.rp_filter = 1 immediately and saves them in /etc/sysctl.d/99-rpcd-hardening.conf.</value>
+  </data>
+  <data name="Sec.LinuxSysctl.RpFilter.Done" xml:space="preserve">
+    <value>Enabled reverse path filtering (rp_filter = 1).</value>
+  </data>
+  <data name="Sec.LinuxSysctl.Ipv4AcceptRedirects.Why" xml:space="preserve">
+    <value>Prevents untrusted devices on the local network from altering this computer&apos;s IPv4 routing table via ICMP redirects.</value>
+  </data>
+  <data name="Sec.LinuxSysctl.Ipv4AcceptRedirects.How" xml:space="preserve">
+    <value>Sets net.ipv4.conf.all.accept_redirects = 0 and net.ipv4.conf.default.accept_redirects = 0 immediately and saves them in /etc/sysctl.d/99-rpcd-hardening.conf.</value>
+  </data>
+  <data name="Sec.LinuxSysctl.Ipv4SendRedirects.Why" xml:space="preserve">
+    <value>Stops this workstation from sending IPv4 ICMP routing redirects (only needed on dedicated routers).</value>
+  </data>
+  <data name="Sec.LinuxSysctl.Ipv4SendRedirects.How" xml:space="preserve">
+    <value>Sets net.ipv4.conf.all.send_redirects = 0 and net.ipv4.conf.default.send_redirects = 0 immediately and saves them in /etc/sysctl.d/99-rpcd-hardening.conf.</value>
+  </data>
+  <data name="Sec.LinuxSysctl.Ipv4Forward.Why" xml:space="preserve">
+    <value>Prevents this workstation from forwarding IPv4 traffic between network interfaces.</value>
+  </data>
+  <data name="Sec.LinuxSysctl.Ipv4Forward.How" xml:space="preserve">
+    <value>Sets net.ipv4.ip_forward = 0 immediately and saves it in /etc/sysctl.d/99-rpcd-hardening.conf.</value>
+  </data>
+  <data name="Sec.LinuxSysctl.Ipv4Forward.Done" xml:space="preserve">
+    <value>Disabled IPv4 packet forwarding (net.ipv4.ip_forward = 0).</value>
+  </data>
+  <data name="Sec.LinuxSysctl.Ipv6AcceptRedirects.Why" xml:space="preserve">
+    <value>Prevents untrusted devices on the local network from altering this computer&apos;s IPv6 routing table via ICMP redirects.</value>
+  </data>
+  <data name="Sec.LinuxSysctl.Ipv6AcceptRedirects.How" xml:space="preserve">
+    <value>Sets net.ipv6.conf.all.accept_redirects = 0 and net.ipv6.conf.default.accept_redirects = 0 immediately and saves them in /etc/sysctl.d/99-rpcd-hardening.conf.</value>
+  </data>
+  <data name="Sec.LinuxSysctl.Ipv4SourceRoute.Why" xml:space="preserve">
+    <value>Blocks legacy source-routed IPv4 packets that can bypass network routing controls.</value>
+  </data>
+  <data name="Sec.LinuxSysctl.Ipv4SourceRoute.How" xml:space="preserve">
+    <value>Sets net.ipv4.conf.all.accept_source_route = 0 and net.ipv4.conf.default.accept_source_route = 0 immediately and saves them in /etc/sysctl.d/99-rpcd-hardening.conf.</value>
+  </data>
+  <data name="Sec.LinuxSysctl.ErrNotAvailable" xml:space="preserve">
+    <value>Kernel setting &apos;{0}&apos; is not available on this computer ({1} does not exist).</value>
+  </data>
+  <data name="Sec.LinuxSysctl.ErrReadBackMismatch" xml:space="preserve">
+    <value>The kernel kept &apos;{0}&apos; as &apos;{1}&apos; instead of &apos;{2}&apos;.</value>
+  </data>
+  <data name="Sec.Audit.ExplainPassed" xml:space="preserve">
+    <value>This setting matches the recommended value.</value>
+  </data>
+  <data name="Sec.Audit.ExplainWarning" xml:space="preserve">
+    <value>This setting differs from the recommendation. The risk is low, but consider changing it.</value>
+  </data>
+  <data name="Sec.Audit.ExplainFailed" xml:space="preserve">
+    <value>This setting differs from the recommendation and weakens this PC&apos;s security. Consider changing it.</value>
+  </data>
+  <data name="Sec.Audit.ExplainNeedsAdmin" xml:space="preserve">
+    <value>Checking this setting needs administrator rights, which the audit didn&apos;t have.</value>
+  </data>
+  <data name="Sec.Audit.ExplainNotChecked" xml:space="preserve">
+    <value>This setting couldn&apos;t be checked on this PC.</value>
+  </data>
+  <data name="Sec.Audit.NoResults" xml:space="preserve">
+    <value>The audit finished but returned no results.</value>
+  </data>
+  <data name="Sec.Audit.SkippedHowOne" xml:space="preserve">
+    <value>To include it, update the Agent on this PC and start the audit again.</value>
+  </data>
+  <data name="Sec.Audit.SkippedHowMany" xml:space="preserve">
+    <value>To include them, update the Agent on this PC and start the audit again.</value>
+  </data>
+  <data name="Sec.Audit.ToolMissing" xml:space="preserve">
+    <value>The security audit tool wasn&apos;t found. Please reinstall the app.</value>
+  </data>
+  <data name="Sec.Audit.PowerShellMissing" xml:space="preserve">
+    <value>Windows PowerShell isn&apos;t available on this PC, so the security audit can&apos;t run.</value>
+  </data>
+  <data name="Sec.Audit.TimedOut" xml:space="preserve">
+    <value>The security audit took longer than {0} and was stopped. Please try again later.</value>
+  </data>
+  <data name="Sec.Audit.ProgressAdmin" xml:space="preserve">
+    <value>Auditing security settings with administrator rights…</value>
+  </data>
+  <data name="Sec.Clock.RightWithoutSync" xml:space="preserve">
+    <value>Windows hasn&apos;t synced the clock since it last started, but the time is right.</value>
+  </data>
+  <data name="Sec.Clock.NotSynchronized" xml:space="preserve">
+    <value>Windows reports that the clock is not synchronized.</value>
+  </data>
+  <data name="Sec.Clock.LastPhaseOffset" xml:space="preserve">
+    <value>Last reported phase offset: {0:+0.000;-0.000;0.000} s</value>
+  </data>
+  <data name="Sec.Clock.OffsetTooLarge" xml:space="preserve">
+    <value>Clock offset is {0:0.#} seconds (more than 60 s can break HTTPS, 2FA, and sign-in).</value>
+  </data>
+  <data name="Sec.Asr.Drivers" xml:space="preserve">
+    <value>Block abuse of vulnerable signed drivers</value>
+  </data>
+  <data name="Sec.Asr.ObfuscatedScripts" xml:space="preserve">
+    <value>Block scripts that hide what they do (obfuscated)</value>
+  </data>
+  <data name="Sec.Asr.OfficeChildProcess" xml:space="preserve">
+    <value>Block Office apps from starting other programs</value>
+  </data>
+  <data name="Sec.Asr.EmailWebmail" xml:space="preserve">
+    <value>Block programs in email attachments and webmail</value>
+  </data>
+  <data name="Sec.Pua.Why" xml:space="preserve">
+    <value>Microsoft Defender can block adware, browser hijackers and junk bundled with free downloads.</value>
+  </data>
+  <data name="Sec.Pua.Note" xml:space="preserve">
+    <value>Some download helpers and toolbars may be blocked; you can allow one in Windows Security &gt; Protection history.</value>
+  </data>
+  <data name="Sec.NetworkProtection.Why" xml:space="preserve">
+    <value>Network protection stops every app, not just Edge, from connecting to known phishing and malware sites.</value>
+  </data>
+  <data name="Sec.NetworkProtection.How" xml:space="preserve">
+    <value>Turns on Microsoft Defender network protection.</value>
+  </data>
+  <data name="Sec.NetworkProtection.Note" xml:space="preserve">
+    <value>A site Microsoft rates as dangerous is blocked in every browser and app.</value>
+  </data>
+  <data name="Sec.CloudProtection.How" xml:space="preserve">
+    <value>Turns on Microsoft Defender cloud-delivered protection (Advanced MAPS reporting).</value>
+  </data>
+  <data name="Sec.CloudProtection.Note" xml:space="preserve">
+    <value>If Tamper Protection is already on, Windows may require switching this on locally in Windows Security &gt; Virus &amp; threat protection &gt; Manage settings.</value>
+  </data>
+  <data name="Sec.AsrRules.Why" xml:space="preserve">
+    <value>Attack Surface Reduction rules block the most common ways malware gets in: Office macros starting programs, disguised scripts, email attachments, and password theft. Windows doesn&apos;t turn them on by itself.</value>
+  </data>
+  <data name="Sec.AsrRules.Note" xml:space="preserve">
+    <value>Rarely, an Office add-in or an old script tool is blocked; Windows Security shows a notice when that happens.</value>
+  </data>
+  <data name="Sec.Llmnr.Why" xml:space="preserve">
+    <value>LLMNR is an old way of finding PCs by name on a local network. On public Wi-Fi, an attacker can answer these lookups and capture your sign-in details.</value>
+  </data>
+  <data name="Sec.AutoRun.Why" xml:space="preserve">
+    <value>Windows can start a program automatically when a USB stick or disc is inserted, which is a way malware spreads.</value>
+  </data>
+  <data name="Sec.GuestLogons.Why" xml:space="preserve">
+    <value>Guest logons let this PC open shared folders without a password. Someone on the same network can pretend to be that shared folder and send this PC harmful files.</value>
+  </data>
+  <data name="Sec.GuestLogons.Note" xml:space="preserve">
+    <value>An older network drive (NAS) that only allows guest access stops opening until you set a password on it. Not ticked by default for that reason.</value>
+  </data>
+  <data name="Sec.NoLmHash.Why" xml:space="preserve">
+    <value>Older LAN Manager (LM) password hashes are weak and can be cracked quickly if stolen.</value>
+  </data>
+  <data name="Sec.SmbPlaintext.Why" xml:space="preserve">
+    <value>Sending unencrypted passwords to third-party file servers lets anyone on the network read your sign-in password.</value>
+  </data>
+  <data name="Sec.SmbPlaintext.How" xml:space="preserve">
+    <value>Sets EnablePlainTextPassword = 0 on the Lanman Workstation client.</value>
+  </data>
+  <data name="Sec.PrintNightmareInstall.Why" xml:space="preserve">
+    <value>Allowing non-administrators to silently install printer drivers from network print servers exposes the PC to PrintNightmare (CVE-2021-34527).</value>
+  </data>
+  <data name="Sec.PrintNightmareInstall.How" xml:space="preserve">
+    <value>Sets PointAndPrint NoWarningNoElevationOnInstall = 0 so installing a new network printer driver shows a security prompt.</value>
+  </data>
+  <data name="Sec.PrintNightmareUpdate.Why" xml:space="preserve">
+    <value>Allowing silent printer driver updates without a prompt exposes the PC to PrintNightmare (CVE-2021-34527).</value>
+  </data>
+  <data name="Sec.PrintNightmareUpdate.How" xml:space="preserve">
+    <value>Sets PointAndPrint UpdatePromptSettings = 0 so updating a network printer driver shows a security prompt.</value>
+  </data>
+  <data name="Sec.FirewallDomain.Why" xml:space="preserve">
+    <value>Windows Firewall blocks unwanted network traffic when connected to a domain network.</value>
+  </data>
+  <data name="Sec.FirewallDomain.How" xml:space="preserve">
+    <value>Turns on Windows Firewall for the Domain profile (EnableFirewall = 1).</value>
+  </data>
+  <data name="Sec.FirewallDomainInbound.Why" xml:space="preserve">
+    <value>Blocking unsolicited inbound connections prevents other devices on a domain network from reaching services on this PC.</value>
+  </data>
+  <data name="Sec.FirewallPrivate.Why" xml:space="preserve">
+    <value>Windows Firewall protects this PC from unsolicited connections on home and private networks.</value>
+  </data>
+  <data name="Sec.FirewallPrivate.How" xml:space="preserve">
+    <value>Turns on Windows Firewall for the Private profile (EnableFirewall = 1).</value>
+  </data>
+  <data name="Sec.FirewallPrivateInbound.Why" xml:space="preserve">
+    <value>Blocking unsolicited inbound connections prevents other devices on your home network from reaching services on this PC unless allowed.</value>
+  </data>
+  <data name="Sec.FirewallPublic.Why" xml:space="preserve">
+    <value>Windows Firewall is essential on public Wi-Fi and untrusted networks.</value>
+  </data>
+  <data name="Sec.FirewallPublic.How" xml:space="preserve">
+    <value>Turns on Windows Firewall for the Public profile (EnableFirewall = 1).</value>
+  </data>
+  <data name="Sec.FirewallPublicInbound.Why" xml:space="preserve">
+    <value>Blocking unsolicited inbound connections stops strangers on public Wi-Fi from connecting to this PC.</value>
+  </data>
+  <data name="Sec.Vbs.Why" xml:space="preserve">
+    <value>Virtualization-based security isolates sensitive Windows security features in a hardware-protected region of memory.</value>
+  </data>
+  <data name="Sec.Vbs.How" xml:space="preserve">
+    <value>Sets DeviceGuard EnableVirtualizationBasedSecurity = 1. Takes effect after a PC reboot.</value>
+  </data>
+  <data name="Sec.Hvci.Note" xml:space="preserve">
+    <value>Requires a PC reboot. If an older unsigned or incompatible driver is installed, Windows may keep Memory integrity off until that driver is updated.</value>
+  </data>
+  <data name="Sec.AccountLockout.Why" xml:space="preserve">
+    <value>Locking an account briefly after repeated wrong passwords stops brute-force sign-in guessing.</value>
+  </data>
+  <data name="Sec.AccountLockout.How" xml:space="preserve">
+    <value>Sets the Windows account lockout threshold to 10 invalid sign-in attempts (net accounts /lockoutthreshold:10).</value>
+  </data>
+  <data name="Sec.AccountLockout.Note" xml:space="preserve">
+    <value>After 10 wrong passwords in a row, the account locks temporarily before you can try again.</value>
+  </data>
+  <data name="Sec.ReversibleEncryption.Why" xml:space="preserve">
+    <value>Storing passwords with reversible encryption is nearly as risky as storing plaintext passwords.</value>
+  </data>
+  <data name="Sec.SmbV1.Why" xml:space="preserve">
+    <value>SMBv1 is a 30-year-old file-sharing protocol exploited by ransomware such as WannaCry.</value>
+  </data>
+  <data name="Sec.SmbV1.Note" xml:space="preserve">
+    <value>Requires a PC reboot to finish removing SMBv1. Very old NAS devices or printers that only speak SMBv1 will no longer connect.</value>
+  </data>
 </root>
