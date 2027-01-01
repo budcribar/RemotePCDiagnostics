@@ -22,14 +22,14 @@ public static class CoreText
     }
 
     /// <summary>
-    /// Whether <paramref name="text"/> contains the text of <paramref name="key"/>, in the active language or in English.
-    /// The Agent always answers in English, whatever language the app uses.
+    /// Whether <paramref name="text"/> contains the text of <paramref name="key"/> in any supported language. The Agent
+    /// answers in Windows' language, which can differ from the language chosen in the app.
     /// </summary>
     public static bool Says(string? text, string key) =>
         text is not null
-        && (text.Contains(L(key), StringComparison.OrdinalIgnoreCase)
-            || Resources.GetString(key, System.Globalization.CultureInfo.InvariantCulture) is { } english
-               && text.Contains(OsTerminology.Adapt(english), StringComparison.OrdinalIgnoreCase));
+        && SupportedLanguages.All.Any(l =>
+            Resources.GetString(key, System.Globalization.CultureInfo.GetCultureInfo(l.Code)) is { } said
+            && text.Contains(OsTerminology.Adapt(said), StringComparison.OrdinalIgnoreCase));
 
     public static string ModuleName(string? slug, string fallback)
     {
