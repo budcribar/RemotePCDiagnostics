@@ -27,6 +27,7 @@ public sealed class ReadOnlyOpsInterceptor : Interceptor
         $"{MethodPrefix}GetEnrollment",
         $"{MethodPrefix}GetUpdateStatus",
         $"{MethodPrefix}UploadBenchmark",
+        $"{MethodPrefix}PublishReport",
 
         // OS-neutral domain inventory, posture & diagnostic reads
         $"{MethodPrefix}ReadHardwareInventory",
