@@ -277,10 +277,12 @@ public class AudioDevicesTests : BunitContext
 
     private static InteractiveExport.ModuleState New(string slug) => new(DiagnosticResult.NotRun(slug), false);
 
-    private (ResultStore Store, IRenderedComponent<InteractiveTestsPage> Page, DeviceIo Io) Render(AudioState state)
+    /// <param name="saved">A result from an earlier app session, saved to and restored from last-results.json before the page opens.</param>
+    private (ResultStore Store, IRenderedComponent<InteractiveTestsPage> Page, DeviceIo Io) Render(AudioState state, AudioDevicesReport? saved = null)
     {
         JSInterop.Mode = JSRuntimeMode.Loose;
         var store = new ResultStore();
+        if (saved is not null) SaveAndRestore(saved, store);
         var io = new DeviceIo(Speech(-25));
         var diagnostics = new DiagnosticsService(store, [new AudioDevicesModule(io, state: new FakeAudio(state))]);
         Services.AddSingleton(store);
@@ -290,6 +292,70 @@ public class AudioDevicesTests : BunitContext
         Services.AddSingleton(new AppServices(Remediation: new RemediationService(new SystemCommandRunner())));
         Services.GetRequiredService<NavigationManager>().NavigateTo("interactive?test=audiodevices");
         return (store, Render<InteractiveTestsPage>(), io);
+    }
+
+    private static void SaveAndRestore(AudioDevicesReport report, ResultStore into)
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"audio-devices-{Guid.NewGuid():N}.json");
+        try
+        {
+            var earlier = new ResultStore();
+            earlier.Set(AudioDevicesTest.ToResult(report));
+            new ResultStorePersistence(path).SaveSnapshot(earlier);
+            Assert.Equal(1, new ResultStorePersistence(path).LoadInto(into));
+            Assert.True(into.IsRestored(ModuleSlugs.AudioDevices));
+        }
+        finally { File.Delete(path); }
+    }
+
+    private static void WaitForRead(ResultStore store, IRenderedComponent<InteractiveTestsPage> page) => page.WaitForAssertion(() =>
+    {
+        Assert.False(store.IsRestored(ModuleSlugs.AudioDevices));
+        Assert.NotEqual(DiagnosticStatus.Running, store.Get(ModuleSlugs.AudioDevices).Status);
+    });
+
+    [Fact]
+    public void A_restored_result_can_be_played_and_recorded()
+    {
+        var (store, page, io) = Render(State(), AudioDevicesTest.Build(State()));
+        WaitForRead(store, page);
+
+        page.Press($"[data-device-id='{SpkId}'] [data-testid='audiodevices-play']");
+        page.WaitForAssertion(() => page.Find($"[data-device-id='{SpkId}'] [data-testid='audiodevices-answer-both']"));
+        Assert.NotEmpty(io.Played);
+
+        page.Press($"[data-device-id='{MicId}'] [data-testid='audiodevices-record']");
+        page.WaitForAssertion(() => Assert.Equal("passed", page.Find($"[data-device-id='{MicId}']").GetAttribute("data-result")));
+        Assert.Single(io.Recorded);
+    }
+
+    [Fact]
+    public void A_restored_result_lists_the_devices_there_now_and_keeps_their_results()
+    {
+        // Saved with the headset mic connected and the headphones off. Since then the headset was unplugged and the headphones turned on.
+        var saved = AudioDevicesTest.Build(State());
+        saved = AudioDevicesTest.Replace(saved, AudioDevicesTest.Answer(saved.Devices.Single(d => d.Id == SpkId) with { Channels = 2 }, SoundCheckAnswer.Both));
+        var now = new AudioState(State().Endpoints.Where(e => e.Id != HeadsetMicId)
+            .Select(e => e.Id == HeadphonesId ? e with { State = AudioEndpointState.Active } : e).ToList(), []);
+
+        var (store, page, _) = Render(now, saved);
+        WaitForRead(store, page);
+
+        page.WaitForAssertion(() => Assert.Empty(page.FindAll($"[data-device-id='{HeadsetMicId}']")));
+        Assert.NotNull(page.Find($"[data-device-id='{HeadphonesId}']").QuerySelector("[data-testid='audiodevices-play']"));
+        Assert.Equal("passed", page.Find($"[data-device-id='{SpkId}']").GetAttribute("data-result"));
+    }
+
+    [Fact]
+    public void With_no_devices_opening_the_test_again_keeps_the_persons_fail()
+    {
+        var (store, page, _) = Render(new AudioState([], []), new AudioDevicesReport([]));
+        WaitForRead(store, page);
+
+        page.Press("[data-testid='audiodevices-fail']");
+        var entered = store.Get(ModuleSlugs.AudioDevices);
+        page.Press("[data-testid='interactive-row-audiodevices']"); // a new read would mark it Running before this returns
+        Assert.Same(entered, store.Get(ModuleSlugs.AudioDevices));
     }
 
     [Fact]

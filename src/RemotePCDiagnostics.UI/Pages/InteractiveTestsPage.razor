@@ -2683,8 +2683,9 @@
         {
             if (_disposed) return;
             if (GetAudioDevicesModule() is { } m) HydrateAudioDevicesModule(m);
-            if (Store.Get(ModuleSlugs.AudioDevices).Status == DiagnosticStatus.NotRun
-                || GetAudioDevicesModule() is { Report.Devices.Count: 0 })
+            // A result restored from an earlier app session can name devices that are gone by now: read them again once (devices still there
+            // keep their results). Not on an empty list, which would replace the person's own Pass or Fail on a PC with no sound devices.
+            if (Store.Get(ModuleSlugs.AudioDevices).Status == DiagnosticStatus.NotRun || Store.IsRestored(ModuleSlugs.AudioDevices))
             {
                 await Diagnostics.RunAsync(ModuleSlugs.AudioDevices);
             }
