@@ -9,6 +9,7 @@ namespace RemotePCDiagnostics.Host;
 /// (<c>WM_SYSCOMMAND</c> / <c>SC_MONITORPOWER</c>, which <c>DefWindowProc</c> handles for any top-level window). Runs as the signed-in
 /// user; nothing here needs administrator rights.
 /// </summary>
+[RemotePCDiagnostics.Core.Simulation.HardwareAccess]
 public sealed class WindowsScreenControl(ILogger? log = null) : IScreenControl
 {
     public IReadOnlyList<ScreenInfo> ListScreens()
@@ -42,25 +43,74 @@ public sealed class WindowsScreenControl(ILogger? log = null) : IScreenControl
     {
         var hwnd = await MainWindowHandleAsync().ConfigureAwait(false);
         if (hwnd == IntPtr.Zero) return "The app's window isn't open.";
+
+        // Hold ExecutionRequired (for Modern Standby / S0ix) and SystemRequired (for S3) while the display is off so
+        // SC_MONITORPOWER does not suspend the PC and freeze the wake timer or drop an active remote session.
+        var powerReq = CreateBlankPowerRequest(out var execSet, out var sysSet);
         log.Info($"Display test: turning the screens off for {off.TotalSeconds:0.#} s.");
         if (!PostMessageW(hwnd, WM_SYSCOMMAND, SC_MONITORPOWER, MonitorOff))
+        {
+            ReleaseBlankPowerRequest(powerReq, execSet, sysSet);
             return global::RemotePCDiagnostics.Core.Localization.CoreText.L("Host.Screen.BlankRefused", Marshal.GetLastPInvokeError());
+        }
         try
         {
             await Task.Delay(off, ct).ConfigureAwait(false);
         }
         finally
         {
-            // Back on even when cancelled. Win10+ ignores SC_MONITORPOWER "on" on some PCs, so also say the display is needed and move
-            // the mouse by one pixel and back (input turns the display on).
+            // Back on even when cancelled. Win10+ ignores SC_MONITORPOWER "on" on some PCs, so also request the display
+            // and move the mouse by one pixel and back (input turns the display on).
+            var dispSet = powerReq != IntPtr.Zero && PowerSetRequest(powerReq, PowerRequestDisplayRequired);
             SetThreadExecutionState(ES_DISPLAY_REQUIRED);
             PostMessageW(hwnd, WM_SYSCOMMAND, SC_MONITORPOWER, MonitorOn);
             SendMouseMove(1, 0);
             await Task.Delay(50).ConfigureAwait(false);
             SendMouseMove(-1, 0);
+            if (dispSet) PowerClearRequest(powerReq, PowerRequestDisplayRequired);
+            ReleaseBlankPowerRequest(powerReq, execSet, sysSet);
             log.Info("Display test: screens asked to turn back on.");
         }
         return null;
+    }
+
+    private IntPtr CreateBlankPowerRequest(out bool execSet, out bool sysSet)
+    {
+        execSet = false;
+        sysSet = false;
+        try
+        {
+            var ctx = new REASON_CONTEXT
+            {
+                Version = POWER_REQUEST_CONTEXT_VERSION,
+                Flags = POWER_REQUEST_CONTEXT_SIMPLE_STRING,
+                SimpleReasonString = "Remote PC Diagnostics display off/on test",
+            };
+            var handle = PowerCreateRequest(ref ctx);
+            if (handle == IntPtr.Zero || handle == InvalidHandleValue) return IntPtr.Zero;
+            execSet = PowerSetRequest(handle, PowerRequestExecutionRequired);
+            sysSet = PowerSetRequest(handle, PowerRequestSystemRequired);
+            return handle;
+        }
+        catch (Exception ex)
+        {
+            log.Warn($"Display test: could not acquire power request: {ex.Message}");
+            return IntPtr.Zero;
+        }
+    }
+
+    private static void ReleaseBlankPowerRequest(IntPtr handle, bool execSet, bool sysSet)
+    {
+        if (handle == IntPtr.Zero || handle == InvalidHandleValue) return;
+        try
+        {
+            if (execSet) PowerClearRequest(handle, PowerRequestExecutionRequired);
+            if (sysSet) PowerClearRequest(handle, PowerRequestSystemRequired);
+        }
+        finally
+        {
+            CloseHandle(handle);
+        }
     }
 
     private static void SendMouseMove(int dx, int dy)
@@ -112,6 +162,20 @@ public sealed class WindowsScreenControl(ILogger? log = null) : IScreenControl
     private const uint ES_DISPLAY_REQUIRED = 0x00000002;
     private const uint INPUT_MOUSE = 0;
     private const uint MOUSEEVENTF_MOVE = 0x0001;
+    private static readonly IntPtr InvalidHandleValue = new(-1);
+    private const uint POWER_REQUEST_CONTEXT_VERSION = 0;
+    private const uint POWER_REQUEST_CONTEXT_SIMPLE_STRING = 0x00000001;
+    private const int PowerRequestDisplayRequired = 0;
+    private const int PowerRequestSystemRequired = 1;
+    private const int PowerRequestExecutionRequired = 3;
+
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    private struct REASON_CONTEXT
+    {
+        public uint Version;
+        public uint Flags;
+        public string SimpleReasonString;
+    }
 
     private delegate bool MonitorEnumProc(IntPtr hMonitor, IntPtr hdc, IntPtr lprcMonitor, IntPtr dwData);
 
@@ -197,6 +261,18 @@ public sealed class WindowsScreenControl(ILogger? log = null) : IScreenControl
 
     [DllImport("kernel32.dll")]
     private static extern uint SetThreadExecutionState(uint esFlags);
+
+    [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
+    private static extern IntPtr PowerCreateRequest(ref REASON_CONTEXT context);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool PowerSetRequest(IntPtr powerRequest, int requestType);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool PowerClearRequest(IntPtr powerRequest, int requestType);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool CloseHandle(IntPtr hObject);
 
     [DllImport("user32.dll", SetLastError = true)]
     private static extern uint SendInput(uint nInputs, INPUT[] pInputs, int cbSize);

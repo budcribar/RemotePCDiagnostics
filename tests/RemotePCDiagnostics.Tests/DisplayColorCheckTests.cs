@@ -264,11 +264,12 @@ public class DisplayColorCheckTests : BunitContext
     }
 
     [Fact]
-    public void Right_numbers_pass_without_pressing_Check_numbers_and_a_wrong_one_waits()
+    public void Right_numbers_close_overlay_without_auto_passing_and_a_wrong_one_waits()
     {
         var (card, qa, _) = RenderCard(new FakeScreens(Laptop));
         card.Press("[data-testid='display-test-launch']");
         ToNumbers(card);
+        Assert.Contains(JSInterop.Invocations, i => i.Identifier == "rpdFocusInput");
         var numbers = card.FindAll(".display-qa-number").Select(n => n.TextContent.Trim()).ToList();
         var wrong = numbers[2] == "10" ? "11" : "10";
         card.TypeInto("[data-testid='display-answer-0']", numbers[0]);
@@ -280,12 +281,16 @@ public class DisplayColorCheckTests : BunitContext
 
         card.TypeInto("[data-testid='display-answer-2']", numbers[2]);
         Assert.Empty(card.FindAll("[data-testid='display-test-overlay']"));
-        Assert.Equal(PhysicalCheckOutcome.Passed, qa.Current.DisplayOutcome);
         Assert.Equal(ColorCheckState.Passed, qa.Current.DisplayScreens![0].ColorCheck);
+        // User must still click Pass or Fail (in case of dead pixels or other screen defects).
+        Assert.Equal(PhysicalCheckOutcome.NotRun, qa.Current.DisplayOutcome);
+
+        card.Press("[data-testid='display-fail']");
+        Assert.Equal(PhysicalCheckOutcome.Failed, qa.Current.DisplayOutcome);
     }
 
     [Fact]
-    public void Launch_runs_on_every_screen_in_turn_then_passes()
+    public void Launch_runs_on_every_screen_in_turn_then_waits_for_person_verdict()
     {
         var (card, qa, full) = RenderCard(new FakeScreens(Laptop, Dell));
         Assert.Equal(2, card.FindAll("[data-testid='display-screen-row']").Count);
@@ -299,9 +304,12 @@ public class DisplayColorCheckTests : BunitContext
 
         Assert.Empty(card.FindAll("[data-testid='display-test-overlay']"));
         Assert.Equal([(true, Laptop.Id), (true, Dell.Id), (false, null)], full.Calls);
-        Assert.Equal(PhysicalCheckOutcome.Passed, qa.Current.DisplayOutcome);
+        Assert.Equal(PhysicalCheckOutcome.NotRun, qa.Current.DisplayOutcome);
         Assert.All(qa.Current.DisplayScreens!, s => Assert.Equal(ColorCheckState.Passed, s.ColorCheck));
         Assert.All(card.FindAll("[data-testid='display-screen-color']"), c => Assert.Equal("Colors OK", c.TextContent.Trim()));
+
+        card.Press("[data-testid='display-pass']");
+        Assert.Equal(PhysicalCheckOutcome.Passed, qa.Current.DisplayOutcome);
     }
 
     [Fact]
@@ -311,7 +319,7 @@ public class DisplayColorCheckTests : BunitContext
         card.FindAll("[data-testid='display-screen-test']")[1].Click();
         PassScreen(card, wrong: "blue");
 
-        Assert.Equal(PhysicalCheckOutcome.Failed, qa.Current.DisplayOutcome);
+        Assert.Equal(PhysicalCheckOutcome.NotRun, qa.Current.DisplayOutcome);
         var dell = Assert.Single(qa.Current.DisplayScreens!);
         Assert.Equal(Dell.Id, dell.ScreenId);
         Assert.Equal([ColorChannel.Blue], dell.FailedChannels);
@@ -348,7 +356,8 @@ public class DisplayColorCheckTests : BunitContext
         card.Press("[data-testid='display-test-launch']");
         PassScreen(card);
         Assert.Equal((true, null), full.Calls[0]);
-        Assert.Equal(PhysicalCheckOutcome.Passed, qa.Current.DisplayOutcome);
+        Assert.Equal(ColorCheckState.Passed, qa.Current.DisplayScreens![0].ColorCheck);
+        Assert.Equal(PhysicalCheckOutcome.NotRun, qa.Current.DisplayOutcome);
     }
 
     [Fact]
@@ -429,6 +438,7 @@ public class DisplayColorCheckTests : BunitContext
         card.Press("[data-testid='display-test-launch']");
         PassScreen(card, wrong: "red");
         Assert.Equal(ColorCheckState.Failed, qa.Current.DisplayScreens![0].ColorCheck);
+        card.Press("[data-testid='display-fail']");
         Assert.Equal(PhysicalCheckOutcome.Failed, qa.Current.DisplayOutcome);
 
         card.Press("[data-testid='display-screen-test']");
@@ -442,7 +452,7 @@ public class DisplayColorCheckTests : BunitContext
     }
 
     [Fact]
-    public void Single_screen_pass_on_one_of_two_monitors_does_not_auto_pass_display()
+    public void Passing_all_monitors_color_checks_still_waits_for_person_verdict()
     {
         var (card, qa, _) = RenderCard(new FakeScreens(Laptop, Dell));
         card.FindAll("[data-testid='display-screen-test']")[0].Click();
@@ -454,7 +464,7 @@ public class DisplayColorCheckTests : BunitContext
         card.FindAll("[data-testid='display-screen-test']")[1].Click();
         PassScreen(card);
 
-        Assert.Equal(PhysicalCheckOutcome.Passed, qa.Current.DisplayOutcome);
+        Assert.Equal(PhysicalCheckOutcome.NotRun, qa.Current.DisplayOutcome);
         Assert.All(qa.Current.DisplayScreens!, s => Assert.Equal(ColorCheckState.Passed, s.ColorCheck));
     }
 }

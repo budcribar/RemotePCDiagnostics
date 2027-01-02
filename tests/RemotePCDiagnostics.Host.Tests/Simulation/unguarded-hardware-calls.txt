@@ -30,7 +30,6 @@ native kernel32!OpenProcess in RemotePCDiagnostics.Host.WindowsMemorySystem
 native kernel32!Process32FirstW in RemotePCDiagnostics.Host.WindowsBenchmarkProbes
 native kernel32!Process32NextW in RemotePCDiagnostics.Host.WindowsBenchmarkProbes
 native kernel32!SetHandleInformation in RemotePCDiagnostics.Host.RestrictedModuleHostLauncher
-native kernel32!SetThreadExecutionState in RemotePCDiagnostics.Host.WindowsScreenControl
 native kernel32!UpdateProcThreadAttribute in RemotePCDiagnostics.Host.RestrictedModuleHostLauncher
 native pdh!PdhAddEnglishCounterW in RemotePCDiagnostics.Host.Video.MediaFoundationVideoSource
 native pdh!PdhAddEnglishCounterW in RemotePCDiagnostics.Host.WindowsBenchmarkProbes
@@ -46,16 +45,11 @@ native shell32!ExtractIconExW in RemotePCDiagnostics.Host.NoWindowTrayIcon
 native shell32!Shell_NotifyIconW in RemotePCDiagnostics.Host.NoWindowTrayIcon
 native user32!AllowSetForegroundWindow in RemotePCDiagnostics.Host.InstanceActivation
 native user32!DestroyIcon in RemotePCDiagnostics.Host.NoWindowTrayIcon
-native user32!EnumDisplayDevicesW in RemotePCDiagnostics.Host.WindowsScreenControl
-native user32!EnumDisplayMonitors in RemotePCDiagnostics.Host.WindowsScreenControl
-native user32!GetMonitorInfoW in RemotePCDiagnostics.Host.WindowsScreenControl
 native user32!GetShellWindow in RemotePCDiagnostics.Host.WindowsMemorySystem
 native user32!GetSystemMetrics in RemotePCDiagnostics.Host.WindowsMemorySystem
 native user32!GetWindowThreadProcessId in RemotePCDiagnostics.Host.WindowsMemorySystem
 native user32!LoadIconW in RemotePCDiagnostics.Host.NoWindowTrayIcon
-native user32!PostMessageW in RemotePCDiagnostics.Host.WindowsScreenControl
 native user32!RegisterWindowMessageW in RemotePCDiagnostics.Host.NoWindowTrayIcon
-native user32!SendInput in RemotePCDiagnostics.Host.WindowsScreenControl
 native user32!SetForegroundWindow in RemotePCDiagnostics.Host.App
 native user32!SetForegroundWindow in RemotePCDiagnostics.Host.MainWindow
 native user32!SetWindowPos in RemotePCDiagnostics.Host.MainWindow
