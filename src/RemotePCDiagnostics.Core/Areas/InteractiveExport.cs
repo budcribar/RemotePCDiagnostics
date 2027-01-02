@@ -144,6 +144,8 @@ public static class InteractiveExport
         open = page.SelectedTestId == "display",
         state = b.DisplayOutcome != PhysicalCheckOutcome.NotRun ? "done"
             : b.DisplayScreens?.Any(s => s.ColorCheck == Display.ColorCheckState.WaitingForAnswers) == true ? "waiting-for-person"
+            // Every screen's numbers are in: only the person's Pass or Fail is missing.
+            : b.DisplayScreens is { Count: > 0 } screens && screens.All(s => s.ColorCheck is Display.ColorCheckState.Passed or Display.ColorCheckState.Failed) ? "waiting-for-person"
             : b.SolidColorsInspected > 0 || b.DisplayScreens is { Count: > 0 } ? "in-progress" : "waiting-for-person",
         measured = new
         {

@@ -1,6 +1,7 @@
 using System.Text.Json;
 using RemotePCDiagnostics.Core;
 using RemotePCDiagnostics.Core.Areas;
+using RemotePCDiagnostics.Core.Display;
 using RemotePCDiagnostics.Core.Workflow;
 
 namespace RemotePCDiagnostics.Tests;
@@ -52,6 +53,23 @@ public class InteractiveExportTests
         var cam = Test(done.RootElement, "webcam");
         Assert.Equal("done", cam.GetProperty("state").GetString());
         Assert.Equal("failed", cam.GetProperty("personOutcome").GetString());
+    }
+
+    [Fact]
+    public void Display_waits_for_the_persons_verdict_once_every_screens_numbers_are_in()
+    {
+        var page = new InteractiveExport.PageState("display", [], false, false, false, false);
+        string? State(params DisplayScreenResult[] screens)
+        {
+            using var doc = JsonDocument.Parse(InteractiveExport.ToJson(page, new PhysicalBenchQaSnapshot(SolidColorsInspected: 6, DisplayScreens: screens),
+                NotRun("Webcam"), NotRun("SpeakerToMic"), NotRun("MicToSpeaker")));
+            return Test(doc.RootElement, "display").GetProperty("state").GetString();
+        }
+        var answered = new DisplayScreenResult("1", "Screen 1", ShownNumbers: [10, 20, 30],
+            Answers: DisplayColorCheck.Grade([10, 20, 30], ["10", "20", "30"]));
+
+        Assert.Equal("waiting-for-person", State(answered));
+        Assert.Equal("in-progress", State(answered, new DisplayScreenResult("2", "Screen 2", PatternsInspected: 1)));
     }
 
     [Fact]
