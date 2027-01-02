@@ -89,6 +89,7 @@ public class HardwareCallScannerTests
             services.AddSingleton<Core.Benchmarks.ISpeedometerRunner>(_ => new Core.Benchmarks.SystemSpeedometerRunner());
             services.AddSingleton<Core.Benchmarks.IAiTokensBenchmarkRunner>(_ => throw new InvalidOperationException("The real AI benchmark runner was resolved."));
             services.AddSingleton<Core.Areas.IFingerprintSensorSource>(_ => new Core.Areas.WindowsFingerprintSensorSource());
+            services.AddSingleton<Core.Display.IScreenControl>(_ => throw new InvalidOperationException("The real screen control was resolved."));
             var sample = RecordingLibrary.All()["sample/sample-laptop"];
             SimulationSetup.Apply(services, new SimulationOptions("TEST-PC (simulated)", sample, folder, []));
             using var sp = services.BuildServiceProvider();
@@ -100,7 +101,7 @@ public class HardwareCallScannerTests
                 sp.GetRequiredService<Core.Stress.IMemTestHelperLauncher>(), sp.GetRequiredService<Core.Stress.IWindowsMemoryDiagnosticLauncher>(),
                 sp.GetRequiredService<SystemCommandRunner>().Launcher, sp.GetRequiredService<IProcessLauncher>(),
                 sp.GetRequiredService<Core.Benchmarks.ISpeedometerRunner>(), sp.GetRequiredService<Core.Benchmarks.IAiTokensBenchmarkRunner>(),
-                sp.GetRequiredService<Core.Areas.IFingerprintSensorSource>(),
+                sp.GetRequiredService<Core.Areas.IFingerprintSensorSource>(), sp.GetRequiredService<Core.Display.IScreenControl>(),
             ];
             foreach (var service in resolved)
                 Assert.False(service.GetType().IsDefined(typeof(HardwareAccessAttribute), inherit: false), $"{service.GetType().Name} reaches the real PC");

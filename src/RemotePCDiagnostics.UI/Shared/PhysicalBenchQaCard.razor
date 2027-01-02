@@ -1105,6 +1105,10 @@ else
         }
         // Leave the overall Pass/Fail verdict for the person to click: right color numbers alone don't rule out dead pixels or bleed.
         LeaveOverlay();
+        // Test this screen keeps the earlier verdict, which a channel that failed just now overrules.
+        var now = ActiveService.Current;
+        if (DisplayColorCheck.Effective(now.DisplayOutcome, now.DisplayScreens, now.BlankScreen) != now.DisplayOutcome)
+            SetDisplayOutcome(now.DisplayOutcome);
     }
 
     private void RecordPatternInspected(int index)

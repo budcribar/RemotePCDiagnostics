@@ -290,6 +290,24 @@ public class DisplayColorCheckTests : BunitContext
     }
 
     [Fact]
+    public void A_failed_retest_overrules_an_earlier_pass_and_a_good_one_keeps_it()
+    {
+        var (card, qa, _) = RenderCard(new FakeScreens(Laptop));
+        card.Press("[data-testid='display-test-launch']");
+        PassScreen(card);
+        card.Press("[data-testid='display-pass']");
+
+        card.Press("[data-testid='display-screen-test']");
+        PassScreen(card);
+        Assert.Equal(PhysicalCheckOutcome.Passed, qa.Current.DisplayOutcome);
+
+        card.Press("[data-testid='display-screen-test']");
+        PassScreen(card, wrong: "red");
+        Assert.Equal(ColorCheckState.Failed, qa.Current.DisplayScreens![0].ColorCheck);
+        Assert.Equal(PhysicalCheckOutcome.Failed, qa.Current.DisplayOutcome);
+    }
+
+    [Fact]
     public void Launch_runs_on_every_screen_in_turn_then_waits_for_person_verdict()
     {
         var (card, qa, full) = RenderCard(new FakeScreens(Laptop, Dell));
