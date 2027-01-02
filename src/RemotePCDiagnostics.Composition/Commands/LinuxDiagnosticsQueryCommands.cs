@@ -56,8 +56,20 @@ public sealed partial class LinuxDiagnosticsQueryCommands(SystemCommandRunner co
         string? FaultingModule,
         string? ExceptionType);
 
-    public Task<DiagnosticsQueryReply> RpcdLogsAsync(RpcdLogsRequest request, CancellationToken cancellationToken) =>
-        Task.FromResult(RpcdLogReader.Read(request));
+    public async Task<DiagnosticsQueryReply> RpcdLogsAsync(RpcdLogsRequest request, CancellationToken cancellationToken)
+    {
+        var paths = RpcdLogPaths.Default();
+        var wantsAgent = request.Log?.Trim().ToLowerInvariant() is "agent" or "both";
+        // A simulated PC's Agent writes a log file. The real one is a systemd service and writes the same lines to the journal.
+        if (!wantsAgent || File.Exists(paths.AgentLog)) return RpcdLogReader.Read(request, paths);
+        List<string> args = ["--no-pager", "-q", "-u", RemotePCDiagnostics.Agent.Core.LinuxDesktop.ServiceName, "-n", "5000", "-o", "cat"];
+        if (request.SinceMinutes is > 0 and var minutes) args.AddRange(["--since", $"-{minutes} min"]);
+        var journal = await commands.RunAsync("journalctl", args, QueryTimeout, cancellationToken).ConfigureAwait(false);
+        var lines = journal is { ExitCode: 0 } && !string.IsNullOrWhiteSpace(journal.StdOut)
+            ? journal.StdOut.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries)
+            : null;
+        return RpcdLogReader.Read(request, paths, agentJournal: lines);
+    }
 
     // ---- Phase 2A: events.breakdown@1 ----
 
