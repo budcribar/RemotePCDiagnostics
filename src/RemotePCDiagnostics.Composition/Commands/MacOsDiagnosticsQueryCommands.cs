@@ -82,6 +82,9 @@ public sealed class MacOsDiagnosticsQueryCommands(SystemCommandRunner commands) 
     public Task<DiagnosticsQueryReply> StartupListAsync(StartupListRequest request, CancellationToken cancellationToken) =>
         NotImplemented();
 
+    public Task<DiagnosticsQueryReply> RpcdLogsAsync(RpcdLogsRequest request, CancellationToken cancellationToken) =>
+        Task.FromResult(RpcdLogReader.Read(request));
+
     // power.requests@1
     // Implement with: `pmset -g assertions`.
     // - Map `PreventUserIdleDisplaySleep` -> `display`, `PreventUserIdleSystemSleep`/`PreventSystemSleep` -> `system`, `BackgroundTask`/`PreventDiskIdle` -> `execution`.

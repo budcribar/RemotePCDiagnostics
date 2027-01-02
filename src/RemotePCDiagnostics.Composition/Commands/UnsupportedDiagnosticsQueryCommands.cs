@@ -22,4 +22,6 @@ public sealed class UnsupportedDiagnosticsQueryCommands(PlatformKind platform) :
     public Task<DiagnosticsQueryReply> ReliabilityHistoryAsync(ReliabilityHistoryRequest request, CancellationToken cancellationToken) => NotSupported();
     public Task<DiagnosticsQueryReply> StartupListAsync(StartupListRequest request, CancellationToken cancellationToken) => NotSupported();
     public Task<DiagnosticsQueryReply> PowerRequestsAsync(PowerRequestsRequest request, CancellationToken cancellationToken) => NotSupported();
+    public Task<DiagnosticsQueryReply> RpcdLogsAsync(RpcdLogsRequest request, CancellationToken cancellationToken) =>
+        Task.FromResult(RpcdLogReader.Read(request));
 }

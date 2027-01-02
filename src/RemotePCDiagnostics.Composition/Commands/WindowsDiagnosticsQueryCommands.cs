@@ -54,4 +54,7 @@ public sealed partial class WindowsDiagnosticsQueryCommands(
     }
 
     private static string PsQuote(string s) => "'" + s.Replace("'", "''") + "'";
+
+    public Task<DiagnosticsQueryReply> RpcdLogsAsync(RpcdLogsRequest request, CancellationToken cancellationToken) =>
+        Task.FromResult(RpcdLogReader.Read(request));
 }
