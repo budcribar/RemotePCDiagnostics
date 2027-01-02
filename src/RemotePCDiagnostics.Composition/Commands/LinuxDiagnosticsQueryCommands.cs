@@ -56,6 +56,9 @@ public sealed partial class LinuxDiagnosticsQueryCommands(SystemCommandRunner co
         string? FaultingModule,
         string? ExceptionType);
 
+    public Task<DiagnosticsQueryReply> RpcdLogsAsync(RpcdLogsRequest request, CancellationToken cancellationToken) =>
+        Task.FromResult(RpcdLogReader.Read(request));
+
     // ---- Phase 2A: events.breakdown@1 ----
 
     public async Task<DiagnosticsQueryReply> EventsBreakdownAsync(EventsBreakdownRequest request, CancellationToken cancellationToken)

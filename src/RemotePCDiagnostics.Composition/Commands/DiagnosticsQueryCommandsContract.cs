@@ -39,6 +39,9 @@ public interface IDiagnosticsQueryCommands
 
     [AppMessage("power.requests", 1)]
     Task<DiagnosticsQueryReply> PowerRequestsAsync(PowerRequestsRequest request, CancellationToken cancellationToken);
+
+    [AppMessage("rpcd.logs", 1)]
+    Task<DiagnosticsQueryReply> RpcdLogsAsync(RpcdLogsRequest request, CancellationToken cancellationToken);
 }
 
 public static class DiagnosticsQueryOutcomes
@@ -158,6 +161,14 @@ public sealed record StartupListRequest(
 public sealed record PowerRequestsRequest(
     IReadOnlyList<string>? Types = null);
 
+public sealed record RpcdLogsRequest(
+    string? Log = null,
+    string? Level = null,
+    string? Contains = null,
+    int? SinceMinutes = null,
+    int Tail = 100,
+    bool Compact = false);
+
 [JsonSourceGenerationOptions(JsonSerializerDefaults.Web, DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]
 [JsonSerializable(typeof(DiagnosticsQueryReply))]
 [JsonSerializable(typeof(EventsBreakdownRequest))]
@@ -170,4 +181,5 @@ public sealed record PowerRequestsRequest(
 [JsonSerializable(typeof(ReliabilityHistoryRequest))]
 [JsonSerializable(typeof(StartupListRequest))]
 [JsonSerializable(typeof(PowerRequestsRequest))]
+[JsonSerializable(typeof(RpcdLogsRequest))]
 public sealed partial class DiagnosticsQueryCommandsJson : JsonSerializerContext;
