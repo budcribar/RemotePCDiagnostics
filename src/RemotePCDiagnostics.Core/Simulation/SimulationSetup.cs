@@ -87,6 +87,8 @@ public static class SimulationSetup
         RecordReplaySwitches.Replace<Benchmarks.IAiTokensBenchmarkRunner>(services, _ => new SimulatedAiTokensRunner());
         RecordReplaySwitches.Replace<IFingerprintSensorSource>(services, _ => new SimulatedFingerprintSensorSource());
         RecordReplaySwitches.Replace<Input.IPhysicalInputMonitor>(services, _ => new Input.UnavailablePhysicalInputMonitor("Not simulated on this PC."));
+        // The display test uses the app's own screen; Screen off and on says it can't run instead of turning this computer's screens off.
+        RecordReplaySwitches.Replace<Display.IScreenControl>(services, _ => new Display.NullScreenControl());
         RecordReplaySwitches.Replace<ICopilotHandoff>(services, _ => new SimulatedCopilotHandoff());
         // Reports, the QA certificate and the top bar show the simulated PC, stamped Simulated.
         RecordReplaySwitches.Replace<Platform.IMachineEnvironment>(services, _ => new SimulatedMachineEnvironment(options.ComputerName,

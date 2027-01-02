@@ -344,7 +344,7 @@ else
                             var at = pos;
                             <label>
                                 @PositionName(at)
-                                <input inputmode="numeric" maxlength="3" autocomplete="off" data-testid="display-answer-@at"
+                                <input inputmode="numeric" maxlength="3" autocomplete="off" autofocus="@(at == 0)" data-testid="display-answer-@at"
                                        @ref="_answerRefs[at]" value="@_typed[at]" @oninput="e => OnAnswerInput(at, e.Value?.ToString())" />
                             </label>
                         }
@@ -449,7 +449,6 @@ else
     private IReadOnlyList<ScreenInfo>? _screenList;
     private List<ScreenInfo> _runQueue = [];
     private int _runIndex;
-    private bool _runHadFailure;
     private readonly HashSet<int> _screenPatterns = [];
     // The color number step: numbers by channel (red, green, blue), which channel sits at each position, and what was typed per position.
     private bool _numbersStep;
@@ -655,6 +654,7 @@ else
             _shouldFocusAnswer = false;
             _shouldFocusOverlay = false;
             try { await _answerRefs[0].FocusAsync(); } catch { }
+            try { await JS.InvokeVoidAsync("rpdFocusInput", _answerRefs[0]); } catch { }
         }
         if (_focusNext >= 0 && _displayOverlayOpen && _numbersStep)
         {
@@ -977,7 +977,6 @@ else
             _runQueue = [resolved];
         }
         _runIndex = 0;
-        _runHadFailure = false;
         _displayOverlayOpen = true;
         _shouldFocusOverlay = true;
         StartScreen();
@@ -1086,14 +1085,13 @@ else
         return DisplayColorCheck.Grade(_shown, byChannel).All(a => a.Passed);
     }
 
-    /// <summary>Grades the typed numbers for this screen, then moves to the next screen or ends the run.</summary>
+    /// <summary>Grades the typed numbers for this screen, then moves to the next screen or returns to the Display pane for Pass/Fail.</summary>
     private void SubmitNumbers()
     {
         if (!_numbersStep || CurrentScreen is not { } screen) return;
         var byChannel = new string?[3];
         for (var pos = 0; pos < 3; pos++) byChannel[_order[pos]] = _typed[pos];
         var answers = DisplayColorCheck.Grade(_shown, byChannel);
-        if (answers.Any(a => !a.Passed)) _runHadFailure = true;
         var shown = _shown;
         ActiveService.Update(s => s.WithScreen((ResultFor(s, screen) ?? new DisplayScreenResult(screen.Id, screen.Name, screen.Primary))
             with { ShownNumbers = shown, Answers = answers, CheckedUtc = DateTimeOffset.UtcNow }));
@@ -1105,17 +1103,12 @@ else
             StartScreen();
             return;
         }
+        // Leave the overall Pass/Fail verdict for the person to click: right color numbers alone don't rule out dead pixels or bleed.
         LeaveOverlay();
-        if (_runHadFailure)
-        {
-            SetDisplayOutcome(PhysicalCheckOutcome.Failed);
-        }
-        else
-        {
-            var snap = ActiveService.Current;
-            if (ScreensForTest.All(s => ResultFor(snap, s)?.ColorCheck == ColorCheckState.Passed))
-                SetDisplayOutcome(PhysicalCheckOutcome.Passed);
-        }
+        // Test this screen keeps the earlier verdict, which a channel that failed just now overrules.
+        var now = ActiveService.Current;
+        if (DisplayColorCheck.Effective(now.DisplayOutcome, now.DisplayScreens, now.BlankScreen) != now.DisplayOutcome)
+            SetDisplayOutcome(now.DisplayOutcome);
     }
 
     private void RecordPatternInspected(int index)
