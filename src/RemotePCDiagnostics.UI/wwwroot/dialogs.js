@@ -1003,6 +1003,22 @@
         catch (_) { }
     };
 
+    // Focuses and selects an input after the triggering click settles so a parent overlay with tabindex="0" cannot steal focus back.
+    window.rpdFocusInput = function (el) {
+        try {
+            if (!el || !el.isConnected) return;
+            const apply = () => {
+                try {
+                    if (!el.isConnected) return;
+                    el.focus({ preventScroll: true });
+                    if (typeof el.select === 'function') el.select();
+                } catch (_) { }
+            };
+            apply();
+            requestAnimationFrame(apply);
+        } catch (_) { }
+    };
+
     // The keyboard test lost focus. True when another window took it (Print Screen opens Snipping Tool, the Windows key the Start
     // menu): the keys go back to the test as soon as this window is active again. False when the person clicked elsewhere on the page.
     window.rpdRefocusOnReturn = function (el) {
